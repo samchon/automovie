@@ -1,10 +1,11 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypePell } from "../../weapons/AutoMovieArchetypePell";
 
 /** The band of each free dimension. */
 export const PELL_BANDS: Readonly<
-  Record<AutoMovieArchetypePell.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypePell.Dimension, IAutoMovieModelBand>
 > = {
   height: AutoMovieArchetypeBand.metres(
     1.83,

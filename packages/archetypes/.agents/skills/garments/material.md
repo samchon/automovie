@@ -1,5 +1,7 @@
 # Material
 
+These rules govern the shared cloth services.
+
 ## Rest shape
 
 Keep flat coordinates in metres along warp and weft at each panel corner. Derive rest lengths, angles and areas there. Wrapping the panel onto a support changes placed lengths only.
@@ -26,7 +28,7 @@ F=D_sD_m^{-1},\qquad
 
 Measure engineering strain along warp, weft and both diagonal biases. Measure shear from the change in angle between warp and weft. Measure bending from the change in curvature in material coordinates. Rotate the mesh relative to a fixed physical bend and refine it to check energy convergence. Check the interior and free edges separately.
 
-Check the full face even when every edge passes. For orthonormal yarn directions $p,q$, set $u=Fp$, $v=Fq$ and $C=F^\mathsf{T}F$. Measure the area ratio $J$, signed angular shear $\gamma$ and principal stretches $\sigma_1\geq\sigma_2$ by
+Check the full face, including when every edge passes. For orthonormal yarn directions $p,q$, set $u=Fp$, $v=Fq$ and $C=F^\mathsf{T}F$. Measure the area ratio $J$, signed angular shear $\gamma$ and principal stretches $\sigma_1\geq\sigma_2$ by
 
 ```math
 J=\lVert u\times v\rVert,\qquad
@@ -41,11 +43,11 @@ Reject a collapsed face before division. Computing $J$ from the cross product av
 
 Calibrate tension from directional strip tests, shear from in-plane distortion and bending from out-of-plane deflection. Check the fitted laws against independent loads and bias samples. Keep measured thickness separate from extra collision clearance.
 
-Keep a measured limit on material extension separate from a delivery threshold. A constraint that arrests stretching carries load. Include its reaction in force balance and check the delivered strain independently.
+Keep a measured limit on material extension separate from a delivery threshold. A constraint that stops stretching carries load. Include its reaction in force balance. Check the delivered strain independently.
 
 ## Check convergence
 
-Repeat the load with finer triangles, changed edge directions and smaller time steps. Compare extension, sag and reactions against measurement uncertainty and required accuracy.
+Repeat the load with finer triangles, changed edge directions and smaller solver steps. Compare extension, sag and reactions against measurement uncertainty and required accuracy.
 
 Flip both diagonals on a common grid and mirror the cut with its support. Compare symmetric and perturbed collision-free starts within one shared solve budget, including successful fits. Report distinct stable folds and any change in admission. Among admitted folds, keep the one from the start that represents the dressing. Lower energy alone does not identify it.
 

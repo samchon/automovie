@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompiledFormationLod,
   IAutoMovieCompiledInstancePrototype,
   IAutoMovieConstraintError,
+  IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -9,6 +10,7 @@ import type * as THREE from "three";
 
 import type { IAutoMovieRenderBuildInstancedInstanceSetProps } from "../../scene/formation/IAutoMovieRenderBuildInstancedInstanceSetProps";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { materialTextureBindings } from "../material-textures/materialTextureBindings";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import type { IInstanceRepresentation } from "./IInstanceRepresentation";
@@ -55,6 +57,22 @@ export function prepareInstanceSetPrototypeRepresentation(
           continue;
         }
         const loaded: IAutoMovieRenderModelObject | undefined = input.prototypeObjects?.get(lod.runtimeModel);
+        if (
+          loaded === undefined &&
+          input.resolveTexture === undefined &&
+          model.materials.some(
+            (material: IAutoMovieMaterial): boolean =>
+              materialTextureBindings(material).length !== 0,
+          )
+        ) {
+          errors.push({
+            domain: "constraint", kind: "type", severity: "error", path: `${path}.materials`, value: lod.runtimeModel,
+            expected: "A texture resolver for a model whose materials bind textures",
+            reason: `${owner} binds textures, and without their pixels a cut-out draws its whole card.`,
+            fix: "Prime an AutoMovieRenderTextureCache with the model's bindings and images and pass its resolve as resolveTexture.",
+          });
+          continue;
+        }
         const source: IAutoMovieModel | IAutoMovieRenderModelObject = loaded ?? model;
         const reused: IInstanceRepresentation | undefined = prepared.get(source) ?? created.get(source);
         if (reused !== undefined) {
@@ -85,7 +103,7 @@ export function prepareInstanceSetPrototypeRepresentation(
           continue;
         }
         const shaped: ReturnType<typeof flattenInstancedModel> = loaded === undefined
-          ? flattenInstancedModel(model, owner, undefined, `${path}.parts`)
+          ? flattenInstancedModel(model, owner, undefined, `${path}.parts`, input.resolveTexture)
           : flattenInstancedObject(loaded, owner, `${path}.parts`);
         if (!shaped.success) errors.push(...shaped.errors);
         if (shaped.value === null) continue;
@@ -97,7 +115,8 @@ export function prepareInstanceSetPrototypeRepresentation(
           geometry: representation.geometry,
           ...(representation.parts === undefined ? {} : { parts: representation.parts }),
           materials: representation.materials.map(
-            (material: THREE.Material): THREE.Material => own(exactPaletteMaterial(material, loaded !== undefined)),
+            (material: THREE.Material): THREE.Material => own(exactPaletteMaterial(
+              material, loaded !== undefined, input.instanceSet.variation.tint === true)),
           ),
         };
         created.set(source, tier);

@@ -8,8 +8,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanTextileCourse } from "../../../internal/textile-actions/prepareHumanTextileCourse";
-import { prepareHumanWaveFlag } from "../../../internal/textile-actions/prepareHumanWaveFlag";
+import { handleTextile } from "../../../internal/textile-actions/handleTextile";
+import { waveStaff } from "../../../internal/textile-actions/waveStaff";
 
 /** Everyday handling of cloth and cord through physical hand contacts. */
 export namespace AutoMovieMotionHumanTextile {
@@ -108,10 +108,12 @@ export namespace AutoMovieMotionHumanTextile {
 
   /**
    * Fold a soft towel by taking its free corners, lifting and laying them.
+   *
    * The receiving half may bear on a table or remain fixed by material anchors.
+   * Events: `grasped`, `lifted`, `folded` and `released`.
+   *
    * @param context The towel, hand contacts and trajectory.
-   * @returns An action decisive at `folded` with `grasped`, `lifted` and `released`.
-   * @mechanics delegated
+   * @returns The prepared fold, decisive at `folded`, or its findings.
    */
   export function foldTowel(
     context: IAutoMovieMotionHumanActionContext<IFold>,
@@ -120,17 +122,23 @@ export namespace AutoMovieMotionHumanTextile {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanTextileCourse(context, "panel", [
-      { name: "lifted", ...context.params.lift },
-      { name: "folded", ...context.params.fold },
-    ]);
+    return handleTextile(
+      context,
+      [
+        { name: "lifted", ...context.params.lift },
+        { name: "folded", ...context.params.fold },
+      ],
+      "folded",
+    );
   }
 
   /**
    * Wave the held staff of a soft flag with its hoist attached to the staff.
-   * @param context The registered flag, held staff and three staff poses.
-   * @returns An action decisive at `reversed` that leaves the staff held.
-   * @mechanics delegated
+   *
+   * The staff stays in the hand. Events: `extended`, `reversed` and `settled`.
+   *
+   * @param context The flag, its held staff and three staff poses.
+   * @returns The prepared wave, decisive at `reversed`, or its findings.
    */
   export function waveFlag(
     context: IAutoMovieMotionHumanActionContext<IWave>,
@@ -139,14 +147,16 @@ export namespace AutoMovieMotionHumanTextile {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanWaveFlag(context);
+    return waveStaff(context);
   }
 
   /**
    * Use two grips to open and snap a soft sheet, and catch it before release.
+   *
+   * Events: `grasped`, `opened`, `snapped`, `caught` and `released`.
+   *
    * @param context The sheet, hand contacts and trajectory.
-   * @returns An action decisive at `snapped` with `opened` and `caught`.
-   * @mechanics delegated
+   * @returns The prepared shake, decisive at `snapped`, or its findings.
    */
   export function shakeSheet(
     context: IAutoMovieMotionHumanActionContext<IShake>,
@@ -155,9 +165,8 @@ export namespace AutoMovieMotionHumanTextile {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanTextileCourse(
+    return handleTextile(
       context,
-      "panel",
       [
         { name: "opened", ...context.params.open },
         { name: "snapped", ...context.params.snap },
@@ -169,9 +178,12 @@ export namespace AutoMovieMotionHumanTextile {
 
   /**
    * Take and draw a soft rope using two distinct material contacts.
+   *
+   * Both hands hold through the draw. Events: `grasped`, `pulled` and
+   * `released`.
+   *
    * @param context The rope, hand contacts and pull trajectory.
-   * @returns An action decisive at `pulled` with both contacts through the draw.
-   * @mechanics delegated
+   * @returns The prepared pull, decisive at `pulled`, or its findings.
    */
   export function pullRope(
     context: IAutoMovieMotionHumanActionContext<IPull>,
@@ -180,18 +192,22 @@ export namespace AutoMovieMotionHumanTextile {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanTextileCourse(context, "cord", [
-      { name: "pulled", ...context.params.pull },
-    ]);
+    return handleTextile(
+      context,
+      [{ name: "pulled", ...context.params.pull }],
+      "pulled",
+    );
   }
 
   /**
    * Cross and thread supported shoelace ends and draw the crossing tight.
+   *
    * The authored course positions the hands for threading; native material
-   * self-contact constrains the moving strands through the crossing.
+   * self-contact constrains the moving strands through the crossing. Events:
+   * `grasped`, `crossed`, `threaded`, `cinched` and `released`.
+   *
    * @param context The anchored lace, free end contacts and threading course.
-   * @returns An action decisive at `cinched` with `crossed` and `threaded`.
-   * @mechanics delegated
+   * @returns The prepared tie, decisive at `cinched`, or its findings.
    */
   export function tieShoelace(
     context: IAutoMovieMotionHumanActionContext<ITie>,
@@ -200,10 +216,14 @@ export namespace AutoMovieMotionHumanTextile {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanTextileCourse(context, "anchored-cord", [
-      { name: "crossed", ...context.params.cross },
-      { name: "threaded", ...context.params.thread },
-      { name: "cinched", ...context.params.cinch },
-    ]);
+    return handleTextile(
+      context,
+      [
+        { name: "crossed", ...context.params.cross },
+        { name: "threaded", ...context.params.thread },
+        { name: "cinched", ...context.params.cinch },
+      ],
+      "cinched",
+    );
   }
 }

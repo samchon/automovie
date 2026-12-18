@@ -5,10 +5,9 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
-  IAutoMovieSkinRollHelper,
 } from "@automovie/interface";
 
-/** Complete 55-bone humanoid skeleton and 6 twist helpers derived from rest frames. */
+/** Complete 55-bone humanoid skeleton derived from rest frames. */
 export interface IHumanDerivedSkinRig {
   /** The left limb and eye frames were independently measured. */
   bilateral?: true;
@@ -16,15 +15,12 @@ export interface IHumanDerivedSkinRig {
   /** Canonical 55-bone skeleton in parent-before-child order, metres. */
   skeleton: IAutoMovieSkeleton;
 
-  /** Six VRM 1.0 roll-constrained limb twist helper joints. */
-  rollHelpers: IAutoMovieSkinRollHelper[];
-
   /** Clinical joint axes keyed by humanoid bone (matching `skeleton.bones`). */
   jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
 
   /** Clinical rest frames keyed by humanoid bone (empty when rest is neutral). */
   restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
 
-  /** Rest world positions of all 61 skin joints in body metres. */
+  /** Rest world positions of the 55 bones in body metres. */
   jointPositions: ReadonlyMap<AutoMovieSkinJoint, AutoMovieVector3Tuple>;
 }

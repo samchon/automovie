@@ -1,17 +1,15 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
 import { POUR_VESSEL_CUP } from "./POUR_VESSEL_CUP";
 import { POUR_VESSEL_JUG } from "./POUR_VESSEL_JUG";
-import type { PourVesselDimension } from "./PourVesselDimension";
 
-/**
- * The size and empty mass of each vessel, bracketed by the cited makers.
- */
+/** The size and empty mass of each vessel, bracketed by the cited makers. */
 export const POUR_VESSEL_BANDS: Readonly<
   Record<
     AutoMovieArchetypePourVessel.Kind,
-    Readonly<Record<PourVesselDimension, IAutoMovieArchetypeBand>>
+    Readonly<Record<AutoMovieArchetypePourVessel.Dimension, IAutoMovieModelBand>>
   >
 > = {
   cup: {

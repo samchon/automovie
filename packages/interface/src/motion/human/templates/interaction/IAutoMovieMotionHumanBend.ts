@@ -178,6 +178,22 @@ export namespace IAutoMovieMotionHumanBend {
   }
 
   /**
+   * When both arms lie folded across the chest (`crossed`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ICrossed<Instant extends string = string> {
+    /** Each palm lies on the other upper arm. */
+    folded: Instant;
+
+    /** The arms part; they stay folded when absent. */
+    part?: Instant;
+
+    /** The arms are back at rest; they stay where they part when absent. */
+    back?: Instant;
+  }
+
+  /**
    * One arm of folded arms (`crossed`).
    */
   export interface ICrossedArm {

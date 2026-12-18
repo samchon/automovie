@@ -11,16 +11,10 @@ import assert from "node:assert/strict";
 export async function createExportVehicle(
   format: "gltf" | "glb",
 ): Promise<IVehicleDelivery> {
-  const view: AutoMovieArchetypeCar.IView =
-    AutoMovieArchetypeCar.prepare().edit(
-      { kind: "sedan", model: "corolla" },
-      42,
-    );
-  const built: ReturnType<typeof view.read<"model">> = view.read({
-    type: "model",
-  });
+  const built: ReturnType<typeof AutoMovieArchetypeCar.create> =
+    AutoMovieArchetypeCar.create({ kind: "sedan", model: "corolla" }, 42);
   assert.ok(built.success);
-  const car: AutoMovieArchetypeCar.IOutputs["model"] = built.value;
+  const car: typeof built.value = built.value;
   const chassis: ReturnType<typeof AutoMovieArchetypeCar.vehicle> = AutoMovieArchetypeCar.vehicle(
     car,
   );

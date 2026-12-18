@@ -1,9 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCostumeMail } from "../../weapons/AutoMovieArchetypeCostumeMail";
-import { buildCostumeConstruction } from "./buildCostumeConstruction";
-import { torsoArmourCells } from "./torsoArmourCells";
+import { createWornArmour } from "./createWornArmour";
 
-/** Worn mail costume. */
+/** Draw and compile a worn mail shirt. */
 export function createCostumeMailArchetype(
   params: AutoMovieArchetypeCostumeMail.IParams = {},
   seed?: number,
@@ -11,5 +10,5 @@ export function createCostumeMailArchetype(
   AutoMovieArchetypeCostumeMail.Affordance,
   AutoMovieArchetypeCostumeMail.Dimension
 > {
-  return buildCostumeConstruction("mail", params, seed, torsoArmourCells);
+  return createWornArmour(["mail"], params, seed);
 }

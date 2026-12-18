@@ -10,6 +10,7 @@ import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionAttitude } from "../../motion/evaluation/AutoMovieCoreMotionAttitude";
 import { AutoMovieCoreMotionProfile } from "../../motion/evaluation/AutoMovieCoreMotionProfile";
 import type { IAutoMovieCoreKernelError } from "../../motion/evaluation/IAutoMovieCoreKernelError";
+import { rotationVectorLog } from "../rotation/rotationVectorLog";
 
 /**
  * Turns a body between two attitudes about one fixed axis, from rest to rest
@@ -21,20 +22,20 @@ export function attitudePrepareSlew(
   const start: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
     props.from,
   );
-  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
-    AutoMovieCoreQuaternion.multiply(
-      props.to,
-      AutoMovieCoreQuaternion.inverse(start),
+  const turn: IAutoMovieVector3 = rotationVectorLog(
+    AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
+        props.to,
+        AutoMovieCoreQuaternion.inverse(start),
+      ),
     ),
   );
-  const sign: number = turn.w < 0 ? -1 : 1;
-  const sine: number = Math.hypot(turn.x, turn.y, turn.z);
+  const radians: number = AutoMovieCoreVector3.length(turn);
   const axis: IAutoMovieVector3 =
-    sine === 0
+    radians === 0
       ? { x: 0, y: 1, z: 0 }
-      : AutoMovieCoreVector3.scale(turn, sign / sine);
-  const angle: number =
-    (2 * Math.atan2(sine, sign * turn.w)) / AutoMovieCoreQuaternion.DEG2RAD;
+      : AutoMovieCoreVector3.scale(turn, 1 / radians);
+  const angle: number = radians / AutoMovieCoreQuaternion.DEG2RAD;
   const about: (angleDeg: number) => IAutoMovieQuaternion =
     AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   const planned: ReturnType<typeof AutoMovieCoreMotionProfile.prepare> =

@@ -10,9 +10,8 @@ import { humanFootBonesOf } from "../../../internal/foot/foot-bones/humanFootBon
  * the ankle at the lateral malleolus height, the metatarsal heads
  * ({@link AutoMovieHumanFootHeads}), each toe's line and joints
  * ({@link AutoMovieHumanFootToeLines}, {@link AutoMovieHumanFootToeJoints}) and
- * the malleoli on their borders ({@link AutoMovieHumanFootColumn.centre}),
- * built in the left foot's
- * frame; the right foot's centres are its reflection.
+ * the malleoli beside the ankle, built in the left foot's frame; the right
+ * foot's centres are its reflection.
  */
 export namespace AutoMovieHumanFootBones {
   /**

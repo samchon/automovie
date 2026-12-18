@@ -18,6 +18,7 @@ import type { IPickInspectionProps } from "./IPickInspectionProps";
 import { boneAt } from "./boneAt";
 import { frameInspectionRay } from "./frameInspectionRay";
 import { pickSurfaceHits } from "./pickSurfaceHits";
+import { readSurfacePoint } from "./readSurfacePoint";
 import { visitInstancePickSurfaces } from "./visitInstancePickSurfaces";
 
 /**
@@ -92,6 +93,7 @@ export function pickInspection(
           opaque: drawsOpaque(material),
           depth: ray.depth(at),
           point: { x: at.x, y: at.y, z: at.z },
+          surface: readSurfacePoint(surface, hit),
         },
       });
     }

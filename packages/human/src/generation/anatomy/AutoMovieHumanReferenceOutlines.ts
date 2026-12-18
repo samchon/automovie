@@ -1,16 +1,9 @@
 import type { IAutoMovieHumanReferenceOutlineTypes } from "@automovie/interface";
 
-import { HUMAN_REFERENCE_OUTLINES_BREAST } from "../../internal/body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_BREAST";
 import { HUMAN_REFERENCE_OUTLINES_BREAST_FOOTPRINT } from "../../internal/body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_BREAST_FOOTPRINT";
-import { HUMAN_REFERENCE_OUTLINES_EAR } from "../../internal/body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_EAR";
-import { HUMAN_REFERENCE_OUTLINES_FACE } from "../../internal/body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_FACE";
-import { HUMAN_REFERENCE_OUTLINES_FISSURE } from "../../internal/body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_FISSURE";
 import { HUMAN_REFERENCE_OUTLINES_FOOT } from "../../internal/body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_FOOT";
 import { HUMAN_REFERENCE_OUTLINES_FOREARM } from "../../internal/body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_FOREARM";
-import { HUMAN_REFERENCE_OUTLINES_GLUTEAL } from "../../internal/body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_GLUTEAL";
 import { HUMAN_REFERENCE_OUTLINES_GLUTEAL_FOOTPRINT } from "../../internal/body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_GLUTEAL_FOOTPRINT";
-import { HUMAN_REFERENCE_OUTLINES_HEAD } from "../../internal/body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_HEAD";
-import { HUMAN_REFERENCE_OUTLINES_LIPS } from "../../internal/body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_LIPS";
 import { HUMAN_REFERENCE_OUTLINES_SHANK_SPLIT } from "../../internal/body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_SHANK_SPLIT";
 import { HUMAN_REFERENCE_OUTLINES_SHIN_UPPER_LID } from "../../internal/body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_SHIN_UPPER_LID";
 import { HUMAN_REFERENCE_OUTLINES_THIGH_SPLIT } from "../../internal/body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_THIGH_SPLIT";
@@ -19,26 +12,17 @@ import { HUMAN_REFERENCE_OUTLINES_UPPER_ARM } from "../../internal/body-anatomy/
 import { humanReferenceOutlinesAt } from "../../internal/body-anatomy/reference-outlines/humanReferenceOutlinesAt";
 
 /**
- * Outline data between the published measures that size the view parts:
- * private-reference knot tables and the separately cited public upper-lid
- * Bézier control points, {@link SHIN_UPPER_LID}.
+ * Outline data between the published measures that size the view parts: knot
+ * tables read on MakeHuman's average young woman and man
+ * (`src/executable/convertHumanBodyShape.ts`), and the separately cited public
+ * upper-lid Bézier control points, {@link SHIN_UPPER_LID}.
  *
- * Estimated from the private reference set (f1, f2, m1 and m2, aggregated as
- * normalized ratios, `.references/curves`); no published source carries these
- * shapes. Each table names the reading that produced it under
- * `test/src/features/human/estimate/`, its normalization, and its consumer;
- * each row is a station share and the mean of each column over the people the
- * station read on, with its SD over them. A cell is kept when read on at least
- * two people with an SD of at most 0.25 of its normalizing measure (the
- * per-stature mass tables: at most its mean's magnitude); a station whose
- * reading fell apart across the people, as where the pack's arcs miss a side,
- * leaves that cell out and the column reads through from its neighbours. A
- * table whose rows are empty would wait for its reading's run, and its reader
- * reports that rather than inventing a shape.
+ * Each row is a station share, the mean of each column over both bodies and
+ * their standard deviation; a cell left out reads through from its neighbours.
  *
- * Scaling: the private tables contain shares of the person's own measures;
- * stations are shares between landmarks. SHIN_UPPER_LID instead retains its
- * published photo-scale millimetres and pupil datum for an explicit mapping.
+ * Scaling: the tables contain shares of the person's own measures; stations
+ * are shares between landmarks. SHIN_UPPER_LID instead retains its published
+ * photo-scale millimetres and pupil datum for an explicit mapping.
  */
 export namespace AutoMovieHumanReferenceOutlines {
   /**
@@ -61,9 +45,6 @@ export namespace AutoMovieHumanReferenceOutlines {
   /** The trunk's outline along its height. */
   export const TRUNK = HUMAN_REFERENCE_OUTLINES_TRUNK;
 
-  /** The head mass's outline along its height. */
-  export const HEAD = HUMAN_REFERENCE_OUTLINES_HEAD;
-
   /** The forearm's section along it, wrist 0 to elbow 1. */
   export const FOREARM = HUMAN_REFERENCE_OUTLINES_FOREARM;
 
@@ -72,27 +53,6 @@ export namespace AutoMovieHumanReferenceOutlines {
 
   /** The foot's outline along its axis, heel 0 to toe 1. */
   export const FOOT = HUMAN_REFERENCE_OUTLINES_FOOT;
-
-  /** The face's midline profile and front contour, nasion 0 to menton 1. */
-  export const FACE = HUMAN_REFERENCE_OUTLINES_FACE;
-
-  /**
-   * The breast's profile about the bust point, -1 down or medial to 1 up or
-   * lateral.
-   */
-  export const BREAST = HUMAN_REFERENCE_OUTLINES_BREAST;
-
-  /** The gluteal mass's profile about the buttock point, as the breast's. */
-  export const GLUTEAL = HUMAN_REFERENCE_OUTLINES_GLUTEAL;
-
-  /** The ear's side outline, lobule 0 to top 1. */
-  export const EAR = HUMAN_REFERENCE_OUTLINES_EAR;
-
-  /** The palpebral fissure, medial canthus 0 to lateral 1. */
-  export const FISSURE = HUMAN_REFERENCE_OUTLINES_FISSURE;
-
-  /** The lips' front-view half width, subnasale 0 to the lower lip's foot 1. */
-  export const LIPS = HUMAN_REFERENCE_OUTLINES_LIPS;
 
   /** The shank's lateral share about its bone line, ankle 0 to knee 1. */
   export const SHANK_SPLIT = HUMAN_REFERENCE_OUTLINES_SHANK_SPLIT;
@@ -104,19 +64,15 @@ export namespace AutoMovieHumanReferenceOutlines {
   export const THIGH_SPLIT = HUMAN_REFERENCE_OUTLINES_THIGH_SPLIT;
 
   /**
-   * The breast's footprint about the bust point, women. The lateral edge is
-   * where the setback reaches the amplitude, and the chest wall curves back
-   * laterally, so the lateral edge is the near bound of the base, not the
-   * anterior axillary line.
+   * The breast's footprint about the bust point, women: the average woman's
+   * reach over herself at the least cup.
    */
   export const BREAST_FOOTPRINT = HUMAN_REFERENCE_OUTLINES_BREAST_FOOTPRINT;
 
   /**
    * The gluteal mass's footprint about the buttock's most posterior point,
-   * women and men apart, as {@link BREAST_FOOTPRINT}: the wall's line runs from
-   * the gluteal fold to the back hull's first vertex toward iliocristale, the
-   * medial edge toward the cleft. The down edge's spread is near its mean in
-   * women (the fold reads at varying depth on the leg's sections).
+   * women and men apart, as {@link BREAST_FOOTPRINT} over the least buttock
+   * volume.
    */
   export const GLUTEAL_FOOTPRINT = HUMAN_REFERENCE_OUTLINES_GLUTEAL_FOOTPRINT;
 

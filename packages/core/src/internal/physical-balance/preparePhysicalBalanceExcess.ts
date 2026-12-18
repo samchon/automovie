@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IPhysicalBalanceFloorEdge } from "./IPhysicalBalanceFloorEdge";
 import { preparePhysicalBalanceFloorEdges } from "./preparePhysicalBalanceFloorEdges";
 
@@ -13,16 +14,10 @@ export function preparePhysicalBalanceExcess(
     let inside: boolean = edges.length >= 3;
     let outside: number = Infinity;
     for (const { a, dx, dz, denominator } of edges) {
-      const u: number =
-        denominator === 0
-          ? 0
-          : Math.max(
-              0,
-              Math.min(
-                1,
-                ((point.x - a.x) * dx + (point.z - a.z) * dz) / denominator,
-              ),
-            );
+      const u: number = segmentShare(
+        (point.x - a.x) * dx + (point.z - a.z) * dz,
+        denominator,
+      );
       outside = Math.min(
         outside,
         Math.hypot(point.x - a.x - dx * u, point.z - a.z - dz * u),

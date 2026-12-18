@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { defaultsValue } from "../../defaults/defaultsValue";
+import { varyHumanSubmovements } from "../varyHumanSubmovements";
 import { HUMAN_REACH_VARIATION_LEAST } from "./HUMAN_REACH_VARIATION_LEAST";
 import type { IHumanReachVariationAimed } from "./IHumanReachVariationAimed";
 import { humanReachVariationKey } from "./humanReachVariationKey";
@@ -52,16 +52,18 @@ export function prepareHumanReachVariationAimed(
         variations: [],
       },
     };
-  const width: number | undefined = prepareHumanReachVariationWidth(props.goal)(
+  const measured = prepareHumanReachVariationWidth(context, props.goal,
     props.rotation,
     AutoMovieCoreVector3.scale(move, 1 / distance),
   );
+  if (!measured.success) return measured;
+  const width: number | undefined = measured.value;
   const tolerance: IAutoMovieMotionHumanDefault.IValued | undefined =
     width === undefined
-      ? AutoMovieMotionHumanDefaults.value(context, { key: "contact.point" })
+      ? defaultsValue(context, { key: "contact.point" })
       : undefined;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanVariation.submovements> =
-    AutoMovieMotionHumanVariation.submovements(context, {
+  const prepared: ReturnType<typeof varyHumanSubmovements> =
+    varyHumanSubmovements(context, {
       key: humanReachVariationKey(props.goal),
       distance,
       // The default point tolerance's radius where the goal has no width.

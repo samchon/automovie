@@ -1,15 +1,9 @@
-# Reuse
+# Edits and cost
 
-Replay the same edits through fresh construction and the prepared reader. Compare requested values, source correspondence and ordered findings. Check that a refused request leaves independent outputs available.
+Test stored results and measure cost under the root `optimization` skill. Compare source correspondence as well as requested values and ordered findings. Check that a refused request leaves independent outputs available.
 
-## Change one dependency
+- Switch layouts and undo the edit.
+- Change only appearance. Require no geometry build when shape is independent.
+- Send the same measurements through the consumer's serialization path and check reuse. Then edit a nested measurement in place and verify that the earlier view stays intact.
 
-- Change a dimension, skip a dependent result, edit again and request it. Switch layouts and undo the edit.
-- Change only appearance. Count geometry builds to detect unnecessary work when shape is independent.
-- Rebuild an intermediate value that stays equal for one consumer and changes for another. Count both branches through the next join. Repeat with a change that affects both.
-
-## Isolate readers
-
-- Interleave two instances with identical names. Mutate a returned buffer and reread both.
-- Send the same measurements through the consumer's serialization path. Check reuse, then edit a nested measurement in place and verify that the earlier view stays intact.
-- Reject an edit, retry it and revisit an older view. Finish an earlier read after a newer success and verify that the newer result survives.
+Compare a cold full build, a first selected read, repeated reads and edits separately. Count fallbacks to complete construction. Preview timings cannot establish delivery savings.

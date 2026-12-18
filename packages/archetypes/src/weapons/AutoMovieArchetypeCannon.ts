@@ -1,20 +1,10 @@
-import type {
-  IAutoMovieMotionProp,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 import { CANNON_BANDS } from "../internal/stage-mechanisms/CANNON_BANDS";
 import { CANNON_MODELS } from "../internal/stage-mechanisms/CANNON_MODELS";
 import { CANNON_UNITS } from "../internal/stage-mechanisms/CANNON_UNITS";
-import { cannonRecoil } from "../internal/stage-mechanisms/cannonRecoil";
-import { cannonTowing } from "../internal/stage-mechanisms/cannonTowing";
 import { createCannonArchetype } from "../internal/stage-mechanisms/createCannonArchetype";
-import { launchCannonArchetype } from "../internal/stage-mechanisms/launchCannonArchetype";
-import type { ArchetypeTowingSupport } from "../internal/towing-geometry/ArchetypeTowingSupport";
 
 /** Constructs the cannon archetype from its recipe. */
 export namespace AutoMovieArchetypeCannon {
@@ -31,21 +21,17 @@ export namespace AutoMovieArchetypeCannon {
    *
    * The elevating `screw` is the driver. Turning its handle sinks its head by
    * the pitch times its turns; `screwRise` translates it in its brass box, and
-   * `elevation` follows the base ring's reference height through a table at
-   * every whole degree. The pitch is borrowed from the mountain howitzer's
-   * screw, provisional (`FIELD_GUN_SCREW`). The table models vertical coupling;
-   * the ring's breadth and the screw head's full contact geometry remain
-   * unread. The elevation coupling is reversible, so an author may name either
-   * the screw or the desired elevation in a state, but never both; existing
-   * elevation-based launches use the same relation. The handle rides the
-   * translated head.
+   * `elevation` keeps the base ring level with the head. The pitch is borrowed
+   * from the mountain howitzer's screw, provisional (`FIELD_GUN_SCREW`). An
+   * author may name either the screw or the desired elevation in a state, but
+   * never both. The handle rides the translated head.
    *
    * `trail` is the top of the trail's end, where the trail handspike bears to
    * traverse the piece; where the pointing rings sit on it is unread. The
    * friction `primer` stands in the vent and the `lanyard`'s toggle 12 ft
    * behind it fires it when drawn by the wire's length; the `handspike`, the
    * `limber`'s pintle seat, the `axle` and each wheel's top (`leftWheel`,
-   * `rightWheel`) are the crew's other contacts. `muzzleVelocity`, `recoil` and
+   * `rightWheel`) are the crew's other contacts. `recoil` and
    * `ball` are the manual's and Gibbon's. `leftSpin` and `rightSpin` turn the
    * wheels on the axle, a positive turn rolling them forward. The gun rests on
    * its iron tires and its wooden trail, two materials, so its body carries no
@@ -147,8 +133,7 @@ export namespace AutoMovieArchetypeCannon {
    * - `tiller`: a swivel gun's tiller behind the breech, where the hand pans and
    *   tilts it; it rides `elevation`.
    * - `recoil`: a field gun's whole carriage running back along the ground by its
-   *   `recoil`, a slider every other part and contact rides;
-   *   `AutoMovieArchetypeCannon.recoil` drives it after a shot.
+   *   `recoil`, a slider every other part and contact rides.
    * - `elevation`: the tube's hinge on the trunnions' axis, raising the muzzle
    *   and, in reverse, lowering it.
    * - `screwRise`: the elevating screw rising and sinking in its box with the
@@ -185,10 +170,9 @@ export namespace AutoMovieArchetypeCannon {
    * - `trunnionHeight`: the trunnions' axis above the ground.
    * - `wheelDiameter`: the wheels' height.
    * - `track`: between the wheels.
-   * - `muzzleVelocity`: the shot's speed leaving the muzzle at the service
-   *   charge, metres per second.
    * - `recoil`: how far the carriage runs back on firing.
-   * - `ball`: the shot's diameter, the calibre of the round shot it fires.
+   * - `ball`: the shot's diameter, the calibre of the round shot it fires. A
+   *   record that shapes no part.
    * - `bore`: the bore's diameter.
    * - `frontWheelDiameter`: a naval carriage's fore trucks; `wheelDiameter` is
    *   then its hind trucks'.
@@ -201,7 +185,6 @@ export namespace AutoMovieArchetypeCannon {
     | "trunnionHeight"
     | "wheelDiameter"
     | "track"
-    | "muzzleVelocity"
     | "recoil"
     | "ball"
     | "bore"
@@ -212,7 +195,7 @@ export namespace AutoMovieArchetypeCannon {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = CANNON_UNITS;
 
   /** The parameters: the kind, and any dimension fixed to its value. */
@@ -239,71 +222,6 @@ export namespace AutoMovieArchetypeCannon {
    * provisional ones marked with their reason.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = CANNON_BANDS;
-
-  /**
-   * Where and how a shot leaves the muzzle: the muzzle's place, the bore's
-   * direction, the speed and the shot's diameter.
-   */
-  export interface ILaunch {
-    /** The muzzle's face, in the gun's space. */
-    origin: IAutoMovieVector3;
-
-    /** The bore's direction out of the muzzle, a unit vector. */
-    direction: IAutoMovieVector3;
-
-    /** The shot's speed leaving the muzzle, metres per second. */
-    speed: number;
-
-    /**
-     * The known shot diameter, metres, from the gun's `ball`; a bore is not a
-     * substitute for the shot.
-     */
-    calibre: number;
-  }
-
-  /**
-   * The launch of a shot from a gun at an articulation state, from the muzzle
-   * along the bore at its muzzle velocity: `cannonLaunch`, which refuses a kind
-   * that publishes no muzzle velocity.
-   */
-  export function launch(
-    gun: AutoMovieArchetype<Affordance, Dimension>,
-    state: Readonly<Partial<Record<Affordance, number>>> | undefined = undefined,
-  ): AutoMovieArchetype.IAdmission<ILaunch> {
-    return launchCannonArchetype(gun, state);
-  }
-
-  /**
-   * A field gun's recoil after a shot as the track a prop law plays
-   * (`AutoMovieMotionProp.articulate`), run back from rest by its read recoil
-   * and braked evenly to rest: `cannonRecoil`, which refuses a gun without a
-   * `recoil` slider.
-   */
-  export function recoil(
-    gun: AutoMovieArchetype<Affordance, Dimension>,
-    start: number,
-  ): IAutoMovieMotionProp.ITrack<Affordance> {
-    return cannonRecoil(gun, start);
-  }
-
-  /**
-   * Field-gun axle support for generic towing; cannonTowing admits its kind.
-   *
-   * @param gun Neutral fieldGun output; its trail coupling lies behind its own
-   *   +Z direction.
-   * @returns An independent model-space metre axle supporting rigid body pitch
-   *   with both wheels grounded; generic towing derives the reverse trail-first
-   *   orientation.
-   * @throws {RangeError} For another producer/kind or invalid wheel-axis
-   *   geometry.
-   * The failure reports these input findings. If a required wheel-spin affordance is
-   *   absent.
-   */
-  export function towing(
-    gun: AutoMovieArchetype<Affordance, Dimension>,
-  ): AutoMovieArchetype.IAdmission<ArchetypeTowingSupport<Affordance>> {
-    return prepareArchetypeOperation(() => cannonTowing(gun));
-  }
 }

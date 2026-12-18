@@ -5,6 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import {
+  axis as axisTransform,
+  compose as composeTransform,
+  facing as facingTransform,
   identity as identityTransform,
   of as ofTransform,
 } from "../../internal/rigid-transforms/transform";
@@ -38,5 +41,43 @@ export namespace AutoMovieCoreTransform {
     scale: IAutoMovieVector3 | undefined = undefined,
   ): IAutoMovieTransform {
     return ofTransform(translation, rotation, scale);
+  }
+
+  /**
+   * A frame at a point whose `+Y` runs along `out` and whose `+X` runs along
+   * `along` made square to it, with unit scale.
+   *
+   * Without `along`, `+X` is some direction square to `out`, the same for equal
+   * `out`.
+   *
+   * @throws {Error} If a direction is zero or the two are parallel.
+   */
+  export function facing(
+    at: IAutoMovieVector3,
+    out: IAutoMovieVector3,
+    along: IAutoMovieVector3 | undefined = undefined,
+  ): IAutoMovieTransform {
+    return facingTransform(at, out, along);
+  }
+
+  /** The unit direction of one of a frame's axes in its parent's space. */
+  export function axis(
+    frame: Pick<IAutoMovieTransform, "rotation">,
+    name: "x" | "y" | "z",
+  ): IAutoMovieVector3 {
+    return axisTransform(frame, name);
+  }
+
+  /**
+   * A child's frame in its parent's space, by the parent's rotation and
+   * translation.
+   *
+   * The child keeps its scale, and the parent's scale is not applied.
+   */
+  export function compose(
+    parent: IAutoMovieTransform,
+    child: IAutoMovieTransform,
+  ): IAutoMovieTransform {
+    return composeTransform(parent, child);
   }
 }

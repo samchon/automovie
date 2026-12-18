@@ -4,6 +4,7 @@ import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionJointTiming } from "../../chain/IAutoMovieMotionJointTiming";
+import type { IAutoMovieMotionMovementGroup } from "../../command/movement/IAutoMovieMotionMovementGroup";
 import type { IAutoMovieMotionWeaponContact } from "../../contact/IAutoMovieMotionWeaponContact";
 import type { IAutoMovieMotionEntityReader } from "../../entity/prop/IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionFrameSample } from "../../frame/IAutoMovieMotionFrameSample";
@@ -24,6 +25,7 @@ import type { IAutoMovieMotionHumanSkill } from "../performance/IAutoMovieMotion
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { AutoMovieMotionHumanScheduledInstant } from "../templates/interaction/AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionHumanEntryState } from "../templates/interaction/IAutoMovieMotionHumanEntryState";
+import type { IAutoMovieMotionHumanFormationTrajectory } from "../templates/interaction/IAutoMovieMotionHumanFormationTrajectory";
 import type { IAutoMovieMotionHumanPerformerReader } from "../templates/interaction/IAutoMovieMotionHumanPerformerReader";
 import type { IAutoMovieMotionHumanPlacedAction } from "../templates/interaction/IAutoMovieMotionHumanPlacedAction";
 import type { IAutoMovieMotionHumanPropReader } from "../templates/interaction/IAutoMovieMotionHumanPropReader";
@@ -210,16 +212,17 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    *   keys the record, as a meeting's kind does.
    * @param role This performer's role in it.
    * @param partner The other performer and their role, or every other one.
-   * @param needs This role's least length of each phase, seconds, in the act's
-   *   one phase order.
+   * @param needs This role's least length of each phase and the longer lengths
+   *   it cannot take, seconds, in the act's one phase order.
    * @param measure Match and measure pending actions before agreement.
    *   Use a group for interdependent roles, such as two helpers who need
    *   the same person's future wrist positions. Omit only when waiting
    *   roles add no timing constraints.
    * @returns The agreed timing, or a `parameter` finding on `needs` for
-   *   a negative need or phases two roles list in different orders; a
-   *   `participant` refusal on `roles` when this role needs longer for a phase
-   *   than the timing its partner already agreed gives it.
+   *   a negative need, a gap that ends before it begins or phases two roles
+   *   list in different orders; a `participant` refusal on `roles` when no
+   *   length of a phase suits every role, or when the timing a partner already
+   *   agreed gives this role a length it cannot take.
    */
   timing?(
     act: string,
@@ -260,6 +263,25 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   prepareTravelPeers?(
     subjects: readonly string[] | "all",
   ): readonly IAutoMovieMotionHumanActionContext.ITravelPeer[];
+
+  /**
+   * The way a group movement takes one of its members, as a trajectory frame
+   * on the film clock in world metres. The performance plans each group once,
+   * from its members' starting places, bodies and attributes. Absent on a
+   * context built outside a performance.
+   *
+   * @param group The group, the one object every member's frame names.
+   * @param subject The member's subject id.
+   * @returns The member's way, or the group's findings.
+   */
+  prepareGroupWay?(
+    group: IAutoMovieMotionMovementGroup,
+    subject: string,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanFormationTrajectory,
+    IAutoMovieMotionError,
+    null
+  >;
 
   /**
    * The forces on this performer in a span of this action

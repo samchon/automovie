@@ -1,12 +1,13 @@
-import type { IAutoMovieMotionHumanConduct } from "@automovie/interface";
-
-import { AutoMovieMotionHumanInstrumentStroke } from "../../primitives/human/authoring";
+import type {
+  IAutoMovieMotionHumanConduct,
+  IAutoMovieMotionHumanInstrumentStroke,
+} from "@automovie/interface";
 
 /** Rudolf's beat order with provisional distances from the figure's centre. */
 export const HUMAN_CONDUCTING_FIGURES: Readonly<
   Record<
     IAutoMovieMotionHumanConduct.Meter,
-    AutoMovieMotionHumanInstrumentStroke.IBeatFigure["ictuses"]
+    IAutoMovieMotionHumanInstrumentStroke.IBeatFigure["ictuses"]
   >
 > = {
   "2/4": [

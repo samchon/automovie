@@ -90,7 +90,7 @@ function apart(
   segment: IAutoMovieMotionHumanSegment,
 ): void {
   const { body } = segment.context;
-  const touch: number = AutoMovieMotionHumanDefaults.number(segment.context, { key: "contact.touch" }).value;
+  const touch: number = Number(AutoMovieMotionHumanDefaults.entries()["contact.touch"].value);
   const place = AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
   const digits: IAutoMovieMotionHumanColliders.ISegment[] = body.colliders.segments.filter(({ bone }) => DIGIT.test(bone));
   const chain = (bone: string): string => DIGIT.exec(bone)![0]!;

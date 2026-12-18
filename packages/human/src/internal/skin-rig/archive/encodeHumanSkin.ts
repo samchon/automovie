@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieMesh,
+  IAutoMovieMeshSkin,
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
@@ -21,6 +22,8 @@ import { packHumanSkinPositions } from "./packHumanSkinPositions";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 import { skinTensorElementSize } from "./skinTensorElementSize";
 import { skinTensorType } from "./skinTensorType";
+import { storeHumanSkinCorrectives } from "./storeHumanSkinCorrectives";
+import { storeHumanSkinRows } from "./storeHumanSkinRows";
 
 const IS_LITTLE_ENDIAN: boolean =
   new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
@@ -90,7 +93,7 @@ export function encodeHumanSkin(
   const { skeleton: _skeleton, parts, ...properties } = model;
   const stored: IHumanStoredSkin = {
     ...data,
-    bodyMesh,
+    bodyMesh: { ...bodyMesh, skin: storeSkin(bodyMesh) },
     eyeMeshes,
     mouthMeshes,
     ...(options?.includeCoordinates === false
@@ -416,6 +419,28 @@ export function encodeHumanSkin(
     });
   }
   return bytes;
+}
+
+/** The body's skin with its influences and correctives in their stored form. */
+function storeSkin({
+  skin,
+  positions,
+}: IAutoMovieMesh): IHumanStoredSkin["bodyMesh"]["skin"] {
+  if (skin === null) return null;
+  const { boneIndices, weights, correctives, ...rest }: IAutoMovieMeshSkin =
+    skin;
+  return {
+    ...rest,
+    ...storeHumanSkinRows(boneIndices, weights, rest.influences ?? 4),
+    ...(correctives === undefined
+      ? {}
+      : {
+          correctives: storeHumanSkinCorrectives(
+            correctives,
+            positions.length / 3,
+          ),
+        }),
+  };
 }
 
 interface IPlannedTensor {

@@ -1,0 +1,316 @@
+import {
+  AutoMovieArchetypeBall,
+  AutoMovieArchetypeGolfClub,
+  AutoMovieArchetypeGolfTee,
+} from "@automovie/archetypes";
+import {
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetBetween,
+  IAutoMovieMotionFrameTargetOffset,
+  IAutoMovieMotionHumanRacket,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
+import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+
+/**
+ * A club taken up and addressed strikes the ball at the named impact, and the
+ * ball leaves with the stroke. Placements and strokes are the gallery's golf
+ * scene's, on a level floor.
+ */
+export function golfFeatures(): readonly IMotionFeatureCase[] {
+  return [drive(), putt()];
+}
+
+/** A driver from a tee. */
+function drive(): IMotionFeatureCase {
+  const tee: IAutoMovieVector3 = { x: -0.92, y: 0.0214, z: 0.62 };
+  const ball = requireArchetypeFixture(
+    AutoMovieArchetypeBall.create({ kind: "golf" }),
+  );
+  const radius: number = radiusOf(ball);
+  return hit({
+    name: "sport-golf-drive",
+    body: "m-average",
+    at: { x: -1, y: 0, z: 0 },
+    club: {
+      prop: "driver",
+      kind: "driver",
+      at: { x: -1.35, y: 0, z: 0.25 },
+    },
+    ball: { prop: "golfBall", at: tee, model: ball },
+    extra: [
+      AutoMovieMotionHumanObject.prop(
+        "tee",
+        requireArchetypeFixture(
+          AutoMovieArchetypeGolfTee.create({ height: tee.y }),
+        ),
+        { at: { x: tee.x, y: 0, z: tee.z }, yaw: 0, fixed: true },
+      ),
+    ],
+    hold: 0.8,
+    stroke: {
+      kind: "golfDrive",
+      tool: "driver",
+      ball: "golfBall",
+      hand: "right",
+      support: SUPPORT,
+      target: contact(
+        "golfBall",
+        { ...tee, y: tee.y + radius },
+        radius,
+        { x: 1, y: 0.22, z: 0 },
+      ),
+      ready: 0.6,
+      swing: 0.24,
+      recovery: 0.65,
+      lean: 30,
+      speed: 41,
+      follow: 0.3,
+      velocity: { x: 58, y: 13, z: 0 },
+      windup: {},
+      turn: { backswing: -48, finish: 52, finishAfter: 0.4 },
+    },
+  });
+}
+
+/** A putt along the floor. */
+function putt(): IMotionFeatureCase {
+  const place: IAutoMovieVector3 = { x: 2.4, y: 0, z: 1.5 };
+  const ball = requireArchetypeFixture(
+    AutoMovieArchetypeBall.create({ kind: "golf" }),
+  );
+  const radius: number = radiusOf(ball);
+  return hit({
+    name: "sport-golf-putt",
+    body: "f-average",
+    at: { x: 2.35, y: 0, z: 1.1 },
+    club: {
+      prop: "putter",
+      kind: "putter",
+      at: { x: 2.05, y: 0, z: 1.2 },
+    },
+    ball: { prop: "puttBall", at: place, model: ball },
+    extra: [],
+    hold: 0.6,
+    stroke: {
+      kind: "golfPutt",
+      tool: "putter",
+      ball: "puttBall",
+      hand: "right",
+      support: SUPPORT,
+      target: contact(
+        "puttBall",
+        { ...place, y: radius },
+        radius,
+        { x: 1, y: 0, z: 0 },
+      ),
+      ready: 0.3,
+      swing: 0.32,
+      recovery: 0.45,
+      lean: 32,
+      speed: 1.4,
+      follow: 0.14,
+      velocity: { x: 1.4, y: 0, z: 0 },
+    },
+  });
+}
+
+/** Take the club up, address the ball and strike it. */
+function hit(props: {
+  name: string;
+  body: string;
+  at: IAutoMovieVector3;
+  club: {
+    prop: string;
+    kind: AutoMovieArchetypeGolfClub.Kind;
+    at: IAutoMovieVector3;
+  };
+  ball: {
+    prop: string;
+    at: IAutoMovieVector3;
+    model: Parameters<typeof AutoMovieMotionHumanObject.prop>[1];
+  };
+  extra: NonNullable<IMotionFeatureCase["props"]>;
+  hold: number;
+  stroke: Parameters<
+    typeof AutoMovieMotionHumanSport.implementHit
+  >[0]["params"];
+}): IMotionFeatureCase {
+  const impact: IMotionFeatureCase.IEvent = {
+    type: "event",
+    subject: "a",
+    event: "impact",
+    action: "implementHit",
+  };
+  return {
+    name: props.name,
+    performers: [{ subject: "a", body: props.body, at: props.at }],
+    props: [
+      AutoMovieMotionHumanObject.prop(
+        props.club.prop,
+        requireArchetypeFixture(
+          AutoMovieArchetypeGolfClub.create({ kind: props.club.kind }),
+        ),
+        { at: props.club.at, yaw: 0 },
+      ),
+      AutoMovieMotionHumanObject.prop(props.ball.prop, props.ball.model, {
+        at: props.ball.at,
+        yaw: 0,
+      }),
+      ...props.extra,
+    ],
+    composition: AutoMovieMotionHumanChain.subject("a")
+      .play({
+        name: "pickUp",
+        template: AutoMovieMotionHumanHandling.pickUp,
+        params: {
+          prop: props.club.prop,
+          hand: "right",
+          handle: "primaryGrip",
+          lift: 0.05,
+          use: { tip: "head", line: "forearm" },
+        },
+      })
+      .play({
+        name: "racket",
+        template: AutoMovieMotionHumanSport.racket,
+        params: address(props.club.prop, props.hold),
+      })
+      .play({
+        name: "implementHit",
+        template: AutoMovieMotionHumanSport.implementHit,
+        params: props.stroke,
+      }).node,
+    promises: [
+      {
+        type: "travel",
+        point: { type: "site", prop: props.ball.prop, site: "grip" },
+        from: { type: "film", bound: "start" },
+        to: impact,
+        measure: "distance",
+        maximum: AutoMovieCoreFilmTolerance.SITE,
+      },
+      {
+        type: "travel",
+        point: { type: "site", prop: props.ball.prop, site: "grip" },
+        from: impact,
+        to: { type: "film", bound: "end" },
+        measure: "floor",
+        minimum: AutoMovieCoreFilmTolerance.SITE,
+      },
+    ],
+  };
+}
+
+/** The clubhead stays near the ground with the shaft leaning back to both hands. */
+function address(
+  implement: string,
+  hold: number,
+): IAutoMovieMotionHumanRacket.IParams {
+  const putter: boolean = implement === "putter";
+  const face = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+  const shaft = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+    putter ? -6 : -22,
+  );
+  return {
+    kind: "golfAddress",
+    implement,
+    hold,
+    address: {
+      feet: { left: beside(0.21, 0.04), right: beside(-0.21, -0.04) },
+      step: [0.2, 0.43],
+      recovery: 0.3,
+      lean: putter ? 46 : 30,
+      tool: {
+        frame: FLOOR,
+        pose: {
+          position: putter
+            ? { x: 0.02, y: 0.06, z: 0.22 }
+            : { x: 0.08, y: 0.02, z: 0.53 },
+          rotation: AutoMovieCoreQuaternion.multiply(shaft, face),
+        },
+        support: "supportGrip",
+        freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } },
+      },
+    },
+  };
+}
+
+function beside(
+  x: number,
+  z: number,
+): IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTarget> {
+  return {
+    type: "offset",
+    of: FLOOR,
+    transform: { position: { x, y: 0, z }, rotation: IDENTITY },
+  };
+}
+
+/** Place the working face one radius behind the ball's displayed centre. */
+function contact(
+  ball: string,
+  centre: IAutoMovieVector3,
+  radius: number,
+  normal: IAutoMovieVector3,
+): IAutoMovieMotionFrameTarget {
+  const { rotation } = AutoMovieCoreTransform.facing(centre, normal, {
+    x: 0,
+    y: 0,
+    z: -1,
+  });
+  const guide: IAutoMovieMotionFrameTarget = {
+    type: "world",
+    transform: {
+      position: AutoMovieCoreVector3.add(centre, normal),
+      rotation,
+    },
+  };
+  return {
+    type: "offset",
+    of: {
+      type: "aimed",
+      at: { type: "site", entity: ball, site: "grip" },
+      toward: guide,
+      roll: guide,
+    },
+    transform: { position: { x: 0, y: -radius, z: 0 }, rotation: IDENTITY },
+  };
+}
+
+function radiusOf(
+  model: Parameters<typeof AutoMovieMotionHumanObject.prop>[1],
+): number {
+  const shape = model.shapes?.()[0];
+  if (shape?.kind !== "sphere") throw new Error("Expected a golf ball sphere");
+  return shape.radius;
+}
+
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+/** The floor midpoint between the performer's soles, turned by the floor heading. */
+const FLOOR: IAutoMovieMotionFrameTargetBetween = {
+  type: "between",
+  a: { type: "site", site: "soleLeft" },
+  b: { type: "site", site: "soleRight" },
+  axes: "root",
+};
+
+/** The other hand on its own grip, free to turn about the shaft. */
+const SUPPORT: AutoMovieMotionHumanSport.IImplementImpact["support"] = {
+  site: "supportGrip",
+  freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } },
+};

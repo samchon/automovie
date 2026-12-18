@@ -1,7 +1,6 @@
 import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieProficiency } from "../../profile/IAutoMovieProficiency";
 import type { IAutoMovieMotionHumanActionContext } from "../action/IAutoMovieMotionHumanActionContext";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanSkill } from "../performance/IAutoMovieMotionHumanSkill";
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 
@@ -173,8 +172,7 @@ export namespace IAutoMovieMotionHumanVariation {
 
   /**
    * A fault a discipline declares: how strongly it appears at each skill and in how
-   * many instances. The law composes the fault's shape from owner commands and passes
-   * it through the fault function, which weighs it.
+   * many instances.
    */
   export interface IFault {
     /** The fault's key, such as `guard.drop`; its draws are keyed by it. */
@@ -193,16 +191,10 @@ export namespace IAutoMovieMotionHumanVariation {
     chance?: IRange;
   }
 
-  /** A fault's shape to weigh. */
+  /** A discipline's fault to show in this occurrence. */
   export interface IFaultProps {
     /** The fault's key, one the discipline declares. */
     key: string;
-
-    /**
-     * The fault's shape: a part of tracks only, built by owner commands, whose weights
-     * the fault's weight scales.
-     */
-    part: IAutoMovieMotionHumanPreparedPart;
 
     /** The discipline; the context's when absent. */
     discipline?: IDiscipline;

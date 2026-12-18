@@ -42,6 +42,14 @@ export function custodyLaunch<Instant extends string>(
   props: IAutoMovieMotionHumanCustody.ILaunch<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const release: number = props.phases.time(props.time);
+  if (props.prop === undefined)
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis: "prop",
+      value: props.prop,
+      reason: "a prop flight needs a named held prop",
+      fix: "name the prop the hands release",
+    }, context.offset + release);
   const motionEnd: number = props.phases.end;
   // The hands take the prop at the entry, or from a rebound of the same act.
   const taken: number =
@@ -54,8 +62,17 @@ export function custodyLaunch<Instant extends string>(
       ? failure
       : { ...failure, warnings: [...warnings, ...(failure.warnings ?? [])] };
   }
+  // Read as the action is entered, only the named hands that hold the prop
+  // release it (`ILaunch.holding`); one of them at least must hold it.
+  const holders: readonly AutoMovieHumanSide[] = props.holding === true
+    ? props.sides.filter(
+        (side: AutoMovieHumanSide): boolean => context.entry.holds[side] === props.prop,
+      )
+    : props.sides;
+  const sides: readonly AutoMovieHumanSide[] =
+    holders.length === 0 ? props.sides.slice(0, 1) : holders;
   if (props.start === undefined) {
-    for (const side of props.sides) {
+    for (const side of sides) {
       const held: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
         context,
         side,
@@ -92,6 +109,14 @@ export function custodyLaunch<Instant extends string>(
   const aim: IAutoMovieMotionHumanCustody.IAim<Instant> = props.aim.type === "inherit"
     ? { type: "velocity", velocity: inherited!.value.velocity }
     : props.aim;
+  if (aim.type === "rebound" && aim.time === undefined)
+    return decline(refuseHumanMotion({
+      kind: "parameter",
+      axis: "aim.time",
+      value: aim.time,
+      reason: "the rebound needs a return instant",
+      fix: "name the instant the hand takes the prop back",
+    }, context.offset + release));
   const timing: ReturnType<typeof admitTargetFlight> = admitTargetFlight(
     aim,
     context.offset + release,
@@ -99,7 +124,7 @@ export function custodyLaunch<Instant extends string>(
   if (!timing.success) return decline(timing);
   warnings.push(...(timing.warnings ?? []));
   const back: number | undefined =
-    aim.type === "rebound" ? props.phases.time(aim.time) : undefined;
+    aim.type === "rebound" && aim.time !== undefined ? props.phases.time(aim.time) : undefined;
   if (back !== undefined && back <= release)
     return decline(refuseHumanMotion({
       kind: "parameter",
@@ -170,7 +195,7 @@ export function custodyLaunch<Instant extends string>(
   const aimed: IAutoMovieVector3 = launchAimPoint(frame, sphere, aim.type);
   const receiving: AutoMovieHumanSide | undefined = back === undefined
     ? undefined
-    : props.sides.find(
+    : sides.find(
       (side: AutoMovieHumanSide): boolean => context.entry.holds[side] === props.prop,
     );
   const returned: ReturnType<typeof readMotionHumanHeld> | undefined = receiving === undefined
@@ -201,7 +226,7 @@ export function custodyLaunch<Instant extends string>(
     time: release,
     point,
     ...flight,
-    touching: props.sides,
+    touching: sides,
     ...(sphere === undefined ? {} : { sphere }),
     ...(inherited === undefined ? {} : { rotation: frame.rotation }),
     ...(inherited === undefined || sphere !== undefined || spin === 0 ? {} : {
@@ -219,11 +244,11 @@ export function custodyLaunch<Instant extends string>(
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     defaults: scattered.defaults,
     variations: scattered.variations,
-    contacts: props.sides.map(
+    contacts: sides.map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedContact =>
         humanCustodyGrip(
           side,
-          props.prop,
+          launch.prop,
           taken / motionEnd,
           release / motionEnd,
           props.followDisplayedHand,
@@ -233,10 +258,10 @@ export function custodyLaunch<Instant extends string>(
     holds:
       back === undefined
         ? []
-        : props.sides.map(
+        : sides.map(
             (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedHold => ({
               side,
-              prop: props.prop,
+              prop: launch.prop,
               start: back / motionEnd,
               rebound: launch,
             }),

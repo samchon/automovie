@@ -1,11 +1,8 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformer,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
@@ -13,15 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
+  AutoMovieMotionCompiler,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
 } from "@automovie/motions";
 
@@ -54,70 +48,48 @@ interface ICartonHold {
   stageElbow?: boolean;
 }
 
+const prepareStand: ReturnType<typeof AutoMovieMotionCompiler.human<"hold">> =
+  AutoMovieMotionCompiler.human<"hold">({
+    type: "human",
+    timing: {
+      type: "sequence",
+      props: {
+        phases: [
+          { name: "hold", length: { type: "parameter", name: "hold" }, fixed: true, event: false },
+        ],
+      },
+    },
+    base: { type: "enteredStanding", props: {} },
+    parts: [{ type: "inputs", index: 0 }],
+    policy: {},
+  });
+
 /** Hold the entered stance while the left hand carries the carton. */
 function standWithCarton(
   context: IAutoMovieMotionHumanActionContext<ICartonHold>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const standing: ReturnType<typeof AutoMovieMotionHumanEntry.base> =
-    AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  if (!standing.success) return standing;
-  const held: ReturnType<typeof AutoMovieMotionHumanEntry.held> =
-    AutoMovieMotionHumanEntry.held(context, {
-      prop: propId,
-      side: "left",
-      axis: "hand",
-    });
-  if (!held.success) return held;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"hold">> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [
-        { name: "hold", length: context.params.hold, fixed: true, event: false },
-      ],
-    });
-  if (!clock.success) return clock;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "hold" | "end"> = clock.value;
-  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [];
-  if (context.params.stageElbow === true) {
-    const entered: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const [flexion, abduction, twist] = entered.joints.leftUpperArm!;
-    const staged: IAutoMovieMotionHumanPosture = {
-      ...entered,
-      // Give the flexed forearm room beside the waist before the set-down.
-      // The ten-degree shoulder opening is a blocking choice in clinical axes.
-      // The entered base leaves the whole holding arm to custody. Keep its
-      // elbow and wrist angles when keying the shoulder.
-      joints: {
-        leftUpperArm: [flexion, abduction + 10, twist],
-        leftLowerArm: entered.joints.leftLowerArm!,
-        leftHand: entered.joints.leftHand!,
-      },
-      limbs: {},
-    };
-    parts.push(
-      AutoMovieMotionHumanPose.keys(context, {
-        phases,
-        channels: ["leftArm"],
-        keys: [
-          { time: "start", posture: staged },
-          { time: "end", posture: staged },
-        ],
-      }),
-      AutoMovieMotionHumanCustody.prepareCarry(context, {
-        phases,
-        prop: propId,
-        sides: [held.value],
-        start: "start",
-        end: "end",
-      }),
-    );
-  }
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: {
-      ...clock,
-      value: AutoMovieMotionHumanBase.entered(context, { phases }),
-    },
-    parts,
+): ReturnType<typeof prepareStand> {
+  return prepareStand(context, {
+    groups: [
+      context.params.stageElbow === true
+        ? [
+            // Give the flexed forearm room beside the waist before the set-down.
+            // The ten-degree shoulder opening is a blocking choice in clinical axes.
+            AutoMovieMotionHumanPose.add({
+              start: "start",
+              end: "end",
+              rise: 0,
+              fall: 0,
+              angles: { leftUpperArm: [0, 10, 0] },
+            }),
+            AutoMovieMotionHumanCustody.prepareCarry({
+              prop: propId,
+              sides: ["left"],
+              start: "start",
+              end: "end",
+            }),
+          ]
+        : [],
+    ],
   });
 }
 

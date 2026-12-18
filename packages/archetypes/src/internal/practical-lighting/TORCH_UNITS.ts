@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeTorch } from "../../props/equipment/AutoMovieArchetypeTorch";
 
 /** Units used by both recorded flashlight models. */
 export const TORCH_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeTorch.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeTorch.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   diameter: "m",

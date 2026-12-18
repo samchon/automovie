@@ -100,14 +100,19 @@ export function attach(self: IHumanPerformanceState): void {
           );
         // Placed as a scheduled layer, so a bound limb that an action
         // grips or plants with inside the binding is refused.
-        const scheduled: ReturnType<typeof prepareHumanLayerWindow> = prepareHumanLayerWindow(self, bound, {
-            layer: layer2(self, wearer, wear, link, limbs, from, target, frame?.value),
-            start: from,
-            // A binding no grip takes off holds to the film's end, not
-            // fading out before it as a window ending there would.
-            end: span?.end ?? Infinity,
-            fade: HUMAN_SEGMENT_CLOCK_FADE,
-          });
+        const scheduled: ReturnType<typeof prepareHumanLayerWindow> =
+          prepareHumanLayerWindow(
+            self,
+            bound,
+            layer2(self, wearer, wear, link, limbs, from, target, frame?.value),
+            {
+              start: from,
+              // A binding no grip takes off holds to the film's end, not
+              // fading out before it as a window ending there would.
+              end: span?.end ?? Infinity,
+              fade: HUMAN_SEGMENT_CLOCK_FADE,
+            },
+          );
         self.diagnostics?.push(...(scheduled.warnings ?? []));
         if (!scheduled.success) {
           self.diagnostics?.push(...scheduled.errors);

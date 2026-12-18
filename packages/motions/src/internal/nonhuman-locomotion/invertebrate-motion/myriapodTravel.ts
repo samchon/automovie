@@ -3,7 +3,13 @@ import {
   AutoMovieCoreMotionCycle,
 } from "@automovie/core";
 
-import type { AutoMovieMotionInvertebrate } from "../../../primitives/legged/invertebrate/AutoMovieMotionInvertebrate";
+import type { IAutoMovieResult } from "@automovie/interface";
+
+import type { IMyriapodAttempt } from "./IMyriapodAttempt";
+import type { IMyriapodError } from "./IMyriapodError";
+import type { IMyriapodPlan } from "./IMyriapodPlan";
+import type { IMyriapodTravel } from "./IMyriapodTravel";
+import type { IStrideResult } from "./IStrideResult";
 import { prepareStride } from "./prepareStride";
 
 /**
@@ -16,8 +22,12 @@ import { prepareStride } from "./prepareStride";
  * @see {@link https://doi.org/10.1242/jeb.244688 | Diaz et al. on direct and retrograde centipede stepping}
  */
 export function myriapodTravel(
-  props: AutoMovieMotionInvertebrate.IMyriapodTravel,
-): AutoMovieMotionInvertebrate.IMyriapodResult {
+  props: IMyriapodTravel,
+): IAutoMovieResult<
+  IMyriapodPlan,
+  IMyriapodError,
+  IMyriapodAttempt | null
+> {
   const body: ReturnType<typeof AutoMovieCoreMotionChain.alongCurve> =
     AutoMovieCoreMotionChain.alongCurve({
       links: props.segments,
@@ -31,7 +41,7 @@ export function myriapodTravel(
       path: `$input.segments[${segment}].pairs[${index}]`,
     })),
   );
-  const stride: AutoMovieMotionInvertebrate.IStrideResult = prepareStride(
+  const stride: IStrideResult = prepareStride(
     props.stride,
     {
       ...props.stride,
@@ -41,16 +51,16 @@ export function myriapodTravel(
     },
   );
   function bodyPath(
-    error: AutoMovieMotionInvertebrate.IMyriapodError,
-  ): AutoMovieMotionInvertebrate.IMyriapodError {
+    error: IMyriapodError,
+  ): IMyriapodError {
     return {
       ...error,
       path: error.path.replace(/^\$input\.links(?=\[|\.|$)/, "$input.segments"),
     };
   }
   function stridePath(
-    error: AutoMovieMotionInvertebrate.IMyriapodError,
-  ): AutoMovieMotionInvertebrate.IMyriapodError {
+    error: IMyriapodError,
+  ): IMyriapodError {
     const pair = /^\$input\.pairs\[(\d+)\]/.exec(error.path);
     const path = pair !== null
       ? (bindings[Number(pair[1])]?.path ?? "$input.segments") + error.path.slice(pair[0].length)
@@ -66,7 +76,7 @@ export function myriapodTravel(
   const advice = warnings.length === 0 ? {} : { warnings };
   if (body.success && stride.success)
     return { success: true, value: { body: body.value, stride: stride.value }, ...advice };
-  const value: AutoMovieMotionInvertebrate.IMyriapodAttempt | null =
+  const value: IMyriapodAttempt | null =
     body.value === null && stride.value === null
       ? null
       : { body: body.value, stride: stride.value };

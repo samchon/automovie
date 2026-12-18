@@ -1,29 +1,18 @@
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
 import type { IAutoMovieMotionHumanBase } from "../authoring/IAutoMovieMotionHumanBase";
+import type { IAutoMovieMotionHumanQuantity } from "../authoring/IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
-import type { IAutoMovieMotionHumanHand } from "../hand/IAutoMovieMotionHumanHand";
 import type { AutoMovieMotionHumanChannel } from "../performance/AutoMovieMotionHumanChannel";
-import type {
-  IAutoMovieMotionHumanEffectorFoot,
-} from "../templates/interaction/IAutoMovieMotionHumanEffectorFoot";
-import type {
-  IAutoMovieMotionHumanEffectorHand,
-} from "../templates/interaction/IAutoMovieMotionHumanEffectorHand";
-import type {
-  IAutoMovieMotionHumanEffectorKnee,
-} from "../templates/interaction/IAutoMovieMotionHumanEffectorKnee";
-import type { IAutoMovieMotionHumanFitGoals } from "../templates/interaction/IAutoMovieMotionHumanFitGoals";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
- * Pose commands: whole-body key postures on the act's clock, angles added over the
- * posture before them, and the root's keyed rigid placement.
+ * Pose commands: whole-body key postures on the act's clock and angles added over
+ * the posture before them.
  *
  * The phases name each key or window. Keyed channels pass through their
  * values at those instants with a continuous rate and stop at marked keys.
@@ -41,11 +30,28 @@ export namespace IAutoMovieMotionHumanPose {
     time: Instant;
 
     /**
-     * The posture: its root, heading, tips, joints and limb goals, in the world. A
-     * limb goal stands still: each limb either holds the same goal in every key or
-     * none.
+     * The posture: its root, heading, tips, joints and limb goals, in the keys'
+     * frame. A limb goal stands still: each limb either holds the same goal in
+     * every key or none.
      */
     posture: IAutoMovieMotionHumanPosture;
+
+    /** Height added to the posture's root, a share of the stature; 0 when absent. */
+    lift?: number;
+
+    /**
+     * The root's velocity at the key, metres per second in the keys' frame: a push
+     * that leaves a body coasting or a contact made at speed. Absent, the path rests
+     * at the first and the last key and passes the others on their neighbours' slopes.
+     */
+    velocity?: IAutoMovieVector3;
+
+    /**
+     * The velocity leaving the key where an impact or a push changes it, metres per
+     * second in the keys' frame; `velocity` is then the one arriving. Absent, the
+     * path leaves at `velocity`.
+     */
+    after?: IAutoMovieVector3;
 
     /** Stop the keyed channels here. The first and last keys always stop. */
     stop?: boolean;
@@ -80,6 +86,13 @@ export namespace IAutoMovieMotionHumanPose {
     keys: readonly IKey<Instant>[];
 
     /**
+     * The frame the keys are stated in: `world`; `entry`, the root's placement as the
+     * act was entered, where a joint a key leaves out keeps its entered angle; or a
+     * live frame. `world` when absent.
+     */
+    frame?: "world" | "entry" | IAutoMovieMotionFrameTarget;
+
+    /**
      * The channels the keys write, which the part claims exclusively over its window;
      * every channel when absent. Name fewer to let other parts drive the rest, such as
      * the arms over a keyed trunk.
@@ -104,13 +117,10 @@ export namespace IAutoMovieMotionHumanPose {
     pivot?: AutoMovieHumanoidBone;
   }
 
-  /** A sequence of exercise shapes with optional bearing contacts and a held load. */
+  /** A sequence of exercise shapes with optional bearing contacts. */
   export interface IExercise<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
-    /** The action clock that names each exercise key and contact boundary. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
     /**
      * The shapes in increasing time. A shape's yaw is relative to entry and
      * its lift is a fraction of stature. With support these are fit preferences.
@@ -120,9 +130,6 @@ export namespace IAutoMovieMotionHumanPose {
 
     /** Bearing contacts over the action, with its balance and ending base. */
     support?: IExerciseSupport<Instant>;
-
-    /** A prop already in hand that stays in that grip across the action. */
-    load?: IExerciseLoad;
   }
 
   /** The support fit and contact windows of an exercise. */
@@ -132,15 +139,6 @@ export namespace IAutoMovieMotionHumanPose {
     IAutoMovieMotionHumanBase.ISupport<Instant>,
     "contacts" | "balance" | "ends"
   >;
-
-  /** One prop carried in its existing hand-relative frame. */
-  export interface IExerciseLoad {
-    /** The subject of the prop already held at entry. */
-    prop: string;
-
-    /** The holding hand, `right` when omitted. */
-    hand?: AutoMovieHumanSide;
-  }
 
   /**
    * A lying body's attitude: its heading and its turn about its own long axis.
@@ -204,8 +202,89 @@ export namespace IAutoMovieMotionHumanPose {
     Record<AutoMovieHumanoidBone, readonly [Angle, Angle, Angle]>
   >;
 
-  /** One clinical angle: degrees, or a skill range in degrees (`unit: "degrees"`). */
-  export type Angle = number | IAutoMovieMotionHumanVariation.IRange;
+  /**
+   * One clinical angle: degrees, a number the compiler settles in degrees, a skill
+   * range in degrees (`unit: "degrees"`), or a share of the joint's own range.
+   */
+  export type Angle =
+    | number
+    | IAutoMovieMotionHumanQuantity
+    | IAutoMovieMotionHumanVariation.IRange
+    | IRangeShare;
+
+  /**
+   * A whole-body shape that fits the performer's own joints. What it leaves out
+   * follows from what bears the body.
+   */
+  export interface IBodyShape {
+    /** Forward tilt, degrees. */
+    pitch?: number | IAutoMovieMotionHumanQuantity;
+
+    /** Tilt toward the right, degrees. */
+    roll?: number | IAutoMovieMotionHumanQuantity;
+
+    /** Turn about the vertical from the entered heading, degrees. */
+    yaw?: number | IAutoMovieMotionHumanQuantity;
+
+    /**
+     * A bone that keeps its upright standing attitude while the joints below it
+     * bend, such as the chest over an arched back; none when absent.
+     */
+    upright?: AutoMovieHumanoidBone;
+
+    /**
+     * The share of its own range that no unstated angle exceeds; the whole range
+     * when absent.
+     */
+    within?: number | IAutoMovieMotionHumanQuantity;
+
+    /** Clinical joint angles, all three of a joint or only those that matter. */
+    joints: Partial<
+      Record<AutoMovieHumanoidBone, readonly [Angle, Angle, Angle] | IJointShape>
+    >;
+  }
+
+  /** The clinical angles of one joint that a shape states. */
+  export interface IJointShape {
+    /** Flexion. */
+    flexion?: Angle;
+
+    /** Abduction, or the bend toward the right for the spine, neck and head. */
+    abduction?: Angle;
+
+    /** Outward rotation, or the turn toward the left for the spine, neck and head. */
+    twist?: Angle;
+  }
+
+  /** An angle that fits the performer's own joint. */
+  export interface IRangeShare {
+    /** The variant. */
+    type: "jointRange";
+
+    /**
+     * The share of the angle's positive limit on this joint; a negative share goes
+     * toward the negative one.
+     */
+    share: number | IAutoMovieMotionHumanQuantity;
+
+    /** The limit a positive share goes toward; `maximum` when absent. */
+    toward?: "maximum" | "minimum";
+  }
+
+  /** Where a supported posture puts the centre of mass: a sprinter's weight behind the line. */
+  export interface IFitCentre {
+    /** The frame the distance is measured from: its origin, along its -Z. */
+    of: IAutoMovieMotionFrameTarget;
+
+    /**
+     * The measured distance behind the origin, metres, drawn for this performer and
+     * occurrence. A distance for each sex is read for the performer's sex, and
+     * a performer without a sex leaves the centre free.
+     */
+    behind:
+      | IAutoMovieMotionHumanVariation.IRange
+      | Readonly<Record<"female" | "male", IAutoMovieMotionHumanVariation.IRange>>;
+  }
 
   /**
    * One key of the root's rigid placement.
@@ -266,115 +345,6 @@ export namespace IAutoMovieMotionHumanPose {
     frame?: "entry" | "world";
   }
 
-  /**
-   * A static whole-body posture fitted to supports and measured relations: a
-   * sprinter's set on the blocks, a four-point stance, a brace against a wall.
-   *
-   * Every hold is met exactly, every included angle at its drawn value and the centre
-   * of mass at its drawn distance behind a frame, all in one solve over the whole body
-   * within its joint ranges.
-   */
-  export interface IFit {
-    /**
-     * The supports, at least one: each a hand, a foot or a knee on a target frame whose
-     * origin is the contact point and whose +Y is the surface's outward normal. A foot
-     * lays its sole along the frame and takes its heading (+Z); a hand lays its surface
-     * on the frame, facing into it.
-     *
-     * @minItems 1
-     */
-    holds: readonly IAutoMovieMotionHumanPose.IFitHold[];
-
-    /**
-     * Included angles between body landmarks, each fitted exactly at a value drawn from
-     * its measured range: a knee's opening, the thigh against the trunk. None when
-     * absent.
-     */
-    angles?: readonly IAutoMovieMotionHumanPose.IFitAngle[];
-
-    /**
-     * The centre of mass placed a drawn distance behind a frame's origin, along the
-     * frame's -Z on the floor: a sprinter's weight behind the line. Free when absent.
-     */
-    centre?: IAutoMovieMotionHumanPose.IFitCentre;
-
-    /**
-     * The posture the fit starts from, near the one wanted, such as the nearest posture
-     * over the same holds; the entry posture when absent. Its limb goals are ignored.
-     */
-    seed?: IAutoMovieMotionHumanPosture;
-
-    /**
-     * The shape each hand keeps through the fit, such as `bridge` for a hand on its
-     * thumb and index pads; the seed's own fingers when absent.
-     */
-    hands?: Partial<Record<"left" | "right", IAutoMovieMotionHumanHand.Shape>>;
-  }
-
-  /**
-   * One support of a fit. The `kind`, `step` and `friction` settings carry through
-   * when you pass these holds to the base's hang.
-   */
-  export interface IFitHold extends Omit<
-    IAutoMovieMotionHumanBase.IHold,
-    "effector"
-  > {
-    /** The hand, foot or knee whose contact point the solver places. */
-    effector:
-      | IAutoMovieMotionHumanEffectorHand
-      | IAutoMovieMotionHumanEffectorFoot
-      | IAutoMovieMotionHumanEffectorKnee;
-
-    /**
-     * The hold frame's axes the contact may slide along, such as `["z"]` for a foot
-     * set on a rail whose place along it the fit decides; pinned on every axis when
-     * absent.
-     */
-    slide?: readonly ("x" | "y" | "z")[];
-  }
-
-  /** An included angle of a fit, fitted exactly at a drawn value. */
-  export interface IFitAngle {
-    /**
-     * The first endpoint, the vertex and the second endpoint, each a bone's origin or
-     * the mean of several (the shoulders' midpoint).
-     */
-    at: readonly [
-      IAutoMovieMotionHumanFitGoals.Landmark,
-      IAutoMovieMotionHumanFitGoals.Landmark,
-      IAutoMovieMotionHumanFitGoals.Landmark,
-    ];
-
-    /**
-     * The measured angle in degrees, strictly between 0 and 180: its value for a novice
-     * and an elite and its trial scatter, drawn for this performer and occurrence.
-     */
-    degrees: IAutoMovieMotionHumanVariation.IRange;
-  }
-
-  /** Where a fit puts the centre of mass. */
-  export interface IFitCentre {
-    /** The frame the distance is measured from: its origin, along its -Z. */
-    of: IAutoMovieMotionFrameTarget;
-
-    /**
-     * The measured distance behind the origin, metres, drawn for this performer and
-     * occurrence.
-     */
-    behind: IAutoMovieMotionHumanVariation.IRange;
-  }
-
-  /** A fitted posture and the draws it used. */
-  export interface IFitted {
-    /**
-     * The posture: root, attitude and joints fitted, its limb goals cleared, since the
-     * joints carry every hold.
-     */
-    posture: IAutoMovieMotionHumanPosture;
-
-    /** The angles and the centre distance drawn, for the part's report. */
-    uses: readonly IAutoMovieMotionHumanVariation.IUse[];
-  }
   /** `trajectory`'s inputs. */
   export interface ITrajectory {
     /** The window's first second. */

@@ -1,15 +1,11 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import type { AutoMovieArchetypeRopeStanchions } from "../../architecture/structure/AutoMovieArchetypeRopeStanchions";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { ROPE_STANCHIONS_BASE_THICKNESS } from "../street-fixtures/ROPE_STANCHIONS_BASE_THICKNESS";
-import { beginObstacleDraw } from "./beginObstacleDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
+import { declareRopeStanchions } from "./declareRopeStanchions";
 
-/**
- * Two freestanding stanchions with grip frames on their shafts and the rope
- * between them.
- */
+/** Draw and compile two stanchions with a rope between them. */
 export function createRopeStanchionsArchetype(
   params: AutoMovieArchetypeRopeStanchions.IParams = {},
   seed?: number,
@@ -17,81 +13,25 @@ export function createRopeStanchionsArchetype(
   AutoMovieArchetypeRopeStanchions.Affordance,
   AutoMovieArchetypeRopeStanchions.Dimension
 > {
-  const admitted = beginObstacleDraw<AutoMovieArchetypeRopeStanchions.Affordance>(
-    "ropeAndPosts",
-    "rope and posts",
-    "composite",
-    params,
-    seed,
-    "metal",
-  );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length!;
-  const height: number = d.height!;
-  const r: number = d.post! / 2;
-  const z: number = d.base! / 2;
-  const hang: number = height - d.ropeDiameter! / 2;
-  for (const [id, sign] of [
-    ["leftPost", 1],
-    ["rightPost", -1],
-  ] as const) {
-    const x: number = (sign * length) / 2;
-    builder.rod(
-      `${id}-base`,
-      d.base! / 2,
-      AutoMovieCoreVector3.create(x, 0, z),
-      AutoMovieCoreVector3.create(x, ROPE_STANCHIONS_BASE_THICKNESS, z),
-      {
-        color: "#55595f",
-      },
-    );
-    builder.rod(
-      `${id}-post`,
-      r,
-      AutoMovieCoreVector3.create(x, ROPE_STANCHIONS_BASE_THICKNESS, z),
-      AutoMovieCoreVector3.create(x, height, z),
-      {
-        color: "#c9a845",
-      },
-    );
-    builder.affordance({
-      id,
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(x, height / 2, z),
-        AutoMovieCoreVector3.create(0, 0, 1),
-        AutoMovieCoreVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: d.post!,
-      length: height,
-    });
-  }
-  builder.rod(
-    "rope",
-    d.ropeDiameter! / 2,
-    AutoMovieCoreVector3.create(-length / 2 + r, hang, z),
-    AutoMovieCoreVector3.create(length / 2 - r, hang, z),
-    {
-      color: "#8a1c2b",
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeRopeStanchions.Dimension,
+    object
+  >({
+    family: "obstacle",
+    units: {
+      length: "m",
+      height: "m",
+      post: "m",
+      base: "m",
+      ropeDiameter: "m",
+      mass: "kg",
     },
-  );
-  builder.affordance({
-    id: "rope",
-    kind: "bar",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, hang, z),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: d.ropeDiameter!,
-    length: length - d.post!,
+    seed,
+    fixed: params,
+    bands: OBSTACLE_BANDS.ropeAndPosts,
   });
-  return { success: true, value: builder.build(d.mass!) };
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareRopeStanchions(dimensions.value, params.id),
+  );
 }

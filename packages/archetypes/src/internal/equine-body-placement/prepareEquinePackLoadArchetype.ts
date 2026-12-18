@@ -1,22 +1,18 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieTransform,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import { type AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeEquinePackLoad } from "../../animals/equine/AutoMovieArchetypeEquinePackLoad";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
+import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquinePackLoad } from "../../animals/equine/AutoMovieArchetypeEquinePackLoad";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 
-/**
- * Two side loads hung on a pack saddle's load contacts: a box against each
- * side, its inner face on the pad's outer face at the contact frame, carried
- * with the trunk wherever the pack horse's ride takes it.
- */
+type Dimension = AutoMovieArchetypeEquinePackLoad.Dimension;
+
+/** The same box for either side of a pack saddle, no larger than its pad. */
 export function prepareEquinePackLoadArchetype(
   horse: AutoMovieArchetype<
     AutoMovieArchetypeEquine.Affordance,
@@ -24,103 +20,67 @@ export function prepareEquinePackLoadArchetype(
   >,
   load: AutoMovieArchetypeEquinePackLoad.ILoad,
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquinePackLoad.IPrepared> {
-  type LoadModel = AutoMovieArchetype<"base", never>;
-  function refuse(
-    axis: string,
-    value: unknown,
-    reason: string,
-  ): ReturnType<typeof refuseArchetypeOperation> {
-    return refuseArchetypeOperation({
-      kind: "parameter",
-      archetype: horse.archetype,
-      axis,
-      value,
-      feasible: null,
-      reason,
-      fix: "Hang loads that fit the pack saddle's pads on a horse under a pack saddle.",
-    });
-  }
-  for (const key of ["length", "height", "thickness", "mass"] as const)
-    if (load[key] <= 0)
-      return refuse(`load.${key}`, load[key], "must be positive");
-  const left: AutoMovieArchetype.IAdmission<LoadModel> = box("leftLoad");
-  if (!left.success) return left;
-  const right: AutoMovieArchetype.IAdmission<LoadModel> = box("rightLoad");
-  if (!right.success) return right;
-  const value: AutoMovieArchetypeEquinePackLoad.IPrepared = {
-    models: { leftLoad: left.value, rightLoad: right.value },
-    at: (
-      sample: AutoMovieArchetypeRide.ISample<
-        AutoMovieArchetypeEquine.Affordance,
-        AutoMovieArchetypeEquine.Dimension
-      >,
-    ): Record<
-      AutoMovieArchetypeEquinePackLoad.Side,
-      IAutoMovieTransform
-    > => ({
-      leftLoad: AutoMovieArchetypeFrame.compose(
-        sample.placement,
-        sample.archetype.affordance("leftLoad").frame,
+  const pad: AutoMovieArchetype.IAdmission<IAutoMovieAffordance> =
+    horse.affordanceResult("leftLoad");
+  if (!pad.success) return pad;
+  // A side of the box is longer than nothing, so each band starts above zero.
+  const thickness: number = Math.max(load.thickness, Number.MIN_VALUE);
+  const dimensions = AutoMovieCoreModelCompiler.draw<Dimension>({
+    family: "packLoad",
+    units: { length: "m", height: "m", thickness: "m" },
+    fixed: load,
+    bands: {
+      length: AutoMovieArchetypeBand.metres(
+        Number.MIN_VALUE,
+        pad.value.width!,
+        "the pad's length along the back",
       ),
-      rightLoad: AutoMovieArchetypeFrame.compose(
-        sample.placement,
-        sample.archetype.affordance("rightLoad").frame,
+      height: AutoMovieArchetypeBand.metres(
+        Number.MIN_VALUE,
+        pad.value.depth!,
+        "the pad's run down the side",
       ),
-    }),
+      thickness: AutoMovieArchetypeBand.metres(
+        thickness,
+        thickness,
+        "the author's load",
+      ),
+    },
+  });
+  if (!dimensions.success) return dimensions;
+  const box: AutoMovieArchetype.IConstruction<"base", Dimension> =
+    AutoMovieArchetype.compile(declarePackLoad(dimensions.value, load.mass));
+  if (!box.success) return box;
+  return {
+    success: true,
+    value: { models: { leftLoad: box.value, rightLoad: box.value } },
   };
-  return { success: true, value };
+}
 
-  /**
-   * One side's box, admitted against its pad, with its inner face's centre at
-   * its model origin.
-   */
-  function box(
-    side: AutoMovieArchetypeEquinePackLoad.Side,
-  ): AutoMovieArchetype.IAdmission<LoadModel> {
-    if (!horse.affordances.some(
-      (affordance: IAutoMovieAffordance): boolean => affordance.id === side,
-    ))
-      return refuse(
-        "tack",
-        horse.name,
-        `the horse has no ${side} contact of a pack saddle`,
-      );
-    const pad: IAutoMovieAffordance = horse.affordance(side);
-    if (pad.width === undefined || pad.depth === undefined)
-      return refuse("tack", side, "the load contact declares no pad extent");
-    if (load.length > pad.width)
-      return refuse(
-        "load.length",
-        load.length,
-        `longer than the ${pad.width} m pad along the back`,
-      );
-    if (load.height > pad.depth)
-      return refuse(
-        "load.height",
-        load.height,
-        `taller than the ${pad.depth} m pad down the side`,
-      );
-    const value: LoadModel = new AutoMovieArchetypeBuilder<"base", never>({
-      material: "wood",
-      name: "pack load",
-      draw: new AutoMovieArchetypeDrawSession<never>(
-        "packLoad",
-        {},
-        undefined,
-      ),
-    })
-      .box(
-        "load",
-        { x: load.length, y: load.thickness, z: load.height },
-        { x: 0, y: load.thickness / 2, z: 0 },
-      )
-      .affordance({
-        id: "base",
-        kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
-        extent: null,
-      })
-      .build(load.mass);
-    return { success: true, value };
-  }
+/** A box on the pad's outer face, `+X` along the back and `+Y` out. */
+function declarePackLoad(
+  dimensions: IAutoMovieModelDimensions<Dimension>,
+  mass: number,
+): IAutoMovieModelDeclaration<"base", Dimension> {
+  const { length, height, thickness } = dimensions.values as Readonly<
+    Record<Dimension, number>
+  >;
+  return {
+    name: "pack load",
+    dimensions,
+    parts: [
+      {
+        id: "load",
+        shape: { type: "box", width: length, height: thickness, depth: height },
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null },
+        child: { part: "load", align: { y: "min" } },
+      },
+    ],
+    sites: [{ id: "base", kind: "surface", at: { part: null } }],
+    physics: { mass, material: "wood" },
+  };
 }

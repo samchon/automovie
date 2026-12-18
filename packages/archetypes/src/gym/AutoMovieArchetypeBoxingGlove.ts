@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BOXING_GLOVE_BANDS } from "../internal/training-apparatus/BOXING_GLOVE_BANDS";
 import { BOXING_GLOVE_CUFF } from "../internal/training-apparatus/BOXING_GLOVE_CUFF";
 import { BOXING_GLOVE_UNITS } from "../internal/training-apparatus/BOXING_GLOVE_UNITS";
@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = BOXING_GLOVE_UNITS;
 
   /** The glove weights the rules set. */
@@ -93,6 +93,6 @@ export namespace AutoMovieArchetypeBoxingGlove {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "mass">, IAutoMovieArchetypeBand>
+    Record<Exclude<Dimension, "mass">, IAutoMovieModelBand>
   > = BOXING_GLOVE_BANDS;
 }

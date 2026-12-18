@@ -1,8 +1,8 @@
-import type { IHumanPathParameterizationAcceleration } from "../path-timing/IHumanPathParameterizationAcceleration";
-import type { IHumanPathParameterizationResult } from "../path-timing/IHumanPathParameterizationResult";
-import type { IHumanPathParameterizationTimed } from "../path-timing/IHumanPathParameterizationTimed";
-import { parametrizeHumanPath } from "../path-timing/parametrizeHumanPath";
-import { timeHumanPath } from "../path-timing/timeHumanPath";
+import type { IHumanPathParameterizationAcceleration } from "../motion-compiler/timing/IHumanPathParameterizationAcceleration";
+import type { IHumanPathParameterizationResult } from "../motion-compiler/timing/IHumanPathParameterizationResult";
+import type { IHumanPathParameterizationTimed } from "../motion-compiler/timing/IHumanPathParameterizationTimed";
+import { parametrizeHumanPath } from "../motion-compiler/timing/parametrizeHumanPath";
+import { timeHumanPath } from "../motion-compiler/timing/timeHumanPath";
 import type { IHumanKnotTimingLimit } from "./IHumanKnotTimingLimit";
 import type { IHumanKnotTimingProblem } from "./IHumanKnotTimingProblem";
 import { parametrizeHumanKnotsTighter as tighter } from "./parametrizeHumanKnotsTighter";

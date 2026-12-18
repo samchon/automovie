@@ -15,6 +15,14 @@ export interface IAutoMovieMotionHumanTrunkTarget {
   away?: boolean;
 
   /**
+   * The greatest turn toward the target, degrees. The joints' own ranges alone
+   * when absent.
+   *
+   * @exclusiveMinimum 0
+   */
+  most?: number;
+
+  /**
    * `frozen` reads the target once, at the window's opening second; `live`
    * reads it at every second, so the lean follows a moving target. `frozen`
    * when absent.

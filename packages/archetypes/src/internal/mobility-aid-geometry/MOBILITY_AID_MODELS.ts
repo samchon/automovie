@@ -7,9 +7,9 @@ import type { AutoMovieArchetypeMobilityAid } from "../../props/equipment/AutoMo
  * (https://shop.drivemedical.com/us/en/products/mobility/walkers/push-button/deluxe-folding-walker-two-button-with-5-wheels/p/10210-1/downloadPdf).
  */
 export const MOBILITY_AID_MODELS: Readonly<{
-  [K in AutoMovieArchetypeMobilityAid.Kind]?: Readonly<
+  walker: Readonly<
     Record<
-      AutoMovieArchetypeMobilityAid.IKindModels[K],
+      AutoMovieArchetypeMobilityAid.Model,
       AutoMovieArchetypeMobilityAid.Figures
     >
   >;

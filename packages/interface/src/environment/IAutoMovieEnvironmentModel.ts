@@ -8,7 +8,10 @@ export interface IAutoMovieEnvironmentModel {
   /** Supplied model, including any authored or external geometry references. */
   model: IAutoMovieModel;
 
-  /** Optional rigid frames in model-local metres, keyed by local anchor path. */
+  /**
+   * Optional rigid frames in model-local metres, keyed by local anchor path. The
+   * model's own joints and sites are anchors without being listed.
+   */
   anchors?: Readonly<Record<string, IAutoMovieTransform>>;
 
   /** Optional model-local support patches. Omission makes no support claim. */

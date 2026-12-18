@@ -7,8 +7,7 @@ import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import type { IRestVerticalSpanResult } from "./IRestVerticalSpanResult";
 
 /**
- * The rig's rest-pose vertical extent: `height` drives the root-motion scale,
- * `floor` is the world Y its lowest bone sits at, the ground plane the contact
+ * The rig's rest-pose vertical extent: `height` spans every bone, `floor` is the world Y its lowest bone sits at, the ground plane the contact
  * pass judges stance against, so a rig authored with its feet above the origin
  * is still detected as standing on something.
  */

@@ -38,7 +38,7 @@ export namespace IAutoMovieHumanHeadPrior {
 
     /**
      * The nose's base, which trims it from below: its rise under the alar rims,
-     * in spans of nasion to tip, and the sharpness of its union with the nose.
+     * in spans of nasion to tip.
      */
     underside: readonly number[];
 
@@ -50,15 +50,6 @@ export namespace IAutoMovieHumanHeadPrior {
      */
     nasolabial: readonly number[];
 
-    /**
-     * Alar crease round each lobule's outer side: depth, millimetres;
-     * half-width and place, in lobule radii.
-     */
-    crease: readonly number[];
-
-    /** Oral fissure's depth and half-height. */
-    fissure: readonly number[];
-
     /** Lips' rest gap per mouth opening. */
     gape: number;
 
@@ -67,9 +58,6 @@ export namespace IAutoMovieHumanHeadPrior {
 
     /** Philtrum's depth and half-width. */
     philtrum: readonly number[];
-
-    /** Depth of the orbit's hollow round the eye, millimetres, before the seat. */
-    socket: number;
 
     /** Lid margin's centre behind the nasion's skin. */
     eyeRecess: number;
@@ -100,21 +88,10 @@ export namespace IAutoMovieHumanHeadPrior {
 
     /** Angle of the nostril's length from the sagittal plane, degrees. */
     nostrilSweep: number;
-
-    /** How much wider the nostril is at the alar base than at the tip's end. */
-    nostrilTear: number;
   }
 
   /** The whole prior. */
   export interface IPrior {
-    /**
-     * Hump of the section planes' tilt about the lateral axis, nose side down:
-     * height in radians, its station, its widths below and above. The station
-     * runs 0 at the neck ring, 1 at the menton, 2 at the subnasale, 3 at eye
-     * level and 4 at the vertex.
-     */
-    tilt: readonly number[];
-
     /** Input ratios. */
     ratios: IRatios;
 
@@ -273,26 +250,11 @@ export namespace IAutoMovieHumanHeadPrior {
      * the zygomatic level on the four references: 2.4 to 2.6.
      */
     plan: number;
-
-    /**
-     * Width of the smooth maximum joining the cranium and the face along each
-     * ray, millimetres. Construction: it rounds their meeting by a quarter of
-     * it at most.
-     */
-    union: number;
-
-    /**
-     * The cranium's front behind the face's skin at the nasion, millimetres, so
-     * the face alone draws the midline from there down. Construction.
-     */
-    clear: number;
   }
 
   /**
-   * The mandible's skin, a volume in the section union. Its plan is the arch of
-   * the jaw from the chin to the gonions; its lower border is the mandibular
-   * plane through the menton, turning up at the gonial angle into the ramus's
-   * posterior border; under the border the skin falls inward to the neck.
+   * The angles that place the gonion: the mandibular plane through the menton
+   * turns up at the gonial angle into the ramus's posterior border.
    */
   export interface IMandible {
     /**
@@ -303,46 +265,5 @@ export namespace IAutoMovieHumanHeadPrior {
 
     /** Gonial angle, degrees, and per unit of the masculine-feminine control. */
     angle: readonly number[];
-
-    /**
-     * Lower face-throat angle, degrees: the skin under the chin leaves the
-     * gnathion this far round from the line to the subnasale (Legan and
-     * Burstone 1980, Sn-Gn'-C 100 (7)); it sets the underside's fall.
-     */
-    throatAngle: number;
-
-    /** Least fall of the skin under the border from the horizontal, degrees. */
-    under: number;
-
-    /**
-     * Soft tissue's rounding of the turn under the border, millimetres at no
-     * fat: an ellipse whose radius is `taper` times this over the bone's edge
-     * and the gonial angle, and this over `taper` squared where it opens into
-     * the skin under the jaw.
-     */
-    round: number;
-
-    /**
-     * Growth of the soft tissue's roundings with fat, as the logarithm per unit
-     * of the fat control: subcutaneous fat over the jaw and under the chin
-     * thickens with it, and rounds the border and fills the throat.
-     */
-    fat: number;
-
-    /** See {@link round}. */
-    taper: number;
-
-    /** The arch's front behind the chin's skin, in radii over the bone's edge. */
-    inset: number;
-
-    /** Arch's half-length behind the gonion, in half mandibular widths. */
-    back: number;
-
-    /**
-     * Width of the jaw's blend with the neck under the border, millimetres at
-     * no fat: the hollow where the skin under the jaw meets the neck at the
-     * cervicomental angle, which the sections cross nearly along that skin.
-     */
-    throat: number;
   }
 }

@@ -209,7 +209,7 @@ test("baked elbow targets preserve triangle orientation after skinning", (): voi
     assert.ok(targets.length > 0);
     const skin: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
       AutoMovieCoreSkinning.prepareSkinMeshInto(
-        { ...bodyMesh, targets }, restBones, skeleton.helpers, jointAxes,
+        { ...bodyMesh, targets }, restBones, skeleton.helpers,
       );
     const weights: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights> =
       AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);

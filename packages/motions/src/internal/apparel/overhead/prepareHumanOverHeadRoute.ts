@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
@@ -67,7 +67,7 @@ function prepareRoute(
   const entry: IAutoMovieRigidTransform = reader.frame(context.entry.time);
   const world: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
     AutoMovieCoreRigidTransform.preparePoint(entry);
-  const handFrame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
+  const handFrame: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> = prepareReferenceFrameAt(context, {
     target: { type: "link", link: `${side}Hand` },
   })(0);
   if (!handFrame.success) return handFrame;
@@ -79,7 +79,7 @@ function prepareRoute(
     props.partner === context.subject;
   const partner: ReturnType<typeof context.performer> | undefined =
     own ? undefined : context.performer(props.partner!);
-  const crownFrame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
+  const crownFrame: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> = prepareReferenceFrameAt(context, {
     target: { type: "site", site: "crown", ...(own ? {} : { entity: props.partner! }) },
   })(0);
   if (!crownFrame.success) return withContactWarnings(crownFrame, handFrame);

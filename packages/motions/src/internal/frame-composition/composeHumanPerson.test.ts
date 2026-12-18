@@ -65,10 +65,7 @@ test("binds a new successor on a self-contained layered performer without rebuil
     holds: [],
     layers: [
       {
-        layer: {
-          name: "breathing",
-          prepare: () => ({ ...template.motion, inputs: [], tracks: [] }),
-        },
+        name: "breathing",
         start: -Infinity,
         end: Infinity,
         fade: 0,

@@ -1,4 +1,3 @@
-import { nclose } from "@automovie/config";
 import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -20,7 +19,7 @@ export const checkColumnToSquare: checkSceneTakes.IReader = {
         "hips", "rightLowerLeg", "rightFoot",
       ]);
       const corner = spans[1]!;
-      assert.ok(nclose(corner.from, 12), "all guides leave the line on count 24");
+      assert.ok(Math.abs(corner.from - 12) <= 1e-6, "all guides leave the line on count 24");
       return {
         read,
         start: read(0)[AutoMovieCoreBoneIndex.hips]!.worldPosition,

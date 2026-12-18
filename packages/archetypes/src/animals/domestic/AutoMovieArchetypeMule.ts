@@ -1,27 +1,26 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { MULE_RECIPE_ARCHETYPE } from "../../internal/quadruped-anatomy/MULE_RECIPE_ARCHETYPE";
 import { MULE_RECIPE_BANDS } from "../../internal/quadruped-anatomy/MULE_RECIPE_BANDS";
 import { MULE_RECIPE_MEASURES } from "../../internal/quadruped-anatomy/MULE_RECIPE_MEASURES";
 import { createMuleArchetype } from "../../internal/quadruped-anatomy/createMuleArchetype";
 import { profileMuleRecipe } from "../../internal/quadruped-anatomy/profileMuleRecipe";
-import { AutoMovieArchetypeEquine } from "../equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquine } from "../equine/AutoMovieArchetypeEquine";
 
-/** Public operations for Auto Movie Archetype Mule. */
+/** Mules of either measured sex with their tack. */
 export namespace AutoMovieArchetypeMule {
   /**
    * A mule with its tack: the horse's build (`AutoMovieArchetypeEquine.equid`)
    * at a mule's size, under a riding saddle, in a driving harness or under a
    * pack saddle, with the horse's contacts.
    *
-   * The mule is given or drawn whole by sex
-   * (`AutoMovieArchetypeDrawSession.model`, its figures `MEASURES`): the mean
+   * The mule is given or drawn whole by sex (its figures `MEASURES`): the mean
    * female or male of 94 weighed working mules (Velásquez Mosquera et al.
    * 2020), its height at the withers, heart girth and weighed mass all that
    * sex's, so a mule is one sex's body, never a blend. Its bones are the
    * horse's fractions of the height, an estimate: no study measures a mule's
-   * segments. It rides the horse's measured gaits scaled to its height
-   * (`AutoMovieArchetypeQuadruped.SPECIES`). The added ear plates transfer a
+   * segments. The added ear plates transfer a
    * separate same-sex Araucan donor's paired means of ear length, breadth and
    * height. Their thickness and diagonal neutral pose are authored rectangular
    * proxies, not anatomy.
@@ -73,12 +72,12 @@ export namespace AutoMovieArchetypeMule {
   }
 
   /**
-   * The band of each dimension a mule draws: the horse's tack and tempo, which
-   * the rider's hand and foot and the gait's spread set, not the mule's size;
-   * its height is its sex's (`MEASURES`).
+   * The band of each dimension a mule draws: the horse's tack, which the
+   * rider's hand and foot set, not the mule's size; its height is its sex's
+   * (`MEASURES`).
    */
   export const BANDS: Readonly<
-    Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieArchetypeBand>>
+    Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieModelBand>>
   > = MULE_RECIPE_BANDS;
 
   /**

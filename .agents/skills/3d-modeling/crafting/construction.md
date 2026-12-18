@@ -1,10 +1,14 @@
 # Construction
 
+## Shared operations
+
+Declare each model's dimensions, curves, parts, joints and densities to the project's shared modeling operations. They compute the surfaces, the mass and the checks. A calculation that this page or a lofting or rigging page describes belongs in a shared operation, never in one model's source.
+
 ## Representation
 
 <!-- @reference IAutoMovieRevolveProfile, revolveProfile and AutoMovieCoreViewChain. -->
 
-Choose the simplest representation that preserves each part's required dimensions, motion and silhouette exactly. Optimize each part within that representation. Before adding a control, identify the required degree of freedom missing under the existing constraints.
+Craft a form in code when controlled dimensions, functional parts or a designed silhouette guide it. Choose the simplest representation that preserves each part's required dimensions, motion and silhouette exactly. Optimize each part within that representation. Before adding a control, identify the required degree of freedom missing under the existing constraints.
 
 | Representation | The form |
 | --- | --- |

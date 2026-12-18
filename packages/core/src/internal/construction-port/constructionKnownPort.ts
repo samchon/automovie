@@ -17,7 +17,8 @@ import { constructionKnownPortPullback } from "./constructionKnownPortPullback";
 import { constructionKnownPortRegular } from "./constructionKnownPortRegular";
 import { constructionKnownPortSide } from "./constructionKnownPortSide";
 import { constructionKnownPortTranspose } from "./constructionKnownPortTranspose";
-import { constructionKnownPortWeights } from "./constructionKnownPortWeights";
+import { smootherstep } from "../unit-step/smootherstep";
+import { smootherstepJet } from "../unit-step/smootherstepJet";
 
 export function constructionKnownPort(
   source: IAutoMovieConstructionKnownPortSource,
@@ -98,8 +99,10 @@ export function constructionKnownPort(
       if (!a.success) return a;
       const b = constructionKnownPortPoint(child, clock, transverse);
       if (!b.success) return b;
-      const [weight] = constructionKnownPortWeights(transverse);
-      return { success: true, value: constructionKnownPortCombine(a.value, b.value, weight) };
+      return {
+        success: true,
+        value: constructionKnownPortCombine(a.value, b.value, smootherstep(transverse)),
+      };
     },
     jet: (transverse, clock) => {
       const admission = admit(clock, transverse);
@@ -116,7 +119,7 @@ export function constructionKnownPort(
       if (!last.success) return last;
       const a = first.value;
       const b = last.value;
-      const [h, d, dd] = constructionKnownPortWeights(transverse);
+      const [h, d, dd] = smootherstepJet(transverse);
       const out: IAutoMovieSolidSurface.IJet = {
         p: constructionKnownPortCombine(a.p, b.p, h),
         u: constructionKnownPortCombine(a.u, b.u, h),

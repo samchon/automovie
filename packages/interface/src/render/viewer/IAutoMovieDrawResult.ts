@@ -5,8 +5,11 @@ import type { IAutoMovieInspectionDroppedLabel } from "../inspection/IAutoMovieI
 import type { IAutoMovieInspectionLegendEntry } from "../inspection/IAutoMovieInspectionLegendEntry";
 import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectionPick";
 import type { IAutoMovieInspectionTrail } from "../inspection/IAutoMovieInspectionTrail";
+import type { IAutoMovieTrackedPoint } from "../inspection/IAutoMovieTrackedPoint";
+import type { IAutoMovieWholeBodyLandmarkState } from "../inspection/IAutoMovieWholeBodyLandmarkState";
 import type { IAutoMovieRasterLabel } from "../scene/IAutoMovieRasterLabel";
 import type { IAutoMovieSemanticMask } from "../scene/IAutoMovieSemanticMask";
+import type { IAutoMovieDrawnFilmCameras } from "./IAutoMovieDrawnFilmCameras";
 import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
 
 /**
@@ -49,6 +52,12 @@ export interface IAutoMovieDrawResult {
   camera: IAutoMovieInspectionCamera;
 
   /**
+   * The cameras of a delivered beauty picture, one per composited layer;
+   * absent from every other picture.
+   */
+  filmCameras?: IAutoMovieDrawnFilmCameras;
+
+  /**
    * What each pattern of the call's request and view resolved to among the
    * scene's object paths and the paths of the marks it drew: topmost paths and
    * counts, never geometry.
@@ -67,6 +76,18 @@ export interface IAutoMovieDrawResult {
    * Absent when the request picks none.
    */
   readonly picks?: readonly IAutoMovieInspectionPick[];
+
+  /**
+   * Where each of the call's `track` points is in this picture, in its order.
+   * Absent when the call tracks none.
+   */
+  readonly tracked?: readonly IAutoMovieTrackedPoint[];
+
+  /**
+   * What the `coco-wholebody` pose pass did with each of the call's
+   * `landmarks`, in their order. Absent when the pass drew none.
+   */
+  readonly landmarks?: readonly IAutoMovieWholeBodyLandmarkState[];
 
   /**
    * Bounded segments sampled for the drawn trail selection, with source-backed

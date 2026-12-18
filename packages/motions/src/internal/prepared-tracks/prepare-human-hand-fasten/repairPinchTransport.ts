@@ -8,13 +8,13 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEvaluator } from "../../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
 import { prepareHumanArmSetup } from "../../arm-trajectory/kinematics/prepareHumanArmSetup";
 import { readHumanArmFrameGrid } from "../../arm-trajectory/readHumanArmFrameGrid";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { prepareWithin } from "../../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareWithin";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
+import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
 import { orderHumanTracks } from "../../part-composition/orderHumanTracks";
 import { preparePickUpBend } from "../../pickup/preparePickUpBend";
 import { preparePickUpExcursion } from "../../pickup/preparePickUpExcursion";
@@ -52,7 +52,7 @@ export function repairPinchTransport(
           ...part,
           tracks: part.tracks.map((row) => row === track ? arm : row),
         };
-    const sample = AutoMovieMotionHumanEvaluator.prepareRead(body, {
+    const sample = evaluatorPrepareRead(body, {
       ...next,
       tracks: orderHumanTracks(next.tracks, next.inputs),
       end: track.end,

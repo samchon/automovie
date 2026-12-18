@@ -11,18 +11,16 @@ import type {
   IAutoMovieConstructionRealization,
   IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
-  IAutoMovieHelperDriver,
-  IAutoMovieHelperDriverPose,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSegmentFrame,
-  IAutoMovieHumanSkinDiscardSummary,
   IAutoMovieHumanSkinPreparationStage,
   IAutoMovieHumanSkinWeightBinding,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshPhysicalVertices,
+  IAutoMovieMeshSkinCorrectives,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieResolvedBone,
@@ -30,14 +28,12 @@ import type {
   IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 
-import type { IHumanBodyRig } from "../body-rig/IHumanBodyRig";
-import { boundHumanBodyDrivers } from "../body-rig/boundHumanBodyDrivers";
+import { bindHumanBodyCorrectives } from "../body-correctives/bindHumanBodyCorrectives";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
-import { shareHumanBodySkinWeights } from "../body-rig/shareHumanBodySkinWeights";
+import type { IHumanBodyTemplateRegistration } from "../body-weights/IHumanBodyTemplateRegistration";
 import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBinding";
-import type { IHumanBodyWeightDenseRows } from "../body-weights/IHumanBodyWeightDenseRows";
 import { createHumanBodyWeightDenseRows } from "../body-weights/createHumanBodyWeightDenseRows";
-import { humanBodyTransferColumns } from "../body-weights/humanBodyTransferColumns";
+import { packHumanBodySkinWeights } from "../body-weights/packHumanBodySkinWeights";
 import { transferHumanBodyWeights } from "../body-weights/transferHumanBodyWeights";
 import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import type { IHumanLidRig } from "../eye-rig/IHumanLidRig";
@@ -64,17 +60,15 @@ import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanJawTargets } from "./IHumanJawTargets";
 import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
-import type { IHumanSkinSlotTables } from "./IHumanSkinSlotTables";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
-import type { IHumanSkinWeightKernel } from "./IHumanSkinWeightKernel";
 import type { IHumanTongueBinding } from "./IHumanTongueBinding";
 import type { IHumanTongueRest } from "./IHumanTongueRest";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
+import { anchorHumanSkinRows } from "./anchorHumanSkinRows";
 import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
 import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
 import { viewPreparedMesh } from "./archive/viewPreparedMesh";
-import { buildHumanSkinCorrectives } from "./buildHumanSkinCorrectives";
 import { compactHumanSkin } from "./compactHumanSkin";
 import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
 import { copyHumanSkinSurface } from "./copyHumanSkinSurface";
@@ -86,20 +80,17 @@ import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { deriveRegisteredHumanJaw } from "./deriveRegisteredHumanJaw";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { humanVisemeJoints } from "./humanVisemeJoints";
-import { packHumanSkinTop4Weights } from "./packHumanSkinTop4Weights";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipContact } from "./prepareHumanLipContact";
 import { prepareHumanPhysicalVertices } from "./prepareHumanPhysicalVertices";
-import { prepareHumanSkinSlotTables } from "./prepareHumanSkinSlotTables";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
-import { prepareHumanSkinWeightKernel } from "./prepareHumanSkinWeightKernel";
 import { prepareHumanSkinWelds } from "./prepareHumanSkinWelds";
 import { prepareHumanTongueContacts } from "./prepareHumanTongueContacts";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 import { restoreHumanSkin } from "./restoreHumanSkin";
-import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
 import { solveHumanVisemeTongues } from "./solveHumanVisemeTongues";
+import { splitHumanMouthLining } from "./splitHumanMouthLining";
 import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
 import { swapSkinJointSide } from "./swapSkinJointSide";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
@@ -125,10 +116,7 @@ export function prepareHumanSkin(
 ): IAutoMovieHumanPreparedSkin {
   const revision: string = options.revision ?? "default";
   const skeletonId: string = options.skeletonId ?? "human-realistic";
-  const method: "linear" | "dual-quaternion" =
-    options.method ?? (options.bodyRig === true ? "linear" : "dual-quaternion");
-  const includeCorrectives: boolean =
-    options.bodyRig !== true && options.correctives !== false;
+  const method = "linear" as const;
   const stages: IAutoMovieHumanSkinPreparationStage[] = [];
   let clock: number = performance.now();
   function lap(stage: AutoMovieHumanSkinPreparationStageName): void {
@@ -229,26 +217,16 @@ export function prepareHumanSkin(
     jaw.headTurn,
     jawFrame,
   );
-  const body: IHumanBodyRig | undefined = options.bodyRig
-    ? deriveHumanBodyRig({
-        bones: rig.skeleton.bones,
-        restBones,
-        jointAxes: rig.jointAxes,
-        restFrames: rig.restFrames,
-        positions: source.positions,
-        indices: source.indices,
-      })
-    : undefined;
+  const body: IAutoMovieHelperBone[] = deriveHumanBodyRig(restBones);
   // The lids' helpers join once the skin shows where the lids meet.
   const helpers: IAutoMovieHelperBone[] = [
     ...(rig.skeleton.helpers ?? []),
     ...tongue.helpers,
-    ...(body?.helpers ?? []),
+    ...body,
   ];
   lap("skeleton");
 
-  // Body helper rays above read only indexed triangles. All following
-  // fields address the vertices of the surviving surface.
+  // All following fields address the vertices of the surviving surface.
   const mesh: ReturnType<typeof copyHumanSkinSurface> = copyHumanSkinSurface(
     source,
     onRemap === undefined
@@ -277,18 +255,12 @@ export function prepareHumanSkin(
   );
   lap("coordinates");
 
-  const tWeightSetup: number =
-    emitSubStage === undefined ? 0 : performance.now();
-  // The evaluator still assigns roll weights. Keep those slots last so
-  // their families can absorb them without moving the other bindings.
   const palette: AutoMovieSkinJoint[] = [
     ...rig.skeleton.bones.map((bone: IAutoMovieBone): AutoMovieSkinJoint => bone.bone),
-    ...(body?.helpers ?? []).map(
+    ...body.map(
       (helper: IAutoMovieHelperBone): AutoMovieSkinJoint => helper.bone,
     ),
   ];
-  const sharedPalette: number = palette.length;
-  for (const helper of rig.rollHelpers) palette.push(helper.name);
   const paletteIndex: Map<AutoMovieSkinJoint, number> = new Map(
     palette.map(
       (j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [
@@ -298,243 +270,80 @@ export function prepareHumanSkin(
     ),
   );
 
-  let boneIndices: number[] = new Array<number>(vertexCount * 4);
-  let weights: number[] = new Array<number>(vertexCount * 4);
-  let stride: 4 | 8 = 4;
-  const ownerMaxDiscard: Float64Array = new Float64Array(ownerCount);
-  const ownerSumDiscard: Float64Array = new Float64Array(ownerCount);
-  const ownerVertCount: Int32Array = new Int32Array(ownerCount);
-
-  // Evaluate shape-invariant weights directly into packed arrays with zero
-  // per-vertex maps, tuples or owner string scans.
-  const weightKernel: IHumanSkinWeightKernel = prepareHumanSkinWeightKernel(
-    rig,
-    mouth,
-  );
-  const slotTables: IHumanSkinSlotTables = prepareHumanSkinSlotTables(
-    palette,
-    paletteIndex,
-    "hips",
-  );
-  const ownerCodes: Int32Array = new Int32Array(ownerCount);
-  for (let oi: number = 0; oi < ownerCount; ++oi)
-    ownerCodes[oi] = weightKernel.classifyOwner(mesh.owners[oi]!);
-  const canonicalCount: number = weightKernel.canonicalJoints.length;
-  const directSlot: Int32Array = new Int32Array(canonicalCount);
-  const reflectedSlot: Int32Array = new Int32Array(canonicalCount);
-  for (let i: number = 0; i < canonicalCount; ++i) {
-    const joint: AutoMovieSkinJoint = weightKernel.canonicalJoints[i]!;
-    directSlot[i] = paletteIndex.get(joint)!;
-    reflectedSlot[i] = paletteIndex.get(swapSkinJointSide(joint))!;
-  }
-  if (emitSubStage !== undefined) {
-    emitSubStage({
-      stage: "weights",
-      subStage: "kernelSetup",
-      milliseconds: performance.now() - tWeightSetup,
-      counts: {
-        owners: ownerCount,
-        canonicalJoints: canonicalCount,
-        paletteJoints: palette.length,
-      },
-    });
-  }
-  const tWeightEval: number = emitSubStage === undefined
-    ? 0
-    : performance.now();
-  const accumulated: Float64Array = new Float64Array(palette.length);
-  const touched: Int32Array = new Int32Array(palette.length);
-  const entrySlots: Int32Array = new Int32Array(palette.length);
-  const entryWeights: Float64Array = new Float64Array(palette.length);
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const pOff: number = 3 * v;
-    const oi: number = mesh.coordinates[pOff]!;
-    const usedCount: number = weightKernel.evaluateIntoSlots(
-      ownerCodes[oi]!,
-      mesh.positions[pOff]!,
-      mesh.positions[pOff + 1]!,
-      mesh.positions[pOff + 2]!,
-      directSlot,
-      reflectedSlot,
-      accumulated,
-      touched,
-    );
-    const discardedMass: number = packHumanSkinTop4Weights(
-      accumulated,
-      touched,
-      usedCount,
-      slotTables,
-      entrySlots,
-      entryWeights,
-      boneIndices,
-      weights,
-      v * 4,
-    );
-    if (discardedMass > ownerMaxDiscard[oi]!)
-      ownerMaxDiscard[oi] = discardedMass;
-    ownerSumDiscard[oi] = ownerSumDiscard[oi]! + discardedMass;
-    ownerVertCount[oi] = ownerVertCount[oi]! + 1;
-  }
-  if (emitSubStage !== undefined) {
-    emitSubStage({
-      stage: "weights",
-      subStage: "evaluateAndPack",
-      milliseconds: performance.now() - tWeightEval,
-      counts: {
-        vertices: vertexCount,
-      },
-    });
-  }
-  lap("weights");
-
-  // Smooth body weights on a 10-micrometre grid. Opposite lip rims can
-  // share one of those cells when the mouth closes. Use the engine's
+  // Join the body weights' seam copies on a 10-micrometre grid. Opposite lip
+  // rims can share one of those cells when the mouth closes. Use the engine's
   // nanometre topology for physical aliases, jaw weights and facial motion
   // to keep the two sides of the fissure independent.
-  const tWeld: number = emitSubStage === undefined ? 0 : performance.now();
-  const { micro, nano, groups } = prepareHumanSkinWelds(mesh.positions);
-  // Sum each group's weights per palette joint, in vertex then slot order, into
-  // one reused accumulator; `touched` keeps first-touch order.
-  const weldedBones: number[] = [0, 0, 0, 0];
-  const weldedWeights: number[] = [0, 0, 0, 0];
-  let weldedGroups: number = 0;
-  let weldedVertices: number = 0;
-  for (const group of groups) {
-    if (emitSubStage !== undefined) {
-      ++weldedGroups;
-      weldedVertices += group.length;
-    }
-    let touchedCount: number = 0;
-    for (const vi of group) {
-      const off: number = vi * 4;
-      for (let k: number = 0; k < 4; ++k) {
-        const w: number = weights[off + k]!;
-        if (w > 0) {
-          const j: number = boneIndices[off + k]!;
-          if (accumulated[j] === 0) touched[touchedCount++] = j;
-          accumulated[j] = accumulated[j]! + w;
-        }
-      }
-    }
-    packHumanSkinTop4Weights(
-      accumulated,
-      touched,
-      touchedCount,
-      slotTables,
-      entrySlots,
-      entryWeights,
-      weldedBones,
-      weldedWeights,
-      0,
-    );
-    const j0: number = weldedBones[0]!;
-    const j1: number = weldedBones[1]!;
-    const j2: number = weldedBones[2]!;
-    const j3: number = weldedBones[3]!;
-    const w0: number = weldedWeights[0]!;
-    const w1: number = weldedWeights[1]!;
-    const w2: number = weldedWeights[2]!;
-    const w3: number = weldedWeights[3]!;
-    for (const vi of group) {
-      const off: number = vi * 4;
-      boneIndices[off] = j0;
-      boneIndices[off + 1] = j1;
-      boneIndices[off + 2] = j2;
-      boneIndices[off + 3] = j3;
-      weights[off] = w0;
-      weights[off + 1] = w1;
-      weights[off + 2] = w2;
-      weights[off + 3] = w3;
-    }
-  }
-  if (emitSubStage !== undefined) {
-    emitSubStage({
-      stage: "weld",
-      subStage: "coincidentGroups",
-      milliseconds: performance.now() - tWeld,
-      counts: {
-        vertices: vertexCount,
-        weldedGroups,
-        weldedVertices,
-      },
-    });
-  }
-  lap("weld");
-
-  // Geodesic mesh-graph harmonic smoothing across sewn collars (trunk<->root.arm<->arm,
-  // trunk<->band.leg<->leg, hand<->finger.*, knee, elbow) with Dirichlet locks on rigid
-  // appendages and the lining, which the lining's fill sets.
-  const transferred: boolean[] | undefined = body === undefined
-    ? undefined
-    : humanBodyTransferColumns(palette);
-  smoothHumanSkinWeights({
-    transferred,
-    vertexCount,
-    positions: mesh.positions,
-    indices: mesh.indices,
-    coordinates: mesh.coordinates,
+  const { micro, nano } = prepareHumanSkinWelds(mesh.positions);
+  const anchored: ReturnType<typeof anchorHumanSkinRows> = anchorHumanSkinRows({
     owners: mesh.owners,
+    coordinates: mesh.coordinates,
     coincident: micro,
-    jointCount: palette.length,
-    boneIndices,
-    weights,
-    pelvisOriginMetres: rig.jointPositions.get("hips")!,
-    kept: HUMAN_MOUTH_LINING_OWNERS,
+    head: paletteIndex.get("head")!,
   });
-  lap("smoothing");
+  lap("weights");
 
   // The registered surface uses the same rest normals as the drawn skin.
   const { positions, indices }: IAutoMovieConstructionRealization.IMesh = mesh;
   const normals: number[] = computeSmoothNormals(positions, indices);
   lap("normals");
 
-  if (body !== undefined) {
-    const denseRowsCsr: IHumanBodyWeightDenseRows =
-      createHumanBodyWeightDenseRows(vertexCount);
-    const binding: IHumanBodyWeightBinding = {
-      positions,
-      normals,
-      indices,
-      jointPositions: rig.jointPositions,
-      coincident: micro,
-      palette,
-      paletteIndex,
-      boneIndices,
-      weights,
-      denseRowsCsr,
-    };
-    transferHumanBodyWeights(binding, transferred, emitSubStage);
-    lap("bodyTransfer");
-    const tBodyWeights: number =
-      emitSubStage === undefined ? 0 : performance.now();
-    stride = 8;
-    const outBoneIndices: number[] = new Array<number>(vertexCount * stride);
-    const outWeights: number[] = new Array<number>(vertexCount * stride);
-    shareHumanBodySkinWeights({
-      ...binding,
-      share: body.share,
-      prepareSlotShare: body.prepareSlotShare,
-      slots: stride,
-      outBoneIndices,
-      outWeights,
+  const binding: IHumanBodyWeightBinding = {
+    positions,
+    normals,
+    indices,
+    jointPositions: rig.jointPositions,
+    coincident: micro,
+    palette,
+    paletteIndex,
+    boneIndices: anchored.boneIndices,
+    weights: anchored.weights,
+    rows: createHumanBodyWeightDenseRows(vertexCount),
+  };
+  const registration: IHumanBodyTemplateRegistration | null =
+    transferHumanBodyWeights(binding, emitSubStage);
+  lap("bodyTransfer");
+  const tBodyWeights: number =
+    emitSubStage === undefined ? 0 : performance.now();
+  const stride = 8 as const;
+  const boneIndices: number[] = new Array<number>(vertexCount * stride);
+  const weights: number[] = new Array<number>(vertexCount * stride);
+  packHumanBodySkinWeights({
+    ...binding,
+    boneIndices: anchored.boneIndices,
+    weights: anchored.weights,
+    slots: stride,
+    outBoneIndices: boneIndices,
+    outWeights: weights,
+  });
+  splitHumanMouthLining({
+    positions,
+    coordinates: mesh.coordinates,
+    owners: mesh.owners,
+    mouth,
+    head: paletteIndex.get("head")!,
+    jaw: paletteIndex.get("jaw")!,
+    boneIndices,
+  });
+  if (emitSubStage !== undefined) {
+    emitSubStage({
+      stage: "bodyWeights",
+      subStage: "pack",
+      milliseconds: performance.now() - tBodyWeights,
+      counts: {
+        vertices: vertexCount,
+        stride,
+        paletteJoints: palette.length,
+      },
     });
-    boneIndices = outBoneIndices;
-    weights = outWeights;
-    palette.length = sharedPalette;
-    if (emitSubStage !== undefined) {
-      emitSubStage({
-        stage: "bodyWeights",
-        subStage: "shareHelpers",
-        milliseconds: performance.now() - tBodyWeights,
-        counts: {
-          vertices: vertexCount,
-          stride,
-          paletteJoints: sharedPalette,
-        },
-      });
-    }
-    lap("bodyWeights");
   }
+  lap("bodyWeights");
+
+  const correctives: IAutoMovieMeshSkinCorrectives | undefined =
+    registration === null
+      ? undefined
+      : bindHumanBodyCorrectives(positions, restBones, registration);
+  lap("bodyCorrectives");
 
   // Share the globe in the bone's rest frame between the lids and the model.
   const eyeMeshes: IAutoMovieHumanPreparedSkinEye[] = (
@@ -731,8 +540,8 @@ export function prepareHumanSkin(
   lap("lining");
 
   // Quantize skin weights to their final U16 fixed points before baking
-  // correctives, lid/jaw/viseme targets and self-contact so every inverse-
-  // skinned target matches runtime skinning bit for bit.
+  // lid/jaw/viseme targets and self-contact so every inverse-skinned target
+  // matches runtime skinning bit for bit.
   const quantFloored: Int32Array = new Int32Array(stride);
   const quantRemainder: Float64Array = new Float64Array(stride);
   const quantUsed: Uint8Array = new Uint8Array(stride);
@@ -747,81 +556,14 @@ export function prepareHumanSkin(
       quantUsed,
     );
 
-  // Each body driver example keeps only as much of its helper articulation as
-  // leaves the bound rest skin unfolded, before any stage poses the drivers.
-  const tDrivers: number = emitSubStage === undefined ? 0 : performance.now();
-  const drivers: IAutoMovieHelperDriver[] | undefined =
-    body === undefined
-      ? undefined
-      : boundHumanBodyDrivers({
-          mesh: {
-            positions,
-            normals,
-            uvs: null,
-            indices,
-            skin: {
-              joints: palette,
-              rollHelpers: [],
-              boneIndices,
-              weights,
-              method,
-              ...(stride === 8 ? { influences: 8 as const } : {}),
-            },
-          },
-          restBones,
-          helpers: skeletonHelpers,
-          jointAxes: rig.jointAxes,
-          drivers: body.drivers,
-        });
-  if (emitSubStage !== undefined && body !== undefined && drivers !== undefined) {
-    let examples: number = 0;
-    let bounded: number = 0;
-    body.drivers.forEach((driver: IAutoMovieHelperDriver, i: number): void => {
-      examples += driver.poses.length;
-      driver.poses.forEach(
-        (example: IAutoMovieHelperDriverPose, k: number): void => {
-          if (drivers[i]!.poses[k] !== example) ++bounded;
-        },
-      );
-    });
-    emitSubStage({
-      stage: "physical",
-      subStage: "boundDrivers",
-      milliseconds: performance.now() - tDrivers,
-      counts: { drivers: drivers.length, examples, bounded },
-    });
-  }
   const skeleton: IAutoMovieSkeleton = {
     ...rig.skeleton,
     helpers: skeletonHelpers,
-    ...(drivers === undefined ? {} : { drivers }),
   };
 
   const physicalVertices: IAutoMovieMeshPhysicalVertices | undefined =
     prepareHumanPhysicalVertices(nano);
-  const discardedWeightStats: Record<
-    string,
-    IAutoMovieHumanSkinDiscardSummary
-  > = {};
-  for (let oi: number = 0; oi < ownerCount; ++oi) {
-    const n: number = ownerVertCount[oi]!;
-    if (n === 0) continue;
-    discardedWeightStats[mesh.owners[oi]!] = {
-      max: ownerMaxDiscard[oi]!,
-      mean: ownerSumDiscard[oi]! / n,
-      vertexCount: n,
-    };
-  }
   lap("physical");
-
-  const targets: IAutoMovieMeshMorphTarget[] = includeCorrectives
-    ? buildHumanSkinCorrectives(positions, rig, {
-        joints: palette,
-        boneIndices,
-        weights,
-      })
-    : [];
-  if (includeCorrectives) lap("correctives");
 
   // MakeHuman's face targets, carried from HM08 onto the face; the jaw
   // channels' turn the jaw joint, and their targets keep what the turn leaves.
@@ -1050,11 +792,11 @@ export function prepareHumanSkin(
     ...(physicalVertices === undefined ? {} : { physicalVertices }),
     skin: {
       joints: palette,
-      rollHelpers: body === undefined ? rig.rollHelpers : [],
       boneIndices,
       weights,
       method,
-      ...(stride === 8 ? { influences: 8 as const } : {}),
+      influences: stride,
+      ...(correctives === undefined ? {} : { correctives }),
     },
   };
 
@@ -1111,7 +853,11 @@ export function prepareHumanSkin(
       onSubStage: emitSubStage,
       harmonicProfile: mouthHarmonicProfile,
     });
-  targets.push(...face, ...lidTargets, ...articulation);
+  const targets: IAutoMovieMeshMorphTarget[] = [
+    ...face,
+    ...lidTargets,
+    ...articulation,
+  ];
   const expressionJoints: IAutoMovieExpressionJoint[] = jaw.channels.map(
     (channel: IHumanJawRig.IChannel): IAutoMovieExpressionJoint => ({
       channel: channel.channel,
@@ -1370,7 +1116,6 @@ export function prepareHumanSkin(
         1000,
     },
     tongueMotions: tongue.motions,
-    discardedWeightStats,
     mouth,
     constructionDiagnostics: options.diagnostics ?? [],
     pieceDiagnostics: options.pieceDiagnostics ?? {},
@@ -1422,7 +1167,6 @@ export function prepareHumanSkin(
       viewPreparedMesh(tongueMesh),
       restBones,
       skeleton.helpers,
-      rig.jointAxes,
     );
     prepareHumanTongueContacts(
       data,

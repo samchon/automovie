@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { powBinary64 } from "../binary64/binary64Operations";
+import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
+import { locateSpan } from "../sorted-search/locateSpan";
 import { COMPILE_SWEEP_FEATURE_DENSITY } from "./COMPILE_SWEEP_FEATURE_DENSITY";
 import { COMPILE_SWEEP_FEATURE_NEWTON } from "./COMPILE_SWEEP_FEATURE_NEWTON";
 import type { ICompileSweepFeaturePoint } from "./ICompileSweepFeaturePoint";
@@ -102,49 +104,25 @@ export function prepareSweepFeature(
           knots: Array.from(knots),
           values: points.map((p: { value: number }): number => p.value),
         });
+  const weights: [number, number, number, number] = [0, 0, 0, 0];
   // the curve's coordinate, or its first or second derivative in the knot parameter, along one axis
   function curve(
     array: Float64Array,
     axis: number,
     s: number,
-    order: number,
+    order: 0 | 1 | 2,
   ): number {
     if (n === 1) return order === 0 ? array[0]! : 0;
-    let k: number = 0;
-    let upper: number = n - 2;
-    while (k < upper) {
-      const middle: number = Math.ceil((k + upper) / 2);
-      if (knots[middle]! <= s) k = middle;
-      else upper = middle - 1;
-    }
+    const k: number = locateSpan(knots, s);
     const width: number = knots[k + 1]! - knots[k]!;
     const t: number = (s - knots[k]!) / width;
-    const p0: number = array[k]!;
-    const p1: number = array[k + 1]!;
-    const m0: number = tangents[4 * k + axis]!;
-    const m1: number = tangents[4 * k + 2 + axis]!;
-    if (order === 0)
-      return (
-        (2 * powBinary64(t, 3) - 3 * t * t + 1) * p0 +
-        (powBinary64(t, 3) - 2 * t * t + t) * m0 +
-        (-2 * powBinary64(t, 3) + 3 * t * t) * p1 +
-        (powBinary64(t, 3) - t * t) * m1
-      );
-    if (order === 1)
-      return (
-        ((6 * t * t - 6 * t) * p0 +
-          (3 * t * t - 4 * t + 1) * m0 +
-          (-6 * t * t + 6 * t) * p1 +
-          (3 * t * t - 2 * t) * m1) /
-        width
-      );
-    return (
-      ((12 * t - 6) * p0 +
-        (6 * t - 4) * m0 +
-        (-12 * t + 6) * p1 +
-        (6 * t - 2) * m1) /
-      (width * width)
-    );
+    cubicHermiteBasis(t, order, weights);
+    const mixed: number =
+      weights[0] * array[k]! +
+      weights[1] * tangents[4 * k + axis]! +
+      weights[2] * array[k + 1]! +
+      weights[3] * tangents[4 * k + 2 + axis]!;
+    return order === 0 ? mixed : mixed / (order === 1 ? width : width * width);
   }
   const samples: number = COMPILE_SWEEP_FEATURE_DENSITY * (n - 1);
   const seedS: Float64Array = Float64Array.from(

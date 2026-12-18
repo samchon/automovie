@@ -410,6 +410,12 @@ describe("reviewPublishedFile", () => {
                           opaque: true,
                           depth: 5,
                           point: { x: 0, y: 0, z: 0 },
+                          surface: {
+                            path: point.u < 0.5 ? "actor/body" : "floor",
+                            topology: `sha256:${"0".repeat(64)}`,
+                            corner: 0,
+                            barycentric: [1, 0, 0],
+                          },
                         },
                       ],
                 skipped: [],

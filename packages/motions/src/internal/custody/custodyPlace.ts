@@ -12,12 +12,12 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { handShape } from "../hand/handShape";
+import { extendHumanAuthoringContext } from "../part-composition/extendHumanAuthoringContext";
+import { reachPrepareArm } from "../reach/reachPrepareArm";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
+import { gripOn } from "../grip/gripOn";
 import { readHumanHeldPoint } from "../held-prop/readHumanHeldPoint";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
@@ -52,6 +52,18 @@ export function custodyPlace<Instant extends string>(
       reason: "only a worn prop keeps a tie after it is placed",
       fix: "wear the prop to tie it, or drop the bond",
     }]);
+  if ((props.setback !== undefined && typeof props.setback !== "number") ||
+      (props.retreat !== undefined && typeof props.retreat !== "number")) {
+    const axis: "setback" | "retreat" =
+      typeof props.setback === "object" ? "setback" : "retreat";
+    return humanValidationFailure(context, [{
+      kind: "parameter",
+      axis,
+      value: props[axis],
+      reason: "the placement path needs a resolved distance",
+      fix: "give the distance in metres",
+    }]);
+  }
   const read: IAutoMovieMotionHumanDefault.INumbered | undefined =
     props.setback === undefined
       ? defaulted(context, "place.setback")
@@ -137,7 +149,7 @@ export function custodyPlace<Instant extends string>(
   function fitBearing(
     pin: boolean,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
+    const reached: ReturnType<typeof reachPrepareArm> = reachPrepareArm(context, {
       phases: props.phases,
       side: props.side,
       stages: [
@@ -165,7 +177,7 @@ export function custodyPlace<Instant extends string>(
     ]);
     if (!rest) return { ...reached, value };
     const seated: ReturnType<typeof admitCustodyRest> = admitCustodyRest(
-      AutoMovieMotionHumanAuthoring.over(context, [value]),
+      extendHumanAuthoringContext(context, [value]),
       props,
       goal.target,
       props.phases.time(props.time),
@@ -202,10 +214,10 @@ export function custodyPlace<Instant extends string>(
   if (!placed.success) return reachedWarnings.length === 0
     ? placed
     : { ...placed, warnings: placedWarnings };
-  const supporting: ReturnType<typeof AutoMovieMotionHumanGrip.on> | undefined = support === undefined
+  const supporting: ReturnType<typeof gripOn> | undefined = support === undefined
     ? undefined
-    : AutoMovieMotionHumanGrip.on(
-        AutoMovieMotionHumanAuthoring.over(context, [reach]),
+    : gripOn(
+        extendHumanAuthoringContext(context, [reach]),
         {
           phases: props.phases,
           side: support.side,
@@ -224,8 +236,8 @@ export function custodyPlace<Instant extends string>(
     ? {}
     : { warnings };
   if (supporting?.success === false) return { ...supporting, ...findings };
-  const shaped: ReturnType<typeof AutoMovieMotionHumanHand.shape> =
-    AutoMovieMotionHumanHand.shape(context, {
+  const shaped: ReturnType<typeof handShape> =
+    handShape(context, {
       phases: props.phases,
       side: props.side,
       shape: "relaxed",

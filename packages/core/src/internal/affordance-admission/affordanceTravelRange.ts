@@ -32,7 +32,7 @@ export function affordanceTravelRange(
   return {
     minimum:
       REVERSIBLE.has(affordance.kind) && affordance.reverse !== undefined
-        ? -affordance.reverse
+        ? 0 - affordance.reverse
         : 0,
     maximum: travel ?? 0,
   };

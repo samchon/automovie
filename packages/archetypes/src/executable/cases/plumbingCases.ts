@@ -1,0 +1,215 @@
+import { AutoMovieArchetypeBathtub } from "../../architecture/interior/AutoMovieArchetypeBathtub";
+import { AutoMovieArchetypeBeerTap } from "../../architecture/interior/AutoMovieArchetypeBeerTap";
+import { AutoMovieArchetypeShower } from "../../architecture/interior/AutoMovieArchetypeShower";
+import { AutoMovieArchetypeTap } from "../../architecture/interior/AutoMovieArchetypeTap";
+import { AutoMovieArchetypeToilet } from "../../architecture/interior/AutoMovieArchetypeToilet";
+import { AutoMovieArchetypeWashbasin } from "../../architecture/interior/AutoMovieArchetypeWashbasin";
+import { AutoMovieArchetypeValve } from "../../architecture/structure/AutoMovieArchetypeValve";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IArchetypeCase } from "./IArchetypeCase";
+
+const INCH: number = AutoMovieArchetypeUnits.INCH;
+const MM: number = AutoMovieArchetypeUnits.MILLIMETRE;
+
+/** The facts that make each plumbing fixture right beyond what every model keeps. */
+export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
+  "plumbing-beer-tap": {
+    create: () => AutoMovieArchetypeBeerTap.create({}, 2),
+    promises: [
+      {
+        name: "the tower stands 12 15/16 in tall (Perlick EA2110)",
+        read: { type: "extent", along: "y" },
+        equals: (12 + 15 / 16) * INCH,
+        within: 1e-3,
+      },
+      {
+        name: "the base is 6 in across (Perlick EA2110)",
+        read: { type: "extent", parts: ["base"], along: "x" },
+        equals: 6 * INCH,
+        within: 1e-3,
+      },
+      {
+        name: "the column is 4 5/8 in across (Perlick EA2110)",
+        read: { type: "extent", parts: ["column"], along: "z" },
+        equals: (4 + 5 / 8) * INCH,
+        within: 1e-3,
+      },
+      {
+        name: "the head is 6 7/16 in deep (Perlick EA2110)",
+        read: { type: "extent", parts: ["head"], along: "z" },
+        equals: (6 + 7 / 16) * INCH,
+        within: 1e-3,
+      },
+      {
+        name: "the faucets stand 5 1/2 in apart (Perlick EA2110)",
+        read: {
+          type: "distance",
+          from: { site: "rightSpout" },
+          to: { site: "leftSpout" },
+          along: "x",
+        },
+        equals: 5.5 * INCH,
+        within: 1e-3,
+      },
+      {
+        name: "the lever stud tops 97.64 mm over the spout's tip (Micro Matic 4933)",
+        read: {
+          type: "distance",
+          from: { site: "leftSpout" },
+          to: { site: "leftTap" },
+          along: "y",
+        },
+        equals: 97.64 * MM,
+        within: 1e-3,
+      },
+    ],
+  },
+  "plumbing-tap-lever-quarter-turn": {
+    create: () =>
+      AutoMovieArchetypeTap.create(
+        { height: 0.15, diameter: 0.04, reach: 0.108, outlet: 0.07, mass: 1 },
+      ),
+    promises: [
+      {
+        name: "the lever turns a quarter turn",
+        read: { type: "size", site: "lever", of: "travel" },
+        equals: 90,
+      },
+    ],
+  },
+  "plumbing-tap-reach-past-grohe": {
+    create: () => AutoMovieArchetypeTap.create({ reach: 0.2 }),
+    refused: true,
+  },
+  "plumbing-bathtub-alcove": {
+    create: () => AutoMovieArchetypeBathtub.create({}, 3),
+    promises: [
+      {
+        name: "the alcove bath is 60 in long",
+        read: { type: "dimension", id: "length" },
+        equals: 60 * INCH,
+        within: 1e-9,
+      },
+      {
+        name: "the bath's rim stands 14 in high",
+        read: { type: "dimension", id: "rim" },
+        equals: 14 * INCH,
+        within: 1e-9,
+      },
+      {
+        name: "the front rim ledge runs the whole length",
+        read: { type: "size", site: "rim", of: "length" },
+        equals: 60 * INCH,
+        within: 1e-9,
+      },
+    ],
+  },
+  "plumbing-washbasin-mixer": {
+    create: () => AutoMovieArchetypeWashbasin.create({}, 6),
+    promises: [
+      {
+        name: "the mixer turns 50 degrees to one side (GROHE Eurosmart)",
+        read: { type: "size", site: "tap", of: "travel" },
+        equals: 50,
+      },
+      {
+        name: "and 50 degrees to the other (GROHE Eurosmart)",
+        read: { type: "size", site: "tap", of: "reverse" },
+        equals: 50,
+      },
+      {
+        name: "the lever lifts 39 degrees (GROHE Eurosmart)",
+        read: { type: "size", site: "lift", of: "travel" },
+        equals: 39,
+      },
+    ],
+  },
+  "plumbing-toilet-lid-down": {
+    create: () => AutoMovieArchetypeToilet.create({}, 6),
+    state: { lid: 90 },
+    promises: [
+      {
+        name: "lowered, the lid lies on the seat ring",
+        read: {
+          type: "distance",
+          from: { at: { y: 0 } },
+          to: { parts: ["lid"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "seat" } },
+        within: 1e-3,
+      },
+      {
+        name: "lowered, the lid reaches the toilet's far end",
+        read: {
+          type: "distance",
+          from: { at: { z: 0 } },
+          to: { parts: ["lid"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-3,
+      },
+    ],
+  },
+  "plumbing-shower-valve": {
+    create: () => AutoMovieArchetypeShower.create({}, 6),
+    promises: [
+      {
+        name: "the valve turns the pressure-balance cartridge's 150 degrees",
+        read: { type: "size", site: "control", of: "travel" },
+        equals: 150,
+      },
+    ],
+  },
+  "plumbing-shower-valve-past-hot": {
+    create: () => AutoMovieArchetypeShower.create({}, 6),
+    state: { control: 151 },
+    refused: true,
+  },
+  "plumbing-valve-4in": {
+    create: () => AutoMovieArchetypeValve.create({ model: "4in" }, 2),
+    promises: [
+      {
+        name: "the handwheel is 254 mm across",
+        read: { type: "size", site: "wheel", of: "radius" },
+        equals: 0.127,
+      },
+      {
+        name: "the handwheel levels 610 mm over the pipe's axis",
+        read: {
+          type: "distance",
+          from: { parts: ["pipe"] },
+          to: { site: "wheel" },
+          along: "y",
+        },
+        equals: 0.61,
+        within: 1e-9,
+      },
+    ],
+  },
+  "plumbing-valve-6in": {
+    create: () => AutoMovieArchetypeValve.create({ model: "6in" }, 2),
+    promises: [
+      {
+        name: "the 6 in valve's bore comes from its row",
+        read: { type: "dimension", id: "bore" },
+        equals: 0.15,
+      },
+      {
+        name: "the 6 in valve's height comes from its row",
+        read: { type: "dimension", id: "height" },
+        equals: 0.789,
+      },
+      {
+        name: "the 6 in valve's wheel comes from its row",
+        read: { type: "dimension", id: "wheel" },
+        equals: 0.305,
+      },
+    ],
+  },
+  "plumbing-valve-mass-past-band": {
+    create: () => AutoMovieArchetypeValve.create({ mass: 100 }),
+    refused: true,
+  },
+};

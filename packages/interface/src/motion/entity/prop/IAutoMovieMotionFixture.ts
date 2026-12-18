@@ -322,10 +322,17 @@ export namespace IAutoMovieMotionFixture {
     jerk: number;
   }
 
-  /** An elevator door. */
+  /** An elevator door, of the car or of one landing. */
   export interface IDoor<Link extends string = string> {
     /** The door's prismatic or revolute link. */
     link: Link;
+
+    /**
+     * The landing it belongs to, an index into `landings`. It moves with the
+     * car's doors while the car stands there and stays shut otherwise. A door of
+     * the car, which moves at every landing, when absent.
+     */
+    landing?: number;
 
     /** Its value open; 0 is shut. */
     open: number;

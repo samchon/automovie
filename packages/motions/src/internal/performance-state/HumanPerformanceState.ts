@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanObstacle,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceHold,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
@@ -61,6 +60,7 @@ import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAb
 import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import type { IMotionFilmInput } from "../motion-compiler/film/IMotionFilmInput";
 import {
   collectHumanObjectWriters,
 } from "../object-articulation/collectHumanObjectWriters";
@@ -75,9 +75,7 @@ import { prepareHumanLivingIdle } from "../performance-breath/prepareHumanLiving
 import {
   anchorHumanPerformanceLayers,
 } from "../performance-layers/anchorHumanPerformanceLayers";
-import {
-  prepareHumanLayerWindow,
-} from "../performance-layers/prepareHumanLayerWindow";
+import { placeHumanLayer } from "../performance-layers/placeHumanLayer";
 import { sourceHumanLayers } from "../performance-layers/sourceHumanLayers";
 import {
   resolveHumanPerformanceSchedule,
@@ -279,7 +277,7 @@ export class HumanPerformanceState implements IHumanPerformanceState {
    * force reconciliation.
    */
   public constructor(
-    input: IAutoMovieMotionHumanPerformance.IInput,
+    input: IMotionFilmInput,
     entities: readonly IAutoMovieMotionHumanPerformanceState.IPlannedEntity[] = [],
     exerted: readonly IAutoMovieMotionHumanForce[] = [],
     options?: IHumanPerformanceBuildOptions,
@@ -496,11 +494,14 @@ export class HumanPerformanceState implements IHumanPerformanceState {
       const preparedLayers: IAutoMovieMotionHumanSegment.ILayered[] = [];
       for (const { source } of layers) {
         try {
-          const prepared: ReturnType<typeof prepareHumanLayerWindow> =
-            prepareHumanLayerWindow(this, person, source);
+          const prepared: ReturnType<typeof placeHumanLayer> = placeHumanLayer(
+            this,
+            person,
+            source,
+          );
           this.diagnostics.push(...(prepared.warnings ?? []));
-          if (prepared.success) preparedLayers.push(prepared.value);
-          else this.diagnostics.push(...prepared.errors);
+          if (prepared.value !== null) preparedLayers.push(prepared.value);
+          if (!prepared.success) this.diagnostics.push(...prepared.errors);
         } catch (error) {
           if (!isHumanMotionAbort(error) || error.structural) throw error;
           recordHumanRefusal(this, error);

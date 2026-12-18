@@ -1,17 +1,21 @@
 import type {
   IAutoMovieGarmentTopology,
   IAutoMovieMotionError,
+  IAutoMovieMotionMovementClothDressing,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareGarmentDressing } from "../internal/garment-dressing/prepareGarmentDressing";
+import { prepareGarmentDressing } from "../internal/motion-compiler/garment/prepareGarmentDressing";
 
-/** Continuous material custody during two cuff passages and removal. */
+/** Declares the custody of a soft garment through two cuff passages and removal. */
 export namespace AutoMovieMotionGarmentDressing {
+  /** Who holds the material. */
   export type Owner = "hanger" | "grip" | "wearer";
+  /** The extremity that threads an opening. */
   export type Limb = "leftHand" | "rightHand" | "leftFoot" | "rightFoot";
 
+  /** The garment's material at one instant. */
   export interface IMaterial {
     readonly item: string;
     /** Stable material generation for this item. */
@@ -21,11 +25,13 @@ export namespace AutoMovieMotionGarmentDressing {
     readonly velocities: ArrayLike<number>;
   }
 
+  /** A displayed contact point and its velocity. */
   export interface IAnchor {
     readonly point: IAutoMovieVector3;
     readonly velocity: IAutoMovieVector3;
   }
 
+  /** One owner's hold on one particle over an interval. */
   export interface ISupport {
     readonly owner: Owner;
     readonly start: number;
@@ -35,6 +41,7 @@ export namespace AutoMovieMotionGarmentDressing {
     readonly read: (t: number) => IAnchor | undefined;
   }
 
+  /** One limb's passage through one opening. */
   export interface IPassage {
     readonly limb: Limb;
     readonly opening: string;
@@ -48,6 +55,7 @@ export namespace AutoMovieMotionGarmentDressing {
     readonly centre: (t: number) => IAutoMovieVector3 | undefined;
   }
 
+  /** A prepared material history and the custody to check against it. */
   export interface IParams {
     readonly item: string;
     readonly material: string;
@@ -64,10 +72,12 @@ export namespace AutoMovieMotionGarmentDressing {
     readonly passages: readonly IPassage[];
   }
 
+  /** The material and its owners at one instant. */
   export interface IFrame extends IMaterial {
     readonly owners: readonly Owner[];
   }
 
+  /** The admitted custody. */
   export interface IPrepared {
     readonly end: number;
     /** Read on the admitted interval, including its last instant. */
@@ -75,14 +85,32 @@ export namespace AutoMovieMotionGarmentDressing {
   }
 
   /**
-   * Check the supplied keys and exact events before publishing custody.
-   * The reader preserves the trajectory and velocity of the prepared item.
-   * Cuff checks cover displayed envelopes at those keys. Keep the limb
-   * threading command's wall and entry checks for the rest of the passage.
+   * Hand a shirt or trousers from hanger to grip to wearer and back.
+   *
+   * Given declaration props, each holder names the particle it holds, where it
+   * holds it and the film seconds it has the cloth, and each passage names the
+   * limb, the opening and the film seconds it reaches, crosses and clears it;
+   * the result is the garment's movement. Given a prepared material history,
+   * the compiler checks its keys and exact events before publishing custody.
+   * The reader preserves the trajectory and velocity of the prepared item. Cuff
+   * checks cover displayed envelopes at those keys.
+   *
+   * @param props The garment, its holders in order and its passages; or a
+   *   prepared history with its supports and passages.
+   * @returns The garment's movement, or the admitted custody.
    */
   export function prepare(
+    props: Omit<IAutoMovieMotionMovementClothDressing, "type">,
+  ): IAutoMovieMotionMovementClothDressing;
+  export function prepare(
     params: IParams,
-  ): IAutoMovieResult<IPrepared, IAutoMovieMotionError, null> {
-    return prepareGarmentDressing(params);
+  ): IAutoMovieResult<IPrepared, IAutoMovieMotionError, null>;
+  export function prepare(
+    input: Omit<IAutoMovieMotionMovementClothDressing, "type"> | IParams,
+  ):
+    | IAutoMovieMotionMovementClothDressing
+    | IAutoMovieResult<IPrepared, IAutoMovieMotionError, null> {
+    if ("times" in input && "read" in input) return prepareGarmentDressing(input);
+    return { type: "clothDressing", ...input };
   }
 }

@@ -1,3 +1,5 @@
+import type { IShortestPathEntry } from "../shortest-path/IShortestPathEntry";
+import { searchShortestPaths } from "../shortest-path/searchShortestPaths";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IImplicitRegionIndexInput } from "./IImplicitRegionIndexInput";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
@@ -261,78 +263,23 @@ export function prepareImplicitRegionIndex(
       }
     }
 
-    const physDist: Float64Array = new Float64Array(physCount).fill(Infinity);
-    const heapP: number[] = [];
-    const heapD: number[] = [];
-    const push = (p: number, d: number): void => {
-      let i: number = heapP.length;
-      heapP.push(p);
-      heapD.push(d);
-      while (i > 0) {
-        const parent: number = (i - 1) >> 1;
-        if (heapD[parent]! <= d) break;
-        heapP[i] = heapP[parent]!;
-        heapD[i] = heapD[parent]!;
-        i = parent;
-      }
-      heapP[i] = p;
-      heapD[i] = d;
-    };
-    // The pop writes its pair into `popP`/`popD` instead of allocating a
-    // tuple per extraction.
-    let popP: number = 0;
-    let popD: number = 0;
-    const pop = (): void => {
-      popP = heapP[0]!;
-      popD = heapD[0]!;
-      const lp: number = heapP.pop()!;
-      const ld: number = heapD.pop()!;
-      if (heapP.length > 0) {
-        let i: number = 0;
-        const n: number = heapP.length;
-        for (;;) {
-          const l: number = 2 * i + 1;
-          const r: number = l + 1;
-          let sm: number = i;
-          let bestD: number = ld;
-          if (l < n && heapD[l]! < bestD) {
-            bestD = heapD[l]!;
-            sm = l;
-          }
-          if (r < n && heapD[r]! < bestD) {
-            sm = r;
-          }
-          if (sm === i) break;
-          heapP[i] = heapP[sm]!;
-          heapD[i] = heapD[sm]!;
-          i = sm;
-        }
-        heapP[i] = lp;
-        heapD[i] = ld;
-      }
-    };
-    for (let i: number = 0; i < seamU.length; ++i) {
-      const pu: number = weld[seamU[i]!]!;
-      const d: number = seamD[i]!;
-      if (d < physDist[pu]!) {
-        physDist[pu] = d;
-        push(pu, d);
-      }
-    }
-    while (heapP.length > 0) {
-      pop();
-      const pu: number = popP;
-      const du: number = popD;
-      if (du > physDist[pu]!) continue;
-      for (let e: number = adjHead[pu]!; e !== -1; e = adjNext[e]!) {
-        const pw: number = adjTo[e]!;
-        const nd: number = du + adjLen[e]!;
-        if (nd < maxDist && nd < physDist[pw]!) {
-          physDist[pw] = nd;
-          push(pw, nd);
-        }
-      }
-    }
+    const physDist: Float64Array = searchShortestPaths({
+      count: physCount,
+      sources: seamU.map(
+        (u: number, i: number): IShortestPathEntry => ({
+          node: weld[u]!,
+          distance: seamD[i]!,
+        }),
+      ),
+      edges: (
+        node: number,
+        offer: (other: number, length: number) => void,
+      ): void => {
+        for (let e: number = adjHead[node]!; e !== -1; e = adjNext[e]!)
+          offer(adjTo[e]!, adjLen[e]!);
+      },
+      limit: maxDist,
+    });
     // Map only vertices within `maxDist` of the seam back to original indices.
     const distByVert: Map<number, number> = new Map();
     for (let i: number = 0; i < selfMembers.length; ++i) {

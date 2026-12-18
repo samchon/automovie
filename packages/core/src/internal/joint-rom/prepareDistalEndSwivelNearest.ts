@@ -1,6 +1,8 @@
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
 import type { IDistalTwistSwivelRange } from "../kinematics/distal-swivel/IDistalTwistSwivelRange";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { shortestDegrees } from "../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import { prepareNearestOutsideArcs } from "../swivel-arcs/prepareNearestOutsideArcs";
 import { NEAREST_SWIVEL_APART } from "./NEAREST_SWIVEL_APART";
 
@@ -22,7 +24,7 @@ export function prepareDistalEndSwivelNearest(
   // Strictly inside a refused arc; an arc's own end is the box's bound, kept
   // inside the box by the caller's margin.
   function refused(swivel: number): boolean {
-    const at: number = swivel - 360 * Math.floor(swivel / 360);
+    const at: number = positiveModulo(swivel, 360);
     return refusals.some(
       (arc: IAutoMovieSwivelArcs.IArc): boolean =>
         arc.from < at && at < arc.to,
@@ -36,8 +38,7 @@ export function prepareDistalEndSwivelNearest(
     if (plain === null) return plain;
     if (admitted(desired)) return desired;
     function apart(swivel: number): number {
-      const turn: number = swivel - desired;
-      return Math.abs(turn - 360 * Math.round(turn / 360));
+      return Math.abs(shortestDegrees(swivel - desired));
     }
     let nearest: number | null = null;
     for (const swivel of candidates) {

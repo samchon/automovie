@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createWashbasinArchetype } from "../../internal/mounted-fixtures/createWashbasinArchetype";
+import { createWashbasinArchetype } from "../../internal/plumbing-fixtures/createWashbasinArchetype";
 
 /** Public operations for Auto Movie Archetype Washbasin. */
 export namespace AutoMovieArchetypeWashbasin {
@@ -13,7 +13,6 @@ export namespace AutoMovieArchetypeWashbasin {
    *   bands.
    * @param seed Resolves unspecified values.
    * @returns The admitted fixture or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeWashbasin.IParams | undefined = undefined,

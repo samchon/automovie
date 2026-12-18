@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
+import { readHumanLimits } from "../reach-range/readHumanLimits";
 import type { IGap } from "./IGap";
 
 /**
@@ -28,7 +28,7 @@ export function prepareRising(
   const lever: number = Math.hypot(d, e);
   const laid: number = Math.atan2(e, d);
   const flexion: IAutoMovieMotionHumanLimits.IRange | undefined =
-    AutoMovieMotionHumanLimits.of(context).joints.leftFoot?.flexion;
+    readHumanLimits(context).joints.leftFoot?.flexion;
   const room: number =
     flexion === undefined
       ? Infinity

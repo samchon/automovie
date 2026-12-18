@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanLimits } from "@automovie/interface";
 
+import { narrowHumanBody } from "../../motion-compiler/body/narrowHumanBody";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanBody } from "../../../primitives/human/body/AutoMovieMotionHumanBody";
 import { limited } from "./limited";
 
 const KNEE: IAutoMovieMotionHumanLimits.IJoint = {
@@ -43,7 +43,7 @@ describe("limited", () => {
     assert.equal(pieces[0]!.body, body);
     assert.deepEqual(
       pieces[1]!.body.skeleton.bones,
-      AutoMovieMotionHumanBody.narrow(body, { leftLowerLeg: KNEE }).skeleton.bones,
+      narrowHumanBody(body, { leftLowerLeg: KNEE }).skeleton.bones,
     );
     assert.equal(pieces[2]!.body, body);
   });
@@ -74,7 +74,7 @@ describe("limited", () => {
     );
     assert.deepEqual(
       pieces[1]!.body.skeleton.bones,
-      AutoMovieMotionHumanBody.narrow(body, {
+      narrowHumanBody(body, {
         leftLowerLeg: {
           flexion: { minimum: 10, maximum: 60 },
           abduction: { minimum: -2, maximum: 5 },
@@ -84,7 +84,7 @@ describe("limited", () => {
     );
     assert.deepEqual(
       pieces[2]!.body.skeleton.bones,
-      AutoMovieMotionHumanBody.narrow(body, { leftLowerLeg: KNEE }).skeleton.bones,
+      narrowHumanBody(body, { leftLowerLeg: KNEE }).skeleton.bones,
     );
     assert.equal(pieces[3]!.body, body);
   });

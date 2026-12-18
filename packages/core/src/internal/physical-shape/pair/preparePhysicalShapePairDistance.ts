@@ -18,6 +18,7 @@ import { createHullSegmentWorkspace } from "../../convex-hull/physical-hull/hull
 import { isolateHullSegmentVertex } from "../../convex-hull/physical-hull/hullSegment/isolateHullSegmentVertex";
 import { reduceHullSegmentSimplex } from "../../convex-hull/physical-hull/hullSegment/reduceHullSegmentSimplex";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
+import { segmentShare } from "../../segment-geometry/segmentShare";
 import type { IPhysicalShapeFrame } from "../frame/IPhysicalShapeFrame";
 import { preparePhysicalShapeFrame } from "../frame/preparePhysicalShapeFrame";
 import { preparePhysicalShapeDistanceFromFrame } from "../query/preparePhysicalShapeDistanceFromFrame";
@@ -584,28 +585,13 @@ function readSide(
     const ex: number = to.x - fx;
     const ey: number = to.y - fy;
     const ez: number = to.z - fz;
-    const lenSq: number = ex * ex + ey * ey + ez * ez;
-    let dx: number;
-    let dy: number;
-    let dz: number;
-    if (lenSq > 0) {
-      let t: number = ((mx -
-        fx) * ex +
-        (my -
-        fy) * ey +
-        (mz -
-        fz) * ez) /
-        lenSq;
-      if (t < 0) t = 0;
-      else if (t > 1) t = 1;
-      dx = mx - (fx + ex * t);
-      dy = my - (fy + ey * t);
-      dz = mz - (fz + ez * t);
-    } else {
-      dx = mx - fx;
-      dy = my - fy;
-      dz = mz - fz;
-    }
+    const t: number = segmentShare(
+      (mx - fx) * ex + (my - fy) * ey + (mz - fz) * ez,
+      ex * ex + ey * ey + ez * ez,
+    );
+    const dx: number = mx - (fx + ex * t);
+    const dy: number = my - (fy + ey * t);
+    const dz: number = mz - (fz + ez * t);
     const squaredDistance: number = dx * dx + dy * dy + dz * dz;
     const squaredBound: number = bound * bound;
     if (

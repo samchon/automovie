@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeParallelBars } from "../../gym/AutoMovieArchetypeParallelBars";
 import { PARALLEL_BARS_FIG_SOURCE } from "./PARALLEL_BARS_FIG_SOURCE";
 import { PARALLEL_BARS_RAIL } from "./PARALLEL_BARS_RAIL";
@@ -9,7 +10,7 @@ export const PARALLEL_BARS_BANDS: Readonly<
   Record<
     AutoMovieArchetypeParallelBars.Kind,
     Readonly<
-      Record<AutoMovieArchetypeParallelBars.Dimension, IAutoMovieArchetypeBand>
+      Record<AutoMovieArchetypeParallelBars.Dimension, IAutoMovieModelBand>
     >
   >
 > = {

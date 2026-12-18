@@ -1,0 +1,5 @@
+# src/templates/locomotion/walking/AutoMovieMotionHumanLocomotion.ts#AutoMovieMotionHumanLocomotion.routeWithStop
+
+## @evidence ../../../../../src/templates/locomotion/walking/AutoMovieMotionHumanLocomotion.ts#AutoMovieMotionHumanLocomotion.routeWithStop
+
+Motion template. It composes two legs with a stop between them. It calls `packages/motions/src/internal/travel-actions/performRouteWithStop.ts#performRouteWithStop`, which declares one `travel` with a `pass` at the stop frame for `resume`, on two fixed phases of the author's seconds. One travel means the footfall numbering runs across both legs.

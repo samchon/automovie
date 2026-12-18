@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeKendoArmour } from "../../sport/equipment/AutoMovieArchetypeKendoArmour";
 import { KENDO_ARMOUR_UNREAD_SOURCE } from "../wearable-geometry/KENDO_ARMOUR_UNREAD_SOURCE";
 
@@ -8,7 +9,7 @@ export const KENDO_ARMOUR_BANDS: Readonly<
   Record<
     AutoMovieArchetypeKendoArmour.Kind,
     Readonly<
-      Record<AutoMovieArchetypeKendoArmour.Dimension, IAutoMovieArchetypeBand>
+      Record<AutoMovieArchetypeKendoArmour.Dimension, IAutoMovieModelBand>
     >
   >
 > = {

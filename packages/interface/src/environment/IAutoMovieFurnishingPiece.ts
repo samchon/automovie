@@ -6,7 +6,7 @@ import type { IAutoMovieFurnishingRelation } from "./IAutoMovieFurnishingRelatio
  * One individually placed piece of a furnished room: a model, how it is placed
  * and the floor it keeps clear.
  *
- * The furnishing producer measures the model's rest box once and resolves
+ * The environment compiler measures the model's rest box once and resolves
  * `place` and `clear` from it. A layout override of the piece's role replaces
  * `place` with the override's absolute position.
  */

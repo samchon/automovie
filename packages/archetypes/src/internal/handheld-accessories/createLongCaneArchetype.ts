@@ -1,15 +1,14 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLongCane } from "../../props/equipment/AutoMovieArchetypeLongCane";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { LONG_CANE_BANDS } from "./LONG_CANE_BANDS";
 import { LONG_CANE_GRIP } from "./LONG_CANE_GRIP";
 import { LONG_CANE_UNITS } from "./LONG_CANE_UNITS";
+
+/** The red foot's length, metres. */
+const FOOT: number = 0.25;
 
 /**
  * A long white cane: a straight rigid shaft swept ahead of a blind traveller's
@@ -22,76 +21,83 @@ export function createLongCaneArchetype(
   AutoMovieArchetypeLongCane.Affordance,
   AutoMovieArchetypeLongCane.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongCane.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongCane.Dimension>(
-      "longCane",
-      LONG_CANE_UNITS,
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeLongCane.Dimension>({
+      family: "longCane",
+      units: LONG_CANE_UNITS,
       seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeLongCane.Dimension, number> =
-    draw.dimensions(LONG_CANE_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeLongCane.Affordance,
-    AutoMovieArchetypeLongCane.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "metal",
+      fixed: params,
+      bands: LONG_CANE_BANDS,
+    });
+  if (!dimensions.success) return dimensions;
+  const { length, diameter, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeLongCane.Dimension, number>
+  >;
+  const handle: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1.4, powers: { diameter: 1 } }] },
+    { diameter },
+  );
+  const radius: number = sumArchetypeTerms([0.5, diameter]);
+  return AutoMovieArchetype.compile({
     id: params.id,
     name: "long cane",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "shaft",
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: null },
+          to: { part: null, offset: { y: FOOT } },
+        },
+        color: "#c0262d",
+      },
+      {
+        id: "white",
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: "shaft", align: { y: "max" } },
+          to: { part: "handle", align: { y: "min" } },
+        },
+        color: "#f2f2f2",
+      },
+      {
+        id: "handle",
+        shape: {
+          type: "cylinder",
+          radius: sumArchetypeTerms([0.5, handle]),
+          height: LONG_CANE_GRIP,
+        },
+        color: "#202020",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null, offset: { y: length } },
+        child: { part: "handle", align: { y: "max" } },
+      },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "handle",
+          facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
+        },
+        grip: "power",
+        aperture: handle,
+        length: LONG_CANE_GRIP,
+      },
+      {
+        id: "tip",
+        kind: "surface",
+        at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "metal" },
   });
-  const r: number = d.diameter / 2;
-  const grip: number = d.length - LONG_CANE_GRIP / 2;
-  builder.rod(
-    "shaft",
-    r,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, 0.25, 0),
-    {
-      color: "#c0262d",
-    },
-  );
-  builder.rod(
-    "white",
-    r,
-    AutoMovieCoreVector3.create(0, 0.25, 0),
-    AutoMovieCoreVector3.create(0, d.length - LONG_CANE_GRIP, 0),
-    { color: "#f2f2f2" },
-  );
-  builder.rod(
-    "handle",
-    r * 1.4,
-    AutoMovieCoreVector3.create(0, d.length - LONG_CANE_GRIP, 0),
-    AutoMovieCoreVector3.create(0, d.length, 0),
-    { color: "#202020" },
-  );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, grip, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: 2.8 * r,
-    length: LONG_CANE_GRIP,
-  });
-  builder.affordance({
-    id: "tip",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, 0),
-      AutoMovieCoreVector3.create(0, -1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

@@ -13,6 +13,7 @@ import type {
 
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import type { IHumanScalpBinding } from "./IHumanScalpBinding";
+import type { IHumanScalpTrace } from "./IHumanScalpTrace";
 import { resolveHumanHeadCharts } from "./resolveHumanHeadCharts";
 
 /**
@@ -22,11 +23,12 @@ import { resolveHumanHeadCharts } from "./resolveHumanHeadCharts";
  * roots. Neither the ears nor the orbital inserts participate.
  *
  * @param skin Immutable prepared rest body in the +X anterior, +Y up frame.
- * @param boundary Authored hairline polar angle from +Y at each azimuth.
+ * @param boundary Hairline polar angle from +Y at each azimuth, given the skin
+ *   the meridian runs over.
  */
 export function prepareHumanScalpSurface(
   skin: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "owners" | "coordinates" | "restBones">,
-  boundary: (azimuth: number) => number,
+  boundary: (azimuth: number, trace: IHumanScalpTrace) => number,
 ): IHumanScalpBinding {
   function joint(name: "leftEye" | "rightEye" | "head"): IAutoMovieVector3 {
     const bone: IAutoMovieResolvedBone | undefined = skin.restBones.find(
@@ -107,7 +109,22 @@ export function prepareHumanScalpSurface(
   function point(index: number): AutoMovieVector3Tuple {
     return [xyz[3 * index]!, xyz[3 * index + 1]!, xyz[3 * index + 2]!];
   }
-  return { generation: {}, origin: [...origin], sample };
+  return { generation: {}, origin: [...origin], extent, sample };
+
+  function extent(azimuth: number): number {
+    return boundary(azimuth, trace);
+  }
+
+  function trace(azimuth: number, polar: number): AutoMovieVector3Tuple | null {
+    const sine: number = Math.sin(polar);
+    const direction: AutoMovieVector3Tuple =
+      [sine * Math.cos(azimuth), Math.cos(polar), sine * Math.sin(azimuth)];
+    const hit: IAutoMovieDetailedMeshRayHit | null =
+      caster.nearestDetailed(origin, direction, Infinity);
+    if (hit === null || !(hit.distance > 0)) return null;
+    const point: AutoMovieVector3Tuple = Vector.combine([[1, origin], [hit.distance, direction]]);
+    return point[1] < floor ? null : point;
+  }
 
   function sample(
     azimuth: number,
@@ -121,7 +138,7 @@ export function prepareHumanScalpSurface(
     const angle: number = fraction === 1 || positive === turn || positive === 0
       ? 0
       : positive;
-    const limit: number = boundary(angle);
+    const limit: number = extent(angle);
     if (!(limit > 0 && limit < Math.PI))
       throw new RangeError("Expected a hairline between the polar singularities.");
     const polar: number = (1 - fraction) * limit;

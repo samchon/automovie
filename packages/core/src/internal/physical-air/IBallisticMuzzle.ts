@@ -5,9 +5,6 @@ export interface IBallisticMuzzle {
   /** Signed speed along up, in m/s. */
   v: number;
 
-  /** The squared speed. */
-  v2: number;
-
   /** The launch velocity. */
   velocity: IAutoMovieVector3;
 }

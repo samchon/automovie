@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieVector3,
   IAutoMovieVehicle,
@@ -36,10 +37,25 @@ export function vehicleBicycleArchetype(
     throw new RangeError("A bicycle's vehicle sheet needs its drawn head angle");
   return {
     type: "two-wheel",
-    wheelbase: fore.z - rear,
-    rear: -rear,
+    // From the rear axle to the front one, as the compiled model places them.
+    wheelbase: AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 1, powers: { fore: 1 } },
+          { factor: -1, powers: { rear: 1 } },
+        ],
+      },
+      { fore: fore.z, rear },
+    ),
+    rear: AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: -1, powers: { rear: 1 } }] },
+      { rear },
+    ),
     // The steering axis's rake from vertical.
-    caster: 90 - headAngle,
+    caster: AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 90 }, { factor: -1, powers: { head: 1 } }] },
+      { head: headAngle },
+    ),
     lean: BICYCLE_LEAN,
     wheels: [
       { spin: "frontSpin", radius },

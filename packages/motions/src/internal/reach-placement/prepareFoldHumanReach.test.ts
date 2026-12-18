@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
+import { readHumanLimits } from "../reach-range/readHumanLimits";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -281,7 +281,7 @@ describe("prepareFoldHumanReach", async () => {
     );
     // The range end folds the shank back under the thigh, toward the buttock.
     const flexion: number =
-      AutoMovieMotionHumanLimits.of(context).joints.rightLowerLeg!.flexion!.maximum;
+      readHumanLimits(context).joints.rightLowerLeg!.flexion!.maximum;
     const folded = kneeGoal().read(context.entry.posture, 0.5);
     const radians: number = (flexion * Math.PI) / 180;
     assert.ok(

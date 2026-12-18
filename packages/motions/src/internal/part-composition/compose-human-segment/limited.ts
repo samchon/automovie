@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBody } from "../../../primitives/human/body/AutoMovieMotionHumanBody";
+import { narrowHumanBody } from "../../motion-compiler/body/narrowHumanBody";
 import type { ILimited } from "./ILimited";
 import { both } from "./both";
 
@@ -58,6 +58,6 @@ export function limited(
                 };
         }
       }
-      return { time, body: AutoMovieMotionHumanBody.narrow(body, joints) };
+      return { time, body: narrowHumanBody(body, joints) };
     });
 }

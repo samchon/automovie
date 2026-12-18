@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { LOADING_TOWER_BANDS } from "../../internal/mounted-fixtures/LOADING_TOWER_BANDS";
 import { LOADING_TOWER_UNITS } from "../../internal/mounted-fixtures/LOADING_TOWER_UNITS";
 import { createLoadingTowerArchetype } from "../../internal/mounted-fixtures/createLoadingTowerArchetype";
@@ -70,10 +70,10 @@ export namespace AutoMovieArchetypeLoadingTower {
 
   /** Model lengths are metres and mass is kilograms. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = LOADING_TOWER_UNITS;
 
   /** Scene blockout bands, chosen for actor staging and silhouette. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     LOADING_TOWER_BANDS;
 }

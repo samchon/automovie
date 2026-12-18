@@ -1,2 +1,4 @@
-/** The cue's named phases after its unnamed stagger. */
-export type GroupReactionPhase = "waiting" | "reaction" | "reactionSettled";
+import type { IAutoMovieMotionHumanGesture } from "@automovie/interface";
+
+/** The stagger after the shared cue, then the gesture's own phases. */
+export type GroupReactionPhase = "waiting" | IAutoMovieMotionHumanGesture.Phase;

@@ -6,11 +6,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { basis } from "../engineLoftRelief/basis";
 import { bearing } from "../engineLoftRelief/bearing";
 import { direction } from "../engineLoftRelief/direction";
 import { height } from "../engineLoftRelief/height";
-import { wrap } from "../engineLoftRelief/wrap";
 import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
 import { admitPole } from "./admitPole";
 import { composeReliefBearing1 } from "./composeReliefBearing1";
@@ -77,7 +77,7 @@ export function prepareReliefPhaseStation(
       if ("relief" in entry) {
         preparedEntry = entry;
         relief = entry.relief;
-        const offset: number = wrap(t - entry.phaseStart);
+        const offset: number = positiveModulo(t - entry.phaseStart, 2 * Math.PI);
         if (offset >= entry.span) {
           if (relief.bearing !== undefined && entry.bearingCross === undefined) {
             const invalid: ReturnType<typeof bearing> = bearing(relief, s, t);

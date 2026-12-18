@@ -6,7 +6,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { extendHumanAuthoringContext } from "../part-composition/extendHumanAuthoringContext";
 import { preserveHumanSettlement } from "../part-composition/preserveHumanSettlement";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
@@ -22,7 +22,7 @@ export function withTurningProp(
   end: number,
 ): IAutoMovieMotionHumanActionContext {
   const under: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(context, [turn]);
+    extendHumanAuthoringContext(context, [turn]);
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
     under,
     end,

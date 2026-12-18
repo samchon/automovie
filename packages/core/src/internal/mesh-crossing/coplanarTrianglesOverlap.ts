@@ -1,7 +1,7 @@
+import { segmentsCrossProperly2D } from "../planar-intersection/segmentsCrossProperly2D";
 import { COPLANAR_DISTANCE } from "./COPLANAR_DISTANCE";
 import { dominantAxis } from "./dominantAxis";
 import { dropAxis } from "./dropAxis";
-import { segmentsCrossProperly2D } from "./segmentsCrossProperly2D";
 import { strictlyInsideTriangle2D } from "./strictlyInsideTriangle2D";
 
 /**

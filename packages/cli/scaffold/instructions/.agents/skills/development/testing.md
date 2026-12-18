@@ -4,7 +4,7 @@ Test the production logic the change adds or affects using small typed inputs. D
 
 - Check scripted outcomes across seeds, and state hashes across repeated runs.
 - Test a rule or table on its own input domain.
-- Test geometry operators on synthetic inputs under [construction](../3d-modeling/crafting/construction.md#tests).
+- Test a custom model's finished form and its dimensions under [construction](../3d-modeling/crafting/construction.md#tests).
 - Check authored data with the installed validators.
 
 ## Motion checks

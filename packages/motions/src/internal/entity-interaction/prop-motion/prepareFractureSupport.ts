@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionProp } from "../../../primitives/entity/prop/AutoMovieMotionProp";
+import type { IFractureFall } from "./IFractureFall";
 import type { IFractureCapture } from "./IFractureCapture";
 import type { IFractureSupport } from "./IFractureSupport";
 import { fractureBottom } from "./fractureBottom";
@@ -12,7 +12,7 @@ import { prepareFractureFloor } from "./prepareFractureFloor";
 
 /** Bind the captured geometry and the floor on the film clock. */
 export function prepareFractureSupport(
-  props: AutoMovieMotionProp.IFractureFall,
+  props: IFractureFall,
 ):
   | IAutoMovieResult.ISuccess<IFractureSupport, IAutoMovieMotionProp.IError<"span" | "source" | "floor">>
   | IAutoMovieResult.IFailure<IFractureCapture | null, IAutoMovieMotionProp.IError<"span" | "source" | "floor">> {

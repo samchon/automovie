@@ -16,11 +16,11 @@ export namespace AutoMovieArchetypeFoldingKnife {
    * that opens it; `point` the blade's tip.
    *
    * @param params The optional scene id.
-   * @returns The knife and its contacts, metres.
+   * @returns The admitted knife, or findings about it.
    */
   export function create(
     params: AutoMovieArchetypeFoldingKnife.IParams | undefined = undefined,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeFoldingKnife.Affordance,
     AutoMovieArchetypeFoldingKnife.Dimension
   > {

@@ -8,17 +8,17 @@ export interface IHumanHairMount {
   /**
    * Prepare the draw of a cut without changing the scene.
    *
-   * A colour or representation edit reuses the cut's guides, and a repeated
-   * request reuses its buffers. A new cut indexes the cranial wall once and
-   * releases the previously staged cut if it was never shown.
+   * A colour edit reuses the cut's cards. A new cut indexes the cranial wall
+   * once and releases the previously staged cut if it was never shown.
    *
+   * @param seed Appearance seed that draws gray's white share.
    * @returns Null for absent or shaved hair.
    * @throws {RangeError} For every unsupported field together, before any
    *   surface query.
    */
   stage(
     hair: IAutoMovieHumanScalpHair | undefined,
-    representation: "direct" | "cards",
+    seed: number,
   ): IHumanHairDraw | null;
 
   /**

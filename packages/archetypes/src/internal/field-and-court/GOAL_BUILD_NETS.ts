@@ -1,5 +1,3 @@
-import "@automovie/core";
-
 import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
 
 /**

@@ -1,21 +1,15 @@
-import type { IAutoMovieMotionAnimalDraft } from "@automovie/interface";
-
-import { prepareAnimalDraft } from "../../../internal/animal-leading/prepareAnimalDraft";
+import type {
+  IAutoMovieMotionAnimalDraft,
+  IAutoMovieMotionMovementVehicle,
+} from "@automovie/interface";
 
 /** Draft animal and cart action on the same film clock. */
 export namespace AutoMovieMotionAnimalDraft {
   /**
    * Move a draft animal and keep a cart on its displayed hitch.
    *
-   * The legged command owns the path and footfalls. The vehicle command
-   * reads the posed hitch from that exact plan and applies its tow geometry
-   * on the same start and end. An author can stage a driver independently
-   * ahead of the pair.
-   *
-   * @param props The animal's legged motion, vehicle sheet and hitch site.
-   * @returns The two plans, or the motion owners' findings and any independently
-   *   prepared animal plan.
-   * @mechanics delegated
+   * The animal walks its own gait along its path and the cart is drawn by the
+   * hitch site from the animal's first second to its last.
    */
   export function prepare<
     Gait extends string,
@@ -24,7 +18,17 @@ export namespace AutoMovieMotionAnimalDraft {
     Cart extends string,
   >(
     props: IAutoMovieMotionAnimalDraft.IProps<Gait, Effector, Animal, Cart>,
-  ): IAutoMovieMotionAnimalDraft.IResult<Gait, Effector, Animal, Cart> {
-    return prepareAnimalDraft(props);
+  ): IAutoMovieMotionMovementVehicle {
+    const { entity, vehicle, site } = props.cart;
+    return {
+      type: "vehicle",
+      entity,
+      vehicle,
+      guide: {
+        type: "leader",
+        leader: { type: "legged", ...props.animal },
+        site,
+      },
+    };
   }
 }

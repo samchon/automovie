@@ -19,7 +19,6 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
 import type { HumanFrameAtResult } from "./HumanFrameAtResult";
 import { prepareHumanLapFrame } from "./prepareHumanLapFrame";
-import { prepareHumanReferenceUnderFace } from "./prepareHumanReferenceUnderFace";
 
 const lateral = { x: 1, y: 0, z: 0 };
 const up = { x: 0, y: 1, z: 0 };
@@ -117,32 +116,6 @@ test("refuses a lap with only a vertical thigh direction", async (): Promise<voi
   assert.equal(error.value, "partner");
   assert.equal(error.location?.filmTime, 4);
   assert.deepEqual(reads, [3]);
-});
-
-test("a missing partner supplies no lower face at the requested second", async (): Promise<void> => {
-  const read: ReturnType<typeof prepareHumanReferenceUnderFace> = prepareHumanReferenceUnderFace(
-    motionActionContext(await body, {}, { offset: 3 }),
-    { entity: "absent", link: "leftUpperLeg", share: 0.5 },
-  );
-  const result: ReturnType<typeof read> = read(0.5);
-  assert.equal(result.success, false);
-  assert.equal(result.value, null);
-  assert.equal(result.errors[0]!.kind, "participant");
-  assert.equal(result.errors[0]!.value, "absent");
-  assert.equal(result.errors[0]!.location?.filmTime, 3.5);
-});
-
-test("finds the downward front of a quarter-turned thigh from one displayed bone", async (): Promise<void> => {
-  const { context, reads, demands } = await seated(0.45);
-  const under = prepareHumanReferenceUnderFace(context, {
-    entity: "partner",
-    link: "leftUpperLeg",
-    share: 0.5,
-  });
-  assert.equal(requireMotionValue(under(0.5)), "front");
-  assert.deepEqual(reads, [3.5]);
-  assert.equal(demands.length, 1);
-  assert.deepEqual(demands[0], ["leftUpperLeg"]);
 });
 
 test("presents the forearm ahead of the root and requires a side", async (): Promise<void> => {

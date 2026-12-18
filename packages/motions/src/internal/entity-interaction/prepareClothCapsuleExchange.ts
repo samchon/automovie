@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionCloth } from "../../primitives/entity/prop/AutoMovieMotionCloth";
+import type { ICapsuleExchange } from "./prepareClothCapsuleExchange-operations/ICapsuleExchange";
 import type { IClothCapsuleAttitude } from "./IClothCapsuleAttitude";
 import type { IClothCapsuleBounds } from "./IClothCapsuleBounds";
 import { hasClothCapsuleClearance } from "./hasClothCapsuleClearance";
@@ -35,7 +35,7 @@ import { validateClothExchangePins } from "./validateClothExchangePins";
 
 /** Integrate the admitted exchange once, retaining only its film-readable states. */
 export function prepareClothCapsuleExchange<Link extends string>(
-  props: AutoMovieMotionCloth.ICapsuleExchange<Link>,
+  props: ICapsuleExchange<Link>,
 ): IAutoMovieResult.ISuccess<IExchange, IAutoMovieConstraintError> | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
   const { domain, from, pins, prop, start }: typeof props = props;
   const validation = AutoMovieCoreSoftBody.prepareIndexedSoftClothDomain(

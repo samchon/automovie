@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { LURE_BANDS } from "../../internal/handheld-accessories/LURE_BANDS";
 import { LURE_UNITS } from "../../internal/handheld-accessories/LURE_UNITS";
 import { createLureArchetype } from "../../internal/handheld-accessories/createLureArchetype";
@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeLure {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = LURE_UNITS;
 
   /** The dimensions fixed by the author, and an optional scene id. */
@@ -51,6 +51,6 @@ export namespace AutoMovieArchetypeLure {
   }
 
   /** The sourced bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     LURE_BANDS;
 }

@@ -3,7 +3,7 @@ import type {
   IAutoMovieBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperFollowTerm,
-  IAutoMovieHelperTwistSwing,
+  IAutoMovieHelperSegmentTwist,
   IAutoMovieSkeleton,
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
@@ -20,8 +20,9 @@ import { validateTransformScalars } from "./validateTransformScalars";
  * Each helper needs a name no bone or earlier helper takes, a parent among the
  * bones or the helpers before it, finite rest scalars, ordered ranges, a slide
  * range holding the rest on each axis, a clinical axis basis where it declares
- * one, a follow source among the bones with finite shares, and a twist-swing
- * source among the bones with shares in `[-1, 1]`. Closures are admitted by
+ * one, a follow source among the bones with finite shares, and, where it turns
+ * by a segment's twist, a bone for its parent, the segment's parent and end
+ * among the bones and a fraction in `[0, 1]`. Closures are admitted by
  * `validateHelperClosures` and the skeleton's drivers by
  * `validateHelperDrivers`.
  *
@@ -107,24 +108,38 @@ export function validateSkeletonHelpers(
           `${hp}.axes`,
         ))
           collector.push("range", issue.path, issue.expected, issue.value);
-      const twistSwing: IAutoMovieHelperTwistSwing | null | undefined =
-        helper.twistSwing;
-      if (twistSwing !== undefined && twistSwing !== null) {
-        if (!bones.has(twistSwing.source))
+      const twist: IAutoMovieHelperSegmentTwist | null | undefined =
+        helper.segmentTwist;
+      if (twist !== undefined && twist !== null) {
+        if (helpers.has(helper.parent))
           collector.push(
             "type",
-            `${hp}.twistSwing.source`,
-            `twist-swing source "${twistSwing.source}" is not a bone of the skeleton`,
-            twistSwing.source,
+            `${hp}.parent`,
+            `segment-twist helper "${helper.bone}" must ride a bone of the skeleton`,
+            helper.parent,
           );
-        for (const part of ["twist", "swing"] as const)
-          if (!(Math.abs(twistSwing[part]) <= 1))
+        for (const part of ["parent", "end"] as const)
+          if (twist[part] !== null && !bones.has(twist[part]))
             collector.push(
-              "range",
-              `${hp}.twistSwing.${part}`,
-              "twist-swing share must be finite in [-1, 1]",
-              twistSwing[part],
+              "type",
+              `${hp}.segmentTwist.${part}`,
+              `segment ${part} "${twist[part]}" is not a bone of the skeleton`,
+              twist[part],
             );
+        if (twist.carriesEnd === true && twist.parent === null)
+          collector.push(
+            "type",
+            `${hp}.segmentTwist.parent`,
+            "a segment that carries its end's twist needs the bone to measure it from",
+            twist.parent,
+          );
+        if (!(twist.fraction >= 0 && twist.fraction <= 1))
+          collector.push(
+            "range",
+            `${hp}.segmentTwist.fraction`,
+            "segment fraction must be finite in [0, 1]",
+            twist.fraction,
+          );
       }
       if (helper.follow === undefined || helper.follow === null) return;
       if (!bones.has(helper.follow.source))

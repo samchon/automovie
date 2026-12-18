@@ -1,12 +1,14 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeRack } from "../../gym/AutoMovieArchetypeRack";
+import { RACK_IPF } from "./RACK_IPF";
 
 /** The band of each free dimension, by kind. */
 export const RACK_BANDS: Readonly<
   Record<
     AutoMovieArchetypeRack.Kind,
-    Readonly<Record<AutoMovieArchetypeRack.Dimension, IAutoMovieArchetypeBand>>
+    Readonly<Record<AutoMovieArchetypeRack.Dimension, IAutoMovieModelBand>>
   >
 > = {
   squat: {
@@ -17,17 +19,12 @@ export const RACK_BANDS: Readonly<
       true,
     ),
     width: AutoMovieArchetypeBand.metres(
-      1.05,
+      1.1,
       1.2,
-      "an estimate: inside a barbell's 1.31 m between collars; no maker's sheet was read",
+      `${RACK_IPF}; the upper end is an estimate inside a barbell's 1.31 m between collars`,
       true,
     ),
-    rest: AutoMovieArchetypeBand.metres(
-      0.9,
-      1.6,
-      "an estimate: from a bench press's rest to a tall lifter's shoulders; no maker's sheet was read",
-      true,
-    ),
+    rest: AutoMovieArchetypeBand.metres(1.0, 1.7, RACK_IPF),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       30,

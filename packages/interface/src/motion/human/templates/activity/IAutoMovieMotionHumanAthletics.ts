@@ -5,20 +5,17 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
  * the hands on the start line, the front foot and the rear foot on their
  * blocks.
  *
- * The set position is solved from measured block settings and one measured
- * angle: the anthropometry-driven setting of Cavedon et al. (2019, PLoS One
- * 14:e0213979, table 2) puts the front block 0.60 of the leg's length behind
+ * The set position keeps measured block settings and measured angles: the
+ * anthropometry-driven setting of Cavedon et al. (2019, PLoS One 14:e0213979,
+ * table 2) puts the front block 0.60 of the leg's length behind
  * the line and the rear block 0.45 of it behind the front, and the front knee
  * stands at 90 degrees (their 90, SD 8; Harland and Steele 1997's "about 90").
- * The hands lie on the line a shoulder width apart with the four support frames
- * fixed by the measured body. One whole-body fit (`sprintStartSet`) keeps those
- * supports, the front knee at 90, rear knee within 117 +/- 11 and front hip
- * within 43 +/- 6 degrees, and the centre of mass behind the line measured for
- * the performer's sex (22.9 cm for men, Slawinski et al. 2010; 16.2 cm for
- * women, Ciacci et al. 2017), read from the body, which must carry it.
- * Arm extension is free, rather than a fixed fraction consuming a degree of
- * freedom the measured posture needs. Hip height and the trunk's inclination
- * are results of that shared constrained fit.
+ * The hands lie on the line a shoulder width apart. The rear knee stands within
+ * 117 +/- 11 and the front hip within 43 +/- 6 degrees, and the centre of mass
+ * lies behind the line as measured for the performer's sex (22.9 cm for men,
+ * Slawinski et al. 2010; 16.2 cm for women, Ciacci et al. 2017); a body without
+ * a sex leaves it free. The arms' extension, the hips' height and the trunk's
+ * inclination follow from these.
  *
  * The crouch takes the runner's own seconds, drawn at their timing skill (about
  * 1.8 s for a novice and 1.3 s for an elite, provisional): the front foot

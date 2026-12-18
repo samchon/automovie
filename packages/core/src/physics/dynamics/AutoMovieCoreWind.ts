@@ -6,6 +6,7 @@ import type {
 
 import { admitKernelResult } from "../../internal/validation-shared/admitKernelResult";
 import { prepareBranchSway } from "../../internal/wind/prepareBranchSway";
+import { prepareLeafSway } from "../../internal/wind/prepareLeafSway";
 import { prepareWindField } from "../../internal/wind/prepareWindField";
 import { readWindElementForce } from "../../internal/wind/readWindElementForce";
 import type { IAutoMovieCoreKernelError } from "../../motion/evaluation/IAutoMovieCoreKernelError";
@@ -61,13 +62,16 @@ export namespace AutoMovieCoreWind {
   }
 
   /** A tapered branch or stalk. */
-  export interface IBranch {
+  export interface IBranch extends IBeam {
     /** Its base, world metres. */
     base: IAutoMovieVector3;
 
     /** Its direction at rest, unit, world. */
     direction: IAutoMovieVector3;
+  }
 
+  /** A tapered beam wherever it stands: a branch, a stalk or a leaf on its stem. */
+  export interface IBeam {
     /**
      * Its length, metres, positive.
      *
@@ -131,6 +135,71 @@ export namespace AutoMovieCoreWind {
     axis: IAutoMovieVector3;
   }
 
+  /** A branch's bend by film second. */
+  export interface ISway {
+    /** Read the bend at one film second. */
+    (t: number): IBend;
+
+    /**
+     * Upper bound on the tip's turn at every second, degrees: the turn when all
+     * gusts push at once, or under `IField.peak` in a custom field.
+     */
+    readonly peak: number;
+  }
+
+  /**
+   * How every leaf of one kind turns in one wind, as numbers a shader reads at
+   * each leaf.
+   *
+   * A leaf whose rest midpoint `m` lies `d` from its base, `d` unit, turns
+   * rigidly about its base by `atan(slope * p)` toward the wind across it,
+   * about `d × across`, where
+   *
+   * - `across = s(m.y) * (mean - d (d · mean))`, `s(y) = (max(0, y) /
+   *   shear.height)^shear.exponent` or 1 without shear;
+   * - `p = |across|² * (1 + Σ gain_i cos(phase_i + wavenumber_i (direction · m) -
+   *   rate_i t))`.
+   *
+   * That is the tip's turn `sway` gives the same beam at that place.
+   */
+  export interface ILeaves {
+    /** The mean velocity at the shear's height, or anywhere without shear, m/s. */
+    mean: IAutoMovieVector3;
+
+    /** The unit direction the mean blows, or zero in still air. */
+    direction: IAutoMovieVector3;
+
+    /** The shear, or `null` for a uniform mean. */
+    shear: IAutoMovieWind.IShear | null;
+
+    /** The tangent of the tip's turn per square metre per square second. */
+    slope: number;
+
+    /** The gusts, as the leaves answer them; none in steady or still air. */
+    harmonics: readonly IGust[];
+
+    /**
+     * The greatest turn, degrees, of a leaf whose midpoint is no higher than
+     * `top`, world metres; `top` is read only under shear.
+     */
+    peak(top: number): number;
+  }
+
+  /** One gust harmonic as a leaf answers it. */
+  export interface IGust {
+    /** Factor on the mean load. */
+    gain: number;
+
+    /** Radians per metre along the wind. */
+    wavenumber: number;
+
+    /** Radians per second by which the phase falls. */
+    rate: number;
+
+    /** Phase at the origin at second 0, radians. */
+    phase: number;
+  }
+
   /** Why a wind or branch is refused. */
   export type RefusalKind = "gusts" | "branch";
 
@@ -184,7 +253,27 @@ export namespace AutoMovieCoreWind {
   export function sway(
     branch: IBranch,
     field: IField,
-  ): IAutoMovieResult<(t: number) => IBend, IAutoMovieCoreKernelError<RefusalKind>, null> {
+  ): IAutoMovieResult<ISway, IAutoMovieCoreKernelError<RefusalKind>, null> {
     return admitKernelResult(prepareBranchSway(branch, field));
+  }
+
+  /**
+   * Prepare how the leaves of one kind turn on their stems in a wind.
+   *
+   * Each leaf is one beam that turns rigidly about its base by the tip's turn
+   * that `sway` gives the same beam at its place: its blade's area in `leaves`,
+   * its stem's measures in the rest. A drawn leaf turns with no other state, so
+   * any second is drawn alone.
+   *
+   * @param beam The stem and its blade.
+   * @param wind The wind, the same that bends the limbs.
+   * @returns The numbers of {@link ILeaves}, or a refusal: `gusts` for the wind
+   *   and `branch` for the beam, as `prepare` and `sway` give them.
+   */
+  export function leaves(
+    beam: IBeam,
+    wind: IAutoMovieWind,
+  ): IAutoMovieResult<ILeaves, IAutoMovieCoreKernelError<RefusalKind>, null> {
+    return admitKernelResult(prepareLeafSway(beam, wind));
   }
 }

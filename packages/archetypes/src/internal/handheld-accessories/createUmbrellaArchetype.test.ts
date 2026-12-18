@@ -39,4 +39,5 @@ describe("createUmbrellaArchetype", (): void => {
     assert.ok(Math.abs(canopy.frame.translation.y - 0.84) <= 1e-12);
     assert.ok(Math.abs(archetypeExtent(open, "x", ["canopy"]).size - 1.2) <= 1e-12);
   });
+
 });

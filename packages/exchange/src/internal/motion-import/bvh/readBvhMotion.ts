@@ -9,6 +9,8 @@ import type {
 
 import { positiveInteger } from "../../gltf/properties/positiveInteger";
 import { motionNameMap } from "../motionNameMap";
+import { recordMotionReading } from "../recordMotionReading";
+import type { IBvhChannel } from "./IBvhChannel";
 import type { IBvhInput } from "./IBvhInput";
 import type { IBvhJoint } from "./IBvhJoint";
 import { bvhInput } from "./bvhInput";
@@ -16,8 +18,12 @@ import { readBvhJoints } from "./readBvhJoints";
 
 /**
  * Preserve Frame Time and compose the declared intrinsic axes in channel order.
- * A change of basis B takes R to B R B^-1. A rotation about axis u therefore
- * becomes a rotation by the same angle about B u, prepared once per axis.
+ * A position channel replaces that axis of the joint's `OFFSET`. A change of
+ * basis B takes R to B R B^-1. A rotation about axis u therefore becomes a
+ * rotation by the same angle about B u, prepared once per axis.
+ *
+ * Channels are sampled as in `TransformDataSampleFrame` of orangeduck's BVHView,
+ * `bvhview.c` at cd7ba3330d. MIT License, Copyright (c) 2021 Daniel Holden.
  */
 export function readBvhMotion(
   bytes: Uint8Array,
@@ -75,10 +81,10 @@ export function readBvhMotion(
     return result;
   }
   for (const joint of joints) {
-    channels += joint.position.length + joint.rotation.length;
-    if (joint.position.length)
+    channels += joint.channels.length;
+    if (joint.channels.some(({ kind }: IBvhChannel): boolean => kind === "position"))
       joint.translationTrack = track(joint.node.id, "translation");
-    if (joint.rotation.length)
+    if (joint.channels.some(({ kind }: IBvhChannel): boolean => kind === "rotation"))
       joint.rotationTrack = track(joint.node.id, "rotation");
   }
   if (channels === 0 || frames * channels > bytes.byteLength)
@@ -93,25 +99,22 @@ export function readBvhMotion(
   for (let frame: number = 0; frame < frames; ++frame) {
     const time: number = frame * step;
     for (const joint of joints) {
+      const position: IAutoMovieVector3 = { ...joint.offset };
+      let q: IAutoMovieQuaternion | undefined;
+      for (const { kind, axis } of joint.channels) {
+        const value: number = input.number();
+        if (kind === "position") position[axis] = value;
+        else {
+          const spin: IAutoMovieQuaternion = turn[axis](value % 360);
+          q = q === undefined ? spin : Quaternion.multiply(q, spin);
+        }
+      }
       if (joint.translationTrack !== undefined) {
-        const delta: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-        for (const axis of joint.position) delta[axis] = input.number();
-        const offset: IAutoMovieVector3 = point(delta);
-        const rest: IAutoMovieVector3 = joint.node.transform.translation;
-        const x: number = rest.x + offset.x;
-        const y: number = rest.y + offset.y;
-        const z: number = rest.z + offset.z;
-        if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)))
-          throw new Error(`BVH translation overflow at frame ${frame}.`);
+        const { x, y, z }: IAutoMovieVector3 = point(position);
         joint.translationTrack.times.push(time);
         joint.translationTrack.values.push(x, y, z);
       }
       if (joint.rotationTrack !== undefined) {
-        let q: IAutoMovieQuaternion | undefined;
-        for (const axis of joint.rotation) {
-          const spin: IAutoMovieQuaternion = turn[axis](input.number() % 360);
-          q = q === undefined ? spin : Quaternion.multiply(q, spin);
-        }
         joint.rotationTrack.times.push(time);
         joint.rotationTrack.values.push(q!.x, q!.y, q!.z, q!.w);
       }
@@ -124,6 +127,10 @@ export function readBvhMotion(
       (joint: IBvhJoint): IAutoMovieExternalMotionNodeInspection => joint.node,
     );
   return {
+    reading: recordMotionReading("bvh", bytes, {
+      metersPerUnit,
+      ...(basis === undefined ? {} : { basis: { ...basis } }),
+    }),
     nodes,
     mapping: motionNameMap(nodes),
     takes: [{ id: "clip_0", name: null, duration, loop: "none", tracks }],

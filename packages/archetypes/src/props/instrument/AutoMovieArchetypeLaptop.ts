@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createLaptopArchetype } from "../../internal/handheld-electronics/createLaptopArchetype";
+import type { AutoMovieArchetypeKeyboard } from "./AutoMovieArchetypeKeyboard";
 
 /** A laptop from the measured Air models and their input contacts. */
 export namespace AutoMovieArchetypeLaptop {
@@ -13,7 +14,6 @@ export namespace AutoMovieArchetypeLaptop {
    * @param params The manufacturer's model and optional model identifier.
    * @param seed The seed used to select a model when omitted.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeLaptop.IParams | undefined = undefined,
@@ -44,12 +44,20 @@ export namespace AutoMovieArchetypeLaptop {
    *   unrotated surface frame at its centre with `+Y` up.
    * - `homeRow`: the home row, the third row from the front, ten keys wide and
    *   one key deep, framed like `keys`, where the fingers rest to type.
+   * - Each character of the US layout (`AutoMovieArchetypeKeyboard.Key`): that
+   *   key's cap, a key-pitch square at its centre, with the rows staggered as
+   *   on an ANSI keyboard.
    * - `hinge`: the display's hinge along the deck's rear top edge, its `+Y` axis
    *   along `X`. The display stands open at 110 degrees to the deck, and a
    *   travel of up to 110 degrees closes it onto the keys.
    * - `screen`, `lid`: the display's sites, which ride `hinge` (see `Display`).
    */
-  export type Affordance = "homeRow" | "keys" | "hinge" | Display;
+  export type Affordance =
+    | "homeRow"
+    | "keys"
+    | "hinge"
+    | Display
+    | AutoMovieArchetypeKeyboard.Key;
 
   /**
    * The display's affordance ids, both riding `hinge`:

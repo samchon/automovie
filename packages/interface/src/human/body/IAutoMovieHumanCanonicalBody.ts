@@ -68,6 +68,18 @@ export namespace IAutoMovieHumanCanonicalBody {
 
     /** A point on the foot's longitudinal heel plane, in canonical metres. */
     heel?: [number, number, number];
+
+    /** The middle of the heel's breadth on its rear plane, canonical metres. */
+    heelMiddle?: [number, number, number];
+
+    /** The foot's heel breadth about {@link heelMiddle}, metres. */
+    heelBreadth?: number;
+
+    /** The middle of the foot's breadth across the metatarsal heads, canonical metres. */
+    ballMiddle?: [number, number, number];
+
+    /** The foot's breadth across the metatarsal heads about {@link ballMiddle}, metres. */
+    ballBreadth?: number;
   }
 
   /** One Human joint's placement under a canonical pose. */

@@ -1,20 +1,23 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieVector3,
+  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+  IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeHelicopter } from "../../vehicles/air/AutoMovieArchetypeHelicopter";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { IBarRow } from "../vehicle-structures/IBarRow";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { declareBars } from "../vehicle-structures/declareBars";
+import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
 import { HELICOPTER_BANDS } from "./HELICOPTER_BANDS";
 import { HELICOPTER_UNITS } from "./HELICOPTER_UNITS";
 
-/** Build the light helicopter standing on its skids. */
+/** A light helicopter standing on its skids. */
 export function createHelicopter(
   params: AutoMovieArchetypeHelicopter.IParams,
   seed?: number,
@@ -22,189 +25,265 @@ export function createHelicopter(
   AutoMovieArchetypeHelicopter.Affordance,
   AutoMovieArchetypeHelicopter.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHelicopter.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHelicopter.Dimension>(
-      "helicopter",
-      HELICOPTER_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Readonly<Record<AutoMovieArchetypeHelicopter.Dimension, number>> =
-    draw.dimensions(HELICOPTER_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const { length, width, height, rotor, tailRotor } = d;
-
-  // The overall length runs from the main rotor's tip ahead of the mast to
-  // the tail rotor's tip behind its hub; the hub tops the height.
-  const hub: number = height - HUB_CAP;
-  const tail: number = -(length - rotor / 2 - tailRotor / 2);
-  const nose: number = NOSE_AHEAD * length;
-  const shoulder: number = nose - SHOULDER_BEHIND * length;
-  const back: number = -CABIN_BACK * length;
-  const floor: number = FLOOR * height;
-  const roof: number = ROOF * height;
-  const half: number = width / 2;
-  const boom: number = BOOM * height;
-
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeHelicopter.Affordance,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
     AutoMovieArchetypeHelicopter.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "aluminium",
-    id: params.id,
-    name: "helicopter",
-    draw,
+  >({
+    family: "helicopter",
+    units: HELICOPTER_UNITS,
+    seed,
+    fixed: params,
+    bands: HELICOPTER_BANDS,
   });
-
-  // The cabin's bubble: a narrow chin at the nose, its full section from the
-  // windshield's top back to the engine bay.
-  builder.convex(
-    "cabin",
-    [
-      ...fuselageStation(
-        nose,
-        floor + CHIN * (roof - floor),
-        floor + NOSE_TOP * (roof - floor),
-        NOSE_HALF * half,
-      ),
-      ...fuselageStation(shoulder, floor, roof, half),
-      ...fuselageStation(back, floor, roof, half),
-    ],
-    undefined,
-    { color: BODY },
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareHelicopter(dimensions.value, params.id),
   );
-  // The mast from the roof to the hub.
-  builder.rod(
-    "mast",
-    MAST_RADIUS,
-    AutoMovieCoreVector3.create(0, roof, 0),
-    AutoMovieCoreVector3.create(0, hub, 0),
-    { color: TRIM },
-  );
-  // The tailboom from the engine bay to the tail rotor's hub, narrowing.
-  const boomHalf: number = BOOM_HALF * half;
-  builder.convex(
-    "tailboom",
-    [
-      ...fuselageStation(back, boom - boomHalf, boom + boomHalf, boomHalf),
-      ...fuselageStation(
-        tail,
-        boom - BOOM_TAPER * boomHalf,
-        boom + BOOM_TAPER * boomHalf,
-        BOOM_TAPER * boomHalf,
-      ),
-    ],
-    undefined,
-    { color: BODY },
-  );
-  // The fin above and below the boom's end, clear of the tail rotor's disc.
-  const fin: number = FIN * length;
-  builder.convex(
-    "fin",
-    [FIN_THICKNESS / 2, -FIN_THICKNESS / 2].flatMap(
-      (x: number): IAutoMovieVector3[] => [
-        AutoMovieCoreVector3.create(x, boom - fin, tail),
-        AutoMovieCoreVector3.create(x, boom + fin, tail),
-        AutoMovieCoreVector3.create(x, boom, tail + fin),
-      ],
-    ),
-    undefined,
-    { color: BODY },
-  );
-
-  // The skids: a tube each side along the body and two cross tubes up to
-  // the cabin's floor.
-  const tread: number = TREAD * width;
-  for (const [side, x] of SIDES) {
-    builder.rod(
-      `${side}-skid`,
-      SKID_RADIUS,
-      AutoMovieCoreVector3.create(
-        (x * tread) / 2,
-        SKID_RADIUS,
-        nose - SKID_AHEAD * length,
-      ),
-      AutoMovieCoreVector3.create((x * tread) / 2, SKID_RADIUS, back),
-      { color: TRIM },
-    );
-    for (const [cross, z] of [
-      ["front", shoulder],
-      ["rear", back + SKID_RADIUS * 4],
-    ] as const)
-      builder.rod(
-        `${side}-${cross}-cross-tube`,
-        SKID_RADIUS,
-        AutoMovieCoreVector3.create((x * tread) / 2, SKID_RADIUS, z),
-        AutoMovieCoreVector3.create(x * half, floor, z),
-        { color: TRIM },
-      );
-  }
-
-  // The main rotor's two blades across the body at rest and its hub,
-  // turning about +Y on the `mainRotor` crank.
-  builder.ball(
-    "rotor-hub",
-    HUB_RADIUS,
-    AutoMovieCoreVector3.create(0, hub, 0),
-    {
-      color: TRIM,
-    },
-  );
-  for (const [blade, x] of SIDES)
-    builder.box(
-      `${blade}-rotor-blade`,
-      AutoMovieCoreVector3.create(rotor / 2, BLADE_THICKNESS, MAIN_CHORD),
-      AutoMovieCoreVector3.create((x * rotor) / 4, hub, 0),
-      { color: BLADE },
-    );
-  builder.affordance({
-    id: "mainRotor",
-    kind: "crank",
-    extent: null,
-    parts: ["rotor-hub", "left-rotor-blade", "right-rotor-blade"],
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, hub, 0),
-    ),
-  });
-
-  // The tail rotor on the boom's left (+X) side, its two blades upright at
-  // rest, turning about +X on the `tailRotor` crank.
-  const tailHub: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    BOOM_TAPER * boomHalf + TAIL_HUB_OFFSET,
-    boom,
-    tail,
-  );
-  for (const [blade, y] of [
-    ["upper-tail-blade", 1],
-    ["lower-tail-blade", -1],
-  ] as const)
-    builder.box(
-      blade,
-      AutoMovieCoreVector3.create(BLADE_THICKNESS, tailRotor / 2, TAIL_CHORD),
-      AutoMovieCoreVector3.create(tailHub.x, boom + (y * tailRotor) / 4, tail),
-      { color: BLADE },
-    );
-  builder.affordance({
-    id: "tailRotor",
-    kind: "crank",
-    extent: null,
-    parts: ["upper-tail-blade", "lower-tail-blade"],
-    frame: AutoMovieArchetypeFrame.facing(
-      tailHub,
-      AutoMovieCoreVector3.create(1, 0, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-  });
-
-  return { success: true, value: builder.build(d.mass) };
 }
 
-/** The two sides, left at +X. */
+function declareHelicopter(
+  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeHelicopter.Dimension>,
+  id: string | undefined,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeHelicopter.Affordance,
+  AutoMovieArchetypeHelicopter.Dimension
+> {
+  const { length, width, height, rotor, tailRotor, mass } =
+    dimensions.values as Readonly<
+      Record<AutoMovieArchetypeHelicopter.Dimension, number>
+    >;
+  // The overall length runs from the main rotor's tip ahead of the mast to
+  // the tail rotor's tip behind its hub; the hub tops the height.
+  const tail: number = sumArchetypeTerms(
+    [-1, length],
+    [0.5, rotor],
+    [0.5, tailRotor],
+  );
+  const nose: number = sumArchetypeTerms([NOSE_AHEAD, length]);
+  const shoulder: number = sumArchetypeTerms(
+    [1, nose],
+    [-SHOULDER_BEHIND, length],
+  );
+  const back: number = sumArchetypeTerms([-CABIN_BACK, length]);
+  const floor: number = sumArchetypeTerms([FLOOR, height]);
+  const roof: number = sumArchetypeTerms([ROOF, height]);
+  const half: number = sumArchetypeTerms([0.5, width]);
+  const boom: number = sumArchetypeTerms([BOOM, height]);
+  const boomHalf: number = sumArchetypeTerms([BOOM_HALF, half]);
+  const boomTip: number = sumArchetypeTerms([BOOM_TAPER, boomHalf]);
+  const fin: number = sumArchetypeTerms([FIN, length]);
+  // The windshield's chin and top across the cabin's height, and the skids'
+  // half-tread.
+  const chin: number = sumArchetypeTerms([1 - CHIN, floor], [CHIN, roof]);
+  const brow: number = sumArchetypeTerms(
+    [1 - NOSE_TOP, floor],
+    [NOSE_TOP, roof],
+  );
+  const tread: number = sumArchetypeTerms([TREAD / 2, width]);
+
+  const hub: IAutoMovieModelAnchor = {
+    part: null,
+    offset: { y: sumArchetypeTerms([1, height], [-HUB_CAP]) },
+  };
+  // On the boom's left, +X.
+  const tailHub: IAutoMovieModelAnchor = {
+    part: null,
+    offset: {
+      x: sumArchetypeTerms([1, boomTip], [TAIL_HUB_OFFSET]),
+      y: boom,
+      z: tail,
+    },
+  };
+  const hulls: IAutoMovieModelElement[] = [
+    {
+      // The bubble: a narrow chin at the nose, its full section from the
+      // windshield's top back to the engine bay.
+      id: "cabin",
+      shape: {
+        type: "convex",
+        points: [
+          ...fuselageStation(
+            nose,
+            chin,
+            brow,
+            sumArchetypeTerms([NOSE_HALF, half]),
+          ),
+          ...fuselageStation(shoulder, floor, roof, half),
+          ...fuselageStation(back, floor, roof, half),
+        ],
+      },
+      color: BODY,
+    },
+    {
+      // From the engine bay to the tail rotor's hub, narrowing.
+      id: "tailboom",
+      shape: {
+        type: "convex",
+        points: [
+          ...fuselageStation(
+            back,
+            sumArchetypeTerms([1, boom], [-1, boomHalf]),
+            sumArchetypeTerms([1, boom], [1, boomHalf]),
+            boomHalf,
+          ),
+          ...fuselageStation(
+            tail,
+            sumArchetypeTerms([1, boom], [-1, boomTip]),
+            sumArchetypeTerms([1, boom], [1, boomTip]),
+            boomTip,
+          ),
+        ],
+      },
+      color: BODY,
+    },
+    {
+      // Above and below the boom's end, clear of the tail rotor's disc.
+      id: "fin",
+      shape: {
+        type: "convex",
+        points: [FIN_THICKNESS / 2, -FIN_THICKNESS / 2].flatMap((x) => [
+          { x, y: sumArchetypeTerms([-1, fin]), z: 0 },
+          { x, y: fin, z: 0 },
+          { x, y: 0, z: fin },
+        ]),
+      },
+      color: BODY,
+    },
+    {
+      id: "rotor-hub",
+      shape: { type: "sphere", radius: HUB_RADIUS },
+      color: TRIM,
+    },
+  ];
+  const bars: IBarRow[] = [
+    {
+      id: "mast",
+      radius: MAST_RADIUS,
+      from: { part: null, offset: { y: roof } },
+      to: { part: "rotor-hub" },
+      color: TRIM,
+    },
+    ...SIDES.flatMap(([side, sign]): IBarRow[] => [
+      {
+        id: `${side}-skid`,
+        radius: SKID_RADIUS,
+        from: {
+          part: null,
+          offset: {
+            x: sumArchetypeTerms([sign, tread]),
+            y: SKID_RADIUS,
+            z: sumArchetypeTerms([1, nose], [-SKID_AHEAD, length]),
+          },
+        },
+        to: {
+          part: null,
+          offset: {
+            x: sumArchetypeTerms([sign, tread]),
+            y: SKID_RADIUS,
+            z: back,
+          },
+        },
+        color: TRIM,
+      },
+      ...(
+        [
+          ["front", shoulder],
+          ["rear", sumArchetypeTerms([1, back], [SKID_RADIUS * 4])],
+        ] as const
+      ).map(
+        ([cross, z]): IBarRow => ({
+          id: `${side}-${cross}-cross-tube`,
+          radius: SKID_RADIUS,
+          from: {
+            part: null,
+            offset: {
+              x: sumArchetypeTerms([sign, tread]),
+              y: SKID_RADIUS,
+              z,
+            },
+          },
+          to: {
+            part: null,
+            offset: { x: sumArchetypeTerms([sign, half]), y: floor, z },
+          },
+          color: TRIM,
+        }),
+      ),
+    ]),
+  ];
+  const boxes: IBoxRow[] = [
+    // The main blades rest across the body.
+    ...SIDES.map(
+      ([side, , root]): IBoxRow => ({
+        id: `${side}-rotor-blade`,
+        size: [
+          sumArchetypeTerms([0.5, rotor]),
+          BLADE_THICKNESS,
+          MAIN_CHORD,
+        ],
+        on: { part: "rotor-hub" },
+        by: { x: root },
+        color: BLADE,
+      }),
+    ),
+    // The tail blades rest upright.
+    ...(
+      [
+        ["upper-tail-blade", "min"],
+        ["lower-tail-blade", "max"],
+      ] as const
+    ).map(
+      ([blade, root]): IBoxRow => ({
+        id: blade,
+        size: [
+          BLADE_THICKNESS,
+          sumArchetypeTerms([0.5, tailRotor]),
+          TAIL_CHORD,
+        ],
+        on: tailHub,
+        by: { y: root },
+        color: BLADE,
+      }),
+    ),
+  ];
+  const placed = declareBoxes(boxes);
+  return {
+    id,
+    name: "helicopter",
+    dimensions,
+    parts: [...hulls, ...declareBars(bars), ...placed.parts],
+    connections: [
+      { parent: hub, child: { part: "rotor-hub" } },
+      {
+        parent: { part: null, offset: { y: boom, z: tail } },
+        child: { part: "fin" },
+      },
+      ...placed.connections,
+    ],
+    joints: [
+      {
+        id: "mainRotor",
+        kind: "crank",
+        at: hub,
+        carries: ["rotor-hub", "left-rotor-blade", "right-rotor-blade"],
+      },
+      {
+        id: "tailRotor",
+        kind: "crank",
+        at: {
+          ...tailHub,
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        carries: ["upper-tail-blade", "lower-tail-blade"],
+      },
+    ],
+    physics: { mass, material: "aluminium" },
+  };
+}
+
+/** The two sides, left at +X, and the edge of a main blade that meets the hub. */
 const SIDES = [
-  ["left", 1],
-  ["right", -1],
+  ["left", 1, "min"],
+  ["right", -1, "max"],
 ] as const;
 
 /**

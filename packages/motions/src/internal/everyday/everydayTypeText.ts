@@ -1,15 +1,29 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartPressSites,
   IAutoMovieMotionHumanTypeText,
 } from "@automovie/interface";
 
-import { compileEverydayTypeText } from "./compileEverydayTypeText";
+import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { EVERYDAY_TYPE_TEXT } from "./EVERYDAY_TYPE_TEXT";
 
-/**
- * Type the text with both index fingers from the entry posture.
- */
+/** Type a text for as long as the performer's keystrokes take. */
 export function everydayTypeText(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTypeText.IParams>,
-): ReturnType<typeof compileEverydayTypeText> {
-  return compileEverydayTypeText(context, context.params, {});
+): ReturnType<typeof EVERYDAY_TYPE_TEXT> {
+  const typed: IAutoMovieMotionHumanPartPressSites<"start"> =
+    AutoMovieMotionHumanHand.type({ ...context.params, start: "start" });
+  return EVERYDAY_TYPE_TEXT(context, {
+    timing: {
+      phases: [
+        {
+          name: "typing",
+          length: { type: "operation", operation: typed },
+          fixed: true,
+          event: false,
+        },
+      ],
+    },
+    operands: [typed],
+  });
 }

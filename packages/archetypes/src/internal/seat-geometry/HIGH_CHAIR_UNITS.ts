@@ -1,8 +1,11 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeHighChair } from "../../furniture/AutoMovieArchetypeHighChair";
 
-/** Uses metres for the chair and seat geometry and kilograms for body mass. */
-export const HIGH_CHAIR_UNITS: Readonly<Record<AutoMovieArchetypeHighChair.Dimension, AutoMovieArchetypeDrawSession.Unit>> = {
+/** Metres for the chair and seat geometry and kilograms for body mass. */
+export const HIGH_CHAIR_UNITS: Readonly<
+  Record<AutoMovieArchetypeHighChair.Dimension, AutoMovieModelUnit>
+> = {
   width: "m",
   depth: "m",
   height: "m",

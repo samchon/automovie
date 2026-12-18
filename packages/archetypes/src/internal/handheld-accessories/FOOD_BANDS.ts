@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeFood } from "../../props/household/AutoMovieArchetypeFood";
 import { FOOD_BREAD_SOURCE } from "../tableware-geometry/FOOD_BREAD_SOURCE";
 import { FOOD_DRUMSTICK_SHAPE_SOURCE } from "../tableware-geometry/FOOD_DRUMSTICK_SHAPE_SOURCE";
@@ -11,7 +12,7 @@ import { FOOD_ESTIMATES } from "./FOOD_ESTIMATES";
 export const FOOD_BANDS: Readonly<
   Record<
     AutoMovieArchetypeFood.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeFood.Dimension, IAutoMovieArchetypeBand>>>
+    Readonly<Partial<Record<AutoMovieArchetypeFood.Dimension, IAutoMovieModelBand>>>
   >
 > = {
   bread: {

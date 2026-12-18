@@ -8,7 +8,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import { OPPOSED } from "./OPPOSED";
 
@@ -36,8 +36,8 @@ export function prepareCarriedBy<Instant extends string>(
     goal.target.type !== "world"
   )
     return (): IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> => ({ success: true, value: undefined });
-  const point: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =
-    AutoMovieMotionHumanFrame.prepareAt(context, {
+  const point: ReturnType<typeof prepareReferenceFrameAt> =
+    prepareReferenceFrameAt(context, {
       target:
         effector.site === undefined
           ? { type: "root", entity: prop }

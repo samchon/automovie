@@ -1,19 +1,15 @@
-import { type AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
-import type { AutoMovieArchetypeEquineGaitedProfile } from "../../animals/equine/AutoMovieArchetypeEquineGaitedProfile";
+import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { tableEquineGaitedProfileArchetype } from "./tableEquineGaitedProfileArchetype";
 
 /**
- * Give the horse the gaited cohort's height band and names and the breed's
- * gaits (`table`); the body, girth and mass laws stay the horse's.
+ * Give the horse the ambling cohort's height band and names; the body, girth
+ * and mass laws stay the horse's.
  */
 export function shapeEquineGaitedProfileArchetype(
   base: AutoMovieArchetypeEquine.IProfile,
-  breed: AutoMovieArchetypeEquineGaitedProfile.Breed,
 ): AutoMovieArchetypeEquine.IProfile {
   return {
     ...base,
-    table: tableEquineGaitedProfileArchetype(breed),
     names: {
       saddle: "gaited saddle horse",
       harness: "gaited driving horse",

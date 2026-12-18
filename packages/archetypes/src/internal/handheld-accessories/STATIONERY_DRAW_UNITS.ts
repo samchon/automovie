@@ -1,9 +1,10 @@
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 
 /** Units shared by each kind's bands and catalogue measurements. */
 export const STATIONERY_DRAW_UNITS: Readonly<
-  Record<StationeryDrawDimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<StationeryDrawDimension, AutoMovieModelUnit>
 > = {
   width: "m",
   length: "m",

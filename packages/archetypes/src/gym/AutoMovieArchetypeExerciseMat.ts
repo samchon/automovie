@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { EXERCISE_MAT_BANDS } from "../internal/training-apparatus/EXERCISE_MAT_BANDS";
 import { EXERCISE_MAT_KINDS } from "../internal/training-apparatus/EXERCISE_MAT_KINDS";
 import { EXERCISE_MAT_SIZES } from "../internal/training-apparatus/EXERCISE_MAT_SIZES";
@@ -97,13 +97,14 @@ export namespace AutoMovieArchetypeExerciseMat {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = EXERCISE_MAT_UNITS;
 
   /**
    * The figures each size fixes, by kind, the default first: the Manduka PRO 6
-   * mm at 71 in weighs 7.5 lb (3.4 kg) and at 85 in 4.3 kg (both at the
-   * addresses `MANDUKA` gives).
+   * mm at 71 in weighs 7.5 lb (3.4 kg) and at 85 in 4.3 kg
+   * (https://www.manduka.com/products/manduka-pro-yoga-mat,
+   * https://eu.manduka.com/blogs/faq/help-center-pro-series-yoga-mats-manduka-eu).
    */
   export const SIZES: Readonly<{
     [K in Kind]?: Readonly<
@@ -113,6 +114,6 @@ export namespace AutoMovieArchetypeExerciseMat {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = EXERCISE_MAT_BANDS;
 }

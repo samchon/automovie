@@ -27,11 +27,13 @@ import { buildHumanCaptureActionMatrix } from "./capture/buildHumanCaptureAction
 import { buildHumanCaptureBodyMatrix } from "./capture/buildHumanCaptureBodyMatrix";
 import { buildHumanCaptureContactMatrix } from "./capture/buildHumanCaptureContactMatrix";
 import { buildHumanCaptureVisemeMatrix } from "./capture/buildHumanCaptureVisemeMatrix";
+import { buildHumanCaptureLashMatrix } from "./capture/eyelashes/buildHumanCaptureLashMatrix";
 import { prepareHumanLashMount } from "./capture/eyelashes/prepareHumanLashMount";
 import { buildHumanCaptureHairMatrix } from "./capture/hair/buildHumanCaptureHairMatrix";
 import { prepareHumanAppearanceMount } from "./capture/hair/prepareHumanAppearanceMount";
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
 import { poseFromCaptureMatrix } from "./capture/poseFromCaptureMatrix";
+import { prepareHumanDrawSource } from "./capture/prepareHumanDrawSource";
 import { prepareHumanSkinPaint } from "./capture/skin-appearance/prepareHumanSkinPaint";
 import { buildHumanDressedMatrix } from "./capture/underwear/buildHumanDressedMatrix";
 import { buildHumanUnderwearMatrix } from "./capture/underwear/buildHumanUnderwearMatrix";
@@ -108,6 +110,7 @@ export function buildPreparedPoseMatrix(
   phase("matrix");
   if (
     pose === "hair-matrix" ||
+    pose === "lash-matrix" ||
     pose === "underwear" ||
     pose === "report-dressed" ||
     pose === "dressed" ||
@@ -147,7 +150,15 @@ export function buildPreparedPoseMatrix(
           garment: prepareHumanUnderwearMount,
         }, author);
       if (pose === "hair-matrix")
-        return buildHumanCaptureHairMatrix({ ...input, mouth });
+        return buildHumanCaptureHairMatrix(
+          { ...input, mouth },
+          prepareHumanDrawSource(appearance?.textured.sources),
+        );
+      if (pose === "lash-matrix")
+        return buildHumanCaptureLashMatrix(
+          { ...input, mouth },
+          prepareHumanDrawSource(appearance?.textured.sources),
+        );
       if (pose === "body-matrix" || pose === "body-closeups")
         return buildHumanCaptureBodyMatrix(
           input, pose === "body-matrix" ? "matrix" : "closeups", centre, size,

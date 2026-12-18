@@ -15,7 +15,10 @@ import { prepareHumanBoneSelector } from "./prepareHumanBoneSelector";
 export function bindHumanFrameSelector(
   actor: string,
   provider: IHumanFrameEntityReader,
-  target: IAutoMovieMotionFrameTargetSite | IAutoMovieMotionFrameTargetLink | IAutoMovieMotionFrameTargetSegment,
+  target:
+    | IAutoMovieMotionFrameTargetSite
+    | IAutoMovieMotionFrameTargetLink
+    | IAutoMovieMotionFrameTargetSegment<IAutoMovieMotionFrameTargetSegment.Face>,
 ): HumanFrameAtResult {
   if (target.type === "site" && provider.type === "prop") {
     const checked: ReturnType<NonNullable<typeof provider.prepareSite>> =

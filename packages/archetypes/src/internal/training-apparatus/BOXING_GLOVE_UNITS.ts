@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBoxingGlove } from "../../gym/AutoMovieArchetypeBoxingGlove";
 
 /** Each boxing glove dimension's unit. */
 export const BOXING_GLOVE_UNITS: Readonly<
-  Record<AutoMovieArchetypeBoxingGlove.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeBoxingGlove.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   height: "m",

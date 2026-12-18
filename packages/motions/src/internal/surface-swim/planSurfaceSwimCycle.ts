@@ -10,8 +10,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
+import { varyHumanQuantity } from "../seeded-variation/varyHumanQuantity";
 import { humanJointsAdd } from "../action-channels/humanJointsAdd";
 import { humanArmPhraseSwing } from "../arm-motion-phrases/humanArmPhraseSwing";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
@@ -44,7 +44,7 @@ export function planSurfaceSwimCycle(
     : undefined;
   const coordination: IAutoMovieMotionHumanVariation.IQuantified | undefined =
     prone
-      ? AutoMovieMotionHumanVariation.quantity(context, {
+      ? varyHumanQuantity(context, {
           range: {
             key: "swim.crawl.coordination",
             axis: "sequencing",
@@ -66,7 +66,7 @@ export function planSurfaceSwimCycle(
   // The chosen manner already set the period. The phase holds that duration;
   // cycle cues keep their absolute seconds in the act's named events.
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<"surface" | "start" | "end">, IAutoMovieMotionError, null> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
+    prepareAuthoredHumanPhaseSequenceResult(context, {
       phases: [
         { name: "surface", length: duration, fixed: true, event: false },
       ],

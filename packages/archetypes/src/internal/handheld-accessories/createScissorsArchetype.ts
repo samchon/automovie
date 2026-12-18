@@ -1,130 +1,90 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeScissors } from "../../props/tool/AutoMovieArchetypeScissors";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeScissors } from "../../props/tool/AutoMovieArchetypeScissors";
 import { SCISSORS_SIZE } from "./SCISSORS_SIZE";
 
-/** A pair of scissors lying flat, its two blades on one pivot. */
+/**
+ * A pair of scissors lying flat, closed, its two blades on one pivot at the
+ * origin. The upper blade and the thumb's ring turn on the lower blade.
+ */
 export function createScissorsArchetype(
   params: AutoMovieArchetypeScissors.IParams = {},
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeScissors.Affordance,
   AutoMovieArchetypeScissors.Dimension
 > {
-  const handle: number = SCISSORS_SIZE.length - SCISSORS_SIZE.blade;
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeScissors.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "scissors",
-      { length: "m", blade: "m", mass: "kg" },
-      undefined,
-    );
-  draw.derive("length", SCISSORS_SIZE.length);
-  draw.derive("blade", SCISSORS_SIZE.blade);
-  draw.derive("mass", SCISSORS_SIZE.mass);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeScissors.Affordance,
-    AutoMovieArchetypeScissors.Dimension
-  > = new AutoMovieArchetypeBuilder({
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeScissors.Dimension>({
+      family: "scissors",
+      units: { length: "m", blade: "m", mass: "kg" },
+    });
+  if (!dimensions.success) return dimensions;
+  const { length, blade, ring, opening, mass } = SCISSORS_SIZE;
+  const leaf = { type: "box", width: 0.012, height: 0.002, depth: blade } as const;
+  const loop = { type: "box", width: ring, height: 0.004, depth: ring } as const;
+  const facing = { out: { x: 0, y: 1, z: 0 }, along: "z" } as const;
+  return AutoMovieArchetype.compile({
     id: params.id ?? "scissors",
     name: "scissors",
-    material: "steel",
-    draw,
+    dimensions: dimensions.value,
+    derived: { length, blade, mass },
+    parts: [
+      { id: "blade-lower", shape: leaf },
+      { id: "ring-finger", shape: loop, color: "#20262e" },
+      { id: "blade-upper", shape: leaf },
+      { id: "ring-thumb", shape: loop, color: "#20262e" },
+    ],
+    // The two halves slide on each other in the plane of the pivot.
+    connections: [
+      {
+        parent: { part: null, offset: { x: 0.004 } },
+        child: { part: "blade-lower", align: { y: "max", z: "min" } },
+      },
+      {
+        parent: { part: null, offset: { x: 0.012, z: blade - length } },
+        child: { part: "ring-finger", align: { y: "max", z: "min" } },
+      },
+      {
+        parent: { part: null, offset: { x: -0.004 } },
+        child: { part: "blade-upper", align: { y: "min", z: "min" } },
+      },
+      {
+        parent: { part: null, offset: { x: -0.012, z: blade - length } },
+        child: { part: "ring-thumb", align: { y: "min", z: "min" } },
+      },
+    ],
+    joints: [
+      {
+        id: "pivot",
+        kind: "hinge",
+        at: { part: null },
+        travel: opening,
+        carries: ["blade-upper", "ring-thumb"],
+      },
+    ],
+    sites: [
+      {
+        id: "fingerRing",
+        kind: "handle",
+        symmetry: "round",
+        at: { part: "ring-finger", facing },
+        grip: "precision",
+        aperture: ring,
+        length: ring,
+      },
+      {
+        id: "thumbRing",
+        kind: "handle",
+        symmetry: "round",
+        at: { part: "ring-thumb", facing },
+        grip: "precision",
+        aperture: ring,
+        length: ring,
+      },
+      { id: "cut", kind: "socket", at: { part: null, offset: { z: blade / 2 } } },
+      { id: "tip", kind: "socket", at: { part: null, offset: { z: blade } } },
+    ],
+    physics: { mass, material: "steel" },
   });
-  builder.box(
-    "blade-lower",
-    AutoMovieCoreVector3.create(0.012, 0.002, SCISSORS_SIZE.blade),
-    AutoMovieCoreVector3.create(0.004, -0.001, SCISSORS_SIZE.blade / 2),
-  );
-  builder.box(
-    "ring-finger",
-    AutoMovieCoreVector3.create(SCISSORS_SIZE.ring, 0.004, SCISSORS_SIZE.ring),
-    AutoMovieCoreVector3.create(
-      0.012,
-      -0.002,
-      -handle + SCISSORS_SIZE.ring / 2,
-    ),
-    { color: "#20262e" },
-  );
-  builder.box(
-    "blade-upper",
-    AutoMovieCoreVector3.create(0.012, 0.002, SCISSORS_SIZE.blade),
-    AutoMovieCoreVector3.create(-0.004, 0.001, SCISSORS_SIZE.blade / 2),
-  );
-  builder.box(
-    "ring-thumb",
-    AutoMovieCoreVector3.create(SCISSORS_SIZE.ring, 0.004, SCISSORS_SIZE.ring),
-    AutoMovieCoreVector3.create(
-      -0.012,
-      0.002,
-      -handle + SCISSORS_SIZE.ring / 2,
-    ),
-    { color: "#20262e" },
-  );
-  builder.affordance({
-    id: "pivot",
-    kind: "hinge",
-    extent: null,
-    travel: SCISSORS_SIZE.opening,
-    parts: ["blade-upper", "ring-thumb"],
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, 0),
-    ),
-  });
-  builder.affordance({
-    id: "fingerRing",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(
-        0.012,
-        -0.002,
-        -handle + SCISSORS_SIZE.ring / 2,
-      ),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "precision",
-    aperture: SCISSORS_SIZE.ring,
-    length: SCISSORS_SIZE.ring,
-  });
-  builder.affordance({
-    id: "thumbRing",
-    kind: "handle",
-    symmetry: "round",
-    rides: "pivot",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(
-        -0.012,
-        0.002,
-        -handle + SCISSORS_SIZE.ring / 2,
-      ),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "precision",
-    aperture: SCISSORS_SIZE.ring,
-    length: SCISSORS_SIZE.ring,
-  });
-  builder.affordance({
-    id: "cut",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, SCISSORS_SIZE.blade / 2),
-    ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "tip",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, SCISSORS_SIZE.blade),
-    ),
-    extent: null,
-  });
-  return builder.build(SCISSORS_SIZE.mass);
 }

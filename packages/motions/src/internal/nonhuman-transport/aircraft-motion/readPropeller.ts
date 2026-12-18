@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionAircraft } from "../../../primitives/entity/aircraft/AutoMovieMotionAircraft";
+import type { IPropellerError } from "./IPropellerError";
 
 /**
  * Read the sign that turns a propeller clockwise as seen from the cockpit.
@@ -26,7 +26,7 @@ import type { AutoMovieMotionAircraft } from "../../../primitives/entity/aircraf
 export function readPropeller<Link extends string>(
   entity: IAutoMovieEntity<Link>,
   propeller: Link,
-): number | AutoMovieMotionAircraft.IPropellerError {
+): number | IPropellerError {
   const joint = entity.rig.bones.find(({ bone }) => bone === propeller)?.joint;
   if (
     joint?.type !== "continuous" ||

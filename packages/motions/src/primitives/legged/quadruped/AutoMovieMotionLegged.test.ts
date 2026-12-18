@@ -1,232 +1,150 @@
-import assert from "node:assert/strict";
-import { describe, test } from "vitest";
 import {
+  type AutoMovieArchetype,
+  AutoMovieArchetypeCamel,
+  AutoMovieArchetypeCat,
   AutoMovieArchetypeDog,
-  AutoMovieArchetypeQuadruped,
-  AutoMovieArchetypeQuadrupedEntity,
-  AutoMovieArchetypeQuadrupedGait,
 } from "@automovie/archetypes";
-import { nclose, vclose } from "@automovie/config";
 import {
   AutoMovieCoreEntity,
-  AutoMovieCoreFilmTolerance,
   AutoMovieCoreMotionTrajectoryPlanner,
   AutoMovieCoreQuaternion,
 } from "@automovie/core";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieEntity,
-  IAutoMovieMotionHumanVerdicts,
   IAutoMovieMotionLegged,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
+  IAutoMovieMotionOutput,
+  IAutoMovieMotionPose,
+  IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 
-import { AutoMovieMotionEntityVerdicts, AutoMovieMotionLegged } from "../../../index";
+import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { AutoMovieMotionLegged } from "./AutoMovieMotionLegged";
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionFactory } from "../../compiler/AutoMovieMotionFactory";
+import { AutoMovieMotionQuadrupedGait } from "./AutoMovieMotionQuadrupedGait";
 
-describe("legged postures sit", () => {
-  /**
-   * A stock dog's seated supports through the published entity plan.
-   *
-   * Scenarios:
-   *
-   * 1. Both hind paw centres keep their standing footprints through descent,
-   *    hold and rise. During the hold, the haunches touch the level floor and
-   *    do not move. A stock animal contributes its own bearing surface.
-   * 2. The public entity audit reads the actual model solids through descent,
-   *    hold and rise. The hind tibiae clear the ground in the interior of the
-   *    rise and at the seated and standing keys. Reading the same film second
-   *    again gives the same contact after intervening reads out of order.
-   * 3. Missing pelvis geometry and equal-time keys refuse at preparation.
-   * 4. Terrain with valid paw plants and no height for the pelvis refuses
-   *    during preparation and names the unsupported ground query.
-   */
-  test("A stock dog's seated supports through the published entity plan", () => {
-    const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ cohort: "pet", mass: 22 }, 43));
-    const entity = AutoMovieArchetypeQuadrupedEntity.of(dog, { pelvis: true });
-    const prepared = AutoMovieCoreEntity.prepare(entity);
-    const rest = prepared.pose({
-      root: {
-        position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieCoreQuaternion.identity(),
-      },
-      links: {},
-      travels: {},
-    });
-    const table = AutoMovieArchetypeQuadruped.species(dog).table;
-    const body: IAutoMovieMotionLegged.IBody = {
-      withers: dog.dimensions.withersHeight!,
-      hip: rest.links.leftHindFemur.position.y,
-      mass: dog.properties.mass,
-    };
-    // The seated tail tucks by 65 degrees, curled in equal shares over its
-    // three caudal links.
-    const tuck = [65 / 3, 0, 0] as const;
-    const tucked = { tail: tuck, tailMiddle: tuck, tailTip: tuck } as const;
-    const keys = [
-      { time: 0.75, posture: "stand", stop: true },
-      { time: 3.75, posture: "sit", turns: tucked, stop: true },
-      { time: 5.25, posture: "sit", turns: tucked, stop: true },
-      { time: 8.25, posture: "stand", stop: true },
-    ] as const;
-    const result = AutoMovieMotionLegged.pose({ entity, table, body, keys });
-    if (!result.success)
-      throw new Error(`Sit refused: ${result.errors[0]!.axis} ${String(result.errors[0]!.value)} ${result.errors[0]!.reason}`);
-    const plan = result.value;
-    function frame(t: number): IAutoMovieEntity.IPosed<AutoMovieQuadrupedLink, string> {
-      return prepared.pose(plan.pose(t));
-    }
+type Kind = "dog" | "cat" | "camel";
 
-    const seated: IAutoMovieVector3 = frame(3.75).effectors.haunches!.position;
-    assert.ok(rest.effectors.haunches!.position.y > 0.1 &&
-        nclose(seated.y, 0, AutoMovieCoreFilmTolerance.RIGID), "the hindquarters descend from standing to the actual floor");
-    for (const t of [8.25, 2.25, 5.25, 0.75, 6.75, 4.5, 3.75]) {
-      const { effectors } = frame(t);
-      for (const id of ["leftHind", "rightHind"] as const)
-        assert.ok(vclose(effectors[id]!.position, rest.effectors[id]!.position, AutoMovieCoreFilmTolerance.RIGID), `hind paw ${id} keeps its source footprint at ${t}`);
-      if (t >= 3.75 && t <= 5.25)
-        assert.ok(vclose(effectors.haunches!.position, seated, AutoMovieCoreFilmTolerance.RIGID), `the haunches hold their bearing point at ${t}`);
-    }
-    const report = AutoMovieMotionEntityVerdicts.read({
-      subject: dog.id,
-      plan,
-      model: dog,
-      shapes: dog.shapes(),
-      stances: [
-        { effector: "leftHind", start: 0.75, end: 8.25 },
-        { effector: "rightHind", start: 0.75, end: 8.25 },
-        { effector: "haunches", start: 3.75, end: 5.25 },
-      ],
-    });
-    const firstFloor: IAutoMovieMotionHumanVerdicts.IFinding | undefined =
-      report.findings.find(
-        (finding: IAutoMovieMotionHumanVerdicts.IFinding): boolean =>
-          finding.check === "floor",
-      );
-    let witness: string = "";
-    if (firstFloor !== undefined) {
-      const floorFrame: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>> =
-        frame(firstFloor.time).links;
-      const heights: number[] = [
-        floorFrame.leftHindFemur.position.y,
-        floorFrame.leftHindTibia.position.y,
-        floorFrame.leftHindCannon.position.y,
-        floorFrame.leftHindPastern.position.y,
-      ];
-      witness = ` (left hind joint heights at ${firstFloor.time} s ${heights.join(", ")})`;
-    }
-    assert.ok(report.clean, `seated take audit ${JSON.stringify(report.findings)}${witness}`);
+function animal(kind: Kind): AutoMovieArchetype<string, string> {
+  if (kind === "dog")
+    return requireArchetypeFixture(AutoMovieArchetypeDog.create(AutoMovieArchetypeDog.REFERENCE, 3));
+  if (kind === "cat") return requireArchetypeFixture(AutoMovieArchetypeCat.create(undefined, 3));
+  return requireArchetypeFixture(AutoMovieArchetypeCamel.create(AutoMovieArchetypeCamel.REFERENCE, 3));
+}
 
-    const noSeat = AutoMovieMotionLegged.pose({
-      entity: {
-        ...entity,
-        effectors: entity.effectors.filter(
-          (effector) => effector.kind !== "pelvis",
-        ),
-      },
-      table,
-      body,
-      keys,
-    });
-    assert.ok(!noSeat.success && noSeat.errors[0]!.axis === "entity.effectors", "a sit requests a real pelvis contact");
-    const [error] = noSeat.errors;
-    assert.equal(error?.domain, "motion");
-    assert.equal(error?.severity, "error");
-    assert.equal(error?.act, "pose");
-    assert.equal(error?.location?.subject, entity.id);
-    assert.equal(error?.value, "pelvis");
-    assert.equal("data" in noSeat, false);
-    const coincident = AutoMovieMotionLegged.pose({
-      entity,
-      table,
-      body,
-      keys: [keys[0], { ...keys[1], time: keys[0].time }],
-    });
-    assert.ok(!coincident.success && coincident.errors[0]!.axis === "keys[1].time", "coincident keys refuse");
-    const noGroundUnderSeat = AutoMovieMotionLegged.pose({
-      entity,
-      table,
-      body,
-      keys,
-      ground: {
-        sample: (): { height: number; normal: null } => ({
-          height: 0,
-          normal: null,
-        }),
-        height: (): number => {
-          throw new Error("Terrain ends behind the paws.");
-        },
-      },
-    });
-    assert.ok(!noGroundUnderSeat.success && noGroundUnderSeat.errors[0]!.axis === "ground" &&
-        noGroundUnderSeat.errors[0]!.reason.includes("Terrain ends behind the paws"), "a seated pelvis also needs a ground height");
+/** A straight walk at a measured speed of the kind's table. */
+function walking(kind: Kind, tempo: number) {
+  const model: AutoMovieArchetype<string, string> = animal(kind);
+  const entity = AutoMovieCoreEntity.fromModel(model) as IAutoMovieEntity<AutoMovieQuadrupedLink>;
+  const rest = AutoMovieCoreEntity.prepare(entity).pose({
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity() },
+    links: {},
+    travels: {},
   });
+  const table = AutoMovieMotionQuadrupedGait.TABLES[kind];
+  const speed: number = table.gaits.walk!.rows[0]!.speed;
+  const route: IAutoMovieMotionTrajectory.IResult = AutoMovieCoreMotionTrajectoryPlanner.plan({
+    start: { x: 0, z: 0, heading: 0 },
+    legs: [{ kind: "straight", length: 6 }],
+    cruise: speed,
+    startSpeed: speed,
+    endSpeed: speed,
+  });
+  if (!route.success) assert.fail(route.errors[0]!.reason);
+  const timing: IAutoMovieMotionLegged.IProps = {
+    table,
+    body: {
+      withers: model.dimensions.withersHeight!,
+      hip: rest.links.leftHindFemur.position.y,
+      mass: model.properties.mass,
+      tempo,
+    },
+    trajectory: route.value,
+  };
+  return { entity, timing };
+}
+
+/** The footfalls the compiler plans for that walk. */
+function footfalls(kind: Kind, tempo: number): IAutoMovieMotionLegged.IPlanResult {
+  const scope = AutoMovieMotionFactory.scope("walk", { walk: "leggedTiming" });
+  const timing = scope.solve("timing", { type: "leggedTiming", timing: "walk" });
+  const steps = scope.solve("steps", { type: "leggedFootfalls", timing });
+  const compiled = AutoMovieMotionCompiler.compile({ roots: [scope.define(steps)] });
+  if (!compiled.success) assert.fail(compiled.errors[0]!.reason);
+  const bound = compiled.value.bind([{
+    type: "leggedTiming",
+    name: "walk",
+    generation: 1,
+    value: walking(kind, tempo).timing,
+  }]);
+  if (!bound.success) assert.fail(bound.errors[0]!.reason);
+  const output: IAutoMovieMotionOutput | undefined = bound.value[0];
+  assert.ok(output?.type === "leggedFootfalls");
+  return output.value;
+}
+
+/** The walk's pose one second in, fitted to the dog by the compiler. */
+function fittedPose(tempo: number): IAutoMovieMotionPose<string> {
+  const { entity, timing } = walking("dog", tempo);
+  const scope = AutoMovieMotionFactory.scope("walk", { walk: "leggedTiming", dog: "leggedSupport" });
+  const clock = scope.solve("timing", { type: "leggedTiming", timing: "walk" });
+  const move = scope.solve("move", { type: "leggedMove", timing: clock, support: "dog" });
+  const compiled = AutoMovieMotionCompiler.compile({ roots: [scope.define(move)] });
+  if (!compiled.success) assert.fail(compiled.errors[0]!.reason);
+  const bound = compiled.value.bind([
+    { type: "leggedTiming", name: "walk", generation: 1, value: timing },
+    { type: "leggedSupport", name: "dog", generation: 1, value: { entity } },
+  ]);
+  if (!bound.success) assert.fail(bound.errors[0]!.reason);
+  const output: IAutoMovieMotionOutput | undefined = bound.value[0];
+  assert.ok(output?.type === "leggedMove");
+  if (!output.value.success) assert.fail(output.value.errors[0]!.reason);
+  return output.value.value.plan.pose(1);
+}
+
+/** Seconds of the walk stride the plan opens with. */
+function strideTime(kind: Kind, tempo: number): number {
+  const planned: IAutoMovieMotionLegged.IPlanResult = footfalls(kind, tempo);
+  if (!planned.success) assert.fail(planned.errors[0]!.reason);
+  const stride: IAutoMovieMotionLegged.IStride = planned.value.strides[0]!;
+  assert.equal(stride.gait, "walk");
+  return stride.end - stride.start;
+}
+
+test("a tempo outside -1 to 1 is refused at the body's tempo", (): void => {
+  for (const kind of ["dog", "cat", "camel"] as const) {
+    const refused: IAutoMovieMotionLegged.IPlanResult = footfalls(kind, 10);
+    assert.ok(!refused.success, kind);
+    assert.equal(refused.errors[0]!.axis, "body.tempo", kind);
+  }
 });
 
-/**
- * Plan a walk between two rows that each override one pair's stance: each pair
- * interpolates its own stance, the omitted pair keeping its row's stance.
- */
-describe("AutoMovieMotionLegged.plan pair stances", () => {
-  const walk: AutoMovieArchetypeQuadrupedGait.IGait = {
-    rows: [
-      { speed: 2, stride: 1, deviation: 0.25, stance: 0.5, stances: { fore: 0.25 } },
-      { speed: 4, stride: 2, deviation: 0.5, stance: 0.75, hindStance: 1.25, stances: { hind: 1.5 } },
-    ],
-    phases: { leftFore: 0, rightFore: 0.5, leftHind: 0.25, rightHind: 0.75 },
-    bob: 0.1,
-    nod: { range: 5, timing: "support" },
-    fold: { fore: 15, hind: 20 },
-    lift: { fore: 0.1, hind: 0.15 },
-  };
-  const table = (gait: AutoMovieArchetypeQuadrupedGait.IGait): AutoMovieArchetypeQuadrupedGait.ITable => ({
-    limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
-    order: ["walk"],
-    gaits: { walk: gait },
-    reference: 1,
-    hysteresis: 0,
-    follow: { fore: 0, hind: 0.25 },
-  });
-  function props(): Omit<Parameters<typeof AutoMovieMotionLegged.plan>[0], "table"> {
-    const route = AutoMovieCoreMotionTrajectoryPlanner.plan({
-      start: { x: 0, z: 0, heading: 0 },
-      legs: [{ kind: "straight", length: 24 }],
-      cruise: 3,
-      startSpeed: 3,
-      endSpeed: 3,
-    });
-    if (!route.success) throw new Error(route.errors[0]!.reason);
-    return { body: { withers: 1, hip: 0.8 }, trajectory: route.value };
+test("a dog's or cat's tempo places its walk stride within the measured spread", (): void => {
+  for (const kind of ["dog", "cat"] as const) {
+    const usual: number = strideTime(kind, 0);
+    assert.ok(strideTime(kind, 1) > usual, kind);
+    assert.ok(strideTime(kind, -1) < usual, kind);
   }
+});
 
-  test("interpolates each pair's own stance and keeps the omitted pair's row stance", () => {
-    const planned = AutoMovieMotionLegged.plan({ ...props(), table: table(walk) });
-    assert.ok(planned.success);
-    const stride = planned.value.strides[1]!;
-    assert.equal(stride.footfalls.length, 4);
-    for (const footfall of stride.footfalls)
-      assert.ok(
-        nclose(footfall.duty, footfall.effector.endsWith("Fore") ? 5 / 16 : 5 / 8, 1e-12),
-        `${footfall.effector} duty ${footfall.duty}`,
-      );
-  });
+test("a dog's tempo changes the pose of its fitted walk", (): void => {
+  assert.notDeepEqual(fittedPose(1).links, fittedPose(0).links);
+});
 
-  test("refuses an override with no contact, no swing or no number on its pair", () => {
-    for (const [pair, duration] of [
-      ["fore", 0],
-      ["hind", 1],
-      ["fore", Number.NaN],
-    ] as const) {
-      const refused = AutoMovieMotionLegged.plan({
-        ...props(),
-        table: table({ ...walk, rows: [{ ...walk.rows[0]!, stances: { [pair]: duration } }, walk.rows[1]!] }),
-      });
-      assert.ok(!refused.success);
-      assert.deepEqual(
-        refused.errors.map(({ axis }) => axis),
-        [`table.gaits.walk.rows[0].stances.${pair}`],
-      );
-    }
-  });
+test("a dog's tempo changes the pose of its legged movement", (): void => {
+  const pose = (tempo: number): IAutoMovieMotionPose<string> => {
+    const { entity, timing } = walking("dog", tempo);
+    return playMovementRig(AutoMovieMotionLegged.move({ ...timing, entity })).pose(1);
+  };
+  assert.notDeepEqual(pose(1).links, pose(0).links);
+});
+
+test("a camel's walk, with no measured spread, keeps its stride time at any tempo", (): void => {
+  const usual: number = strideTime("camel", 0);
+  assert.equal(strideTime("camel", 1), usual);
+  assert.equal(strideTime("camel", -1), usual);
 });

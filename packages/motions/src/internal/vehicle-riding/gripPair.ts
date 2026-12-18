@@ -11,12 +11,10 @@ export function gripPair(
   return [
     {
       type: "gripOn",
-      beneath: true,
       props: { target: grips.left, side: "left", time, take: false },
     },
     {
       type: "gripOn",
-      beneath: true,
       props: { target: grips.right, side: "right", time, take: false },
     },
   ];

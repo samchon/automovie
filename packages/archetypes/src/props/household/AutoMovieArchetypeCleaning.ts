@@ -1,6 +1,6 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { CLEANING_BANDS } from "../../internal/handheld-accessories/CLEANING_BANDS";
 import { CLEANING_UNITS } from "../../internal/handheld-accessories/CLEANING_UNITS";
 import { createCleaningArchetype } from "../../internal/handheld-accessories/createCleaningArchetype";
@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeCleaning {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = CLEANING_UNITS;
 
   /**
@@ -75,6 +75,6 @@ export namespace AutoMovieArchetypeCleaning {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = CLEANING_BANDS;
 }

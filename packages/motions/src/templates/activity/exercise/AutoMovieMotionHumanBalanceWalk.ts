@@ -8,7 +8,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareAuthoredBalanceWalk } from "../../../internal/balance-walking/prepareAuthoredBalanceWalk";
+import { lineWalk as walkLine } from "../../../internal/balance-walking/lineWalk";
 
 /** Actions along a beam or a staged line. */
 export namespace AutoMovieMotionHumanBalanceWalk {
@@ -88,22 +88,15 @@ export namespace AutoMovieMotionHumanBalanceWalk {
    * swing after the other foot has landed. The first landing is decisive.
    * The upper body keeps its entry pose, including both grips on a held pole.
    *
-   * For a keyed correction, keep at least one foot contact open throughout.
-   * The fit follows the preferred body poses at the keys and interpolates the
-   * fitted joints between them. Author the weight shift in the keys.
+   * For a keyed correction, keep at least one foot contact open throughout
+   * and author the weight shift in the keys.
    *
    * Finish with a planted stance. Terminal cuts into another balance walk
-   * retain the stance foot and, when specified, the pole grip. The template
-   * passes the authored phases through the shared clock without a new draw.
+   * retain the stance foot and, when specified, the pole grip.
    *
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC8960253/
    * @param context The occurrence with support, footholds and phase cues.
-   * @returns Prepared body tracks, contacts, phase cues and footfall events,
-   *   or `base` findings for an unplanted entry foot
-   *   in footwork. `parameter` for invalid phases, swing order, clearance,
-   *   hip depths or keyed contact windows. `reach` for infeasible placements.
-   *   `affordance` for a pole missing from either entry hand.
-   * @mechanics delegated
+   * @returns The walk with its phase cues and footfalls.
    */
   export function lineWalk(
     context: IAutoMovieMotionHumanActionContext<Params>,
@@ -112,6 +105,6 @@ export namespace AutoMovieMotionHumanBalanceWalk {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareAuthoredBalanceWalk(context);
+    return walkLine(context);
   }
 }

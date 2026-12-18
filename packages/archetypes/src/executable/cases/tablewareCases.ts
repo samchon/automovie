@@ -1,0 +1,163 @@
+import { AutoMovieArchetypeCookingPot } from "../../props/household/AutoMovieArchetypeCookingPot";
+import { AutoMovieArchetypeFork } from "../../props/household/AutoMovieArchetypeFork";
+import { AutoMovieArchetypeLadle } from "../../props/household/AutoMovieArchetypeLadle";
+import { AutoMovieArchetypeSpoon } from "../../props/household/AutoMovieArchetypeSpoon";
+import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+
+/** A cooking pot's body, without its handles. */
+const POT_BODY: string[] = [
+  "floor",
+  "wallFront",
+  "wallBack",
+  "wallLeft",
+  "wallRight",
+];
+
+/** The butt stands at the origin and the far end marks the whole length. */
+const HANDLED_LENGTH: readonly IArchetypePromise[] = [
+  {
+    name: "the handle's butt stands at the origin",
+    read: {
+      type: "distance",
+      from: { at: {} },
+      to: { parts: null, align: { y: "min" } },
+      along: "y",
+    },
+    equals: 0,
+    within: 1e-9,
+  },
+  {
+    name: "the utensil is as long as its length",
+    read: {
+      type: "distance",
+      from: { at: {} },
+      to: { parts: null, align: { y: "max" } },
+      along: "y",
+    },
+    equals: { read: { type: "dimension", id: "length" } },
+    within: 1e-9,
+  },
+];
+
+/** The rim is at the pot's height, over a floor and walls of its diameter. */
+const POT_SPAN: readonly IArchetypePromise[] = [
+  {
+    name: "the pot stands on the floor",
+    read: {
+      type: "distance",
+      from: { at: {} },
+      to: { parts: POT_BODY, align: { y: "min" } },
+      along: "y",
+    },
+    equals: 0,
+    within: 1e-9,
+  },
+  {
+    name: "the rim is as high as the height",
+    read: { type: "distance", from: { at: {} }, to: { site: "rim" }, along: "y" },
+    equals: { read: { type: "dimension", id: "height" } },
+    within: 1e-9,
+  },
+  {
+    name: "the vessel spans its diameter",
+    read: { type: "extent", parts: POT_BODY, along: "x" },
+    equals: { read: { type: "dimension", id: "diameter" } },
+    within: 1e-9,
+  },
+];
+
+/** The facts that make each kitchen and table utensil right. */
+export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
+  "tableware-spoon": {
+    create: () => AutoMovieArchetypeSpoon.create(),
+    promises: [
+      ...HANDLED_LENGTH,
+      {
+        name: "the default spoon is 15 cm long",
+        read: { type: "extent", along: "y" },
+        equals: 0.15,
+        within: 1e-9,
+      },
+    ],
+  },
+  "tableware-spoon-overlong-refused": {
+    create: () => AutoMovieArchetypeSpoon.create({ length: 1 }),
+    refused: true,
+  },
+  "tableware-fork": {
+    create: () => AutoMovieArchetypeFork.create(),
+    promises: [
+      ...HANDLED_LENGTH,
+      {
+        name: "the fork's contact is at its tines' tip",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "face" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "tableware-fork-negative-grip-refused": {
+    create: () => AutoMovieArchetypeFork.create({ gripDiameter: -0.01 }),
+    refused: true,
+  },
+  "tableware-ladle": {
+    create: () => AutoMovieArchetypeLadle.create(),
+    promises: [
+      ...HANDLED_LENGTH,
+      {
+        name: "the bowl is as wide as its diameter",
+        read: { type: "extent", parts: ["bowl"], along: "x" },
+        equals: { read: { type: "dimension", id: "bowl" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "tableware-saucepan": {
+    create: () => AutoMovieArchetypeCookingPot.create({ kind: "saucepan" }),
+    promises: [
+      ...POT_SPAN,
+      {
+        name: "the single grip runs 18 cm out from the wall",
+        read: { type: "extent", parts: ["handle"], along: "x" },
+        equals: 0.18,
+        within: 1e-9,
+      },
+    ],
+  },
+  "tableware-stockpot": {
+    create: () => AutoMovieArchetypeCookingPot.create({ kind: "stockpot" }),
+    promises: [
+      ...POT_SPAN,
+      {
+        name: "the two grips mirror each other across the pot",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "leftHandle" },
+          along: "x",
+        },
+        equals: {
+          read: {
+            type: "distance",
+            from: { at: {} },
+            to: { site: "rightHandle" },
+            along: "x",
+          },
+          times: -1,
+        },
+        within: 1e-9,
+      },
+    ],
+  },
+  "tableware-pot-negative-diameter-refused": {
+    create: () =>
+      AutoMovieArchetypeCookingPot.create({ kind: "stockpot", diameter: -1 }),
+    refused: true,
+  },
+};

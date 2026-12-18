@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { POLEARM_BANDS } from "../internal/stage-prop-geometry/POLEARM_BANDS";
 import { POLEARM_HEAD_THICKNESS } from "../internal/stage-prop-geometry/POLEARM_HEAD_THICKNESS";
 import { POLEARM_LANCE_LENGTH } from "../internal/stage-prop-geometry/POLEARM_LANCE_LENGTH";
@@ -139,7 +139,7 @@ export namespace AutoMovieArchetypePolearm {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = POLEARM_UNITS;
 
   /**
@@ -169,6 +169,6 @@ export namespace AutoMovieArchetypePolearm {
 
   /** The band of each free dimension a head leaves, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = POLEARM_BANDS;
 }

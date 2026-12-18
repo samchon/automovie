@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
@@ -48,20 +48,14 @@ export function prepareCourse<Instant extends string>(
       : { name: `custody.push:${props.carrier}:course`, target };
   const parent: IPushCourse["at"] | undefined =
     props.path !== undefined && target !== undefined
-      ? AutoMovieMotionHumanFrame.prepareAt(context, { target })
+      ? prepareReferenceFrameAt(context, { target })
       : undefined;
   function root(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieRigidTransform {
     return { position: posture.root, rotation: humanPostureHeading(posture) };
   }
-  const explicit: readonly ICourseKey[] | undefined = props.path?.map(
-    ({ time, pose }: IAutoMovieMotionHumanCustody.IKey<Instant>): ICourseKey => ({
-      time: props.phases.time(time),
-      pose,
-    }),
-  );
-  if (explicit?.length === 0)
+  if (props.path?.length === 0)
     return refuseHumanMotion({
       kind: "parameter",
       axis: "path",
@@ -69,8 +63,11 @@ export function prepareCourse<Instant extends string>(
       reason: "the carrier's path names no pose",
       fix: "give a path pose or omit the path to carry the entry offset",
     }, context.offset + start);
-  if (explicit !== undefined) {
-    for (const [index, { time }] of explicit.entries())
+  let explicit: ICourseKey[] | undefined;
+  if (props.path !== undefined) {
+    explicit = [];
+    for (const [index, key] of props.path.entries()) {
+      const time: number = props.phases.time(key.time);
       if (
         time < start ||
         time > end ||
@@ -83,6 +80,16 @@ export function prepareCourse<Instant extends string>(
           reason: "path keys must increase inside the carrier's travel window",
           fix: "order the keys between start and end, with one key per instant",
         }, context.offset + time);
+      if ("type" in key.pose)
+        return refuseHumanMotion({
+          kind: "parameter",
+          axis: `path[${index}].pose`,
+          value: key.pose,
+          reason: "the push course requires a rigid pose in the carrier's path frame",
+          fix: "give the carrier's position and rotation in that frame",
+        }, context.offset + time);
+      explicit.push({ time, pose: key.pose });
+    }
   }
   const arrived: ReturnType<NonNullable<typeof beneath>> | undefined =
     explicit === undefined ? beneath!(start) : undefined;

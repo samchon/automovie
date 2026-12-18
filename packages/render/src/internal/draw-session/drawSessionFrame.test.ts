@@ -5,6 +5,7 @@ import type {
   IAutoMovieDrawCall,
   IAutoMovieDrawResult,
   IAutoMovieDrawnPass,
+  IAutoMovieDrawnSurfacePoint,
 } from "@automovie/interface";
 
 import { drawSessionFrame } from "./drawSessionFrame";
@@ -56,6 +57,36 @@ describe("drawSessionFrame", (): void => {
         ["beauty", [9, 8, 7, 255], true],
         ["depth", [9, 8, 7, 255], false],
       ],
+    );
+  });
+
+  test("asks the first pass alone for picks and tracked points", async (): Promise<void> => {
+    const calls: IAutoMovieDrawCall[] = [];
+    const point = { u: 0.5, v: 0.25 };
+    const surface: IAutoMovieDrawnSurfacePoint = {
+      path: "ball", topology: "sha256:ball", corner: 0, barycentric: [1, 0, 0],
+    };
+    const passes: IAutoMovieDrawnPass[] = await withDraw(
+      async (call: IAutoMovieDrawCall): Promise<IAutoMovieDrawResult> => {
+        calls.push(call);
+        return {
+          ...result(false),
+          ...(call.request.pick.length === 0 ? {} : { picks: [{ point, hits: [], skipped: [] }] }),
+          ...(call.track === undefined ? {} : { tracked: [{ state: "ended" }] }),
+        };
+      },
+      (): Promise<IAutoMovieDrawnPass[]> =>
+        drawSessionFrame(session(), 0, ["beauty", "depth"], "delivery", undefined, "beauty", {
+          depth: "relative", pick: [point], track: [surface],
+        }),
+    );
+    assert.deepEqual(
+      calls.map((call: IAutoMovieDrawCall) => [call.request.pick, call.track, call.request.depth]),
+      [[[point], [surface], "relative"], [[], undefined, "relative"]],
+    );
+    assert.deepEqual(
+      passes.map((pass: IAutoMovieDrawnPass) => [pass.picks?.length, pass.tracked]),
+      [[1, [{ state: "ended" }]], [undefined, undefined]],
     );
   });
 
@@ -138,6 +169,9 @@ async function withDraw<T>(
     },
     speak: async (): Promise<void> => {},
     draw,
+    flow: async (): Promise<never> => {
+      throw new Error("measured flow while drawing");
+    },
   };
   try {
     return await task();

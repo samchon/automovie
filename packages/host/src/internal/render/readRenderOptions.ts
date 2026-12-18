@@ -10,6 +10,7 @@ import { RENDER_DRAFT_OPTIONS } from "./RENDER_DRAFT_OPTIONS";
 import { RENDER_DRAFT_SWITCHES } from "./RENDER_DRAFT_SWITCHES";
 import { RENDER_OPTIONS } from "./RENDER_OPTIONS";
 import { readRenderDraftOptions } from "./readRenderDraftOptions";
+import { readTrackSeeds } from "./readTrackSeeds";
 
 /** Separate render host options from the production render request. */
 export function readRenderOptions(
@@ -17,7 +18,7 @@ export function readRenderOptions(
 ): IRenderCommandOptions {
   const draft: boolean = values.has("draft");
   const rest: Map<string, string> = new Map(values);
-  for (const key of RENDER_DRAFT_SWITCHES) {
+  for (const key of [...RENDER_DRAFT_SWITCHES, "flow"]) {
     const value: string | undefined = rest.get(key);
     if (value !== undefined && value !== "")
       throw new Error(`Render --${key} is a switch and takes no value`);
@@ -33,9 +34,11 @@ export function readRenderOptions(
       "background",
       "checkpoint-dir",
       "checkpoint-identity",
+      "flow",
       "passes",
       "pick",
       "rate",
+      "track",
     ].find((key: string): boolean => values.has(key));
     if (unsupported !== undefined)
       throw new Error(`Render --draft does not take --${unsupported}`);
@@ -75,6 +78,7 @@ export function readRenderOptions(
     throw new Error(
       "Render needs --checkpoint-dir and --checkpoint-identity together",
     );
+  const track: string | undefined = taken.get("track");
   if (draft) {
     request.set("rate", taken.get("fps") ?? "15");
     if (!request.has("shade")) request.set("shade", "clay");
@@ -89,6 +93,8 @@ export function readRenderOptions(
     request,
     background,
     checkpoint,
+    ...(track === undefined ? {} : { tracks: readTrackSeeds(track) }),
+    ...(values.has("flow") ? { flow: true } : {}),
     ...(draft
       ? {
           draft: readRenderDraftOptions(

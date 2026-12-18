@@ -19,16 +19,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanTrackKeys } from "../prepared-tracks/IHumanTrackKeys";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
+import { settleHumanNumber } from "../seeded-variation/settleHumanNumber";
 import type { IHumanGazeFittedTrack as IFitted } from "./IHumanGazeFittedTrack";
 import type { IHumanGazePreparation as IGaze } from "./IHumanGazePreparation";
 import type { IHumanGazeShift as IShift } from "./IHumanGazeShift";
@@ -58,16 +60,22 @@ export function prepareHumanLookAt<Instant extends string>(
   const live: boolean = (props.track ?? "live") === "live";
   // Only the shares the recruited parts use are read and reported.
   const read: IGaze = gaze(context, recruit, props.cue !== undefined);
-  type Frame = ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>;
-  const readFrame: Frame = AutoMovieMotionHumanFrame.prepareAt(context, {
+  const delayed: ReturnType<typeof settleHumanNumber> | undefined =
+    props.delay === undefined
+      ? undefined
+      : settleHumanNumber(context, "delay", props.delay);
+  if (delayed?.success === false) return withContactWarnings(delayed, timed);
+  const delay: number | undefined = delayed?.value.value;
+  type Frame = ReturnType<typeof prepareReferenceFrameAt>;
+  const readFrame: Frame = prepareReferenceFrameAt(context, {
     target: props.target,
-    delay: props.delay,
+    delay,
   });
   const shift: ReturnType<typeof prepareShift> = prepareShift(
     context,
     { target: props.target, recruit },
     read,
-    props.delay === undefined ? readFrame : undefined,
+    delay === undefined ? readFrame : undefined,
   );
   const turnsTrunk: boolean = recruit === "auto" || recruit === "trunk";
   // Gaze forward kinematics uses the carrier, trunk and head only. An arm
@@ -83,6 +91,19 @@ export function prepareHumanLookAt<Instant extends string>(
   }
   const first: ReturnType<typeof shift> = measureShift(given.start);
   if (!first.success) return withContactWarnings(first, timed);
+  if (props.field !== undefined) {
+    const seen: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "yaw",
+      first.value.measured.yaw,
+      {
+        kind: "range",
+        minimum: -props.field,
+        maximum: props.field,
+        unit: "degrees",
+      },
+    );
+    if (!seen.success) return withContactWarnings(seen, timed, first);
+  }
   // A quiet eye moves the window to hold the gaze before and through the
   // aimed movement; the shift is measured again where the window opens.
   const quiet: ILookQuieted = quietLook(
@@ -109,14 +130,14 @@ export function prepareHumanLookAt<Instant extends string>(
       props.rise === undefined
         ? own
         : eyes
-          ? Math.min(props.rise, own)
-          : props.rise;
+          ? Math.min(given.rise, own)
+          : given.rise;
     const fall: number =
       props.fall === undefined
         ? own
         : eyes
-          ? Math.min(props.fall, own)
-          : props.fall;
+          ? Math.min(given.fall, own)
+          : given.fall;
     // A ramp pair longer than the window is shortened in proportion.
     const scale: number = rise + fall > span ? span / (rise + fall) : 1;
     return {
@@ -159,7 +180,7 @@ export function prepareHumanLookAt<Instant extends string>(
       : { success: true, value: landmark.posture };
     if (!pose.success) return pose;
     const entry: IAutoMovieMotionHumanPosture = pose.value;
-    const measured: IShift | undefined = props.delay === undefined
+    const measured: IShift | undefined = delay === undefined
       ? landmark
       : undefined;
     const frame: ReturnType<Frame> | undefined = measured === undefined
@@ -389,6 +410,10 @@ export function prepareHumanLookAt<Instant extends string>(
     ],
     events: events.filter(({ time }: IAutoMovieMotionEvent): boolean => time <= certifiedEnd),
     defaults: read.uses,
-    variations: quiet.variations,
+    variations: [
+      ...(given.uses ?? []),
+      ...(delayed?.value.uses ?? []),
+      ...quiet.variations,
+    ],
   }) };
 }

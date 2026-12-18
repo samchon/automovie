@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
+import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
 
 /** Locate both sides of a rope entry before assigning a leading hand or support. */
 export function readRopeEntryPair(
@@ -25,15 +25,15 @@ export function readRopeEntryPair(
     return {
       success: true,
       value: {
-        left: AutoMovieMotionHumanObject.prepareGrip(body, { side: "left" })(bones).position,
-        right: AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" })(bones).position,
+        left: prepareHumanGripFrame(body, { side: "left" })(bones).position,
+        right: prepareHumanGripFrame(body, { side: "right" })(bones).position,
       },
     };
   }
   function entered(
     side: AutoMovieHumanSide,
-  ): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {
-    return AutoMovieMotionHumanFrame.prepareAt(context, {
+  ): ReturnType<ReturnType<typeof prepareReferenceFrameAt>> {
+    return prepareReferenceFrameAt(context, {
       target: { type: "link", link: `${side}${part}` },
     })(0);
   }

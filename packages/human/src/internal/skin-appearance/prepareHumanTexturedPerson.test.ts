@@ -125,14 +125,20 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     const covered: [number, number] = [0, 0];
     for (let t: number = 0; t < areas.length; ++t) {
       if (!facial(sites.acne, t) || !facial(sites.freckle, t)) continue;
-      const at: number = texel(uvs, t);
-      // Pigment alone darkens red, so red separates the two fields.
-      const freckle: number = (1 - decode(pixels[at]!)) / (1 - 0.1588);
-      const spot: number =
-        (1 - decode(pixels[at + 1]!) / (1 - freckle * (1 - 0.1183))) / (1 - 0.2381);
+      // The share below is that of the whole area, so every texel counts. One
+      // texel per triangle would add its own sampling error to the deviation.
+      const inside: number[] = texels(uvs, t);
+      const mean: [number, number] = [0, 0];
+      for (const at of inside) {
+        // Pigment alone darkens red, so red separates the two fields.
+        const freckle: number = (1 - decode(pixels[at]!)) / (1 - 0.1588);
+        mean[0] += freckle / inside.length;
+        mean[1] +=
+          (1 - decode(pixels[at + 1]!) / (1 - freckle * (1 - 0.1183))) / (1 - 0.2381) / inside.length;
+      }
       total += areas[t]!;
-      covered[0] += areas[t]! * freckle;
-      covered[1] += areas[t]! * spot;
+      covered[0] += areas[t]! * mean[0];
+      covered[1] += areas[t]! * mean[1];
     }
     assert.ok(total > 0.01, `only ${total} m2 of face carries both fields`);
     // Discs scattered by a Poisson process of density `n` leave `exp(-n a)` bare
@@ -141,15 +147,20 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
       const radius: number = diameter / 2;
       const second: number = (radius ** 2 * (1 - 1 / 9)) / (2 * Math.log(3));
       const fourth: number = ((radius * radius) ** 2 * (1 - 1 / 81)) / (4 * Math.log(3));
-      const perMm: number = density / 100;
-      const bare: number = Math.exp(-perMm * Math.PI * second);
-      const deviation: number =
-        bare * Math.sqrt((perMm * Math.PI ** 2 * fourth) / (total * 1e6));
       const share: number = covered[field] / total;
+      const agrees = (factor: number): boolean => {
+        const perMm: number = (factor * density) / 100;
+        const bare: number = Math.exp(-perMm * Math.PI * second);
+        const deviation: number =
+          bare * Math.sqrt((perMm * Math.PI ** 2 * fourth) / (total * 1e6));
+        return Math.abs(share - (1 - bare)) < 4 * deviation;
+      };
       assert.ok(
-        Math.abs(share - (1 - bare)) < 4 * deviation,
-        `field ${field} covers ${share}, expected ${1 - bare} within ${4 * deviation}`,
+        agrees(1),
+        `field ${field} covers ${share} of ${total} m2, expected ${1 - Math.exp(-(density / 100) * Math.PI * second)}`,
       );
+      // The reading tells the authored density from its half and its double.
+      assert.ok(!agrees(0.5) && !agrees(2), `field ${field} fits another density`);
     }
   }, 300_000);
 
@@ -224,6 +235,31 @@ function texel(uvs: Float64Array, t: number): number {
   const x: number = Math.floor((uvs[6 * t]! + uvs[6 * t + 2]! + uvs[6 * t + 4]!) / 3);
   const y: number = Math.floor((uvs[6 * t + 1]! + uvs[6 * t + 3]! + uvs[6 * t + 5]!) / 3);
   return 3 * (y * SIZE + x);
+}
+
+/**
+ * Byte offsets of the pixels whose centres lie in one triangle, or the pixel
+ * under the centroid of a triangle too small to hold a centre.
+ */
+function texels(uvs: Float64Array, t: number): number[] {
+  const p: Float64Array = uvs.subarray(6 * t, 6 * t + 6);
+  const edge = (i: number, j: number, x: number, y: number): number =>
+    (p[2 * j]! - p[2 * i]!) * (y - p[2 * i + 1]!) - (p[2 * j + 1]! - p[2 * i + 1]!) * (x - p[2 * i]!);
+  const out: number[] = [];
+  for (let y: number = Math.floor(Math.min(p[1]!, p[3]!, p[5]!)); y <= Math.max(p[1]!, p[3]!, p[5]!); ++y)
+    for (let x: number = Math.floor(Math.min(p[0]!, p[2]!, p[4]!)); x <= Math.max(p[0]!, p[2]!, p[4]!); ++x)
+      if ([0, 1, 2].every((k: number): boolean => edge(k, (k + 1) % 3, x + 0.5, y + 0.5) >= 0))
+        out.push(3 * (y * SIZE + x));
+  if (out.length > 0) return out;
+  // A disc of radius `sqrt(1 / 2)` always holds a pixel centre, so a larger
+  // inscribed circle, or a mirrored triangle, means the search above is wrong.
+  const doubled: number = edge(0, 1, p[4]!, p[5]!);
+  const around: number = [0, 1, 2].reduce((sum: number, k: number): number => {
+    const n: number = (k + 1) % 3;
+    return sum + Math.hypot(p[2 * n]! - p[2 * k]!, p[2 * n + 1]! - p[2 * k + 1]!);
+  }, 0);
+  assert.ok(Math.abs(doubled) <= around * Math.SQRT1_2, `triangle ${t} holds a centre the search missed`);
+  return [texel(uvs, t)];
 }
 
 /** IEC 61966-2-1 decoding of one byte. */

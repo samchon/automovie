@@ -1,6 +1,6 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { UMBRELLA_BANDS } from "../../internal/handheld-accessories/UMBRELLA_BANDS";
 import { UMBRELLA_CANOPY } from "../../internal/handheld-accessories/UMBRELLA_CANOPY";
 import { UMBRELLA_HANDLE } from "../../internal/handheld-accessories/UMBRELLA_HANDLE";
@@ -8,7 +8,7 @@ import { UMBRELLA_MODELS } from "../../internal/handheld-accessories/UMBRELLA_MO
 import { UMBRELLA_SHAFT } from "../../internal/handheld-accessories/UMBRELLA_SHAFT";
 import { UMBRELLA_UNITS } from "../../internal/handheld-accessories/UMBRELLA_UNITS";
 import { createUmbrellaArchetype } from "../../internal/handheld-accessories/createUmbrellaArchetype";
-import { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
+import type { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
 
 /** Constructs the umbrella archetype from its recipe. */
 export namespace AutoMovieArchetypeUmbrella {
@@ -31,7 +31,6 @@ export namespace AutoMovieArchetypeUmbrella {
    *   every dimension left free inside its band; absent, the first model and
    *   the middle of each band.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeUmbrella.IParams | undefined = undefined,
@@ -86,7 +85,7 @@ export namespace AutoMovieArchetypeUmbrella {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = UMBRELLA_UNITS;
 
   /**
@@ -126,6 +125,6 @@ export namespace AutoMovieArchetypeUmbrella {
 
   /** The band of each free dimension the models do not read. */
   export const BANDS: Readonly<
-    Partial<Record<Dimension, IAutoMovieArchetypeBand>>
+    Partial<Record<Dimension, IAutoMovieModelBand>>
   > = UMBRELLA_BANDS;
 }

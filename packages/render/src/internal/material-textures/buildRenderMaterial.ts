@@ -15,6 +15,7 @@ import { applyDetailNormalShading } from "../surface-shaders/applyDetailNormalSh
 import { applyMaterialOverlayShading } from "../surface-shaders/applyMaterialOverlayShading";
 import { applyProceduralSurfaceShading } from "../surface-shaders/applyProceduralSurfaceShading";
 import { AUTHORED_BLEND } from "./AUTHORED_BLEND";
+import { applyCoverageMipmaps } from "./applyCoverageMipmaps";
 import { applyVolumeAttenuation } from "./applyVolumeAttenuation";
 import { resolveMaterialTexture } from "./resolveMaterialTexture";
 
@@ -50,6 +51,11 @@ export function buildRenderMaterial(
           alphaTest: alphaMode === "mask" ? (material.alphaCutoff ?? 0.5) : 0,
           side:
             material.doubleSided === true ? THREE.DoubleSide : THREE.FrontSide,
+          // The decal material of three.js 3fd1b8ca65
+          // (`examples/webgl_decals.html`, MIT) draws over its surface so.
+          ...(material.decal === true
+            ? { polygonOffset: true, polygonOffsetFactor: -4 }
+            : {}),
           transmission: material.transmission ?? 0,
           ior: material.ior ?? 1.5,
           thickness: material.thickness ?? 0,
@@ -82,6 +88,8 @@ export function buildRenderMaterial(
         "srgb",
         resolveTexture,
       );
+      if (alphaMode === "mask" && std.map !== null)
+        applyCoverageMipmaps(std.map, std.alphaTest);
       const metallicRoughness: THREE.Texture<
         unknown,
         THREE.TextureEventMap

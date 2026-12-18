@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
 
-import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../motion-compiler/coupled/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 
 /**
@@ -19,9 +19,12 @@ import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
  * (`NEAR`, 0.04 m), against trajopt's rule that the check distance exceed what
  * a step can move (Schulman et al. 2014, section IV-A); a mounted rider's
  * stirrup foot then ended inside the arch.
+ *
+ * The rows share one price, so a violated row raises it for all.
  */
 export const HUMAN_BODY_FIT_SEQUENTIAL_CONVEX: Readonly<IAutoMovieMotionHumanSequentialConvex.IParameters> =
   {
     ...HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
     cntTolerance: HUMAN_SEQUENTIAL_CONVEX_DEFAULTS.cntTolerance * HUMAN_BODY_FIT_MM,
+    inflateConstraintsIndividually: false,
   };

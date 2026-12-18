@@ -1,6 +1,10 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SALOON_DOOR_BANDS } from "../../internal/building-openings/SALOON_DOOR_BANDS";
 import { SALOON_DOOR_OPENINGS } from "../../internal/building-openings/SALOON_DOOR_OPENINGS";
 import { SALOON_DOOR_UNITS } from "../../internal/building-openings/SALOON_DOOR_UNITS";
@@ -67,7 +71,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
    * mass.
    */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SALOON_DOOR_UNITS;
 
   /** Catalogue clear-width labels `30in`, `32in` and `36in`. */
@@ -78,7 +82,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
    * seedless selection.
    */
   export const OPENINGS: Readonly<
-    Record<Opening, Readonly<Partial<Record<Dimension, number>>>>
+    Record<Opening, IAutoMovieModelOption<Dimension>>
   > = SALOON_DOOR_OPENINGS;
 
   /** Optional opening size, scene ID and applicable finite leaf measurements. */
@@ -97,6 +101,6 @@ export namespace AutoMovieArchetypeSaloonDoor {
    * leaves.
    */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "opening">, IAutoMovieArchetypeBand>
+    Record<Exclude<Dimension, "opening">, IAutoMovieModelBand>
   > = SALOON_DOOR_BANDS;
 }

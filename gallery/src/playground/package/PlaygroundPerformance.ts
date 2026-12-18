@@ -1,8 +1,8 @@
 import type {
   IAutoMovieError,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanProp,
   IAutoMovieResult,
-  IAutoMovieScheduleCue,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
@@ -13,6 +13,7 @@ import { PlaygroundChain } from "./PlaygroundChain";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playgroundObjectInstants } from "./playgroundObjectInstants";
+import { playgroundTrousers } from "./playgroundTrousers";
 import { playgroundWaterLaw } from "./playgroundWaterLaw";
 
 /**
@@ -151,7 +152,9 @@ export namespace PlaygroundPerformance {
       oceans,
       observe,
     );
-    const { props, models } = staged.value;
+    const { models } = staged.value;
+    const worn = garments(composition);
+    const props = [...(staged.value.props ?? []), ...worn.value];
     const node = PlaygroundChain.build(composition, models, hold);
     const figures: IFigure[] = [];
     const input: IAutoMovieMotionHumanPerformance.IInput = {
@@ -184,23 +187,25 @@ export namespace PlaygroundPerformance {
     };
 
     // The authored cue tracks and each ridden animal's own gait track reach the performance as one set of tracks.
-    const cues: Record<string, readonly IAutoMovieScheduleCue[]> =
+    const cues: NonNullable<IAutoMovieMotionHumanPerformance.IInput["cues"]> =
       Object.fromEntries(
         Object.entries({ ...composition.cues, ...gaits }).map(
           ([id, track]) => [
             id,
-            track.map(({ name, seconds }) => ({ name, time: seconds })),
+            "type" in track
+              ? track
+              : track.map(({ name, seconds }) => ({ name, time: seconds })),
           ],
         ),
       );
     const full: IAutoMovieMotionHumanPerformance.IInput = {
       ...input,
-      ...(props === undefined || props.length === 0 ? {} : { props }),
+      ...(props.length === 0 ? {} : { props }),
       ...(Object.keys(cues).length === 0 ? {} : { cues }),
     };
     const result: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> =
       AutoMovieMotionHumanPerformance.prepare(full);
-    const textiles = props?.filter((prop) => prop.soft !== undefined) ?? [];
+    const textiles = props.filter((prop) => prop.soft !== undefined);
     const value: IBuilt = {
       performance: result.value,
       figures,
@@ -208,17 +213,48 @@ export namespace PlaygroundPerformance {
       trajectories: staged.value.trajectories,
       ...(textiles.length === 0 ? {} : { textiles }),
     };
-    const warnings = [...(staged.warnings ?? []), ...(node.warnings ?? []), ...(result.warnings ?? [])];
-    if (staged.success && node.success && result.success) return { success: true, value, warnings };
+    const warnings = [
+      ...(staged.warnings ?? []), ...(worn.warnings ?? []), ...(node.warnings ?? []), ...(result.warnings ?? []),
+    ];
+    if (staged.success && worn.success && node.success && result.success) return { success: true, value, warnings };
     return {
       success: false,
       value,
       errors: [
         ...(staged.success ? [] : staged.errors),
+        ...(worn.success ? [] : worn.errors),
         ...(node.success ? [] : node.errors),
         ...(result.success ? [] : result.errors),
       ],
       warnings,
     };
+  }
+
+  /** Cut and fit each garment on the performer who wears it. */
+  function garments(
+    composition: IPlaygroundComposition,
+  ): IAutoMovieResult<IAutoMovieMotionHumanProp[], IAutoMovieError> {
+    const value: IAutoMovieMotionHumanProp[] = [];
+    const errors: IAutoMovieError[] = [];
+    const warnings: IAutoMovieError[] = [];
+    for (const garment of composition.garments ?? []) {
+      const { subject, wearer } = garment;
+      const performer = composition.performers.find((one) => one.subject === wearer);
+      if (performer === undefined) {
+        errors.push(PlaygroundConstraintRefusal.finding(
+          subject, "garments.wearer", wearer,
+          `No performer is named ${wearer}.`,
+          "Name a performer of the composition as the wearer.",
+        ));
+        continue;
+      }
+      const made = PlaygroundConstraintRefusal.located(playgroundTrousers(garment, performer), subject);
+      warnings.push(...(made.warnings ?? []));
+      if (made.success) value.push(made.value);
+      else errors.push(...made.errors);
+    }
+    return errors.length === 0
+      ? { success: true, value, warnings }
+      : { success: false, value, errors, warnings };
   }
 }

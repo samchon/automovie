@@ -6,107 +6,77 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { toHumanMotionError } from "../../../internal/human-refusal-diagnostics/toHumanMotionError";
 import { AutoMovieMotionHumanFencing } from "./AutoMovieMotionHumanFencing";
 
+/** A prepared action, or the findings with any admitted motion. */
+type Outcome = IAutoMovieResult<
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPrepared | null
+>;
+
 /**
- * Street and stage melee with a club or a knife: a level club swing, a club
- * brought down from overhead, a knife's slash, backslash, stab and overhand
- * stab. Each is a
- * row of `AutoMovieMotionHumanFencing.cut` or `.thrust` that fixes the line
- * the stroke comes from and, for a club, the implement's working point, so
- * the wind-up, the stroke's path and timing at the performer's skill, the
- * advance that reaches and every refusal are the staged blade's.
+ * Strokes of a club or a knife, each a row of
+ * {@link AutoMovieMotionHumanFencing.cut} or
+ * {@link AutoMovieMotionHumanFencing.thrust}.
  *
- * A club (`AutoMovieArchetypeClub`, a bat or a baton) meets what it hits at
- * its `strike` affordance, which serves as the stroke's tip and, absent an
- * authored `edge`, as its edge. Absent a held prop (`blade`), the bare hand
- * mimes the stroke.
- *
- * Chaining melee phrases:
- * - Open from an active guard (`AutoMovieMotionHumanFencing.guard` or
- *   `AutoMovieMotionHumanStrike.guard`) and cut between slashes, stabs,
- *   parries and guard resets at `strokeEnd` or `stroke` so the weapon hand
- *   recovers along its guard line instead of dropping to a neutral standing
- *   pose between beats.
- * - At clinch or pommel distance where a swing lacks room, chain directly into
- *   `AutoMovieMotionHumanStrike.closeStrike` or `AutoMovieMotionHumanStrike.knee`
- *   while keeping the grip intact.
+ * A club, a bat or a baton hits with its `strike` affordance. Without a `blade`
+ * the bare hand mimes the stroke. Events are the cut's or the thrust's, `stroke`
+ * where the weapon meets the target.
  */
 export namespace AutoMovieMotionHumanMelee {
   /**
-   * Swing a club or a bat level at a person or a thing, from the club hand's
-   * side (`forehand`, the club's `strike` place leading).
+   * Swing a club or a bat level from the club hand's side.
    *
-   * Events: the staged cut's, its decisive instant the club's meeting. A
-   * reaction syncs its start to the decisive instant.
-   *
-   * Scenarios:
-   * 1. A brawler swings a bat at the other's shoulder; the other ducks it.
-   * 2. A mimed swing with the bare hand sells a stage hit.
-   *
-   * @param context The occurrence holding the club, and the swing.
-   * @returns The prepared swing.
-   * @throws {Error} Each refusal of
-   *   `AutoMovieMotionHumanFencing.cut`.
-   * @mechanics delegated
+   * @param context The occurrence holding the club, with the `target`.
    */
   export function clubSwing(
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconWeaponMeleeParams["clubSwing"]
     >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return club(context, "forehand");
+  ): Outcome {
+    return AutoMovieMotionHumanFencing.cut({
+      ...context,
+      params: {
+        edge: "strike",
+        ...context.params,
+        from: "forehand",
+        tip: "strike",
+      },
+    });
   }
 
   /**
-   * Bring a club or a baton down from overhead (`above`, the club's `strike`
-   * place leading).
+   * Bring a club or a baton down from overhead.
    *
-   * Events: as `clubSwing`.
-   *
-   * @param context The occurrence holding the club, and the strike.
-   * @returns The prepared strike.
-   * @throws {Error} Each refusal of
-   *   `AutoMovieMotionHumanFencing.cut`.
-   * @mechanics delegated
+   * @param context The occurrence holding the club, with the `target`.
    */
   export function clubStrike(
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconWeaponMeleeParams["clubStrike"]
     >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return club(context, "above");
+  ): Outcome {
+    return AutoMovieMotionHumanFencing.cut({
+      ...context,
+      params: {
+        edge: "strike",
+        ...context.params,
+        from: "above",
+        tip: "strike",
+      },
+    });
   }
 
   /**
-   * Slash a knife across from the knife hand's side (`forehand`).
+   * Slash a knife across from the knife hand's side.
    *
-   * Events: as `clubSwing`.
-   *
-   * @param context The occurrence holding the knife, and the slash.
-   * @returns The prepared slash.
-   * @throws {Error} Each refusal of
-   *   `AutoMovieMotionHumanFencing.cut`.
-   * @mechanics delegated
+   * @param context The occurrence holding the knife, with the `target`.
    */
   export function knifeSlash(
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconWeaponMeleeParams["knifeSlash"]
     >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
+  ): Outcome {
     return AutoMovieMotionHumanFencing.cut({
       ...context,
       params: { ...context.params, from: "forehand" },
@@ -114,25 +84,15 @@ export namespace AutoMovieMotionHumanMelee {
   }
 
   /**
-   * Slash a knife back across from the off side (`backhand`).
+   * Slash a knife back across from the off side.
    *
-   * Events: as `clubSwing`.
-   *
-   * @param context The occurrence holding the knife, and the backslash.
-   * @returns The prepared backslash.
-   * @throws {Error} Each refusal of
-   *   `AutoMovieMotionHumanFencing.cut`.
-   * @mechanics delegated
+   * @param context The occurrence holding the knife, with the `target`.
    */
   export function knifeBackslash(
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconWeaponMeleeParams["knifeBackslash"]
     >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
+  ): Outcome {
     return AutoMovieMotionHumanFencing.cut({
       ...context,
       params: { ...context.params, from: "backhand" },
@@ -140,100 +100,34 @@ export namespace AutoMovieMotionHumanMelee {
   }
 
   /**
-   * Drive a knife forward, the point first, with the least advance that
-   * reaches unless one is authored: the staged thrust.
+   * Drive a knife forward, the point first.
    *
-   * Events: as `clubSwing`.
-   *
-   * @param context The occurrence holding the knife, and the stab.
-   * @returns The prepared stab.
-   * @throws {Error} Each refusal of
-   *   `AutoMovieMotionHumanFencing.thrust`.
-   * @mechanics delegated
+   * @param context The occurrence holding the knife, with the `target`.
    */
   export function knifeStab(
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconWeaponMeleeParams["knifeStab"]
     >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
+  ): Outcome {
     return AutoMovieMotionHumanFencing.thrust(context);
   }
 
   /**
-   * Drive a knife held point down onto its target from overhead: the staged
-   * cut from `above` with the knife's `point` meeting what it hits, absent an
-   * authored `edge`.
+   * Drive a knife held point down onto the target from overhead.
    *
-   * The knife is held by its `reverseGrip` (`pickUp` with `handle:
-   * "reverseGrip"`), so its point runs below the fist, and the staged blade
-   * reads the knife as it lies in the hand. An entry that records no grip for
-   * the blade hand is taken to hold it so.
+   * Take the knife by its `reverseGrip` first, so that the point runs below the
+   * fist.
    *
-   * Events: as `clubSwing`.
-   *
-   * @param context The occurrence holding the knife, and the stab.
-   * @returns The prepared stab.
-   * @throws {Error} `parameter` (axis `blade`) when the
-   *   blade hand records another grip site than `reverseGrip`; take the knife
-   *   by its `reverseGrip`. Each refusal of `AutoMovieMotionHumanFencing.cut`.
-   * @mechanics delegated
+   * @param context The occurrence holding the knife, with the `target`.
    */
   export function stabOverhand(
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconWeaponMeleeParams["stabOverhand"]
     >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const site: string | undefined =
-      context.entry.holdSites?.[context.params.hand ?? "right"]?.site;
-    if (
-      context.params.blade !== undefined &&
-      site !== undefined &&
-      site !== "reverseGrip"
-    )
-      return { success: false, value: null, errors: [toHumanMotionError({
-        kind: "parameter",
-        axis: "blade",
-        value: site,
-        reason: "an overhand stab holds the knife point down, by its reverseGrip",
-        fix: "take the knife by its reverseGrip before the stab",
-      })] };
+  ): Outcome {
     return AutoMovieMotionHumanFencing.cut({
       ...context,
-      params: {
-        ...context.params,
-        from: "above",
-        edge: context.params.edge ?? "point",
-      },
-    });
-  }
-
-  /** A club's cut from a line, its `strike` place leading. */
-  function club(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconWeaponMeleeParams["clubSwing"]
-    >,
-    from: "forehand" | "above",
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return AutoMovieMotionHumanFencing.cut({
-      ...context,
-      params: {
-        ...context.params,
-        from,
-        tip: "strike",
-        edge: context.params.edge ?? "strike",
-      },
+      params: { edge: "point", tip: "point", ...context.params, from: "above" },
     });
   }
 }

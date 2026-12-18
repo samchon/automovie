@@ -1,0 +1,7 @@
+# src/primitives/entity/vehicle/AutoMovieMotionSail.ts#AutoMovieMotionSail.steady
+
+## @evidence ../../../../../src/primitives/entity/vehicle/AutoMovieMotionSail.ts#AutoMovieMotionSail.steady
+
+Motion primitive for sailing one heading in a constant wind. It returns an `IAutoMovieMotionMovementEntity` with a `sail` course of the hull, sails and wind, and the run's first and last seconds.
+
+It calls nothing. Speed, leeway, heel and trim are computed by the Motion compiler: `packages/motions/src/internal/motion-compiler/movement/prepareEntityMovement.ts#prepareEntityMovement` calls `packages/motions/src/internal/motion-compiler/movement/course/prepareMovementCourse.ts#prepareMovementCourse`.

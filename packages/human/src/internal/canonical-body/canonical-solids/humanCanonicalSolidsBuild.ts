@@ -96,6 +96,10 @@ export function humanCanonicalSolidsBuild(
         ...(joint.section === undefined ? {} : { section: joint.section }),
         ...(joint.wristRadius === undefined ? {} : { wristRadius: joint.wristRadius }),
         ...(joint.heel === undefined ? {} : { heel: tuple(joint.heel) }),
+        ...(joint.heelMiddle === undefined ? {} : { heelMiddle: tuple(joint.heelMiddle) }),
+        ...(joint.heelBreadth === undefined ? {} : { heelBreadth: joint.heelBreadth }),
+        ...(joint.ballMiddle === undefined ? {} : { ballMiddle: tuple(joint.ballMiddle) }),
+        ...(joint.ballBreadth === undefined ? {} : { ballBreadth: joint.ballBreadth }),
       }),
     ),
   )) {

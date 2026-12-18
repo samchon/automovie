@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 
 /** Uses metres for lengths and kilograms for mass in bands and records. */
 export const ARMOUR_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeArmour.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeArmour.Dimension, AutoMovieModelUnit>
 > = {
   height: "m",
   width: "m",

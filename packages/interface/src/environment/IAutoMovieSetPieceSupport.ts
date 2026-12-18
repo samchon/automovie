@@ -29,7 +29,8 @@ export interface IAutoMovieSetPieceSupport {
    *   validation judges instead.
    *
    * A piece of a composed building carries the verdict the building's own
-   * support sweep gives it: `resting` for a grounded or borne body.
+   * support sweep gives it: `resting` for a grounded or borne body. The ground
+   * and the water of a terrain are `resting` on their own node without a gap.
    */
   status:
     | "resting"

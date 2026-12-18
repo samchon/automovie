@@ -1,0 +1,49 @@
+import {
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
+import type { ArchetypePoint } from "../ArchetypePoint";
+import { spanArchetypeParts } from "./spanArchetypeParts";
+
+/** Find a named point on the model at its joint values. */
+export function readArchetypePoint(
+  model: AutoMovieArchetype,
+  point: ArchetypePoint,
+): IAutoMovieVector3 {
+  if ("at" in point) return AutoMovieCoreVector3.create(point.at.x, point.at.y, point.at.z);
+  if ("centreOfMass" in point) return model.properties.centerOfMass;
+  if ("site" in point) {
+    const frame: IAutoMovieTransform =
+      point.u === undefined && point.v === undefined
+        ? model.affordance(point.site).frame
+        : model.site(point.site, point.u, point.v);
+    return AutoMovieCoreVector3.add(
+      frame.translation,
+      AutoMovieCoreQuaternion.rotateVector(
+        frame.rotation,
+        AutoMovieCoreVector3.create(
+          point.offset?.x,
+          point.offset?.y,
+          point.offset?.z,
+        ),
+      ),
+    );
+  }
+  const { parts, align }: ArchetypePoint.IBounds = point;
+  function place(axis: "x" | "y" | "z"): number {
+    const [low, high]: readonly [number, number] = spanArchetypeParts(
+      model,
+      parts,
+      { ...AutoMovieCoreVector3.create(), [axis]: 1 },
+    );
+    const side: "min" | "center" | "max" = align?.[axis] ?? "center";
+    return side === "min" ? low : side === "max" ? high : (low + high) / 2;
+  }
+  return AutoMovieCoreVector3.create(place("x"), place("y"), place("z"));
+}

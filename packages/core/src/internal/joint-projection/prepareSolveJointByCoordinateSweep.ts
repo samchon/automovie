@@ -8,6 +8,7 @@ import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 import { ORDINARY_QUATERNION_SQUARED_MAX } from "../rotation/ORDINARY_QUATERNION_SQUARED_MAX";
 import { ORDINARY_QUATERNION_SQUARED_MIN } from "../rotation/ORDINARY_QUATERNION_SQUARED_MIN";
 import { quaternionNormalizationDivisor } from "../rotation/quaternionNormalizationDivisor";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import type { IComposed } from "./IComposed";
 import type { ICoordinateSweepFixed } from "./ICoordinateSweepFixed";
 import type { ICoordinateSweepInput } from "./ICoordinateSweepInput";
@@ -233,8 +234,7 @@ export function prepareSolveJointByCoordinateSweep({
             ? axis.sign * rigPeak + axis.neutral
             : rigPeak;
           const current: number = readSlot(slot, held) ?? axis.zero;
-          const nearest: number =
-            peak + 360 * Math.round((current - peak) / 360);
+          const nearest: number = nearestCycle(peak, current, 360);
           if (nearest >= spanLo && nearest <= spanHi)
             linedValues[valCount++] = nearest;
           const prevTurn: number = nearest - 360;

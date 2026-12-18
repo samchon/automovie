@@ -5,5 +5,6 @@ import type { AutoMovieInspectionPosePreset } from "@automovie/interface";
  */
 export const POSE_PRESETS: Record<AutoMovieInspectionPosePreset, true> = {
   coco18: true,
+  "coco-wholebody": true,
   "bone-segments": true,
 };

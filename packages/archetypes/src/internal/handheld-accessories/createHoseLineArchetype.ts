@@ -1,182 +1,179 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeHoseLine } from "../../props/equipment/AutoMovieArchetypeHoseLine";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHoseLine } from "../../props/equipment/AutoMovieArchetypeHoseLine";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { HOSE_LINE_SIZE } from "./HOSE_LINE_SIZE";
 
-/** A straight run of charged hose ending in a nozzle. */
+/** The nozzle's radius and the length of it the operator holds, metres. */
+const NOZZLE: number = 0.035;
+const HOLD: number = 0.1;
+
+/** The bail's bar above the nozzle's axis and behind its tip, metres. */
+const BAIL_HEIGHT: number = 0.06;
+const BAIL_SETBACK: number = 0.08;
+
+/** The run of hose the backup member holds, metres. */
+const BACKUP: number = 0.3;
+
+const CANVAS: string = "#d8c9a3";
+
+/**
+ * A straight run of charged hose along `+Z` ending in a nozzle.
+ *
+ * The operator holds the nozzle's rear, clear behind the bail the free hand
+ * hooks. The line bends at that hold: about the vertical and, riding that, about
+ * the level across. The nozzle so aims while the run behind it, with the
+ * backup's grip, keeps its place.
+ */
 export function createHoseLineArchetype(
   params: AutoMovieArchetypeHoseLine.IParams = {},
 ): AutoMovieArchetype<
   AutoMovieArchetypeHoseLine.Affordance,
   AutoMovieArchetypeHoseLine.Dimension
 > {
-  const tip: number = HOSE_LINE_SIZE.length;
-  const start: number = tip - HOSE_LINE_SIZE.nozzle;
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHoseLine.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "hoseLine",
-      { bore: "m", length: "m", mass: "kg" },
-      undefined,
-    );
-  draw.derive("bore", HOSE_LINE_SIZE.bore);
-  draw.derive("length", HOSE_LINE_SIZE.length);
-  draw.derive("mass", HOSE_LINE_SIZE.mass);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeHoseLine.Affordance,
-    AutoMovieArchetypeHoseLine.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    id: params.id ?? "hose",
-    name: "hose line",
-    material: "rubber",
-    draw,
-  });
-  // The line bends where the operator holds it: the run behind the nozzle
-  // turns on the `flex` joint there, so the nozzle sweeps while the run
-  // behind, and the backup's grip on it, stays where the backup holds it.
-  // The hold is the nozzle's rear 0.1 m, so the holding hand's breadth ends
-  // clear behind the bail the free hand hooks, opened or shut.
-  const hold: number = tip - HOSE_LINE_SIZE.nozzle + 0.05;
-  const bend: number = hold;
-  builder.rod(
-    "hose",
-    HOSE_LINE_SIZE.outer / 2,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, 0, bend),
-    {
-      color: "#d8c9a3",
-    },
+  const { bore, outer, length, nozzle, spacing, flex, bail, mass } =
+    HOSE_LINE_SIZE;
+  const start: number = length - nozzle;
+  const bend = { part: null, offset: { z: start + HOLD / 2 } } as const;
+  const level = {
+    out: { x: 0, y: 1, z: 0 },
+    along: { x: 0, y: 0, z: 1 },
+  } as const;
+  const across = {
+    out: { x: 1, y: 0, z: 0 },
+    along: { x: 0, y: 0, z: 1 },
+  } as const;
+  return readArchetypeOperation(
+    AutoMovieArchetype.compile({
+      id: params.id ?? "hose",
+      name: "hose line",
+      dimensions: {
+        family: "hoseLine",
+        values: { bore, length, mass },
+        choices: {},
+        bands: {},
+        figures: {},
+        units: { bore: "m", length: "m", mass: "kg" },
+      },
+      parts: [
+        {
+          id: "hose",
+          shape: {
+            type: "strut",
+            radius: outer / 2,
+            from: { part: null },
+            to: bend,
+          },
+          color: CANVAS,
+        },
+        {
+          id: "lead",
+          shape: {
+            type: "strut",
+            radius: outer / 2,
+            from: bend,
+            to: { part: null, offset: { z: start } },
+          },
+          color: CANVAS,
+        },
+        {
+          id: "knuckle",
+          shape: { type: "sphere", radius: outer / 2 },
+          color: CANVAS,
+        },
+        {
+          id: "nozzle",
+          shape: {
+            type: "strut",
+            radius: NOZZLE,
+            from: { part: null, offset: { z: start } },
+            to: { part: null, offset: { z: length } },
+          },
+          color: "#3d3d3d",
+        },
+        {
+          id: "bailBar",
+          shape: { type: "box", width: 0.09, height: 0.01, depth: 0.01 },
+          color: "#b8b8b8",
+        },
+      ],
+      connections: [
+        { parent: bend, child: { part: "knuckle" } },
+        {
+          parent: {
+            part: null,
+            offset: { y: BAIL_HEIGHT, z: length - BAIL_SETBACK },
+          },
+          child: { part: "bailBar" },
+        },
+      ],
+      joints: [
+        {
+          id: "flex",
+          kind: "wheel",
+          at: bend,
+          travel: flex,
+          carries: ["knuckle"],
+        },
+        {
+          id: "flexPitch",
+          kind: "wheel",
+          at: { ...bend, facing: across },
+          travel: flex,
+          carries: ["hose"],
+          rides: "flex",
+        },
+        {
+          id: "bail",
+          kind: "hinge",
+          at: {
+            part: null,
+            offset: { y: NOZZLE, z: length - BAIL_SETBACK },
+            facing: across,
+          },
+          travel: bail,
+          carries: ["bailBar"],
+        },
+      ],
+      sites: [
+        {
+          id: "nozzle",
+          kind: "handle",
+          symmetry: "round",
+          at: { ...bend, facing: level },
+          grip: "power",
+          aperture: 2 * NOZZLE,
+          length: HOLD,
+        },
+        {
+          id: "bailTip",
+          kind: "handle",
+          symmetry: "none",
+          at: { part: "bailBar" },
+          grip: "hook",
+          aperture: 0.01,
+          length: 0.09,
+        },
+        {
+          id: "backup",
+          kind: "handle",
+          symmetry: "round",
+          at: { part: null, offset: { z: start - spacing }, facing: level },
+          rides: "flexPitch",
+          grip: "power",
+          aperture: outer,
+          length: BACKUP,
+        },
+        {
+          id: "tip",
+          kind: "socket",
+          at: {
+            part: null,
+            offset: { z: length },
+            facing: { out: { x: 0, y: 0, z: 1 } },
+          },
+        },
+      ],
+      physics: { mass, material: "rubber" },
+    }),
   );
-  builder.rod(
-    "lead",
-    HOSE_LINE_SIZE.outer / 2,
-    AutoMovieCoreVector3.create(0, 0, bend),
-    AutoMovieCoreVector3.create(0, 0, start),
-    {
-      color: "#d8c9a3",
-    },
-  );
-  // The bend turns about the vertical (`flex`) and, riding it, tips about
-  // the across axis (`flexPitch`), so the nozzle can be aimed down or
-  // swept while the run behind keeps its place.
-  builder.ball(
-    "knuckle",
-    HOSE_LINE_SIZE.outer / 2,
-    AutoMovieCoreVector3.create(0, 0, bend),
-    { color: "#d8c9a3" },
-  );
-  builder.affordance({
-    id: "flex",
-    kind: "wheel",
-    extent: null,
-    travel: HOSE_LINE_SIZE.flex,
-    parts: ["knuckle"],
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, bend),
-    ),
-  });
-  builder.affordance({
-    id: "flexPitch",
-    kind: "wheel",
-    extent: null,
-    travel: HOSE_LINE_SIZE.flex,
-    rides: "flex",
-    parts: ["hose"],
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, bend),
-      AutoMovieCoreVector3.create(1, 0, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-  });
-  builder.rod(
-    "nozzle",
-    0.035,
-    AutoMovieCoreVector3.create(0, 0, start),
-    AutoMovieCoreVector3.create(0, 0, tip),
-    {
-      color: "#3d3d3d",
-    },
-  );
-  builder.box(
-    "bailBar",
-    AutoMovieCoreVector3.create(0.09, 0.01, 0.01),
-    AutoMovieCoreVector3.create(0, 0.06, tip - 0.08),
-    {
-      color: "#b8b8b8",
-    },
-  );
-  builder.affordance({
-    id: "nozzle",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, hold),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: 0.07,
-    length: 0.1,
-  });
-  builder.affordance({
-    id: "bail",
-    kind: "hinge",
-    extent: null,
-    travel: HOSE_LINE_SIZE.bail,
-    parts: ["bailBar"],
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0.035, tip - 0.08),
-      AutoMovieCoreVector3.create(1, 0, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-  });
-  builder.affordance({
-    id: "bailTip",
-    kind: "handle",
-    symmetry: "none",
-    rides: "bail",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0.06, tip - 0.08),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    grip: "hook",
-    aperture: 0.01,
-    length: 0.09,
-  });
-  builder.affordance({
-    id: "backup",
-    kind: "handle",
-    symmetry: "round",
-    rides: "flexPitch",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(
-        0,
-        0,
-        tip - HOSE_LINE_SIZE.nozzle - HOSE_LINE_SIZE.spacing,
-      ),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: HOSE_LINE_SIZE.outer,
-    length: 0.3,
-  });
-  builder.affordance({
-    id: "tip",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, tip),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  return builder.build(HOSE_LINE_SIZE.mass);
 }

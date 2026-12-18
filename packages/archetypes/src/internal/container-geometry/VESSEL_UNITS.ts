@@ -1,11 +1,9 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeVessel } from "../../props/container/AutoMovieArchetypeVessel";
 
 export const VESSEL_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeVessel.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeVessel.Dimension, AutoMovieModelUnit>
 > = {
   diameter: "m",
   height: "m",

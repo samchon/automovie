@@ -1,0 +1,41 @@
+/**
+ * The physical material of a model or of one part's surface. It selects the
+ * measured friction pairs and the struck sound, independently of colour.
+ *
+ * - `sole`: the underside of a shoe.
+ * - `hoof`: an animal's hoof or its horseshoe.
+ * - `teflon`: PTFE; `plastic` is every other moulded polymer.
+ * - `steel`: steel and other ferrous structural metal; `iron` is cast or wrought
+ *   iron.
+ * - `stone`: natural stone, such as granite or cobbles.
+ * - `skin`: the skin of a living body, such as a quadruped's coat.
+ * - `felt`: pressed fibre felt, such as a tennis ball's cover.
+ * - `composite`: a mixed construction, whose declaration states how it sounds.
+ */
+export type AutoMovieModelMaterial =
+  | "rubber"
+  | "wood"
+  | "steel"
+  | "leather"
+  | "teflon"
+  | "sole"
+  | "hoof"
+  | "ice"
+  | "concrete"
+  | "asphalt"
+  | "stone"
+  | "brick"
+  | "glass"
+  | "ceramic"
+  | "plastic"
+  | "paper"
+  | "fabric"
+  | "foam"
+  | "skin"
+  | "wax"
+  | "food"
+  | "aluminium"
+  | "lead"
+  | "iron"
+  | "composite"
+  | "felt";

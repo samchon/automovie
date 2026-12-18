@@ -12,13 +12,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePlace as clinchPreparePlace } from "../../internal/phase-clock/clinch/preparePlace";
-import { regions as clinchRegions } from "../../internal/phase-clock/clinch/regions";
+import { clinchPlaces } from "../../internal/clinch/clinchPlaces";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanGrappling } from "../../templates/interaction/grappling/AutoMovieMotionHumanGrappling";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
+import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 
 /*
@@ -49,7 +49,7 @@ export function* grappleCases(
         parts: [
           AutoMovieMotionHumanChain.subject("a").play({
             name: "clinch",
-            // The collar hand the verdict reads (`clinchRegions(grip, "right")`).
+            // The collar hand the verdict reads (`clinchPlaces(grip, "right")`).
             params: { partner: "b", grip, hand: "right" },
             template: AutoMovieMotionHumanGrappling.clinch,
           }).node,
@@ -75,7 +75,7 @@ export function* grappleCases(
         );
       if (performance === null) continue;
       const segment = performance.segments("a")[0]!;
-      const table = clinchRegions(grip, "right");
+      const table = clinchPlaces(grip, "right");
       const bonesA: ReturnType<typeof performance.bones> =
         performance.bones("a");
       const bonesB: ReturnType<typeof performance.bones> =
@@ -102,12 +102,32 @@ export function* grappleCases(
             frame,
           );
         const bone: number = AutoMovieCoreBoneIndex[frame.bone];
-        const partner: ReturnType<typeof clinchPreparePlace> =
-          clinchPreparePlace(who.body, table[side].region, table[side].across);
+        const partner: ReturnType<typeof TouchVerdicts.preparePlace> =
+          TouchVerdicts.preparePlace(performance!, {
+            subject: "b",
+            body: who.body,
+            region: table[side].region,
+          });
+        const shift: number =
+          table[side].across * who.body.measure.shoulderHalfWidth;
         return {
           hand: (t: number): IAutoMovieVector3 =>
             place(bonesA(t)[bone]!).point,
-          want: (t: number): IAutoMovieVector3 => partner(bonesB(t)).point,
+          want: (t: number): IAutoMovieVector3 => {
+            const bones = bonesB(t);
+            return AutoMovieCoreVector3.add(
+              partner(t).point,
+              AutoMovieCoreVector3.scale(
+                AutoMovieCoreVector3.normalize(
+                  AutoMovieCoreVector3.subtract(
+                    bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
+                    bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
+                  ),
+                ),
+                shift,
+              ),
+            );
+          },
         };
       }
       const hands: Record<AutoMovieHumanSide, ReturnType<typeof prepareHand>> =

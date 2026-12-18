@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { WORN_CASIO_SOURCE } from "./WORN_CASIO_SOURCE";
 import { WORN_HELMET_SOURCE } from "./WORN_HELMET_SOURCE";
 import { WORN_RAYBAN_SOURCE } from "./WORN_RAYBAN_SOURCE";
@@ -14,7 +15,7 @@ import type { WornPropDrawKind } from "./WornPropDrawKind";
  * and temples, and helmet shell. Each kind also records its mass.
  */
 export const WORN_PROP_DRAW_BANDS: Readonly<
-  Record<WornPropDrawKind, Readonly<Record<WornPropDrawDimension, IAutoMovieArchetypeBand>>>
+  Record<WornPropDrawKind, Readonly<Record<WornPropDrawDimension, IAutoMovieModelBand>>>
 > = {
   watch: {
     width: AutoMovieArchetypeBand.metres(

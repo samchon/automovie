@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { BOW_HOYT_SOURCE } from "./BOW_HOYT_SOURCE";
 
@@ -14,7 +15,7 @@ export const BOW_BRACES: Readonly<
       AutoMovieArchetypeBow.Model,
       Readonly<
         Partial<
-          Record<AutoMovieArchetypeBow.Dimension, IAutoMovieArchetypeBand>
+          Record<AutoMovieArchetypeBow.Dimension, IAutoMovieModelBand>
         >
       >
     >

@@ -1,0 +1,5 @@
+# src/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.fireTorch
+
+## @evidence ../../../../src/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.fireTorch
+
+The `fireTorch` family entry exposes the equipment factory `AutoMovieArchetypeFireTorch.create` as `IProducers["fireTorch"]`. No function is called to return it and no model compiler calculation is required for the torch head.

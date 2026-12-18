@@ -1,4 +1,5 @@
 import type { AutoMovieMotionCrab } from "../../../primitives/legged/invertebrate/AutoMovieMotionCrab";
+import type { IStrideResult } from "../invertebrate-motion/IStrideResult";
 import { metachronal } from "./metachronal";
 
 /**
@@ -10,6 +11,6 @@ import { metachronal } from "./metachronal";
  */
 export function alternatingTetrapod(
   props: AutoMovieMotionCrab.IAlternatingTetrapod,
-): AutoMovieMotionCrab.IResult {
+): IStrideResult {
   return metachronal({ ...props, lag: 0.5, opposition: 0.5 });
 }

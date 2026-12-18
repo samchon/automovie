@@ -1,27 +1,18 @@
 import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
 import { prepareBuiltinMotion } from "../../motion-compiler/prepareBuiltinMotion";
+import type { PourPhase } from "./PourPhase";
 
-/**
- * The held source, then the placed stance and its lip path, decided as the
- * flow starts. A refused carry still publishes the stance, without the lip
- * path.
- */
-export const POUR: ReturnType<typeof AutoMovieMotionCompiler.human<string>> = prepareBuiltinMotion<string>(
-  () =>
-    AutoMovieMotionCompiler.human<string>({
+/** A held vessel tips about its lip above a receiver and comes back upright. */
+export const POUR: ReturnType<typeof AutoMovieMotionCompiler.human<PourPhase>> =
+  prepareBuiltinMotion<PourPhase>(() =>
+    AutoMovieMotionCompiler.human<PourPhase>({
       type: "human",
-      timing: { type: "prepared", index: 0 },
-      base: { type: "prepared", index: 0 },
+      timing: { type: "input" },
+      base: { type: "entered", props: {} },
       parts: [
-        {
-          type: "input",
-          operation: "custodyCarry",
-          index: 0,
-          at: "beforeBase",
-          stopOnRefusal: true,
-        },
+        { type: "input", operation: "reachArm", index: 0 },
+        { type: "input", operation: "custodyCarry", index: 1 },
       ],
-      tail: { type: "prepared", index: 0 },
       policy: { decisive: "flowStart" },
     }),
-);
+  );

@@ -9,11 +9,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreRenderMeasureTypes } from "../../render/AutoMovieCoreRenderMeasureTypes";
+import { planFilmMediumTarget } from "../film-pass/planFilmMediumTarget";
+import { planFilmResponseTargets } from "../film-pass/planFilmResponseTargets";
 import { surfaceFeedWidth } from "../render-texture/surfaceFeedWidth";
 import { FEED_BYTES_PER_PIXEL } from "./FEED_BYTES_PER_PIXEL";
 import type { IRenderTargetAllocation } from "./IRenderTargetAllocation";
-import { measureFilmResponseTargets } from "./measureFilmResponseTargets";
-import { renderHalfFloatTexelBytes } from "./renderHalfFloatTexelBytes";
+import { measureFilmPassTargets } from "./measureFilmPassTargets";
 
 /**
  * Measure the render targets and passes a subject's surface-graphic feed
@@ -29,9 +30,8 @@ import { renderHalfFloatTexelBytes } from "./renderHalfFloatTexelBytes";
  *
  * A directly rendered film, `subject.film`, draws each feed through its
  * optics on a film response stage of the feed's own, so every feed layer also
- * holds that stage's targets at its raster,
- * {@link measureFilmResponseTargets}, and, when the scene carries a medium,
- * the stage's half-float march target.
+ * holds that stage's targets at its raster, {@link planFilmResponseTargets},
+ * and, when the scene carries a medium, the stage's march target.
  *
  * The face size is the `surface` affordance the track names on the model its
  * node stages; it throws, naming the track, when that cannot be resolved.
@@ -104,16 +104,18 @@ export function measureInventoryFeeds(
       if (subject.film === undefined) continue;
 
       // The feed's own response stage, and its march of a scene medium.
-      const stage: IRenderTargetAllocation = measureFilmResponseTargets(
-        width,
-        layer.pixels,
-      );
+      const stage: IRenderTargetAllocation = measureFilmPassTargets([
+        ...planFilmResponseTargets(
+          width,
+          layer.pixels,
+          (subject.film.optics.glare?.strength ?? 0) > 0,
+        ),
+        ...((subject.scene.medium ?? null) === null
+          ? []
+          : [planFilmMediumTarget(width, layer.pixels)]),
+      ]);
       targets += stage.targets;
       bytes += stage.bytes;
-      if ((subject.scene.medium ?? null) !== null) {
-        targets += 1;
-        bytes += width * layer.pixels * renderHalfFloatTexelBytes;
-      }
     }
     tracks.push({
       owner,

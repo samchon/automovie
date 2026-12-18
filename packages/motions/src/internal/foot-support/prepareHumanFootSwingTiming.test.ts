@@ -1,39 +1,33 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+
+import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
 import { prepareHumanFootSwingTiming } from "./prepareHumanFootSwingTiming";
 
 describe("prepareHumanFootSwingTiming", (): void => {
-  test("lifts the sole on a half sine to the clearance at mid-swing", (): void => {
-    const swing = prepareHumanFootSwingTiming(0.1, 0.01);
-    assert.equal(swing(0).lift, 0);
-    assert.equal(swing(0.5).lift, 0.1);
-    // sin π is not exactly zero in floating point.
-    assert.ok(Math.abs(swing(1).lift) < 1e-16);
-    assert.ok(Math.abs(swing(1 / 6).lift - 0.05) < 1e-15);
+  const clearance: number = 0.05;
+
+  test("leaves and lands at rest, and travels only above the bearing height", (): void => {
+    const at: ReturnType<typeof prepareHumanFootSwingTiming> =
+      prepareHumanFootSwingTiming(clearance, HUMAN_FOOT_BEARING);
+    for (let i: number = 0; i <= 1000; ++i) {
+      const { travel, lift }: ReturnType<typeof at> = at(i / 1000);
+      if (travel > 1e-9 && travel < 1 - 1e-9)
+        assert.ok(lift > HUMAN_FOOT_BEARING - 1e-9, `${i}: ${lift}`);
+    }
+    const step: number = 1e-4;
+    assert.ok(at(step).lift / step < 1e-3);
+    assert.ok(at(1 - step).lift / step < 1e-3);
+    assert.ok(Math.abs(at(0.5).lift - clearance) < 1e-12);
+    assert.ok(Math.abs(at(0.5).travel - 0.5) < 1e-12);
+    assert.deepEqual(at(0), { travel: 0, lift: 0 });
+    assert.deepEqual(at(1), { travel: 1, lift: 0 });
   });
 
-  test("holds the sole's travel until it clears the bearing height, then completes it before setting down", (): void => {
-    // A sole bearing within half its clearance clears at u = asin(1/2)/π = 1/6.
-    const swing = prepareHumanFootSwingTiming(0.1, 0.05);
-    assert.equal(swing(0).travel, 0);
-    assert.equal(swing(1 / 6 - 1e-9).travel, 0);
-    assert.ok(swing(1 / 6 + 1e-3).travel > 0);
-    assert.equal(swing(5 / 6 + 1e-9).travel, 1);
-    assert.equal(swing(1).travel, 1);
-    // Symmetric about mid-swing, where half the travel is done.
-    assert.ok(Math.abs(swing(0.5).travel - 0.5) < 1e-12);
-    assert.ok(Math.abs(swing(0.3).travel + swing(0.7).travel - 1) < 1e-12);
-  });
-
-  test("travels over the whole swing when the bearing height reaches the clearance", (): void => {
-    const swing = prepareHumanFootSwingTiming(0.05, 0.05);
-    assert.ok(swing(1e-3).travel > 0);
-    assert.ok(swing(1 - 1e-3).travel < 1);
-  });
-
-  test("clamps ratios outside the swing to its ends", (): void => {
-    const swing = prepareHumanFootSwingTiming(0.1, 0.01);
-    assert.deepEqual(swing(-0.5), swing(0));
-    assert.deepEqual(swing(1.5), swing(1));
+  test("travels throughout when no bearing height is given", (): void => {
+    const at: ReturnType<typeof prepareHumanFootSwingTiming> =
+      prepareHumanFootSwingTiming(clearance, 0);
+    assert.ok(at(0.02).travel > 0);
+    assert.ok(Math.abs(at(0.25).lift - clearance * Math.SQRT1_2) < 1e-12);
   });
 });

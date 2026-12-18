@@ -144,9 +144,10 @@ describe("human skin opt-in sub-stage profiling", (): void => {
 
     const vertexCount: number = mesh.positions.length / 3;
     const expectedKeys: readonly string[] = [
-      "weights.kernelSetup",
-      "weights.evaluateAndPack",
-      "weld.coincidentGroups",
+      "bodyTransfer.tpsAndDecode",
+      "bodyTransfer.signedMeshBuild",
+      "bodyTransfer.vertexQuery",
+      "bodyWeights.pack",
       "faceBinding.rimAndContact",
       "faceBinding.tpsWarpAndClassify",
       "faceBinding.subdivide",
@@ -174,17 +175,10 @@ describe("human skin opt-in sub-stage profiling", (): void => {
     }
 
     assert.equal(
-      byKey.get("weights.kernelSetup")!.counts?.owners,
-      mesh.owners.length,
-    );
-    assert.equal(
-      byKey.get("weights.evaluateAndPack")!.counts?.vertices,
+      byKey.get("bodyTransfer.vertexQuery")!.counts?.totalVertices,
       vertexCount,
     );
-    assert.equal(
-      byKey.get("weld.coincidentGroups")!.counts?.vertices,
-      vertexCount,
-    );
+    assert.equal(byKey.get("bodyWeights.pack")!.counts?.vertices, vertexCount);
 
     const subdivCounts: Readonly<Record<string, number>> =
       byKey.get("faceBinding.subdivide")!.counts!;
@@ -264,7 +258,6 @@ describe("human skin opt-in sub-stage profiling", (): void => {
     };
     const bodyOptions: Skin.IPrepareOptions = {
       ...face,
-      bodyRig: true,
       contact: false,
     };
     const bodyId: string = Skin.identity(bodyBox, frames, bodyOptions);
@@ -300,10 +293,10 @@ describe("human skin opt-in sub-stage profiling", (): void => {
     for (const key of [
       "bodyTransfer.tpsAndDecode",
       "bodyTransfer.signedMeshBuild",
-      "bodyTransfer.kdTreeBuild",
       "bodyTransfer.vertexQuery",
       "bodyTransfer.inpaint",
-      "bodyWeights.shareHelpers",
+      "bodyTransfer.smooth",
+      "bodyWeights.pack",
     ]) {
       assert.ok(byKey.has(key), `missing sub-stage ${key}`);
     }
@@ -313,8 +306,6 @@ describe("human skin opt-in sub-stage profiling", (): void => {
       byKey.get("bodyTransfer.tpsAndDecode")!.counts!;
     const signedCounts: Readonly<Record<string, number>> =
       byKey.get("bodyTransfer.signedMeshBuild")!.counts!;
-    const kdCounts: Readonly<Record<string, number>> =
-      byKey.get("bodyTransfer.kdTreeBuild")!.counts!;
     const queryCounts: Readonly<Record<string, number>> =
       byKey.get("bodyTransfer.vertexQuery")!.counts!;
     const inpaintCounts: Readonly<Record<string, number>> =
@@ -322,14 +313,13 @@ describe("human skin opt-in sub-stage profiling", (): void => {
     assert.ok(tpsCounts.donorVertices! > 0);
     assert.equal(signedCounts.donorVertices, tpsCounts.donorVertices);
     assert.equal(signedCounts.donorTriangles, tpsCounts.donorTriangles);
-    assert.equal(kdCounts.donorVertices, tpsCounts.donorVertices);
     assert.equal(queryCounts.totalVertices, vertexCount);
     assert.equal(
       queryCounts.matchedVertices! + queryCounts.missingVertices!,
       queryCounts.eligibleVertices,
     );
     assert.equal(inpaintCounts.missingVertices, queryCounts.missingVertices);
-    assert.equal(byKey.get("bodyWeights.shareHelpers")!.counts?.stride, 8);
+    assert.equal(byKey.get("bodyWeights.pack")!.counts?.stride, 8);
   });
 
   test("counts harmonic patches, unknowns, edges, solves and CG iterations on an analytic Dirichlet square", (): void => {

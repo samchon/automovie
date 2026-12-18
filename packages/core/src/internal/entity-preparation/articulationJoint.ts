@@ -12,7 +12,7 @@ import { couplingOf } from "./couplingOf";
 /*
  * An articulation affordance's joint, by the axis its kind moves about or
  * along in its own frame (`AutoMovieAffordanceKind`), with the engine's travel
- * range and its `follows` coupling.
+ * range, its `follows` coupling and a hinge's limb.
  */
 export function articulationJoint(
   affordance: IAutoMovieAffordance,
@@ -40,5 +40,11 @@ export function articulationJoint(
     return { type: "prismatic", axis: { x: 0, y: -1, z: 0 }, limit, ...extra };
   if (travel.minimum === null && travel.maximum === null)
     return { type: "continuous", axis: { x: 0, y: 1, z: 0 }, ...extra };
-  return { type: "revolute", axis: { x: 0, y: 1, z: 0 }, limit, ...extra };
+  return {
+    type: "revolute",
+    axis: { x: 0, y: 1, z: 0 },
+    limit,
+    ...extra,
+    ...(affordance.beam === undefined ? {} : { beam: { ...affordance.beam } }),
+  };
 }

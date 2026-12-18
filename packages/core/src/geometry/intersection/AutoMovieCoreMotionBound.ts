@@ -4,8 +4,10 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieResolveContactEvents,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { boundShortestArcTurn } from "../../internal/motion-bounds/boundShortestArcTurn";
 import { prepareMotionTravel } from "../../internal/motion-bounds/prepareMotionTravel";
 import { bezierSpeedBound } from "../../internal/motion-speed-bounds/bezierSpeedBound";
 import { chainSpeedBound } from "../../internal/motion-speed-bounds/chainSpeedBound";
@@ -151,6 +153,27 @@ export namespace AutoMovieCoreMotionBound {
     levers: readonly number[],
   ): number | undefined {
     return chainSpeedBound(root, rates, levers);
+  }
+
+  /**
+   * The greatest turn, in radians, between the shortest arc from one unit
+   * direction to another and every shortest arc whose directions stray from
+   * those two by at most the given angles, evaluated over ranges (Redon, Kim,
+   * Lin and Manocha 2004, sections 3.5 and 4.1).
+   *
+   * @param from The direction the arc leaves.
+   * @param to The direction the arc reaches.
+   * @param fromStray How far the first direction may stray, radians.
+   * @param toStray How far the second direction may stray, radians.
+   * @returns The bound, or undefined where the ranges admit a half turn.
+   */
+  export function shortestArcTurn(
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+    fromStray: number,
+    toStray: number,
+  ): number | undefined {
+    return boundShortestArcTurn(from, to, fromStray, toStray);
   }
 
   /** Prepares the covered integral of adjacent nonnegative speed bounds. */

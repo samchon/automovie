@@ -1,24 +1,18 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { ILongImplementDrawParams } from "../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { createStageAtlatlArchetype } from "../../internal/hand-tool-geometry/createStageAtlatlArchetype";
 
-/** Public operations for Auto Movie Archetype Stage Atlatl. */
+/** An inert atlatl after a measured Basketmaker thrower. */
 export namespace AutoMovieArchetypeStageAtlatl {
   /**
-   * Inert atlatl prop with its original display grip and end locator.
+   * A flat spear-thrower with a handle at its butt and a spur near its end.
    *
-   * @param params The optional scene ID and any fixed free dimension in metres
-   *   or kilograms.
-   * @param seed The seed for the recorded recipe. Without a seed, the draw uses
-   *   the original defaults.
+   * @param params The optional scene id and any fixed dimension in metres or
+   *   kilograms.
+   * @param seed Draws the rest; absent, every band gives its midpoint.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
-    params: Pick<
-      ILongImplementDrawParams,
-      "id" | "length" | "width" | "spurSetback" | "gripSetback" | "mass"
-    > | undefined = undefined,
+    params?: AutoMovieArchetypeStageAtlatl.IParams,
     seed?: number,
   ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeStageAtlatl.Affordance,
@@ -42,14 +36,20 @@ export namespace AutoMovieArchetypeStageAtlatl {
   export type Affordance = "grip" | "spur";
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The dimensions, metres and `mass` in kilograms: the overall `length`, the
+   * `width` at the spur end, the spur's setback from the far end and the length
+   * of the handle from the butt.
    */
   export type Dimension =
     | "gripSetback"
-    | "launchSpeed"
     | "length"
     | "mass"
     | "spurSetback"
     | "width";
+
+  /** The scene id and the dimensions to fix. */
+  export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Scene-unique model id. */
+    id?: string;
+  }
 }

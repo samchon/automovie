@@ -12,6 +12,11 @@ export interface IKeptReach {
   goal: HumanReachTrajectoryRead;
   /** The complete goal is independent of time at a fixed posture. */
   fixedGoal?: true;
+  /**
+   * The seconds one goal rests on its site. The displayed hand keeps to a
+   * partner's site between the waypoints of this interval too.
+   */
+  held?: { readonly start: number; readonly end: number };
   keep: IAutoMovieMotionHumanReach.IKeep;
   on?: AutoMovieHumanoidBone;
   rise?: (ratio: number) => number;

@@ -6,12 +6,9 @@ import type { IAutoMovieMotionHumanFlight } from "../locomotion/IAutoMovieMotion
  * about its centre of mass, head over heels, sideways or about its long axis,
  * and ends in the air over the landing spot (`AutoMovieMotionHumanAerial.salto`).
  *
- * The crouch and push are the jump's. The take-off speed is the one that
- * reaches `apex` and comes down over `to`, and the flight's seconds follow
- * from it by gravity; the turns must fit those seconds, or the take-off cannot
- * meet them and the request is refused with the turns it can. The shape closes
- * after take-off and opens before touchdown. Play
- * `AutoMovieMotionHumanAerial.land` next.
+ * The shape closes after take-off and opens before touchdown. Turns that do not
+ * fit the flight to `apex` are refused. Play `AutoMovieMotionHumanAerial.land`
+ * next.
  *
  * Cases: a standing back tuck (`somersaults: -1`, `tuck`); a front salto to a
  * spot ahead (`somersaults: 1`, `to`); a side salto (`axis: "sagittal"`); a
@@ -65,7 +62,7 @@ export namespace IAutoMovieMotionHumanSalto {
     twists?: number;
 
     /** The axis somersaulted about; `transverse` when absent. */
-    axis?: IAutoMovieMotionHumanFlight.IMeasureRotate["axis"];
+    axis?: IAutoMovieMotionHumanFlight.ITurns["axis"];
 
     /** The shape held between closing and opening. */
     shape: IAutoMovieMotionHumanFlight.Shape;

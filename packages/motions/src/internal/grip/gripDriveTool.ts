@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { reachPrepareArm } from "../reach/reachPrepareArm";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { humanHandAlignmentBasis } from "../hand-kinematics/humanHandAlignmentBasis";
@@ -124,7 +124,7 @@ export function gripDriveTool<Instant extends string>(
     AutoMovieCoreQuaternion.inverse(offset.rotation),
     AutoMovieCoreVector3.scale(UP, -1),
   );
-  const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
+  const arm: ReturnType<typeof reachPrepareArm> = reachPrepareArm(
     material.value.posed,
     {
       phases,

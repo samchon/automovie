@@ -71,10 +71,8 @@ export namespace AutoMovieCoreArchitecture {
    *
    * Per-piece findings come first, in placement order, so a defect that belongs
    * to one piece is never buried under the pair findings its neighbours
-   * produced: a `sliver` when its surviving coverage is below `minimumPiece`,
-   * and an `unsupported-piece` when an exclusion punched it, because the convex
-   * procedural kernel has no boolean difference to build that piece. Pair
-   * findings follow for each piece against its later neighbours in placement
+   * produced: a `sliver` when its surviving coverage is below `minimumPiece`.
+   * Pair findings follow for each piece against its later neighbours in placement
    * order: a `module-overlap` when the pieces interpenetrate, otherwise, within
    * the adjacency gap, a `joint-deviation` when the joint is off `joint` by
    * more than `jointTolerance`, and a `grain-break` when the grain turns by

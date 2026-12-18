@@ -1,0 +1,273 @@
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPreparedContact,
+} from "@automovie/interface";
+
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
+
+/**
+ * One outcome an action promises, as an observer of the film could check it.
+ *
+ * | Promise | Example |
+ * | --- | --- |
+ * | `order` | The giver lets go after the receiver holds |
+ * | `last` | The plank is held two seconds |
+ * | `meet` | The rim of the cup meets the mouth |
+ * | `travel` | The hips go down at least a hand's breadth in a squat |
+ * | `aim` | The eyes face the target while the aimed movement opens |
+ * | `apart` | The hands stand a shoulder's width apart |
+ * | `bend` | The knee is bent past 90 degrees at the bottom |
+ * | `height` | Both feet are off the floor at the apex |
+ * | `contact` | The right hand holds the bottle from the grip on |
+ * | `end` | The body ends standing |
+ * | `refuse` | A leap past the body's power is refused on `to` |
+ */
+export type IMotionFeaturePromise =
+  | IMotionFeaturePromise.IOrder
+  | IMotionFeaturePromise.ILast
+  | IMotionFeaturePromise.IMeet
+  | IMotionFeaturePromise.ITravel
+  | IMotionFeaturePromise.IAim
+  | IMotionFeaturePromise.IApart
+  | IMotionFeaturePromise.IBend
+  | IMotionFeaturePromise.IHeight
+  | IMotionFeaturePromise.IContact
+  | IMotionFeaturePromise.IEnd
+  | IMotionFeaturePromise.IRefuse;
+
+/** The variants of {@link IMotionFeaturePromise}. */
+export namespace IMotionFeaturePromise {
+  /** Every instant exists, and none comes before the one ahead of it. */
+  export interface IOrder {
+    /** An order of events. */
+    type: "order";
+
+    /** The instants in their promised order, at least two. */
+    instants: readonly IMotionFeatureCase.Instant[];
+  }
+
+  /** The seconds between two instants lie within a range. */
+  export interface ILast extends IRange {
+    /** A length of time. */
+    type: "last";
+
+    /** The first instant. */
+    from: IMotionFeatureCase.Instant;
+
+    /** The last instant. */
+    to: IMotionFeatureCase.Instant;
+  }
+
+  /** Two points coincide. */
+  export interface IMeet {
+    /** A coincidence. */
+    type: "meet";
+
+    /** One point, such as the tool's working site. */
+    a: IMotionFeaturePoint;
+
+    /** The point it meets. */
+    b: IMotionFeaturePoint;
+
+    /** When they meet. */
+    during: IMotionFeatureCase.Span;
+
+    /**
+     * Metres they may lie apart; `AutoMovieCoreFilmTolerance.SITE` when absent.
+     * State another distance only when the action or its cited source does.
+     *
+     * @minimum 0
+     */
+    within?: number;
+
+    /**
+     * `floor` compares their places on the floor alone, such as hips over a
+     * mark. Heights count when absent.
+     */
+    on?: "floor";
+
+    /**
+     * Whether the two surfaces also lie flat on each other, facing opposite
+     * ways within `AutoMovieCoreFilmTolerance.SITE_ATTITUDE`: a palm on a mat, a
+     * sole on a step. Not judged when absent.
+     */
+    flat?: true;
+  }
+
+  /**
+   * A point moves between two instants, so an action that does not move it
+   * fails: the hips go down in a squat, a hand rises in a press.
+   */
+  export interface ITravel extends IRange {
+    /** A displacement. */
+    type: "travel";
+
+    /** The point that moves. */
+    point: IMotionFeaturePoint;
+
+    /** Where it starts. */
+    from: IMotionFeatureCase.Instant;
+
+    /** Where it ends. */
+    to: IMotionFeatureCase.Instant;
+
+    /**
+     * What is measured: `distance`, the straight metres between the two places;
+     * `floor`, those across the floor alone; `height`, the metres it rises,
+     * negative when it falls. `distance` when absent.
+     */
+    measure?: "distance" | "floor" | "height";
+  }
+
+  /**
+   * A joint faces a point: the angle, in degrees, between the joint's forward
+   * axis (its local +Z) and the line from the joint to the point lies within a
+   * range. An eye that looks at a target faces it.
+   */
+  export interface IAim extends IRange {
+    /** A facing. */
+    type: "aim";
+
+    /** The bone that faces; its own forward axis is read. */
+    bone: AutoMovieHumanoidBone;
+
+    /** Whose bone; the first performer when absent. */
+    subject?: string;
+
+    /** What it faces. */
+    at: IMotionFeaturePoint;
+
+    /** When it is judged. */
+    during: IMotionFeatureCase.Span;
+  }
+
+  /** The metres between two points lie within a range. */
+  export interface IApart extends IRange {
+    /** A distance. */
+    type: "apart";
+
+    /** One point. */
+    a: IMotionFeaturePoint;
+
+    /** The other point. */
+    b: IMotionFeaturePoint;
+
+    /** When it is judged. */
+    during: IMotionFeatureCase.Span;
+
+    /** `floor` measures across the floor alone; heights count when absent. */
+    on?: "floor";
+  }
+
+  /** A joint's displayed clinical angle, in degrees, lies within a range. */
+  export interface IBend extends IRange {
+    /** A joint angle. */
+    type: "bend";
+
+    /** Whose; the first performer when absent. */
+    subject?: string;
+
+    /** The bone that starts at the joint, such as `leftLowerLeg` for a knee. */
+    bone: AutoMovieHumanoidBone;
+
+    /** The clinical axis. */
+    axis: "flexion" | "abduction" | "twist";
+
+    /**
+     * Judge the angle's change since this instant instead of the angle itself,
+     * as an arm is let out from its quiet stance. The angle when absent.
+     */
+    since?: IMotionFeatureCase.Instant;
+
+    /** When it is judged. */
+    during: IMotionFeatureCase.Span;
+  }
+
+  /**
+   * The lowest point of these bones' bodies lies within a range of metres above
+   * the world's floor. It must lie above `minimum`, not on it, so 0 asks the
+   * bones to be off the floor.
+   */
+  export interface IHeight extends IRange {
+    /** A height. */
+    type: "height";
+
+    /** Whose; the first performer when absent. */
+    subject?: string;
+
+    /** The bones whose lowest point is read, at least one. */
+    bones: readonly AutoMovieHumanoidBone[];
+
+    /** When it is judged. */
+    during: IMotionFeatureCase.Span;
+  }
+
+  /** A declared contact is open or absent. */
+  export interface IContact {
+    /** A contact. */
+    type: "contact";
+
+    /** Whose; the first performer when absent. */
+    subject?: string;
+
+    /** The part that bears. */
+    part: IAutoMovieMotionHumanPreparedContact["part"];
+
+    /** The kind of contact; any when absent. */
+    kind?: IAutoMovieMotionHumanPreparedContact["kind"];
+
+    /** The prop or person it bears on; anything when absent. */
+    with?: string;
+
+    /** Whether the contact is open, or no such contact is. */
+    open: boolean;
+
+    /** When it is judged. */
+    during: IMotionFeatureCase.Span;
+  }
+
+  /** What carries the body once its last action ends. */
+  export interface IEnd {
+    /** The last base. */
+    type: "end";
+
+    /** Whose; the first performer when absent. */
+    subject?: string;
+
+    /** The base. */
+    base: IAutoMovieMotionHumanBase["kind"];
+  }
+
+  /**
+   * The compiler must refuse this case, because no body could do it. It is the
+   * case's only promise.
+   *
+   * Do not use it for a service the compiler lacks. Such a case states its real
+   * promise and fails until the service stands.
+   */
+  export interface IRefuse {
+    /** A refusal. */
+    type: "refuse";
+
+    /** The axis the first finding names, such as `to`. */
+    axis: string;
+
+    /**
+     * The value the first finding refuses, when the contract names it: the
+     * author's own input, such as the affordance id a parameter gave. The axis
+     * alone does not tell two refusals on one axis apart.
+     */
+    value?: unknown;
+  }
+
+  /** At least one bound. Both are inclusive unless the promise says otherwise. */
+  export interface IRange {
+    /** The least value; none when absent. */
+    minimum?: number;
+
+    /** The greatest value; none when absent. */
+    maximum?: number;
+  }
+}

@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieCoreMath, AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
@@ -7,7 +7,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import {
   findHumanProp,
 } from "../action-placement";
@@ -133,5 +132,5 @@ export function solveHumanHoldSeat(
     undefined,
     [...input.path, { subject, time: input.time }],
   );
-  return AutoMovieMotionHumanObject.prepareClosure(hand)(before);
+  return AutoMovieCoreRigidTransform.prepareRelative(hand)(before);
 }

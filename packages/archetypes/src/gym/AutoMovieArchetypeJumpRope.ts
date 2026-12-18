@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { JUMP_ROPE_BANDS } from "../internal/training-apparatus/JUMP_ROPE_BANDS";
 import { JUMP_ROPE_CABLES } from "../internal/training-apparatus/JUMP_ROPE_CABLES";
 import { JUMP_ROPE_CORD } from "../internal/training-apparatus/JUMP_ROPE_CORD";
@@ -11,7 +11,7 @@ import { createJumpRopeArchetype } from "../internal/training-apparatus/createJu
 /** Constructs the jump rope archetype from its recipe. */
 export namespace AutoMovieArchetypeJumpRope {
   /**
-   * A skipping rope:two handles joined by a cord, laid straight on the floor.
+   * A skipping rope: two handles joined by a cord, laid straight on the floor.
    *
    * It lies along `X` centred over the origin, a handle at each end and the
    * cord between them. `leftGrip` (at `+X`) and `rightGrip` (at `-X`) are the
@@ -37,13 +37,16 @@ export namespace AutoMovieArchetypeJumpRope {
     return createJumpRopeArchetype(params, seed);
   }
 
-  /** The cable's diameter, metres: the maker's 3/32 in (see the source). */
+  /** The cable's diameter, metres: Rogue's coated 3/32 in SR-1 cable. */
   export const CORD: number = JUMP_ROPE_CORD;
 
   /**
    * The affordance ids:
    *
    * - `leftGrip`, `rightGrip`: the handles at `+X` and `-X`, taken from above.
+   * - `ropeTurn`: with a `swing`, the crank the loop turns on about the handles'
+   *   axis.
+   * - `cordTop`: with a `swing`, the top of the loop, riding `ropeTurn`.
    */
   export type Affordance = "leftGrip" | "rightGrip" | "ropeTurn" | "cordTop";
 
@@ -58,7 +61,7 @@ export namespace AutoMovieArchetypeJumpRope {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = JUMP_ROPE_UNITS;
 
   /** Rogue's cable lengths. */
@@ -115,7 +118,7 @@ export namespace AutoMovieArchetypeJumpRope {
   export const BANDS: Readonly<
     Record<
       Exclude<Dimension, "length" | "handleLength">,
-      IAutoMovieArchetypeBand
+      IAutoMovieModelBand
     >
   > = JUMP_ROPE_BANDS;
 }

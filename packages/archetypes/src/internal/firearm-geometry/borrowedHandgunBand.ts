@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 /**
  * A band of a self-loading pistol's lent to a revolver or a flintlock pistol,
@@ -11,9 +12,9 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
  *   search.
  */
 export function borrowedHandgunBand(
-  band: IAutoMovieArchetypeBand,
+  band: IAutoMovieModelBand,
   what: string,
-): IAutoMovieArchetypeBand {
+): IAutoMovieModelBand {
   return AutoMovieArchetypeBand.of(
     band.unit,
     band.minimum,

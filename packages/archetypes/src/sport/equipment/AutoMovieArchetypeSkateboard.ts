@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SKATEBOARD_BANDS } from "../../internal/sport-implements/SKATEBOARD_BANDS";
 import { SKATEBOARD_MODELS } from "../../internal/sport-implements/SKATEBOARD_MODELS";
 import { SKATEBOARD_UNITS } from "../../internal/sport-implements/SKATEBOARD_UNITS";
@@ -50,7 +50,9 @@ export namespace AutoMovieArchetypeSkateboard {
   /**
    * Each deck's width, length and wheelbase, metres, the default first: Powell
    * Peralta's 7.75 x 31.75 in with a 14 in wheelbase and 8.5 x 33.5 in with a
-   * 15 in wheelbase (the pages `POWELL` gives).
+   * 15 in wheelbase
+   * (https://powell-peralta.com/powell-peralta-kilian-martin-wolf-4-skateboard-deck-7-75-x-31-75,
+   * https://powell-peralta.com/powell-peralta-chin-mask-skateboard-deck-black-8-5-x-33-5).
    */
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
@@ -108,7 +110,7 @@ export namespace AutoMovieArchetypeSkateboard {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SKATEBOARD_UNITS;
 
   /** The free dimensions, each drawn from its band. */
@@ -127,6 +129,6 @@ export namespace AutoMovieArchetypeSkateboard {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Free, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Free, IAutoMovieModelBand>> =
     SKATEBOARD_BANDS;
 }

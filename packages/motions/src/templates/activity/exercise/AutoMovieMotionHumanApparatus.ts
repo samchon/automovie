@@ -1,11 +1,14 @@
 import type {
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetOffset,
+  IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBaseClimbHands,
   IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanFlightRebound,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRopeTraverseRope,
@@ -17,7 +20,7 @@ import { apparatusMonkeyTraverse } from "../../../internal/apparatus/apparatusMo
 import { apparatusRopeSwing } from "../../../internal/apparatus/apparatusRopeSwing";
 import { apparatusRopeTraverse } from "../../../internal/apparatus/apparatusRopeTraverse";
 import { apparatusSwing } from "../../../internal/apparatus/apparatusSwing";
-import { prepareAuthoredTrampolineBounce } from "../../../internal/trampoline/prepareAuthoredTrampolineBounce";
+import { apparatusTrampolineBounce } from "../../../internal/apparatus/apparatusTrampolineBounce";
 
 /** Gymnastics actions on staged apparatus. */
 export namespace AutoMovieMotionHumanApparatus {
@@ -44,13 +47,21 @@ export namespace AutoMovieMotionHumanApparatus {
     /** The right hand or foot's contact in the fixture's frame. */
     right: Target;
 
-    /** Seconds to settle onto both contacts, greater than zero. */
+    /**
+     * Seconds to settle onto both contacts.
+     *
+     * @exclusiveMinimum 0
+     */
     approach: number;
 
-    /** Seconds to retain the contacts, greater than zero. */
+    /**
+     * Seconds to retain the contacts.
+     *
+     * @exclusiveMinimum 0
+     */
     hold: number;
 
-    /** A preferred posture for the support fit. Omit to use the entry pose. */
+    /** The posture held where the contacts allow it. The entry's when absent. */
     prefer?: IAutoMovieMotionHumanLieDown.IPose;
   }
 
@@ -75,18 +86,42 @@ export namespace AutoMovieMotionHumanApparatus {
     seconds: number;
   }
 
-  /** A trampoline bed, its bounce settings and the authored window. */
-  export interface ITrampolineBounce extends IAutoMovieMotionHumanFlight.IBed {
+  /** A trampoline bed and the bouncing on it. */
+  export interface ITrampolineBounce
+    extends Omit<IAutoMovieMotionHumanFlightRebound, "type"> {
+    /** The bed's surface at rest: origin on it under the feet, +Y up. */
+    bed: IAutoMovieMotionFrameTargetRoot & {
+      /** The bed's scene subject. */
+      entity: string;
+    };
+
+    /** The bed's spring. */
+    stiffness: Omit<IAutoMovieMotionHumanFlight.IBedSpring, "type">;
+
+    /**
+     * Whole flights.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    count: number;
+
     /** Seconds through the last landing and settlement. */
     seconds: number;
   }
 
-  /** An entered rope course and its authored release and settlement. */
-  export interface IRopeSwing extends Omit<
-    IAutoMovieMotionHumanFlight.ISwing,
-    "phases" | "start" | "release" | "end"
-  > {
-    /** Seconds from entry to letting go, as measured by `Flight.swung`. */
+  /** An entered rope, the landing and the second the hands let go. */
+  export interface IRopeSwing {
+    /** The rope's anchor, its pivot. */
+    anchor: IAutoMovieMotionFrameTarget;
+
+    /** Where the body lands: origin on the landing surface, +Y up. */
+    landing: IAutoMovieMotionFrameTarget;
+
+    /** The rope's line both hands hold. */
+    rope: IAutoMovieMotionFrameTargetSite;
+
+    /** Seconds from entry to letting go. */
     release: number;
 
     /** Seconds from entry through the landing settlement. */
@@ -101,7 +136,7 @@ export namespace AutoMovieMotionHumanApparatus {
     /** Take these holds in order, starting with the one already gripped. */
     holds: readonly [ISite, ISite, ...ISite[]];
 
-    /** Seconds through the last transfer, at least `Base.measureClimb`'s duration. */
+    /** Seconds through the last transfer. */
     seconds: number;
 
     /** Seconds to retain the last grip after the transfer. */
@@ -139,17 +174,12 @@ export namespace AutoMovieMotionHumanApparatus {
    * clear of the horse.
    *
    * Both contacts start at `supported`, the decisive instant, and remain at
-   * `held`, the end. Terminal cuts preserve the grips on bar or rings, or the
-   * stance foot on beam. Pommel support must finish before a successive act.
-   * The two durations are fixed scene cues, independent of skill and seed.
+   * `held`, the end. Cuts at the end keep the grips on bar or rings, or the
+   * stance foot on beam. Pommel support must finish before the next act.
+   * Skill and seed leave the two durations unchanged.
    *
-   * @see https://members.loria.fr/kbouyarmane/RSJ_2010.pdf
    * @param context The occurrence, with the apparatus sites and hold clock.
-   * @returns The prepared supported motion.
-   * @throws {Error} `parameter` on `approach` or `hold`
-   *   at zero or below, `parameter` on a hold target on the performer, or
-   *   `reach` on `stances` when the contacts cannot be reached together.
-   * @mechanics delegated
+   * @returns The hold, ending hanging from bar or rings and standing on a beam.
    */
   export function hold(
     context: IAutoMovieMotionHumanActionContext<IHold>,
@@ -158,32 +188,19 @@ export namespace AutoMovieMotionHumanApparatus {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const result: IAutoMovieResult<
-      IAutoMovieMotionHumanPrepared,
-      IAutoMovieMotionError,
-      IAutoMovieMotionHumanPrepared | null
-    > = apparatusHold(context);
-    if (!result.success) return result;
-    const apparatus: Apparatus = context.params.apparatus;
-    if (apparatus === "bar" || apparatus === "rings")
-      return { ...result, value: { ...result.value, ends: { kind: "hanging" } } };
-    if (apparatus === "beam")
-      return { ...result, value: { ...result.value, ends: { kind: "standing" } } };
-    return result;
+    return apparatusHold(context, context.params.apparatus);
   }
 
   /**
    * Swing beneath stationary horizontal grips and keep holding them.
    *
-   * Enter hanging from the prescribed high bar or fixed trapeze bar, with the
-   * body at the initial turning point. The swing holds the entry's shape
-   * and emits `bottom1`, `bottom2` and so on for each crossing in the fixed
-   * window. A terminal cut retains the grips.
+   * Enter hanging from the high bar or fixed trapeze bar, with the body at the
+   * initial turning point. The swing holds the entry's shape and emits
+   * `bottom1`, `bottom2` and so on for each crossing. A cut at the end keeps the
+   * grips.
    *
-   * @see https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/examples/pendulum/pendulum_plant.cc#L48-L63
    * @param context The occurrence with its entered grips and displayed window.
-   * @returns The prepared swing or the findings for its entry, clock or grips.
-   * @mechanics delegated
+   * @returns The swing, ending hanging.
    */
   export function swing(
     context: IAutoMovieMotionHumanActionContext<ISwing>,
@@ -196,17 +213,13 @@ export namespace AutoMovieMotionHumanApparatus {
   }
 
   /**
-   * Bounce on a movable trampoline bed and settle on it.
+   * Bounce on a trampoline bed and settle on it.
    *
-   * Enter with both feet at the rest height. Size the authored window with
-   * {@link AutoMovieMotionHumanFlight.bounced}. Its end is the decisive
-   * `relax` cue, when the final support is available to the next act.
+   * Enter with both feet at the rest height. The apexes build up to `apex` and
+   * then hold. `relax`, the decisive end, opens the next bout or a stand.
    *
    * @param context The occurrence, trampoline and authored bounce window.
-   * @returns The prepared bounce and moving support.
-   * @throws {Error} For invalid spring parameters,
-   *   incompatible bed geometry, missing entry support, or a short window.
-   * @mechanics delegated
+   * @returns The bounces and the stand on the moving bed.
    */
   export function trampolineBounce(
     context: IAutoMovieMotionHumanActionContext<ITrampolineBounce>,
@@ -215,21 +228,17 @@ export namespace AutoMovieMotionHumanApparatus {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareAuthoredTrampolineBounce(context);
+    return apparatusTrampolineBounce(context);
   }
 
   /**
    * Swing from both entered rope grips, let go and land.
    *
-   * Use {@link AutoMovieMotionHumanFlight.swung} to author `release` and
-   * size the action window. `release` is decisive. `relax` opens the cut
-   * after the feet are settled on the landing.
+   * The body flies on with the velocity it has at `release`, the decisive
+   * instant. `relax` opens a stand once the feet have settled on the landing.
    *
    * @param context The occurrence, entered rope, landing and authored clock.
-   * @returns The prepared swing, release and planted landing.
-   * @throws {Error} For incompatible entry grips or
-   *   landing, or an invalid release or settlement clock.
-   * @mechanics delegated
+   * @returns The swing, the flight and the planted landing.
    */
   export function ropeSwing(
     context: IAutoMovieMotionHumanActionContext<IRopeSwing>,
@@ -244,16 +253,12 @@ export namespace AutoMovieMotionHumanApparatus {
   /**
    * Traverse a fixed rope or bar from a single entered grip.
    *
-   * Enter hanging with the other hand free. Each transfer publishes the
-   * outgoing release and incoming grasp on the same cue. `settle` marks the
-   * last transfer. The final hand keeps its grip into the next traverse.
+   * Enter hanging with the other hand free. Each hand lets go as the other
+   * grasps. `settle` marks the last transfer, and the final hand keeps its grip
+   * into the next traverse.
    *
    * @param context The hanging entry, named holds and authored clock.
-   * @returns The prepared course with alternating grips, ending hanging.
-   * @throws {Error} For an incompatible entry, a moving
-   *   hold, an unreachable transfer, or seconds shorter than the course.
-   * @see https://github.com/samchon/automovie/issues/4394
-   * @mechanics delegated
+   * @returns The traverse, ending hanging.
    */
   export function ropeTraverse(
     context: IAutoMovieMotionHumanActionContext<IRopeTraverse>,
@@ -269,30 +274,20 @@ export namespace AutoMovieMotionHumanApparatus {
    * Mount and cross a fixed level rope with alternating hand grips and foot hooks.
    *
    * Stage the performer standing at rest just beneath and facing across the
-   * rope, with both feet on the ground and both hands free. Use a rigid fixed
-   * prop with a level `bar` affordance of unit length scale that stays at rest
-   * throughout the action. Give `along` in metres from the projection of the
-   * entered root on the bar, along its signed +X axis. The destination must
-   * pass the leading opening grip and lie within the bar.
+   * rope, with both feet on the ground and both hands free. The rope is a fixed
+   * prop with a level `bar` affordance. Give `along` in metres from the entered
+   * root's projection on the bar, along its signed +X axis.
    *
-   * Set `entry: "hanging"` to continue at the preceding course's natural
-   * end on the same bar, with both displayed hand grips and foot hooks still
-   * in place. Measure `along` from the entered leading grip and keep the
-   * direction of travel. The first phase advances the rear hand.
+   * Set `entry: "hanging"` to continue from the preceding course on the same
+   * bar, with both grips and foot hooks still in place. `along` then starts at
+   * the entered leading grip and keeps the direction of travel.
    *
-   * When mounting, the performer takes both grips, leaves the ground and
-   * hooks one foot at a time. One hand advances while the other hand and both
-   * feet hold, then the feet advance separately. The performer's manner
-   * varies the beat. All four contact windows remain open at the end, and
-   * the next action enters in the displayed hanging pose.
+   * When mounting, the performer takes both grips, leaves the ground and hooks
+   * one foot at a time. One hand advances while the other hand and both feet
+   * hold, then the feet advance separately. All four contacts remain at the end.
    *
    * @param context The staged entry, fixed rope and requested travel.
-   * @returns The prepared crawl and its contact windows, ending hanging.
-   * @throws {Error} For an incompatible entry or hands
-   *   already in use at a standing entry, a missing, moving or unsupported
-   *   rope, a cut into the hanging continuation, travel outside the admitted
-   *   span, or an unreachable support fit.
-   * @mechanics delegated
+   * @returns The crossing, ending hanging.
    */
   export function monkeyTraverse(
     context: IAutoMovieMotionHumanActionContext<IMonkeyTraverse>,

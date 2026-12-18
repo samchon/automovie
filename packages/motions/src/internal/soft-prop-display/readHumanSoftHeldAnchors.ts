@@ -6,7 +6,7 @@ import type {
 
 /** List directly held soft particles in the domain's declared anchor order. */
 export function readHumanSoftHeldAnchors(
-  domain: IAutoMovieMotionHumanProp.ISoftDomain,
+  domain: IAutoMovieMotionHumanProp.ICompiledSoftDomain,
 ): IAutoMovieMotionHumanPerformanceSoft.IHandAnchor[] {
   return domain.anchors.flatMap(
     (

@@ -17,11 +17,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { humanFreedomChoiceChosen } from "../contact-freedom/humanFreedomChoiceChosen";
 import { humanFreedomChoiceTurns } from "../contact-freedom/humanFreedomChoiceTurns";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
 import { WORN_GRASP_TURN_STEP } from "./WORN_GRASP_TURN_STEP";
 import type { IKeyProps } from "./prepare-worn-grasp-key/IKeyProps";
 import { prepareWearableSite } from "./prepareWearableSite";
@@ -54,7 +54,7 @@ export function prepareWornGraspKey(
   // A turn's elbow is left to the body (`HumanPosture.IGoal.elbow`): the
   // fit takes the least hand error, then the least strain, in its own
   // sweep; the hanging arm's place is only where no place is legal.
-  const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+  const hang: IAutoMovieVector3 = prepareElbowPreset(
     context.body,
     props.side,
   )(posture);

@@ -7,10 +7,12 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanFormationTrajectory,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionMovementGroup,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
@@ -35,6 +37,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
 import type { IHumanPerformancePropMaterialReader } from "../material-contact/site/IHumanPerformancePropMaterialReader";
+import { prepareHumanGroupWays } from "../motion-compiler/movement/group/prepareHumanGroupWays";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
 import { prepareHumanPlaceCue } from "../performance-cues/prepareHumanPlaceCue";
 import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
@@ -459,6 +462,28 @@ export function prepareHumanContext(
             return peers;
           },
         }),
+    // A group reads its members' authored performers alone, which settlement
+    // never changes, so the read depends on nothing placed.
+    prepareGroupWay: (
+      group: IAutoMovieMotionMovementGroup,
+      subject: string,
+    ): ReturnType<NonNullable<IAutoMovieMotionHumanActionContext["prepareGroupWay"]>> => {
+      const ways: ReturnType<typeof prepareHumanGroupWays> =
+        prepareHumanGroupWays(self, group);
+      if (!ways.success) return ways;
+      const way: IAutoMovieMotionHumanFormationTrajectory | undefined =
+        ways.value.get(subject);
+      return way !== undefined
+        ? { success: true, value: way }
+        : refuseHumanMotion({
+            kind: "participant",
+            performer: subject,
+            axis: "frame.subject",
+            value: subject,
+            reason: `${subject} is not a member of the group the frame names`,
+            fix: "name a member of the group",
+          });
+    },
     performer(
       this: IAutoMovieMotionHumanActionContext | undefined,
       subject: string,

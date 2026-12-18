@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SPRINGBOARD_BANDS } from "../internal/training-apparatus/SPRINGBOARD_BANDS";
 import { SPRINGBOARD_UNITS } from "../internal/training-apparatus/SPRINGBOARD_UNITS";
 import { createSpringboardArchetype } from "../internal/training-apparatus/createSpringboardArchetype";
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeSpringboard {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SPRINGBOARD_UNITS;
 
   /** The parameters: any figure fixed inside its band. */
@@ -55,6 +55,6 @@ export namespace AutoMovieArchetypeSpringboard {
   }
 
   /** The band of each figure. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     SPRINGBOARD_BANDS;
 }

@@ -1,60 +1,83 @@
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   AutoMovieHumanHairColor,
   IAutoMovieMaterial,
+  IAutoMovieTextureReference,
 } from "@automovie/interface";
 
 import { HUMAN_HAIR_MIXTURES } from "./HUMAN_HAIR_MIXTURES";
 import { humanHairTint } from "./humanHairTint";
 
 /**
- * Opaque reference ribbons and cutout cards share one lighting model.
+ * Surface of one hair colour, a cutout card or an opaque shaft.
  *
- * Source: pbrt 4e, Scattering from Hair, typical fibre IOR 1.55.
+ * Source: the card material of any-hair's addon/any_hair/core/card_setup.py at
+ * 9279ff132f (Apache-2.0, Copyright 2026 DSH Studio), which clips the card at
+ * alpha 0.42, lights it at roughness 0.38 and applies its normal image at 0.65.
+ * Its coat has a roughness of its own, which this material cannot state, so the
+ * coat is left out. pbrt 4e, Scattering from Hair, gives the fibre's typical
+ * refractive index of 1.55.
  * https://pbr-book.org/4ed/Reflection_Models/Scattering_from_Hair
- * ESTIMATE: midpoint roughness and anisotropy are matched comparison
- * controls. This metallic-roughness surface does not model fibre scattering.
- * Turn the anisotropic tangent a quarter turn from U across to V along
- * the guide. A half-covered pixel is the silhouette of a straight edge.
- * A mixture reads both stroke colours from its own atlas in either
- * representation, and opaque ribbons ignore that atlas's coverage.
+ *
+ * This metallic-roughness surface does not model scattering through a fibre. A
+ * mixture's strands carry their colours in the card, so it is not tinted. One
+ * shaft cannot hold a mixture and takes the swatch.
  *
  * @param color Hair colour.
- * @param masked Cutout card, or an opaque ribbon.
- * @param mixed Whether the surface spans several strands of a mixture. A
- *   single shaft passes false and takes the swatch.
+ * @param card Cutout card, or the opaque shaft of one modelled hair.
+ * @param seed Appearance seed that draws a mixture's white share, part of the
+ *   identity of its image.
  */
 export function humanHairMaterial(
   color: AutoMovieHumanHairColor,
-  masked: boolean,
-  mixed: boolean = HUMAN_HAIR_MIXTURES[color] !== undefined,
+  card: boolean,
+  seed: number = 0,
 ): IAutoMovieMaterial {
+  const mixed: boolean = card && HUMAN_HAIR_MIXTURES[color] !== undefined;
   return {
-    id: masked ? "hair.card" : "hair.ribbon",
+    id: card ? "hair.card" : "hair.shaft",
     name: null,
     baseColor: mixed
       ? { r: 1, g: 1, b: 1, a: 1, hex: null }
       : humanHairTint(color),
     metallic: 0,
-    roughness: 0.5,
+    roughness: 0.38,
     emissive: null,
     ior: 1.55,
     opacity: 1,
     doubleSided: true,
-    anisotropy: { strength: 0.5, rotationDeg: 90, texture: null },
-    alphaMode: masked ? "mask" : "opaque",
-    ...(masked ? { alphaCutoff: 0.5 } : {}),
-    baseColorTexture: masked || mixed
+    alphaMode: card ? "mask" : "opaque",
+    ...(card
       ? {
-          asset: mixed ? "hair." + color : "hair.coverage",
-          colorSpace: "srgb",
-          texCoord: 0,
-          sampler: {
-            wrapS: "clamp",
-            wrapT: "clamp",
-            minFilter: "linear",
-            magFilter: "linear",
-          },
+          alphaCutoff: 0.42,
+          normalTexture: image("hair.normal", "linear"),
+          normalScale: 0.65,
         }
+      : {}),
+    baseColorTexture: card
+      ? image(
+          mixed
+            ? `hair.${color}.${AutoMovieCoreRandom.deriveSeed(String(seed), color)}`
+            : "hair.strands",
+          "srgb",
+        )
       : null,
+  };
+}
+
+function image(
+  asset: string,
+  colorSpace: IAutoMovieTextureReference["colorSpace"],
+): IAutoMovieTextureReference {
+  return {
+    asset,
+    colorSpace,
+    texCoord: 0,
+    sampler: {
+      wrapS: "clamp",
+      wrapT: "clamp",
+      minFilter: "linearMipmapLinear",
+      magFilter: "linear",
+    },
   };
 }

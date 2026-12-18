@@ -6,10 +6,11 @@ import type { AutoMovieHumanHairline } from "./AutoMovieHumanHairline";
 /** Scalp hair as length, curl, colour and hairline. */
 export interface IAutoMovieHumanScalpHair {
   /**
-   * Cut, one of a closed set of short styles: `crop` lies close all over and
-   * points away from the crown's whorl; `short` has tapered back and sides and
-   * a longer top combed back from a side parting; `bob` is parted at the
-   * midline and hangs to a level cut, at most to the shoulders.
+   * Cut, one of a closed set of short styles: `crop` is even all over and
+   * leaves the crown's whorl, standing up to 30 mm and falling beyond; `short`
+   * has a longer top swept away from a side parting; `bob` is parted at the
+   * midline, sweeps clear of the face and hangs to a level cut, at most to the
+   * shoulders.
    */
   style: AutoMovieHumanHairStyle;
 
@@ -19,9 +20,10 @@ export interface IAutoMovieHumanScalpHair {
   /**
    * Length of the longest scalp hair from the scalp to the tip, straightened,
    * millimetres; zero is a shaved scalp. The style shapes how lengths vary over
-   * the scalp: a crop is even, a short cut tapers to a third of this at the
-   * nape and sides, and a bob ends at a level this far below the vertex, so
-   * hair that crosses the head on its way there is longer.
+   * the scalp: a crop is even, a short cut tapers from this at the crown to
+   * 0.77 of it at the sides and 0.52 at the back, and a bob ends at a level
+   * this far below the vertex, so hair that crosses the head on its way there
+   * is longer.
    *
    * @minimum 0
    * @maximum 1500

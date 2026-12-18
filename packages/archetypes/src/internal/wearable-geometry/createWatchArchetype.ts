@@ -1,82 +1,85 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeWatch } from "../../props/instrument/AutoMovieArchetypeWatch";
 import type { IWornPropDrawParams } from "./IWornPropDrawParams";
 import { WORN_PROP_DRAW_STRAP } from "./WORN_PROP_DRAW_STRAP";
 import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
-import { prepareWornPropDraw } from "./prepareWornPropDraw";
+import { drawWearable } from "./drawWearable";
 
-/** Build a wristwatch resting dial up with its straight strap along Z. */
+/** A wristwatch resting dial up, its case on the middle of a strap laid along Z. */
 export function createWatchArchetype(
-  params: Pick<
-    IWornPropDrawParams,
-    "id" | "width" | "depth" | "height" | "mass"
-  > = {},
+  params: Omit<IWornPropDrawParams, "kind"> = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeWatch.Affordance,
   AutoMovieArchetypeWatch.Dimension
 > {
-  const admitted = prepareWornPropDraw<AutoMovieArchetypeWatch.Affordance>(
-    "watch",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawWearable("watch", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-
-  // The strap flat along Z, the case on its middle.
-  builder.box(
-    "strap",
-    AutoMovieCoreVector3.create(
-      WORN_PROP_DRAW_STRAP,
-      WORN_PROP_DRAW_THIN,
-      d.depth,
-    ),
-    AutoMovieCoreVector3.create(0, WORN_PROP_DRAW_THIN / 2, 0),
-    { color: "#2c2f33" },
-  );
-  builder.box(
-    "case",
-    AutoMovieCoreVector3.create(d.width, d.height, d.width),
-    AutoMovieCoreVector3.create(0, WORN_PROP_DRAW_THIN + d.height / 2, 0),
-    { color: "#b9bcc0" },
-  );
-  builder.affordance({
-    id: "hold",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, WORN_PROP_DRAW_THIN + d.height / 2, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "precision",
-    aperture: d.width,
+  if (!dimensions.success) return dimensions;
+  const { width, height, depth, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeWatch.Dimension, number>
+  >;
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "watch",
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "strap",
+        shape: {
+          type: "box",
+          width: WORN_PROP_DRAW_STRAP,
+          height: WORN_PROP_DRAW_THIN,
+          depth,
+        },
+        color: "#2c2f33",
+      },
+      {
+        id: "case",
+        shape: { type: "box", width, height, depth: width },
+        color: "#b9bcc0",
+      },
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: "strap", align: { y: "min" } } },
+      {
+        parent: { part: "strap", align: { y: "max" } },
+        child: { part: "case", align: { y: "min" } },
+      },
+    ],
+    sites: [
+      {
+        id: "hold",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: "case",
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "precision",
+        aperture: width,
+      },
+      {
+        id: "face",
+        kind: "surface",
+        direction: "normal",
+        at: { part: "case", align: { y: "max" } },
+        width,
+        depth: width,
+      },
+      {
+        id: "wear",
+        kind: "socket",
+        at: {
+          part: "strap",
+          align: { y: "min" },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "plastic" },
   });
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, WORN_PROP_DRAW_THIN + d.height, 0),
-    ),
-    extent: null,
-    width: d.width,
-    depth: d.width,
-  });
-  builder.affordance({
-    id: "wear",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, 0),
-      AutoMovieCoreVector3.create(0, -1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { type AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 /**
  * The band of the pack's drawn dimension: `croupClearance`, the croup piece's
@@ -10,7 +11,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
  * (`IAutoMovieHumanArmIdentity.handBreadth`).
  */
 export const EQUINE_PACK_BANDS: Readonly<
-  Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieArchetypeBand>>
+  Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieModelBand>>
 > = {
   croupClearance: AutoMovieArchetypeBand.metres(
     0.0782,

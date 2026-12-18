@@ -14,9 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
 import { readHumanHeadTargetTolerance } from "../head-placement/readHumanHeadTargetTolerance";
 import { rightHumanHeadPlacement } from "../head-placement/rightHumanHeadPlacement";
@@ -25,6 +24,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
+import { readHumanLimits } from "../reach-range/readHumanLimits";
 import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
 import { influenceArcKeyTimes } from "../trunk-authoring/influenceArcKeyTimes";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
@@ -114,7 +114,7 @@ export function prepareHumanTrunkWithinReach(
       (lean: IAutoMovieMotionHumanTrunk.IWithinLean): boolean =>
         !isHumanTrunkHingeEffector(lean.goal.effector.type) && lean.goal.margin === undefined,
     )
-      ? AutoMovieMotionHumanDefaults.number(context, { key: "reach.margin" })
+      ? defaultsNumber(context, { key: "reach.margin" })
       : undefined;
   const contact: IAutoMovieMotionHumanDefault.INumbered | undefined =
     props.leans.some(
@@ -122,7 +122,7 @@ export function prepareHumanTrunkWithinReach(
         isHumanTrunkHingeEffector(lean.goal.effector.type) &&
         lean.goal.tolerance?.position === undefined,
     )
-      ? AutoMovieMotionHumanDefaults.number(context, { key: "contact.point" })
+      ? defaultsNumber(context, { key: "contact.point" })
       : undefined;
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [
     ...(least === undefined ? [] : [least.use]),
@@ -132,10 +132,12 @@ export function prepareHumanTrunkWithinReach(
   const wrists: IHumanTrunkWithinWristGoal[] = [];
   for (const lean of props.leans) {
     const effector: IAutoMovieMotionHumanEffector = lean.goal.effector;
-    const reach: number =
-      isHumanTrunkHingeEffector(effector.type)
-        ? readHumanHeadTargetTolerance(lean.goal, contact?.value ?? 0)
-        : readHumanTrunkWithinArmReach(
+    const tolerance = isHumanTrunkHingeEffector(effector.type)
+      ? readHumanHeadTargetTolerance(context, lean.goal, contact?.value ?? 0)
+      : undefined;
+    if (tolerance?.success === false) return withContactWarnings(tolerance, { warnings });
+    warnings.push(...(tolerance?.warnings ?? []));
+    const reach: number = tolerance?.value ?? readHumanTrunkWithinArmReach(
             context,
             lean.goal.margin ?? { type: "bend", least: least?.value ?? 0 },
           );
@@ -197,7 +199,7 @@ export function prepareHumanTrunkWithinReach(
   const headLimits: IAutoMovieMotionHumanLimits["joints"] | undefined =
     surfaceGoals.length === 0 && headGoals.length === 0
       ? undefined
-      : AutoMovieMotionHumanLimits.of(context).joints;
+      : readHumanLimits(context).joints;
   const tuck: ReturnType<typeof prepareHumanTrunkWithinTuck> | undefined =
     headGoals.length === 0
       ? undefined

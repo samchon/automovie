@@ -26,5 +26,4 @@ export { prepareSamplePoseVelocity } from "./motion-sampling/prepareSamplePoseVe
 export { prepareSampleRoot } from "./motion-sampling/prepareSampleRoot";
 export { prepareSmoothMinimum } from "./motion-sampling/prepareSmoothMinimum";
 export { prepareWindowSampleTimes } from "./motion-sampling/prepareWindowSampleTimes";
-export { samplePoseVelocityRotationVector } from "./motion-sampling/samplePoseVelocityRotationVector";
 export { samplePoseVelocityTolerance } from "./motion-sampling/samplePoseVelocityTolerance";

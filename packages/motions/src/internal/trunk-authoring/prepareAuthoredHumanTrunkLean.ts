@@ -12,12 +12,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { measureFrameTargetDistance } from "../reference-frames/measureFrameTargetDistance";
+import { settleHumanQuantity } from "../seeded-variation/settleHumanQuantity";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { readHumanLimits } from "../reach-range/readHumanLimits";
 import { prepareHumanTrunkWithinReach } from "../trunk-clearance/prepareHumanTrunkWithinReach";
 import type { IHumanTrunkPoseSpinal } from "../trunk-pose/IHumanTrunkPoseSpinal";
 import { prepareHumanTrunkHeldPlants } from "./prepareHumanTrunkHeldPlants";
@@ -51,14 +53,23 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
   const timed: ReturnType<typeof prepareHumanTrunkInfluence> =
     prepareHumanTrunkInfluence(context, props);
   if (!timed.success) return timed;
-  const { influence, variations }: typeof timed.value = timed.value;
+  const { influence }: typeof timed.value = timed.value;
+  const quantity = typeof props.angle === "object" && !("newtons" in props.angle)
+    ? settleHumanQuantity(context, "angle", props.angle)
+    : undefined;
+  if (quantity?.success === false) return withContactWarnings(quantity, timed);
+  const variations = [...timed.value.variations, ...(quantity?.value.uses ?? [])];
+  const shift = typeof props.shift === "object"
+    ? measureFrameTargetDistance(context, "shift", props.shift)
+    : undefined;
+  if (shift?.success === false) return withContactWarnings(shift, timed);
   const filmTime: number = context.offset + influence.start;
   // A lean against a steady force takes the angle whose tangent is the
   // force's share on this body over the body's weight.
   const angle: number | undefined =
     props.angle === undefined || typeof props.angle === "number"
       ? props.angle
-      : (Math.atan2(
+      : !("newtons" in props.angle) ? quantity?.value.value : (Math.atan2(
           props.angle.newtons * props.angle.share,
           context.body.massModel.mass * AutoMovieCoreGravity.STANDARD,
         ) *
@@ -111,13 +122,13 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
     share === "ankles"
       ? []
       : [
-          AutoMovieMotionHumanDefaults.number(context, {
+          defaultsNumber(context, {
             key: "trunk.share.lumbar",
           }),
-          AutoMovieMotionHumanDefaults.number(context, {
+          defaultsNumber(context, {
             key: "trunk.share.thoracic",
           }),
-          AutoMovieMotionHumanDefaults.number(context, {
+          defaultsNumber(context, {
             key: "trunk.share.cervical",
           }),
         ];
@@ -138,7 +149,7 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
     }),
   );
   const limits: IAutoMovieMotionHumanLimits["joints"] =
-    AutoMovieMotionHumanLimits.of(context).joints;
+    readHumanLimits(context).joints;
   const stated: ReturnType<typeof prepareHumanTrunkStatedLean> =
     props.toward === undefined || (angle === undefined && !travel)
       ? { success: true, value: [] }
@@ -146,7 +157,7 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
           toward: props.toward,
           angle: angle ?? 0,
           share,
-          shift: props.shift ?? 0,
+          shift: typeof props.shift === "number" ? props.shift : shift?.value ?? 0,
           weights,
           influence,
           ankle:

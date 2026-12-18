@@ -6,9 +6,7 @@ import type {
   IAutoMovieHumanSegmentFrame,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
-  IAutoMovieQuaternion,
   IAutoMovieRestFrame,
-  IAutoMovieSkinRollHelper,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,6 +15,7 @@ import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import { humanSegmentFrameMirror } from "../kinematics/segment-frame/humanSegmentFrameMirror";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import { placeHumanTemplateJoints } from "./placeHumanTemplateJoints";
 import { segmentFrameToQuaternion } from "./segmentFrameToQuaternion";
 
 const IDENTITY_AXES: readonly [
@@ -29,20 +28,18 @@ const IDENTITY_AXES: readonly [
   [0, 0, 1],
 ];
 
-const IDENTITY_QUAT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const UNIT_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
 
 /**
- * Derive the complete 55-bone humanoid skeleton, 6 VRM 1.0 roll-constrained
- * twist helpers, clinical joint axes (ISB conventions with exact bilateral
- * pseudovector symmetry), automatic clinical rest-frame calibration and
- * world joint positions directly from a realized Human's segment frames
- * (millimetres, right-handed +X forward, +Y up, +Z anatomical right).
+ * Derive the complete 55-bone humanoid skeleton, clinical joint axes (ISB
+ * conventions with exact bilateral pseudovector symmetry), automatic clinical
+ * rest-frame calibration and world joint positions directly from a realized
+ * Human's segment frames (millimetres, right-handed +X forward, +Y up, +Z
+ * anatomical right).
  *
- * Spine subdivisions follow MPFB2 `rig.default.json` vertebral proportions
- * (`spine04` 15%, `spine03` 41%, `spine01` 68% of pelvis-to-neck-base span)
- * anchored along the internal vertebral column rather than the anterior
- * sternal notch.
+ * The spine, the neck base and the shoulder pivots keep the frames that
+ * measure them. Without one, they stand where SOMA-X's template has them once
+ * it is registered on the measured joints (`placeHumanTemplateJoints`).
  *
  * @param frames The segment frames, millimetres.
  * @param jaw The jaw's joint and channels.
@@ -57,7 +54,6 @@ export function deriveHumanSkinSkeleton(
   leftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
 ): IHumanDerivedSkinRig {
   const pelvis: IAutoMovieHumanSegmentFrame = requireFrame(frames, "pelvis");
-  const thorax: IAutoMovieHumanSegmentFrame = requireFrame(frames, "thorax");
   const head: IAutoMovieHumanSegmentFrame = requireFrame(frames, "head");
   const right = prepareSkinSide(frames, 1, leftFrames !== undefined);
   const left = leftFrames === undefined
@@ -66,33 +62,6 @@ export function deriveHumanSkinSkeleton(
   const eyeX = (right.eye.origin[0] + left.eye.origin[0]) / 2;
   const eyeY = (right.eye.origin[1] + left.eye.origin[1]) / 2;
 
-  // The body law supplies its vertebral pivots and neck base. Split its
-  // chest-to-neck span at the relative station of MPFB2's upper chest.
-  // Without those pivots use the original MPFB2 rig.default.json fractions
-  // (spine04, spine03, spine01) along the estimated internal spinal column.
-  const measured = leftFrames !== undefined &&
-    frames.has("spine") &&
-    frames.has("chest");
-  const shoulderX = measured
-    ? 0
-    : (right.humerus.origin[0] + left.humerus.origin[0]) / 2;
-  const neckFrame = measured
-    ? thorax
-    : axial([head.origin[0] * 0.5 + shoulderX * 0.5, thorax.origin[1], 0]);
-  const base: AutoMovieVector3Tuple = measured
-    ? pelvis.origin
-    : [pelvis.origin[0] * 0.55 + shoulderX * 0.45, pelvis.origin[1], 0];
-  const spineFrame = measured
-    ? requireFrame(frames, "spine")
-    : axial(lerp3(base, neckFrame.origin, 0.15));
-  const chestFrame = measured
-    ? requireFrame(frames, "chest")
-    : axial(lerp3(base, neckFrame.origin, 0.41));
-  const upperChestFrame = axial(
-    measured
-      ? lerp3(chestFrame.origin, neckFrame.origin, (0.68 - 0.41) / (1 - 0.41))
-      : lerp3(base, neckFrame.origin, 0.68),
-  );
   // Place the articulated head pivot at the occipital-condyle / C1-C2 centre
   // of rotation rather than the superficial bitragion midpoint (`head.origin`).
   // Source: Chancey et al. (2007), "A biomechanical model of the cervical
@@ -115,6 +84,52 @@ export function deriveHumanSkinSkeleton(
     ],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
+  // The body law measures its vertebral pivots, neck base and shoulder pivots.
+  // Any of them without a frame takes the registered template's place.
+  const measured = leftFrames !== undefined &&
+    frames.has("spine") &&
+    frames.has("chest");
+  const joints: Map<AutoMovieHumanoidBone, AutoMovieVector3Tuple> = new Map([
+    ["hips", pelvis.origin],
+    ["head", headFrame.origin],
+  ]);
+  for (const side of ["left", "right"] as const) {
+    const limb = side === "right" ? right : left;
+    const mirrored: boolean = side === "left" && leftFrames === undefined;
+    for (const [bone, frame] of limb.joints)
+      joints.set(
+        `${side}${bone}` as AutoMovieHumanoidBone,
+        mirrored ? humanSegmentFrameMirror(frame).origin : frame.origin,
+      );
+  }
+  const spineFrames: Partial<
+    Record<AutoMovieHumanoidBone, IAutoMovieHumanSegmentFrame>
+  > = measured
+    ? {
+        spine: requireFrame(frames, "spine"),
+        chest: requireFrame(frames, "chest"),
+        neck: requireFrame(frames, "thorax"),
+      }
+    : {};
+  for (const bone of ["spine", "chest", "neck"] as const) {
+    const frame: IAutoMovieHumanSegmentFrame | undefined = spineFrames[bone];
+    if (frame !== undefined) joints.set(bone, frame.origin);
+  }
+  const place: ReturnType<typeof placeHumanTemplateJoints> =
+    placeHumanTemplateJoints(joints);
+  // A figure mirrored from its right side holds its spine on the midline.
+  function axialFrame(
+    bone: "spine" | "chest" | "upperChest" | "neck",
+  ): IAutoMovieHumanSegmentFrame {
+    const frame: IAutoMovieHumanSegmentFrame | undefined = spineFrames[bone];
+    if (frame !== undefined) return frame;
+    const [x, y, z]: AutoMovieVector3Tuple = place(bone);
+    return axial([x, y, leftFrames === undefined ? 0 : z]);
+  }
+  const spineFrame: IAutoMovieHumanSegmentFrame = axialFrame("spine");
+  const chestFrame: IAutoMovieHumanSegmentFrame = axialFrame("chest");
+  const upperChestFrame: IAutoMovieHumanSegmentFrame = axialFrame("upperChest");
+  const neckFrame: IAutoMovieHumanSegmentFrame = axialFrame("neck");
   // Rest remains in the figure frame. Joint axes carry the recipient tilt.
   const jawFrame: IAutoMovieHumanSegmentFrame = {
     origin: [...jaw.pivot],
@@ -345,62 +360,6 @@ export function deriveHumanSkinSkeleton(
     },
   ];
 
-  const fingerDefs: readonly {
-    prefix: "Thumb" | "Index" | "Middle" | "Ring" | "Little";
-    sourcePrefix: "thumb" | "index" | "middle" | "ring" | "pinky";
-    segments: readonly [
-      { boneSuffix: string; frameSuffix: string; maxFlex: number },
-      { boneSuffix: string; frameSuffix: string; maxFlex: number },
-      { boneSuffix: string; frameSuffix: string; maxFlex: number },
-    ];
-  }[] = [
-    {
-      prefix: "Thumb",
-      sourcePrefix: "thumb",
-      segments: [
-        { boneSuffix: "Metacarpal", frameSuffix: "metacarpal", maxFlex: 60 },
-        { boneSuffix: "Proximal", frameSuffix: "proximal", maxFlex: 70 },
-        { boneSuffix: "Distal", frameSuffix: "distal", maxFlex: 85 },
-      ],
-    },
-    {
-      prefix: "Index",
-      sourcePrefix: "index",
-      segments: [
-        { boneSuffix: "Proximal", frameSuffix: "proximal", maxFlex: 95 },
-        { boneSuffix: "Intermediate", frameSuffix: "middle", maxFlex: 110 },
-        { boneSuffix: "Distal", frameSuffix: "distal", maxFlex: 80 },
-      ],
-    },
-    {
-      prefix: "Middle",
-      sourcePrefix: "middle",
-      segments: [
-        { boneSuffix: "Proximal", frameSuffix: "proximal", maxFlex: 95 },
-        { boneSuffix: "Intermediate", frameSuffix: "middle", maxFlex: 110 },
-        { boneSuffix: "Distal", frameSuffix: "distal", maxFlex: 80 },
-      ],
-    },
-    {
-      prefix: "Ring",
-      sourcePrefix: "ring",
-      segments: [
-        { boneSuffix: "Proximal", frameSuffix: "proximal", maxFlex: 95 },
-        { boneSuffix: "Intermediate", frameSuffix: "middle", maxFlex: 110 },
-        { boneSuffix: "Distal", frameSuffix: "distal", maxFlex: 80 },
-      ],
-    },
-    {
-      prefix: "Little",
-      sourcePrefix: "pinky",
-      segments: [
-        { boneSuffix: "Proximal", frameSuffix: "proximal", maxFlex: 95 },
-        { boneSuffix: "Intermediate", frameSuffix: "middle", maxFlex: 110 },
-        { boneSuffix: "Distal", frameSuffix: "distal", maxFlex: 80 },
-      ],
-    },
-  ];
-
   const restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>> =
     {};
 
@@ -409,7 +368,7 @@ export function deriveHumanSkinSkeleton(
     const limb = side === "right" ? right : left;
     const {
       humerus, forearm, hand, femur, tibia, foot,
-      toes, clavicle, armRestAbductionDeg, elbowRestFlexDeg,
+      toes, armRestAbductionDeg, elbowRestFlexDeg,
     } = limb;
     const oriented = (
       source: IAutoMovieHumanSegmentFrame,
@@ -417,6 +376,8 @@ export function deriveHumanSkinSkeleton(
       side === "left" && leftFrames === undefined
         ? humanSegmentFrameMirror(source)
         : source;
+    const clavicle: IAutoMovieHumanSegmentFrame = limb.clavicle ??
+      axial(place(leftFrames === undefined ? "rightShoulder" : `${side}Shoulder`));
 
     const shoulderBone = `${side}Shoulder` as AutoMovieHumanoidBone;
     const upperArmBone = `${side}UpperArm` as AutoMovieHumanoidBone;
@@ -481,7 +442,7 @@ export function deriveHumanSkinSkeleton(
       },
     );
 
-    for (const finger of fingerDefs) {
+    for (const finger of FINGERS) {
       let parentBone: AutoMovieHumanoidBone = handBone;
       for (let s: number = 0; s < finger.segments.length; ++s) {
         const seg = finger.segments[s]!;
@@ -591,74 +552,14 @@ export function deriveHumanSkinSkeleton(
     {};
   for (const entry of worldBones) jointAxes[entry.bone] = entry.axes;
 
-  // Six VRM 1.0 roll-constrained limb twist helpers (MPFB2 01/02 split convention).
-  const identityTransform: IAutoMovieTransform = {
-    translation: { x: 0, y: 0, z: 0 },
-    rotation: IDENTITY_QUAT,
-    scale: UNIT_SCALE,
-  };
-  const rollHelpers: IAutoMovieSkinRollHelper[] = [
-    {
-      name: "leftUpperArmTwist",
-      parent: "leftUpperArm",
-      source: "leftUpperArm",
-      rest: identityTransform,
-      rollAxis: "y",
-      weight: -1,
-    },
-    {
-      name: "rightUpperArmTwist",
-      parent: "rightUpperArm",
-      source: "rightUpperArm",
-      rest: identityTransform,
-      rollAxis: "y",
-      weight: -1,
-    },
-    {
-      name: "leftLowerArmTwist",
-      parent: "leftLowerArm",
-      source: "leftLowerArm",
-      rest: identityTransform,
-      rollAxis: "y",
-      weight: -1,
-    },
-    {
-      name: "rightLowerArmTwist",
-      parent: "rightLowerArm",
-      source: "rightLowerArm",
-      rest: identityTransform,
-      rollAxis: "y",
-      weight: -1,
-    },
-    {
-      name: "leftUpperLegTwist",
-      parent: "leftUpperLeg",
-      source: "leftUpperLeg",
-      rest: identityTransform,
-      rollAxis: "y",
-      weight: -1,
-    },
-    {
-      name: "rightUpperLegTwist",
-      parent: "rightUpperLeg",
-      source: "rightUpperLeg",
-      rest: identityTransform,
-      rollAxis: "y",
-      weight: -1,
-    },
-  ];
-
-  // Keep only the registered origins used by transfer and the weight kernel.
+  // Keep only the registered origins the weight transfer and the eyes read.
   const jointPositions: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> =
     new Map();
   for (const entry of worldBones)
     jointPositions.set(entry.bone, [...entry.frame.origin]);
-  for (const helper of rollHelpers)
-    jointPositions.set(helper.name, [...byName.get(helper.parent)!.frame.origin]);
 
   return {
     skeleton: { id: skeletonId, bones },
-    rollHelpers,
     jointAxes,
     restFrames,
     jointPositions,
@@ -681,6 +582,63 @@ const CHANCEY_OC_C2_INFERIOR_M: number = 0.0331;
  */
 const FARKAS_TRAGION_EYE_SPAN_M: number = 0.0777;
 
+/** Each finger's bones, the segment frames they read and their flexion limits. */
+const FINGERS: readonly {
+  prefix: "Thumb" | "Index" | "Middle" | "Ring" | "Little";
+  sourcePrefix: "thumb" | "index" | "middle" | "ring" | "pinky";
+  segments: readonly [
+    { boneSuffix: string; frameSuffix: string; maxFlex: number },
+    { boneSuffix: string; frameSuffix: string; maxFlex: number },
+    { boneSuffix: string; frameSuffix: string; maxFlex: number },
+  ];
+}[] = [
+  {
+    prefix: "Thumb",
+    sourcePrefix: "thumb",
+    segments: [
+      { boneSuffix: "Metacarpal", frameSuffix: "metacarpal", maxFlex: 60 },
+      { boneSuffix: "Proximal", frameSuffix: "proximal", maxFlex: 70 },
+      { boneSuffix: "Distal", frameSuffix: "distal", maxFlex: 85 },
+    ],
+  },
+  {
+    prefix: "Index",
+    sourcePrefix: "index",
+    segments: [
+      { boneSuffix: "Proximal", frameSuffix: "proximal", maxFlex: 95 },
+      { boneSuffix: "Intermediate", frameSuffix: "middle", maxFlex: 110 },
+      { boneSuffix: "Distal", frameSuffix: "distal", maxFlex: 80 },
+    ],
+  },
+  {
+    prefix: "Middle",
+    sourcePrefix: "middle",
+    segments: [
+      { boneSuffix: "Proximal", frameSuffix: "proximal", maxFlex: 95 },
+      { boneSuffix: "Intermediate", frameSuffix: "middle", maxFlex: 110 },
+      { boneSuffix: "Distal", frameSuffix: "distal", maxFlex: 80 },
+    ],
+  },
+  {
+    prefix: "Ring",
+    sourcePrefix: "ring",
+    segments: [
+      { boneSuffix: "Proximal", frameSuffix: "proximal", maxFlex: 95 },
+      { boneSuffix: "Intermediate", frameSuffix: "middle", maxFlex: 110 },
+      { boneSuffix: "Distal", frameSuffix: "distal", maxFlex: 80 },
+    ],
+  },
+  {
+    prefix: "Little",
+    sourcePrefix: "pinky",
+    segments: [
+      { boneSuffix: "Proximal", frameSuffix: "proximal", maxFlex: 95 },
+      { boneSuffix: "Intermediate", frameSuffix: "middle", maxFlex: 110 },
+      { boneSuffix: "Distal", frameSuffix: "distal", maxFlex: 80 },
+    ],
+  },
+];
+
 interface IWorldBoneFrame {
   bone: AutoMovieHumanoidBone;
   parent: AutoMovieHumanoidBone | null;
@@ -700,18 +658,6 @@ function mmToMetresFrame(
     ],
     axes: [[...frame.axes[0]], [...frame.axes[1]], [...frame.axes[2]]],
   };
-}
-
-function lerp3(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-  t: number,
-): AutoMovieVector3Tuple {
-  return [
-    a[0] + (b[0] - a[0]) * t,
-    a[1] + (b[1] - a[1]) * t,
-    a[2] + (b[2] - a[2]) * t,
-  ];
 }
 
 function dot3(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
@@ -836,18 +782,24 @@ function prepareSkinSide(
     axes: [[...foot.axes[0]], [...foot.axes[1]], [...foot.axes[2]]],
   };
 
-  // Sternoclavicular pivot at the superolateral manubrium border, aligned in
-  // the coronal humeral plane and ~8% of the glenohumeral half-span from the
-  // sagittal midline (Wu et al. 2005 ISB shoulder JCS, J. Biomech. 38(5):981-992).
-  // Placing the pivot near the midline preserves the full clavicular lever arm
-  // during overhead elevation rather than hinging at mid-clavicle.
-  const clavicle = bilateral && frames.has("clavicle")
-    ? read("clavicle")
-    : axial([
-        humerus.origin[0],
-        humerus.origin[1] + 0.015,
-        humerus.origin[2] * 0.08,
-      ]);
+  const clavicle: IAutoMovieHumanSegmentFrame | undefined =
+    bilateral && frames.has("clavicle") ? read("clavicle") : undefined;
+  const joints: Map<string, IAutoMovieHumanSegmentFrame> = new Map([
+    ["UpperArm", humerus],
+    ["LowerArm", forearm],
+    ["Hand", hand],
+    ["UpperLeg", femur],
+    ["LowerLeg", tibia],
+    ["Foot", foot],
+    ["Toes", toes],
+  ]);
+  if (clavicle !== undefined) joints.set("Shoulder", clavicle);
+  for (const { prefix, sourcePrefix, segments } of FINGERS)
+    for (const { boneSuffix, frameSuffix } of segments)
+      joints.set(
+        `${prefix}${boneSuffix}`,
+        read(`${sourcePrefix}.${frameSuffix}`),
+      );
 
   // A reflection preserves local X but reverses the sign of the cross
   // product forming local Z. Compare X to the outward epicondylar axis.
@@ -877,7 +829,10 @@ function prepareSkinSide(
     tibia,
     foot,
     toes,
+    /** The sternoclavicular frame, where the figure measures one. */
     clavicle,
+    /** Every measured joint of the side, by its bone's name without the side. */
+    joints,
     forearmIsNeutralPronated,
     thumbIsMedialZ,
     armRestAbductionDeg,

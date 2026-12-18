@@ -1,4 +1,5 @@
-import { periodicWidth } from "../scalar-arithmetic/scalarArithmetic";
+import { periodicWidth, positiveModulo } from "../scalar-arithmetic/scalarArithmetic";
+import { locateSpan } from "../sorted-search/locateSpan";
 import { evaluateTensionSegment } from "./evaluateTensionSegment";
 
 /** Evaluate the spline at `x`. */
@@ -15,20 +16,13 @@ export function evaluateTensionSpline(
   const first: number = xs[0]!;
   const last: number = xs[n - 1]!;
   let x: number = input;
-  if (period !== 0) x = ((((x - first) % period) + period) % period) + first;
+  if (period !== 0) x = positiveModulo(x - first, period) + first;
   else {
     if (x <= first) return ys[0]!;
     if (x >= last) return ys[n - 1]!;
   }
-  let low: number = 0;
-  let high: number = n - 1;
-  if (x >= last) low = n - 1;
-  else
-    while (high - low > 1) {
-      const middle: number = (low + high) >> 1;
-      if (xs[middle]! <= x) low = middle;
-      else high = middle;
-    }
+  // The last knot opens the wrap segment.
+  const low: number = locateSpan(xs, x, n);
   return evaluateTensionSegment(
     xs,
     ys,

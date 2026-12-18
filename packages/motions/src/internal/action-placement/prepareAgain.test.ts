@@ -16,8 +16,8 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { baseSupport } from "../base/baseSupport";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import {
   AutoMovieMotionHumanChain,
@@ -50,7 +50,7 @@ test("settlement keeps silent travel boundaries when the partner moves closer", 
   const settled: number[][] = [];
   const reach: IAutoMovieMotionHumanTemplate = (context) => {
     const distance: number = context.settled ? 0.1 : 0.6;
-    const phases = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, {
+    const phases = requireMotionValue(prepareAuthoredHumanPhaseSequenceResult(context, {
       phases: [
         { name: "approach", length: { type: "transport", reach: distance }, event: false },
         { name: "lower", length: 0.1, event: false },
@@ -109,7 +109,7 @@ test("the admitted floor stances survive settlement only with the same timing", 
         contacts: [{ part: "leftFoot", kind: "bear" }, { part: "rightFoot", kind: "bear" }],
       }],
     };
-    return requireMotionValue(AutoMovieMotionHumanBase.support(action, props));
+    return requireMotionValue(baseSupport(action, props));
   }
   const placed: IAutoMovieMotionHumanPreparedPart = rest(context, 1);
   const settled: () => IAutoMovieMotionHumanActionContext = (): IAutoMovieMotionHumanActionContext => ({

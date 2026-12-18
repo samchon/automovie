@@ -1,5 +1,6 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { SHOWCASE_MODELS } from "../internal/storage-mechanisms/SHOWCASE_MODELS";
 import { SHOWCASE_UNITS } from "../internal/storage-mechanisms/SHOWCASE_UNITS";
 import { createShowcaseArchetype } from "../internal/storage-mechanisms/createShowcaseArchetype";
@@ -41,9 +42,8 @@ export namespace AutoMovieArchetypeShowcase {
   export type Dimension = "length" | "mass";
 
   /** Uses metres for catalogue length and kilograms for catalogue mass. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = SHOWCASE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SHOWCASE_UNITS;
 
   /**
    * Recorded Econoco Full Vision length and mass pairs in SI units. The 48 inch

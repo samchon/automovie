@@ -1,9 +1,12 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { createStorageArchetype } from "../internal/seeded-parameters/createStorageArchetype";
 import { STORAGE_BANDS } from "../internal/storage-mechanisms/STORAGE_BANDS";
 import { STORAGE_UNITS } from "../internal/storage-mechanisms/STORAGE_UNITS";
+import { createStorageArchetype } from "../internal/storage-mechanisms/createStorageArchetype";
 import { AutoMovieArchetypeBookcase } from "./AutoMovieArchetypeBookcase";
 import { AutoMovieArchetypeDrawerUnit } from "./AutoMovieArchetypeDrawerUnit";
 import { AutoMovieArchetypeHingedCabinet } from "./AutoMovieArchetypeHingedCabinet";
@@ -24,8 +27,7 @@ export namespace AutoMovieArchetypeStorage {
    *   dimensions or catalogue choice. Defaults to ID `storage`.
    * @param seed Numeric seed for free dimensions and catalogue choices. Omit it
    *   for band midpoints and the first available catalogue entry.
-   * @returns The admitted model or independent authored input findings.motion contacts.
-
+   * @returns The admitted model or independent authored input findings.
    */
   export function create(
     params: AutoMovieArchetypeStorage.IParams,
@@ -179,9 +181,8 @@ export namespace AutoMovieArchetypeStorage {
    * Gives the unit for each dimension in the bands, catalogue figures and
    * provenance.
    */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = STORAGE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    STORAGE_UNITS;
 
   /**
    * Catalogue choices by saved storage kind.
@@ -247,6 +248,6 @@ export namespace AutoMovieArchetypeStorage {
    * figures come from the selected model.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = STORAGE_BANDS;
 }

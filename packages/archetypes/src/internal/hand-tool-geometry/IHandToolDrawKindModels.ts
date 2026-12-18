@@ -1,5 +1,5 @@
 /**
- * The read model names each kind selects from in `MODELS`, `never` for a kind
+ * The read model names each kind selects from in `HAND_TOOL_DRAW_MODELS`, `never` for a kind
  * without read models.
  */
 export interface IHandToolDrawKindModels {

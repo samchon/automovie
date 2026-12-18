@@ -9,12 +9,12 @@ export namespace IAutoMovieHumanTrunkGroinWidth {
     /** The buttock's half width, mm. */
     buttock: number;
 
-    /** The thigh tape, mm; absent, the references' median ratio is used. */
+    /** The thigh tape, mm; absent, the width follows the buttock's. */
     thigh?: number;
 
     /**
      * The ring's half girth over the thigh tape, as the leg reports it; absent,
-     * the references' median ratio is used.
+     * the width follows the buttock's.
      */
     ratio?: number;
 

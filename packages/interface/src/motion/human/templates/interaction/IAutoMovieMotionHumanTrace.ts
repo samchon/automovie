@@ -6,9 +6,11 @@ import type {
 } from "../../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanReach } from "../../reach/IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPhasesDefault } from "../../timing/IAutoMovieMotionHumanPhasesDefault";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanTraceCircle } from "./IAutoMovieMotionHumanTraceCircle";
 import type { IAutoMovieMotionHumanTracePolyline } from "./IAutoMovieMotionHumanTracePolyline";
+import type { IAutoMovieMotionHumanTraceRebound } from "./IAutoMovieMotionHumanTraceRebound";
 
 /**
  * Contracts of an effector moved along a path (`AutoMovieMotionHumanTrace`):
@@ -47,8 +49,11 @@ export namespace IAutoMovieMotionHumanTrace {
     to: number;
   }
 
-  /** A path: points joined in order, or a circle. */
-  export type IPath = IAutoMovieMotionHumanTracePolyline | IAutoMovieMotionHumanTraceCircle;
+  /** A path: points joined in order, a circle, or points struck with a rebound between them. */
+  export type IPath =
+    | IAutoMovieMotionHumanTracePolyline
+    | IAutoMovieMotionHumanTraceCircle
+    | IAutoMovieMotionHumanTraceRebound;
 
   /** A radius read from a site: half its affordance's aperture. */
   export interface IRadius {
@@ -62,8 +67,8 @@ export namespace IAutoMovieMotionHumanTrace {
    * An effector moved along a path over a window.
    *
    * Use it for a held tool's tip with a held effector: a conductor's beat
-   * figure timed by `ratios`, a pen, a bow's hair along a string. Give the
-   * window from `AutoMovieMotionHumanTrace.length` at the stroke's speed.
+   * figure timed by `ratios`, a pen, a bow's hair along a string. Give `speed`
+   * to size the window with `AutoMovieMotionHumanTrace.length`.
    * Use it for a touchscreen swipe with a fingertip pad and a slab `contact`.
    *
    * @template Instant The instants the phases name.
@@ -104,11 +109,26 @@ export namespace IAutoMovieMotionHumanTrace {
     ratios?: readonly number[];
 
     /**
+     * The instant each of a polyline's points is passed, in order, instead of
+     * `ratios` (a needle point at its entry, below the cloth and out again).
+     */
+    times?: readonly Instant[];
+
+    /**
      * The elbow's bend along the path. The opening bend supplies the hint
      * when absent. A hand-surface trace keeps the rule on the arm that
      * displays the contact, subject to reach and clearance.
      */
     elbow?: IAutoMovieMotionHumanReach.IElbow;
+
+    /**
+     * The pace along the path, metres per second: the action's own cited pace,
+     * or a default the compiler reads. It sizes the phase that takes its
+     * length from this trace (`AutoMovieMotionHumanTrace.length`).
+     *
+     * @exclusiveMinimum 0
+     */
+    speed?: number | IAutoMovieMotionHumanPhasesDefault;
   }
 
   /** Where a path starts, as a frame target an approach goal can take. */

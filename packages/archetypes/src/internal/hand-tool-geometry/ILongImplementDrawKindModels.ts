@@ -3,7 +3,7 @@
  * length and casting weight.
  */
 /**
- * The read model names each kind selects from in `MODELS`, `never` for a kind
+ * The read model names each kind selects from in `LONG_IMPLEMENT_DRAW_MODELS`, `never` for a kind
  * without read models.
  */
 export interface ILongImplementDrawKindModels {

@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SWORD_BANDS } from "../internal/blade-geometry/SWORD_BANDS";
 import { SWORD_MODELS } from "../internal/blade-geometry/SWORD_MODELS";
 import { CREATE_SWORD_SHAPES_KINDS } from "../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_KINDS";
@@ -27,15 +27,13 @@ export namespace AutoMovieArchetypeSword {
    * faces `+Z` and the flats face `+X` and `-X`. A sabre's and a katana's blade
    * curves back toward `-Z`, so the edge is the outside of the curve, and
    * `bladeLength` is the straight line from the shoulder to the point. The
-   * blade is `SEGMENTS` flat boxes, each a declared part `blade-<k>` from the
-   * guard out, so a contact names the part of the blade that met: the low
-   * numbers are the strong, the high the weak.
+   * blade is `SEGMENTS` flat boxes, `blade-0` at the guard and the last at the
+   * point, so a contact names the part of the blade that met: the low numbers
+   * are the strong, the high the weak.
    *
-   * Mass and balance are cited, not derived: the parts carry mass shares that
-   * put the centre of mass at the drawn `balance` above the guard, the hilt's
-   * parts taking what the blade's taper leaves. `properties` gives the centre
-   * and the inertia, and `moment` the inertia about the grip that a cut works
-   * against.
+   * Mass and balance are cited: the centre of mass lies at the drawn `balance`
+   * above the guard. `properties` gives the centre and the inertia, and `moment`
+   * the inertia about the grip that a cut works against.
    *
    * @param params The kind, the model where the kind has read models, and any
    *   dimension the author fixes.
@@ -147,7 +145,7 @@ export namespace AutoMovieArchetypeSword {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SWORD_UNITS;
 
   /**
@@ -221,6 +219,6 @@ export namespace AutoMovieArchetypeSword {
 
   /** The band of each free dimension a model leaves, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = SWORD_BANDS;
 }

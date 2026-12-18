@@ -3,6 +3,10 @@ import * as THREE from "three";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
+import type { ILeafFlutter } from "../leaf-flutter/ILeafFlutter";
+import { applyLeafFlutterMaterial } from "../leaf-flutter/applyLeafFlutterMaterial";
+import { leafKind } from "../leaf-flutter/leafKind";
+import { readBoundLeafFlutter } from "../leaf-flutter/readBoundLeafFlutter";
 import { applyGuideCoverage } from "../material-textures/applyGuideCoverage";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
@@ -32,11 +36,13 @@ export function prepareGuideSlots<Color extends string | number>(
     const dual: boolean = readDualQuaternionSkinning(mesh);
     const eight: boolean = readEightSlotSkinning(mesh);
     const sparse: boolean = readSparseMorphMesh(mesh);
+    const leaves: ILeafFlutter | null = readBoundLeafFlutter(mesh);
     function slot(source: THREE.Material): THREE.Material {
       const coverage: string = source.alphaTest > 0
         ? String(source.id)
         : `${source.side}:${source.visible}`;
-      const key: string = `${dual}:${eight}:${sparse}:${color}:${coverage}`;
+      const kind: string = leaves === null ? "" : `:leaves${leafKind(leaves)}`;
+      const key: string = `${dual}:${eight}:${sparse}:${color}:${coverage}${kind}`;
       let byCycle: Map<IAutoMovieRenderFormationCycle | null, THREE.Material> | undefined = materials.get(
         key,
       );
@@ -50,6 +56,7 @@ export function prepareGuideSlots<Color extends string | number>(
       created.push(material);
       applyGuideCoverage(source, material, shell);
       if (cycle !== null) applyFormationCycleMaterial(material, cycle);
+      if (leaves !== null) applyLeafFlutterMaterial(material, leaves);
       if (eight) applyEightSlotSkinning(material, dual);
       else if (dual) applyDualQuaternionSkinning(material);
       if (sparse) applySparseMorphMaterial(material);

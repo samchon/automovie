@@ -3,8 +3,8 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { rotationVectorLog } from "../../rotation/rotationVectorLog";
 import { prepareDecayedOffset } from "./prepareDecayedOffset";
-import { samplePoseVelocityRotationVector } from "./samplePoseVelocityRotationVector";
 
 describe("prepareDecayedOffset", () => {
   test("keeps the transverse cut rate and the same rotation on every frame grid", () => {
@@ -29,10 +29,10 @@ describe("prepareDecayedOffset", () => {
         { length: duration * 120 + 1 },
         (_, frame: number) => read(frame / 120),
       );
-      assert.ok(vclose(samplePoseVelocityRotationVector(frames[0]!), x, rounding));
+      assert.ok(vclose(rotationVectorLog(frames[0]!), x, rounding));
       assert.equal(frames.at(-1), null);
       if (through) {
-        const half: IAutoMovieVector3 = samplePoseVelocityRotationVector(frames[15]!);
+        const half: IAutoMovieVector3 = rotationVectorLog(frames[15]!);
         // At half duration the quintic retains 3/16 of x and T/32 of v.
         // Recover all three rates, including motion across the initial axis.
         function rate(value: number, initial: number): number {

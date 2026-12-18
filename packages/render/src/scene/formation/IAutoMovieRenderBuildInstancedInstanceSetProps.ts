@@ -3,6 +3,7 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 
+import type { AutoMovieRenderTextureResolver } from "../material/AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelObject";
 
 /**
@@ -26,4 +27,13 @@ export interface IAutoMovieRenderBuildInstancedInstanceSetProps {
    * flattening refuses unsupported skin, morph or multi-material meshes.
    */
   prototypeObjects?: ReadonlyMap<string, IAutoMovieRenderModelObject>;
+
+  /**
+   * The pixels of the textures a built model's materials bind, such as a leaf
+   * card's cut-out image: an `AutoMovieRenderTextureCache`'s `resolve` after it
+   * is primed with those bindings and the models' `images`. A model that binds a
+   * texture is refused without it, rather than drawn untextured, since a cut-out
+   * without its image draws its whole card.
+   */
+  resolveTexture?: AutoMovieRenderTextureResolver;
 }

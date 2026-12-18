@@ -26,9 +26,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanSlot } from "../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { prepareHumanSlotClaim } from "../human-slot/prepareHumanSlotClaim";
+import { extendHumanAuthoringContext } from "../part-composition/extendHumanAuthoringContext";
+import { reachPrepareArm } from "../reach/reachPrepareArm";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseMovingGrip } from "../grasp/refuseMovingGrip";
 import { digitBones } from "../hand/digitBones";
@@ -60,11 +60,22 @@ import { refuseAcquisition } from "./refuseAcquisition";
 /** Static pickup owns a verified material receipt before taking custody. */
 export function planGrip<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanGrip.IOn<Instant> & { [HUMAN_REACH_APPROACH_SCALE]?: number },
+  input: IAutoMovieMotionHumanGrip.IOn<Instant> & { [HUMAN_REACH_APPROACH_SCALE]?: number },
   verifyAcquisition: boolean,
-  retainSteadyGrip: boolean = false,
   others?: readonly IAutoMovieCurlChainUntilContact.ICollider[],
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  if (input.target.type === "material")
+    return humanValidationFailure(context, [{
+      kind: "parameter",
+      axis: "target",
+      value: input.target,
+      reason: "a material particle has no named grip site",
+      fix: "name a prop affordance or a body site",
+    }], input.phases.time(input.time));
+  const props: typeof input & { target: typeof input.target } = {
+    ...input,
+    target: input.target,
+  };
   const duration: number = props.phases.end;
   const start: number =
     props.start === undefined ? 0 : props.phases.time(props.start);
@@ -170,11 +181,11 @@ export function planGrip<Instant extends string>(
     prop !== undefined &&
     release === undefined &&
     (props.take ?? !heldByOther);
-  // A pickup with the free hand can leave it closed around a prop already
-  // carried by the other one. That hold continues into the next action while
-  // the original hand remains the authority for the prop's world frame.
+  // A free hand that closes on a prop the other hand carries, and does not let
+  // go within the act, stays closed into the next action: it holds there,
+  // while the original hand remains the authority for the prop's world frame.
   const retained: boolean = take || (
-    retainSteadyGrip &&
+    release === undefined &&
     heldByOther &&
     context.entry.holds[props.side] === undefined
   );
@@ -370,8 +381,8 @@ export function planGrip<Instant extends string>(
   const arm = (
     stages: readonly IAutoMovieMotionHumanReach.IStage<Instant>[],
     under: IAutoMovieMotionHumanActionContext = context,
-  ): ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> =>
-    AutoMovieMotionHumanReach.prepareArm(under, {
+  ): ReturnType<typeof reachPrepareArm> =>
+    reachPrepareArm(under, {
       phases: props.phases,
       side: props.side,
       stages,
@@ -463,7 +474,7 @@ export function planGrip<Instant extends string>(
         if (!bound.success) return finish(bound);
         const carried = arm(
           bound.value,
-          AutoMovieMotionHumanAuthoring.over(context, approach.base),
+          extendHumanAuthoringContext(context, approach.base),
         );
         if (!carried.success) {
           if (
@@ -564,7 +575,7 @@ export function planGrip<Instant extends string>(
           bound.value,
           prefix.length === 0
             ? context
-            : AutoMovieMotionHumanAuthoring.over(context, prefix),
+            : extendHumanAuthoringContext(context, prefix),
         );
         if (!prepared.success) {
           if (prepared.errors.every((finding) => finding.kind === "reach"))
@@ -625,7 +636,7 @@ export function planGrip<Instant extends string>(
   const gripFit: IAutoMovieMotionHumanActionContext =
     velocity === undefined || props.beneath === undefined
       ? context
-      : AutoMovieMotionHumanAuthoring.over(context, [props.beneath]);
+      : extendHumanAuthoringContext(context, [props.beneath]);
   let reach: IAutoMovieMotionHumanPreparedPart = fitted;
   if (velocity !== undefined) {
     const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
@@ -649,7 +660,7 @@ export function planGrip<Instant extends string>(
   }
   const closedHand: ReturnType<typeof prepareHandClosure<Instant>> =
     prepareHandClosure(
-      AutoMovieMotionHumanAuthoring.over(context, [reach]),
+      extendHumanAuthoringContext(context, [reach]),
       {
         phases: props.phases,
         side: props.side,
@@ -709,7 +720,7 @@ export function planGrip<Instant extends string>(
   const site: string = props.target.site;
   const entity: string = props.target.entity ?? context.subject;
   const claims: readonly IAutoMovieMotionSlot.IClaim[] =
-    AutoMovieMotionHumanSlot.claim(context, {
+    prepareHumanSlotClaim(context, {
       phases: props.phases,
       entity,
       site,
@@ -786,7 +797,10 @@ export function planGrip<Instant extends string>(
               ? {
                   kind: "prop",
                   subject: prop,
-                  ...(attached ? {} : { carries: false }),
+                  // A hand that carries the prop holds its whole frame. Any
+                  // other grip bears on the named site, which can ride a
+                  // moving part such as a door's pull.
+                  ...(attached ? {} : { point: site, carries: false }),
                   // Custody's fitted hand path can stop at the opening of
                   // a hold. A moving arrival needs the displayed tangent.
                   ...((velocity === undefined && others === undefined) || reach.inputs.length !== 0

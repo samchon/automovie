@@ -1,8 +1,9 @@
+import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
+
 /**
  * Prepare `a t^2 + b t + c` for the least second from `start` to `end` where it
  * is not positive, or Infinity where there is none: `start` itself where it
- * already holds, else the first root after it, by the cancellation-free
- * quadratic formula (Press et al., Numerical Recipes, 5.6).
+ * already holds, else the first root after it.
  */
 export function prepareFirstNonPositive(
   a: number,
@@ -14,18 +15,7 @@ export function prepareFirstNonPositive(
   function value(t: number): number {
     return (a * t + b) * t + c;
   }
-  const roots: number[] = [];
-  if (a === 0) {
-    if (b !== 0) roots.push(-c / b);
-  } else {
-    const discriminant: number = b * b - 4 * a * c;
-    if (discriminant >= 0) {
-      const q: number =
-        -(b + (b >= 0 ? 1 : -1) * Math.sqrt(discriminant)) / 2;
-      roots.push(q / a);
-      if (q !== 0) roots.push(c / q);
-    }
-  }
+  const roots: readonly number[] = quadraticRoots(a, b, c);
   return (start: number, end: number): number => {
     if (value(start) <= 0) return start;
     let least: number = Infinity;

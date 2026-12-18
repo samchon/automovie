@@ -1,17 +1,10 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeJumpPit } from "../../sport/field/AutoMovieArchetypeJumpPit";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { declareJumpPit } from "./declareJumpPit";
 
-/**
- * A long jump's take-off board and sand landing area, both flush with the
- * runway.
- */
+/** Draw and compile a long jump's board and pit. */
 export function createJumpPitArchetype(
   params: AutoMovieArchetypeJumpPit.IParams = {},
   seed?: number,
@@ -19,81 +12,16 @@ export function createJumpPitArchetype(
   AutoMovieArchetypeJumpPit.Affordance,
   AutoMovieArchetypeJumpPit.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeJumpPit.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeJumpPit.Dimension>(
-      "jumpPit",
-      AutoMovieArchetypeJumpPit.UNITS,
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeJumpPit.Dimension>({
+      family: "jumpPit",
+      units: AutoMovieArchetypeJumpPit.UNITS,
       seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeJumpPit.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeJumpPit.BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeJumpPit.Affordance,
-    AutoMovieArchetypeJumpPit.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "soft",
-    id: params.id,
-    name: "long jump pit",
-    draw,
-  });
-
-  // The board: its far edge the take-off line at the origin.
-  builder.box(
-    "board",
-    AutoMovieCoreVector3.create(
-      d.boardLength,
-      AutoMovieArchetypeJumpPit.BOARD_DEPTH,
-      d.boardWidth,
-    ),
-    AutoMovieCoreVector3.create(
-      0,
-      -AutoMovieArchetypeJumpPit.BOARD_DEPTH / 2,
-      -d.boardWidth / 2,
-    ),
-    { color: "#f2f2ee" },
+      fixed: params,
+      bands: AutoMovieArchetypeJumpPit.BANDS,
+    });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareJumpPit(dimensions.value, params.id),
   );
-  builder.affordance({
-    id: "board",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, -d.boardWidth / 2),
-    ),
-    extent: null,
-    width: d.boardLength,
-    depth: d.boardWidth,
-  });
-
-  // The sand: from `gap` beyond the line to `reach`.
-  const length: number = d.reach - d.gap;
-  const centre: number = d.gap + length / 2;
-  builder.box(
-    "sand",
-    AutoMovieCoreVector3.create(
-      d.width,
-      AutoMovieArchetypeJumpPit.SAND_DEPTH,
-      length,
-    ),
-    AutoMovieCoreVector3.create(
-      0,
-      -AutoMovieArchetypeJumpPit.SAND_DEPTH / 2,
-      centre,
-    ),
-    { color: "#d8c08a" },
-  );
-  builder.affordance({
-    id: "sand",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, centre),
-    ),
-    extent: null,
-    width: d.width,
-    depth: length,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

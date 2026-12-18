@@ -7,12 +7,21 @@ import type {
 import { prepareConvexHull2D } from "../convex-hull/hullQueries/prepareConvexHull2D";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
 import { DIMENSIONS } from "./DIMENSIONS";
+import { REVERSIBLE } from "./REVERSIBLE";
 import { validateOutline } from "./validateOutline";
 
 /**
  * Admit a frame, require every optional dimension present to be positive,
  * admit a surface's drawable outline, then require stack-top extent plan
  * points to span area or point-like kinds to have null extent.
+ *
+ * A joint that moves both ways may stand at one end of its run, with nothing
+ * left one way. Only an empty run is refused, as `mjCJoint::Compile` of MuJoCo
+ * `da8449a12f` (`src/user/user_objects.cc`) refuses `range[0] >= range[1]` of a
+ * limited hinge or slider.
+ *
+ * A `cavity` states its width, depth, height and retention, and its gate where
+ * the closed gate is what keeps a load in.
  *
  * An `outline` belongs to a `surface` with a `width` and `depth`; it has at
  * least three finite XZ points, each inside the width by depth rectangle
@@ -32,9 +41,26 @@ export function validateAffordance(
     collector,
   });
 
+  const { travel, reverse }: IAutoMovieAffordance = affordance;
+  const twoWay: boolean = REVERSIBLE.has(affordance.kind);
+  if (
+    twoWay &&
+    (travel !== undefined || reverse !== undefined) &&
+    (travel ?? 0) === 0 &&
+    (reverse ?? 0) === 0
+  )
+    collector.push(
+      "range",
+      `${path}.travel`,
+      "an articulation's travel and reverse must not both be 0",
+      travel,
+    );
+
   // Every optional dimension an action law reads is a positive length or angle.
   for (const name of DIMENSIONS) {
     const value: number | undefined = affordance[name];
+    if (twoWay && value === 0 && (name === "travel" || name === "reverse"))
+      continue;
     const openingRadius: boolean =
       name === "radius" && affordance.kind === "circular-aperture";
     if (
@@ -47,6 +73,24 @@ export function validateAffordance(
         `${path}.${name}`,
         `affordance ${name} must be > 0, but was ${value}`,
         value,
+      );
+  }
+
+  if (affordance.kind === "cavity") {
+    for (const name of ["width", "depth", "height", "retention"] as const)
+      if (affordance[name] === undefined)
+        collector.push(
+          "type",
+          `${path}.${name}`,
+          `a "cavity" affordance needs its ${name}`,
+          undefined,
+        );
+    if (affordance.retention === "lid-closed" && affordance.gate === undefined)
+      collector.push(
+        "type",
+        `${path}.gate`,
+        "a cavity its lid keeps shut needs the gate that closes it",
+        undefined,
       );
   }
 

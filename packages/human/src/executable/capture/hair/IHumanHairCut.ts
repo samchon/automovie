@@ -2,21 +2,21 @@ import type * as THREE from "three";
 
 import type { IHumanScalpHair } from "../../../internal/scalp-hair";
 
-/** One sampled cut and the buffers built from it, at most one per representation. */
+/** One sampled cut and the buffer built from it. */
 export interface IHumanHairCut {
   /** Style, length, curl and hairline, the fields that shape the guides. */
   readonly key: string;
   readonly crop: IHumanScalpHair;
-  readonly buffers: Map<"direct" | "cards", THREE.BufferGeometry>;
+  readonly geometry: THREE.BufferGeometry;
 
   /**
-   * Index count after each guide of a buffer reordered for distant drawing,
-   * absent until a distance first thins that buffer.
+   * Index count after each guide of the buffer reordered for distant drawing,
+   * null until a distance first thins it.
    */
-  readonly ends: Map<THREE.BufferGeometry, Uint32Array>;
+  ends: Uint32Array | null;
 
   /**
-   * Requested bytes of every resident buffer.
+   * Requested bytes of the resident buffer.
    *
    * @minimum 0
    */

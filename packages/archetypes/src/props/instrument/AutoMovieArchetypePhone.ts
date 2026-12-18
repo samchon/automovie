@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IHandheldDeviceParams } from "../../internal/handheld-electronics/IHandheldDeviceParams";
 import { createPhoneArchetype } from "../../internal/handheld-electronics/createPhoneArchetype";
 
 /**
@@ -17,8 +16,7 @@ export namespace AutoMovieArchetypePhone {
    *   The ID defaults to `device`.
    * @param seed Numeric seed for omitted dimensions. Omit it for band
    *   midpoints, including case height 0.14745 metres.
-   * @returns The admitted model or independent authored input findings.`lens`.
-
+   * @returns The admitted model or independent authored input findings.
    */
   export function create(
     params: AutoMovieArchetypePhone.IParams | undefined = undefined,
@@ -41,10 +39,10 @@ export namespace AutoMovieArchetypePhone {
    * Optional scene ID and fixed finite case dimensions or mass from the phone
    * bands.
    */
-  export interface IParams extends Omit<
-    IHandheldDeviceParams,
-    "kind" | "model"
-  > {
+  export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Scene object ID, defaulting to `device`. */
+    id?: string;
+
     /** Keep this field absent. The phone takes its dimensions from the bands. */
     model?: never;
   }

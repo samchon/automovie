@@ -18,9 +18,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -28,6 +27,7 @@ import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanTrackBase } from "../prepared-tracks/prepareHumanTrackBase";
 import { findHumanBodySurfaceFrame } from "../reference-frames/findHumanBodySurfaceFrame";
 import { locateHumanFrameFailure } from "../reference-frames/locateHumanFrameFailure";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { siteOf } from "./siteOf";
 
 /**
@@ -53,7 +53,7 @@ export function bearingCompress<Instant extends string>(
       fix: "give a positive depth in metres",
     }, context.offset);
   const limit: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "compress.limit" });
+    defaultsNumber(context, { key: "compress.limit" });
   const most: number = limit.value * context.body.measure.chestDepth;
   if (props.depth > most)
     return refuseHumanMotion({
@@ -74,8 +74,8 @@ export function bearingCompress<Instant extends string>(
   if (!window.success) return window;
   const influence: IAutoMovieMotionInfluence = window.value;
   const start: number = influence.start;
-  const contact: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.by })(start);
+  const contact: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+    prepareReferenceFrameAt(context, { target: props.by })(start);
   if (!contact.success)
     return withContactWarnings({
       ...contact,
@@ -117,13 +117,13 @@ export function bearingCompress<Instant extends string>(
     point = { ...own.point };
     inward = AutoMovieCoreVector3.scale(own.normal, -1);
   } else {
-    const pressed: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-      AutoMovieMotionHumanFrame.prepareAt(context, { target: props.site })(
+    const pressed: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+      prepareReferenceFrameAt(context, { target: props.site })(
         start,
       );
     if (!pressed.success) return withContactWarnings(pressed, { warnings });
-    const carried: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-      AutoMovieMotionHumanFrame.prepareAt(context, {
+    const carried: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+      prepareReferenceFrameAt(context, {
         target: { type: "link", link: bone },
       })(start);
     if (!carried.success)

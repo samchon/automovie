@@ -10,6 +10,7 @@ import type {
   IAutoMovieDeliveredCutEntry,
   IAutoMovieDialogueLipSync,
   IAutoMovieDrawCall,
+  IAutoMovieDrawnFilmCameras,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
@@ -937,6 +938,19 @@ describe("control channels", () => {
         AutoMovieInspectionShade | undefined,
       ][],
     };
+    // A symmetric lens at the world origin.
+    const camera: IAutoMovieDrawnFilmCameras.ISource = {
+      entry: null,
+      shot: null,
+      time: 0,
+      projection: {
+        width: 2,
+        height: 2,
+        worldToView: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+        viewToClip: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1.02, -1, 0, 0, -2.02, 0],
+        layers: 1,
+      },
+    };
     const host: AutoMovieHostRender.IRenderVideoInputHost = {
       render: {
         AutoMovieRenderVideo,
@@ -976,11 +990,18 @@ describe("control channels", () => {
                 pixels: new Uint8ClampedArray(16).fill(255 - slot * 60),
               },
               ...(pass === "mask" ? { semanticMask: null } : {}),
+              ...(pass === "beauty"
+                ? { filmCameras: { shown: camera, layers: [{ ...camera, weight: 1 }] } }
+                : {}),
             }),
           );
         },
         // No sound list, so the dialogue mouths are never handed.
         speak: async (): Promise<void> => {},
+        // No --flow, so no forward flow is measured.
+        flow: async (): Promise<never> => {
+          throw new Error("measured flow without --flow");
+        },
         close: async (): Promise<void> => {},
       }),
     };
@@ -1090,6 +1111,16 @@ describe("control channels", () => {
               controls.get(`frame_0000${frame.index}.${channel.pass}.png`)!,
             ),
           );
+      assert.deepEqual(
+        record.cameras.map(({ index, seconds, guide, film: layers }) => [
+          index,
+          seconds,
+          guide.camera.fx,
+          guide.camera.cx,
+          layers.length,
+        ]),
+        [0, 1, 2, 3].map((index: number): number[] => [index, index / 4, 1, 1, 1]),
+      );
       assert.deepEqual(record.clock, {
         frameRate: [4, 1],
         frameCount: 4,
@@ -1287,6 +1318,10 @@ describe("transparent layer", () => {
           },
           // No sound list, so the dialogue mouths are never handed.
           speak: async (): Promise<void> => {},
+          // No --flow, so no forward flow is measured.
+          flow: async (): Promise<never> => {
+            throw new Error("measured flow without --flow");
+          },
           close: async (): Promise<void> => {},
         }),
       },

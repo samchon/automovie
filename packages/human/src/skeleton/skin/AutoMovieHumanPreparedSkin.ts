@@ -2,11 +2,14 @@ import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanBodyLaw,
   IAutoMovieHumanBodyPreparation,
+  IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
 import { AutoMovieHumanHeadEyeMargin } from "../../generation/head/eye/AutoMovieHumanHeadEyeMargin";
+import type { IHumanAppearanceModel } from "../../internal/appearance-model/IHumanAppearanceModel";
+import { dressHumanSkin } from "../../internal/appearance-model/dressHumanSkin";
 import { humanBodyLawSurface } from "../../internal/body-anatomy/body-law/humanBodyLawSurface";
 import type { IHumanSkinSubStageProfile } from "../../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IPrepareHumanSkinOptions } from "../../internal/skin-rig/IPrepareHumanSkinOptions";
@@ -43,6 +46,9 @@ export namespace AutoMovieHumanPreparedSkin {
 
   /** Bounded opt-in sub-stage profiling entry for cold preparation and encoding. */
   export type ISubStageProfile = IHumanSkinSubStageProfile;
+
+  /** One person's model with the authored appearance, and what it cannot carry. */
+  export type IDressedModel = IHumanAppearanceModel;
 
   /** Partition stored preparations by this version before looking up an identity. */
   export const version: number = PREPARED_SKIN_VERSION;
@@ -191,7 +197,7 @@ export namespace AutoMovieHumanPreparedSkin {
    * Derives the 55-bone skeleton, evaluates skin weights and welds seam
    * duplicates while keeping the two lips distinct. By default six roll
    * helpers distribute twist. The optional body rig replaces them and the
-   * default body corrective shapes with driven helpers. Disable contact to
+   * default body corrective shapes with twist helpers. Disable contact to
    * omit both baked and per-pose contact. The optional stage observer
    * receives elapsed milliseconds after each preparation stage.
    */
@@ -204,5 +210,30 @@ export namespace AutoMovieHumanPreparedSkin {
     options: IPrepareOptions,
   ): IAutoMovieHumanPreparedSkin {
     return prepareHumanSkin(mesh, frames, options);
+  }
+
+  /**
+   * Draw one person's authored pigment, skin finish, irises, scalp hair, brows
+   * and lashes into one model that carries its own images, to draw or export.
+   *
+   * The prepared skin is left alone, so one preparation serves any number of
+   * appearances. `losses` names each quality the model cannot carry. Garments
+   * are separate and are not read.
+   *
+   * @param prepared Prepared skin, before or after its archive.
+   * @param author Authored pigmentation and appearance. Either one left out
+   *   keeps its prepared look and adds no part, material or image.
+   * @param size Edge of the skin images in pixels. A smaller image gives the
+   *   face coarser relief and marks.
+   * @default 4096
+   * @throws {RangeError} For a value outside the contracts, hair or lashes that
+   *   cannot be made, or an image too small for the face.
+   */
+  export function dress(
+    prepared: IAutoMovieHumanPreparedSkin,
+    author: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
+    size?: number,
+  ): IDressedModel {
+    return dressHumanSkin(prepared, author, size);
   }
 }

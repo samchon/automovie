@@ -12,6 +12,7 @@ import type {
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
+import { smootherstep } from "../unit-step/smootherstep";
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
 
 /** Build one band on exactly `input.count` columns. */
@@ -121,8 +122,7 @@ export function createConstructionSplitBandBuild(
   /** Fade a fork's share by clock distance: 1 at the fork, 0 by `corner`. */
   function share(d: number): number {
     if (seam === undefined || d >= seam.corner) return 0;
-    const x: number = d / seam.corner;
-    return 1 - x * x * x * (10 - 15 * x + 6 * x * x);
+    return 1 - smootherstep(d / seam.corner);
   }
   /** Read column `k`'s near cross jet, on the seam past column `m`. */
   function near(

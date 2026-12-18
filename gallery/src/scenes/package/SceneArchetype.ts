@@ -78,12 +78,12 @@ export namespace SceneArchetype {
    * (`IPlaygroundComposition.IWornFitted`).
    *
    * @param object The placed object.
-   * @returns Whether its wear names a slot.
+   * @returns Whether its wear leaves the bone to the piece.
    */
   export function fits(
     object: IPlaygroundComposition.IObject,
   ): object is IPlaygroundComposition.IObject & IFittedCostume {
-    return object.worn !== undefined && "slot" in object.worn;
+    return object.worn !== undefined && !("bone" in object.worn);
   }
 
   /**

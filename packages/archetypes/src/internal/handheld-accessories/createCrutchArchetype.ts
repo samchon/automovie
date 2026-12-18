@@ -1,22 +1,30 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCrutch } from "../../props/equipment/AutoMovieArchetypeCrutch";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CRUTCH_BANDS } from "./CRUTCH_BANDS";
 import { CRUTCH_SHAPE } from "./CRUTCH_SHAPE";
 
+/** The cuff's height above the handle. */
+const RISE: number = 9 * AutoMovieArchetypeUnits.INCH;
+
+/** The handle's length. */
+const HANDLE: number = 4.25 * AutoMovieArchetypeUnits.INCH;
+
+/** The handle's diameter. */
+const DIAMETER: number = 1.5 * AutoMovieArchetypeUnits.INCH;
+
+/** The cuff's published inner diameter. */
+const CUFF: number = 3.5 * AutoMovieArchetypeUnits.INCH;
+
+/** The whole crutch's mass, kilograms. */
+const MASS: number = 0.5528;
+
 /**
  * A single digital forearm crutch with an open half cuff, a handle along `+Z`
- * and a base that stands at the origin.
+ * and a base that stands at the origin. The post to the cuff leans back from
+ * the handle and meets the middle of the cuff.
  */
 export function createCrutchArchetype(
   params: AutoMovieArchetypeCrutch.IParams = {},
@@ -25,125 +33,133 @@ export function createCrutchArchetype(
   AutoMovieArchetypeCrutch.Affordance,
   AutoMovieArchetypeCrutch.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCrutch.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "crutch",
-      { height: "m" },
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeCrutch.Dimension>({
+      family: "crutch",
+      units: { height: "m" },
       seed,
-      params,
-      errors,
-    );
-  const { height }: Record<AutoMovieArchetypeCrutch.Dimension, number> =
-    draw.dimensions(CRUTCH_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeCrutch.Affordance,
-    AutoMovieArchetypeCrutch.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    name: "forearm crutch",
+      fixed: params,
+      bands: CRUTCH_BANDS,
+    });
+  if (!dimensions.success) return dimensions;
+  const { height } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeCrutch.Dimension, number>
+  >;
+  const { shaft, baseRadius, baseHeight, cuffSection, topSetback } =
+    CRUTCH_SHAPE;
+  const junction = { part: null, offset: { y: height } } as const;
+  const section: number = CUFF / 2 + cuffSection;
+  // The cuff's post tops out above the handle by a fixed rise.
+  const top: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: RISE }] },
+    { height },
+  );
+  return AutoMovieArchetype.compile({
     id: params.id,
-    material: "composite",
-    acoustic: "metal",
-    draw,
+    name: "forearm crutch",
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "tip",
+        shape: {
+          type: "strut",
+          radius: baseRadius,
+          from: { part: null },
+          to: { part: null, offset: { y: baseHeight } },
+        },
+        color: "#33363a",
+      },
+      {
+        id: "shaft",
+        shape: {
+          type: "strut",
+          radius: shaft,
+          from: { part: "tip", align: { y: "max" } },
+          to: junction,
+        },
+        color: "#a5b0b7",
+      },
+      {
+        id: "cuffPost",
+        shape: {
+          type: "strut",
+          radius: shaft,
+          from: junction,
+          to: { part: null, offset: { y: top, z: -topSetback } },
+        },
+        color: "#a5b0b7",
+      },
+      {
+        id: "handle",
+        shape: {
+          type: "strut",
+          radius: DIAMETER / 2,
+          from: junction,
+          to: { part: null, offset: { y: height, z: HANDLE } },
+        },
+        color: "#33363a",
+      },
+      {
+        // The middles of the four edges carry the published inner diameter.
+        id: "cuff",
+        shape: {
+          type: "path",
+          radius: cuffSection,
+          points: [
+            {
+              center: { x: 0, y: 0 },
+              radii: { x: section, y: section },
+              from: 180,
+              to: 360,
+              segments: 4,
+              touch: "face",
+            },
+          ],
+        },
+        color: "#33363a",
+      },
+    ],
+    connections: [
+      {
+        parent: {
+          part: "cuffPost",
+          align: { y: "max" },
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: -1 } },
+        },
+        child: { part: "cuff", station: { arc: 0, angle: 270 } },
+      },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "handle",
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "power",
+        aperture: DIAMETER,
+        length: HANDLE,
+      },
+      {
+        id: "tip",
+        kind: "surface",
+        at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
+      },
+      {
+        // Its radius is what the cuff and the leaning post leave clear.
+        id: "cuff",
+        kind: "circular-aperture",
+        at: {
+          part: "cuff",
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 } },
+        },
+      },
+    ],
+    physics: { mass: MASS, material: "composite", acoustic: "metal" },
   });
-  const base: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, 0, 0);
-  const heel: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    0,
-    CRUTCH_SHAPE.baseHeight,
-    0,
-  );
-  const junction: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, height, 0);
-  const rise: number = 9 * AutoMovieArchetypeUnits.INCH;
-  const cuffHeight: number = height + rise;
-  const attachment: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    0,
-    cuffHeight,
-    -CRUTCH_SHAPE.topSetback,
-  );
-  const barLength: number = 4.25 * AutoMovieArchetypeUnits.INCH;
-  const diameter: number = 1.5 * AutoMovieArchetypeUnits.INCH;
-  // The midpoints of the four chords carry the published inner radius.
-  const inner: number = (3.5 * AutoMovieArchetypeUnits.INCH) / 2;
-  const cuffRadius: number =
-    (inner + CRUTCH_SHAPE.cuffSection) /
-    Math.cos(Math.PI / 8);
-
-  builder.rod("tip", CRUTCH_SHAPE.baseRadius, base, heel, { color: "#33363a" });
-  builder.rod("shaft", CRUTCH_SHAPE.shaft, heel, junction, {
-    color: "#a5b0b7",
-  });
-  builder.rod("cuffPost", CRUTCH_SHAPE.shaft, junction, attachment, {
-    color: "#a5b0b7",
-  });
-  builder.rod(
-    "handle",
-    diameter / 2,
-    junction,
-    AutoMovieCoreVector3.create(0, height, barLength),
-    {
-      color: "#33363a",
-    },
-  );
-
-  // Four outer chords leave the cuff open toward the handle and behind the hand.
-  for (let i: number = 0; i < 4; i++) {
-    const from: number = (i * Math.PI) / 4;
-    const to: number = ((i + 1) * Math.PI) / 4;
-    builder.rod(
-      `cuff-${i + 1}`,
-      CRUTCH_SHAPE.cuffSection,
-      AutoMovieCoreVector3.create(
-        cuffRadius * Math.cos(from),
-        cuffHeight,
-        attachment.z + cuffRadius * (1 - Math.sin(from)),
-      ),
-      AutoMovieCoreVector3.create(
-        cuffRadius * Math.cos(to),
-        cuffHeight,
-        attachment.z + cuffRadius * (1 - Math.sin(to)),
-      ),
-      { color: "#33363a" },
-    );
-  }
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, height, barLength / 2),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: diameter,
-    length: barLength,
-  });
-  builder.affordance({
-    id: "tip",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(
-      base,
-      AutoMovieCoreVector3.create(0, -1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  // The sloping post intersects the cuff plane in a half ellipse. Its
-  // forward semiaxis is the shaft radius divided by the cosine of its tilt.
-  const post: number =
-    CRUTCH_SHAPE.shaft * Math.hypot(rise, CRUTCH_SHAPE.topSetback) / rise;
-  builder.affordance({
-    id: "cuff",
-    kind: "circular-aperture",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, cuffHeight, attachment.z + cuffRadius),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    radius: Math.min(inner, cuffRadius - post),
-  });
-  return { success: true, value: builder.build(0.5528) };
 }

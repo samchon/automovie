@@ -7,21 +7,19 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import type { AutoMovieMotionHumanCannon } from "../../templates/cannon/AutoMovieMotionHumanCannon";
-import { prepareCannonLanyardPull } from "./prepareCannonLanyardPull";
-import { prepareCannonLoad } from "./prepareCannonLoad";
-import { prepareCannonPoint } from "./prepareCannonPoint";
-import { prepareCannonPrime } from "./prepareCannonPrime";
-import { prepareCannonRam } from "./prepareCannonRam";
-import { prepareCannonSponge } from "./prepareCannonSponge";
 
 /**
- * Compose a field gun crew's interlocked drill (`sponge` -> `load` -> `ram` ->
- * `prime` -> `point` -> `pullLanyard`) as parallel chains synchronised by
- * shared event cues in causal dependency order, without recursive partner
- * re-solves.
+ * Join a field gun crew's duties in parallel, each on a cue of the one before.
+ *
+ * @param props The performers, the gun and implements, and any firing command.
+ * @param duties The duties they perform.
  */
 export function prepareCannonDrillChain(
   props: AutoMovieMotionHumanCannon.IDrillComposition,
+  duties: Pick<
+    typeof AutoMovieMotionHumanCannon,
+    "sponge" | "load" | "ram" | "prime" | "point" | "pullLanyard"
+  >,
 ): IAutoMovieChain {
   const { chains, scene }: AutoMovieMotionHumanCannon.IDrillComposition = props;
   const subjects: readonly string[] = [
@@ -53,7 +51,7 @@ export function prepareCannonDrillChain(
   // an acyclic DAG without a sequence cycle between `n1` and `n2`.
   const n1Sponge: AutoMovieMotionHumanChainCore = chains.n1.play({
     name: "sponge",
-    template: prepareCannonSponge,
+    template: duties.sponge,
     anchor: spongeAnchor,
     params: {
       gun: scene.gun,
@@ -70,7 +68,7 @@ export function prepareCannonDrillChain(
       : chains.n3
           .play({
             name: "prime",
-            template: prepareCannonPrime,
+            template: duties.prime,
             anchor: `${prefix}cover`,
             params: {
               kind: "cover",
@@ -85,7 +83,7 @@ export function prepareCannonDrillChain(
   const n2Load: AutoMovieMotionHumanChainCore = chains.n2
     .play({
       name: "load",
-      template: prepareCannonLoad,
+      template: duties.load,
       anchor: loadAnchor,
       params: {
         gun: scene.gun,
@@ -101,7 +99,7 @@ export function prepareCannonDrillChain(
   )
     .play({
       name: "ram",
-      template: prepareCannonRam,
+      template: duties.ram,
       anchor: ramAnchor,
       params: {
         gun: scene.gun,
@@ -122,7 +120,7 @@ export function prepareCannonDrillChain(
   const n3Prime: AutoMovieMotionHumanChainCore = n3PrimeBase
     .play({
       name: "prime",
-      template: prepareCannonPrime,
+      template: duties.prime,
       anchor: primeAnchor,
       params: {
         kind: "prick",
@@ -138,7 +136,7 @@ export function prepareCannonDrillChain(
   const gunnerPoint: AutoMovieMotionHumanChainCore = chains.gunner
     .play({
       name: "point",
-      template: prepareCannonPoint,
+      template: duties.point,
       anchor: pointAnchor,
       params:
         scene.layTurn === undefined
@@ -162,7 +160,7 @@ export function prepareCannonDrillChain(
   const n4Fire: AutoMovieMotionHumanChainCore = chains.n4
     .play({
       name: "pullLanyard",
-      template: prepareCannonLanyardPull,
+      template: duties.pullLanyard,
       anchor: fireAnchor,
       params: {
         gun: scene.gun,

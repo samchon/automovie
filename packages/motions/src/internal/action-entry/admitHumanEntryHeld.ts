@@ -5,15 +5,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type {
-  AutoMovieMotionHumanEntry,
-} from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IAdmitHumanEntryHeld } from "./IAdmitHumanEntryHeld";
 
 /** Read the hand that owns the requested prop at entry. */
 export function admitHumanEntryHeld(
   context: IAutoMovieMotionHumanActionContext,
-  props: AutoMovieMotionHumanEntry.IHeld,
+  props: IAdmitHumanEntryHeld,
 ): IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> {
   const left: boolean = context.entry.holds.left === props.prop;
   const right: boolean = context.entry.holds.right === props.prop;

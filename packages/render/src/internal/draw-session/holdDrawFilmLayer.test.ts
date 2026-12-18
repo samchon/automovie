@@ -51,6 +51,25 @@ describe("holdDrawFilmLayer", (): void => {
     assert.equal(draw.props.scene.scene.background, backdrop);
   });
 
+  test("tells the camera it drew the layer through once the layer is held", async (): Promise<void> => {
+    for (const shade of ["beauty", "graphics"] as const) {
+      const draw: IHoldWorld = world(shade);
+      const told: THREE.Camera[] = [];
+      await holdDrawFilmLayer(
+        {
+          ...draw.props,
+          held: (camera: THREE.Camera): void => {
+            told.push(camera);
+            draw.journal.push("told");
+          },
+        },
+        { layer: outgoing, slot: 0, weight: 0.25 },
+      );
+      assert.deepEqual(told, [draw.props.scene.camera]);
+      assert.deepEqual(draw.journal.slice(-2), ["hold 0", "told"]);
+    }
+  });
+
   test("restores the background when the plate fails", async (): Promise<void> => {
     const draw: IHoldWorld = world("graphics");
     const backdrop: THREE.Color = new THREE.Color(0xff0000);

@@ -1,174 +1,117 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordGuard,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHeldTravel } from "../../../internal/locomotion/prepareHeldTravel";
-import { withContactWarnings } from "../../../internal/partner-contact/withContactWarnings";
-import { AutoMovieMotionHumanWeapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { playBladeAttack } from "../../../internal/striking-blade/playBladeAttack";
+import { playBladeGuard } from "../../../internal/striking-blade/playBladeGuard";
 import { AutoMovieMotionHumanHousehold } from "../../everyday/household/AutoMovieMotionHumanHousehold";
 import { AutoMovieMotionHumanLocomotion } from "../../locomotion/walking/AutoMovieMotionHumanLocomotion";
 
+/** A prepared action, or the findings with any admitted motion. */
+type Outcome = IAutoMovieResult<
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPrepared | null
+>;
+
 /**
- * Fencing with a held blade in the words of any school: a named guard, a cut
- * on any of the eight lines and a thrust, each a beat of the staged blade
- * ({@link AutoMovieMotionHumanWeapon.stageBlade}). Footwork, parries, binds
- * and ripostes are `AutoMovieMotionHumanStrike`'s.
+ * Fencing with a held blade in any school: its guards, cuts and thrusts, and how
+ * an armed person travels and drops a weapon.
  *
- * Chaining combat without attention-pose resets:
- * - Enter exchanges through {@link guard} (`stay: true`), which holds its
- *   authored guard continuously to `end` and lets any follow-up cut in from
- *   `stroke` while preserving the grip (`keep: ["grip"]`).
- * - Chain `guard -> Strike.parry -> thrust -> guard` or `guard -> cut -> guard`
- *   using event cuts (`until({ type: "event", event: "stroke" })` on guards,
- *   parries and thrusts, or `"strokeEnd"` on cuts) so combatants flow directly
- *   between active guards and attacks without dropping the weapon arm to rest.
- * - Both one-handed and two-handed attacks recover along their on-guard line
- *   rather than returning to a lowered carry hold; layer head looks or
- *   reactions over the guard rather than resetting to quiet standing between
- *   phrases.
+ * `AutoMovieMotionHumanStrike` holds the footwork, the parries and the binds.
+ * Place each beat at the `stroke` of the one before, or at a cut's `strokeEnd`,
+ * so that the fencer goes on without lowering the blade.
  */
 export namespace AutoMovieMotionHumanFencing {
-  /** Travel with a named stage prop held throughout the gait. */
+  /** Travel with a held prop. */
   export interface IArmedTravel extends AutoMovieMotionHumanLocomotion.ITravel {
+    /** The prop a hand already holds. */
     prop: string;
   }
 
   /**
-   * Cross the stage with the entered grip. The gait places the feet and
-   * the performance carries the held arm and prop until release.
-   * A missing grip refuses before the route is prepared.
-   * @mechanics delegated
+   * Cross the stage with the weapon kept in the hand.
+   *
+   * @param context The occurrence holding the `prop`, with the route of
+   *   {@link AutoMovieMotionHumanLocomotion.travel}.
    */
   export function armedTravel(
     context: IAutoMovieMotionHumanActionContext<IArmedTravel>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHeldTravel(context);
+  ): Outcome {
+    return AutoMovieMotionHumanLocomotion.travel(context);
   }
 
   /**
-   * Let go of the stage prop at `dropped`. The prop inherits the displayed
-   * hand velocity and the hand relaxes over the opening interval.
-   * @mechanics delegated
+   * Let a weapon fall from the hand.
+   *
+   * Events: `dropped` as the grip ends.
+   *
+   * @param context The occurrence holding the `prop` in `side`.
    */
   export function dropWeapon(
     context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHousehold.IDropObject>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
+  ): Outcome {
     return AutoMovieMotionHumanHousehold.dropObject(context);
   }
 
   /**
-   * Take a named guard and hold it.
+   * Take a named guard and hold it to the end.
    *
-   * The hilt reaches the guard's place after the 0.5 s (provisional) setting
-   * time and stays to the end. The German school's guards are `high` (vom
-   * Tag above the head), `shoulder` (vom Tag at the shoulder), `ox` (Ochs),
-   * `middle` (Pflug) and `low` (Alber, the fool); `hanging` and `tail`
-   * (Nebenhut) complete the set. The guard is `middle` when absent.
+   * The German school's guards are `high` and `shoulder` (vom Tag), `ox` (Ochs),
+   * `middle` (Pflug) and `low` (Alber). `hanging` and `tail` (Nebenhut) complete
+   * the set.
    *
-   * Scenarios:
-   * 1. A longsword fencer takes the roof guard, then ox after an exchange.
-   * 2. The other fencer waits in the plough and ends in the fool.
+   * Events: `stroke` as the guard is set.
    *
-   * @param context The occurrence holding the blade, the guard and its seconds.
-   * @returns The prepared guard.
-   * @throws {Error} As the staged guard refuses a
-   *   negative duration or an unreachable guard.
-   * @mechanics delegated
+   * @param context The occurrence holding the `blade`, with the `guard`, `middle`
+   *   when absent, and its `duration` in seconds.
    */
   export function guard(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordGuard.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return stage(context, { type: "guard", params: context.params });
+  ): Outcome {
+    return playBladeGuard(context);
   }
 
   /**
-   * Cut from one of the eight lines at the target.
+   * Cut at the target along one of eight lines.
    *
-   * `from` names the side the cut comes from as the performer sees it:
-   * `above` for a descending cut (the default), `forehand` for a horizontal
-   * slash from the blade hand's side, `backhand` for its return, and
-   * `belowBackhand` for a rising cut as a blade leaves its scabbard. A
-   * `feint` shows that share of the stroke and withdraws it.
+   * `from` names where the cut comes from as the performer sees it: `forehand` is
+   * the blade hand's side and `belowBackhand` a cut rising out of the scabbard. A
+   * `feint` shows that share of the cut and withdraws it.
    *
-   * Scenarios:
-   * 1. A fencer feints a cut at the shoulder before the riposte.
-   * 2. A rising cut from the off side opens a sabre exchange.
+   * Events: `strokeStart`, `stroke` as the edge meets the target, and `strokeEnd`.
    *
-   * @param context The occurrence holding the blade, and the cut.
-   * @returns The prepared cut.
-   * @throws {Error} As the staged cut refuses its target
-   *   or feint share.
-   * @mechanics delegated
+   * @param context The occurrence holding the `blade`, with the `target` and the
+   *   line, `above` when absent.
    */
   export function cut(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSword.ICut>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return stage(context, { type: "cut", params: context.params });
+  ): Outcome {
+    return playBladeAttack({
+      ...context,
+      params: { ...context.params, from: context.params.from ?? "above" },
+    });
   }
 
   /**
    * Thrust the point at the target.
    *
-   * The body goes with it by `advance`: none, a step or a lunge, the least
-   * that reaches when absent. Out of a bind it is the wind, past a parry the
-   * disengage. A `parried` thrust stops short for the parry to meet it.
+   * The body goes with it as `advance` says, or by a step when the arm falls
+   * short. A `parried` thrust stops where the parry meets it.
    *
-   * Scenarios:
-   * 1. A fencer winds out of the bind and thrusts at the chest, parried.
+   * Events: `strokeStart`, `stroke` as the point meets the target, and
+   * `strokeEnd`.
    *
-   * @param context The occurrence holding the blade, and the thrust.
-   * @returns The prepared thrust.
-   * @throws {Error} As the staged thrust refuses its
-   *   target or feint share.
-   * @mechanics delegated
+   * @param context The occurrence holding the `blade`, with the `target`.
    */
   export function thrust(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSword.IAttack>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return stage(context, { type: "riposte", params: context.params });
+  ): Outcome {
+    return playBladeAttack(context);
   }
-}
-
-/** Assemble the fencing beat from the staged blade command's admitted value. */
-function stage(
-  context: IAutoMovieMotionHumanActionContext,
-  blade: AutoMovieMotionHumanWeapon.StagedBlade,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const staging: IAutoMovieResult<
-    IAutoMovieMotionHumanAuthoring.IPrepare,
-    IAutoMovieMotionError,
-    null
-  > = AutoMovieMotionHumanWeapon.stageBlade(context, blade);
-  if (!staging.success) return staging;
-  return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, staging.value),
-    staging,
-  );
 }

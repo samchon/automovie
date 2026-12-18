@@ -30,7 +30,10 @@ export namespace IAutoMovieHumanFootFrame {
 
   /** A foot's dimensions in calibration millimetres. */
   export interface IDimensions extends IRegistration {
-    /** Outward rotation about the ankle in radians. */
+    /**
+     * Outward rotation about the ankle in radians. Absent, the feet stand
+     * parallel as in the Neutral-0 position.
+     */
     yaw?: number;
 
     /** Back of the heel to the tip of the longest toe. */
@@ -53,9 +56,6 @@ export namespace IAutoMovieHumanFootFrame {
 
     /** Lateral malleolus height, mm. */
     H: number;
-
-    /** Ankle ring height, mm. */
-    ring: number;
 
     /** World point of normalised foot coordinates `[a, u, y mm]`, left frame. */
     at: (a: number, u: number, y: number) => AutoMovieVector3Tuple;

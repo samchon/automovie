@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -7,8 +7,9 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-
 import { prepareHumanBeatClock } from "./prepareHumanBeatClock";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 
@@ -29,40 +30,19 @@ const cueSource = {
   event: "pulse",
 } as const satisfies IAutoMovieMotionHumanPhases.IBeatSource;
 
-const context: IAutoMovieMotionHumanActionContext = timingContext(cues);
-
-function timingContext(
-  trackCues: readonly IAutoMovieScheduleCue[],
-): IAutoMovieMotionHumanActionContext {
-  return {
-    subject: "clock",
-    params: {},
-    offset: 10,
+let context: IAutoMovieMotionHumanActionContext;
+beforeAll(async (): Promise<void> => {
+  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(
+    await humanFixtureBody("m-average"),
+    {},
+    { offset: 10 },
+  );
+  context = {
+    ...entry,
     tempo: 2,
-    get body(): never {
-      return needOnlyTiming();
-    },
-    get skill(): never {
-      return needOnlyTiming();
-    },
-    get entry(): never {
-      return needOnlyTiming();
-    },
-    prepareAim: needOnlyTiming,
-    action: needOnlyTiming,
-    performer: needOnlyTiming,
-    prop: needOnlyTiming,
-    meeting: needOnlyTiming,
-    cue: (track: string) => ({ success: true, value: track === "drums" ? trackCues : [] }),
-    obstacles: needOnlyTiming,
-    random: needOnlyTiming,
-    series: needOnlyTiming,
+    cue: (track: string) => ({ success: true, value: track === "drums" ? cues : [] }),
   };
-}
-
-function needOnlyTiming(): never {
-  throw new Error("The beat clock has no pose or behavior inputs");
-}
+});
 
 describe("preparing a beat clock", () => {
   test("lays out tempo beats, bar openings and one-based accents", () => {

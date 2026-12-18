@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieActionEvent,
   IAutoMovieBuildup,
   IAutoMovieCaptureInstant,
   IAutoMovieClassifyPlaybackBoundary,
@@ -98,6 +99,9 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
 
   /** Named times included in captions and capture records. */
   instants?: readonly IAutoMovieCaptureInstant[];
+
+  /** Supply the performers' action events, which the inspector's time slider offers. */
+  actionEvents?: readonly IAutoMovieActionEvent[];
 
   /**
    * Supply one record per played source event occurrence.

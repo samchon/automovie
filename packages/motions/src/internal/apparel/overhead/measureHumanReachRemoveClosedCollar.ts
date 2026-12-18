@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHandFrame } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
 import { HUMAN_TIMING_PAUSES } from "../../authored-motion-timing/HUMAN_TIMING_PAUSES";
+import { prepareHumanHandFrameOfPose } from "../../motion-compiler/hand-frame/prepareHumanHandFrameOfPose";
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
 import {
   prepareHumanClosedCollarRemovalCourse as course,
@@ -23,7 +23,7 @@ export function measureHumanReachRemoveClosedCollar(
   const fitted = course(context, props);
   if (!fitted.success) return fitted;
   const route = fitted.value;
-  const entered: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareOfPose(
+  const entered: IAutoMovieVector3 = prepareHumanHandFrameOfPose(
     context.body, props.held!.hand, "grip",
   )(context.entry.pose).point;
   const opening: number = humanTimingTransport(

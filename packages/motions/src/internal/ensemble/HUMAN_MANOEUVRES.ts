@@ -1,17 +1,13 @@
 import type { IAutoMovieMotionHumanManoeuvre } from "@automovie/interface";
 
 /**
- * The drills as rows over the four choices of a manoeuvre, so a new drill
- * (deploying on the head, by the rear) is a row, not code.
+ * The drills as rows over the four choices of a manoeuvre.
  *
  * - `wheel`: file order kept, the formation turned rigidly about the pivot flank,
- *   each member's step growing with its radius, all together (`manoeuvreWheel`,
- *   after Dundas 1792).
+ *   each member's step growing with its radius, all together (after Dundas 1792).
  * - `deploy`: column block k takes line block k, its files marching by the flank
- *   along the line's front to their own file, then fronting and marching up
- *   into place (`HumanManoeuvre`'s flank way, after Dundas 1792), the farthest
- *   first; the base block halts in place. A straight oblique from a closed
- *   column would brush the blocks ahead.
+ *   along the line's front to their own file, then fronting and marching up into
+ *   place (after Dundas 1792), the farthest first; the base block halts in place.
  * - `ploy`: the deployment reversed, the nearest first.
  * - `square`: file order kept, straight in whole steps, together; the front rank
  *   kneels, the rest stand (French regulation, through the Balagan summary of

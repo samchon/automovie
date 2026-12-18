@@ -38,7 +38,7 @@ export function prepareGltfRig(
   for (const helper of skeleton.helpers ?? []) {
     if (entries.has(helper.bone)) return invalid(helper.bone);
     entries.set(helper.bone, { ...helper, stretch: true });
-    if (helper.follow || helper.twistSwing || helper.closure)
+    if (helper.follow || helper.segmentTwist || helper.closure)
       driver([...path, "joint", helper.bone]);
   }
   if (skeleton.drivers?.length) driver([...path, "drivers"]);

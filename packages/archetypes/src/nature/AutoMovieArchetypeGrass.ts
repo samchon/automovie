@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { GRASS_BANDS } from "../internal/plant-geometry/GRASS_BANDS";
 import { GRASS_UNITS } from "../internal/plant-geometry/GRASS_UNITS";
 import { createGrass } from "../internal/plant-geometry/createGrass";
@@ -52,10 +52,10 @@ export namespace AutoMovieArchetypeGrass {
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = GRASS_UNITS;
 
   /** Little bluestem's bands, with their sources. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     GRASS_BANDS;
 }

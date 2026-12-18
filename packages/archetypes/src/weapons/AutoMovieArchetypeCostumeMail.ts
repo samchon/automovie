@@ -34,9 +34,10 @@ export namespace AutoMovieArchetypeCostumeMail {
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * records kilograms. The `thickness` is derived: the solid steel sheet of the
+   * shirt's mass over its torso.
    */
-  export type Dimension = "depth" | "height" | "mass" | "width";
+  export type Dimension = "depth" | "height" | "mass" | "thickness" | "width";
 
   /**
    * The affordance id `wear`: the centre of the torso the mail shirt covers, an

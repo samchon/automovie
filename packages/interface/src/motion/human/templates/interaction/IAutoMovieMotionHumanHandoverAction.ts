@@ -3,20 +3,13 @@ import type { IAutoMovieMotionHumanHandover } from "./IAutoMovieMotionHumanHando
 
 /**
  * The giver's authored parameters for offering a held prop to a receiver.
- * handOver.plan resolves both performers and the prop through the action
- * context, obtains their shared meeting, and releases the giver's grip only
- * after the receiver's grip closes for a transfer. Withdraw and decline keep
- * the prop with the giver: its grip lasts through the action and a hold carries
- * the prop into the giver's next action. The law publishes `offered`, then
- * `offerEnd` as the giver's hold at the handover point ends, and `release` at
- * that instant in a transfer only. The law checks the named grip and the
- * physical reach of the two bodies.
+ * In a transfer the giver lets go only after the receiver's grip has closed.
+ * Withdraw and decline keep the prop with the giver into the next action. The
+ * giver publishes `offered`, then `offerEnd` as the hold at the meeting ends,
+ * and `release` at that instant in a transfer only.
  */
 export namespace IAutoMovieMotionHumanHandoverAction {
-  /**
-   * Parameters passed by AutoMovieMotionHumanChain.handOver to the giver's
-   * handOver law.
-   */
+  /** Parameters. */
   export interface IParams {
     /** Subject identifier of the prop already held by the giver on entry. */
     prop: string;

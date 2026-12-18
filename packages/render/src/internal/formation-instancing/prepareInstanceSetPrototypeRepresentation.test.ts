@@ -92,6 +92,34 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
     assert.equal(released, 1);
   });
 
+  test("keeps each part's colour under a tint set's palette and whitens it under an exact one", (): void => {
+    const colourOf = (tint: boolean): number => {
+      const set: IAutoMovieCompiledInstanceSet = {
+        ...instanceSet,
+        variation: { ...instanceSet.variation, ...(tint ? { tint } : {}) },
+      };
+      const built: ReturnType<typeof prepareInstanceSetPrototypeRepresentation> =
+        prepareInstanceSetPrototypeRepresentation({ instanceSet: set, models }, base, 0, new Map());
+      if (!built.success) throw new Error(built.errors[0]!.reason);
+      const { geometry, materials } = built.value.get("near")!;
+      try {
+        const [material] = materials;
+        assert.ok(material instanceof THREE.MeshStandardMaterial);
+        return material.color.getHex(THREE.LinearSRGBColorSpace);
+      } finally {
+        geometry.dispose();
+        for (const material of materials) material.dispose();
+      }
+    };
+    // The palette multiplies the material's colour in three, so an exact
+    // swatch needs white beneath it, and a tint the model's own red.
+    assert.equal(colourOf(false), 0xffffff);
+    assert.equal(
+      colourOf(true),
+      new THREE.Color().setRGB(0.8, 0.1, 0.1, THREE.LinearSRGBColorSpace).getHex(THREE.LinearSRGBColorSpace),
+    );
+  });
+
   test("flattens a source named by two tiers once and publishes it only on success", (): void => {
     const prototype: IAutoMovieCompiledInstancePrototype = {
       ...base,

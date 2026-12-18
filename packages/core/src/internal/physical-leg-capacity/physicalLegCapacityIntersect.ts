@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
+import { clipFloorPolygon } from "../planar-region/clipFloorPolygon";
 import { add, scale } from "../vectors/vector3";
 
 export function physicalLegCapacityIntersect(
@@ -24,24 +25,7 @@ export function physicalLegCapacityIntersect(
     let normal: IAutoMovieVector3 = { x: -(b.z - a.z), y: 0, z: b.x - a.x };
     if ((middle.x - a.x) * normal.x + (middle.z - a.z) * normal.z < 0)
       normal = { x: -normal.x, y: 0, z: -normal.z };
-    function side(q: IAutoMovieVector3): number {
-      return (q.x - a.x) * normal.x + (q.z - a.z) * normal.z;
-    }
-    const kept: IAutoMovieVector3[] = [];
-    out.forEach((p: IAutoMovieVector3, i: number): void => {
-      const q: IAutoMovieVector3 = out[(i + 1) % out.length]!;
-      const sp: number = side(p);
-      const sq: number = side(q);
-      if (sp >= 0) kept.push({ ...p });
-      if (sp >= 0 !== sq >= 0) {
-        const t: number = sp / (sp - sq);
-        kept.push({
-          x: p.x + (q.x - p.x) * t,
-          y: p.y,
-          z: p.z + (q.z - p.z) * t,
-        });
-      }
-    });
+    const kept: IAutoMovieVector3[] = clipFloorPolygon(out, a, normal);
     out = kept.length >= 3 ? hullOf(kept) : kept;
   });
   return out;

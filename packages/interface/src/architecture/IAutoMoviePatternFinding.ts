@@ -1,12 +1,10 @@
 /**
- * One structured defect or unsupported case a pattern run reports.
+ * One structured defect a pattern run reports.
  *
  * The unit of `measured` and the meaning of `limit` follow `kind`:
  *
  * - `sliver`: one occurrence; surviving coverage fraction against the pattern's
  *   `minimumPiece`.
- * - `unsupported-piece`: one occurrence; square metres an exclusion punched out,
- *   against zero.
  * - `module-overlap`: two occurrences; their negative separation in metres,
  *   against zero.
  * - `joint-deviation`: two occurrences; their gap in metres against the nominal
@@ -21,7 +19,6 @@ export interface IAutoMoviePatternFinding {
   /** What the run measured and found wanting. */
   kind:
     | "sliver"
-    | "unsupported-piece"
     | "module-overlap"
     | "joint-deviation"
     | "grain-break";

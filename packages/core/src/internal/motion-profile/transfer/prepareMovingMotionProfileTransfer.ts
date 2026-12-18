@@ -9,7 +9,7 @@ import type { IMotionProfileTransferBlock } from "./IMotionProfileTransferBlock"
 import { prepareMotionTransferAtDuration } from "./prepareMotionTransferAtDuration";
 import { prepareMotionTransferBlock } from "./prepareMotionTransferBlock";
 import { refuseMotionTransferBounds } from "./refuseMotionTransferBounds";
-import { synchronizeMotionTransferTime } from "./synchronizeMotionTransferTime";
+import { synchronizeMotionDurations } from "./synchronizeMotionDurations";
 
 /** Synchronize jerk sections without stretching the prescribed boundary derivatives. */
 export function prepareMovingMotionProfileTransfer(input: AutoMovieCoreMotionProfile.ITransfer):
@@ -29,6 +29,22 @@ export function prepareMovingMotionProfileTransfer(input: AutoMovieCoreMotionPro
       : { type: "range", minimum, maximum: null, unit: "s" },
     fix: "Allow a feasible transfer duration.",
   });
+  // Every gap of a solved joint ends at another of its profiles, so a common
+  // duration always exists.
+  const together = (
+    blocks: readonly IMotionProfileTransferBlock[],
+    least: number,
+  ): number =>
+    synchronizeMotionDurations(
+      blocks.map(({ fastest, blocked }) => ({
+        least: fastest.end,
+        blocked: blocked.map(({ left, right }) => ({
+          left: left.end,
+          right: right.end,
+        })),
+      })),
+      least,
+    )!;
   if (synchronize === "phase") {
     const vectors = joints.map(({ from, to }) => [
       to.value - from.value,
@@ -63,7 +79,7 @@ export function prepareMovingMotionProfileTransfer(input: AutoMovieCoreMotionPro
     const block = prepareMotionTransferBlock(combined);
     if (!block || (duration !== undefined && duration < block.fastest.end))
       return insufficient(duration ?? 0, block?.fastest.end);
-    const interval = synchronizeMotionTransferTime([block], duration ?? 0);
+    const interval = together([block], duration ?? 0);
     const plan = prepareMotionTransferAtDuration(combined, block, interval);
     if (!plan) return insufficient(interval);
     const origins = joints.map((joint) => joint.from.value);
@@ -110,14 +126,13 @@ export function prepareMovingMotionProfileTransfer(input: AutoMovieCoreMotionPro
   if (duration !== undefined && duration < minimum)
     return insufficient(duration, minimum);
   const common = synchronize === "time"
-    ? synchronizeMotionTransferTime(independent, duration ?? minimum)
+    ? together(independent, duration ?? minimum)
     : undefined;
   const arrivals: number[] = [];
   const readers: Array<(t: number) => IAutoMovieMotionProfile.IState> = [];
   for (const [i, joint] of joints.entries()) {
     const block = independent[i];
-    const interval = common ??
-      synchronizeMotionTransferTime([block], duration ?? 0);
+    const interval = common ?? together([block], duration ?? 0);
     const plan = prepareMotionTransferAtDuration(joint, block, interval);
     if (!plan) return insufficient(interval);
     const failure = refuseMotionTransferBounds(

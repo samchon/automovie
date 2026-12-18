@@ -20,11 +20,13 @@ import { checkPartnerContacts } from "./checkPartnerContacts";
 import { checkPlaygroundCues } from "./checkPlaygroundCues";
 import { checkPlaygroundScheduleCuts } from "./checkPlaygroundScheduleCuts";
 import { checkPropGrips } from "./checkPropGrips";
+import { checkReadOrder } from "./checkReadOrder";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { checkSledEffort } from "./checkSledEffort";
 import { checkSportImpacts } from "./checkSportImpacts";
 import { checkTextileScenes } from "./checkTextileScenes";
 import { checkTourists } from "./checkTourists";
+import { checkTrouserSquat } from "./checkTrouserSquat";
 import { checkTugOfWar } from "./checkTugOfWar";
 import { checkVehicleScenes } from "./checkVehicleScenes";
 import { checkVictoryLap } from "./checkVictoryLap";
@@ -113,6 +115,7 @@ export namespace sceneChecks {
     { name: "Animal lead and draft", readers: [checkAnimalDraft], probe: null },
     { name: "Chariot team and standing driver", readers: [checkChariotDrive], probe: null },
     { name: "Cloth and rope material tracks", readers: [checkTextileScenes], probe: null },
+    { name: "Worn trousers in a squat", readers: [checkTrouserSquat], probe: null },
     { name: "Rehearsed tug of war", readers: [checkTugOfWar], probe: null },
     { name: "Parkour course clearance", readers: checkParkourCourse.READERS, probe: null },
     { name: "Kitchen stir and spoon custody", readers: checkKitchenStir.READERS, probe: null },
@@ -145,7 +148,8 @@ export namespace sceneChecks {
   /**
    * Judge one played take: why it did not play, or run every check's reading
    * of it. Each reading runs even when another fails, so the verdict names
-   * every check the take breaks.
+   * every check the take breaks. A human take must also read the same at each
+   * second whatever was read before it.
    *
    * @param job The take.
    * @param result What playing it gave.
@@ -174,6 +178,17 @@ export namespace sceneChecks {
           } catch (error: unknown) {
             failures.push(`${name}: ${reason(error)}`);
           }
+    // Every human take is read in three orders, whether or not a named check
+    // reads it. An entity study keeps no live reader past its track, so
+    // `checkReadOrder.test.ts` reads those studies from their own preparation.
+    const { performance, ...played } = result.value;
+    if (performance !== undefined)
+      try {
+        const order: string | null = checkReadOrder.read({ ...played, performance });
+        if (order !== null) failures.push(`Read order: ${order}`);
+      } catch (error: unknown) {
+        failures.push(`Read order: ${reason(error)}`);
+      }
     return failures.length === 0 ? null : failures.join("\n");
   }
 

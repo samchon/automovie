@@ -17,7 +17,7 @@ import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
 import type { ICarrySolidBlendRailCurve } from "./ICarrySolidBlendRailCurve";
 import { carrySolidBlendRailInterval } from "./carrySolidBlendRailInterval";
 import { carrySolidBlendRailPhaseJet } from "./carrySolidBlendRailPhaseJet";
-import { carrySolidBlendRailWeight } from "./carrySolidBlendRailWeight";
+import { smootherstepJet } from "../unit-step/smootherstepJet";
 import { roundedTangent } from "./roundedTangent";
 
 /** Co-normal to the registered rail, pointing onto the kept side. */
@@ -84,7 +84,7 @@ export function carrySolidBlendRailSquare(
     at: (c: number): ICarrySolidBlendRailCurve => {
       const index: number = carrySolidBlendRailInterval(c, count);
       const clock: number = (c / CARRY_SOLID_BLEND_RAIL_TURN - Math.floor(c / CARRY_SOLID_BLEND_RAIL_TURN)) * count;
-      const [w, w1, w2] = carrySolidBlendRailWeight(clock - index);
+      const [w, w1, w2] = smootherstepJet(clock - index);
       const metric = (i: number): CarrySolidBlendRailScalar => {
         const from: number = controls[index]![i]!;
         const delta: number = controls[(index + 1) % count]![i]! - from;

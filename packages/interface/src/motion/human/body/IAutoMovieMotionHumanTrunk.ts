@@ -1,6 +1,8 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionFrameTargetProportional } from "../../frame/IAutoMovieMotionFrameTargetProportional";
 import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
+import type { IAutoMovieMotionHumanQuantity } from "../authoring/IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction/IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
@@ -87,12 +89,13 @@ export namespace IAutoMovieMotionHumanTrunk {
 
     /**
      * The stated lean at the influence's full weight, degrees; positive; with
-     * `toward`. Absent with `toward` and `shift`, the hips travel along `toward`
-     * with the trunk upright, a weight shift over planted feet.
+     * `toward`. A quantity is read at the performer's skill. Absent with `toward`
+     * and `shift`, the hips travel along `toward` with the trunk upright, a weight
+     * shift over planted feet.
      *
      * @exclusiveMinimum 0
      */
-    angle?: number | IForceAngle;
+    angle?: number | IForceAngle | IAutoMovieMotionHumanQuantity;
 
     /**
      * Goals the lean keeps within reach: a hand within its margin of the arm's
@@ -110,10 +113,12 @@ export namespace IAutoMovieMotionHumanTrunk {
 
     /**
      * How far the hips travel over the floor along the lean's direction at the
-     * influence's full weight, metres; negative travels against it. None when
-     * absent.
+     * influence's full weight, metres or shares of the performer's measures;
+     * negative travels against it. None when absent.
      */
-    shift?: number;
+    shift?:
+      | number
+      | Omit<IAutoMovieMotionFrameTargetProportional.IDistance, "from">;
 
     /**
      * The instant the movement this lean prepares opens (a reach, a throw, a
@@ -214,6 +219,12 @@ export namespace IAutoMovieMotionHumanTrunk {
 
     /** How far the trunk turns. */
     by: IAutoMovieMotionHumanTrunk.ITurnAmount;
+
+    /**
+     * What turns: the spine alone, or the whole body above the hip joints over
+     * the planted feet (`hips`). `spine` when absent.
+     */
+    share?: "spine" | "hips";
 
     /**
      * Whether the neck and head take back the turn within their ranges, half
@@ -337,8 +348,14 @@ export namespace IAutoMovieMotionHumanTrunk {
     recourse?: readonly ("rise" | "lower")[];
   }
 
-  /** A crouch's depth: the hips' drop in metres, or a knee flexion. */
-  export type Depth = number | IAutoMovieMotionHumanTrunkKnee;
+  /**
+   * A crouch's depth: the hips' drop in metres or in shares of the performer's
+   * own body, or a knee flexion. A drop needs no `from`.
+   */
+  export type Depth =
+    | number
+    | Omit<IAutoMovieMotionFrameTargetProportional.IDistance, "from">
+    | IAutoMovieMotionHumanTrunkKnee;
 
   /**
    * A bow from the hips, over a window: the body above the hip joints pitches
@@ -370,32 +387,6 @@ export namespace IAutoMovieMotionHumanTrunk {
      * The opening instant of the movement this bow prepares. The bow starts as
      * early as the performer's anticipatory lead before that instant, within the
      * act, and still peaks at the original time. Omit to use the window as given.
-     */
-    prepares?: Instant;
-  }
-
-  /**
-   * A counterbalance, over a window: the hips move back along the facing under a
-   * limb held out ahead (a kick's leg, a load at arm's length) and come forward
-   * again as it returns, by the least shift that puts the centre of mass of the
-   * posture at `at` back over the feet.
-   *
-   * @template Instant The instants the phases name.
-   */
-  export interface ICounterbalance<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > extends IAutoMovieMotionPhases.IInfluence<Instant> {
-    /** The act's phases, whose instants the window names. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The instant of the limb's fullest extension, whose posture is balanced. */
-    time: Instant;
-
-    /**
-     * The instant the limb's movement opens (a kick's chamber). The hips then start
-     * moving back by the performer's anticipatory postural lead before it, never
-     * before the act's start nor after `from`, and still reach full weight where
-     * they would. The window as given when absent.
      */
     prepares?: Instant;
   }

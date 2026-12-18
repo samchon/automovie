@@ -7,8 +7,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareCustodyShareResult } from "../../prepared-tracks/prepareCustodyShareResult";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
@@ -55,7 +55,7 @@ export function prepareHumanReachOverHead<Instant extends string>(
   const raised: number = rise === 0
     ? 0
     : lifted * rise / (rise + humanTimingTransport(route.traverse));
-  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"lift" | "raised" | "lifted" | "placed" | "release">> = AutoMovieMotionHumanPhases.sequenceResult(
+  const timing: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<"lift" | "raised" | "lifted" | "placed" | "release">> = prepareAuthoredHumanPhaseSequenceResult(
     context,
     {
       phases: [
@@ -74,7 +74,7 @@ export function prepareHumanReachOverHead<Instant extends string>(
   );
   if (!timing.success) return withContactWarnings(timing, prepared);
   const phases: typeof timing.value = timing.value;
-  const bearing: ReturnType<typeof AutoMovieMotionHumanCustody.share> = AutoMovieMotionHumanCustody.share(
+  const bearing: ReturnType<typeof prepareCustodyShareResult> = prepareCustodyShareResult(
     context,
     {
       phases,

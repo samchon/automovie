@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanMeasure } from "../../primitives/human/body/AutoMovieMotionHumanMeasure";
+import { prepareMeasureHumanFloor } from "../motion-compiler/body-measure/prepareMeasureHumanFloor";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
@@ -120,7 +120,16 @@ export function measureCustodyPush(
   if (resistance.type === "force") newtons = resistance.newtons;
   else {
     for (const field of ["load", "coefficient"] as const) {
-      if (resistance[field] < 0)
+      const amount: typeof resistance[typeof field] = resistance[field];
+      if (typeof amount !== "number")
+        refuse({
+          kind: "parameter",
+          axis: `resistance.${field}`,
+          value: amount,
+          reason: "weight-based resistance needs a resolved load and coefficient",
+          fix: "give the load in kilograms and a numeric coefficient",
+        });
+      else if (amount < 0)
         refuse({
           kind: "parameter",
           axis: `resistance.${field}`,
@@ -146,6 +155,8 @@ export function measureCustodyPush(
       });
     else if (
       reader?.prop.body !== undefined &&
+      typeof resistance.load === "number" &&
+      typeof resistance.coefficient === "number" &&
       resistance.load >= 0 &&
       resistance.coefficient >= 0
     )
@@ -175,7 +186,7 @@ export function measureCustodyPush(
   if (newtons === undefined)
     throw new Error("Admitted resistance needs an effort");
 
-  const floor: number = AutoMovieMotionHumanMeasure.prepareFloor(body)(feet);
+  const floor: number = prepareMeasureHumanFloor(body)(feet);
   // Equal handle force shares give F times their mean height as the moment.
   // The body's weight balances it at a horizontal offset F*h / W. Use hip
   // height as the effective rise of the body line for the trunk-angle proxy.

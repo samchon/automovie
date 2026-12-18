@@ -41,6 +41,7 @@ export function readInspectionSurface(
     object,
     path,
     node: nodeOf(scene, object),
+    ranges,
     positions,
     vertices,
     materials,

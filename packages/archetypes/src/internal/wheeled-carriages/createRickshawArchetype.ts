@@ -1,8 +1,17 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeRickshaw } from "../../vehicles/land/AutoMovieArchetypeRickshaw";
-import { buildCartConstruction } from "./buildCartConstruction";
-import { buildCartRickshaw } from "./buildCartRickshaw";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { IBarRow } from "../vehicle-structures/IBarRow";
+import { declareBars } from "../vehicle-structures/declareBars";
+import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { CART_SIDES } from "./CART_SIDES";
+import type { ICartForm } from "./ICartForm";
+import { declareCart } from "./declareCart";
+import { declareCartWheels } from "./declareCartWheels";
+import { drawCart } from "./drawCart";
+import { placeCart } from "./placeCart";
 
 /** Pedestrian-drawn rickshaw. */
 export function createRickshawArchetype(
@@ -12,5 +21,149 @@ export function createRickshawArchetype(
   AutoMovieArchetypeRickshaw.Affordance,
   AutoMovieArchetypeRickshaw.Dimension
 > {
-  return buildCartConstruction("rickshaw", params, seed, buildCartRickshaw);
+  const dimensions = drawCart("rickshaw", params, seed);
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareCart(
+      dimensions.value,
+      params.id,
+      declareRickshaw(
+        dimensions.value.values as Readonly<
+          Record<AutoMovieArchetypeCart.Dimension, number>
+        >,
+      ),
+    ),
+  );
+}
+
+/**
+ * A seat over the axle, a footboard ahead of it and two shafts reaching
+ * forward to the runner's hands.
+ */
+function declareRickshaw(
+  d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
+): ICartForm[] {
+  const radius: number = sumArchetypeTerms([0.5, d.wheelDiameter]);
+  const half: number = AutoMovieArchetypeCart.RICKSHAW_SEAT_WIDTH / 2;
+  const seat: number = AutoMovieArchetypeCart.RICKSHAW_SEAT;
+  const front: number = 0.2;
+  const board: number = front + AutoMovieArchetypeCart.RICKSHAW_FOOTBOARD;
+  const tip: number = sumArchetypeTerms([1, d.length], [-1, radius]);
+  const hold: number = sumArchetypeTerms(
+    [1, tip],
+    [-0.5, AutoMovieArchetypeCart.RICKSHAW_HOLD],
+  );
+  // The seat box runs from the floor's line up to under the cushion.
+  const box: number = sumArchetypeTerms([seat], [-0.05], [-1, radius]);
+  const footing: number = sumArchetypeTerms([1, radius], [0.04]);
+  const paint = { color: AutoMovieArchetypeCart.COLORS.paint };
+  const wood = { color: AutoMovieArchetypeCart.COLORS.wood };
+  const cloth = { color: AutoMovieArchetypeCart.COLORS.cloth, density: 0.2 };
+  const { parts, connections } = declareBoxes([
+    {
+      id: "floor",
+      size: [2 * half, 0.04, board + 0.25],
+      on: placeCart(0, radius, -0.25),
+      by: { y: "min", z: "min" },
+      ...paint,
+    },
+    {
+      id: "seat-box",
+      size: [2 * half, box, 0.45],
+      on: placeCart(0, radius, front),
+      by: { y: "min", z: "max" },
+      ...paint,
+    },
+    {
+      id: "cushion",
+      size: [2 * half, 0.05, 0.45],
+      on: { part: "seat-box", align: { y: "max" } },
+      by: { y: "min" },
+      ...cloth,
+    },
+    {
+      // Standing behind the cushion.
+      id: "backrest",
+      size: [2 * half, 0.45, 0.05],
+      on: { part: "cushion", align: { y: "max", z: "min" } },
+      by: { y: "min", z: "max" },
+      ...cloth,
+    },
+  ]);
+  return [
+    {
+      parts: [
+        ...parts,
+        ...declareBars(
+          CART_SIDES.flatMap(({ side, sign }): IBarRow[] => {
+            const x: number = (sign * AutoMovieArchetypeCart.RICKSHAW_SHAFTS) / 2;
+            return [
+              {
+                id: `shaft-${side}`,
+                radius: AutoMovieArchetypeCart.SHAFT_RADIUS,
+                from: placeCart(x, d.gripHeight, board),
+                to: placeCart(x, d.gripHeight, tip),
+                ...wood,
+              },
+              {
+                id: `strut-${side}`,
+                radius: AutoMovieArchetypeCart.SHAFT_RADIUS,
+                // From the floor's front corner to its shaft's rear end.
+                from: {
+                  part: "floor",
+                  align: { x: sign > 0 ? "max" : "min", y: "max", z: "max" },
+                  axes: "model",
+                },
+                to: { part: `shaft-${side}`, align: { y: "min" } },
+                ...wood,
+              },
+            ];
+          }),
+        ),
+      ],
+      connections,
+      sites: [
+        {
+          id: "seat",
+          kind: "seat",
+          at: placeCart(0, seat, front),
+          depth: 0.45,
+          width: 2 * half,
+          back: 0.45,
+        },
+        {
+          id: "footboard",
+          kind: "surface",
+          at: placeCart(0, footing, (front + board) / 2),
+          width: 2 * half,
+          depth: board - front,
+        },
+        ...CART_SIDES.map(({ side, sign }) => ({
+          id: `${side}Shaft` as const,
+          kind: "handle" as const,
+          symmetry: "round" as const,
+          at: {
+            ...placeCart(
+              (sign * AutoMovieArchetypeCart.RICKSHAW_SHAFTS) / 2,
+              d.gripHeight,
+              hold,
+            ),
+            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          },
+          grip: "power" as const,
+          aperture: 2 * AutoMovieArchetypeCart.SHAFT_RADIUS,
+          length: AutoMovieArchetypeCart.RICKSHAW_HOLD,
+        })),
+        { id: "coupling", kind: "hook", at: placeCart(0, d.gripHeight, hold) },
+      ],
+    },
+    declareCartWheels({
+      track: sumArchetypeTerms([1, d.width], [-AutoMovieArchetypeUnits.INCH]),
+      radius,
+      spokes: 12,
+      z: 0,
+      prefix: "",
+      spins: ["leftSpin", "rightSpin"],
+    }),
+  ];
 }

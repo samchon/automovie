@@ -23,13 +23,22 @@ import { prepareHumanSoftGripOwners } from "../prepareHumanSoftGripOwners";
 import type { ISimulated } from "./ISimulated";
 import type { ISoftSettlement } from "./ISoftSettlement";
 
-/** Bind each grip against the settled prefix that precedes its close. */
+/**
+ * Bind each grip against the settled prefix that precedes its close.
+ *
+ * The integration keeps its states in Core's step history. A grip found after
+ * its first step was solved invalidates the settlement from that step, and one
+ * that replaces an authored pin starts the settlement again.
+ *
+ * @param count The last step the settlement reads.
+ */
 export function prepareSettlement(
   state: IHumanPerformanceState,
-  seed: IAutoMovieMotionHumanProp.ISoftDomain,
+  seed: IAutoMovieMotionHumanProp.ICompiledSoftDomain,
   authored: ReadonlySet<number>,
   bones: HumanSoftBoundaryBoneReader,
   dt: number,
+  count: number,
   spans: NonNullable<ReturnType<typeof prepareHumanSoftBoundarySeed>["value"]>["spans"],
   windows: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
   handoff: ICuffHandoff | undefined,
@@ -56,28 +65,41 @@ export function prepareSettlement(
   };
   for (const [index, { person, side }] of possible.entries())
     handSlots[side].set(person, index);
-  let domain: IAutoMovieMotionHumanProp.ISoftDomain = seed;
+  let domain: IAutoMovieMotionHumanProp.ICompiledSoftDomain = seed;
   // The declared anchors bind once per declaration epoch: at preparation and
   // again only when a grip replaces an authored pin (MuJoCo keeps the model
   // apart from its saved integration state, engine_support.c mj_getState).
   let bound: ReturnType<typeof prepareBoundary> = prepareBoundary(
     domain.anchors,
   );
-  let begin: ReturnType<typeof AutoMovieCoreSoftBody.prepareStepSoftBodyWithBoundaries> =
-    AutoMovieCoreSoftBody.prepareStepSoftBodyWithBoundaries(domain);
+  function prepareRun(): ReturnType<typeof AutoMovieCoreSoftBody.prepareStepSoftBodyWithBoundaries> {
+    return AutoMovieCoreSoftBody.prepareStepSoftBodyWithBoundaries(
+      domain,
+      null,
+      [],
+      { steps: count },
+    );
+  }
+  let begin: ReturnType<typeof prepareRun> = prepareRun();
   let run: AutoMovieCoreSoftBody.ISoftBodyBoundaryIntegration | undefined;
   let initial: IAutoMovieSoftBodyBoundarySample | undefined;
+  // What the performance shows: each settled step's positions and hand loads.
   const steps: Float64Array[] = [];
   const loads: (IAutoMovieVector3 | undefined)[][] = [[]];
 
-  function restart(): void {
-    run = undefined;
-    initial = undefined;
-    steps.length = 0;
-    loads.length = 1;
+  /** Drop what was settled from a step on. */
+  function invalidate(from: number): void {
+    if (from >= steps.length) return;
+    steps.length = from;
+    loads.length = Math.max(1, from);
+    if (from > 0) run?.invalidate(from);
+    else {
+      run = undefined;
+      initial = undefined;
+    }
   }
 
-  function advance(target: number, keepPrevious: boolean): void {
+  function advance(target: number): void {
     if (target < steps.length) return;
     const boundary: ReturnType<typeof prepareBoundary> = bound;
     if (initial === undefined) {
@@ -126,17 +148,17 @@ export function prepareSettlement(
     while (run.step < target) {
       const next: number = run.step + 1;
       active = grips.at(next * dt);
+      // Steps between a kept state and the settled end are already recorded.
       run.advance(
         boundary(next, active),
-        observer,
-        keepPrevious && next === target,
+        next < steps.length ? null : observer,
       );
     }
   }
 
   return {
     at: (step: number): Float64Array => {
-      advance(step, true);
+      advance(step);
       return steps[step]!;
     },
     hold: (grip: IHumanSoftGripAnchor): void => {
@@ -154,27 +176,18 @@ export function prepareSettlement(
         };
         held = readHumanSoftHeldAnchors(domain);
         bound = prepareBoundary(domain.anchors);
-        begin = AutoMovieCoreSoftBody.prepareStepSoftBodyWithBoundaries(domain);
-        restart();
+        begin = prepareRun();
+        invalidate(0);
         return;
       }
-      if (steps.length === 0) return;
-      const time: number = (steps.length - 1) * dt;
-      if (grip.start <= time) {
-        const prevTime: number = (steps.length - 2) * dt;
-        if (run !== undefined && grip.start > prevTime && time < grip.end) {
-          // Rounding can put a close at the just-observed step. Re-solve only
-          // that step with the new owner before the next observation.
-          run.rewind();
-          steps.pop();
-          loads.pop();
-        } else {
-          restart();
-        }
-      }
+      // The first step whose film second the grip holds.
+      let first: number = Math.ceil(grip.start / dt);
+      while (first > 0 && (first - 1) * dt >= grip.start) --first;
+      while (first * dt < grip.start) ++first;
+      if (first * dt < grip.end) invalidate(first);
     },
     finish: (step: number): ISimulated => {
-      advance(step, false);
+      advance(step);
       const bearing: readonly IAutoMovieMotionHumanPerformanceSoft.IHand[] = hands([
         ...grips.entries,
         ...held,

@@ -1,0 +1,82 @@
+import { AutoMovieArchetypeCrowdBarrier } from "../../architecture/structure/AutoMovieArchetypeCrowdBarrier";
+import { AutoMovieArchetypeFireHydrant } from "../../architecture/structure/AutoMovieArchetypeFireHydrant";
+import { AutoMovieArchetypeKerb } from "../../architecture/structure/AutoMovieArchetypeKerb";
+import { AutoMovieArchetypeSignPost } from "../../architecture/structure/AutoMovieArchetypeSignPost";
+import type { IArchetypeCase } from "./IArchetypeCase";
+
+/** Street fixtures: where a hand, a foot or a face meets each of them. */
+export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
+  "crowd-barrier-rail": {
+    create: () => AutoMovieArchetypeCrowdBarrier.create(),
+    promises: [
+      {
+        name: "the grip of the top rail lies half a tube under the top",
+        read: {
+          type: "distance",
+          from: { site: "rail" },
+          to: { parts: null, align: { y: "max" } },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "tube" }, times: 0.5 },
+        within: 1e-9,
+      },
+    ],
+  },
+  "fire-hydrant-nut": {
+    create: () => AutoMovieArchetypeFireHydrant.create(),
+    promises: [
+      {
+        name: "the operating nut is the top of the hydrant",
+        read: {
+          type: "distance",
+          from: { site: "nut" },
+          to: { parts: null, align: { y: "max" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-3,
+      },
+    ],
+  },
+  "kerb-edge": {
+    create: () => AutoMovieArchetypeKerb.create({ kind: "kerb", height: 0.12 }),
+    promises: [
+      {
+        name: "the edge a foot clears is the front of the top",
+        read: {
+          type: "distance",
+          from: { site: "top" },
+          to: { site: "edge" },
+          along: "z",
+        },
+        equals: {
+          read: { type: "size", site: "top", of: "depth" },
+          times: 0.5,
+        },
+        within: 1e-9,
+      },
+    ],
+  },
+  "sign-post-face": {
+    create: () => AutoMovieArchetypeSignPost.create(),
+    promises: [
+      {
+        name: "the face lies on the plate's outer face",
+        read: {
+          type: "distance",
+          from: { site: "face" },
+          to: { parts: ["sign"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the face is as wide as the octagon blank",
+        read: { type: "size", site: "face", of: "width" },
+        equals: { read: { type: "extent", parts: ["sign"], along: "x" } },
+        within: 1e-9,
+      },
+    ],
+  },
+};

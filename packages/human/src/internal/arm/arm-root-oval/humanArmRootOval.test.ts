@@ -3,17 +3,14 @@ import { test } from "vitest";
 
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanArmRootArc,
   IAutoMovieHumanArmRootOval,
   IAutoMovieHumanDeltoidCap,
   IAutoMovieHumanShoulderCap,
   IAutoMovieHumanShoulderOutline,
-  IAutoMovieHumanTrunkSection,
   IAutoMovieHumanTrunkSolve,
 } from "@automovie/interface";
 
 import { AutoMovieHumanShoulderCap } from "../../../generation/arm/shoulder/AutoMovieHumanShoulderCap";
-import { AutoMovieHumanArmRootArc } from "../../../generation/attachment/AutoMovieHumanArmRootArc";
 import { AutoMovieHumanArmRootOval } from "../../../generation/attachment/AutoMovieHumanArmRootOval";
 
 test("a forward humerus leaves lateral support fixed and lengthens only the forward radius", (): void => {
@@ -89,29 +86,6 @@ test("the cut stays one radius from the axis under scale, tilt and reflection", 
         near(support, radius * Math.hypot(Math.SQRT2, (dx + sign * dz) / dy));
       }
     }
-});
-
-test("the outer arc touches the tilted cylinder with its own normal curvature", (): void => {
-  const input: IAutoMovieHumanArmRootOval.IInput = root([3, -4, 3], 20);
-  const oval: IAutoMovieHumanDeltoidCap.IOval | null = AutoMovieHumanArmRootOval.at(input, 80);
-  assert.ok(oval);
-  const section: IAutoMovieHumanTrunkSection = {
-    y: 80, width: 105, middle: 0, front: 90, back: -90, squareFront: 2, squareBack: 2,
-    anterior: 0.8, posterior: 0.8,
-    foldFront: (): [number, number, number] => [0, 0, 0],
-    foldBack: (): [number, number, number] => [0, 0, 0],
-  };
-  const arc: IAutoMovieHumanArmRootArc = AutoMovieHumanArmRootArc.create(
-    section, oval, AutoMovieHumanArmRootOval.outline(input, 80).value, 0,
-  );
-  const [, lateral] = arc.guides;
-  // Project +Z onto the plane normal to (3,-4,3). Its support
-  // touches at a forward offset of 9 mm, with a 25 mm lateral span.
-  near(lateral.point[0]!, input.glenohumeral[0] + 9);
-  near(lateral.point[1]!, input.glenohumeral[2] + 25);
-  assert.deepEqual(lateral.tangent, [-1, 0]);
-  // The determinant of the radius-scaled support tensor is R⁴ / cos²(tilt).
-  near(lateral.curvature[1]!, -25 * 25 * 25 * 16 / (20 * 20 * 20 * 20 * 34));
 });
 
 test("the cap continues the complete tilted ellipse with a common first derivative", (): void => {

@@ -7,9 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanDefaults,
-} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsValue } from "../defaults/defaultsValue";
 import type { IHumanReachMeasuring as IMeasuring } from "./IHumanReachMeasuring";
 import {
   measureHumanReachEffectorExtent as effectorExtent,
@@ -38,7 +36,7 @@ export function admitHumanMeasuredReach(
   if (share === 0) return { success: true, value: upper };
   const bent: IAutoMovieMotionHumanDefault.IValued | undefined =
     props.margin === undefined
-      ? AutoMovieMotionHumanDefaults.value(context, { key: "reach.margin" })
+      ? defaultsValue(context, { key: "reach.margin" })
       : undefined;
   if (bent !== undefined) uses.push(bent.use);
   const margin: IAutoMovieMotionGoal.IMargin = props.margin ?? {

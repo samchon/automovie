@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { LONG_GUN_BANDS } from "../internal/firearm-geometry/LONG_GUN_BANDS";
 import { LONG_GUN_MODELS } from "../internal/firearm-geometry/LONG_GUN_MODELS";
 import { LONG_GUN_FORE_END } from "../internal/stage-mechanisms/LONG_GUN_FORE_END";
@@ -10,7 +10,7 @@ import { LONG_GUN_TRIGGER } from "../internal/stage-mechanisms/LONG_GUN_TRIGGER"
 import { LONG_GUN_UNITS } from "../internal/stage-mechanisms/LONG_GUN_UNITS";
 import { createLongGunArchetype } from "../internal/stage-mechanisms/createLongGunArchetype";
 
-/** Public operations for Auto Movie Archetype Long Gun. */
+/** Carbines, pump shotguns, muskets, bolt-action rifles and lever actions. */
 export namespace AutoMovieArchetypeLongGun {
   /**
    * A long gun as a film prop: a carbine with a sliding stock, a pump shotgun,
@@ -31,8 +31,7 @@ export namespace AutoMovieArchetypeLongGun {
    * @param seed The seed that picks the model left free and draws every
    *   dimension left free inside its band; absent, the first model and the
    *   middle of each band.
-   * @returns The admitted model or independent authored input findings.
-
+   * @returns The model, or every finding about the parameters.
    */
   export function create(
     params: AutoMovieArchetypeLongGun.IParams,
@@ -124,8 +123,6 @@ export namespace AutoMovieArchetypeLongGun {
    *   its stock in.
    * - `travel`: how far the carbine's stock or the shotgun's pump slides.
    * - `sightHeight`: the sight line above the barrel's line.
-   * - `muzzleVelocity`: the shot's speed leaving the muzzle, metres per second.
-   * - `lockTime`: seconds from the trigger's break to the discharge.
    * - `ball`: a musket's ball's diameter, the calibre of the projectile it fires.
    * - `mass`: kilograms.
    */
@@ -135,14 +132,12 @@ export namespace AutoMovieArchetypeLongGun {
     | "lengthOfPull"
     | "travel"
     | "sightHeight"
-    | "muzzleVelocity"
-    | "lockTime"
     | "ball"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = LONG_GUN_UNITS;
 
   /**
@@ -178,10 +173,9 @@ export namespace AutoMovieArchetypeLongGun {
    * Each kind's models whole, the default first: the Colt sheet's weights, 6.9
    * lb (3.13 kg), 6.5 lb (2.95 kg) and 6.4 lb (2.90 kg); the Short Land
    * musket's length and barrel (Museums Victoria ST 21813); the M1903's 43.46
-   * in, 8.69 lb and 2,647 ft/s with M1 ball (TM 9-1270, 1944, par. 4, pp.
-   * 18-19, https://archive.org/download/1944TM9-1270/1944TM9-1270_djvu.txt),
-   * and the Kar 98k's 43.5 in, 23.4 in barrel, about 9 lb and about 2,800 ft/s
-   * (War Department, German Infantry Weapons, 1943, p. 23,
+   * in and 8.69 lb (TM 9-1270, 1944, par. 4, pp. 18-19,
+   * https://archive.org/download/1944TM9-1270/1944TM9-1270_djvu.txt), and the
+   * Kar 98k's 43.5 in, 23.4 in barrel and about 9 lb (War Department, German Infantry Weapons, 1943, p. 23,
    * https://archive.org/download/GermanInfantryWeapons1943/GermanInfantryWeapons1943_djvu.txt,
    * a US assessment, not the maker's). A shotgun and a lever action have one
    * read gun each, their bands.
@@ -219,6 +213,6 @@ export namespace AutoMovieArchetypeLongGun {
 
   /** The band of each free dimension a model leaves, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = LONG_GUN_BANDS;
 }

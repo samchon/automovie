@@ -6,54 +6,38 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { template as prepareMartialArt } from "../../../internal/martial-forms/martial-art/template";
+import { playMartialArt } from "../../../internal/martial-forms/playMartialArt";
 
-/**
- * Martial-art action templates: the solo forms and screen resets a performer
- * runs from a quiet standing pose. Each prepares its motion once as data.
- */
+/** Solo martial-art forms and screen resets from a quiet standing pose. */
 export namespace AutoMovieMotionHumanMartialArt {
   /**
-   * A martial-art technique (`IAutoMovieMotionHumanMartialArt.IParams`): the
-   * karate horse stance (`horseStance`), alternating straight punches from it
-   * (`chokuZuki`), the tai chi push in a bow stance (`taiChiPush`), the karate
-   * front stance (`frontStance`), a linked stance phrase
-   * (`karateStanceTransfer`, `taiChiTransfer`) or an unpartnered screen reset
-   * (`taekwondoStanceReset`, `muayThaiStanceReset`, `capoeiraGinga`,
-   * `sumoShiko`, `wingChunStance`).
+   * Perform a martial-art form.
    *
-   * The horse stance steps the left foot out until the feet stand two
-   * shoulder widths apart and sinks the hips a fifth of the thigh, holds
-   * `hold` seconds, and steps back. In the choku-zuki each fist leaves its
-   * waist-high chamber outside the live shoulder, palm up, and reaches the
-   * midline at chest height palm down, the elbow tucked, while the other fist
-   * returns to its chamber; each punch extends in 0.2 s and stays 0.2 s,
-   * inside the 400 ms a choku-zuki takes (VencesBrito et al. 2011). The tai
-   * chi push steps the lead foot ahead over 3.3 s, pushes the palms to an
-   * arm's reach over 3 s as the weight shifts forward, shifts back over 3 s
-   * and returns over 3.3 s, staging the slow, continuous form of tai chi (Wu
-   * and Hitt 2005). The front stance steps the `lead` foot ahead and stands
-   * the hips forward between the feet, sunk until both legs reach them, the
-   * fists chambered at the hips, holds `hold` seconds and steps back. The
-   * linked phrases and resets carry their style's guard through two planted
-   * weight shifts and return to the entry.
+   * One foot steps into the stance by `ready`, the arms take the form's places
+   * over it, and the foot steps back from `relax`.
    *
-   * Each arm is one keyed reach (`AutoMovieMotionHumanReach.arm`): it leaves
-   * the hanging rest at the start, reaches each place of the form as the
-   * stance stands its shoulder there, and is back at rest by the end.
+   * - `horseStance` stands two shoulder widths wide with the hips sunk a fifth of
+   *   the thigh, for `hold` seconds.
+   * - `chokuZuki` alternates `count` straight punches from that stance, the right
+   *   hand first. Each fist drives from its chamber to the midline while the
+   *   other draws back. A punch extends in 0.2 s and stays 0.2 s, inside the 400
+   *   ms a choku-zuki takes (VencesBrito et al. 2011).
+   * - `taiChiPush` pushes both palms out over a bow stance as the weight moves
+   *   forward, then draws them back, slowly and continuously (Wu and Hitt 2005).
+   * - `frontStance` stands forward over the `lead` foot with both fists chambered.
+   * - The linked phrases and resets carry their style's guard or arm path through
+   *   two weight shifts. The two movement families follow a Shotokan stepping
+   *   study and a tai chi push case study.
    *
-   * Skill and seed vary each form's depth, timing and size within the
-   * measured ranges, and each draw is reported in the plan's `variations`.
+   * Skill and the take vary each form's depth, timing and size. A stand or
+   * another martial art can cut in from `relax`.
    *
-   * Events: `ready` (the stance or form is set) and `relax` (the return
-   * starts). A stand or another martialArt may cut in from `relax`.
-   *
-   * @param context The occurrence, with the kind, count, hold and lead bound.
-   * @returns The prepared technique, count or hold findings, and any
-   *   reach findings from placing the arms over the stance.
-   * @mechanics local the forms' keyed timing and size draws, their authored
-   *   pelvis paths and the arm places the keyed reaches take
-   *   (`martial-art/plan`, `MartialArtStancePhrase`)
+   * @param context The performer, the kind, the count, the hold and the leading
+   *   foot.
+   * @returns The form with the events `ready` and `relax`.
+   * @see https://pubmed.ncbi.nlm.nih.gov/34269821/
+   * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC1724683/
+   * @mechanics delegated
    */
   export function martialArt(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMartialArt.IParams>,
@@ -62,6 +46,6 @@ export namespace AutoMovieMotionHumanMartialArt {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareMartialArt(context);
+    return playMartialArt(context);
   }
 }

@@ -1,6 +1,6 @@
 import type { ISoftBodyTethered } from "./ISoftBodyTethered";
 
-/** The mutable integration state before a step. The sweep's scratch resets. */
+/** The integration state that carries between steps. The sweep's scratch resets. */
 export interface ISoftBodyCheckpoint {
   position: Float64Array<ArrayBuffer>;
   velocity: Float64Array<ArrayBuffer>;

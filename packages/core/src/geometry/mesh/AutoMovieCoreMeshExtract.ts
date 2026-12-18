@@ -15,6 +15,11 @@ import type {
   IAutoMovieStationHermiteLoop,
 } from "@automovie/interface";
 
+import { cubicHermiteBasis } from "../../internal/interpolation/interpolation/cubicHermiteBasis";
+import { measureTuplePlanarArea } from "../../internal/planar-area/measureTuplePlanarArea";
+import { pointInTupleRing } from "../../internal/planar-intersection/pointInTupleRing";
+import { positiveModulo } from "../../internal/scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { locateSpan } from "../../internal/sorted-search/locateSpan";
 import { AutoMovieCoreNaturalSpline } from "../curve/AutoMovieCoreNaturalSpline";
 import { AutoMovieCoreSolidVector } from "../solid/AutoMovieCoreSolidVector";
 
@@ -337,7 +342,7 @@ export namespace AutoMovieCoreMeshExtract {
       );
     /** Wrap a sample index into the loop. */
     function wrap(i: number): number {
-      return ((i % n) + n) % n;
+      return positiveModulo(i, n);
     }
     /** Read the point at a wrapped sample index. */
     function pt(i: number): readonly [number, number] {
@@ -581,7 +586,7 @@ export namespace AutoMovieCoreMeshExtract {
     s: number,
   ): number {
     const h: number = s1 - s0;
-    const [h00, h10, h01, h11] = basis((s - s0) / h);
+    const [h00, h10, h01, h11] = cubicHermiteBasis((s - s0) / h, 0);
     return h00 * v0 + h10 * h * m0 + h01 * v1 + h11 * h * m1;
   }
 
@@ -981,7 +986,7 @@ export namespace AutoMovieCoreMeshExtract {
           points: [number, number][],
         ): { points: [number, number][]; area: number } => ({
           points,
-          area: Math.abs(shoelace(points)),
+          area: Math.abs(measureTuplePlanarArea(points)),
         }),
       );
     loops.sort(
@@ -995,45 +1000,12 @@ export namespace AutoMovieCoreMeshExtract {
         if (
           m !== k &&
           loops[m]!.area >= loops[k]!.area &&
-          contains(loops[m]!.points, probe)
+          pointInTupleRing(loops[m]!.points, probe[0], probe[1])
         )
           inside = true;
       if (!inside) outer.push({ points: loops[k]!.points, closed: true });
     }
     return { outer, gaps, unclosed: open.length };
-  }
-
-  /** Measure a closed polygon's signed area, positive counter-clockwise. */
-  function shoelace(points: readonly (readonly [number, number])[]): number {
-    let out: number = 0;
-    for (let i: number = 0; i < points.length; ++i) {
-      const p: readonly [number, number] = points[i]!;
-      const q: readonly [number, number] = points[(i + 1) % points.length]!;
-      out += (p[0] * q[1] - q[0] * p[1]) / 2;
-    }
-    return out;
-  }
-
-  /** Test even-odd point-in-polygon by a ray along +x. */
-  function contains(
-    polygon: readonly (readonly [number, number])[],
-    p: readonly [number, number],
-  ): boolean {
-    let inside: boolean = false;
-    for (
-      let i: number = 0, j: number = polygon.length - 1;
-      i < polygon.length;
-      j = i++
-    ) {
-      const a: readonly [number, number] = polygon[i]!;
-      const b: readonly [number, number] = polygon[j]!;
-      if (
-        a[1] > p[1] !== b[1] > p[1] &&
-        p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]
-      )
-        inside = !inside;
-    }
-    return inside;
   }
 
   /** A loop on the unit clock: knot clocks from 0, points, unit tangents. */
@@ -1061,7 +1033,7 @@ export namespace AutoMovieCoreMeshExtract {
       }),
     );
     if (
-      shoelace(
+      measureTuplePlanarArea(
         knots.map(
           (x: { point: [number, number] }): [number, number] => x.point,
         ),
@@ -1097,8 +1069,7 @@ export namespace AutoMovieCoreMeshExtract {
         tangent: [number, number];
       } = knots[(first + j) % k]!;
       clocks.push(
-        ((((x.t - t0) % loop.length) + loop.length) % loop.length) /
-          loop.length,
+        positiveModulo(x.t - t0, loop.length) / loop.length,
       );
       points.push([x.point[0], x.point[1]]);
       // d point / d clock = d point / d t * d t / d clock, with t = clock * length.
@@ -1115,32 +1086,15 @@ export namespace AutoMovieCoreMeshExtract {
     const c: number = clock - Math.floor(clock);
     const n: number = loop.clocks.length;
     // The last knot clock at or before c (the first knot is at 0).
-    let lo: number = 0;
-    let hi: number = n - 1;
-    while (lo < hi) {
-      const mid: number = (lo + hi + 1) >> 1;
-      if (loop.clocks[mid]! <= c) lo = mid;
-      else hi = mid - 1;
-    }
+    const lo: number = locateSpan(loop.clocks, c, n);
     const j: number = (lo + 1) % n;
     const c0: number = loop.clocks[lo]!;
     const h: number = (j === 0 ? 1 : loop.clocks[j]!) - c0;
     const u: number = (c - c0) / h;
-    const u2: number = u * u;
     // The Hermite basis, its first and second derivatives in u.
-    const b: number[] = [
-      2 * u2 * u - 3 * u2 + 1,
-      u2 * u - 2 * u2 + u,
-      -2 * u2 * u + 3 * u2,
-      u2 * u - u2,
-    ];
-    const b1: number[] = [
-      6 * u2 - 6 * u,
-      3 * u2 - 4 * u + 1,
-      -6 * u2 + 6 * u,
-      3 * u2 - 2 * u,
-    ];
-    const b2: number[] = [12 * u - 6, 6 * u - 4, -12 * u + 6, 6 * u - 2];
+    const b: number[] = cubicHermiteBasis(u, 0);
+    const b1: number[] = cubicHermiteBasis(u, 1);
+    const b2: number[] = cubicHermiteBasis(u, 2);
     const p0: [number, number] = loop.points[lo]!;
     const p1: [number, number] = loop.points[j]!;
     const m0: [number, number] = loop.tangents[lo]!;
@@ -1156,13 +1110,6 @@ export namespace AutoMovieCoreMeshExtract {
       [mix(b1, 0) / h, mix(b1, 1) / h],
       [mix(b2, 0) / (h * h), mix(b2, 1) / (h * h)],
     ];
-  }
-
-  /** Read the cubic Hermite basis at `u`: value and slope at 0, then at 1. */
-  function basis(u: number): [number, number, number, number] {
-    const u2: number = u * u;
-    const u3: number = u2 * u;
-    return [2 * u3 - 3 * u2 + 1, u3 - 2 * u2 + u, -2 * u3 + 3 * u2, u3 - u2];
   }
 
   /** Measure the parameter from sample i forward to j, wrapping one period. */
@@ -1230,7 +1177,7 @@ export namespace AutoMovieCoreMeshExtract {
     const { k, u, h } = inside(spans, i, j);
     let worst: number = 0;
     for (let m: number = 0; m < k.length; ++m) {
-      const [h00, h10, h01, h11] = basis(u[m]!);
+      const [h00, h10, h01, h11] = cubicHermiteBasis(u[m]!, 0);
       let sq: number = 0;
       for (let d: number = 0; d < spans.values.length; ++d) {
         const v: readonly number[] = spans.values[d]!;
@@ -1301,7 +1248,7 @@ export namespace AutoMovieCoreMeshExtract {
         const [i, j, role] = spans[q]!;
         const { k, u, h } = insides[q]!;
         for (let r: number = 0; r < k.length; ++r) {
-          const [h00, h10, h01, h11] = basis(u[r]!);
+          const [h00, h10, h01, h11] = cubicHermiteBasis(u[r]!, 0);
           let known: number = h00 * v[i]! + h01 * v[j]!;
           let alpha: number = 0;
           let beta: number = 0;
@@ -1411,7 +1358,7 @@ export namespace AutoMovieCoreMeshExtract {
       // Candidates whose five-knot window holds a, b or the removed gap.
       const after: number = alive.length;
       for (let q: number = best - 3; q <= best + 2; ++q) {
-        if (cyclic) evaluate(((q % after) + after) % after);
+        if (cyclic) evaluate(positiveModulo(q, after));
         else if (q >= 0 && q < after) evaluate(q);
       }
     }
@@ -1556,7 +1503,7 @@ export namespace AutoMovieCoreMeshExtract {
     if (m <= 1) return out;
     /** Wrap an unwrapped sample index into the samples. */
     function wrap(i: number): number {
-      return ((i % n) + n) % n;
+      return positiveModulo(i, n);
     }
     for (let k: number = 0; k < (cyclic ? m : m - 1); ++k) {
       const p: number = runs[k]!.last;

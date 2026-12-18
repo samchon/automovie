@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanBodySources,
   IAutoMovieHumanEyeSeat,
   IAutoMovieHumanFootFrame,
+  IAutoMovieHumanFootPrior,
   IAutoMovieHumanHeadLayout,
   IAutoMovieHumanHeadPrior,
   IAutoMovieHumanLimbRest,
@@ -85,7 +86,6 @@ export function humanCanonicalBindFromSources(
       legs: original.limbs.legs,
       sex,
       diagnostics: original.diagnostics,
-      hipForward: original.frame.perineum,
       shoulder: () => ({ success: true, value: shoulder }),
     });
 
@@ -137,18 +137,35 @@ export function humanCanonicalBindFromSources(
       radius: face.radius * plan.scale,
     }),
   );
-  function heel(side: "left" | "right"): AutoMovieVector3Tuple {
+  /** A point on the floor at `[a, u]` of the foot. */
+  function floorAt(side: "left" | "right", a: number, u: number): AutoMovieVector3Tuple {
     const leg: IAutoMovieHumanLimbRest.ILeg = limbs.leg(side);
     const frame: IAutoMovieHumanFootFrame.IFrame = humanFootFrameOf(
       original.limbs.feet[side],
     );
-    const [x, , z]: AutoMovieVector3Tuple = frame.at(
-      0,
-      HUMAN_FOOT_PRIOR_PRIOR.toes[0]!.tip[1],
-      0,
-    );
+    const [x, , z]: AutoMovieVector3Tuple = frame.at(a, u, 0);
     return [leg.shift[0] + x, 0, leg.shift[1] + (side === "left" ? z : -z)];
   }
+  /** A point on the heel's rear plane at `u` across the foot. */
+  function heel(side: "left" | "right", u: number): AutoMovieVector3Tuple {
+    return floorAt(side, 0, u);
+  }
+  /**
+   * Each toe's half depth at its distal pad, hallux first: MakeHuman's pad
+   * breadth over the toe's shaft, and its depth over breadth there.
+   */
+  function toeRadii(side: "left" | "right"): number[] {
+    const frame: IAutoMovieHumanFootFrame.IFrame = humanFootFrameOf(
+      original.limbs.feet[side],
+    );
+    return HUMAN_FOOT_PRIOR_PRIOR.toes.map(
+      (t: IAutoMovieHumanFootPrior.IToe): number =>
+        0.5 * t.breadth * frame.B * t.pulp * t.depth,
+    );
+  }
+  // The foot's axis runs from the heel's rear plane through the hallux tip.
+  const axis: number = HUMAN_FOOT_PRIOR_PRIOR.toes[0]!.tip[1];
+  const middle: number = HUMAN_FOOT_PRIOR_PRIOR.heel;
   return {
     bones: humanSkeletonLawComplete(
       body,
@@ -164,7 +181,19 @@ export function humanCanonicalBindFromSources(
       stature,
     ).bones,
     stature,
-    heels: { left: heel("left"), right: heel("right") },
+    heels: { left: heel("left", axis), right: heel("right", axis) },
+    heelMiddles: { left: heel("left", middle), right: heel("right", middle) },
+    toeRadii: { left: toeRadii("left"), right: toeRadii("right") },
+    // ANSUR II's foot breadth is across the metatarsal heads: the plan's
+    // whole breadth at the first head.
+    ballMiddles: {
+      left: floorAt("left", HUMAN_FOOT_PRIOR_PRIOR.first, 0.5),
+      right: floorAt("right", HUMAN_FOOT_PRIOR_PRIOR.first, 0.5),
+    },
+    ballBreadths: {
+      left: original.limbs.feet.left.breadth,
+      right: original.limbs.feet.right.breadth,
+    },
     earRayOffset: [
       humanHeadLandmarksAtTragion(plan, tragion).landmarks.tragion[0] -
         plan.centre,

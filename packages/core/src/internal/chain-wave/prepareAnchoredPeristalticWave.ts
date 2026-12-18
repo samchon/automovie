@@ -8,10 +8,10 @@ import type { IAutoMovieCoreMotionChainWave } from "../../motion/evaluation/IAut
 import type { IAutoMovieCoreMotionChainWavePeristaltic } from "../../motion/evaluation/IAutoMovieCoreMotionChainWavePeristaltic";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { IAnchoredLink } from "./IAnchoredLink";
 import { axialFrame } from "./axialFrame";
 import { straightTurns } from "./straightTurns";
-import { wrapTurns } from "./wrapTurns";
 
 /**
  * Bind an ideal, straight no-slip wave with fixed shortened anchors.
@@ -85,7 +85,7 @@ export function prepareAnchoredPeristalticWave(
         return links.map((link): IAutoMovieVector3 => ({
           x: 0,
           y: 0,
-          z: extensionRate * extension(wrapTurns(phase - link.phaseLag)),
+          z: extensionRate * extension(positiveModulo(phase - link.phaseLag, 1)),
         }));
       },
       turns: (): IAutoMovieCoreMotionChainWave.ITurn[] =>
@@ -103,7 +103,7 @@ export function prepareAnchoredPeristalticWave(
   }
 
   function centeredPrimitive(phase: number): number {
-    const p: number = wrapTurns(phase);
+    const p: number = positiveModulo(phase, 1);
     if (p >= moving) return mean * (1 - p);
     return (
       p * (0.5 - mean) -
@@ -112,7 +112,7 @@ export function prepareAnchoredPeristalticWave(
   }
 
   function stretch(link: IAnchoredLink, phase: number): number {
-    const end: number = wrapTurns(phase - link.phaseLag);
+    const end: number = positiveModulo(phase - link.phaseLag, 1);
     const width: number = link.partialTurns;
     let part: number;
     if (width > 0) {

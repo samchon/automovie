@@ -1,4 +1,4 @@
-import type { IHumanPathParameterizationResult } from "../../path-timing/IHumanPathParameterizationResult";
+import type { IHumanPathParameterizationResult } from "../../motion-compiler/timing/IHumanPathParameterizationResult";
 
 export interface IHumanArmTrajectoryUntimed {
   success: false;

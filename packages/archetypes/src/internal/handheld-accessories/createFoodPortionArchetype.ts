@@ -1,76 +1,70 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFoodPortion } from "../../props/household/AutoMovieArchetypeFoodPortion";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { FOOD_PORTION_SIZES } from "./FOOD_PORTION_SIZES";
 
-/**
- * A plated portion of food: a steak cut at the table, a bite-sized piece of it,
- * or a morsel taken with chopsticks or a serving spoon.
- */
+/** A slab of food standing on its underside at the origin. */
 export function createFoodPortionArchetype(
   params: AutoMovieArchetypeFoodPortion.IParams,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeFoodPortion.Affordance,
   AutoMovieArchetypeFoodPortion.Dimension
 > {
-  const kind: AutoMovieArchetypeFoodPortion.Kind = params.kind;
-  if (!Object.hasOwn(FOOD_PORTION_SIZES, kind))
-    return refuseArchetypeVariant("foodPortion", "kind", kind, FOOD_PORTION_SIZES);
-  const size: AutoMovieArchetypeFoodPortion.ISize = FOOD_PORTION_SIZES[kind];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFoodPortion.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "foodPortion",
-      { width: "m", height: "m", mass: "kg" },
-      undefined,
-    );
-  draw.derive("width", size.width);
-  draw.derive("height", size.height);
-  draw.derive("mass", size.mass);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeFoodPortion.Affordance,
-    AutoMovieArchetypeFoodPortion.Dimension
-  > = new AutoMovieArchetypeBuilder({
+  const option = (
+    kind: AutoMovieArchetypeFoodPortion.Kind,
+  ): IAutoMovieModelOption<AutoMovieArchetypeFoodPortion.Dimension> => {
+    const { width, height, mass } = FOOD_PORTION_SIZES[kind];
+    return { figures: { width, height, mass } };
+  };
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeFoodPortion.Dimension,
+    { kind: AutoMovieArchetypeFoodPortion.Kind }
+  >({
+    family: "foodPortion",
+    units: { width: "m", height: "m", mass: "kg" },
+    choices: {
+      kind: {
+        value: params.kind,
+        options: {
+          steak: option("steak"),
+          piece: option("piece"),
+          morsel: option("morsel"),
+        },
+      },
+    },
+  });
+  if (!dimensions.success) return dimensions;
+  const { kind } = dimensions.value.choices;
+  const { width, height, depth, mass } = FOOD_PORTION_SIZES[kind];
+  const top = { part: "portion", align: { y: "max" } } as const;
+  return AutoMovieArchetype.compile({
     id: params.id ?? kind,
     name: kind,
-    material: "foam",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "portion",
+        shape: { type: "box", width, height, depth },
+        color: kind === "morsel" ? "#e8d9b0" : "#7a3b2a",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null },
+        child: { part: "portion", align: { y: "min" } },
+      },
+    ],
+    sites: [
+      { id: "top", kind: "surface", at: top, width, depth },
+      {
+        id: "base",
+        kind: "socket",
+        at: { part: "portion", align: { y: "min" } },
+      },
+      { id: "pick", kind: "socket", at: top },
+    ],
+    physics: { mass, material: "foam" },
   });
-  builder.box(
-    "portion",
-    AutoMovieCoreVector3.create(size.width, size.height, size.depth),
-    AutoMovieCoreVector3.create(0, size.height / 2, 0),
-    { color: kind === "morsel" ? "#e8d9b0" : "#7a3b2a" },
-  );
-  builder.affordance({
-    id: "top",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, size.height, 0),
-    ),
-    extent: null,
-    width: size.width,
-    depth: size.depth,
-  });
-  builder.affordance({
-    id: "base",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, 0),
-    ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "pick",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, size.height, 0),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(size.mass) };
 }

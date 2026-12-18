@@ -14,19 +14,20 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareDanceTurn } from "../../../internal/dance-choreography/prepareDanceTurn";
-import { prepareWorkoutDance } from "../../../internal/dance-choreography/prepareWorkoutDance";
-import { prepareCycling } from "../../../internal/workout-planning/machine/prepareCycling";
-import { prepareMachineRowing } from "../../../internal/workout-planning/machine/prepareMachineRowing";
-import { prepareFloorWorkoutHold } from "../../../internal/workout-planning/prepareFloorWorkoutHold";
-import { prepareMountainPose } from "../../../internal/workout-planning/prepareMountainPose";
-import { prepareStandingExercise } from "../../../internal/workout-planning/prepareStandingExercise";
-import { prepareStandingWorkout } from "../../../internal/workout-planning/prepareStandingWorkout";
-import { prepareWallSit } from "../../../internal/workout-planning/prepareWallSit";
-import { prepareASkip } from "../../../internal/workout-planning/standing-exercise/prepareASkip";
-import { prepareRopeTurns } from "../../../internal/workout-planning/standing-exercise/prepareRopeTurns";
-import { workoutDeadHang } from "../../../internal/workout/workoutDeadHang";
-import { workoutHangRings } from "../../../internal/workout/workoutHangRings";
+import { apparatusHold } from "../../../internal/apparatus/apparatusHold";
+import { danceFigure } from "../../../internal/dance-choreography/danceFigure";
+import { danceTurn } from "../../../internal/dance-choreography/danceTurn";
+import { aSkip as skipOnKnees } from "../../../internal/workout-planning/aSkip";
+import { floorWorkoutHold } from "../../../internal/workout-planning/floorWorkoutHold";
+import { jumpRope as skipRope } from "../../../internal/workout-planning/jumpRope";
+import { cycleMachine } from "../../../internal/workout-planning/machine/cycleMachine";
+import { rowMachine } from "../../../internal/workout-planning/machine/rowMachine";
+import { repeatStance } from "../../../internal/workout-planning/repeatStance";
+import { STANDING_WORKOUT_ROWS } from "../../../internal/workout-planning/standing-workout/STANDING_WORKOUT_ROWS";
+import { workoutSeconds } from "../../../internal/workout-planning/standing-workout/workoutSeconds";
+import { standingExercise } from "../../../internal/workout-planning/standingExercise";
+import { wallSit } from "../../../internal/workout-planning/wallSit";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { AutoMovieMotionHumanApparatus } from "./AutoMovieMotionHumanApparatus";
 
 /** Standing workouts, staged floor holds and fixed apparatus hangs. */
@@ -34,16 +35,13 @@ export namespace AutoMovieMotionHumanWorkout {
   /**
    * Turn a staged rope and skip it with simultaneous take-off and landing.
    *
-   * Both hands take their real grips and the cable's lower crossing occurs
-   * at each `ropeUnder<n>`, in the middle of the ballistic hop. Authored
-   * period and flight are seconds. The cable keeps its two modeled outlets.
+   * Both hands take the rope's grips before the first turn. The cable passes
+   * under the feet at each `ropeUnder<n>`, in the middle of the hop.
    *
-   * @param context The standing entry, rope geometry and repetition clock.
-   * @returns The prepared footfalls, handle grips and cable rotation.
-   * @throws {Error} For invalid support, rhythm, reach,
-   *   or an arch that misses the floor-to-foot crossing or head clearance.
+   * @param context The standing entry, the rope's grips and rotation, and the
+   *   authored seconds of a turn and its flight.
+   * @returns The skipped rope.
    * @see https://doi.org/10.5007/1980-0037.2009v11n4p379
-   * @mechanics local ballistic flight sets the underpass and ground-depth keys
    */
   export function jumpRope(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.IRope>,
@@ -52,20 +50,16 @@ export namespace AutoMovieMotionHumanWorkout {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareRopeTurns(context);
+    return skipRope(context);
   }
 
   /**
    * Turn an exercise bike's crank while the seated rider holds both grips and pedals.
    *
-   * The rider follows the model's pedal sites kinematically as the shared
-   * crank turns. Park et al. model the foot-to-crank coupling with springs.
-   *
-   * @param context The seated rider, rigged machine and revolution clock.
-   * @returns The five material contacts on the machine and its driven crank.
-   * @throws {Error} For invalid timing, support, crank or reach.
+   * @param context The seated rider, the machine's sites and the seconds of a
+   *   revolution.
+   * @returns The ride, decided at `pedalled`.
    * @see https://doi.org/10.1371/journal.pone.0264346
-   * @mechanics delegated
    */
   export function cycling(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.ICycling>,
@@ -74,7 +68,7 @@ export namespace AutoMovieMotionHumanWorkout {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareCycling(context);
+    return cycleMachine(context);
   }
 
   /**
@@ -82,13 +76,11 @@ export namespace AutoMovieMotionHumanWorkout {
    *
    * The seat and handle move together through the leg drive. The handle
    * then comes to its finish and moves away before the seat returns.
-   * The seated ride fits the torso and arms to the moving contacts.
    *
-   * @param context The seated rower, rigged ergometer and stroke clock.
-   * @returns The synchronized seated contacts and machine travels.
-   * @throws {Error} For invalid timing, support, travel or reach.
+   * @param context The seated rower, the ergometer's sites and strokes, and the
+   *   seconds of each part of a stroke.
+   * @returns The rowing, decided at the last `finish<n>`.
    * @see https://www.concept2.com/training/rowing-technique
-   * @mechanics delegated
    */
   export function rowing(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.IRowing>,
@@ -97,7 +89,7 @@ export namespace AutoMovieMotionHumanWorkout {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareMachineRowing(context);
+    return rowMachine(context);
   }
 
   /**
@@ -108,10 +100,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * next knee drive. The arm angles and phase seconds are authored.
    *
    * @param context The standing entry, first knee and rhythmic key poses.
-   * @returns The prepared one-foot contacts and airborne intervals.
-   * @throws {Error} For missing standing support, a
-   *   holding hand, invalid timing or an infeasible foot or joint fit.
-   * @mechanics delegated
+   * @returns The skips, decided at the last `landed<n>`.
    */
   export function aSkip(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.ISkip>,
@@ -120,7 +109,7 @@ export namespace AutoMovieMotionHumanWorkout {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareASkip(context);
+    return skipOnKnees(context);
   }
 
   /** Rows performed on the entry stance with no loaded-bar constraint. */
@@ -331,22 +320,14 @@ export namespace AutoMovieMotionHumanWorkout {
    * in place on its ball while the other foot steps around it, landing on
    * each of `count` beats a `count`th of a full turn further, toward the
    * pivot's side; the act then settles one beat on both feet. Through the
-   * steps the head leads the turn by the defaults' `turn.headLead`, and each
-   * free arm is carried rounded before the waist at the `dance.carriage*`
-   * angles. An `underarmTurn` is the same turn under the raised hand on the
-   * pivot's side: the hand rises as the `raiseHand` gesture's stroke, the
-   * steps fill its held stroke, and the hand comes down after the last.
+   * steps the head leads the turn by 25 degrees and each free arm is carried
+   * rounded before the waist. An `underarmTurn` is the same turn under the
+   * raised hand on the pivot's side: the hand rises as the `raiseHand`
+   * gesture's stroke, stays up through the steps and comes down after the last.
    *
    * @param context The standing entry, figure and tempo or score.
-   * @returns The prepared figure with one beat cue per beat, and one footfall
-   *   cue per landing of a stepping figure; a turn's `step<k>` at each
-   *   landing.
-   * @throws {Error} For an invalid beat clock, an
-   *   unplanted entry foot or an infeasible footfall; `parameter` on
-   *   `excursion` for a planted figure's excursion that is not positive, or
-   *   a sway's past one ankle; `parameter` on `count` for a turn of fewer
-   *   than three whole beats.
-   * @mechanics delegated
+   * @returns The figure with one beat cue per beat, or a turn's `step<k>` at
+   *   each landing.
    */
   export function dance(
     context: IAutoMovieMotionHumanActionContext<IDance>,
@@ -357,12 +338,12 @@ export namespace AutoMovieMotionHumanWorkout {
     switch (params.kind) {
       case "spin":
       case "underarmTurn":
-        return prepareDanceTurn({ ...context, params });
+        return danceTurn({ ...context, params });
       case "stepTouch":
       case "boxStep":
       case "bounce":
       case "sway":
-        return prepareWorkoutDance({ ...context, params });
+        return danceFigure({ ...context, params });
     }
   }
 
@@ -373,8 +354,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * The stand's sway, support and cuts apply.
    *
    * @param context The occurrence with the stand's optional sway and support.
-   * @returns The standing plan and its settled cue or the standing entry findings.
-   * @mechanics delegated
+   * @returns The stand.
    */
   export function mountainPose(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanStand.IParams, "hold">>,
@@ -383,7 +363,10 @@ export namespace AutoMovieMotionHumanWorkout {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareMountainPose(context);
+    return AutoMovieMotionHumanEveryday.stand({
+      ...context,
+      params: { ...context.params, hold: 10 },
+    });
   }
 
   /**
@@ -406,31 +389,23 @@ export namespace AutoMovieMotionHumanWorkout {
    *   from `enter`; each repetition lowers to the lunge's bottom and rises
    *   with both feet kept, and from `release` the foot steps back beside the
    *   other, standing on both from `relax` for the pause on top.
-   * - `stepUp`: one foot moves per stance onto the `on` surface and off it,
-   *   over the support planner: the `side` foot steps up at `stepOn<n>`, the
-   *   other follows it to stand on the surface at `top<n>`, steps back down
-   *   at `stepOff<n>`, and the lead foot follows at `down<n>`; each foot on
+   * - `stepUp`: the `side` foot steps onto the `on` surface at `stepOn<n>`, the
+   *   other follows it to stand there at `top<n>`, steps back down at
+   *   `stepOff<n>`, and the lead foot follows at `down<n>`; each foot on
    *   the surface lies half a forearm and hand in from its near edge. The two
    *   moves up share the concentric seconds and the two down the eccentric
-   *   ones, each a moving span of the performer's clock.
+   *   ones.
    * - `highKnees`: one knee rises per repetition until its thigh is level,
    *   alternating from `side`, the arms swinging opposite with bent elbows,
    *   the hips kept over the standing foot; after the last knee the act
    *   stands one more concentric span on both feet, from `settle`.
    * - `buttKicks`: as `highKnees`, the thigh kept 10 degrees ahead of the
    *   hip while the knee folds to 130 degrees (Novacheck 1998, the running
-   *   swing's peak) or the performer's own flexion range if less, with the
-   *   ankle pointed, so the heel swings up behind.
+   *   swing's peak), with the ankle pointed, so the heel swings up behind.
    * - `jumpingJack`: the feet jump apart to 1.5 half shoulder widths from the
-   *   midline with the arms swept overhead and jump back together. Each jump
-   *   is a declared flight of the support fit, the body on gravity's arc, from
-   *   `eccentricStart<n>` to `bottom<n>` and from `concentricStart<n>` to
-   *   `top<n>`. Each pause is a bounce on the balls of the feet: the knees give
-   *   to `dipApart<n>` or `dipTogether<n>` and drive into the next take-off.
-   *   The dip sinks `v t / 2` for each half's flight rate `v` over its seconds
-   *   `t` on the timed clock, the deeper half's depth, so it follows the
-   *   manner and each repetition's seconds. The set opens with a dip from the
-   *   stand over `enter` and rises out of the last from `release`.
+   *   midline with the arms swept overhead and jump back together, in flight
+   *   from `eccentricStart<n>` to `bottom<n>` and from `concentricStart<n>` to
+   *   `top<n>`. The balls of the feet bear between the flights.
    *
    * Each repetition but a step-up's emits `eccentricStart<n>`, `bottom<n>`,
    * `concentricStart<n>` and `top<n>`, takes the tempo's eccentric, pause and
@@ -438,29 +413,14 @@ export namespace AutoMovieMotionHumanWorkout {
    * lunge and the split squat, 2-0.5-1 and 0.3 s for the lunge twist,
    * 2-0-2 for the step-up, 0.35-0-0.35 and none for high knees, 0.3-0-0.3 and none for butt kicks,
    * and for the jumping jack 0.18 s flights, the flight of a 4 cm hop, 0.3 s
-   * apart and 0.3 s together, each pause shared between its sink and its
-   * push. Each moving span is its own trial of the
+   * apart and 0.3 s together. Each moving span is its own trial of the
    * performer's timing, a novice's less regular than an elite's. A cut at
    * `relax` into standing, walking, a workout or another exercise keeps both
    * feet. The angles and seconds are provisional (ACSM's Guidelines, 11th
    * ed.).
    *
    * @param context The standing entry and the exercise.
-   * @returns The prepared repetitions with their cues and the feet's
-   *   supports.
-   * @throws {Error} `base` on a nonstanding or
-   *   unplanted entry; `parameter` on a count that is not a positive whole
-   *   number or a negative tempo span, on `on` missing from a step-up or
-   *   given to another kind, on a step-up's bottom pause or zero-second
-   *   move, and on `tempo` for a jumping jack whose bounce sinks deeper than
-   *   the performer's knees and ankles bend; and the support fit's refusals.
-   * @mechanics local the rows' keyed postures and footprints in closed form
-   *   from the leg's lengths and the joints' ranges: the stride's lead
-   *   footprint and trailing knee (`standingExerciseStride`), the butt kick's
-   *   knee within its flexion range (`standingExerciseButtKicks`), and the
-   *   jumping jack's bounce depth from its flights' rates and the knee bend
-   *   that sinks it (`standingExerciseJumpingJack`), which the declared
-   *   flights' landing and take-off would own in `Base.support`
+   * @returns The repetitions with their cues.
    */
   export function exercise(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams>,
@@ -469,7 +429,7 @@ export namespace AutoMovieMotionHumanWorkout {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareStandingExercise(context);
+    return standingExercise(context);
   }
 
   /**
@@ -504,14 +464,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * cuts to `stand`, `walk` and `workout` keep both feet at `relax`.
    *
    * @param context The performer, standing entry and selected exercise.
-   * @returns The prepared exercise, including its cues and support windows.
-   * @throws {Error} `base` on a nonstanding entry or
-   *   an unplanted entry foot,
-   *   `parameter` on an invalid count or negative hold, `reach` on a
-   *   stance beyond the contact fit, `affordance` on a load absent
-   *   from its named hand, and `affordance` on a wall sit's `on` face that
-   *   is not upright or does not face the sitter's back.
-   * @mechanics delegated
+   * @returns The exercise with its cues.
    */
   export function workout(
     context: IAutoMovieMotionHumanActionContext<IStanding | ILoaded | IWallSit>,
@@ -521,9 +474,23 @@ export namespace AutoMovieMotionHumanWorkout {
     IAutoMovieMotionHumanPrepared | null
   > {
     const { params } = context;
-    return params.kind === "wallSit"
-      ? prepareWallSit({ ...context, params })
-      : prepareStandingWorkout({ ...context, params });
+    if (params.kind === "wallSit") return wallSit({ ...context, params });
+    const { kind, ...options }: IStanding | ILoaded = params;
+    const { steps, ...row }: (typeof STANDING_WORKOUT_ROWS)[Standing] =
+      STANDING_WORKOUT_ROWS[kind];
+    const [first, ...rest]: typeof steps = steps;
+    return repeatStance(
+      context,
+      { ...row, steps: [varied(first), ...rest.map(varied)] },
+      options,
+    );
+
+    /** Let each repetition take its own trial of the leg's seconds. */
+    function varied(step: typeof first): typeof first {
+      return typeof step.seconds === "number"
+        ? { ...step, seconds: workoutSeconds(kind, step.leave, step.seconds) }
+        : step;
+    }
   }
 
   /**
@@ -531,16 +498,11 @@ export namespace AutoMovieMotionHumanWorkout {
    *
    * Stage the entry near the pose with both palms and feet close to their
    * stations. The four contacts bear throughout. A plank uses the toe tips
-   * and downward dog uses the soles. The fit keeps the entry shape close to
-   * the named stations. It ends on a leaning base at `held` with no cuts.
-   * The approach and hold are fixed scene seconds.
+   * and downward dog uses the soles. It ends on a leaning base at `held` with
+   * no cuts. The approach and hold are fixed scene seconds.
    *
    * @param context The staged pose, floor frames and fixed clock.
-   * @returns The prepared floor hold and its four support windows.
-   * @throws {Error} `parameter` for nonpositive
-   *   approach or hold, `reach` if the stations cannot be reached together,
-   *   or `base` if the fitted body is outside its support polygon.
-   * @mechanics delegated
+   * @returns The floor hold.
    */
   export function floorHold(
     context: IAutoMovieMotionHumanActionContext<IFloorHold>,
@@ -549,7 +511,7 @@ export namespace AutoMovieMotionHumanWorkout {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareFloorWorkoutHold(context);
+    return floorWorkoutHold(context);
   }
 
   /**
@@ -560,11 +522,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * end of the fixed hold. A cut at `held` retains both grips.
    *
    * @param context The staged dead hang, both grip sites and the fixed clock.
-   * @returns The prepared static bar hang.
-   * @throws {Error} `parameter` for nonpositive
-   *   approach or hold or a site on the performer, and `reach` when both
-   *   grips cannot be reached together.
-   * @mechanics delegated
+   * @returns The bar hang.
    */
   export function deadHang(
     context: IAutoMovieMotionHumanActionContext<IHang>,
@@ -573,7 +531,7 @@ export namespace AutoMovieMotionHumanWorkout {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return workoutDeadHang(context);
+    return apparatusHold(context, "bar");
   }
 
   /**
@@ -585,11 +543,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * seconds. A cut at `held` preserves the grips.
    *
    * @param context The staged performer, ring sites and fixed seconds.
-   * @returns The prepared two-grip hang.
-   * @throws {Error} `parameter` for nonpositive
-   *   approach or hold or a site on the performer, and `reach` when both
-   *   grips cannot be reached together.
-   * @mechanics delegated
+   * @returns The ring hang.
    */
   export function hangRings(
     context: IAutoMovieMotionHumanActionContext<IHang>,
@@ -598,6 +552,6 @@ export namespace AutoMovieMotionHumanWorkout {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return workoutHangRings(context);
+    return apparatusHold(context, "rings");
   }
 }

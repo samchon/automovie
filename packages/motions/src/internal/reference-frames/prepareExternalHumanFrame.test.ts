@@ -14,7 +14,6 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
-import { prepareHumanWeaponStrikeTracking } from "./prepareHumanWeaponStrikeTracking";
 import { prepareHumanReferenceFace } from "./prepareHumanReferenceFace";
 import { prepareHumanReferenceDistance } from "./prepareHumanReferenceDistance";
 import { prepareHumanReferenceLevel } from "./prepareHumanReferenceLevel";
@@ -129,18 +128,6 @@ for (const [target, axisName, selector] of [
     assert.equal(result.errors[0]!.value, selector);
     assert.equal(result.errors[0]!.location?.filmTime, offset + 0.25);
   });
-
-test("a refused launch frame retains its named site and film time", async (): Promise<void> => {
-  const context: IAutoMovieMotionHumanActionContext = await fixture;
-  const result: ReturnType<typeof prepareHumanWeaponStrikeTracking> =
-    prepareHumanWeaponStrikeTracking(context, {
-      type: "site", entity: "moving", site: "absent",
-    }, "launch", 0.5, 1);
-  assert.equal(result.success, false);
-  assert.equal(result.value, null);
-  assert.equal(result.errors[0]!.value, "absent");
-  assert.equal(result.errors[0]!.location?.filmTime, offset + 0.5);
-});
 
 test("a missing surface provider reports the prop at the observation second", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = motionActionContext((await fixture).body, {}, { offset: 2 });

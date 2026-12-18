@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 
 /** Units shared by the car's catalogue figures and bands. */
 export const CAR_RECIPE_UNITS: Readonly<
-  Record<AutoMovieArchetypeCar.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeCar.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   width: "m",

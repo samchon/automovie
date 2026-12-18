@@ -17,6 +17,7 @@ import { readHumanPropBinding } from "../human-performance-reading/readHumanProp
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { compileLimbTracks } from "../motion-compiler/contact/compileLimbTracks";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { resolveCustodyKeyPose } from "../prop-custody/resolveCustodyKeyPose";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IShareApproach } from "./prepare-custody-share/IShareApproach";
 import type { IShareBinding } from "./prepare-custody-share/IShareBinding";
@@ -41,7 +42,7 @@ export function prepareCustodyShareResult<Instant extends string>(
   props: IAutoMovieMotionHumanCustody.IShare<Instant>,
   capture?: IShareWornCapture,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const keyed: ReturnType<typeof pathKeys> = pathKeys(props, context.offset);
+  const keyed: ReturnType<typeof pathKeys> = pathKeys(context, props);
   if (!keyed.success) return keyed;
   const path: readonly IShareKey[] = keyed.value;
   const warnings: IAutoMovieMotionError[] = [...(keyed.warnings ?? [])];
@@ -113,10 +114,20 @@ export function prepareCustodyShareResult<Instant extends string>(
 
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> =
     prepareHumanBeneathObservation(context, props.phases.end);
+  // The prop keeps the pose it is entered in until the first authored key: a
+  // course whose first key comes after the hold opens starts there, read in
+  // the path's frame as the action is entered.
+  const begin: number = Math.min(...holders.map(({ start }: IShareHolder): number => start));
+  const entered: ReturnType<typeof resolveCustodyKeyPose> | undefined =
+    capture === undefined && path[0]!.time > begin
+      ? resolveCustodyKeyPose(context, props.frame, props.prop, { type: "root", entity: props.prop })
+      : undefined;
+  if (entered?.success === false) return decline(entered);
+  warnings.push(...(entered?.warnings ?? []));
   const traced: ReturnType<typeof prepareCourse> = prepareCourse(
     context,
     props,
-    path,
+    entered === undefined ? path : [{ time: begin, pose: entered.value }, ...path],
     holders,
   );
   if (!traced.success) return decline(traced);

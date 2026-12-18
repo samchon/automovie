@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ROWS as HAND_TO_FACE_ROWS } from "../../internal/held-prop/hand-to-face/ROWS";
+import { ROWS as HAND_TO_FACE_ROWS } from "../../internal/face-gestures/hand-to-face-rows/ROWS";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../internal/touch-placement/HUMAN_TOUCH_FORM_FORMS";
 import { prepareHumanTouchEffectorAxis } from "../../internal/touch-placement/prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
@@ -81,7 +81,11 @@ export function* handToFaceCases(
         out.push(FamilyCaseKit.refused(`hand-face-${task}${suffix}`, error));
         continue;
       }
-      const ready: number = TouchVerdicts.event(performance, "a", "ready");
+      const ready: number = TouchVerdicts.event(
+        performance,
+        "a",
+        "strokeStart",
+      );
       const strokeEnd: number = TouchVerdicts.event(
         performance,
         "a",

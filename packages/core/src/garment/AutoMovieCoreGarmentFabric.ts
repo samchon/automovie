@@ -51,6 +51,17 @@ export namespace AutoMovieCoreGarmentFabric {
       xyz: Float64Array,
       gradient: Float64Array,
     ) => Result<IEnergy>;
+    /**
+     * Emit the positive semidefinite tangent in N/m at a pose that
+     * `evaluate` admits, as row-major 3 by 3 particle blocks with the row
+     * at or above the column's index. A pair of particles can repeat, and
+     * the block's storage is reused. Return false when an element's
+     * semidefinite projection does not converge.
+     */
+    readonly tangent: (
+      xyz: Float64Array,
+      block: (row: number, column: number, values: Float64Array) => void,
+    ) => boolean;
   }
 
   export interface IStep {

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
@@ -14,19 +13,19 @@ export function rideContacts(
   props: IAutoMovieMotionHumanBase.IRide<string>,
 ): IAutoMovieMotionHumanContactWindow[] {
   function on(
-    site: IAutoMovieMotionFrameTargetSite,
+    site: typeof props.site,
   ): IAutoMovieMotionHumanContactWindow.ISupport {
     return {
       kind: "prop",
       subject: site.entity ?? context.subject,
-      point: site.site,
+      ...(site.type === "site" ? { point: site.site } : {}),
       carries: false,
     };
   }
   function window(
     part: IAutoMovieMotionHumanContactWindow["part"],
     kind: IAutoMovieMotionHumanContactWindow["kind"],
-    site: IAutoMovieMotionFrameTargetSite,
+    site: typeof props.site,
   ): IAutoMovieMotionHumanContactWindow {
     return { part, kind, start: 0, end: 1, support: on(site) };
   }

@@ -1,3 +1,4 @@
+import { decodeHumanTableBytes } from "../table-bytes/decodeHumanTableBytes";
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsSource } from "./IHumanFaceUnitsSource";
 
@@ -19,13 +20,8 @@ export function decodeHumanFaceUnits(
 ): IHumanFaceUnits {
   const cached: IHumanFaceUnits | undefined = decodedFaceUnitsCache.get(source);
   if (cached !== undefined) return cached;
-  const bytes = (text: string): ArrayBuffer => {
-    const binary: string = atob(text);
-    const out: Uint8Array<ArrayBuffer> = new Uint8Array(binary.length);
-    for (let i: number = 0; i < binary.length; ++i)
-      out[i] = binary.charCodeAt(i);
-    return out.buffer;
-  };
+  const bytes = (text: string): ArrayBuffer =>
+    decodeHumanTableBytes(text).buffer;
   const decoded: IHumanFaceUnits = {
     vertexCount: source.vertexCount,
     teethStart: source.teethStart,

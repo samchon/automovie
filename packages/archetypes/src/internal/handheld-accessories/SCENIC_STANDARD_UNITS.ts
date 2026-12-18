@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeScenicStandard } from "../../props/equipment/AutoMovieArchetypeScenicStandard";
 
 /** Each dimension uses metres or kilograms. */
 export const SCENIC_STANDARD_UNITS: Readonly<
-  Record<AutoMovieArchetypeScenicStandard.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeScenicStandard.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   shaftDiameter: "m",

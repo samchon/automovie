@@ -6,11 +6,11 @@ import type {
 
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import { cross } from "../vectors/vector3/cross";
 import { dot } from "../vectors/vector3/dot";
 import { jointChartUnit } from "./jointChartUnit";
 import { prepareJointChartTurn } from "./prepareJointChartTurn";
-import { wrapJointChartAngle } from "./wrapJointChartAngle";
 
 /**
  * Prepare a rotation's angles on the family its free trailing axes span, the
@@ -25,12 +25,12 @@ export function prepareJointChartLed(
   const twist: (rest: IAutoMovieQuaternion) => number =
     k === "x"
       ? (rest: IAutoMovieQuaternion): number =>
-          wrapJointChartAngle(2 * Math.atan2(rest.x, rest.w))
+          nearestCycle(2 * Math.atan2(rest.x, rest.w), 0, 2 * Math.PI)
       : k === "y"
         ? (rest: IAutoMovieQuaternion): number =>
-            wrapJointChartAngle(2 * Math.atan2(rest.y, rest.w))
+            nearestCycle(2 * Math.atan2(rest.y, rest.w), 0, 2 * Math.PI)
         : (rest: IAutoMovieQuaternion): number =>
-            wrapJointChartAngle(2 * Math.atan2(rest.z, rest.w));
+            nearestCycle(2 * Math.atan2(rest.z, rest.w), 0, 2 * Math.PI);
   if (locked !== 1)
     return (rotation: IAutoMovieQuaternion): number[] => [
       0,

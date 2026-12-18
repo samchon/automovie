@@ -1,0 +1,78 @@
+import { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
+import type { IArchetypeCase } from "./IArchetypeCase";
+
+/**
+ * The models that break at a calibrated energy. `modelReaders.test.ts` holds
+ * what the pieces conserve.
+ */
+export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
+  "breakage-beer-bottle-empty": {
+    create: () =>
+      AutoMovieArchetypeDrinkware.create({ kind: "beerBottle", fill: 0 }),
+    promises: [
+      {
+        name: "an empty bottle holds at 39 J",
+        read: { type: "fragments", energy: 39 },
+        equals: 0,
+      },
+      {
+        name: "an empty bottle's body breaks off whole at 40 J",
+        read: { type: "fragments", energy: 40 },
+        equals: 1,
+      },
+    ],
+  },
+  "breakage-beer-bottle-full": {
+    create: () =>
+      AutoMovieArchetypeDrinkware.create({ kind: "beerBottle", fill: 1 }),
+    promises: [
+      {
+        name: "a full bottle holds at 29 J",
+        read: { type: "fragments", energy: 29 },
+        equals: 0,
+      },
+      {
+        name: "a full bottle's body breaks off whole at 30 J",
+        read: { type: "fragments", energy: 30 },
+        equals: 1,
+      },
+    ],
+  },
+  "breakage-beer-bottle-undeclared-fill": {
+    create: () =>
+      AutoMovieArchetypeDrinkware.create({ kind: "beerBottle", fill: 0.5 }),
+    promises: [
+      {
+        name: "a fill with no calibrated energy never breaks",
+        read: { type: "fragments", energy: 1000 },
+        equals: 0,
+      },
+    ],
+  },
+  "breakage-mug": {
+    create: () => AutoMovieArchetypeDrinkware.create({ kind: "mug" }),
+    promises: [
+      {
+        name: "a mug declares no break and never breaks",
+        read: { type: "fragments", energy: 1000 },
+        equals: 0,
+      },
+    ],
+  },
+  "breakage-door-hinged": {
+    create: () => AutoMovieArchetypeDoor.create({ kind: "hinged" }),
+    promises: [
+      {
+        name: "the hinged door holds at 79 J",
+        read: { type: "fragments", energy: 79 },
+        equals: 0,
+      },
+      {
+        name: "the leaf separates at 80 J",
+        read: { type: "fragments", energy: 80 },
+        least: 1,
+      },
+    ],
+  },
+};

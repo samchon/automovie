@@ -8,13 +8,6 @@ export interface IHumanHairProfile {
   readonly cuts: number;
 
   /**
-   * Geometry buffers built.
-   *
-   * @minimum 0
-   */
-  readonly buffers: number;
-
-  /**
    * Requested float32 attribute and index bytes of the resident cuts,
    * excluding GPU copies and driver overhead.
    *
@@ -30,17 +23,16 @@ export interface IHumanHairProfile {
   readonly guides: number;
 
   /**
-   * Retained raw RGBA bytes of the coverage and grey atlases.
+   * Retained raw RGBA bytes of the card images, without their mip levels.
    *
    * @minimum 0
    */
   readonly atlasBytes: number;
 
   /**
-   * Lifetime atlas builds, one for the shared coverage and one for grey.
+   * Lifetime card bakes, one for white strands and one per grey seed.
    *
    * @minimum 0
-   * @maximum 2
    */
   readonly coverageBuilds: number;
 

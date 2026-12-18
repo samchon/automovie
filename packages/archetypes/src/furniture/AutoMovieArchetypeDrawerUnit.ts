@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { DRAWER_UNIT_KINDS } from "../internal/storage-mechanisms/DRAWER_UNIT_KINDS";
 import { createDrawerUnitArchetype } from "../internal/storage-mechanisms/createDrawerUnitArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
@@ -21,7 +20,6 @@ export namespace AutoMovieArchetypeDrawerUnit {
    * @param seed Numeric seed for free dimensions and the chest slide model.
    *   Omit it for band midpoints and the 12 inch chest slide.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeDrawerUnit.IParams,
@@ -89,5 +87,5 @@ export namespace AutoMovieArchetypeDrawerUnit {
   }
 
   /** Lists the two kind values accepted by `create`. */
-  export const KINDS: readonly IParams["kind"][] = DRAWER_UNIT_KINDS;
+  export const KINDS: readonly IParams["kind"][] = ["chest", "filingCabinet"];
 }

@@ -43,10 +43,10 @@ export function prepareHumanPropFracture<
     source: "impactOutput",
   };
   const detached: IHumanPropFractureDetachedItem<Piece>[] = split.fragments.map(
-    ({ id, archetype, velocity }: (typeof split.fragments)[number]) => ({
+    ({ id, archetype }: (typeof split.fragments)[number]) => ({
       fragment: id,
       model: archetype,
-      at: prepareFlight(archetype, origin, velocity),
+      at: prepareFlight(archetype, origin, split.velocity),
     }),
   );
   const value: IAutoMovieMotionHumanPropFracture.IPlan<Piece> = {

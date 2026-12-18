@@ -1,0 +1,539 @@
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypeUnderwear as Underwear } from "../../garment/AutoMovieArchetypeUnderwear";
+import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
+import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { sewRuns } from "../garment-pattern/sewRuns";
+import { BIBI_BLOCK } from "./BIBI_BLOCK";
+import { share } from "./share";
+
+type Face = "front" | "back";
+type Side = "left" | "right";
+
+const FACES: readonly Face[] = ["front", "back"];
+const SIDES: readonly Side[] = ["left", "right"];
+const UP = { x: 0, y: 1 };
+const ORIGIN = { x: 0, y: 0 };
+
+/**
+ * A sports bra: a front and a back that end on the underbust line, and the band
+ * below it. Each quarter is measured outward from its centre line and down from
+ * the high point of the shoulder.
+ *
+ * It follows FreeSewing's knitted top `designs/bibi` (Jonathan Haas) on the block
+ * `designs/brian`, of freesewing/freesewing `8a8de5a271` (MIT), without sleeves,
+ * cut to its `underbust` length and with its ribbed band. The steps name the lines
+ * of `bibi/src/shared.mjs` unless they say otherwise. The underbust line is where a
+ * bra's band sits (https://freesewing.eu/docs/measurements/underbust), the level
+ * of the under bust girth of ISO 8559-1:2017, 5.3.8. The band hangs from it
+ * because the source lets no hem end higher (500-503).
+ *
+ * Front and back share their levels, the source's `lengthAdjustment` at 0, and it
+ * has no dart.
+ */
+export function declareBra(params: Underwear.IParams): IAutoMovieGarmentDeclaration {
+  const { hpsToWaistBack } = params.measures;
+  return {
+    name: "bra",
+    density: params.support.fabric.density,
+    spacing: params.spacing,
+    figures: figures(params.measures),
+    pieces: SIDES.flatMap((side) =>
+      FACES.flatMap((face) => pieces(params, side, face)),
+    ),
+    seams: [
+      ...["", ".band"].flatMap((part) => [
+        sewRuns(
+          `front.centre${part}`,
+          `left.front${part}`,
+          `right.front${part}`,
+          ["centre"],
+        ),
+        sewRuns(`back.centre${part}`, `right.back${part}`, `left.back${part}`, [
+          "centre",
+        ]),
+      ]),
+      ...SIDES.flatMap((side) => {
+        // The piece named first is the one its chart does not mirror.
+        const [a, b]: readonly Face[] =
+          side === "left" ? FACES : [...FACES].reverse();
+        return [
+          sewRuns(`${side}.side`, `${side}.${a}`, `${side}.${b}`, [
+            "side",
+            "side.chest",
+          ]),
+          sewRuns(`${side}.side.band`, `${side}.${a}.band`, `${side}.${b}.band`, [
+            "side",
+          ]),
+          sewRuns(`${side}.shoulder`, `${side}.${a}`, `${side}.${b}`, [
+            "shoulder",
+          ]),
+          // The band is sewn stretched, `waistband.mjs` 137.
+          ...FACES.map((face) => ({
+            ...sewRuns(
+              `${side}.${face}.hem`,
+              `${side}.${face}`,
+              `${side}.${face}.band`,
+              ["hem"],
+              ["join"],
+            ),
+            ease: "spread" as const,
+          })),
+        ];
+      }),
+    ],
+    limits: [
+      ...garmentLimits(
+        "measures",
+        params.measures,
+        [
+          "chest",
+          "waist",
+          "neck",
+          "shoulderToShoulder",
+          "hpsToBust",
+          "hpsToWaistBack",
+          "waistToArmpit",
+          "waistToHips",
+        ],
+        { above: 0, reason: "a measure is positive" },
+      ),
+      {
+        path: "measures.shoulderSlope",
+        value: params.measures.shoulderSlope ?? FREESEWING_BODY.shoulderSlope,
+        minimum: 0,
+        below: 90,
+        reason: "a shoulder falls from the neck",
+      },
+      {
+        path: "measures.waistToArmpit",
+        value: of({ underarm: 1 }),
+        above: 0,
+        below: "bustLevel",
+        reason: "the underarm lies between the shoulder and the bust line",
+      },
+      {
+        path: "measures.waistToUnderbust",
+        value: of({ underbust: 1 }),
+        above: "bandTop",
+        below: hpsToWaistBack,
+        reason: "the band lies between the bust line and the waist",
+      },
+      {
+        path: "measures.neck",
+        value: of({ high: 1 }),
+        below: "shoulder",
+        reason: "the shoulder ends outside the neck",
+      },
+      {
+        path: "measures.shoulderToShoulder",
+        value: of({ pitch: 1 }),
+        below: "chestWidth",
+        reason: "the armhole runs out from its pitch to the underarm",
+      },
+      {
+        path: "allowance",
+        value: params.allowance,
+        minimum: 0,
+        reason: "a cut line lies outside its stitch line",
+      },
+      {
+        path: "band",
+        value: of({ band: 1 }),
+        above: 0,
+        reason: "a band has a height",
+      },
+    ],
+  };
+}
+
+/** A sum of shares of declared figures, on a fixed part. */
+function of(
+  plus: Readonly<Record<string, number>>,
+  at: number = 0,
+): IAutoMovieGarmentDeclaration.Coordinate {
+  return { at, plus };
+}
+
+/**
+ * The levels below the high point of the shoulder and the widths of a quarter,
+ * by the lines each step names.
+ */
+function figures(
+  measures: Underwear.IMeasures,
+): readonly IAutoMovieGarmentDeclaration.IFigure[] {
+  const { hpsToBust, hpsToWaistBack, waistToArmpit, waistToHips } = measures;
+  return [
+    // The pieces are placed by it: the high point of the shoulder above the waist.
+    { id: "waistBack", value: hpsToWaistBack },
+    { id: "bustLevel", value: hpsToBust },
+    // `brian/src/base.mjs` 111-115.
+    {
+      id: "underarm",
+      value: {
+        sum: [
+          hpsToWaistBack,
+          { product: [-1, waistToArmpit, BIBI_BLOCK.underarm] },
+        ],
+      },
+    },
+    // The band's line lies below both the bust line and the block's hem.
+    {
+      id: "bandTop",
+      value: {
+        most: ["bustLevel", { product: ["underarm", BIBI_BLOCK.hem] }],
+      },
+    },
+    // 64 and 98.
+    {
+      id: "underbust",
+      value: {
+        sum: [
+          hpsToWaistBack,
+          {
+            product: [
+              -1,
+              measures.waistToUnderbust ??
+                { product: [hpsToWaistBack, BIBI_BLOCK.underbust] },
+            ],
+          },
+        ],
+      },
+    },
+    // `waistband.mjs` 103-106.
+    {
+      id: "band",
+      value: {
+        product: [
+          { sum: [hpsToWaistBack, waistToHips] },
+          BIBI_BLOCK.band.height,
+        ],
+      },
+    },
+    // `brian/src/base.mjs` 82-93.
+    {
+      id: "shoulder",
+      value: { product: [measures.shoulderToShoulder, 0.5] },
+    },
+    { id: "high", value: { product: [measures.neck, 1 / BIBI_BLOCK.collar] } },
+    { id: "pitch", value: { product: ["shoulder", BIBI_BLOCK.pitch] } },
+    // 42-53 and 88-95.
+    {
+      id: "chestWidth",
+      value: { product: [measures.chest, BIBI_BLOCK.girth.chest, 0.25] },
+    },
+    {
+      id: "waistWidth",
+      value: {
+        most: [
+          { product: [measures.waist, BIBI_BLOCK.girth.waist, 0.25] },
+          { product: ["chestWidth", BIBI_BLOCK.waist] },
+        ],
+      },
+    },
+    // 180-187: a fifth of the bust level, or the whole way to the underarm
+    // where that is longer.
+    {
+      id: "bustDrop",
+      value: {
+        most: [
+          { product: [hpsToBust, 0.2] },
+          { sum: [hpsToBust, { product: [-1, "underarm"] }] },
+        ],
+      },
+    },
+    // 452.
+    {
+      id: "waistRise",
+      value: {
+        product: [
+          { sum: [hpsToWaistBack, { product: [-1, "underarm"] }] },
+          0.2,
+        ],
+      },
+    },
+    // 206-209, with `curvatureAdjustment` at one half.
+    {
+      id: "hemHandle",
+      value: {
+        sum: [
+          { product: [-1, "underbust"] },
+          {
+            product: [
+              { sum: ["underbust", { product: [-1, hpsToBust] }] },
+              0.5,
+            ],
+          },
+        ],
+      },
+    },
+    // 616-637: three quarters of the way in from the underarm to the pitch.
+    {
+      id: "underarmIn",
+      value: {
+        sum: [
+          "chestWidth",
+          {
+            product: [
+              -1,
+              { sum: ["chestWidth", { product: [-1, "pitch"] }] },
+              0.75,
+            ],
+          },
+        ],
+      },
+    },
+  ];
+}
+
+/** One quarter and the quarter of the band below it. */
+function pieces(
+  params: Underwear.IParams,
+  side: Side,
+  face: Face,
+): IAutoMovieGarmentDeclaration.IPiece[] {
+  const { measures, segments, allowance } = params;
+  const hemY: IAutoMovieGarmentDeclaration.Coordinate = of({ underbust: -1 });
+  const rimY: IAutoMovieGarmentDeclaration.Coordinate = of({
+    underbust: -1,
+    band: -1,
+  });
+  const id: string = `${side}.${face}`;
+  const mirror: boolean = (side === "left") !== (face === "front");
+  const placement = (drop: number) => ({
+    translation: {
+      x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
+      y: of({ waistBack: 1 }, -drop),
+      z: GARMENT_STAND.bodice[face],
+    },
+    turn: { y: face === "front" ? 0 : 180 },
+  });
+  const curve = { segments, allowance };
+  const seam = sidePoints(measures);
+  const width = share("x", ORIGIN, "hem", BIBI_BLOCK.band.length);
+  return [
+    {
+      id,
+      grain: UP,
+      mirror,
+      placement: placement(0),
+      points: [...seam, ...topPoints(measures, face)],
+      runs: [
+        // 504-512. The side ends square to it, so the source's curve is straight.
+        { id: "hem", from: { x: 0, y: hemY }, ...curve },
+        // 368-383.
+        {
+          id: "side",
+          from: "hem",
+          bend: ["hemHandle", "bustHandle"],
+          ...curve,
+        },
+        { id: "side.chest", from: "bust", allowance },
+        // 639-643.
+        {
+          id: "armhole",
+          from: "underarm",
+          bend: ["underarmHandle", "strapHandle"],
+          opening: `${side}.armhole`,
+          ...curve,
+        },
+        { id: "shoulder", from: "strap", allowance },
+        // `front.mjs` 137-140, `back.mjs` 82-85.
+        {
+          id: "neck",
+          from: "neck",
+          bend: ["neckHandle", "centreHandle"],
+          opening: "neck",
+          ...curve,
+        },
+        { id: "centre", from: "centre", allowance },
+      ],
+    },
+    // 712-716, one layer of it, and `waistband.mjs` 122-137.
+    {
+      id: `${id}.band`,
+      grain: UP,
+      mirror,
+      placement: placement(GARMENT_STAND.cuff),
+      points: seam,
+      runs: [
+        {
+          id: "rim",
+          from: { x: 0, y: rimY },
+          opening: "band",
+          ...curve,
+        },
+        { id: "side", from: { x: width, y: rimY }, allowance },
+        { id: "join", from: { x: width, y: hemY }, ...curve },
+        { id: "centre", from: { x: 0, y: hemY }, allowance },
+      ],
+    },
+  ];
+}
+
+/** The side from the bust line down to the hem. */
+function sidePoints(
+  measures: Underwear.IMeasures,
+): readonly IAutoMovieGarmentDeclaration.Construction[] {
+  const { hpsToBust, hpsToWaistBack } = measures;
+  const chest: IAutoMovieGarmentDeclaration.Coordinate = of({ chestWidth: 1 });
+  const waist: IAutoMovieGarmentDeclaration.Coordinate = of({ waistWidth: 1 });
+  return [
+    { type: "point", id: "bust", x: chest, y: -hpsToBust },
+    // 180-187.
+    {
+      type: "point",
+      id: "bustHandle",
+      x: chest,
+      y: of({ bustDrop: -1 }, -hpsToBust),
+    },
+    { type: "point", id: "waist", x: waist, y: -hpsToWaistBack },
+    // 452.
+    {
+      type: "point",
+      id: "waistHandle",
+      x: waist,
+      y: of({ waistRise: 1 }, -hpsToWaistBack),
+    },
+    // 352-367.
+    {
+      type: "cross",
+      id: "hem",
+      curve: { from: "bust", bend: ["bustHandle", "waistHandle"], to: "waist" },
+      y: of({ underbust: -1 }),
+    },
+    // 206-209.
+    {
+      type: "point",
+      id: "hemHandle",
+      x: share("x", ORIGIN, "hem", 1),
+      y: of({ hemHandle: 1 }),
+    },
+  ];
+}
+
+/** The armhole, the strap and the neckline. */
+function topPoints(
+  measures: Underwear.IMeasures,
+  face: Face,
+): readonly IAutoMovieGarmentDeclaration.Construction[] {
+  const shoulder: IAutoMovieGarmentDeclaration.Coordinate = of({ shoulder: 1 });
+  const level: IAutoMovieGarmentDeclaration.Coordinate = of({ underarm: -1 });
+  const depth: number = BIBI_BLOCK.neck[face];
+  const { curve, drop } = BIBI_BLOCK.armhole[face];
+  return [
+    // `brian/src/base.mjs` 82-93.
+    { type: "point", id: "high", x: of({ high: 1 }), y: 0 },
+    {
+      type: "shift",
+      id: "slope",
+      from: "high",
+      degrees: -(measures.shoulderSlope ?? FREESEWING_BODY.shoulderSlope),
+      length: shoulder,
+    },
+    {
+      type: "meet",
+      id: "tip",
+      a: ["high", "slope"],
+      b: [
+        { x: shoulder, y: 0 },
+        { x: shoulder, y: -1 },
+      ],
+    },
+    // `front.mjs` 122-135 and `back.mjs` 67-80.
+    {
+      type: "toward",
+      id: "neck",
+      from: "high",
+      to: "tip",
+      fraction: BIBI_BLOCK.strap.inner,
+    },
+    {
+      type: "point",
+      id: "centre",
+      x: 0,
+      y: {
+        ...share("y", ORIGIN, "neck", 1 - depth),
+        plus: { bustLevel: -depth },
+      },
+    },
+    {
+      type: "point",
+      id: "centreHandle",
+      x: share("x", ORIGIN, "neck", BIBI_BLOCK.bend),
+      y: share("y", ORIGIN, "centre", 1),
+    },
+    {
+      type: "toward",
+      id: "neckAim",
+      from: "neck",
+      to: "tip",
+      length: share("y", "centre", "neck", 0.2 + BIBI_BLOCK.bend),
+    },
+    {
+      type: "rotate",
+      id: "neckHandle",
+      point: "neckAim",
+      about: "neck",
+      degrees: -90,
+    },
+    // 608-614.
+    {
+      type: "toward",
+      id: "strap",
+      from: "high",
+      to: "tip",
+      fraction: BIBI_BLOCK.strap.outer,
+    },
+    { type: "point", id: "underarm", x: of({ chestWidth: 1 }), y: level },
+    {
+      type: "toward",
+      id: "strapAim",
+      from: "strap",
+      to: "high",
+      length: share("y", "underarm", "strap", 0.2),
+    },
+    {
+      type: "rotate",
+      id: "strapDown",
+      point: "strapAim",
+      about: "strap",
+      degrees: 90,
+    },
+    // 616-637, from the handle of `brian/src/base.mjs` 160.
+    {
+      type: "point",
+      id: "underarmIn",
+      x: of({ underarmIn: 1 }),
+      y: level,
+    },
+    {
+      type: "meet",
+      id: "corner",
+      a: ["strap", "strapDown"],
+      b: ["underarm", "underarmIn"],
+    },
+    {
+      type: "toward",
+      id: "cornerDrop",
+      from: "strap",
+      to: "corner",
+      fraction: 1 + drop,
+    },
+    {
+      type: "toward",
+      id: "underarmHandle",
+      from: "underarmIn",
+      to: "corner",
+      fraction: curve,
+    },
+    {
+      type: "toward",
+      id: "strapHandle",
+      from: "strapDown",
+      to: "cornerDrop",
+      fraction: curve,
+    },
+  ];
+}

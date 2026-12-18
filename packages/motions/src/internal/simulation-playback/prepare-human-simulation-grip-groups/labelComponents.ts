@@ -1,12 +1,13 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieCoreDependency, AutoMovieCoreText } from "@automovie/core";
 
 import type { IHumanSimulationMember } from "../IHumanSimulationMember";
 
 /**
  * Label each member of an active reciprocal grip component.
  *
- * Visits each component once, as Box2D 8c661469's `b2SplitIsland` visits
- * constraint islands. A member in no reciprocal pair keeps no label.
+ * Two members who grip each other are one component, as two bodies in contact
+ * are one of MuJoCo's islands (`engine_island.c`). A member in no reciprocal
+ * pair keeps no label.
  *
  * @param directed Each member's live grips, by gripped place and count.
  * @param members The simulated performers, in the window's order.
@@ -16,20 +17,23 @@ export function labelComponents(
   directed: readonly ReadonlyMap<number, number>[],
   members: readonly Pick<IHumanSimulationMember, "subject">[],
 ): readonly (string | undefined)[] {
-  const visited: Set<number> = new Set();
+  const links: (readonly [number, number])[] = [];
+  for (const [member, edges] of directed.entries())
+    for (const partner of edges.keys())
+      if (partner > member && directed[partner]!.has(member))
+        links.push([member, partner]);
+  const least: readonly number[] = AutoMovieCoreDependency.group(
+    directed.length,
+    links,
+  );
+  const components: Map<number, number[]> = new Map();
+  for (const [place, group] of least.entries()) {
+    const component: number[] | undefined = components.get(group);
+    if (component === undefined) components.set(group, [place]);
+    else component.push(place);
+  }
   const labels: (string | undefined)[] = [];
-  for (const [member, edges] of directed.entries()) {
-    if (edges.size === 0 || visited.has(member)) continue;
-    const component: number[] = [member];
-    visited.add(member);
-    for (let index: number = 0; index < component.length; ++index) {
-      const current: number = component[index]!;
-      for (const partner of directed[current]!.keys())
-        if (!visited.has(partner) && directed[partner]!.has(current)) {
-          visited.add(partner);
-          component.push(partner);
-        }
-    }
+  for (const component of components.values()) {
     if (component.length === 1) continue;
     const label: string = `grip:${component
       .map((place: number): string => members[place]!.subject)

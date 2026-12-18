@@ -58,6 +58,23 @@ describe("PlaygroundAddress", (): void => {
       assert.throws((): unknown => PlaygroundAddress.decode(saved(value)), { message: "The address carries a composition that cannot be read" });
   });
 
+  test("round-trips a garment, refuses one without a wearer and names what replaces trousers on a rig", (): void => {
+    const trousers = { subject: "trousers", kind: "trousers", wearer: "ana" };
+    const worn: Record<string, unknown> = composition(3, [], { garments: [trousers] });
+    assert.deepEqual(PlaygroundAddress.decode(saved(worn)), worn);
+    assert.throws(
+      (): unknown => PlaygroundAddress.decode(saved(composition(3, [], { garments: [{ ...trousers, wearer: "" }] }))),
+      { message: "The address carries a composition that cannot be read" },
+    );
+    assert.throws(
+      (): unknown => PlaygroundAddress.decode(saved({
+        ...composition(3, []), performers: [],
+        entityMotion: { end: 1, laws: [], cloth: { name: "AutoMovieMotionGarmentPose.carry", subject: "trousers", lift: 0.3 } },
+      })),
+      /name the trousers in garments/,
+    );
+  });
+
   test("reads a saved text seed as the number the former producer received", (): void => {
     const decoded: IPlaygroundComposition | null = PlaygroundAddress.decode(saved(composition(1, [], {
       objects: [{ subject: "crate", producer: "box", seed: "12", x: 0, z: 0, yaw: 0 }],

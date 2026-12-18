@@ -1,5 +1,6 @@
 import type { IAutoMovieSignedMeshQueryHit } from "@automovie/interface";
 
+import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IBest } from "./IBest";
 import type { ISignedMeshNormal } from "./ISignedMeshNormal";
 import type { ITriangle } from "./ITriangle";
@@ -73,12 +74,9 @@ export function consider(
     const ex: number = segment.direction[0]!;
     const ey: number = segment.direction[1]!;
     const ez: number = segment.direction[2]!;
-    const ratio: number = Math.max(
-      0,
-      Math.min(
-        1,
-        ((px - sx) * ex + (py - sy) * ey + (pz - sz) * ez) / segment.length2,
-      ),
+    const ratio: number = segmentShare(
+      (px - sx) * ex + (py - sy) * ey + (pz - sz) * ez,
+      segment.length2,
     );
     const rx: number = sx + ratio * ex;
     const ry: number = sy + ratio * ey;

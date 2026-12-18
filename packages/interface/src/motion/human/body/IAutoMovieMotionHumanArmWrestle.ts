@@ -53,7 +53,7 @@ export namespace IAutoMovieMotionHumanArmWrestle {
 
   /** The authored timing of the dramatic contest, in seconds. */
   export interface ITiming {
-    /** The time each role has to come to the set position. */
+    /** The least time each role has to come to the set position. */
     approach: number;
 
     /** Time holding set before `go`. */

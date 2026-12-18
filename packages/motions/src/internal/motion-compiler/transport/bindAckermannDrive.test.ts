@@ -21,12 +21,13 @@ import { test } from "vitest";
 
 import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionFactory } from "../../../primitives/compiler/AutoMovieMotionFactory";
-import { AutoMovieMotionVehicle } from "../../../primitives/entity/vehicle/AutoMovieMotionVehicle";
+import { drive } from "../../nonhuman-transport/vehicle-motion/drive";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import type { IPropDemand } from "../../human-performance-reading/display/IPropDemand";
 import { bindDisplaySite } from "../../human-performance-reading/display/bindDisplaySite";
 import { prepareDisplayProp } from "../../human-performance-reading/display/prepareDisplayProp";
 import { prepareHumanPerformanceSite } from "../../human-performance-reading/prepareHumanPerformanceSite";
+import { lowerMotionFilmInput } from "../film/lowerMotionFilmInput";
 import { HumanPerformanceState } from "../../performance-state/HumanPerformanceState";
 import { assertDeepClose } from "../../test/motions/assertDeepClose";
 import { vehicleEntities } from "../../test/motions/vehicleEntities";
@@ -108,9 +109,11 @@ test("a compiled turn places wheel sites without full poses and preserves reject
     const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "car", model, { type: "floor", at: { x: 0, y: 0, z: 0 }, yaw: 0 },
     );
-    const self: HumanPerformanceState = new HumanPerformanceState({
+    const lowered = lowerMotionFilmInput({
       seed: "unit", performers: [], props: [prop], composition: { type: "parallel", parts: [] },
     });
+    assert.ok(lowered.success);
+    const self: HumanPerformanceState = new HumanPerformanceState(lowered.value);
     self.props[0]!.frame = drive.root!;
     self.props[0]!.travel = (time: number): Record<string, number> => {
       const { travels }: IAutoMovieMotionPose<string> = drive.pose(time);
@@ -194,7 +197,7 @@ test("a course edit retains only rig work and each wheel travels its own signed 
   const inner: number = axle - track / 2;
   const outer: number = axle + track / 2;
   for (const [ride, course, sign] of [[first, forward, 1], [next, backward, -1]] as const) {
-    const direct: IAutoMovieMotionEntityPlan = admitted(AutoMovieMotionVehicle.drive({ ...vehicle.value, ...course.value }));
+    const direct: IAutoMovieMotionEntityPlan = admitted(drive({ ...vehicle.value, ...course.value }));
     assert.deepEqual(ride.instants, direct.instants);
     for (const time of [ride.end, ride.start, ride.end / 2, ride.end]) {
       assert.deepEqual(ride.pose(time), direct.pose(time));
@@ -238,7 +241,7 @@ test("refusal leaves the accepted drive intact and live surfaces keep their obse
   const course: IAutoMovieMotionVehicleCourseBinding = turn(12);
   const initial: IAutoMovieMotionEntityPlan = admitted(bind(program, vehicle, course));
   const tight: IAutoMovieMotionVehicleCourseBinding = turn(2);
-  const expected: IAutoMovieMotionVehicleDrive.IResult<string> = AutoMovieMotionVehicle.drive({ ...vehicle.value, ...tight.value });
+  const expected: IAutoMovieMotionVehicleDrive.IResult<string> = drive({ ...vehicle.value, ...tight.value });
   assert.equal(expected.success, false);
   const denied: IAutoMovieMotionVehicleDrive.IResult<string> = bind(program, vehicle, {
     ...tight,

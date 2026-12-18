@@ -1,6 +1,7 @@
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 
 import type { ITake } from "../takes/structures/ITake";
+import { sameReading as same } from "./sameReading";
 
 /**
  * Compare two recordings of one prepared take at every second they share.
@@ -87,15 +88,15 @@ export function compareTakeRates(dense: ITake, sparse: ITake): compareTakeRates.
 }
 
 /** The parts of a take recorded once, whatever the rate. */
-interface IFixed extends Pick<ITake, "figures" | "props" | "timeline" | "garment" | "fractures"> {
+interface IFixed extends Pick<ITake, "figures" | "props" | "timeline" | "fractures"> {
   orders: ITake["track"]["orders"];
   attachments: ITake["track"]["attachments"];
   topology: unknown;
 }
 
-function fixed({ figures, props, timeline, garment, fractures, track, textiles, cloth, water }: ITake): IFixed {
+function fixed({ figures, props, timeline, fractures, track, textiles, cloth, water }: ITake): IFixed {
   return {
-    orders: track.orders, attachments: track.attachments, figures, props, timeline, garment, fractures,
+    orders: track.orders, attachments: track.attachments, figures, props, timeline, fractures,
     topology: [textiles, cloth === undefined ? undefined : [cloth], water]
       .map((surfaces) => surfaces?.map(({ subject, topology }) => ({ subject, topology }))),
   };
@@ -141,25 +142,4 @@ export namespace compareTakeRates {
     /** Its presentation second. */
     seconds: number;
   }
-}
-
-/** Exact structural equality: numbers by bits, so -0 and 0 differ. */
-function same(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
-  if (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) {
-    if (!ArrayBuffer.isView(a) || !ArrayBuffer.isView(b) || a.constructor !== b.constructor) return false;
-    const x = a as unknown as ArrayLike<unknown>;
-    const y = b as unknown as ArrayLike<unknown>;
-    if (x.length !== y.length) return false;
-    for (let k: number = 0; k < x.length; ++k) if (!Object.is(x[k], y[k])) return false;
-    return true;
-  }
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-  const keys: string[] = Object.keys(a);
-  if (keys.length !== Object.keys(b).length) return false;
-  for (const key of keys)
-    if (!Object.hasOwn(b, key) ||
-        !same((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key])) return false;
-  return true;
 }

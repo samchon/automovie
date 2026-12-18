@@ -21,6 +21,7 @@ import { droppedHumanAnchor } from "../performance-schedule/droppedHumanAnchor";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { findHumanLayer } from "./findHumanLayer";
 import { normalizeHumanScheduledInstant } from "./normalizeHumanScheduledInstant";
+import { noteSceneWideLineInstant } from "./noteSceneWideLineInstant";
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
 
 /**
@@ -142,5 +143,7 @@ export function readHumanPerformanceInstant(
             ? "name one of its events, or a lower index of a repeated one"
             : UNPLAYED_HUMAN_ACTION_EVENT_FIX,
     }, placed === undefined ? undefined : stopped)] };
+  if (placed === undefined)
+    noteSceneWideLineInstant(self, at.of, events, found, at.index ?? 0);
   return { success: true, value: found.time + (at.offset ?? 0) };
 }

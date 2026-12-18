@@ -11,7 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { prepareElbowLevel } from "../motion-compiler/reach/elbow/prepareElbowLevel";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
+import { prepareElbowStrain } from "../motion-compiler/reach/elbow/prepareElbowStrain";
 import { prepareHumanTouchEffectorGoal } from "./prepareHumanTouchEffectorGoal";
 import { prepareHumanTouchFormTangent } from "./prepareHumanTouchFormTangent";
 import { prepareHumanTouchLaidLie } from "./prepareHumanTouchLaidLie";
@@ -60,13 +62,13 @@ export function prepareHumanTouchLaidBend(
     prepareHumanTouchEffectorGoal(body, side, effector, along === "reach");
   const lie: ReturnType<typeof prepareHumanTouchLaidLie> =
     prepareHumanTouchLaidLie(body, side, along, elbow);
-  const bend: AutoMovieMotionHumanBend.PresetReader = (
-    elbow === "level"
-      ? AutoMovieMotionHumanBend.prepareLevel
-      : AutoMovieMotionHumanBend.prepareSolve
-  )({ body, side, fallback: "hang" });
-  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
-    AutoMovieMotionHumanBend.prepareHang(body, side);
+  const arm = { body, side, fallback: "hang" } as const;
+  const level = elbow === "level" ? prepareElbowLevel(arm, "upperArm") : undefined;
+  const strain = level === undefined ? prepareElbowStrain(arm) : undefined;
+  const hang: ReturnType<typeof prepareElbowPreset> = prepareElbowPreset(
+    body,
+    side,
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
     place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
@@ -91,6 +93,7 @@ export function prepareHumanTouchLaidBend(
       lying,
       hang(posture),
     );
-    return bend({ posture, point: g.point, rotation: g.rotation! }).value;
+    const moment = { posture, point: g.point, rotation: g.rotation! };
+    return (level?.(moment) ?? strain!(moment)(moment)).value;
   };
 }

@@ -213,7 +213,7 @@ export function plan(
     from !== undefined && from.family === "sit"
       ? (from.params as IPlanSat).seat
       : undefined;
-  if (sat !== undefined)
+  if (sat?.at !== undefined)
     scoot = Math.min(
       scoot,
       Math.max(0, along(sat.at) - 0.6 * body.measure.thigh - along(start)),

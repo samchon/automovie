@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeMovingWalkway } from "../../architecture/building/AutoMovieArchetypeMovingWalkway";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CONVEYANCE_ESTIMATE_SOURCE } from "./CONVEYANCE_ESTIMATE_SOURCE";
 import { MOVING_WALKWAY_KONE_SOURCE } from "./MOVING_WALKWAY_KONE_SOURCE";
 
 /** The dimensions' bands. */
 export const MOVING_WALKWAY_BANDS: Readonly<
-  Record<AutoMovieArchetypeMovingWalkway.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeMovingWalkway.Dimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     10,

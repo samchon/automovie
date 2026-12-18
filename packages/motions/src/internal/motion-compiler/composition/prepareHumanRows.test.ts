@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanPartTravel,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedPart,
@@ -18,14 +17,10 @@ import { test } from "vitest";
 import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { defaultsNumber } from "../../defaults/defaultsNumber";
-import { baseTravel } from "../../base/baseTravel";
-import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { PLANNED_EVENTS_ON_REFUSAL } from "../../part-composition/PLANNED_EVENTS_ON_REFUSAL";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { motionCompilerEntry } from "../../test/motions/motionCompilerEntry";
-import { prepareHumanTravelClock } from "../../travel-actions/prepareHumanTravelClock";
-import { retainHumanTravelClock } from "../../travel-actions/retainHumanTravelClock";
 import { lowerHumanComposition } from "./lowerHumanComposition";
 import type { IHumanCompositionSignature } from "./IHumanCompositionSignature";
 
@@ -541,19 +536,21 @@ test("both overhead courses validate before entry but publish after it", async (
   }
 });
 
-test("a late stepping turn retains its clock warning and stance without running dependents", async (): Promise<void> => {
+test("a late stepping turn retains its stance without running dependents", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
-  const clock: ReturnType<typeof prepareHumanTravelClock> = prepareHumanTravelClock(context, { seconds: 1.5 });
-  assert.ok(clock.success);
   type Phase = "move" | "wait" | "hold";
+  const clock: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<Phase>> =
+    prepareAuthoredHumanPhaseSequenceResult<Phase>(context, { phases: [
+      { name: "wait", length: 0, fixed: true, event: false },
+      { name: "move", length: 1.5, fixed: true },
+      { name: "hold", length: 0, fixed: true },
+    ] });
+  assert.ok(clock.success);
   const run: ReturnType<typeof AutoMovieMotionCompiler.human<Phase>> = AutoMovieMotionCompiler.human<Phase>({
     type: "human", timing: { type: "supported", index: 0 },
     base: { type: "input", operation: "stepLocomote", index: 0 },
     parts: [{ type: "prepared", index: 0 }], policy: {},
   });
-  const warning: IAutoMovieMotionError = toHumanMotionError({
-    kind: "parameter", axis: "clock", value: 0, reason: "Timing adjusted.", fix: "Allow more time.",
-  }, 0, undefined, "warning");
   const order: string[] = [];
   const result: ReturnType<typeof run> = run(context, {
     clocks: [clock.value],
@@ -563,97 +560,16 @@ test("a late stepping turn retains its clock warning and stance without running 
         start: "move", end: "hold", mode: "walk", turn: "step",
         get facing(): { type: "yaw"; yaw: number } { order.push("turn"); return { type: "yaw", yaw: 90 }; },
       },
-      timing: { get warnings(): IAutoMovieMotionError[] { order.push("clock"); return [warning]; } },
     }],
     get parts(): never { throw new Error("Unreached continuation"); },
     get interrupts(): never { throw new Error("Unreached cuts"); },
   });
-  assert.deepEqual(order, ["turn", "clock"]);
+  assert.deepEqual(order, ["turn"]);
   assert.ok(!result.success && result.value !== null);
   assert.equal(result.errors[0]!.axis, "end");
-  assert.equal(result.warnings?.[0], warning);
-  assert.equal(result.warnings?.filter((entry: IAutoMovieMotionError): boolean => entry === warning).length, 1);
   assert.equal(result.value.events.length, 0);
   // The retained end copies the admitted deadline in seconds.
   assert.equal(result.value.end, 1.5);
-});
-
-test("a refused second leg keeps physical contact seconds on either supported preview clock", async (): Promise<void> => {
-  const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
-  type Phase = "first" | "resume";
-  type Travel = IAutoMovieMotionHumanPartTravel<Phase | "start" | "end">;
-  const timed: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<Phase>> =
-    prepareAuthoredHumanPhaseSequenceResult<Phase>(context, { phases: [
-      { name: "first", length: 8, fixed: true, event: false },
-      { name: "resume", length: 0.01, fixed: true },
-    ] });
-  assert.ok(timed.success);
-  const phases: typeof timed.value = timed.value;
-  function floor(x: number): IAutoMovieMotionFrameTargetWorld {
-    return { type: "world", transform: {
-      position: { x, y: 0, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
-    } };
-  }
-  const props: Travel["props"] = {
-    start: "start", end: "end", target: floor(2), arrivalFacing: "path",
-    pass: { target: floor(0), time: "resume" },
-  };
-  const raw: ReturnType<typeof baseTravel> = baseTravel(context, { ...props, phases });
-  assert.ok(!raw.success && raw.value !== null);
-  assert.equal(raw.errors[0]!.axis, "to");
-  assert.ok(raw.value.contacts.length > 0);
-  const direct: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
-    context, phases, retainHumanTravelClock(raw, phases.end),
-    (): never => { throw new Error("No second-leg continuation"); },
-  );
-  assert.ok(!direct.success && direct.value !== null);
-  const run: ReturnType<typeof AutoMovieMotionCompiler.human<Phase>> = AutoMovieMotionCompiler.human<Phase>({
-    type: "human", timing: { type: "supported", index: 0 },
-    base: { type: "input", operation: "travel", index: 0 }, parts: [], policy: {},
-  });
-  const warning: IAutoMovieMotionError = toHumanMotionError({
-    kind: "parameter", axis: "window", value: 0, reason: "Timing adjusted.", fix: "Allow more time.",
-  }, 0, undefined, "warning");
-  for (const shortened of [true, false]) {
-    const result: ReturnType<typeof run> = run(context, {
-      clocks: [phases], operands: [{
-        type: "travel", props, ...(shortened ? { retain: "trackEnd" as const } : {}),
-        prior: [{ warnings: [warning] }, { warnings: [warning] }, timed],
-      }],
-      get decisive(): never { throw new Error("No final arrival"); },
-    });
-    assert.ok(!result.success && result.value !== null);
-    const preview: typeof result.value = result.value;
-    assert.equal(result.errors.length, direct.errors.length);
-    assert.equal(result.errors[0]!.axis, direct.errors[0]!.axis);
-    assert.equal(result.warnings?.[0], warning);
-    assert.equal(result.warnings?.[1], warning);
-    assert.equal(result.warnings?.length, 2 + (timed.warnings?.length ?? 0) + (direct.warnings?.length ?? 0));
-    // Both boundaries are existing clock instants and must be copied exactly.
-    assert.equal(preview.end, shortened ? direct.value.end : phases.end);
-    assert.equal(preview.end, shortened ? 8 : 8.01);
-    assert.equal(preview.contacts.length, raw.value.contacts.length);
-    for (const [index, contact] of preview.contacts.entries()) {
-      const original: IAutoMovieMotionHumanPreparedContact = raw.value.contacts[index]!;
-      assert.equal(contact.part, original.part);
-      assert.equal(contact.kind, original.kind);
-      for (const edge of ["start", "end"] as const) {
-        // Two divisions and two products bound the seconds roundoff by four epsilons.
-        assert.ok(Math.abs(contact[edge] * preview.end - original[edge] * phases.end) <= 4 * Number.EPSILON * phases.end);
-        if (shortened) assert.equal(contact[edge], direct.value.contacts[index]![edge]);
-      }
-    }
-  }
-  const wrong: ReturnType<typeof AutoMovieMotionCompiler.human<Phase>> = AutoMovieMotionCompiler.human<Phase>({
-    type: "human", timing: { type: "supported", index: 0 }, base: { type: "prepared", index: 0 },
-    parts: [{ type: "input", operation: "travel", index: 0 }], policy: {},
-  });
-  const invalid: ReturnType<typeof wrong> = wrong(context, {
-    clocks: [phases], parts: [prepareHumanPart({})],
-    operands: [{ type: "travel", retain: "trackEnd", get props(): never { throw new Error("No nested fit"); } }],
-  });
-  assert.ok(!invalid.success);
-  assert.equal(invalid.errors[0]!.axis, "operands[0].retain");
 });
 
 test("a standing entry cannot swing, and a failed point suppresses only the guarded swipe", async (): Promise<void> => {
@@ -692,43 +608,30 @@ test("a standing entry cannot swing, and a failed point suppresses only the guar
   assert.equal(result.errors[0]!.value, "standing");
 });
 
-test("independent body, custody and airborne refusals keep their native causes and reached clock warnings", async (): Promise<void> => {
+test("independent body, custody and airborne refusals keep their native causes", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
   const run: ReturnType<typeof AutoMovieMotionCompiler.human<"hold">> = AutoMovieMotionCompiler.human<"hold">({
     type: "human", timing: { type: "sequence", props: { phases: [{ name: "hold", length: 1, fixed: true }] } },
     base: { type: "entered", props: {} }, parts: [], policy: {},
     each: { index: 0, operations: [
-      "crawlDown", "fly", "custodyCradle", "standUp", "flightBounce", "flightLand", "flightSwing",
+      "crawlDown", "fly", "custodyCradle", "standUp",
     ] },
   });
   const floor: IAutoMovieMotionFrameTargetWorld = {
     type: "world", transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   };
-  const warning: IAutoMovieMotionError = toHumanMotionError({
-    kind: "parameter", axis: "clock", value: 0, reason: "Timing adjusted.", fix: "Allow more time.",
-  }, 0, undefined, "warning");
   const result: ReturnType<typeof run> = run(context, {
     groups: [[
       { type: "crawlDown", props: { start: "start", palms: "start", end: "end" } },
       { type: "fly", props: { start: "start", end: "end", route: [floor.transform.position] } },
       { type: "custodyCradle", props: { time: "hold", crook: "left", prop: "carrier" } },
       { type: "standUp", props: { times: { seatOff: "hold", standing: "end" } } },
-      { type: "flightBounce", props: {
-        start: "start", end: "end", bed: floor, stiffness: { linear: 1000, cubic: 0 },
-        keep: 0.5, push: 0.3, apex: 0.4, count: 1,
-      } },
-      { type: "flightLand", props: { time: "end", end: "end", feet: "both" }, timing: { warnings: [warning] } },
-      { type: "flightSwing", props: {
-        start: "start", release: "hold", end: "end",
-        anchor: floor, landing: floor, rope: { type: "site", entity: "rope", site: "grip" },
-      } },
     ]],
   });
   assert.ok(!result.success && result.value !== null);
   assert.deepEqual(result.errors.map((error: IAutoMovieMotionError): string => error.axis),
-    ["palms", "route", "prop", "base", "bed", "end", "anchor"]);
+    ["palms", "route", "prop", "base"]);
   assert.equal(result.value.events.length, 0);
-  assert.equal(result.warnings?.filter((entry: IAutoMovieMotionError): boolean => entry === warning).length, 1);
 });
 
 test("native row refusals retain their own cause and the order of every independent finding", async (): Promise<void> => {
@@ -773,14 +676,8 @@ test("native row refusals retain their own cause and the order of every independ
 test("handover and drop run after entry and a refused release still reaches the shaping hand", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
   const log: string[] = [];
-  const meeting: IAutoMovieMotionHumanMeeting.IShared = {
-    time: 0.5, frames: {},
-    meeting: {
-      kind: "handover", frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },
-      contacts: {}, instants: { ready: 0, stroke: 0.5, relax: 1 }, solid: false,
-      roles: [{ name: "giver", subject: "another" }],
-    },
-  };
+  // The meeting gives this performer no place, so the hand-over is refused at it.
+  const meeting = { frames: {} } as unknown as IAutoMovieMotionHumanMeeting.IShared;
   const run: ReturnType<typeof AutoMovieMotionCompiler.human<"contact" | "release">> =
     AutoMovieMotionCompiler.human<"contact" | "release">({
       type: "human", timing: { type: "sequence", props: { phases: [
@@ -824,9 +721,6 @@ test("handover and drop run after entry and a refused release still reaches the 
 
 test("brace and glide validate their opening before observing contacts or a continuation", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
-  const prior: IAutoMovieMotionError = toHumanMotionError({
-    kind: "parameter", axis: "clock", value: 0, reason: "Shortened.", fix: "Allow more time.",
-  });
   const cases: readonly [Operand, string][] = [
     [{
       type: "brace",
@@ -835,7 +729,6 @@ test("brace and glide validate their opening before observing contacts or a cont
     }, "time"],
     [{
       type: "glide",
-      timing: { warnings: [prior] },
       props: {
         crouch: -1,
         on: {
@@ -861,7 +754,5 @@ test("brace and glide validate their opening before observing contacts or a cont
     assert.equal(result.value, null);
     assert.equal(result.errors.length, 1);
     assert.equal(result.errors[0]!.axis, axis);
-    assert.equal(result.warnings?.length ?? 0, operand.type === "glide" ? 1 : 0);
-    if (operand.type === "glide") assert.equal(result.warnings![0], prior);
   }
 });

@@ -1,6 +1,7 @@
 import { AutoMovieCoreMotionOrbit } from "@automovie/core";
 
 import type { AutoMovieMotionSpacecraft } from "../../../primitives/entity/aircraft/AutoMovieMotionSpacecraft";
+import type { ISpacecraftResult } from "./ISpacecraftResult";
 import { orbit } from "./orbit";
 
 /**
@@ -10,7 +11,7 @@ import { orbit } from "./orbit";
  */
 export function orbitFromState<Link extends string>(
   props: AutoMovieMotionSpacecraft.IStateOrbit<Link>,
-): AutoMovieMotionSpacecraft.IResult<Link> {
+): ISpacecraftResult<Link> {
   const { entity, epoch, mu, state }: AutoMovieMotionSpacecraft.IStateOrbit<Link> = props;
   const readElements: ReturnType<typeof AutoMovieCoreMotionOrbit.prepareElements> =
     AutoMovieCoreMotionOrbit.prepareElements(mu);

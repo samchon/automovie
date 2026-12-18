@@ -11,7 +11,7 @@ import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { BlendRailRibbonReader1 } from "./BlendRailRibbonReader1";
 import { CARRY_SOLID_BLEND_RAIL_EDGE_SHARE } from "./CARRY_SOLID_BLEND_RAIL_EDGE_SHARE";
-import { carrySolidBlendRailWeight } from "./carrySolidBlendRailWeight";
+import { smootherstepJet } from "../unit-step/smootherstepJet";
 
 /** First-order (`D1`) kept-side splice matching `carrySolidBlendRailSplice` bitwise on `(p, u, v)`. */
 export function carrySolidBlendRailSplice1(
@@ -46,7 +46,7 @@ export function carrySolidBlendRailSplice1(
   const slope: number = sign / length;
   const t: number = s / CARRY_SOLID_BLEND_RAIL_EDGE_SHARE;
   const ds: number = slope / CARRY_SOLID_BLEND_RAIL_EDGE_SHARE;
-  const [w0, d1]: [number, number, number] = carrySolidBlendRailWeight(t);
+  const [w0, d1]: [number, number, number] = smootherstepJet(t);
   const w: number = 1 - w0;
   const w1: number = -d1 * ds;
   const d: AutoMovieVector3Tuple = Vector.sub(b.p, a.p);

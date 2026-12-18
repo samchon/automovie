@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import type { IHarmonic } from "../kinematics/distal-swivel/IHarmonic";
 import type { IEffectorHarmonic } from "./IEffectorHarmonic";
-import type { IHarmonic } from "./IHarmonic";
 
 /** Read a fixed harmonic or place its direction in the current pose. */
 export function prepareEffectorHarmonic(

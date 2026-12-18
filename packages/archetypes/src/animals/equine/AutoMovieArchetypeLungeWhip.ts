@@ -1,24 +1,25 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createLungeWhipArchetype } from "../../internal/equine-equipment/createLungeWhipArchetype";
 
-/** Public operations for Auto Movie Archetype Lunge Whip. */
+/** The whip a handler points at a lunged equid's quarters. */
 export namespace AutoMovieArchetypeLungeWhip {
   /**
-   * A lunge whip: a handle at the butt and a long stock up `+Y`, the shaft a
-   * handler points at a lunged equid's quarters.
+   * A lunge whip: a handle from the butt at the origin and a long stock up
+   * `+Y`.
    *
-   * The handle runs from the butt at the origin up `HANDLE.length`; the stock
-   * carries on to the shaft's length. `grip` is the handle's middle on its
-   * surface, its line along the shaft, where the whip hand closes. The lash and
-   * popper hang from a real whip's tip; they are not laid, so the whip shows
-   * its shaft only.
+   * `grip` is the handle's middle on its surface, its line along the shaft,
+   * where the whip hand closes. The lash and popper hang from a real whip's
+   * tip; they are not laid, so the whip shows its shaft only.
    *
    * @param params The model's id.
    * @returns The whip.
    */
   export function create(
-    params: AutoMovieArchetypeLungeWhip.IParams | undefined = undefined,
-  ): AutoMovieArchetype<AutoMovieArchetypeLungeWhip.Affordance, never> {
+    params: AutoMovieArchetypeLungeWhip.IParams = {},
+  ): AutoMovieArchetype.IConstruction<
+    AutoMovieArchetypeLungeWhip.Affordance,
+    never
+  > {
     return createLungeWhipArchetype(params);
   }
 

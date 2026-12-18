@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { DOOR_SIZES_DATA_BACKSETS } from "./DOOR_SIZES_DATA_BACKSETS";
 import type { IDoorSizes } from "./IDoorSizes";
+
+const { FOOT, INCH } = AutoMovieArchetypeUnits;
 
 /**
  * The door sizes read, metres, each a standard's or a maker's closed list: the
@@ -11,72 +12,55 @@ import type { IDoorSizes } from "./IDoorSizes";
  * section 1.4 (1-3/8 and 1-3/4 in), a cylindrical lock's backset from the
  * Schlage ND Series data sheet
  * (https://allegion.ca/content/dam/allegion-us-2/web-files/schlage/information-documents/Schlage_ND_Series_Data_Sheet_106486.pdf)
- * (2-3/8 or 2-3/4 in), applied to a sliding door's pull, and each Schlage ND
- * lever style's length and projection from its cut sheet
+ * (2-3/8 or 2-3/4 in), which a lever and a knob share and a sliding door's pull
+ * is set at, and each Schlage ND lever style's length and projection from its
+ * cut sheet
  * (https://cdn.shopify.com/s/files/1/0610/8813/7372/files/Schlage_ND_Series_Cut_Sheet.pdf?v=1717757895).
  */
 export const DOOR_SIZES: Readonly<IDoorSizes> = {
   width: {
-    "2ft10in": {
-      width:
-        2 * AutoMovieArchetypeUnits.FOOT + 10 * AutoMovieArchetypeUnits.INCH,
-    },
-    "3ft0in": { width: 3 * AutoMovieArchetypeUnits.FOOT },
+    "2ft10in": { figures: { width: 2 * FOOT + 10 * INCH } },
+    "3ft0in": { figures: { width: 3 * FOOT } },
   },
   height: {
-    "6ft8in": {
-      height:
-        6 * AutoMovieArchetypeUnits.FOOT + 8 * AutoMovieArchetypeUnits.INCH,
-    },
-    "7ft0in": { height: 7 * AutoMovieArchetypeUnits.FOOT },
+    "6ft8in": { figures: { height: 6 * FOOT + 8 * INCH } },
+    "7ft0in": { figures: { height: 7 * FOOT } },
   },
   thickness: {
-    "1-3/8in": { thickness: (1 + 3 / 8) * AutoMovieArchetypeUnits.INCH },
-    "1-3/4in": { thickness: (1 + 3 / 4) * AutoMovieArchetypeUnits.INCH },
+    "1-3/8in": { figures: { thickness: (1 + 3 / 8) * INCH } },
+    "1-3/4in": { figures: { thickness: (1 + 3 / 4) * INCH } },
   },
   backset: {
-    lever: DOOR_SIZES_DATA_BACKSETS,
-    knob: DOOR_SIZES_DATA_BACKSETS,
-    sliding: DOOR_SIZES_DATA_BACKSETS,
+    "2-3/8in": { figures: { backset: (2 + 3 / 8) * INCH } },
+    "2-3/4in": { figures: { backset: (2 + 3 / 4) * INCH } },
   },
   lever: {
-    lever: {
-      ATH: {
-        grip: (4 + 9 / 16) * AutoMovieArchetypeUnits.INCH,
-        projection: (3 + 5 / 16) * AutoMovieArchetypeUnits.INCH,
-      },
-      BRK: {
-        grip: (4 + 15 / 16) * AutoMovieArchetypeUnits.INCH,
-        projection: (3 + 1 / 16) * AutoMovieArchetypeUnits.INCH,
-      },
-      BRW: {
-        grip: (4 + 1 / 2) * AutoMovieArchetypeUnits.INCH,
-        projection: (3 + 1 / 16) * AutoMovieArchetypeUnits.INCH,
-      },
-      LAT: {
-        grip: (4 + 1 / 2) * AutoMovieArchetypeUnits.INCH,
-        projection: (3 + 1 / 8) * AutoMovieArchetypeUnits.INCH,
-      },
-      LON: {
-        grip: (4 + 15 / 16) * AutoMovieArchetypeUnits.INCH,
-        projection: (3 + 1 / 8) * AutoMovieArchetypeUnits.INCH,
-      },
-      OME: {
-        grip: (5 + 1 / 16) * AutoMovieArchetypeUnits.INCH,
-        projection: (3 + 5 / 16) * AutoMovieArchetypeUnits.INCH,
-      },
-      RHO: {
-        grip: (4 + 9 / 16) * AutoMovieArchetypeUnits.INCH,
-        projection: (2 + 15 / 16) * AutoMovieArchetypeUnits.INCH,
-      },
-      SPA: {
-        grip: (4 + 15 / 16) * AutoMovieArchetypeUnits.INCH,
-        projection: (3 + 1 / 2) * AutoMovieArchetypeUnits.INCH,
-      },
-      TLR: {
-        grip: (4 + 15 / 16) * AutoMovieArchetypeUnits.INCH,
-        projection: 3 * AutoMovieArchetypeUnits.INCH,
-      },
+    ATH: {
+      figures: { grip: (4 + 9 / 16) * INCH, projection: (3 + 5 / 16) * INCH },
+    },
+    BRK: {
+      figures: { grip: (4 + 15 / 16) * INCH, projection: (3 + 1 / 16) * INCH },
+    },
+    BRW: {
+      figures: { grip: (4 + 1 / 2) * INCH, projection: (3 + 1 / 16) * INCH },
+    },
+    LAT: {
+      figures: { grip: (4 + 1 / 2) * INCH, projection: (3 + 1 / 8) * INCH },
+    },
+    LON: {
+      figures: { grip: (4 + 15 / 16) * INCH, projection: (3 + 1 / 8) * INCH },
+    },
+    OME: {
+      figures: { grip: (5 + 1 / 16) * INCH, projection: (3 + 5 / 16) * INCH },
+    },
+    RHO: {
+      figures: { grip: (4 + 9 / 16) * INCH, projection: (2 + 15 / 16) * INCH },
+    },
+    SPA: {
+      figures: { grip: (4 + 15 / 16) * INCH, projection: (3 + 1 / 2) * INCH },
+    },
+    TLR: {
+      figures: { grip: (4 + 15 / 16) * INCH, projection: 3 * INCH },
     },
   },
 };

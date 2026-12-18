@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { createObstacleArchetype } from "../../internal/mounted-fixtures/createObstacleArchetype";
 import { fixtureDrawObstacle } from "../../internal/mounted-fixtures/fixtureDrawObstacle";
 import { OBSTACLE_BANDS } from "../../internal/outdoor-structures/OBSTACLE_BANDS";
@@ -111,7 +111,7 @@ export namespace AutoMovieArchetypeObstacle {
     | "massPerMetre";
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = fixtureDrawObstacle;
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -166,7 +166,7 @@ export namespace AutoMovieArchetypeObstacle {
   };
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = OBSTACLE_BANDS;
   /** The fixed producer of each saved kind. */
   export const PRODUCERS = {

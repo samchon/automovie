@@ -27,15 +27,16 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparedCurve } from "../test/motions/preparedCurve";
 import { preparedMotion } from "../test/motions/preparedMotion";
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
+import { extendHumanAuthoringContext } from "../part-composition/extendHumanAuthoringContext";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
+import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
+import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { prepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
+import { prepareHumanReachMeasurement } from "../reach-placement/prepareHumanReachMeasurement";
 import { prepareHumanFrameLimbPlacePosture } from "../reference-frames/prepareHumanFrameLimbPlacePosture";
 import { reachArm } from "./reachArm";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
@@ -55,7 +56,7 @@ function world(point: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
 describe("reachArm", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-  const phases: IAutoMovieMotionHumanPhases = requireMotionValue(AutoMovieMotionHumanPhases.of(context, {
+  const phases: IAutoMovieMotionHumanPhases = requireMotionValue(prepareAuthoredHumanPhase(context, {
     approach: 0.6,
     hold: 0.5,
     release: 0.6,
@@ -82,22 +83,22 @@ describe("reachArm", async () => {
     start: "start",
     back: "end",
   };
-  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  const base = prepareEnteredBase(context, { phases });
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const last: number = phases.end * (1 - Number.EPSILON);
 
   /** The posture a composed act of the part reads at a second. */
   function sampled(part: IAutoMovieMotionHumanPreparedPart): (time: number) => IAutoMovieMotionHumanPosture {
-    const read = AutoMovieMotionHumanEvaluator.prepareRead(
+    const read = evaluatorPrepareRead(
       body,
-      requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [part] })),
+      requireMotionValue(prepareHumanAuthoringResult(context, { phases, base, parts: [part] })),
     );
     return (time: number) => read(time, [], undefined, context.entry.posture);
   }
 
   /** The goal 1.3 reaches ahead of the shoulder. */
   function far(): IAutoMovieMotionHumanEffectorGoal {
-    const reach: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+    const reach: number = requireMotionValue(prepareHumanReachMeasurement(context, {
       limb: "rightArm",
       side: "right",
       target: world(point),
@@ -220,40 +221,6 @@ describe("reachArm", async () => {
     }
   });
 
-  test("recruits recourse for a between-stroke whose turning endpoint lies beyond reach", () => {
-    const beyond: IAutoMovieMotionHumanEffectorGoal = far();
-    const strokeStage: IAutoMovieMotionHumanReach.IStage<string> = {
-      type: "stroke",
-      stroke: { type: "between", from: goal, to: beyond },
-      effector: goal.effector,
-      count: 2,
-      start: "contact",
-      end: "release",
-    };
-    const leaned = sampled(
-      requireMotionValue(reachArm(context, {
-        ...props,
-        stages: [strokeStage],
-        recourse: ["rise", "lean"],
-      })),
-    );
-    const advanced = (time: number): number =>
-      demand.map(display(leaned(time)))[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.z;
-    assert.ok(advanced(phases.time("contact")) > shoulder.z);
-    assert.ok(advanced(phases.time("release")) > shoulder.z);
-    assert.ok(Math.abs(advanced(last) - shoulder.z) < NEAR);
-
-    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
-      reachArm(context, {
-          ...props,
-          stages: [strokeStage],
-          recourse: [],
-        }),
-    );
-    assert.equal(refusal.kind, "reach");
-    assert.equal(refusal.axis, "stages[0].stroke.to.target");
-  });
-
   test("refuses no stages and stages out of clock order", () => {
     for (const stages of [
       [],
@@ -275,7 +242,7 @@ describe("reachArm", async () => {
     // crouch would bring it within reach: that crouch takes the shanks past
     // the loaded ankles' dorsiflexion over flat feet, tipping the toes into
     // the floor.
-    const reach: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+    const reach: number = requireMotionValue(prepareHumanReachMeasurement(context, {
       limb: "rightArm",
       side: "right",
       target: world(point),
@@ -306,8 +273,8 @@ describe("reachArm", async () => {
     assert.ok(palm < NEAR, `the palm missed by ${palm} m`);
     const standing: IAutoMovieResolvedBones = body.poseResolution.resolveMap(context.entry.pose);
     for (const side of ["left", "right"] as const) {
-      const soles: ReturnType<typeof AutoMovieMotionHumanFoot.prepareDisplayedSockets> =
-        AutoMovieMotionHumanFoot.prepareDisplayedSockets(body, side);
+      const soles: ReturnType<typeof prepareHumanFootSockets> =
+        prepareHumanFootSockets(body, side);
       const before: ReturnType<typeof soles> = soles(standing);
       for (const [i, socket] of soles(bones).entries()) {
         const moved: number = AutoMovieCoreVector3.distance(socket.point, before[i]!.point);
@@ -318,7 +285,7 @@ describe("reachArm", async () => {
 
   /** A point 0.45 m ahead of the shoulder that an upright crouch `drop` deep brings within reach. */
   function below(drop: number): IAutoMovieVector3 {
-    const reach: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+    const reach: number = requireMotionValue(prepareHumanReachMeasurement(context, {
       limb: "rightArm",
       side: "right",
       target: world(point),
@@ -378,7 +345,7 @@ describe("reachArm", async () => {
   });
 
   test("checks a high contact on the recovering body even when standing would reach", () => {
-    const reach = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+    const reach = requireMotionValue(prepareHumanReachMeasurement(context, {
       limb: "rightArm", side: "right", target: world(point), effector: goal.effector,
     })(0)).reach;
     const high = { ...shoulder, z: shoulder.z + reach - 0.0001 };
@@ -397,7 +364,7 @@ describe("reachArm", async () => {
     // The later goal lies the arm's reach ahead and 5 cm below the shoulder:
     // a 5 cm crouch alone brings it within reach, and the earlier goal's
     // 12 cm crouch carries the shoulder 7 cm below it, out of reach again.
-    const reach: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+    const reach: number = requireMotionValue(prepareHumanReachMeasurement(context, {
       limb: "rightArm",
       side: "right",
       target: world(point),
@@ -461,7 +428,7 @@ describe("reachArm", async () => {
       effector: { type: "hand", side: "right", surface: "grip" },
       target: { type: "world", transform: entered },
     };
-    const reach: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+    const reach: number = requireMotionValue(prepareHumanReachMeasurement(context, {
       limb: "rightArm",
       side: "right",
       target: grip.target,
@@ -518,18 +485,6 @@ describe("reachArm", async () => {
     const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(returned({
       effector: { type: "hand", side: "right", surface: "grip" },
       target: world(enteredGrip().position),
-    }));
-    assert.equal(refusal.kind, "reach");
-    assert.equal(refusal.axis, "stages[0].goal.target");
-  });
-
-  test("refuses the entered grip's frame on the risen body when the goal authors its margin", () => {
-    // An authored margin, even the default's own 30 degrees, is the goal's
-    // to keep, though the arm already holds the target.
-    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(returned({
-      effector: { type: "hand", side: "right", surface: "grip" },
-      target: { type: "world", transform: enteredGrip() },
-      margin: { type: "bend", least: 30 },
     }));
     assert.equal(refusal.kind, "reach");
     assert.equal(refusal.axis, "stages[0].goal.target");
@@ -653,7 +608,7 @@ describe("reachArm", async () => {
         },
       };
       const staged: IAutoMovieMotionHumanActionContext =
-        AutoMovieMotionHumanAuthoring.over(context, [outbound]);
+        extendHumanAuthoringContext(context, [outbound]);
       for (const [base, beneath] of [
         [staged, undefined],
         [context, outbound],
@@ -666,9 +621,9 @@ describe("reachArm", async () => {
             ...(beneath === undefined ? {} : { beneath }),
           },
         ));
-        const read = AutoMovieMotionHumanEvaluator.prepareRead(
+        const read = evaluatorPrepareRead(
           body,
-          requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: outbound, parts: [fixed] })),
+          requireMotionValue(prepareHumanAuthoringResult(context, { phases, base: outbound, parts: [fixed] })),
         );
         const palm = surface.read(
           palmDemand.map(

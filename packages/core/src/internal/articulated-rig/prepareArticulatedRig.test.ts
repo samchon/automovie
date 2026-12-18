@@ -349,13 +349,17 @@ describe("articulated rig coupling", () => {
     position(placedTravel(demand.read(undefined, undefined, [2], [0]))[2], 2, 0, 0);
   });
 
-  test("derives the leader from the last reversible follower and rejects an explicit conflict", () => {
+  test("derives the leader from a reversible follower and refuses followers or a leader at odds", () => {
     const demand = coupled();
     const travel = [undefined, -1.5, 2];
     position(placedTravel(demand.read(undefined, undefined, travel, [1]))[0], 1, 0, 0);
     position(placedTravel(demand.read(undefined, undefined, travel, [2]))[0], -0.5, 0, 0);
-    position(placedTravel(demand.read(undefined, undefined, travel, [1, 2]))[0], -0.5, 0, 0);
-    position(placedTravel(demand.read(undefined, undefined, travel, [2, 1]))[0], 1, 0, 0);
+    // Two followers needing the one leader at different values are refused
+    // in either order; agreeing ones place it.
+    refusedTravel(demand.read(undefined, undefined, travel, [1, 2]), "table", /table and ratio need lead at different values/);
+    refusedTravel(demand.read(undefined, undefined, travel, [2, 1]), "ratio", /ratio and table need lead at different values/);
+    position(placedTravel(demand.read(undefined, undefined, [undefined, 1.5, 2], [1, 2]))[0], -0.5, 0, 0);
+    position(placedTravel(demand.read(undefined, undefined, [undefined, 1.5, 2], [2, 1]))[0], -0.5, 0, 0);
     refusedTravel(demand.read(undefined, undefined, [0, -1.5], [0, 1]), "ratio", /ratio and its leader lead conflict/);
   });
 

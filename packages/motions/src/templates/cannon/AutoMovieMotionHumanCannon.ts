@@ -11,24 +11,19 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { CANNON_FRICTION_PRIMER_WIRE_TRAVEL } from "../../internal/cannon-drill/CANNON_FRICTION_PRIMER_WIRE_TRAVEL";
 import { cannonCrewMutualRecord } from "../../internal/cannon-drill/cannonCrewMutualRecord";
 import { prepareCannonDrillChain } from "../../internal/cannon-drill/prepareCannonDrillChain";
-import { prepareCannonLanyardPull } from "../../internal/cannon-drill/prepareCannonLanyardPull";
-import { prepareCannonLoad } from "../../internal/cannon-drill/prepareCannonLoad";
-import { prepareCannonPoint } from "../../internal/cannon-drill/prepareCannonPoint";
-import { prepareCannonPrime } from "../../internal/cannon-drill/prepareCannonPrime";
-import { prepareCannonRam } from "../../internal/cannon-drill/prepareCannonRam";
-import { prepareCannonSponge } from "../../internal/cannon-drill/prepareCannonSponge";
+import { AutoMovieMotionHumanAffordance } from "../../primitives/affordance/AutoMovieMotionHumanAffordance";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanTouch } from "../interaction/touch/AutoMovieMotionHumanTouch";
 
 /**
- * Field-gun crew drill action templates (`sponge`, `load`, `ram`, `prime`,
- * `point`, `pullLanyard`) and their cued mutual composition.
+ * The duties of a field gun's crew and the drill that interlocks them.
  *
- * Each duty composes shipped human motion primitives against the 6-pdr M1841
- * field gun's affordances (`muzzle`, `vent`, `screw`, `handspike`, `lanyard`;
- * 1861/1862 Ordnance Manual; Gibbon 1860) and synchronises crew stations by
- * shared event cues without recursive partner re-solves.
+ * The crew works the `muzzle`, `vent`, `screw`, `handspike` and `lanyard` of the
+ * 6-pdr M1841 (1861 and 1862 Ordnance Manuals; Gibbon 1860).
  */
 export namespace AutoMovieMotionHumanCannon {
   /** Shared bore-insertion parameters for sponging and ramming. */
@@ -112,9 +107,8 @@ export namespace AutoMovieMotionHumanCannon {
     tip?: string;
 
     /**
-     * Insertion depth along the vent in metres, positive; defaults to the
-     * 6-pdr Model 1839-1844 breech wall depth along the 80-degree vent
-     * (`((10.3 - 3.67) / 2 in) / sin(80 deg)`, 1862 Ordnance Manual p. 19).
+     * Insertion depth along the vent in metres, positive; the vent socket's
+     * declared depth when absent.
      *
      * @exclusiveMinimum 0
      */
@@ -407,19 +401,13 @@ export namespace AutoMovieMotionHumanCannon {
   }
 
   /**
-   * Sponge a field gun's bore: insert the held sponge-rammer's `sponge` head
-   * down the `muzzle` socket and withdraw it.
-   *
-   * Delegates to `AutoMovieMotionHumanAffordance.operate` in `insert` mode
-   * (`withdraw: true`), automatically reading `muzzle`'s declared bore depth
-   * (57.5 in, 1862 Ordnance Manual p. 19) and using long-staff regripping when
-   * the depth exceeds one arm reach.
+   * Sponge a field gun's bore: slide the held staff's `sponge` head down the
+   * `muzzle` and withdraw it. The staff stays in the hand.
    *
    * Events: `ready`, `strokeStart`, `stroke`, `strokeEnd` (decisive) and `relax`.
    *
-   * @param context Standing entry holding the sponge-rammer prop.
-   * @returns The prepared sponging plan or parameter, custody or reach findings.
-   * @mechanics delegated
+   * @param context The standing performer with the sponge-rammer in hand.
+   * @returns The prepared action, or findings on the staff, gun or reach.
    */
   export function sponge(
     context: IAutoMovieMotionHumanActionContext<ISponge>,
@@ -428,22 +416,17 @@ export namespace AutoMovieMotionHumanCannon {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareCannonSponge(context);
+    return bore(context, "sponge");
   }
 
   /**
-   * Load a field gun: place the held charge or round shot into the `muzzle`
-   * socket and release it.
-   *
-   * Delegates to `AutoMovieMotionHumanHandling.putDown` (`type: "socket"`),
-   * transferring custody to the gun's `muzzle` socket at `placed` and opening
-   * the hand by `release`.
+   * Load a field gun: set the held charge or round shot in the `muzzle` and let
+   * it go.
    *
    * Events: `placed` (decisive) and `release`.
    *
-   * @param context Standing entry holding the charge prop.
-   * @returns The prepared loading plan or custody, socket or reach findings.
-   * @mechanics delegated
+   * @param context The standing performer with the charge in hand.
+   * @returns The prepared action, or findings on the charge, gun or reach.
    */
   export function load(
     context: IAutoMovieMotionHumanActionContext<ILoad>,
@@ -452,21 +435,30 @@ export namespace AutoMovieMotionHumanCannon {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareCannonLoad(context);
+    const { gun, charge, socket, via, ...rest } = context.params;
+    return AutoMovieMotionHumanHandling.putDown({
+      ...context,
+      params: {
+        type: "socket",
+        prop: charge,
+        onto: {
+          prop: gun,
+          point: socket ?? "muzzle",
+          ...(via === undefined ? {} : { via }),
+        },
+        ...rest,
+      },
+    });
   }
 
   /**
-   * Ram the charge home: insert the held sponge-rammer's `rammer` head down
-   * the `muzzle` socket and withdraw it.
-   *
-   * Delegates to `AutoMovieMotionHumanAffordance.operate` in `insert` mode
-   * (`withdraw: true`).
+   * Ram the charge home: slide the held staff's `rammer` head down the `muzzle`
+   * and withdraw it. The staff stays in the hand.
    *
    * Events: `ready`, `strokeStart`, `stroke`, `strokeEnd` (decisive) and `relax`.
    *
-   * @param context Standing entry holding the sponge-rammer prop.
-   * @returns The prepared ramming plan or parameter, custody or reach findings.
-   * @mechanics delegated
+   * @param context The standing performer with the sponge-rammer in hand.
+   * @returns The prepared action, or findings on the staff, gun or reach.
    */
   export function ram(
     context: IAutoMovieMotionHumanActionContext<IRam>,
@@ -475,21 +467,18 @@ export namespace AutoMovieMotionHumanCannon {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareCannonRam(context);
+    return bore(context, "rammer");
   }
 
   /**
-   * Serve the breech vent: prick the cartridge with a held priming wire
-   * (`kind: "prick"`), seat a friction primer in the vent (`kind: "seat"`), or
-   * cover the vent with the fingertips (`kind: "cover"`).
+   * Serve the vent: prick the cartridge through it with a held priming wire,
+   * seat a friction primer in it, or cover it with the fingertips.
    *
-   * Delegates to `AutoMovieMotionHumanAffordance.operate` (`prick`),
-   * `AutoMovieMotionHumanHandling.putDown` (`seat`), or
-   * `AutoMovieMotionHumanTouch.touch` (`cover`).
+   * Events: those of {@link sponge} for `prick`, of {@link load} for `seat`, and
+   * of a held touch for `cover`.
    *
-   * @param context Standing entry at the breech with the selected priming mode.
-   * @returns The prepared vent duty or parameter, custody, socket or reach findings.
-   * @mechanics delegated
+   * @param context The performer standing at the breech.
+   * @returns The prepared action, or findings on the implement, vent or reach.
    */
   export function prime(
     context: IAutoMovieMotionHumanActionContext<IPrime>,
@@ -498,21 +487,51 @@ export namespace AutoMovieMotionHumanCannon {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareCannonPrime(context);
+    const { params } = context;
+    const point: string = params.socket ?? "vent";
+    if (params.kind === "prick") {
+      const { kind: _kind, gun, wire, socket: _socket, tip, depth, ...rest } =
+        params;
+      return AutoMovieMotionHumanAffordance.operate({
+        ...context,
+        params: {
+          kind: {
+            kind: "insert",
+            prop: wire,
+            tip: tip ?? "face",
+            into: { kind: "prop", subject: gun, point },
+            ...(depth === undefined ? {} : { depth }),
+            withdraw: true,
+          },
+          ...rest,
+        },
+      });
+    }
+    if (params.kind === "seat") {
+      const { kind: _kind, primer, ...rest } = params;
+      return load({
+        ...context,
+        params: { ...rest, charge: primer, socket: point },
+      });
+    }
+    const { gun, socket: _socket, ...rest } = params;
+    return AutoMovieMotionHumanTouch.touch({
+      ...context,
+      params: {
+        ...rest,
+        target: { kind: "prop", subject: gun, point },
+        kind: "hold",
+        effector: "fingertips",
+      },
+    });
   }
 
   /**
-   * Point the field gun: turn the elevating `screw` knob to lay elevation
-   * (`kind: "elevate"`), or grip and hold the trail `handspike` to traverse
-   * (`kind: "traverse"`).
+   * Point the field gun: turn the elevating `screw` to raise or lower the tube,
+   * or hold the trail's `handspike` to traverse the piece.
    *
-   * Delegates to `AutoMovieMotionHumanAffordance.operate` (`knob`, driving the
-   * gun's coupled `elevation` and `screwRise`) or
-   * `AutoMovieMotionHumanTouch.touch` (`hold`).
-   *
-   * @param context Standing entry at the breech or trail.
-   * @returns The prepared pointing duty or parameter, affordance or reach findings.
-   * @mechanics delegated
+   * @param context The performer standing at the breech or the trail.
+   * @returns The prepared action, or findings on the gun or reach.
    */
   export function point(
     context: IAutoMovieMotionHumanActionContext<IPoint>,
@@ -521,23 +540,41 @@ export namespace AutoMovieMotionHumanCannon {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareCannonPoint(context);
+    const { params } = context;
+    if (params.kind === "elevate") {
+      const { kind: _kind, gun, turn, socket, ...rest } = params;
+      return AutoMovieMotionHumanAffordance.operate({
+        ...context,
+        params: {
+          kind: {
+            kind: "knob",
+            at: { kind: "prop", subject: gun, point: socket ?? "screw" },
+            turn,
+          },
+          ...rest,
+        },
+      });
+    }
+    const { gun, socket, ...rest } = params;
+    return AutoMovieMotionHumanTouch.touch({
+      ...context,
+      params: {
+        ...rest,
+        target: { kind: "prop", subject: gun, point: socket ?? "handspike" },
+        kind: "hold",
+      },
+    });
   }
 
   /**
-   * Fire the field gun: grip the `lanyard` slider toggle and draw it back by
-   * the friction primer wire's travel (3.4 in = 0.08636 m, 1861 Ordnance
-   * Manual p. 298).
+   * Fire the field gun: take the `lanyard`'s toggle and draw it back.
    *
-   * Delegates to `AutoMovieMotionHumanAffordance.operate` in `slider` mode.
-   * `strokeEnd` is the ignition instant that cues `AutoMovieMotionCannon.recoil`
-   * and `AutoMovieMotionCannon.shot`.
+   * The piece fires at `strokeEnd`, where `AutoMovieMotionCannon.recoil` starts.
    *
    * Events: `ready`, `strokeStart`, `stroke`, `strokeEnd` (decisive) and `relax`.
    *
-   * @param context Standing entry within reach of the lanyard toggle.
-   * @returns The prepared lanyard pull or parameter, affordance or reach findings.
-   * @mechanics delegated
+   * @param context The performer standing within reach of the toggle.
+   * @returns The prepared action, or findings on the lanyard or reach.
    */
   export function pullLanyard(
     context: IAutoMovieMotionHumanActionContext<IPullLanyard>,
@@ -546,32 +583,68 @@ export namespace AutoMovieMotionHumanCannon {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareCannonLanyardPull(context);
+    const { gun, socket, travel, ...rest } = context.params;
+    return AutoMovieMotionHumanAffordance.operate({
+      ...context,
+      params: {
+        kind: {
+          kind: "slider",
+          at: { kind: "prop", subject: gun, point: socket ?? "lanyard" },
+          travel: travel ?? CANNON_FRICTION_PRIMER_WIRE_TRAVEL,
+        },
+        ...rest,
+      },
+    });
   }
 
   /**
-   * Mutual cast assigning the five field-gun crew stations (`n1`, `n2`, `n3`,
-   * `gunner`, `n4`) to their drill templates for `AutoMovieMotionHumanChain.together`.
-   *
-   * @returns A fresh mutual record.
+   * The cast of five stations (`n1`, `n2`, `n3`, `gunner`, `n4`) at their duties,
+   * for `AutoMovieMotionHumanChain.together`.
    */
   export function crew(): IAutoMovieMotionHumanMutual<ICrewParams, CrewRole> {
     return cannonCrewMutualRecord();
   }
 
   /**
-   * Compose a complete interlocked field-gun drill (`sponge` -> `load` -> `ram`
-   * -> `prime` -> `point` -> `pullLanyard`) synchronised by shared event cues.
+   * Serve and fire the gun with five performers: sponge, load, ram, prime,
+   * point and fire, each starting on a cue of the one before.
    *
-   * Each station's act starts from the resolved cue of the preceding station,
-   * avoiding recursive partner re-solves. The firing instant is published on
-   * `${anchorPrefix}fire`'s `strokeEnd` event.
+   * The piece fires at `strokeEnd` of `${anchorPrefix}fire`.
    *
-   * @param props Distinct crew chains, scene prop ids and optional cues.
-   * @returns The joined parallel crew composition chain.
-   * @throws {Error} When one performer subject is assigned to two crew stations.
+   * @param props The performers, the gun and implements, and any firing command.
+   * @returns The crew's joined chain.
+   * @throws {Error} When one performer takes two stations.
    */
   export function composeDrill(props: IDrillComposition): IAutoMovieChain {
-    return prepareCannonDrillChain(props);
+    return prepareCannonDrillChain(props, {
+      sponge,
+      load,
+      ram,
+      prime,
+      point,
+      pullLanyard,
+    });
+  }
+
+  /** Slide the held staff's head down the bore and draw it out again. */
+  function bore(
+    context: IAutoMovieMotionHumanActionContext<IBoreInsert>,
+    head: "sponge" | "rammer",
+  ): ReturnType<typeof AutoMovieMotionHumanAffordance.operate> {
+    const { gun, rammer, socket, tip, depth, ...rest } = context.params;
+    return AutoMovieMotionHumanAffordance.operate({
+      ...context,
+      params: {
+        kind: {
+          kind: "insert",
+          prop: rammer,
+          tip: tip ?? head,
+          into: { kind: "prop", subject: gun, point: socket ?? "muzzle" },
+          ...(depth === undefined ? {} : { depth }),
+          withdraw: true,
+        },
+        ...rest,
+      },
+    });
   }
 }

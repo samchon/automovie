@@ -16,6 +16,7 @@ export function isCapturePickHit(
     opaque,
     depth,
     point,
+    surface,
   }: Partial<Record<keyof IAutoMovieInspectionPickHit, unknown>> = value;
   return (
     typeof path === "string" &&
@@ -31,6 +32,15 @@ export function isCapturePickHit(
     isObject(point) &&
     typeof point.x === "number" &&
     typeof point.y === "number" &&
-    typeof point.z === "number"
+    typeof point.z === "number" &&
+    isObject(surface) &&
+    typeof surface.path === "string" &&
+    typeof surface.topology === "string" &&
+    typeof surface.corner === "number" &&
+    Array.isArray(surface.barycentric) &&
+    surface.barycentric.length === 3 &&
+    surface.barycentric.every(
+      (weight: unknown): boolean => typeof weight === "number",
+    )
   );
 }

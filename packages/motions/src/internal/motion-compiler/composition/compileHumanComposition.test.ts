@@ -16,13 +16,14 @@ import { test } from "vitest";
 import {
   AutoMovieMotionCompiler,
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanHand,
-  AutoMovieMotionHumanPhases,
 } from "../../../index";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareEnteredBase } from "../../entry-support/prepareEnteredBase";
+import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
+import { prepareHumanHandSequence } from "../../gesture-vocabulary/phrases/prepareHumanHandSequence";
 import { PLANNED_EVENTS_ON_REFUSAL } from "../../part-composition/PLANNED_EVENTS_ON_REFUSAL";
+import { prepareHumanAuthoringResult } from "../../part-composition/prepareHumanAuthoringResult";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { SIGNS } from "../../play/SIGNS";
 import { motionCompilerEntry } from "../../test/motions/motionCompilerEntry";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
@@ -154,7 +155,7 @@ test("a missing bound clock stops the attempt and missing parts keep the prefix 
   const planned: IAutoMovieMotionEvent[] = [{ name: "arrival", time: 1 }];
   const played: IAutoMovieMotionEvent = { name: "start", time: 0 };
   const phases: IAutoMovieMotionHumanPhases<"start" | "hold" | "end"> =
-    requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult<"hold">(context, {
+    requireMotionValue(prepareAuthoredHumanPhaseSequenceResult<"hold">(context, {
       phases: [{ name: "hold", length: 1, fixed: true }],
     }));
   const result: ReturnType<typeof prepare> = prepare(context, {
@@ -212,7 +213,7 @@ test("reports independent clock and operand defects together before binding live
       { type: "prepared", index: -1 },
       { type: "add", props: { start: "named", end: "missing", angles: {} } },
       { type: "slot", slot: 3 },
-      { type: "input", operation: "add", index: -1, context: 0.5, over: [-1, 0, 4] },
+      { type: "input", operation: "add", index: -1, over: [-1, 0, 4] },
       { type: "handSequence", props: {
         side: "left",
         keys: [{ time: "unknown", digits: SIGNS.paper }],
@@ -242,7 +243,6 @@ test("reports independent clock and operand defects together before binding live
     "parts[1].props.end",
     "parts[2].slot",
     "parts[3].index",
-    "parts[3].context",
     "parts[3].over[0]",
     "parts[3].over[2]",
     "parts[4].props.keys[0].time",
@@ -301,13 +301,13 @@ test("a declared or bound digit sequence matches the native hand at every sample
   const timing: IAutoMovieMotionHumanPhases.ISequence<"fist" | "show"> = {
     phases: [{ name: "fist", length: 0.5, fixed: true }, { name: "show", length: 0.5, fixed: true }],
   };
-  const phases: IAutoMovieMotionHumanPhases<Instant> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, timing));
-  const direct: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const phases: IAutoMovieMotionHumanPhases<Instant> = requireMotionValue(prepareAuthoredHumanPhaseSequenceResult(context, timing));
+  const direct: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareHumanAuthoringResult(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [AutoMovieMotionHumanHand.sequence(context, { ...hand.props, phases })],
+    base: prepareEnteredBase(context, { phases }),
+    parts: [prepareHumanHandSequence(context, { ...hand.props, phases })],
   }));
-  const reference: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> = AutoMovieMotionHumanEvaluator.prepareRead(context.body, direct);
+  const reference: ReturnType<typeof evaluatorPrepareRead> = evaluatorPrepareRead(context.body, direct);
   for (const part of [hand, { type: "input", operation: "handSequence", index: 0 }] as const) {
     const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"fist" | "show">> = AutoMovieMotionCompiler.human<"fist" | "show">({
       type: "human",
@@ -319,7 +319,7 @@ test("a declared or bound digit sequence matches the native hand at every sample
     const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(prepare(context, { operands: [hand] }));
     assert.deepEqual(plan.events, direct.events);
     assert.deepEqual(plan.contacts, direct.contacts);
-    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> = AutoMovieMotionHumanEvaluator.prepareRead(context.body, plan);
+    const read: ReturnType<typeof evaluatorPrepareRead> = evaluatorPrepareRead(context.body, plan);
     for (const time of [0.5, 0, 0.25, 1, 0.75, 0.5])
       assert.deepEqual(read(time, []).joints, reference(time, []).joints);
   }

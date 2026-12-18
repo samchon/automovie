@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { WALKER_SOURCE } from "./WALKER_SOURCE";
 import { WALKER_TUBE_SOURCE } from "./WALKER_TUBE_SOURCE";
 
@@ -9,7 +10,7 @@ import { WALKER_TUBE_SOURCE } from "./WALKER_TUBE_SOURCE";
  * own handle height range, `WALKER_HANDLE_HEIGHTS`.
  */
 export const WALKER_BANDS: Readonly<
-  Record<"width" | "depth" | "diameter", IAutoMovieArchetypeBand>
+  Record<"width" | "depth" | "diameter", IAutoMovieModelBand>
 > = {
   width: AutoMovieArchetypeBand.metres(
     24 * AutoMovieArchetypeUnits.INCH,

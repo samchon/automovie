@@ -8,9 +8,9 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
+import { reachArm } from "../../reach/reachArm";
 import type { IShareReachKey } from "./IShareReachKey";
 
 /** Ask the reach owner for a non-arm adjustment for the outlying holder. */
@@ -20,15 +20,15 @@ export function prepareShareReach(
   keys: readonly IShareReachKey[],
   side: AutoMovieHumanSide,
   rung: Exclude<IAutoMovieMotionHumanDefault.Recourse, "lean">,
-): ReturnType<typeof AutoMovieMotionHumanReach.arm> {
+): ReturnType<typeof reachArm> {
   // The entered posture already owns time zero. No step, turn or lowering
   // can reach a fresh wrist goal in zero seconds. The shared fit still
   // checks every grip, including that initial pose, on the adjusted base.
   const ordered: readonly IShareReachKey[] = keys
     .filter((key: IShareReachKey): boolean => key.time > 0)
     .sort((a: IShareReachKey, b: IShareReachKey): number => a.time - b.time);
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
-    AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
+  const timed: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<string>> =
+    prepareAuthoredHumanPhaseSequenceResult<string>(context, {
       phases: [0, ...ordered.map(({ time }): number => time)]
         .filter((time: number, i: number, times: number[]): boolean =>
           time < end && (i === 0 || time > times[i - 1]!),
@@ -42,7 +42,7 @@ export function prepareShareReach(
     });
   if (!timed.success) return timed;
   const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
-  const fitted: ReturnType<typeof AutoMovieMotionHumanReach.arm> = AutoMovieMotionHumanReach.arm(
+  const fitted: ReturnType<typeof reachArm> = reachArm(
     context,
     {
       phases,

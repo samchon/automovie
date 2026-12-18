@@ -8,7 +8,6 @@ import type {
   IAutoMovieCompiledFormationLod,
   IAutoMovieCompiledInstancePrototype,
   IAutoMovieConstraintError,
-  IAutoMovieDeliveryCrop,
   IAutoMovieExplicitInstanceTransform,
   IAutoMovieInstanceChunk,
   IAutoMovieInstanceSlot,
@@ -19,7 +18,6 @@ import * as THREE from "three";
 import type { IAutoMovieRenderBuildInstancedInstanceSetProps } from "../../scene/formation/IAutoMovieRenderBuildInstancedInstanceSetProps";
 import type { IAutoMovieRenderInstanceSetViewerObject } from "../../scene/formation/IAutoMovieRenderInstanceSetViewerObject";
 import type { IAutoMovieRenderInstanceSetViewerStats } from "../../scene/formation/IAutoMovieRenderInstanceSetViewerStats";
-import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
@@ -34,6 +32,7 @@ import { boundsRadius } from "./boundsRadius";
 import { instanceMatrix } from "./instanceMatrix";
 import { maximumInstanceScale } from "./maximumInstanceScale";
 import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetPrototypeRepresentation";
+import { preparePopulationView } from "./preparePopulationView";
 import { shareInstancedGeometry } from "./shareInstancedGeometry";
 
 /**
@@ -341,8 +340,6 @@ export function buildInstancedInstanceSet(
       // Per-chunk scratch for `update`, which visits every chunk every frame.
       const projection: THREE.Matrix4 = new THREE.Matrix4();
       const frustum: THREE.Frustum = new THREE.Frustum();
-      const cameraPosition: THREE.Vector3 = new THREE.Vector3();
-      const chunkDepth: THREE.Vector3 = new THREE.Vector3();
       const chunkSphere: THREE.Sphere = new THREE.Sphere();
       const value: IAutoMovieRenderInstanceSetViewerObject = {
         object: root,
@@ -413,20 +410,11 @@ export function buildInstancedInstanceSet(
           stats.visible = { hero: 0, near: 0, far: 0 };
           stats.culled = 0;
           root.updateWorldMatrix(true, true);
-          camera.getWorldPosition(cameraPosition);
+          const view: ReturnType<typeof preparePopulationView> =
+            preparePopulationView(camera, viewportHeight);
           camera.updateProjectionMatrix();
           projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
           frustum.setFromProjectionMatrix(projection);
-          const halfY: number = Math.tan(
-            THREE.MathUtils.degToRad(camera.fov) / 2,
-          );
-          const deliveryCrop: IAutoMovieDeliveryCrop | undefined =
-            readSceneDeliveryCrop(camera);
-          const effectiveHalfY: number =
-            halfY *
-            (deliveryCrop === undefined
-              ? 1
-              : deliveryCrop.bottom - deliveryCrop.top);
           for (const chunk of chunks) {
             const center: THREE.Vector3 = chunkSphere.center.copy(chunk.center).applyMatrix4(root.matrixWorld);
             chunkSphere.radius = chunk.radius;
@@ -437,23 +425,11 @@ export function buildInstancedInstanceSet(
               stats.culled += chunk.count;
               continue;
             }
-            const distance: number = Math.max(
-              0.001,
-              cameraPosition.distanceTo(center),
-            );
-            const cameraDepth: number = Math.max(
-              0.001,
-              -chunkDepth.copy(center).applyMatrix4(camera.matrixWorldInverse).z,
-            );
             for (const prototype of chunk.prototypes) {
-              const projectedPixels: number =
-                (prototype.projectionRadius * viewportHeight) /
-                (effectiveHalfY * cameraDepth);
               const selected: IAutoMovieCompiledFormationLod =
                 AutoMovieCorePopulationFormation.selectFormationLod({
                   lod: prototype.lod,
-                  distance,
-                  projectedPixels,
+                  ...view(center, prototype.projectionRadius),
                   previous: prototype.selected,
                 }).lod;
               prototype.selected = selected.tier;

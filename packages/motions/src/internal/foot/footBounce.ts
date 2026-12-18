@@ -23,7 +23,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../foot-support/HUMAN_FOOT_ROTATION_PITCH";
@@ -33,6 +32,7 @@ import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { readHumanLimits } from "../reach-range/readHumanLimits";
 import type { IBounceKey } from "./IBounceKey";
 import type { IFootCommandFrame } from "./IFootCommandFrame";
 import type { IRockerHeight } from "./IRockerHeight";
@@ -134,7 +134,7 @@ export function footBounce<Instant extends string>(
     AutoMovieCoreQuaternion.rotateVector(rotation, ball),
   );
   const joints: IAutoMovieMotionHumanLimits["joints"] =
-    AutoMovieMotionHumanLimits.of(context).joints;
+    readHumanLimits(context).joints;
   const toeRange: IAutoMovieMotionHumanLimits.IRange | undefined = joints[toes]?.flexion;
   const ankleRange: IAutoMovieMotionHumanLimits.IRange | undefined =
     joints[`${side}Foot`]?.flexion;

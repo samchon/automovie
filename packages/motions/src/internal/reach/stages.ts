@@ -21,15 +21,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsValue } from "../defaults/defaultsValue";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "../reach-placement/IHumanReachTrajectoryGoal";
 import type { IHumanReachTrajectoryHold } from "../reach-placement/IHumanReachTrajectoryHold";
+import { joinHumanLimbGoals } from "../reach-placement/joinHumanLimbGoals";
 import { observeHumanReach } from "../reach-placement/observeHumanReach";
 import { prepareHumanReachTrajectory } from "../reach-placement/prepareHumanReachTrajectory";
 import { readHumanReachEndBone as endBone } from "../reach-placement/readHumanReachEndBone";
 import { IDENTITY } from "../reference-frames/IDENTITY";
+import { measureFrameTargetDistance } from "../reference-frames/measureFrameTargetDistance";
 import { humanStrokeArm } from "../repeat-placement/humanStrokeArm";
 import { humanReachVariationScatter } from "../seeded-variation/reach/humanReachVariationScatter";
 import { prepareHumanReachVariationAimed } from "../seeded-variation/reach/prepareHumanReachVariationAimed";
@@ -94,6 +96,64 @@ export function stages(
     warnings.push(...(prepared.warnings ?? []));
     return prepared;
   }
+  /** A straight stretch in metres; a distance in body measures is this subject's. */
+  function metres(
+    axis: string,
+    length: IAutoMovieMotionHumanEffectorGoal["setback"],
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+    if (length === undefined) return { success: true, value: 0 };
+    if (typeof length === "number") return { success: true, value: length };
+    const measured: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+      measureFrameTargetDistance(context, axis, length);
+    if (measured.success) warnings.push(...(measured.warnings ?? []));
+    return measured;
+  }
+  /**
+   * Whether two neighbouring stages may share one instant. A stroke or a trace
+   * is joined to the stages around it, so it opens at the very instant the one
+   * before is left. Two goals need time to move between them.
+   */
+  function joins(i: number): boolean {
+    const before: IAutoMovieMotionHumanReach.IStage<string> | undefined =
+      props.stages[i - 1];
+    const after: IAutoMovieMotionHumanReach.IStage<string> | undefined =
+      props.stages[i];
+    return (
+      before !== undefined &&
+      after !== undefined &&
+      [before, after].some(
+        ({ type }: IAutoMovieMotionHumanReach.IStage<string>): boolean =>
+          type === "stroke" || type === "trace",
+      )
+    );
+  }
+  /** Refuse two joined stages that no one pose of the limb meets at their instant. */
+  function admitJoint(
+    i: number,
+    time: number,
+    before: HumanReachTrajectoryRead,
+    after: HumanReachTrajectoryRead,
+  ): IAutoMovieResult<null, IAutoMovieMotionError, null> {
+    const left: ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>> =
+      observeHumanReach(before.material?.(time)?.read ?? before, posture, time);
+    if (!left.success) return left;
+    const opened: ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>> =
+      observeHumanReach(after.material?.(time)?.read ?? after, posture, time);
+    if (!opened.success) return opened;
+    const gap: ReturnType<typeof joinHumanLimbGoals> = joinHumanLimbGoals(
+      left.value,
+      opened.value,
+    );
+    return gap === null
+      ? { success: true, value: null }
+      : refuseHumanMotion({
+          kind: "parameter",
+          axis: "stages",
+          value: `${i}: ${props.stages[i]!.start}`,
+          reason: `stage ${i} opens ${gap.distance} m and ${gap.turn} degrees from how the stage before it ends, its elbow or knee ${gap.bend} m away, at the same instant ${time} s`,
+          fix: "open the stage where the one before ends, or give the limb time to move between them",
+        });
+  }
   // Each stage leaves the second it ends at, the effector it moved and what it
   // adds to the trajectory to the next.
   const staged: IStageLeft | IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =
@@ -117,9 +177,11 @@ export function stages(
           : phases.time(props.stages[i + 1]!.start);
         if (
           !(
-            previous < begins &&
+            (previous < begins || (joins(i) && previous === begins)) &&
             begins < ends &&
-            (ends < next || (last && back === undefined))
+            (ends < next ||
+              (joins(i + 1) && ends === next) ||
+              (last && back === undefined))
           )
         )
           return refuseHumanMotion({
@@ -160,6 +222,12 @@ export function stages(
         if (stroke.warnings !== undefined) warnings.push(...stroke.warnings);
         if (!stroke.success) return stroke;
         const stroked: typeof stroke.value = stroke.value;
+        const from: IHumanReachTrajectoryHold | undefined = holds.at(-1);
+        if (from !== undefined && previous === begins) {
+          const joint: ReturnType<typeof admitJoint> =
+            admitJoint(i, begins, from.read, stroked.hold.read);
+          if (!joint.success) return joint;
+        }
         variations.push(...stroked.variations);
         uses.push(...stroked.uses);
         return {
@@ -176,16 +244,17 @@ export function stages(
         const next: number = last
           ? (back ?? phases.end)
           : phases.time(props.stages[i + 1]!.start);
-        // A trace may open the instant the goal before it is reached: the
-        // goal arrives at rest and the path leaves at rest, so the two join.
+        // A trace may open the instant the stage before it is left: that stage
+        // ends at rest and the path leaves at rest, so the two join.
         const prior: IAutoMovieMotionHumanReach.IStage<string> | undefined =
           props.stages[i - 1];
-        const joined: boolean = prior?.type === "goal";
         if (
           !(
-            (previous < begins || (joined && previous === begins)) &&
+            (previous < begins || (joins(i) && previous === begins)) &&
             begins < ends &&
-            (ends < next || (last && back === undefined))
+            (ends < next ||
+              (joins(i + 1) && ends === next) ||
+              (last && back === undefined))
           )
         )
           return refuseHumanMotion({
@@ -214,6 +283,9 @@ export function stages(
             end: ends,
             axis: `stages[${i}].end`,
             label: stage.end,
+            ...(stage.times === undefined
+              ? {}
+              : { times: stage.times.map((instant: string): number => phases.time(instant)) }),
           },
         );
         if (trace.warnings !== undefined) warnings.push(...trace.warnings);
@@ -263,6 +335,12 @@ export function stages(
           variations,
         });
         if (!opened.success) return opened;
+        const from: IHumanReachTrajectoryHold | undefined = holds.at(-1);
+        if (from !== undefined && previous === begins && prior?.type !== "goal") {
+          const joint: ReturnType<typeof admitJoint> =
+            admitJoint(i, begins, from.read, opened.value);
+          if (!joint.success) return joint;
+        }
         const hold: IHumanReachTrajectoryHold = {
           start: begins,
           end: ends,
@@ -312,9 +390,10 @@ export function stages(
       // Each stage is reached after the one before is left, and left before
       // the next is reached or the limb is back; a last stage the limb stays
       // on holds to the action's end.
-      // A trace may open the instant this goal is reached (`trace` stage).
-      const joined: boolean =
-        !last && props.stages[i + 1]!.type === "trace" && leaveTime === next;
+      // A stroke or a trace may open the instant this goal is left, and this
+      // goal may be reached the instant one ends.
+      const joined: boolean = joins(i + 1) && leaveTime === next;
+      const continues: boolean = joins(i) && previous === reachTime;
       // A held item's first zero-length key can record the hand as entered.
       // It cannot introduce an instantaneous change of wrist pose.
       const enteredKey: boolean =
@@ -324,8 +403,13 @@ export function stages(
         stage.goal.effector.type === "held" &&
         (stage.goal.setback ?? 0) === 0 &&
         entryRotation !== undefined;
+      // A first goal held from the action's start keeps the limb where it was
+      // entered (a guard taken before the action), admitted below only where
+      // the entered effector already stands on it.
+      const entered: boolean =
+        i === 0 && reachTime === start && previous === start && !enteredKey;
       const ordered: boolean =
-        (previous < reachTime || enteredKey) &&
+        (previous < reachTime || enteredKey || continues || entered) &&
         reachTime <= leaveTime &&
         (leaveTime < next || joined || (last && back === undefined));
       if (!ordered)
@@ -345,14 +429,22 @@ export function stages(
         uses,
         variations,
       };
-      const setback: number = stage.goal.setback ?? 0;
+      // A distance in body measures is read in metres once, for this subject.
+      const setbackRead: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+        metres(`stages[${i}].goal.setback`, stage.goal.setback);
+      if (!setbackRead.success) return setbackRead;
+      const retreatRead: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+        metres(`stages[${i}].goal.retreat`, stage.goal.retreat);
+      if (!retreatRead.success) return retreatRead;
+      const setback: number = setbackRead.value;
+      const retreat: number = retreatRead.value;
       // Only a bare palm with unrestricted spin can incline before bearing.
       // Drake a09e1934c7ef, AngleBetweenVectorsConstraint. At a clearance
       // key the palm still faces the receiver (the forward hemisphere).
       // The move closes that cone at contact and opens it after release.
       const freedom: IAutoMovieMotionHumanEffectorGoal["freedom"] = stage.goal.freedom;
       const normal: IAutoMovieVector3 | undefined =
-        (setback > 0 || (stage.goal.retreat ?? 0) > 0) &&
+        (setback > 0 || retreat > 0) &&
         props.keep?.onPartner !== undefined && stage.touch === true &&
         stage.goal.effector.type === "hand" &&
         (stage.goal.effector.surface ?? "palm") === "palm" &&
@@ -369,7 +461,8 @@ export function stages(
       const approachScale = stage[HUMAN_REACH_APPROACH_SCALE] ?? 1;
       const aimedFrom: number =
         reachTime - Math.min(straight(setback) * approachScale, (reachTime - previous) / 2);
-      const approach: ReturnType<typeof prepareGoal> | undefined = setback > 0
+      // A goal that continues a path is already reached: nothing approaches it.
+      const approach: ReturnType<typeof prepareGoal> | undefined = setback > 0 && !continues
         ? prepareGoal({ ...goal, goal: clearGoal, back: setback })
         : undefined;
       if (approach !== undefined && !approach.success) return approach;
@@ -388,6 +481,11 @@ export function stages(
       if (!planned.success) return planned;
       const nominal: HumanReachTrajectoryRead = planned.value;
       const held: IHumanReachTrajectoryHold | undefined = approached.at(-1);
+      if (continues && held !== undefined) {
+        const joint: ReturnType<typeof admitJoint> =
+          admitJoint(i, reachTime, held.read, nominal);
+        if (!joint.success) return joint;
+      }
       type IGoalRead = ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>>;
       const preceding: IGoalRead | undefined = held === undefined
         ? undefined : observeHumanReach(
@@ -427,6 +525,22 @@ export function stages(
             fix: "use the entered pose for this key or schedule time to reach it",
           });
       }
+      if (entered) {
+        const gap: number = AutoMovieCoreVector3.distance(entry, arrival);
+        const turn: number =
+          entryRotation === undefined || reachedGoal.rotation === undefined
+            ? 0
+            : AutoMovieCoreQuaternion.angle(entryRotation, reachedGoal.rotation) *
+              (180 / Math.PI);
+        if (gap > AutoMovieCoreFilmTolerance.SITE || turn > AutoMovieCoreFilmTolerance.SITE_ATTITUDE)
+          return refuseHumanMotion({
+            kind: "parameter",
+            axis: "stages",
+            value: `${i}: ${stage.start}`,
+            reason: `stage ${i} is held from the action's start, but the entered ${limb} stands ${gap.toFixed(3)} m and ${turn.toFixed(1)} degrees from it`,
+            fix: "raise the guard first, or give the guard a ready instant",
+          }, context.offset + start, arrival);
+      }
       // A touch is met exactly at its instant: its endpoint draws no scatter,
       // and the arm planner meets the site there to the touch's precision
       // (`IAutoMovieHumanLimbGoal.touch`), so two hands meeting at one shared
@@ -458,10 +572,11 @@ export function stages(
       }
       if (touch)
         uses.push(
-          AutoMovieMotionHumanDefaults.value(context, { key: "contact.touch" })
-            .use,
+          defaultsValue(context, { key: "contact.touch" }).use,
         );
-      const scattered: ReturnType<typeof humanReachVariationScatter> | undefined = touch
+      // A path that leaves this goal at once opens on its nominal place, so a
+      // scattered endpoint would jump onto it.
+      const scattered: ReturnType<typeof humanReachVariationScatter> | undefined = touch || joined
         ? undefined
         : humanReachVariationScatter(context, {
             goal: stage.goal,
@@ -532,7 +647,6 @@ export function stages(
         read,
         progress,
       };
-      const retreat: number = stage.goal.retreat ?? 0;
       const clearTime: number =
         leaveTime + Math.min(straight(retreat), (next - leaveTime) / 2);
       const retreats: boolean = retreat > 0 && leaveTime < next;
@@ -592,7 +706,18 @@ export function stages(
     ]
       .sort((a: number, b: number): number => a - b)
       .map((time: number): ITrajectoryKey => ({ time, type: "stop" })),
-    followsPath: rests.length !== 0,
+    // A live goal held for a while is wherever its target goes meanwhile.
+    followsPath: rests.length !== 0 ||
+      props.stages.some((
+        stage: IAutoMovieMotionHumanReach.IStage<string>,
+        i: number,
+      ): boolean =>
+        stage.type === "goal" && stage.goal.track === "live" &&
+        (stage.end === undefined
+          ? i === props.stages.length - 1 && back === undefined &&
+            phases.time(stage.start) < phases.end
+          : phases.time(stage.start) < phases.time(stage.end))
+      ),
     ...(contactKeys === undefined ? {} : { contactKeys }),
     ...(fixedWristKeys === undefined ? {} : {
       fixedWristKeys,

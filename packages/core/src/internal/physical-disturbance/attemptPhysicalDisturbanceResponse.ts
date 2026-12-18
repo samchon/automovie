@@ -35,6 +35,7 @@ export function attemptPhysicalDisturbanceResponse(
       scope,
       swing,
       support,
+      stance,
     )(scope.state);
   const preferred = preferredPhysicalDisturbancePlacement(
     reachable,

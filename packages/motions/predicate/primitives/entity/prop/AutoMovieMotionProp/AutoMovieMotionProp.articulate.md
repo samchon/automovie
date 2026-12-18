@@ -1,0 +1,7 @@
+# src/primitives/entity/prop/AutoMovieMotionProp.ts#AutoMovieMotionProp.articulate
+
+## @evidence ../../../../../src/primitives/entity/prop/AutoMovieMotionProp.ts#AutoMovieMotionProp.articulate
+
+Motion primitive for a prop moving its own joints. It stands the entity at its placement and turns each authored track into a `track` travel.
+
+It calls only array mapping. The values along each profile, coupled followers and joint limits are computed by `packages/motions/src/internal/motion-compiler/movement/travel/prepareMovementTravels.ts#prepareMovementTravels` under `packages/motions/src/internal/motion-compiler/movement/prepareEntityMovement.ts#prepareEntityMovement`.

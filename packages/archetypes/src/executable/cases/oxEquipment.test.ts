@@ -1,0 +1,133 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+
+const HOOK: AutoMovieArchetypeQuadrupedEquipment.IHook = {
+  radius: 0.01,
+  opening: 0.06,
+  depth: 0.08,
+};
+const YOKE: AutoMovieArchetypeQuadrupedEquipment.IYoke = {
+  width: 0.8,
+  radius: 0.04,
+  neckAt: 0.3,
+  clearance: 0.01,
+  hook: HOOK,
+};
+const PACK: AutoMovieArchetypeQuadrupedEquipment.IPack = {
+  length: 0.5,
+  width: 0.3,
+  thickness: 0.06,
+  railRadius: 0.02,
+  clearance: 0.005,
+  hook: HOOK,
+};
+
+const ox = (equipment: AutoMovieArchetypeQuadrupedEquipment.IParams) =>
+  AutoMovieArchetypeOx.create({ mass: 450, equipment });
+
+describe("an ox's yoke and pack", (): void => {
+  test("adds the yoke's hitch and the pack's load hooks, and nothing unnamed", (): void => {
+    const bare = requireArchetypeFixture(ox({}));
+    const model = requireArchetypeFixture(ox({ yoke: YOKE, pack: PACK }));
+    for (const id of ["hitch", "leftLoad", "rightLoad"] as const) {
+      assert.ok(model.affordances.some((each) => each.id === id), id);
+      assert.ok(!bare.affordances.some((each) => each.id === id), id);
+    }
+    assert.equal(model.affordance("hitch").kind, "hook");
+    const at = (id: string) => {
+      const part = model.parts.find((each) => each.id === id);
+      assert.ok(part?.transform, id);
+      return part.transform.translation;
+    };
+    const beam = at("yoke-beam");
+    assert.ok(Math.abs(beam.x) <= 1e-12);
+    const [left, right] = [at("pack-left-pad"), at("pack-right-pad")];
+    assert.ok(left.x > 0);
+    assert.ok(Math.abs(left.x + right.x) <= 1e-12);
+    assert.ok(Math.abs(left.y - right.y) <= 1e-12);
+    assert.ok(at("pack-left-rail").y > left.y);
+    for (const id of ["pack-bridge--1", "pack-bridge-1"])
+      assert.ok(at(id).y > at("pack-left-rail").y - PACK.railRadius, id);
+  });
+
+  test("refuses a yoke the neck cannot carry, naming the field", (): void => {
+    for (const [yoke, field] of [
+      [{ ...YOKE, width: 0.05 }, "width"],
+      [{ ...YOKE, neckAt: 100 }, "neckAt"],
+      // The beam's rear edge would pass behind the neck root.
+      [{ ...YOKE, neckAt: 0.02 }, "neckAt"],
+      [{ ...YOKE, hook: { ...HOOK, radius: 0.05 } }, "hook.radius"],
+      [{ ...YOKE, width: 0 }, "width"],
+      [{ ...YOKE, clearance: -1e-9 }, "clearance"],
+    ] as const) {
+      const result = ox({ yoke });
+      assert.ok(!result.success, field);
+      assert.ok(
+        result.errors.some(({ path }) => path.endsWith(`yoke.${field}`)),
+        `${field}: ${result.errors.map(({ path }) => path)}`,
+      );
+    }
+  });
+
+  test("carries a yoke down to the least neck place its refusal states", (): void => {
+    const behind = ox({ yoke: { ...YOKE, neckAt: 0.02 } });
+    assert.ok(!behind.success);
+    const range = behind.errors.find(({ path }) =>
+      path.endsWith("yoke.neckAt"),
+    )?.feasible;
+    assert.ok(range?.kind === "range" && range.minimum !== null);
+    const least: number = range.minimum;
+    assert.equal(
+      ox({ yoke: { ...YOKE, neckAt: least + 1e-6 } }).success,
+      true,
+    );
+    const short = ox({ yoke: { ...YOKE, neckAt: least - 1e-6 } });
+    assert.ok(!short.success);
+    assert.deepEqual(
+      short.errors.map(({ axis }) => axis),
+      ["equipment.yoke.neckAt"],
+    );
+  });
+
+  test("carries a pack up to the greatest width its one refusal states", (): void => {
+    const wide = ox({ pack: { ...PACK, width: 10 } });
+    assert.ok(!wide.success);
+    assert.deepEqual(
+      wide.errors.map(({ axis }) => axis),
+      ["equipment.pack.width"],
+    );
+    const range = wide.errors[0]!.feasible;
+    assert.ok(range?.kind === "range" && range.maximum !== null);
+    const most: number = range.maximum;
+    assert.equal(ox({ pack: { ...PACK, width: most - 1e-6 } }).success, true);
+    const over = ox({ pack: { ...PACK, width: most + 1e-6 } });
+    assert.ok(!over.success);
+    assert.deepEqual(
+      over.errors.map(({ axis }) => axis),
+      ["equipment.pack.width"],
+    );
+  });
+
+  test("refuses a pack the barrel cannot carry, naming the field", (): void => {
+    for (const [pack, field] of [
+      [{ ...PACK, width: 10 }, "width"],
+      [{ ...PACK, length: 10 }, "length"],
+      // Longer than the barrel holds between the neck and the hindquarters.
+      [{ ...PACK, length: 0.6 }, "length"],
+      [{ ...PACK, railRadius: 0.031 }, "railRadius"],
+      [{ ...PACK, hook: { ...HOOK, opening: 0.57 } }, "hook.opening"],
+      [{ ...PACK, thickness: 0 }, "thickness"],
+    ] as const) {
+      const result = ox({ pack });
+      assert.ok(!result.success, field);
+      assert.ok(
+        result.errors.some(({ path }) => path.endsWith(`pack.${field}`)),
+        `${field}: ${result.errors.map(({ path }) => path)}`,
+      );
+    }
+  });
+});

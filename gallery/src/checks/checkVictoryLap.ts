@@ -7,9 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanFoot,
   AutoMovieMotionHumanHandFrame,
   type AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanSignature,
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
@@ -111,7 +111,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   );
   for (const side of ["left", "right"] as const)
     assert(
-      AutoMovieMotionHumanFoot.prepareDisplayedSockets(thumbs.context.body, side)(
+      AutoMovieMotionHumanSignature.prepareFootSockets(thumbs.context.body, side)(
         pose,
       ).some(
         (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>

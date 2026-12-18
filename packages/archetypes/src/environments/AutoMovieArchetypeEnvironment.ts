@@ -1,28 +1,36 @@
 import type {
   IAutoMovieEnvironment,
-  IAutoMovieEnvironmentItem,
+  IAutoMovieEnvironmentBuilding,
+  IAutoMovieEnvironmentLift,
+  IAutoMovieEnvironmentMass,
   IAutoMovieEnvironmentModel,
   IAutoMovieEnvironmentModule,
+  IAutoMovieEnvironmentObject,
+  IAutoMovieEnvironmentPassage,
   IAutoMovieEnvironmentRecipe,
+  IAutoMovieEnvironmentTerrain,
   IAutoMovieError,
-  IAutoMovieMotionHumanSupportTransfer,
   IAutoMovieResult,
   IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../architecture/building/AutoMovieArchetypeDoor";
 import type { AutoMovieArchetypeElevator } from "../architecture/building/AutoMovieArchetypeElevator";
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createBuilding } from "../internal/building-construction/createBuilding";
-import { createPassage } from "../internal/building-construction/createPassage";
-import { createEnvironment } from "../internal/environment-assembly/createEnvironment";
-import { environmentModel } from "../internal/environment-assembly/environmentModel";
-import { createLift } from "../internal/lift-construction/createLift";
-import { terrainEnvironmentArchetype } from "../internal/terrain-grading/terrainEnvironmentArchetype";
+import { composeEnvironment } from "../internal/environment-declaration/composeEnvironment";
+import { declareEnvironmentBuilding } from "../internal/environment-declaration/declareEnvironmentBuilding";
+import { declareEnvironmentLift } from "../internal/environment-declaration/declareEnvironmentLift";
+import { declareEnvironmentModel } from "../internal/environment-declaration/declareEnvironmentModel";
+import { declareEnvironmentPassage } from "../internal/environment-declaration/declareEnvironmentPassage";
+import { declareEnvironmentTerrain } from "../internal/environment-declaration/declareEnvironmentTerrain";
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "./IAutoMovieArchetypeEnvironmentBuildingFootprint";
 import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "./IAutoMovieArchetypeEnvironmentBuildingPoint";
 
-/** Public operations for Auto Movie Environment. */
+/**
+ * Places made of buildings, passages, lifts, ground and models.
+ *
+ * Each function but `create` returns a module: it states what stands at an item of
+ * a recipe, or of any other declaration that the environment compiler reads.
+ */
 export namespace AutoMovieArchetypeEnvironment {
   /** The room pair joined by an opening; `to` is null for outdoors. */
   export interface IBuildingOpeningBetween {
@@ -71,22 +79,23 @@ export namespace AutoMovieArchetypeEnvironment {
      */
     readonly door?: IBuildingDoorOptions;
     /**
-     * Optional swing, in seconds on the compiled shot clock and positive
-     * degrees about the door's own hinge.
+     * Degrees the leaf stands open about its hinge, below 180 and within the
+     * hinge's travel. Absent, it stands closed.
      *
-     * A swing of at least 90 degrees opens the doorway when the leaf passes 90
-     * degrees: from that second its threshold is walkable and, between two
-     * rooms, its passage connector is open. A door without such a swing stays
-     * closed, with neither.
+     * A leaf that stands clear of the doorway makes it a passage: its threshold
+     * is walkable and, between two rooms, its passage connector is open. Any
+     * other door has neither.
      *
-     * Every door's opening also states its leaf's travel as an `operation`: one
-     * revolute panel `leaf` on the leaf element, turning from 0 to the hinge's
-     * travel toward the side the door opens to, with states `closed` (0) and
-     * `open` (this swing, or the hinge's travel without one), standing
-     * `closed`. The swept volume and the environment's `clearance` findings
-     * read it, while this swing's clip drives the leaf on screen.
+     * The opening states the leaf's travel as an `operation`: one revolute
+     * panel `leaf` on the leaf element, turning from 0 to the hinge's travel
+     * toward the side the door opens to, with states `closed` (0) and `open`
+     * (this angle, or the hinge's travel without one). The swept volume and
+     * the environment's `clearance` findings read it.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 180
      */
-    readonly swing?: IBuildingDoorOpeningSwing;
+    readonly open?: number;
   }
 
   /**
@@ -98,29 +107,14 @@ export namespace AutoMovieArchetypeEnvironment {
     | Omit<AutoMovieArchetypeDoor.IKnobParams, "id" | "kind">
     | Omit<AutoMovieArchetypeDoor.IPlateParams, "id" | "kind">;
 
-  /** The swing object of {@link IBuildingDoorOpening}. */
-  export type IBuildingDoorOpeningSwing = {
-    /** Shot-local second when the swing starts. */
-    readonly from: number;
-    /** Shot-local second when the swing reaches its final angle. */
-    readonly to: number;
-    /**
-     * Positive hinge rotation in degrees, below 180 and within travel.
-     *
-     * @exclusiveMinimum 0
-     * @exclusiveMaximum 180
-     */
-    readonly degrees: number;
-  };
-
   /** Clear aperture with ground at its sill. */
   export interface IBuildingPassageOpening extends IBuildingOpeningBase {
     /** Selects a clear passage opening with its sill at floor level. */
     readonly kind: "passage";
     /** Not admitted: a passage has no door. */
     readonly door?: never;
-    /** Not admitted: a passage has no door to swing. */
-    readonly swing?: never;
+    /** Not admitted: a passage has no leaf to stand open. */
+    readonly open?: never;
     /** Not admitted: a passage's sill is at floor level. */
     readonly sill?: never;
     /** Clear opening width in metres. */
@@ -135,8 +129,8 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly kind: "window";
     /** Not admitted: a window opening has no door. */
     readonly door?: never;
-    /** Not admitted: a window opening has no door to swing. */
-    readonly swing?: never;
+    /** Not admitted: a window opening has no leaf to stand open. */
+    readonly open?: never;
     /** Opening width in metres. */
     readonly width: number;
     /** Opening height in metres. */
@@ -291,24 +285,17 @@ export namespace AutoMovieArchetypeEnvironment {
   /** A local metre height or a named world sill constraint. */
   export type ILiftStop = number | ILiftHeightStop | ILiftAnchorStop;
 
-  /**
-   * One commanded stopped position at a full door state, on the shot clock. The
-   * doors stay closed while the cab travels between stops. At one stop the cab
-   * stays still and the doors interpolate between the keyed states.
-   */
-  export interface ILiftKey {
-    /** Finite shot-local second, strictly increasing from zero. */
-    seconds: number;
-
-    /** Key of the sill the cab reaches at this second. */
+  /** The stop the cab stands at and the state of its two door layers. */
+  export interface ILiftRest {
+    /** Key of the stop whose sill the cab meets. */
     stop: string;
 
-    /** The two door layers' state at this second. */
+    /** The state of the cab's doors and of that stop's landing doors. */
     doors: "closed" | "open";
   }
 
   /**
-   * Authorable shaft and schedule settings. The stock car determines the
+   * A lift's shaft, stops and rest state. The stock car determines the
    * aperture for both door layers. Adjacent sills must be farther apart than
    * the door height for their openings to fit.
    */
@@ -319,16 +306,14 @@ export namespace AutoMovieArchetypeEnvironment {
      */
     stops: Readonly<Record<string, ILiftStop>>;
 
-    /**
-     * At least two keys from time zero, in strictly increasing seconds.
-     *
-     * @minItems 2
-     */
-    schedule: readonly ILiftKey[];
+    /** Where the cab stands and whether its doors are open. */
+    rest: ILiftRest;
 
     /**
-     * Metres between the cab floor edge and the fixed landing edge, greater
-     * than the cab leaf depth.
+     * Metres between the cab floor edge and the fixed landing edge, at least
+     * the cab leaf's depth of 0.03.
+     *
+     * @minimum 0.03
      */
     gap: number;
 
@@ -341,72 +326,6 @@ export namespace AutoMovieArchetypeEnvironment {
 
     /** The catalogue car choices. The composer owns the instance id. */
     car?: Omit<AutoMovieArchetypeElevator.IParams, "id">;
-  }
-
-  /**
-   * A prop surface selector of the support-transfer grammar: a prop subject id
-   * and its surface affordance id.
-   */
-  export type ILiftSurface = IAutoMovieMotionHumanSupportTransfer.ISurface;
-
-  /**
-   * The foot, duration and destination station a crossing hands to the
-   * support-transfer grammar unchanged.
-   */
-  export type ILiftTiming = Pick<
-    IAutoMovieMotionHumanSupportTransfer,
-    "lead" | "duration" | "landing"
-  >;
-
-  /**
-   * The support-transfer input `transfer` returns: both surfaces plus the
-   * crossing's foot, duration and station. Docking is left at its stationary
-   * default.
-   */
-  export type ILiftTransfer = Pick<
-    IAutoMovieMotionHumanSupportTransfer,
-    "from" | "to" | "lead" | "duration" | "landing"
-  >;
-
-  /**
-   * One shot-local transfer between the named landing and cab surfaces. The
-   * stop and time select a docked window. The leading foot and optional
-   * destination-surface coordinates use the existing support-transfer grammar.
-   */
-  export interface ILiftCrossing extends ILiftTiming {
-    /** Scoped id of the placed lift module, including the environment name. */
-    id: string;
-
-    /** Name of the landing to cross. */
-    stop: string;
-
-    /** Whether the landing or cab supplies the entry support. */
-    direction: "board" | "exit";
-
-    /** Shot-local second at which this stationary transfer starts. */
-    start: number;
-  }
-
-  /**
-   * A reusable callable lift module with a boarding admission query. The same
-   * schedule drives the placed lift and checks timing for a crossing of any
-   * occurrence. The support-transfer law checks the actor's motion.
-   */
-  export interface ILiftDefinition {
-    (
-      context: IAutoMovieEnvironmentModule.IContext,
-    ): IAutoMovieEnvironmentModule.IResult;
-
-    /**
-     * Turn an authored crossing into an existing support-transfer input.
-     *
-     * @param crossing The occurrence, stop, direction and planned interval.
-     * @returns The support selectors and transfer parameters, or findings
-     *   when the named stop is not docked throughout the interval.
-     */
-    transfer(
-      crossing: ILiftCrossing,
-    ): AutoMovieArchetype.IAdmission<ILiftTransfer>;
   }
 
   /** A generated opening anchor carrying clear section frames. */
@@ -483,9 +402,9 @@ export namespace AutoMovieArchetypeEnvironment {
    * Place typed modules and prepare the stage and runtime pieces a shot uses.
    *
    * Item keys are stable within the recipe. References address an item's origin
-   * or its named anchors. Each module is evaluated once after its inputs
-   * resolve. Emitted arrays keep source item order even when a reference is
-   * forward.
+   * or its named anchors. Each module is called once, and the environment
+   * compiler orders and computes what the modules state. Emitted arrays keep
+   * source item order even when a reference is forward.
    *
    * @param recipe Named items, optional seed and optional rigid world frame.
    * @returns The stage set and space, compile runtime records, architectural
@@ -494,57 +413,69 @@ export namespace AutoMovieArchetypeEnvironment {
    *   relations hung pieces on and each building's own sweep at its placement
    *   height, and the clearance findings where each building opening's moving
    *   leaf meets a staged piece.
-   *   A failed placement reports its input and reference findings alongside
-   *   any usable environment. A failed composition leaves no environment.
+   *   A refused item is reported and left out with whatever stands on it, and
+   *   the environment of the others is given beside the findings. A failed
+   *   composition leaves no environment.
    */
   export function create(
     recipe: IAutoMovieEnvironmentRecipe,
-  ): IAutoMovieResult<IAutoMovieEnvironment, IAutoMovieError, IAutoMovieEnvironment | null> {
-    return createEnvironment(recipe);
+  ): IAutoMovieResult<
+    IAutoMovieEnvironment,
+    IAutoMovieError,
+    IAutoMovieEnvironment | null
+  > {
+    return composeEnvironment(recipe);
   }
 
   /**
-   * Prepare a placed building from metre floor plans or an exterior footprint.
+   * Define a building from metre floor plans or an exterior footprint.
    *
-   * Drafts and checks its levels once. Each module placement constructs a
-   * separately identified building in a world-upright frame. Room anchors are
-   * named `<level>/<room>` and openings `<level>/<opening>`, with their +Z
+   * Each placement needs a world-upright frame. Room anchors are named
+   * `<level>/<room>` and openings `<level>/<opening>`, the latter with their +Z
    * pointing from the first room toward the second or outdoors.
    *
    * @param props Floor plans or an exterior shell.
-   * @returns A reusable environment module. Placement reports plan, opening
-   *   and orientation findings.
+   * @returns A reusable environment module. It reports a door that cannot be
+   *   drawn, and placement reports plan, opening and orientation findings.
    */
   export function building(
     props: IBuildingProps,
-  ): IAutoMovieEnvironmentItem["use"] {
-    return createBuilding(props);
+  ): IAutoMovieEnvironmentModule<
+    IAutoMovieEnvironmentBuilding | IAutoMovieEnvironmentMass
+  > {
+    return (
+      seed?: number,
+    ): ReturnType<typeof declareEnvironmentBuilding> =>
+      declareEnvironmentBuilding(props, seed);
   }
 
   /**
    * Define a lift whose cab, door panels and stopped landings can be staged
-   * together by `AutoMovieArchetypeEnvironment.create`. Local +Y is up and +Z
-   * points out of the cab. The module exports `<stop>` at the sill,
-   * `<stop>/approach` at the landing's outer edge and `<stop>/call` on the
-   * fixed button. The cab and landing are ordinary props with `floor` and
-   * aperture-width `sill` affordances. Their existing motion-transfer inputs
-   * come from `transfer` for a checked open interval.
+   * together. Local +Y is up and +Z points out of the cab. The module exports
+   * `<stop>` at the sill, `<stop>/approach` at the landing's outer edge and
+   * `<stop>/call` on the fixed button. The cab, prop `<lift>/cab`, and each
+   * landing, prop `<lift>/stops/<stop>/landing`, carry a `floor` and an
+   * aperture-width `sill` surface, where `<lift>` is the placed module's scoped
+   * id.
    *
-   * Each stop's landing door opening states its two leaves' travel as an
-   * `operation`: prismatic panels `leftDoor` and `rightDoor`, each sliding out
-   * toward its own side by half the clear width, with states `closed` and
-   * `open`, standing `open` only at the first key's stop when its doors are
-   * open. The swept volume and the environment's `clearance` findings read it,
-   * while the lift's clip drives the leaves on screen.
+   * The connector `travel` holds the cab's prismatic joint along +Y and the
+   * slides of its doors, with the states `<stop>` and, with the cab's doors
+   * open, `<stop>/open` for each stop. No stop is called `cab`. Each stop's
+   * landing door opening states its two leaves' travel as an `operation`:
+   * prismatic panels `leftDoor` and `rightDoor`, each sliding out toward its own
+   * side by half the clear width, with states `closed` and `open`. The swept
+   * volume and the environment's `clearance` findings read it.
    *
-   * @param input Lift geometry, named stops and timeline in shot-local seconds.
-   * @returns A reusable definition with a boarding query, or findings on
-   *   the dimensions and clock. Placement checks the shaft and its stops.
+   * @param input The stops, the rest state and the clearances.
+   * @returns A module that supplies the shaft, the cab and its landings.
+   *   Placement reports findings on the dimensions, the stops and the rest
+   *   state.
    */
   export function lift(
     input: ILiftProps,
-  ): AutoMovieArchetype.IAdmission<ILiftDefinition> {
-    return createLift(input);
+  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentLift> {
+    return (seed?: number): ReturnType<typeof declareEnvironmentLift> =>
+      declareEnvironmentLift(input, seed);
   }
 
   /**
@@ -564,8 +495,10 @@ export namespace AutoMovieArchetypeEnvironment {
    */
   export function passage(
     props: IPassageProps,
-  ): IAutoMovieEnvironmentItem["use"] {
-    return createPassage(props);
+  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentPassage> {
+    return (): ReturnType<
+      IAutoMovieEnvironmentModule<IAutoMovieEnvironmentPassage>
+    > => ({ success: true, value: declareEnvironmentPassage(props) });
   }
 
   /**
@@ -578,8 +511,9 @@ export namespace AutoMovieArchetypeEnvironment {
    */
   export function model(
     input: IAutoMovieEnvironmentModel,
-  ): IAutoMovieEnvironmentItem["use"] {
-    return environmentModel(input);
+  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentObject> {
+    return (): ReturnType<typeof declareEnvironmentModel> =>
+      declareEnvironmentModel(input);
   }
 
   /**
@@ -594,21 +528,17 @@ export namespace AutoMovieArchetypeEnvironment {
    * patch. An optional tree disk produces a compact instance recipe, and an
    * optional wood an explicit one whose trees each clear those features.
    *
+   * The module exports the frames `paths/<path>/start`, `paths/<path>/end`,
+   * `pads/<pad>` and `amenities/<point>`, the surfaces `ground`, `paths/<id>` and
+   * `water/<id>`, and the planted sets `trees/<name>` and `woods/<name>`.
+   *
    * @param recipe Extent, optional relief and features in module-local metres.
    * @returns A definition to place in a composed environment.
    */
   export function terrain(
     recipe: IAutoMovieTerrainRecipe,
-  ): IAutoMovieEnvironmentItem["use"] {
-    return terrainEnvironmentArchetype(recipe);
+  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentTerrain> {
+    return (seed?: number): ReturnType<typeof declareEnvironmentTerrain> =>
+      declareEnvironmentTerrain(recipe, seed);
   }
-
-  /** Inputs specific to the building producer. */
-
-  /**
-   * The lift definition's authorable geometry, stop clock and crossing
-   * contracts.
-   */
-
-  /** Static span construction choices specific to the passage producer. */
 }

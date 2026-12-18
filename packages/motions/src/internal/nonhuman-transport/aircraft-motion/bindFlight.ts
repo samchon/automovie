@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionPose,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionAircraft } from "../../../primitives/entity/aircraft/AutoMovieMotionAircraft";
+import type { IAircraftResult } from "./IAircraftResult";
 import { bindEntityRootMotion } from "../bindEntityRootMotion";
 import { readPropeller } from "./readPropeller";
 
@@ -15,7 +15,7 @@ export function bindFlight<Link extends string>(
   propeller: Link | undefined,
   prepareTurn: (plan: AutoMovieCoreMotionFlight.IPlan) => (t: number) => number,
   coursePath: "$input" | "$input.course",
-): AutoMovieMotionAircraft.IResult<Link> {
+): IAircraftResult<Link> {
   const sign = propeller === undefined ? 0 : readPropeller(entity, propeller);
   const value = bindEntityRootMotion(
     entity,

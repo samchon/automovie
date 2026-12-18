@@ -63,7 +63,7 @@ test("a refused layer suppresses dependent contacts and aliases, retaining order
     base: { type: "prepared", index: 0 },
     parts: [
       { type: "prepared", index: 1 },
-      { type: "input", operation: "handBack", index: 0, context: 1, over: [0, 1] },
+      { type: "input", operation: "handBack", index: 0, over: [0, 1] },
       { type: "slot", slot: 2 },
       { type: "input", operation: "gripOn", index: 1, over: [3] },
       { type: "prepared", index: 2 },
@@ -98,9 +98,6 @@ test("a refused layer suppresses dependent contacts and aliases, retaining order
     ],
     get operands(): never {
       throw new Error("No contact can consume a refused layer.");
-    },
-    get contexts(): never {
-      throw new Error("No layer can consume a context after refusal.");
     },
     get decisive(): never {
       throw new Error("A retained prefix cannot publish a decisive event.");
@@ -148,43 +145,6 @@ test("a layered grip's reader sees the original support, receiver and settlement
     ++reads;
   }), (error: unknown): boolean => error === stop);
   assert.equal(reads, 1);
-});
-
-test("an existing context keeps its receiver and a missing one refuses before reading arguments", async (): Promise<void> => {
-  const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry(7);
-  const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"hold">> = AutoMovieMotionCompiler.human<"hold">({
-    type: "human",
-    timing: { type: "sequence", props: { phases: [{ name: "hold", length: 1 }] } },
-    base: { type: "prepared", index: 0 },
-    parts: [{ type: "input", operation: "gripOn", index: 0, context: 0 }],
-    policy: {},
-  });
-  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({});
-  const missing: ReturnType<typeof prepare> = prepare(context, {
-    parts: [base],
-    get operands(): never {
-      throw new Error("A missing context cannot prepare a grip.");
-    },
-  });
-  assert.ok(!missing.success);
-  assert.equal(missing.errors[0]?.axis, "contexts[0]");
-  assert.equal(missing.errors[0]?.location?.filmTime, 7);
-  const stop: Error = new Error("Stop at the first live read.");
-  const selected: IAutoMovieMotionHumanActionContext = {
-    ...context,
-    prop(this: IAutoMovieMotionHumanActionContext): never {
-      assert.equal(this, selected);
-      throw stop;
-    },
-  };
-  assert.throws((): ReturnType<typeof prepare> => prepare(context, {
-    parts: [base],
-    contexts: [selected],
-    operands: [{
-      type: "gripOn",
-      props: { side: "right", time: "hold", target: { type: "site", entity: "rail", site: "handle" } },
-    }],
-  }), (error: unknown): boolean => error === stop);
 });
 
 test("only an admitted action reads its selected event once for publication and diagnostics", async (): Promise<void> => {

@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanWater } from "../../primitives/human/perform/AutoMovieMotionHumanWater";
+import { prepareSum as prepareWaterSum } from "../aquatic-motion/human-water/prepareSum";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
@@ -103,16 +103,16 @@ export function prepareStepMedium(
   const bones: IAutoMovieResolvedBones | undefined = water.length === 0
     ? undefined
     : body.poseResolution.resolveMap(entry.pose);
-  const wet: readonly ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>[] = water.map(
+  const wet: readonly ReturnType<typeof prepareWaterSum>[] = water.map(
     ({ depth: level }) =>
-      AutoMovieMotionHumanWater.prepareForces(body, { surface: floor + level }),
+      prepareWaterSum(body, { surface: floor + level }),
   );
   const wade: ((drag: number) => number) | undefined =
     bones === undefined ? undefined : prepareHumanWadePace(body, bones, floor);
   const pace: number = wet.reduce(
     (
       current: number,
-      forces: ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>,
+      forces: ReturnType<typeof prepareWaterSum>,
     ): number =>
       Math.min(
         current,
@@ -154,7 +154,7 @@ export function prepareStepMedium(
     );
     let force: IAutoMovieVector3 = ZERO;
     wet.forEach((
-      forces: ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>,
+      forces: ReturnType<typeof prepareWaterSum>,
       index: number,
     ): void => {
       force = AutoMovieCoreVector3.add(force, forces(bones!, AutoMovieCoreVector3.subtract(velocity, water[index]!.current ?? ZERO)).drag);

@@ -3,8 +3,8 @@ import type { AutoMovieSkinHelperBone } from "./AutoMovieSkinHelperBone";
 import type { AutoMovieSkinJoint } from "./AutoMovieSkinJoint";
 import type { IAutoMovieHelperClosure } from "./IAutoMovieHelperClosure";
 import type { IAutoMovieHelperFollow } from "./IAutoMovieHelperFollow";
+import type { IAutoMovieHelperSegmentTwist } from "./IAutoMovieHelperSegmentTwist";
 import type { IAutoMovieHelperSlide } from "./IAutoMovieHelperSlide";
-import type { IAutoMovieHelperTwistSwing } from "./IAutoMovieHelperTwistSwing";
 import type { IAutoMovieJointAxes } from "./IAutoMovieJointAxes";
 import type { IAutoMovieJointConstraint } from "./IAutoMovieJointConstraint";
 
@@ -21,7 +21,7 @@ import type { IAutoMovieJointConstraint } from "./IAutoMovieJointConstraint";
  * skeleton's `drivers` add their interpolated articulations. Each angle is
  * clamped to `constraint` and each slide axis to `slide`, then a `closure`
  * stops two helpers where their margins meet. A helper with
- * `twistSwing` turns by its shares of a bone's twist and swing instead.
+ * `segmentTwist` turns by its share of a limb segment's twist instead.
  *
  * Reference: Epic Games, MetaHuman DNA Calibration (8297ff1),
  * `data/dna_files/Ada.dna`, the `FACIAL_C_Tongue*` and `FACIAL_*_Eyelid*A`
@@ -72,11 +72,11 @@ export interface IAutoMovieHelperBone {
   follow?: IAutoMovieHelperFollow | null;
 
   /**
-   * The shares of a humanoid bone's twist and swing that turn this helper,
-   * replacing its clinical angles; its slide and scale still apply. Omitted
-   * or `null`, none.
+   * The share of a limb segment's twist that turns this helper, replacing its
+   * clinical angles; its slide and scale still apply. Its `parent` is then the
+   * segment's humanoid bone. Omitted or `null`, none.
    */
-  twistSwing?: IAutoMovieHelperTwistSwing | null;
+  segmentTwist?: IAutoMovieHelperSegmentTwist | null;
 
   /**
    * Where this helper meets the helper closing a fissure with it, as the

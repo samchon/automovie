@@ -6,9 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTrace } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { humanStrokeMeetingFrame } from "./humanStrokeMeetingFrame";
+import { findMeetingPlace } from "../motion-compiler/coupled/findMeetingPlace";
+import { traceStart } from "../trace/traceStart";
 
 /** Read the starting frame of the repeated stroke. */
 export function readHumanRepeatStart(
@@ -23,22 +23,13 @@ export function readHumanRepeatStart(
     case "pivot":
       return { success: true, value: stroke.goal };
     case "trace":
-      return AutoMovieMotionHumanTrace.start(context, {
-        path: stroke.path,
-        frame: stroke.frame,
-      });
-    case "meeting": {
-      const meeting: ReturnType<typeof humanStrokeMeetingFrame> = humanStrokeMeetingFrame(
-        context,
-        stroke,
-      );
-      return meeting.success
-        ? { ...meeting, value: { type: "world", transform: meeting.value } }
-        : meeting;
-    }
+      return traceStart(context, { path: stroke.path, frame: stroke.frame });
+    case "meeting":
+      return findMeetingPlace(context, stroke.meeting, "stroke.meeting");
     case "twist":
     case "aim":
     case "joint":
+    case "orbit":
       return refuseHumanMotion({
         performer: context.subject,
         kind: "parameter",

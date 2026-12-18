@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieCoreMotionAirborneTakeoff } from "../../motion/trajectory/AutoMovieCoreMotionAirborneTakeoff";
 import { AutoMovieCoreMotionTrajectory } from "../../motion/trajectory/AutoMovieCoreMotionTrajectory";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 
 /**
  * Prepare the measurement of whole turns over a flight.
@@ -37,14 +38,8 @@ export function airborneTakeoffPrepareUnwrapped(
       const read: IAutoMovieSolveAirborneTakeoff.IAngles = angles(
         orientation(t),
       );
-      somersault =
-        read.somersault +
-        2 *
-          Math.PI *
-          Math.round((somersault - read.somersault) / (2 * Math.PI));
-      twist =
-        read.twist +
-        2 * Math.PI * Math.round((twist - read.twist) / (2 * Math.PI));
+      somersault = nearestCycle(read.somersault, somersault, 2 * Math.PI);
+      twist = nearestCycle(read.twist, twist, 2 * Math.PI);
       tilt = read.tilt;
     }
     return { somersault, tilt, twist };

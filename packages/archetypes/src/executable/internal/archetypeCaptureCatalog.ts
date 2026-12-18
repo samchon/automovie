@@ -1,8 +1,7 @@
+import { AutoMovieCoreQuaternion, AutoMovieCoreTransform } from "@automovie/core";
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieArchetypeFish } from "../../animals/aquatic/AutoMovieArchetypeFish";
-import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeEquineGait } from "../../animals/equine/AutoMovieArchetypeEquineGait";
 import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeBird } from "../../animals/wildlife/AutoMovieArchetypeBird";
 import { AutoMovieArchetypeInsect } from "../../animals/wildlife/AutoMovieArchetypeInsect";
@@ -12,8 +11,6 @@ import { AutoMovieArchetypeWindow } from "../../architecture/building/AutoMovieA
 import { AutoMovieArchetypeAppliance } from "../../architecture/interior/AutoMovieArchetypeAppliance";
 import { AutoMovieArchetypeSanitary } from "../../architecture/interior/AutoMovieArchetypeSanitary";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeBarrel } from "../../furniture/AutoMovieArchetypeBarrel";
 import { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
 import { AutoMovieArchetypeConsole } from "../../furniture/AutoMovieArchetypeConsole";
@@ -32,7 +29,6 @@ import { AutoMovieArchetypeRhythmicBall } from "../../gym/AutoMovieArchetypeRhyt
 import { AutoMovieArchetypeStillRings } from "../../gym/AutoMovieArchetypeStillRings";
 import { AutoMovieArchetypeUnevenBars } from "../../gym/AutoMovieArchetypeUnevenBars";
 import { AutoMovieArchetypeWoodenDummy } from "../../gym/AutoMovieArchetypeWoodenDummy";
-import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
 import { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
@@ -84,25 +80,20 @@ import { archetypeCaptureAnimals } from "./archetypeCaptureAnimals";
 import { archetypeCaptureArmoury } from "./archetypeCaptureArmoury";
 import { archetypeCaptureBreakage } from "./archetypeCaptureBreakage";
 import { archetypeCaptureCarOpenings } from "./archetypeCaptureCarOpenings";
-import { archetypeCaptureDogGaits } from "./archetypeCaptureDogGaits";
 import { archetypeCaptureExtendedArmoury } from "./archetypeCaptureExtendedArmoury";
 import { archetypeCaptureFixtures } from "./archetypeCaptureFixtures";
 import { archetypeCaptureQuadrupeds } from "./archetypeCaptureQuadrupeds";
 import { archetypeCaptureReferenceAnimals } from "./archetypeCaptureReferenceAnimals";
-import { archetypeCaptureRest } from "./archetypeCaptureRest";
-import { archetypeCaptureSupportProps } from "./archetypeCaptureSupportProps";
-import { archetypeCaptureTrajectory } from "./archetypeCaptureTrajectory";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
-import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
 /**
  * The archetypes the capture subjects module draws, by subject name: subjects
  * that each hold every kind of a few related producers at the middle of their
- * bands (a family's props take three), one holding the articulated states a
- * visual check has to see, and one per ride.
+ * bands (a family's props take three), and one holding the articulated states a
+ * visual check has to see.
  *
  * This is an inspection list, not a registry: nothing in the package reads it
  * but `subjects.ts`, and a production calls the producers themselves.
@@ -112,26 +103,6 @@ import { createStillArchetypeCaptureSubject } from "./capture-subjects/createSti
 export function archetypeCaptureCatalog(): Readonly<
   Record<string, ArchetypeCaptureSubjectFactory>
 > {
-  // Each gait goes down one long straight, so a fixed side camera sees whole strides at the cruising speed.
-  const gaits: Record<string, ArchetypeCaptureSubjectFactory> = {};
-  for (const gait of AutoMovieArchetypeEquineGait.GAITS)
-    gaits[`ride-horse-${gait}`] = (): IArchetypeCaptureSubject => {
-    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
-        requireArchetypeFixture(AutoMovieArchetypeHorse.create());
-    return createMovingArchetypeCaptureSubject(
-        "horse",
-        readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
-          horse,
-          {
-            ...archetypeCaptureTrajectory,
-            legs: [{ kind: "straight", length: 40 }],
-            cruise: gait === "walk" ? 1.5 : gait === "trot" ? 4 : 6,
-          },
-          gait,
-        )),
-        horse,
-      );
-  };
   return {
     drinkware: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject(
@@ -237,7 +208,10 @@ export function archetypeCaptureCatalog(): Readonly<
       }, {
         // Inspection room ceiling height. The pendant originates at its
         // ceiling hook, above the hanging cord and shade.
-        "light-pendant": AutoMovieArchetypeFrame.upright({ x: 0, y: 2.4, z: 0 }),
+        "light-pendant": AutoMovieCoreTransform.of(
+          { x: 0, y: 2.4, z: 0 },
+          AutoMovieCoreQuaternion.identity(),
+        ),
       }),
     seats: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject(
@@ -478,15 +452,12 @@ export function archetypeCaptureCatalog(): Readonly<
         ),
       }),
     ...archetypeCaptureArmoury(),
-    ...archetypeCaptureSupportProps(),
     ...archetypeCaptureBreakage(),
     ...archetypeCaptureExtendedArmoury(),
     "car-rear-openings": archetypeCaptureCarOpenings,
     "animal-skeleton": archetypeCaptureAnimals,
-    ...archetypeCaptureDogGaits(),
     ...archetypeCaptureReferenceAnimals(),
     ...archetypeCaptureQuadrupeds(),
-    ...archetypeCaptureRest(),
     articulated: (): IArchetypeCaptureSubject => {
       const suitcase: Extract<ReturnType<typeof AutoMovieArchetypeBag.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeBag.create({ kind: "suitcase" }));
@@ -579,16 +550,5 @@ export function archetypeCaptureCatalog(): Readonly<
             requireArchetypeFixture(AutoMovieArchetypeMicrophone.create({ kind })),
         ),
       }),
-    "ride-trolley": (): IArchetypeCaptureSubject => createMovingArchetypeCaptureSubject(
-      "trolley",
-      readArchetypeOperation(AutoMovieArchetypeRide.along(
-        requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "trolley" })),
-        {
-          ...archetypeCaptureTrajectory,
-          cruise: 1.3,
-        },
-      )),
-    ),
-    ...gaits,
   };
 }

@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeKerb } from "../../architecture/structure/AutoMovieArchetypeKerb";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { KERB_HB2 } from "./KERB_HB2";
 import { KERB_IRC } from "./KERB_IRC";
 import { KERB_UPSTAND } from "./KERB_UPSTAND";
@@ -10,7 +11,7 @@ export const KERB_BANDS: Readonly<
   Record<
     AutoMovieArchetypeKerb.Kind,
     Readonly<
-      Record<AutoMovieArchetypeKerb.Dimension, IAutoMovieArchetypeBand>
+      Record<AutoMovieArchetypeKerb.Dimension, IAutoMovieModelBand>
     >
   >
 > = {

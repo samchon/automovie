@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeVaultingTable } from "../../sport/court/AutoMovieArchetypeVaultingTable";
 
 /** Each vaulting table dimension's unit. */
 export const VAULTING_TABLE_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeVaultingTable.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeVaultingTable.Dimension, AutoMovieModelUnit>
 > = {
   height: "m",
   length: "m",

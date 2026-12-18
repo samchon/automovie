@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type { IShortestPathEntry } from "../shortest-path/IShortestPathEntry";
+import { searchShortestPaths } from "../shortest-path/searchShortestPaths";
 import type { IFairSolidMeshCellsEntryItem } from "./IFairSolidMeshCellsEntryItem";
 
 export function fairSolidMesh(
@@ -147,79 +149,33 @@ export function fairSolidMesh(
     );
   }
 
-  // Each region by Dijkstra's search along the edges from all its sources at once, on a binary heap held in parallel typed arrays
-  // that sift exactly as the entry pairs they replace. The settled distances index vertices densely instead of a keyed map.
+  // Each region along the edges from all its sources at once.
   const freeList: number[] = [];
   const inFree: Uint8Array = new Uint8Array(count);
-  const best: Float64Array = new Float64Array(count).fill(Infinity);
-  const heapDistance: number[] = [];
-  const heapVertex: number[] = [];
-  function push(d: number, v: number): void {
-    heapDistance.push(d);
-    heapVertex.push(v);
-    for (let i: number = heapDistance.length - 1; i > 0; ) {
-      const parent: number = (i - 1) >> 1;
-      if (heapDistance[parent]! <= heapDistance[i]!) break;
-      const hd: number = heapDistance[parent]!;
-      const hv: number = heapVertex[parent]!;
-      heapDistance[parent] = heapDistance[i]!;
-      heapVertex[parent] = heapVertex[i]!;
-      heapDistance[i] = hd;
-      heapVertex[i] = hv;
-      i = parent;
-    }
-  }
-  function pop(): [number, number] {
-    const topD: number = heapDistance[0]!;
-    const topV: number = heapVertex[0]!;
-    const lastD: number = heapDistance.pop()!;
-    const lastV: number = heapVertex.pop()!;
-    if (heapDistance.length > 0) {
-      heapDistance[0] = lastD;
-      heapVertex[0] = lastV;
-      for (let i: number = 0; ; ) {
-        const l: number = 2 * i + 1;
-        const r: number = 2 * i + 2;
-        let least: number = i;
-        if (l < heapDistance.length && heapDistance[l]! < heapDistance[least]!)
-          least = l;
-        if (r < heapDistance.length && heapDistance[r]! < heapDistance[least]!)
-          least = r;
-        if (least === i) break;
-        const hd: number = heapDistance[least]!;
-        const hv: number = heapVertex[least]!;
-        heapDistance[least] = heapDistance[i]!;
-        heapVertex[least] = heapVertex[i]!;
-        heapDistance[i] = hd;
-        heapVertex[i] = hv;
-        i = least;
-      }
-    }
-    return [topD, topV];
-  }
-  for (const region of regions) {
-    best.fill(Infinity);
-    for (const v of region.vertices) {
-      const source: number = representative[v]!;
-      best[source] = 0;
-      push(0, source);
-    }
-    while (heapDistance.length > 0) {
-      const [d, v] = pop();
-      if (d > best[v]!) continue;
-      if (!inFree[v]) {
+  const distances: Float64Array<ArrayBuffer> = new Float64Array(count);
+  for (const region of regions)
+    searchShortestPaths({
+      count,
+      distances,
+      sources: region.vertices.map(
+        (v: number): IShortestPathEntry => ({
+          node: representative[v]!,
+          distance: 0,
+        }),
+      ),
+      edges: (
+        v: number,
+        offer: (other: number, length: number) => void,
+      ): void => {
+        for (const w of neighbours.get(v) ?? []) offer(w, length(v, w));
+      },
+      limit: region.radius,
+      settled: (v: number): void => {
+        if (inFree[v]) return;
         inFree[v] = 1;
         freeList.push(v);
-      }
-      for (const w of neighbours.get(v) ?? []) {
-        const next: number = d + length(v, w);
-        if (next < region.radius && next < best[w]!) {
-          best[w] = next;
-          push(next, w);
-        }
-      }
-    }
-  }
+      },
+    });
 
   // The two fixed rings: the first holds the fill's position at its rim, the second, with the first, its tangent plane there.
   // Membership is stamped in dense byte arrays; each ring keeps the order its vertices are first met in.

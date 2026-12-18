@@ -1,4 +1,6 @@
 export type * from "./AutoMovieFurnishingWall";
+export type * from "./declaration";
+export type * from "./IAutoMovieCompiledEnvironment";
 export type * from "./IAutoMovieEnvironment";
 export type * from "./IAutoMovieEnvironmentContribution";
 export type * from "./IAutoMovieEnvironmentItem";
@@ -32,6 +34,5 @@ export type * from "./IAutoMovieTerrainRecipeReliefLevel";
 export type * from "./IAutoMovieTerrainRecipeReliefNoise";
 export type * from "./IAutoMovieTerrainRecipeReliefPlane";
 export type * from "./IAutoMovieTerrainRecipeReliefRolling";
-export type * from "./IAutoMovieTrackPath";
 export type * from "./IAutoMovieTrackedRide";
 export type * from "./IAutoMovieWallMount";

@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieHumanAppearance,
-  IAutoMovieMesh,
-} from "@automovie/interface";
+import type { IAutoMovieHumanAppearance } from "@automovie/interface";
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
@@ -13,24 +10,22 @@ import type { IHumanLashShafts } from "../../../internal/eyelashes/IHumanLashSha
 import type { IHumanLashSkin } from "../../../internal/eyelashes/IHumanLashSkin";
 import { prepareHumanEyelashes } from "../../../internal/eyelashes/prepareHumanEyelashes";
 import { prepareHumanLashMesh } from "../../../internal/eyelashes/prepareHumanLashMesh";
-import { readPreparedMeshBuffers } from "../../../internal/skin-rig/archive/readPreparedMeshBuffers";
+import type { IHumanDrawnSkin } from "../IHumanDrawnSkin";
 import type { IHumanHairMaterials } from "../hair-material/IHumanHairMaterials";
 import { prepareHumanHairMaterials } from "../hair-material/prepareHumanHairMaterials";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
+import { prepareHumanDrawnSkin } from "../prepareHumanDrawnSkin";
 import type { IHumanLashMount } from "./IHumanLashMount";
 
 /**
  * Draw authored lashes on one live instance and pose them on its drawn skin.
  *
  * Each side is one mesh in the model root, which draws the body's own frame.
- * `update` reads the drawn positions of the roots' vertices, including
- * skinning, contact and every morph the renderer applies, through
- * `getVertexPosition` on the piece that draws each vertex, then samples and
+ * `update` reads the drawn positions of the roots' vertices, then samples and
  * rewrites the side's buffers in place. Colour borrows one direct hair
  * surface per dye; geometry never depends on it. The rows sample the prepared
  * rest skin, so any change of the instance's rest shape or of the skin's
- * generation retires the mount. Contact may give a piece its own copy of the
- * same vertices, which the mount keeps reading.
+ * generation retires the mount.
  *
  * @param skin The prepared skin the instance draws.
  * @param instance The live instance, at its prepared rest shape.
@@ -43,72 +38,24 @@ export function prepareHumanLashMount(
   instance: IAutoMovieRenderModelInstance,
   readSource = prepareHumanDrawSource(),
 ): IHumanLashMount {
-  if (instance.disposed)
-    throw new Error("The render instance has been disposed.");
-  if (instance.shapeRevision !== 0)
-    throw new Error("Lashes need the instance's prepared rest shape.");
-  const body: THREE.Object3D | undefined = instance.model.parts.get("body");
-  if (!(body instanceof
-    THREE.SkinnedMesh))
-    throw new Error("Lashes need a skinned body part.");
-  const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
-  const count: number = (readPreparedMeshBuffers(bodyMesh)?.positions ??
-    bodyMesh.positions).length /
-    3;
-  // Morph regions keep the body's identity local transform, so every piece reads in one frame.
-  const pieces: THREE.SkinnedMesh[] = [body, ...body.children].filter(
-    (part: THREE.Object3D): part is THREE.SkinnedMesh => part instanceof THREE.SkinnedMesh &&
-      (part === body || part.userData.automovieMorphRegion === true),
+  const body: IHumanDrawnSkin = prepareHumanDrawnSkin(
+    skin,
+    instance,
+    readSource,
+    "lash",
   );
-  // Each piece's vertex mapping and count, which a contact copy shares.
-  const sources: unknown[] = pieces.map((piece: THREE.SkinnedMesh): unknown =>
-    readSource(piece.geometry),
-  );
-  const counts: number[] = pieces.map(
-    (piece: THREE.SkinnedMesh): number => piece.geometry.getAttribute("position").count,
-  );
-  const revision: string = skin.revision;
-  const pieceOf: Int32Array = new Int32Array(count).fill(-1);
-  const localOf: Int32Array = new Int32Array(count);
-  pieces.forEach((piece: THREE.SkinnedMesh, index: number): void => {
-    const source: unknown = readSource(piece.geometry);
-    if (source !== undefined && !(source instanceof Int32Array))
-      throw new Error("The drawn body has an invalid vertex mapping.");
-    const rows: Int32Array | undefined = source instanceof Int32Array ? source : undefined;
-    const drawn: number = piece.geometry.getAttribute("position").count;
-    if (rows === undefined ? drawn !== count : rows.length !== drawn)
-      throw new Error("The drawn body does not match the prepared skin.");
-    for (let i: number = 0; i < drawn; ++i) {
-      const row: number = rows === undefined ? i : rows[i]!;
-      if (!(row >= 0 && row < count))
-        throw new Error("The drawn body does not match the prepared skin.");
-      pieceOf[row] = index;
-      localOf[row] = i;
-    }
-  });
   const profile: IHumanLashProfile = { margins: 0, rows: 0, sets: 0 };
   const reader: ReturnType<typeof prepareHumanEyelashes> = prepareHumanEyelashes(
     skin,
     profile,
   );
   const materials: IHumanHairMaterials = prepareHumanHairMaterials();
-  const positions: Float64Array = new Float64Array(3 * count);
-  const point: THREE.Vector3 = new THREE.Vector3();
   const drawn: Map<"left" | "right", IDrawnSide> = new Map();
   let disposed: boolean = false;
 
   function check(): void {
     if (disposed) throw new Error("The lash mount has been disposed.");
-    if (instance.disposed)
-      throw new Error("The render instance has been disposed.");
-    if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
-      throw new Error("Stale lash skin generation");
-    if (instance.shapeRevision !== 0)
-      throw new Error("The instance's rest shape changed after mounting.");
-    if (pieces.some((piece: THREE.SkinnedMesh, index: number): boolean =>
-      readSource(piece.geometry) !== sources[index] ||
-      piece.geometry.getAttribute("position").count !== counts[index]))
-      throw new Error("The drawn body no longer matches the prepared skin.");
+    body.check();
   }
 
   function release(side: "left" | "right"): void {
@@ -121,7 +68,7 @@ export function prepareHumanLashMount(
 
   return {
     profile,
-    positions,
+    positions: body.positions,
     apply(
       pair: IAutoMovieHumanAppearance["lashPair"] | undefined,
       representation: "tube" | "ribbon",
@@ -179,16 +126,8 @@ export function prepareHumanLashMount(
     update(): void {
       check();
       for (const entry of drawn.values()) {
-        for (const vertex of entry.set.vertices) {
-          const piece: THREE.SkinnedMesh | undefined = pieces[pieceOf[vertex]!];
-          if (piece === undefined)
-            throw new Error("A lash root has no drawn skin.");
-          piece.getVertexPosition(localOf[vertex]!, point);
-          positions[3 * vertex] = point.x;
-          positions[3 * vertex + 1] = point.y;
-          positions[3 * vertex + 2] = point.z;
-        }
-        entry.set.sample(positions, entry.shafts);
+        body.read(entry.set.vertices);
+        entry.set.sample(body.positions, entry.shafts);
         entry.mesh.write(entry.shafts);
         const geometry: THREE.BufferGeometry = entry.object.geometry;
         geometry.getAttribute("position").needsUpdate = true;

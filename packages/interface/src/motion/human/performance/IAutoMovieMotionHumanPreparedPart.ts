@@ -33,6 +33,13 @@ export interface IAutoMovieMotionHumanPreparedPart {
   /** Its contact windows. */
   contacts: readonly IAutoMovieMotionHumanPreparedContact[];
 
+  /**
+   * Whether its contacts state everything that bears the body, so the base
+   * it layers over keeps only its grips and strikes. When absent, the base
+   * gives way over the limbs its tracks close.
+   */
+  bears?: true;
+
   /** Its claims on props' sites. */
   claims: readonly IAutoMovieMotionSlot.IClaim[];
 

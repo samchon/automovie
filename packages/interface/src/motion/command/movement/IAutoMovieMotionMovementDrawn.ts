@@ -1,0 +1,78 @@
+import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
+import type { IAutoMovieMotionGround } from "../../trajectory/IAutoMovieMotionGround";
+import type { IAutoMovieMotionMovement } from "./IAutoMovieMotionMovement";
+
+/**
+ * A load without wheels drawn along the ground by another moving entity, such
+ * as a sledge, a log, a harrow or a plough.
+ *
+ * It trails its leader on a taut draught of constant length and rests on the
+ * ground by its own sites. Over a stretch of work one of them goes into the
+ * ground instead.
+ */
+export interface IAutoMovieMotionMovementDrawn {
+  /** A drawn load. */
+  readonly type: "drawn";
+
+  /** The load. */
+  readonly entity: IAutoMovieEntity<string>;
+
+  /** The load's site the draught is hooked to. */
+  readonly coupling: string;
+
+  /** The movement whose last body draws it. */
+  readonly leader: IAutoMovieMotionMovement;
+
+  /** The leader's site the draught runs from. */
+  readonly site: string;
+
+  /**
+   * Metres of draught between the two sites.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly length: number;
+
+  /** The ground it is drawn over; level under the leader when absent. */
+  readonly ground?: IAutoMovieMotionGround;
+
+  /**
+   * The load's sites that rest on the ground while nothing is in it. Sites on
+   * one side lay the load over on that side.
+   *
+   * @minItems 1
+   */
+  readonly rests: readonly string[];
+
+  /** The stretches it works the ground, in film order; none when absent. */
+  readonly works?: readonly IAutoMovieMotionMovementDrawn.IWork[];
+}
+
+/** Parts of {@link IAutoMovieMotionMovementDrawn}. */
+export namespace IAutoMovieMotionMovementDrawn {
+  /** A stretch with one site in the ground, the load upright over it. */
+  export interface IWork {
+    /** The film second the site starts to cut. */
+    readonly start: number;
+
+    /** The film second it is lifted out, after `start`. */
+    readonly end: number;
+
+    /** The site in the ground. */
+    readonly site: string;
+
+    /**
+     * Metres it works below the surface.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly depth: number;
+
+    /**
+     * Metres it is drawn from the first cut to its depth.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly entry: number;
+  }
+}

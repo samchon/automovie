@@ -7,6 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanSeatReliefApply } from "../../trunk/seat-relief/humanSeatReliefApply";
 import { humanBodyPreparationTrunkSource } from "./humanBodyPreparationTrunkSource";
 
 /** Read one production original; null means an unrecognized request, not a successful missing part. */
@@ -14,11 +15,7 @@ export function humanBodyPreparationOriginal(
   context: IAutoMovieHumanBodySources.IOriginal,
   name: string,
 ): IAutoMovieResult<IAutoMovieHumanSourceDefinition | null, IAutoMovieGeometryError, null> {
-  if (
-    name === "trunk" ||
-    name.startsWith("breast.") ||
-    name.startsWith("gluteal.")
-  ) {
+  if (name === "trunk" || name.startsWith("breast.")) {
     const trunk = humanBodyPreparationTrunkSource(context);
     if (!trunk.success) return trunk;
     const value = trunk.value.sources.filter(
@@ -44,8 +41,18 @@ export function humanBodyPreparationOriginal(
         : (arm.value.digit(name)?.definition ?? null);
       return { success: true, value };
     }
-    if (name === "leg." + side)
-      return { success: true, value: sources.leg(side).leg.current() };
+    if (name === "leg." + side) {
+      // The trunk's build binds the leg and gives it its seat.
+      const trunk = humanBodyPreparationTrunkSource(context);
+      if (!trunk.success) return trunk;
+      return {
+        success: true,
+        value: humanSeatReliefApply(
+          sources.leg(side).leg.current(),
+          trunk.value.legReliefs[side],
+        ),
+      };
+    }
     if (name === "foot." + side)
       return { success: true, value: sources.leg(side).definition() };
     if (name.startsWith("toe." + side + "."))

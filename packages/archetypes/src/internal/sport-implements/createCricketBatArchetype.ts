@@ -1,13 +1,11 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCricketBat } from "../../sport/equipment/AutoMovieArchetypeCricketBat";
-import { CRICKET_BAT_HANDLE } from "./CRICKET_BAT_HANDLE";
-import { contactsStickBuild } from "./contactsStickBuild";
-import { drawStickBuild } from "./drawStickBuild";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCricketBat } from "../../sport/equipment/AutoMovieArchetypeCricketBat";
+import { declareCricketBat } from "./declareCricketBat";
+import { drawStick } from "./drawStick";
 
-/** A cricket bat with a flat blade and two-hand handle grip. */
+/** Draw and compile a cricket bat. */
 export function createCricketBatArchetype(
   params: AutoMovieArchetypeCricketBat.IParams = {},
   seed?: number,
@@ -15,41 +13,11 @@ export function createCricketBatArchetype(
   AutoMovieArchetypeCricketBat.Affordance,
   AutoMovieArchetypeCricketBat.Dimension
 > {
-  const admitted = drawStickBuild<AutoMovieArchetypeCricketBat.Affordance>(
-    "cricketBat",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawStick("cricketBat", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length!;
-  const head: number = d.head!;
-  const width: number = d.width!;
-  const depth: number = d.depth!;
-
-  builder.box(
-    "blade",
-    AutoMovieCoreVector3.create(width, head, depth),
-    AutoMovieCoreVector3.create(0, head / 2, 0),
-    {
-      color: "#e8d3a1",
-    },
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareCricketBat(dimensions.value, params.id),
   );
-  builder.rod(
-    "handle",
-    CRICKET_BAT_HANDLE / 2,
-    AutoMovieCoreVector3.create(0, head, 0),
-    AutoMovieCoreVector3.create(0, length, 0),
-    {
-      color: "#1d1d1d",
-    },
-  );
-  const face: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    0,
-    head / 2,
-    depth / 2,
-  );
-  const faceWidth: number = width;
-  contactsStickBuild(builder, length, head, face, faceWidth, "round");
-  return { success: true, value: builder.build(d.mass!) };
 }

@@ -1,78 +1,83 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeHat } from "../../props/equipment/AutoMovieArchetypeHat";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IWornPropDrawParams } from "./IWornPropDrawParams";
 import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
-import { prepareWornPropDraw } from "./prepareWornPropDraw";
+import { drawWearable } from "./drawWearable";
 
-/** Build a hat standing on a circular brim with its crown toward `+Y`. */
+/** A hat standing on its round brim, the crown toward `+Y`. */
 export function createHatArchetype(
-  params: Pick<
-    IWornPropDrawParams,
-    "id" | "width" | "depth" | "height" | "mass"
-  > = {},
+  params: Omit<IWornPropDrawParams, "kind"> = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeHat.Affordance,
   AutoMovieArchetypeHat.Dimension
 > {
-  const admitted = prepareWornPropDraw<AutoMovieArchetypeHat.Affordance>(
-    "hat",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawWearable("hat", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-
-  // The brim on the table, the crown up from it.
-  builder.rod(
-    "brim",
-    d.width / 2,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, WORN_PROP_DRAW_THIN, 0),
-    {
-      color: "#3a3d42",
-    },
+  if (!dimensions.success) return dimensions;
+  const { width, height, depth, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeHat.Dimension, number>
+  >;
+  // The pinch sits a fixed 0.02 inside the brim's right edge.
+  const hold: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.02 }, { factor: -0.5, powers: { width: 1 } }] },
+    { width },
   );
-  builder.rod(
-    "crown",
-    d.depth / 2,
-    AutoMovieCoreVector3.create(0, WORN_PROP_DRAW_THIN, 0),
-    AutoMovieCoreVector3.create(0, d.height, 0),
-    {
-      color: "#3a3d42",
-    },
-  );
-  builder.affordance({
-    id: "hold",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(
-        -(d.width / 2 - 0.02),
-        WORN_PROP_DRAW_THIN / 2,
-        0,
-      ),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "precision",
-    aperture: WORN_PROP_DRAW_THIN,
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "hat",
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "brim",
+        shape: {
+          type: "strut",
+          radius: sumArchetypeTerms([0.5, width]),
+          from: { part: null },
+          to: { part: null, offset: { y: WORN_PROP_DRAW_THIN } },
+        },
+        color: "#3a3d42",
+      },
+      {
+        id: "crown",
+        shape: {
+          type: "strut",
+          radius: sumArchetypeTerms([0.5, depth]),
+          from: { part: "brim", align: { y: "max" } },
+          to: { part: null, offset: { y: height } },
+        },
+        color: "#3a3d42",
+      },
+    ],
+    sites: [
+      {
+        id: "hold",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: "brim",
+          offset: { x: hold },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "precision",
+        aperture: WORN_PROP_DRAW_THIN,
+      },
+      // The crown's inside top, which rests on the head.
+      {
+        id: "wear",
+        kind: "socket",
+        at: {
+          part: "crown",
+          align: { y: "max" },
+          offset: { y: -WORN_PROP_DRAW_THIN },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "plastic" },
   });
-  // The head goes in from the brim's opening as far as the crown's
-  // inside top, which rests on the head's crown.
-  builder.affordance({
-    id: "wear",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, d.height - WORN_PROP_DRAW_THIN, 0),
-      AutoMovieCoreVector3.create(0, -1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

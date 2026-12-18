@@ -10,7 +10,7 @@ on:
       - "packages/*/src/**/*.tsx"
       - "packages/*/src/**/*.mts"
       - "packages/*/tsconfig.json"
-      - "packages/*/vitest.config.ts"
+      - "packages/*/vitest*.config.ts"
       - "packages/*/package.json"
       - "packages/cli/build/**"
       - "packages/recovery/build/**"
@@ -77,3 +77,25 @@ jobs:
           name: motion-test-profile
           path: ${{ runner.temp }}/motion-tests.json
           if-no-files-found: error
+
+  cases:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - run: pnpm install
+      - name: Play every action and judge what it promises
+        run: pnpm --filter @automovie/motions --fail-if-no-match test:cases
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+          MOTION_CASE_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}

@@ -1,0 +1,158 @@
+import { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
+import { AutoMovieArchetypeBroom } from "../../props/tool/AutoMovieArchetypeBroom";
+import { AutoMovieArchetypeHammer } from "../../props/tool/AutoMovieArchetypeHammer";
+import { AutoMovieArchetypeShuttlecock } from "../../sport/ball/AutoMovieArchetypeShuttlecock";
+import { AutoMovieArchetypeBaseballBat } from "../../sport/equipment/AutoMovieArchetypeBaseballBat";
+import { AutoMovieArchetypeRacket } from "../../sport/equipment/AutoMovieArchetypeRacket";
+import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+
+/** The model reaches from height zero up to the stated dimension. */
+function upright(dimension: string): readonly IArchetypePromise[] {
+  return [
+    {
+      name: "the butt or head rests at height zero",
+      read: {
+        type: "distance",
+        from: { at: {} },
+        to: { parts: null, align: { y: "min" } },
+        along: "y",
+      },
+      equals: 0,
+      within: 1e-9,
+    },
+    {
+      name: `the model is as tall as its ${dimension}`,
+      read: {
+        type: "distance",
+        from: { at: {} },
+        to: { parts: null, align: { y: "max" } },
+        along: "y",
+      },
+      equals: { read: { type: "dimension", id: dimension } },
+      within: 1e-9,
+    },
+  ];
+}
+
+/** The facts that make each swung or hand-held implement right. */
+export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
+  "swung-broom": {
+    create: () => AutoMovieArchetypeBroom.create(),
+    promises: [
+      ...upright("length"),
+      {
+        name: "the head sweeps a 30 cm width",
+        read: { type: "extent", along: "x" },
+        equals: 0.3,
+        within: 1e-9,
+      },
+      {
+        name: "the sweeping face is at the origin",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "face" },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "swung-hammer": {
+    create: () => AutoMovieArchetypeHammer.create(),
+    promises: upright("length"),
+  },
+  "swung-tennis-racket": {
+    create: () => AutoMovieArchetypeRacket.create({ kind: "tennis" }),
+    promises: [
+      ...upright("length"),
+      {
+        name: "the sweet spot is half a head below the top",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "sweetSpot" },
+          along: "y",
+        },
+        equals: {
+          read: { type: "dimension", id: "length" },
+          plus: {
+            read: { type: "dimension", id: "headLength" },
+            times: -0.5,
+          },
+        },
+        within: 1e-9,
+      },
+    ],
+  },
+  "swung-shuttlecock": {
+    create: () => AutoMovieArchetypeShuttlecock.create(),
+    promises: [
+      {
+        name: "the racket meets the nose at the origin",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "strike" },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the hand closes on the cork one radius up",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "grip" },
+          along: "y",
+        },
+        equals: {
+          read: { type: "dimension", id: "corkDiameter" },
+          times: 0.5,
+        },
+        within: 1e-9,
+      },
+    ],
+  },
+  "swung-baseball-bat": {
+    create: () => AutoMovieArchetypeBaseballBat.create(),
+    promises: [
+      {
+        name: "the default s154 bat is 35.2 in long",
+        read: { type: "extent", along: "y" },
+        equals: 35.2 * 0.0254,
+        within: 1e-9,
+      },
+      {
+        name: "the sweet spot is 14 cm below the tip",
+        read: {
+          type: "distance",
+          from: { site: "strike" },
+          to: { parts: null, align: { y: "max" } },
+          along: "y",
+        },
+        equals: 0.14,
+        within: 1e-3,
+      },
+    ],
+  },
+  "swung-handheld-microphone": {
+    create: () => AutoMovieArchetypeMicrophone.create({ kind: "handheld" }),
+    promises: [
+      {
+        name: "the singing tip is one microphone length from the tail",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "head" },
+          along: "x",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+    ],
+  },
+};

@@ -2,48 +2,54 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionTarget,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { crossbowAim } from "../../internal/siege/crossbowAim";
-import { crossbowLoadBolt } from "../../internal/siege/crossbowLoadBolt";
-import { crossbowShoot } from "../../internal/siege/crossbowShoot";
-import { crossbowSpanCranequin } from "../../internal/siege/crossbowSpanCranequin";
-import { crossbowSpanStirrup } from "../../internal/siege/crossbowSpanStirrup";
+import { layOnLine } from "../../internal/aimed-line/layOnLine";
+import { sightLine } from "../../internal/aimed-line/sightLine";
+import { performLayered } from "../../internal/layered-action/performLayered";
+import { THEN_OPERAND } from "../../internal/layered-action/THEN_OPERAND";
+import { CROSSBOW_POSES } from "../../internal/siege/CROSSBOW_POSES";
+import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
 
 /**
- * Crossbowman action templates using `AutoMovieArchetypeStageStockBowProp`
- * (`createStageStockBowProp`) and `AutoMovieArchetypeStageShaftToken`
- * (`kind: "bolt"`): stirrup spanning, cranequin winding, loading a bolt,
+ * A crossbowman spanning the bow by its stirrup or its crank, loading a bolt,
  * aiming and shooting.
  */
 export namespace AutoMovieMotionHumanCrossbow {
-  /** Supported carriages when presenting a crossbow. */
+  /** The carriages a crossbow is presented to. */
   export type Carriage = "aim" | "ready";
 
-  /** Inputs for spanning a crossbow with a foot planted in its stirrup. */
+  /** A crossbow spanned with a foot in its stirrup. */
   export interface ISpanStirrup {
-    /** Subject id of the staged crossbow (`stirrup` and `string` affordances). */
+    /** The staged crossbow, with its `stirrup` and `string`. */
     crossbow: string;
 
-    /** Hand pulling the bowstring; `"right"` when absent. */
+    /** The hand that pulls the string; `right` when absent. */
     hand?: AutoMovieHumanSide;
 
-    /** Foot planted in the stirrup; opposite of `hand` when absent. */
+    /** The foot in the stirrup; opposite of `hand` when absent. */
     foot?: AutoMovieHumanSide;
 
     /**
-     * Positive string travel in metres; defaults to 5.5 in (0.1397 m,
-     * Payne-Gallwey 1903, p. 134).
+     * How far the string is drawn, metres; 5.5 in (0.1397) when absent
+     * (Payne-Gallwey 1903, p. 134).
      *
      * @exclusiveMinimum 0
      */
     travel?: number;
 
     /**
-     * Forward trunk lean in degrees while drawing, in [0, 45]; 18 when absent
+     * How far the trunk leans over the stock, degrees, 0 to 45; 18 when absent
      * (provisional).
      *
      * @minimum 0
@@ -52,24 +58,24 @@ export namespace AutoMovieMotionHumanCrossbow {
     lean?: number;
 
     /**
-     * Positive draw stroke duration in seconds; 0.9 when absent (provisional).
+     * Seconds of the draw; 0.9 when absent (provisional).
      *
      * @exclusiveMinimum 0
      */
     draw?: number;
   }
 
-  /** Inputs for spanning a crossbow by turning its cranequin crank. */
+  /** A crossbow spanned by its cranequin. */
   export interface ISpanCranequin {
-    /** Subject id of the staged crossbow (`crank` and optional `foreEnd`). */
+    /** The staged crossbow, with its `crank` and, to steady it, `foreEnd`. */
     crossbow: string;
 
-    /** Hand turning the cranequin crank; `"right"` when absent. */
+    /** The hand on the crank; `right` when absent. */
     hand?: AutoMovieHumanSide;
 
     /**
-     * Positive crank turn angle in degrees, up to 30 full turns (10800 deg,
-     * Payne-Gallwey 1903, p. 134); 360 (one full crank revolution) when absent.
+     * How far the crank turns, degrees, up to 30 full turns (10800), the whole
+     * draw (Payne-Gallwey 1903, p. 134); one full turn when absent.
      *
      * @exclusiveMinimum 0
      * @maximum 10800
@@ -77,7 +83,7 @@ export namespace AutoMovieMotionHumanCrossbow {
     angle?: number;
 
     /**
-     * Positive cranking duration in seconds; scaled at 0.7 s/turn when absent
+     * Seconds of the winding; 0.7 for each turn and at least 0.4 when absent
      * (provisional).
      *
      * @exclusiveMinimum 0
@@ -85,82 +91,87 @@ export namespace AutoMovieMotionHumanCrossbow {
     wind?: number;
 
     /**
-     * Whether the opposite hand grips `foreEnd` to steady an unheld crossbow
-     * while cranking; false when absent.
+     * Whether the other hand holds `foreEnd` while the crank turns. It keeps a
+     * crossbow it already holds. False when absent.
      */
     steady?: boolean;
   }
 
-  /** Inputs for seating a held bolt onto the crossbow's `nock` socket. */
+  /** A held bolt laid on the string. */
   export interface ILoadBolt {
-    /** Subject id of the crossbow (`nock` affordance). */
+    /** The crossbow, with its `nock`. */
     crossbow: string;
 
-    /** Subject id of the held bolt (`nock` affordance). */
+    /** The held bolt, with its `nock`. */
     bolt: string;
 
-    /** Holding hand; the performer's dominant hand when absent. */
+    /** The hand that holds the bolt; the dominant hand when absent. */
     hand?: AutoMovieHumanSide;
   }
 
-  /** Inputs for bringing a held crossbow onto the line of aim or ready. */
+  /** A held crossbow brought to a carriage. */
   export interface IAim {
-    /** Subject id of the held crossbow (`grip`, `butt`, `rail` affordances). */
+    /** The held crossbow, with its `grip`, `butt` and `rail`. */
     crossbow: string;
 
-    /** Shooting hand holding `grip`; `"right"` when absent. */
+    /** The shooting hand, which holds `grip`; `right` when absent. */
     hand?: AutoMovieHumanSide;
 
-    /** Aimed target; a point 10 m ahead on the heading when absent. */
+    /** What is aimed at; a point 10 m ahead on the heading when absent. */
     target?: IAutoMovieMotionTarget;
 
-    /** Presented carriage; `"aim"` when absent. */
+    /** The carriage; `aim` when absent. */
     carriage?: Carriage;
 
     /**
-     * Seconds held once presented, at least 0; 1.0 when absent (provisional).
+     * Seconds held once there, at least 0; 1 when absent (provisional).
      *
      * @minimum 0
      */
     hold?: number;
   }
 
-  /** Inputs for loosing a shot from a held crossbow. */
-  export interface IShoot {
-    /** Subject id of the held crossbow (`grip`, `butt`, `rail` affordances). */
-    crossbow: string;
+  /** One shot from a held crossbow. */
+  export type IShoot = Pick<IAim, "crossbow" | "hand" | "target"> &
+    (IBolt | { bolt?: undefined; speed?: undefined });
 
-    /** Shooting hand holding `grip`; `"right"` when absent. */
-    hand?: AutoMovieHumanSide;
-
-    /** Aimed target; a point 10 m ahead on the heading when absent. */
-    target?: IAutoMovieMotionTarget;
-
-    /** Optional subject id of the bolt loosed along its `nock` to `tip` axis. */
-    bolt?: string;
+  /** A bolt shot from a crossbow. */
+  export interface IBolt {
+    /** The bolt, which leaves along its `nock` to `tip`. */
+    bolt: string;
 
     /**
-     * Bolt launch speed in metres per second when `bolt` is supplied, at least
-     * 0; 45 m/s when absent (provisional).
+     * The bolt's speed, metres per second.
+     *
+     * Measured:
+     *
+     * - 49 with an 80 g bolt and 48.5 with 125 g, from a replica medieval steel bow
+     *   of 780 lb drawn 6 in, by its maker.
+     * - 69.3 with an 81.3 g bolt, from a replica medieval composite bow of 1200 lb
+     *   with a 190 mm power stroke, by its makers (read from a transcription).
+     * - 107 with a 23.7 g bolt, from a modern recurve crossbow of 225 lb.
+     * - 67 with a 25 g bolt, from a modern crossbow, by Doppler radar (Read, Hazael
+     *   and Critchley 2023).
+     * - 53 at impact with a 9.5 g bolt, from a pistol crossbow rated 80 lb.
      *
      * @minimum 0
+     * @see http://myarmoury.com/talk/viewtopic.php?t=19926&postdays=0&postorder=asc&start=198
+     * @see https://myarmoury.com/talk/viewtopic.php?p=331826
+     * @see https://doi.org/10.1007/s12024-023-00598-2
+     * @see https://www.americanhunter.org/articles/2009/7/20/excalibur-equinox/
+     * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC12223339/
      */
-    speed?: number;
+    speed: number;
   }
 
   /**
-   * Span a crossbow by bracing a foot in its `stirrup` and drawing the `string`
-   * slider back to the nut catch.
+   * Span a crossbow: brace a foot in its stirrup, lean over the stock and pull
+   * the string back to the nut.
    *
-   * Plants the spanning foot on `stirrup` (`AutoMovieMotionHumanFoot.plant`),
-   * drives the `string` slider (`AutoMovieMotionHumanGrip.drive`) over its
-   * 5.5 in draw (Payne-Gallwey 1903, p. 134), and optionally leans forward over
-   * the stock (`AutoMovieMotionHumanTrunk.lean`).
-   *
-   * Events: `draw`, `spanned` (decisive), and the drive's `drive`/`driven`.
-   *
-   * @param context Standing entry with the crossbow staged within foot and arm reach.
-   * @returns The prepared stirrup-spanning plan or typed findings.
+   * @param context The performer and the crossbow within reach of a foot and a
+   *   hand.
+   * @returns The spanning, with `draw` and `spanned`, which is decisive. The
+   *   head and the other arm stay free.
    * @mechanics delegated
    */
   export function spanStirrup(
@@ -170,21 +181,58 @@ export namespace AutoMovieMotionHumanCrossbow {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return crossbowSpanStirrup(context);
+    const p: ISpanStirrup = context.params;
+    const hand: AutoMovieHumanSide = p.hand ?? "right";
+    const lean: number = p.lean ?? 18;
+    return performLayered(context, {
+      decisive: "spanned",
+      yields: ["head", ...arm(opposite(hand))],
+      timing: {
+        phases: [
+          { name: "approach", length: 0.5, event: false },
+          { name: "draw", length: p.draw ?? 0.9 },
+          { name: "spanned", length: 0.5 },
+        ],
+      },
+      body: [
+        AutoMovieMotionHumanFoot.plant({
+          side: p.foot ?? opposite(hand),
+          target: { type: "site", entity: p.crossbow, site: "stirrup" },
+          start: "draw",
+          end: "spanned",
+        }),
+        ...(lean > 0
+          ? [
+              AutoMovieMotionHumanTrunk.lean({
+                start: "start",
+                end: "end",
+                toward: { type: "heading", azimuth: 0 },
+                angle: lean,
+              }),
+            ]
+          : []),
+      ],
+      limbs: [
+        AutoMovieMotionHumanGrip.drive({
+          target: { type: "site", entity: p.crossbow, site: "string" },
+          effector: { type: "hand", side: hand, surface: "grip" },
+          mechanism: { type: "slide", travel: p.travel ?? STRING_TRAVEL },
+          start: "start",
+          time: "draw",
+          holdEnd: "spanned",
+          end: "end",
+        }),
+      ],
+    });
   }
 
   /**
-   * Span a crossbow by winding its cranequin `crank` handle.
+   * Span a crossbow by turning its crank, which draws the string.
    *
-   * Drives the `crank` articulation (`AutoMovieMotionHumanGrip.drive`), which
-   * advances the coupled `string` slider and bow limbs (Payne-Gallwey 1903,
-   * p. 134). Retains custody if the opposite hand already holds the crossbow,
-   * or grips `foreEnd` when `steady` is true.
-   *
-   * Events: `wind`, `spanned` (decisive), and the drive's `drive`/`driven`.
-   *
-   * @param context Standing entry with the crossbow crank within arm reach.
-   * @returns The prepared cranequin-spanning plan or typed findings.
+   * @param context The performer and the crossbow's crank within reach.
+   * @returns The spanning, with `wind` and `spanned`, which is decisive. The
+   *   head stays free, and so does the other arm when it holds nothing of the
+   *   crossbow.
    * @mechanics delegated
    */
   export function spanCranequin(
@@ -194,17 +242,57 @@ export namespace AutoMovieMotionHumanCrossbow {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return crossbowSpanCranequin(context);
+    const p: ISpanCranequin = context.params;
+    const hand: AutoMovieHumanSide = p.hand ?? "right";
+    const angle: number = p.angle ?? 360;
+    const support: readonly IAutoMovieMotionHumanOperand<
+      "start" | "wind" | "spanned" | "end"
+    >[] = steady(context, opposite(hand));
+    return performLayered(context, {
+      decisive: "spanned",
+      yields: ["head"],
+      timing: {
+        phases: [
+          { name: "approach", length: 0.5, event: false },
+          {
+            name: "wind",
+            length: p.wind ?? {
+              type: "longest",
+              of: [
+                0.4,
+                {
+                  type: "paced",
+                  amount: angle,
+                  pace: { amount: 360, seconds: 0.7 },
+                },
+              ],
+            },
+          },
+          { name: "spanned", length: 0.4 },
+        ],
+      },
+      limbs: [
+        ...support,
+        AutoMovieMotionHumanGrip.drive({
+          target: { type: "site", entity: p.crossbow, site: "crank" },
+          effector: { type: "hand", side: hand, surface: "grip" },
+          mechanism: { type: "turn", angle },
+          start: "start",
+          time: "wind",
+          holdEnd: "spanned",
+          end: "end",
+        }),
+      ],
+    });
   }
 
   /**
-   * Load a held bolt onto the crossbow's `nock` socket, a row of
-   * `AutoMovieMotionHumanHandling.putDown` (`onto: { prop: crossbow, point: "nock", via: "nock" }`).
+   * Lay a held bolt's nock on the crossbow's.
    *
-   * Events: the put-down's (`placed` decisive, `release`).
-   *
-   * @param context Entry with the bolt held in hand and the crossbow's `nock` reachable.
-   * @returns The prepared bolt-loading placement or typed findings.
+   * @param context The performer with the bolt in hand and the crossbow within
+   *   reach.
+   * @returns The loading, with the events of
+   *   `AutoMovieMotionHumanHandling.putDown`.
    * @mechanics delegated
    */
   export function loadBolt(
@@ -214,20 +302,23 @@ export namespace AutoMovieMotionHumanCrossbow {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return crossbowLoadBolt(context);
+    const p: ILoadBolt = context.params;
+    return AutoMovieMotionHumanHandling.putDown({
+      ...context,
+      params: {
+        prop: p.bolt,
+        hand: p.hand,
+        onto: { prop: p.crossbow, point: "nock", via: "nock" },
+      },
+    });
   }
 
   /**
-   * Present a held crossbow to the line of aim or ready carriage and hold it.
+   * Bring a held crossbow to the line of aim or the ready carriage and hold it.
    *
-   * Lays the stock's `butt` to `rail` line through the shooting eye's aimed
-   * frame at `aimed` (0.7 s, provisional) while retaining shooting-hand custody
-   * on `grip`.
-   *
-   * Events: `aimed` (decisive).
-   *
-   * @param context Standing entry with the crossbow held by `hand`.
-   * @returns The prepared aim plan or typed findings.
+   * @param context The performer with the crossbow in hand.
+   * @returns The aim, `aimed` decisive 0.7 s after the start (provisional). The
+   *   head and the other arm stay free.
    * @mechanics delegated
    */
   export function aim(
@@ -237,19 +328,50 @@ export namespace AutoMovieMotionHumanCrossbow {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return crossbowAim(context);
+    const p: IAim = context.params;
+    const hand: AutoMovieHumanSide = p.hand ?? "right";
+    return performLayered(context, {
+      decisive: "aimed",
+      yields: ["head", ...arm(opposite(hand))],
+      timing: {
+        phases: [
+          { name: "raise", length: 0.7, event: false },
+          { name: "aimed", length: p.hold ?? 1, fixed: true },
+        ],
+      },
+      limbs: [
+        AutoMovieMotionHumanReach.arm({
+          side: hand,
+          stages: [
+            layOnLine(
+              stock(p.crossbow),
+              sightLine(`${hand}Eye`, p.target),
+              CROSSBOW_POSES[p.carriage ?? "aim"],
+              "aimed",
+            ),
+          ],
+        }),
+      ],
+      effects: [
+        AutoMovieMotionHumanCustody.prepareCarry({
+          prop: p.crossbow,
+          sides: [hand],
+          start: "start",
+          end: "end",
+        }),
+      ],
+    });
   }
 
   /**
-   * Shoot one bolt from a held crossbow: break on the line of aim at `break`
-   * (0.12 s, provisional), absorb recoil at `risen` (0.20 s) and recover by
-   * `end` (0.45 s), optionally loosing `bolt` along its `nock` to `tip` line
-   * via `AutoMovieMotionHumanCustody.loose`.
+   * Shoot a held crossbow.
    *
-   * Events: `break` (decisive), `risen`.
+   * The trigger breaks on the line of aim at `break`, 0.12 s after the start,
+   * where the bolt leaves. The stock kicks for 0.08 s to `risen` and is back on
+   * the line 0.25 s later (provisional).
    *
-   * @param context Standing entry with the crossbow held by `hand`.
-   * @returns The prepared shot plan or typed findings.
+   * @param context The performer with the crossbow in hand.
+   * @returns The shot, `break` decisive. The head and the other arm stay free.
    * @mechanics delegated
    */
   export function shoot(
@@ -259,6 +381,114 @@ export namespace AutoMovieMotionHumanCrossbow {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return crossbowShoot(context);
+    const p: IShoot = context.params;
+    const hand: AutoMovieHumanSide = p.hand ?? "right";
+    const bow: IAutoMovieMotionHumanEffectorHeld = stock(p.crossbow);
+    const line: ReturnType<typeof sightLine> = sightLine(`${hand}Eye`, p.target);
+    return performLayered<"press" | "break" | "risen" | "start" | "end">(
+      context,
+      {
+        decisive: "break",
+        yields: ["head", ...arm(opposite(hand))],
+        timing: {
+          phases: [
+            { name: "press", length: 0.12, event: false },
+            { name: "break", length: 0.08 },
+            { name: "risen", length: 0.25 },
+          ],
+        },
+        limbs: [
+          AutoMovieMotionHumanReach.arm({
+            side: hand,
+            stages: [
+              layOnLine(bow, line, CROSSBOW_POSES.aim, "break"),
+              layOnLine(bow, line, CROSSBOW_POSES.recoil, "risen"),
+              layOnLine(bow, line, CROSSBOW_POSES.aim, "end"),
+            ],
+          }),
+        ],
+        effects: [
+          AutoMovieMotionHumanCustody.prepareCarry({
+            prop: p.crossbow,
+            sides: [hand],
+            start: "start",
+            end: "end",
+          }),
+          ...(p.bolt === undefined
+            ? []
+            : [
+                AutoMovieMotionHumanCustody.loose({
+                  prop: p.bolt,
+                  time: "break" as const,
+                  line: { type: "own", from: "nock", to: "tip" },
+                  speed: p.speed,
+                }),
+              ]),
+        ],
+      },
+    );
+  }
+
+  /** The string's draw, metres (Payne-Gallwey, The Crossbow, 1903, p. 134). */
+  const STRING_TRAVEL: number = 5.5 * 0.0254;
+
+  /** The other hand keeps the crossbow it holds, or steadies it when asked. */
+  function steady(
+    context: IAutoMovieMotionHumanActionContext<ISpanCranequin>,
+    side: AutoMovieHumanSide,
+  ): readonly IAutoMovieMotionHumanOperand<
+    "start" | "wind" | "spanned" | "end"
+  >[] {
+    const crossbow: string = context.params.crossbow;
+    return [
+      {
+        type: "holdsProp",
+        side,
+        prop: crossbow,
+        [THEN_OPERAND]: AutoMovieMotionHumanCustody.prepareCarry({
+          prop: crossbow,
+          sides: [side],
+          start: "start",
+          end: "end",
+        }),
+        ...(context.params.steady !== true
+          ? {}
+          : {
+              otherwise: AutoMovieMotionHumanGrip.on({
+                side,
+                target: { type: "site", entity: crossbow, site: "foreEnd" },
+                start: "start",
+                time: "wind",
+                release: "spanned",
+                back: "end",
+                take: false,
+              }),
+            }),
+      },
+    ];
+  }
+
+  /** The stock's line, from the butt to the rail, held at the grip. */
+  function stock(crossbow: string): IAutoMovieMotionHumanEffectorHeld {
+    return {
+      type: "held",
+      prop: crossbow,
+      site: "grip",
+      axis: { from: "butt", to: "rail" },
+    };
+  }
+
+  /** The other side. */
+  function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {
+    return side === "right" ? "left" : "right";
+  }
+
+  /** An arm with its hand. */
+  function arm(
+    side: AutoMovieHumanSide,
+  ): ["leftArm", "leftHand"] | ["rightArm", "rightHand"] {
+    return side === "left"
+      ? ["leftArm", "leftHand"]
+      : ["rightArm", "rightHand"];
   }
 }

@@ -16,7 +16,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../../defaults/defaultsNumber";
 import { HUMAN_PROP_ADMISSION } from "../../action-placement/HUMAN_PROP_ADMISSION";
 import type { IHumanAdmissionReader } from "../../action-placement/IHumanAdmissionReader";
 import { HANDS } from "../../apparel/overhead/prepare-human-helmet-approach/HANDS";
@@ -72,7 +72,7 @@ export function prepareShareApproach(
       fix: "start the course at the displayed prop pose",
     }, failure, frame.position);
   const peak: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "grip.preshapePeak" });
+    defaultsNumber(context, { key: "grip.preshapePeak" });
   const ready: number = first.time * peak.value;
   const pose: typeof context.entry.pose = context.entry.pose;
   const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, HANDS)(

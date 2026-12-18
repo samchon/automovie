@@ -10,7 +10,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { humanCustodyFrame } from "../prop-custody/humanCustodyFrame";
 import { UP } from "../reference-frames/UP";
 import type { IGrasp } from "./IGrasp";
@@ -57,8 +57,8 @@ export function prepareLaid(
   }
   if (!flat)
     return (): IAutoMovieResult<ILaid, IAutoMovieMotionError, null> => ({ success: true, value: { goal, use: setback.use } });
-  const point: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =
-    AutoMovieMotionHumanFrame.prepareAt(context, {
+  const point: ReturnType<typeof prepareReferenceFrameAt> =
+    prepareReferenceFrameAt(context, {
       target:
         place.via === undefined
           ? { type: "root", entity: prop }

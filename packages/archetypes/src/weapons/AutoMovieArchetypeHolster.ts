@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { HOLSTER_MODELS } from "../internal/costume-fittings/HOLSTER_MODELS";
 import { HOLSTER_SCABBARD_BLADES } from "../internal/costume-fittings/HOLSTER_SCABBARD_BLADES";
 import { HOLSTER_SHEATH_BLADES } from "../internal/costume-fittings/HOLSTER_SHEATH_BLADES";
@@ -213,6 +213,7 @@ export namespace AutoMovieArchetypeHolster {
    * - `width`: across a scabbard's blade from edge to back, along `Z`.
    * - `thickness`: across a scabbard's flats, along `X`.
    * - `diameter`: a quiver's.
+   * - `slots`: how many items a quiver or a cartridge box holds, a whole number.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -222,12 +223,12 @@ export namespace AutoMovieArchetypeHolster {
     | "width"
     | "thickness"
     | "diameter"
+    | "slots"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = HOLSTER_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    HOLSTER_UNITS;
 
   /** A holster's ride heights: Safariland's low, mid and high ride. */
   export type Ride = "midRide" | "lowRide" | "highRide";
@@ -286,7 +287,7 @@ export namespace AutoMovieArchetypeHolster {
    * to back, each the blade's with the fit.
    */
   export type Fitted = Readonly<
-    Record<"length" | "width", IAutoMovieArchetypeBand>
+    Record<"length" | "width", IAutoMovieModelBand>
   >;
 
   /**
@@ -390,7 +391,7 @@ export namespace AutoMovieArchetypeHolster {
 
   /** The band of each free dimension a ride or a blade leaves, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = HOLSTER_BANDS;
 
   /** The fitted blades of scabbards and sheaths, the shape of `BLADES`. */

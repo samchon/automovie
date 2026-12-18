@@ -7,9 +7,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { pointInTupleRing } from "../planar-intersection/pointInTupleRing";
 import type { IRegionsOfGlyphRegionsEntry } from "./IRegionsOfGlyphRegionsEntry";
 import { flattenQuadratic } from "./flattenQuadratic";
-import { inside } from "./inside";
 import { ringsMeet } from "./ringsMeet";
 
 export function regionsOfGlyph(
@@ -90,7 +90,7 @@ export function regionsOfGlyph(
     (ring: AutoMovieVector2Tuple[], index: number): number =>
       rings.filter(
         (other: AutoMovieVector2Tuple[], at: number): boolean =>
-          at !== index && inside(ring[0]!, other),
+          at !== index && pointInTupleRing(other, ...ring[0]!),
       ).length,
   );
   const regions: Map<number, IRegionsOfGlyphRegionsEntry> = new Map();
@@ -107,7 +107,8 @@ export function regionsOfGlyph(
     if (depth[index]! % 2 === 0) return;
     const parent: number = rings.findIndex(
       (other: AutoMovieVector2Tuple[], at: number): boolean =>
-        depth[at] === depth[index]! - 1 && inside(ring[0]!, other),
+        depth[at] === depth[index]! - 1 &&
+        pointInTupleRing(other, ...ring[0]!),
     );
     regions.get(parent)!.holes.push(points(ring));
   });

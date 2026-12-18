@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { DISCUS_BANDS } from "../../internal/sport-implements/DISCUS_BANDS";
 import { DISCUS_UNITS } from "../../internal/sport-implements/DISCUS_UNITS";
 import { createDiscusArchetype } from "../../internal/sport-implements/createDiscusArchetype";
@@ -49,12 +49,12 @@ export namespace AutoMovieArchetypeDiscus {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = DISCUS_UNITS;
 
   /** The band of each free dimension, by category. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = DISCUS_BANDS;
 
   /**

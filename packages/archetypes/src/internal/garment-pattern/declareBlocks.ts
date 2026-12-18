@@ -1,0 +1,103 @@
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypePattern } from "../../garment/AutoMovieArchetypePattern";
+import { garmentLimits } from "./garmentLimits";
+
+/** A share of a declared figure, as a coordinate. */
+function share(
+  figure: string,
+  times: number,
+): IAutoMovieGarmentDeclaration.Coordinate {
+  return { at: 0, plus: { [figure]: times } };
+}
+
+/**
+ * Unsewn blocks, each a trapezoid centred on its grain with the hem along `X`
+ * and the waist above it, and at most one centred dart.
+ *
+ * Each block states its hem and its cut waist, the eased waist with the dart's
+ * intake, as figures the compiler computes before it places the corners.
+ */
+export function declareBlocks(
+  blocks: readonly AutoMovieArchetypePattern.IBlock[],
+): IAutoMovieGarmentDeclaration {
+  return {
+    name: "blocks",
+    density: null,
+    seams: [],
+    figures: blocks.flatMap(({ id, hem, waist, ease, dart }) => [
+      { id: `${id}.hem`, value: hem },
+      {
+        id: `${id}.width`,
+        value: {
+          sum: [waist, ease, ...(dart === undefined ? [] : [dart.intake])],
+        },
+      },
+    ]),
+    pieces: blocks.map((block) => {
+      const { id, grain, length, allowance, dart } = block;
+      const hem = `${id}.hem`;
+      const width = `${id}.width`;
+      return {
+        id,
+        grain,
+        runs: [
+          {
+            id: "hem",
+            from: { x: share(hem, -0.5), y: 0 },
+            opening: "hem",
+            allowance,
+          },
+          { id: "right", from: { x: share(hem, 0.5), y: 0 }, allowance },
+          {
+            id: "waist",
+            from: { x: share(width, 0.5), y: length },
+            opening: "waist",
+            allowance,
+          },
+          { id: "left", from: { x: share(width, -0.5), y: length }, allowance },
+        ],
+        darts:
+          dart === undefined
+            ? []
+            : [
+                {
+                  run: "waist",
+                  at: share(width, 0.5),
+                  intake: dart.intake,
+                  depth: dart.depth,
+                },
+              ],
+      };
+    }),
+    limits: blocks.flatMap((block) => [
+      ...garmentLimits(block.id, block, ["waist", "hem", "length"], {
+        above: 0,
+        reason: "a block has a positive measure",
+      }),
+      {
+        path: `${block.id}.ease`,
+        value: block.ease,
+        above: -block.waist,
+        reason: "the eased waist stays positive",
+      },
+      ...(block.dart === undefined
+        ? []
+        : [
+            {
+              path: `${block.id}.dart.intake`,
+              value: block.dart.intake,
+              above: 0,
+              reason: "a dart takes up cloth",
+            },
+            {
+              path: `${block.id}.dart.depth`,
+              value: block.dart.depth,
+              above: 0,
+              below: block.length,
+              reason: "a dart ends inside its block",
+            },
+          ]),
+    ]),
+  };
+}

@@ -1,24 +1,14 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import type { AutoMovieArchetypeGate } from "../../architecture/building/AutoMovieArchetypeGate";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { GATE_BANDS } from "./GATE_BANDS";
-import { GATE_ESTIMATES as ESTIMATES } from "./GATE_ESTIMATES";
 import { GATE_PASSAGES } from "./GATE_PASSAGES";
 import { GATE_UNITS } from "./GATE_UNITS";
-import { GATE_WING_FOOT as WING_FOOT } from "./GATE_WING_FOOT";
-import type { IGateModel } from "./IGateModel";
+import type { IGateChoices } from "./IGateChoices";
+import { declareGate } from "./declareGate";
 
-/**
- * Build a turnstile with one cabinet and an arm, or a speed gate with opposed
- * cabinets and two wings.
- */
+/** Draw and compile a turnstile or a speed gate. */
 export function createGateArchetype(
   params: AutoMovieArchetypeGate.IParams,
   seed?: number,
@@ -26,110 +16,34 @@ export function createGateArchetype(
   AutoMovieArchetypeGate.Affordance,
   AutoMovieArchetypeGate.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGate.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGate.Dimension>(
-      "gate",
-      GATE_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const kind: AutoMovieArchetypeGate.Kind = params.kind;
-  if (!Object.hasOwn(GATE_BANDS, kind))
-    return refuseArchetypeVariant(draw.archetype, "kind", kind, GATE_BANDS);
-  const model: IGateModel = draw.model<AutoMovieArchetypeGate.Passage>(
-    "lane",
-    params.lane,
-    GATE_PASSAGES[kind],
-  );
-  const d: Partial<Record<AutoMovieArchetypeGate.Dimension, number>> = {
-    ...draw.dimensions(
-      GATE_BANDS[kind],
-      GATE_BANDS,
-    ),
-    ...model.figures,
-  };
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeGate.Affordance,
-    AutoMovieArchetypeGate.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "metal",
-    id: params.id,
-    name: `${kind === "turnstile" ? "turnstile" : "speed gate"} ${model.name} mm`,
-    draw,
-  });
-  const lane: number = d.passage!;
-  const width: number = d.width!;
-  const height: number = d.height!;
-  const length: number = d.length!;
-  const x: number = lane / 2 + width / 2;
-  const steel: string = "#b9bec4";
-  const sides: readonly (readonly [string, number])[] =
-    kind === "turnstile"
-      ? [["cabinet-right", -1]]
-      : [
-          ["cabinet-left", 1],
-          ["cabinet-right", -1],
-        ];
-  for (const [id, sign] of sides)
-    builder.box(
-      id,
-      AutoMovieCoreVector3.create(width, height, length),
-      AutoMovieCoreVector3.create(sign * x, height / 2, 0),
-      {
-        color: steel,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeGate.Dimension,
+    IGateChoices
+  >({
+    family: "gate",
+    units: GATE_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind,
+        options: {
+          turnstile: {
+            bands: GATE_BANDS.turnstile,
+            choices: {
+              lane: { value: params.lane, options: GATE_PASSAGES.turnstile },
+            },
+          },
+          speedGate: {
+            bands: GATE_BANDS.speedGate,
+            choices: {
+              lane: { value: params.lane, options: GATE_PASSAGES.speedGate },
+            },
+          },
+        },
       },
-    );
-  const barrier: number = d.barrier!;
-  if (kind === "turnstile")
-    builder.rod(
-      "arm",
-      d.arm! / 2,
-      AutoMovieCoreVector3.create(-lane / 2, barrier, 0),
-      AutoMovieCoreVector3.create(-lane / 2 + d.reach!, barrier, 0),
-      { color: "#55595f" },
-    );
-  else
-    for (const [id, sign] of [
-      ["wing-left", 1],
-      ["wing-right", -1],
-    ] as const)
-      builder.box(
-        id,
-        AutoMovieCoreVector3.create(
-          lane / 2,
-          barrier - WING_FOOT,
-          ESTIMATES.wing,
-        ),
-        AutoMovieCoreVector3.create(
-          (sign * lane) / 4,
-          (barrier + WING_FOOT) / 2,
-          0,
-        ),
-        { color: "#d6e6ef" },
-      );
-  builder.affordance({
-    id: "passage",
-    kind: "aperture",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, 0),
-    ),
-    extent: null,
-    width: lane,
-    height,
+    },
   });
-  builder.affordance({
-    id: "top",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(-x, height, 0),
-    ),
-    extent: null,
-    width,
-    depth: length,
-  });
-  return { success: true, value: builder.build(d.mass!) };
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(declareGate(dimensions.value, params.id));
 }

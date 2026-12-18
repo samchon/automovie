@@ -1,0 +1,5 @@
+# src/templates/everyday/tasks/AutoMovieMotionHumanFace.ts#AutoMovieMotionHumanFace.fanSelf
+
+## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanFace.ts#AutoMovieMotionHumanFace.fanSelf
+
+Motion template for fanning beside the face. Paths are under `packages/motions/src/`. With a held fan, the method copies the row `fanSelf` of `internal/face-gestures/hand-to-face-rows/HABIT_ROWS.ts#HABIT_ROWS` with the caller's clearance and calls `handToFace`, which runs `internal/face-gestures/playFaceTask.ts#playFaceTask`; with a free hand it asks the public `AutoMovieMotionHumanEveryday.gesture` for a wave of six beats. It computes nothing; both motions are computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.

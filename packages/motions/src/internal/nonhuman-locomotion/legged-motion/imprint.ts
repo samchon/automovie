@@ -1,6 +1,6 @@
 import type { AutoMovieCoreGroundImprint } from "@automovie/core";
 
-import type { AutoMovieMotionLegged } from "../../../primitives/legged/quadruped/AutoMovieMotionLegged";
+import type { ILeggedImprint } from "../ILeggedImprint";
 import { prepareLeggedImprint } from "../prepareLeggedImprint";
 
 /**
@@ -26,7 +26,7 @@ export function imprint<
   Effector extends string,
   Link extends string,
 >(
-  props: AutoMovieMotionLegged.IImprint<Gait, Effector, Link>,
+  props: ILeggedImprint<Gait, Effector, Link>,
 ): ReturnType<typeof AutoMovieCoreGroundImprint.prepare> {
   return prepareLeggedImprint(props);
 }

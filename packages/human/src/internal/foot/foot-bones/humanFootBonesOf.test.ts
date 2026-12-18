@@ -19,6 +19,13 @@ describe("humanFootBonesOf", () => {
     assert.ok(out > 0, `${out}`);
   });
 
+  test("keeps the malleoli on both sides of the ankle, at its height", () => {
+    const { ankle, malleoli } = left.bones;
+    assert.equal(malleoli.lateral[1], ankle[1]);
+    assert.equal(malleoli.medial[1], ankle[1]);
+    assert.ok(malleoli.lateral[2] > ankle[2] && malleoli.medial[2] < ankle[2]);
+  });
+
   test("reflects every right centre across the median plane and keeps the unsided frame and lines", () => {
     const mirror: (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple = (
       p: AutoMovieVector3Tuple,

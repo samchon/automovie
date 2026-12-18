@@ -7,11 +7,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { standingStepOver } from "../../../internal/standing-transitions/standingStepOver";
 import { standingTransitionsBraceForImpact } from "../../../internal/standing-transitions/standingTransitionsBraceForImpact";
 import { standingTransitionsKneelBriefly } from "../../../internal/standing-transitions/standingTransitionsKneelBriefly";
 import { standingTransitionsKneelSit } from "../../../internal/standing-transitions/standingTransitionsKneelSit";
 import { standingTransitionsSquatSit } from "../../../internal/standing-transitions/standingTransitionsSquatSit";
-import { standingTransitionsStepOver } from "../../../internal/standing-transitions/standingTransitionsStepOver";
 import { standingTransitionsTakeAKnee } from "../../../internal/standing-transitions/standingTransitionsTakeAKnee";
 
 /** Standing transitions that change the performer's supports. */
@@ -124,26 +124,11 @@ export namespace AutoMovieMotionHumanStandingTransitions {
    * on the entry floor unless `onto` names a reachable, fixed surface level
    * and square to the heading.
    *
-   * The provisional crossing lasts 2.4 s at a hip height of 0.92909 m.
-   * Dynamic similarity scales the seconds by the square root of the hip
-   * height ratio. Manner scales all five phases by the same factor.
-   * `leadToeOff`, `leadContact`, `trailToeOff` and `trailContact` occur
-   * at 8%, 42%, 50% and 82% of the action. The cuts to `stand` and
-   * `walk` open at `trailContact`.
-   *
-   * The step command uses 0.10 m of lead clearance based on Patla and Rietdyk
-   * (1993) and 0.146 m of trail clearance based on Chou and Draganich (1997).
+   * Events: `leadToeOff`, `leadContact`, `trailToeOff` and `trailContact`. The
+   * cuts to `stand` and `walk` open at `trailContact`.
    *
    * @param context The performer, obstacle, optional lead, manner and landing surface.
-   * @returns The standing exit, the four crossing events and the foot plants.
-   * @throws {Error} `base` for a nonstanding or
-   *   unplanted entry, `participant` for an unknown obstacle, `affordance`
-   *   for invalid fixed geometry or landing surface, `reach` for an obstacle
-   *   outside the stride, or `parameter` for excessive height or depth or
-   *   an invalid manner.
-   * @see https://doi.org/10.1002/ajpa.1330630105
-   * @see https://doi.org/10.1016/0966-6362(93)90042-Y
-   * @see https://doi.org/10.1016/S0021-9290(96)00161-3
+   * @returns The prepared crossing, which ends standing.
    * @mechanics delegated
    */
   export function stepOver(
@@ -155,6 +140,6 @@ export namespace AutoMovieMotionHumanStandingTransitions {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return standingTransitionsStepOver(context);
+    return standingStepOver(context);
   }
 }

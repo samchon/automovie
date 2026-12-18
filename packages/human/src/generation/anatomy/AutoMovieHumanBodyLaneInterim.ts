@@ -14,7 +14,7 @@ import { humanBodyLaneInterimOf } from "../../internal/body-anatomy/body-lane-in
  * joints from the remaining legacy trunk. Limb originals and the full bind
  * skeleton consume the same independent local rest/source owners. The arm, the
  * digits, the foot and the toes take their sections from the person's tapes,
- * the published digit joints and the reference set's outline tables
+ * the published digit joints and MakeHuman's outline tables
  * (`AutoMovieHumanArmInterim`, `AutoMovieHumanDigitInterim`,
  * `AutoMovieHumanFootInterim`); no old limb chain is read (`log-body.md`).
  *

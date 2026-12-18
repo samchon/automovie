@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
+import { prepareElbowPreset } from "../../motion-compiler/reach/elbow/prepareElbowPreset";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 
 /**
@@ -50,8 +50,8 @@ export function prepareArmrest(
     AutoMovieCoreQuaternion.inverse(rotation),
     underside,
   );
-  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
-    AutoMovieMotionHumanBend.prepareHang(body, side, 0.2);
+  const hang: ReturnType<typeof prepareElbowPreset> =
+    prepareElbowPreset(body, side, "hang", 0.2);
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieHumanLimbGoal => ({

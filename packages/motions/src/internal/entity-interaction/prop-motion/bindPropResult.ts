@@ -12,7 +12,7 @@ import type {
   IAutoMovieTrajectoryIntegrationError,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionProp } from "../../../primitives/entity/prop/AutoMovieMotionProp";
+import type { IRootResult } from "./IRootResult";
 import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
 import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
 import { describePropMotionFinding } from "./describePropMotionFinding";
@@ -25,7 +25,7 @@ export function bindPropResult<Link extends string, Cause extends string>(
   time: number,
   origin: IAutoMovieErrorLocation,
   placement?: IAutoMovieRigidTransform,
-): AutoMovieMotionProp.IRootResult<Link, Cause>;
+): IRootResult<Link, Cause>;
 export function bindPropResult<Link extends string, Cause extends string>(
   entity: IAutoMovieEntity<Link>,
   act: string,

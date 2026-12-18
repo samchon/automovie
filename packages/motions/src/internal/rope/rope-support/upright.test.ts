@@ -13,9 +13,9 @@ import type {
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanEvaluator } from "../../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
-import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { prepareHumanGripFrame } from "../../object-grips/prepareHumanGripFrame";
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
+import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
 import { prepareHumanBaseOnly } from "../../part-composition/prepareHumanBaseOnly";
 import { upright } from "./upright";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
@@ -116,8 +116,8 @@ describe("upright", () => {
     for (const track of climbed.tracks)
       if (track.type === "posture" || track.type === "goals")
         assert.equal(track.end, climbed.end, track.type);
-    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-      AutoMovieMotionHumanEvaluator.prepareRead(body, climbed);
+    const read: ReturnType<typeof evaluatorPrepareRead> =
+      evaluatorPrepareRead(body, climbed);
     const posture: ReturnType<typeof read> = read(climbed.end, [], undefined, climbCtx.entry.posture);
     const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
       AutoMovieMotionHumanPosture.prepareDisplay(body);
@@ -169,14 +169,14 @@ describe("upright", () => {
         assert.equal(track.end, descended.end, track.type);
     const opening: number | undefined = descended.events.find(({ name }) => name === "onRope")?.time;
     assert.ok(opening !== undefined && opening > 0);
-    const descent: typeof read = AutoMovieMotionHumanEvaluator.prepareRead(body, descended);
+    const descent: typeof read = evaluatorPrepareRead(body, descended);
     const held: IAutoMovieResolvedBones = body.poseResolution.resolveMap(endPose);
     const samples: IAutoMovieResolvedBones[] = [0, opening / 2, opening].map(
       (time) => body.poseResolution.resolveMap(display(descent(time, [], undefined, posture))),
     );
     for (const side of ["left", "right"] as const) {
-      const grip: ReturnType<typeof AutoMovieMotionHumanObject.prepareGrip> =
-        AutoMovieMotionHumanObject.prepareGrip(body, { side });
+      const grip: ReturnType<typeof prepareHumanGripFrame> =
+        prepareHumanGripFrame(body, { side });
       const { position }: ReturnType<typeof grip> = grip(held);
       assert.ok(position.y > 2, side);
       for (const sample of samples) assert.deepEqual(grip(sample).position, position, side);

@@ -7,8 +7,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareCustodyShareResult } from "../../prepared-tracks/prepareCustodyShareResult";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY";
 import type { IHumanNeckLoopCourse } from "./IHumanNeckLoopCourse";
@@ -31,7 +31,7 @@ export function prepareNeckLoopBearing(
   const slide: number = releasedEarly
     ? 0
     : (duration * route.path.lengths[2]!) / route.lowering;
-  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"lift" | "lifted" | "cleared" | "nape" | "placed" | "release">> = AutoMovieMotionHumanPhases.sequenceResult(
+  const timing: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<"lift" | "lifted" | "cleared" | "nape" | "placed" | "release">> = prepareAuthoredHumanPhaseSequenceResult(
     context,
     {
       phases: [
@@ -62,7 +62,7 @@ export function prepareNeckLoopBearing(
   if (!timing.success) return timing;
   const phases: typeof timing.value = timing.value;
   const poses: readonly IAutoMovieRigidTransform[] = route.path.frames;
-  const bearing: ReturnType<typeof AutoMovieMotionHumanCustody.share> = AutoMovieMotionHumanCustody.share(
+  const bearing: ReturnType<typeof prepareCustodyShareResult> = prepareCustodyShareResult(
     context,
     {
       phases,

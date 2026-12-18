@@ -1,5 +1,5 @@
 /**
- * Sparse normalized observations, provenance and footprint means/SDs without
+ * Sparse normalized observations, provenance and footprints without
  * synthesized missing cells. Runtime construction and admission remain with
  * AutoMovieHumanReferenceOutlineTypes in Human.
  */
@@ -25,7 +25,7 @@ export namespace IAutoMovieHumanReferenceOutlineTypes {
    * structural type does not enforce those numeric premises.
    */
   export interface ITable {
-    /** The reading test that printed the source estimates. */
+    /** The converter that read the table. */
     reading: string;
 
     /** Station and value units, datums and normalizing measures. */
@@ -43,11 +43,11 @@ export namespace IAutoMovieHumanReferenceOutlineTypes {
 
   /**
    * One mass's measured footprint summary on its declared trunk-wall datum. The
-   * six dimensions are normalized means and SDs, not generated geometry or a
-   * law deriving amplitude from independent chest/waist inputs.
+   * six dimensions are normalized readings, not generated geometry or a law
+   * deriving amplitude from independent chest/waist inputs.
    */
   export interface IFootprint {
-    /** The reading test that printed the summary. */
+    /** The converter that read the summary. */
     reading: string;
 
     /** Each value's normalizer and the wall/edge construction used. */
@@ -56,19 +56,11 @@ export namespace IAutoMovieHumanReferenceOutlineTypes {
     /** Current production readers, or an explicit retained/unconsumed status. */
     consumers: string;
 
-    /** The people and sides represented by the summary. */
+    /** The body represented by the summary. */
     people: string;
 
-    /** Each normalized dimension's mean over the recorded sample. */
+    /** Each normalized dimension of that body. */
     values: Readonly<
-      Record<
-        "amplitude" | "up" | "down" | "lateral" | "medial" | "halfPointWidth",
-        number
-      >
-    >;
-
-    /** Each normalized dimension's SD over the recorded sample. */
-    spreads: Readonly<
       Record<
         "amplitude" | "up" | "down" | "lateral" | "medial" | "halfPointWidth",
         number

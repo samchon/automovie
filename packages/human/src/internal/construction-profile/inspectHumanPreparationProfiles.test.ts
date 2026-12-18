@@ -185,7 +185,7 @@ function buildCompleteSkinProfile(): {
     },
     {
       stage: "bodyWeights",
-      subStage: "shareHelpers",
+      subStage: "pack",
       milliseconds: 0.3,
       counts: { vertices: 12, stride: 4, paletteJoints: 2 },
     },

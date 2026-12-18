@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHelicopter } from "../../vehicles/air/AutoMovieArchetypeHelicopter";
 
 /** EASA's type-certificate data sheet for the R44, section 2, model R44 II. */
@@ -15,7 +16,7 @@ const ROBINSON: string =
  * by its type, and its mass from the empty weight to the maximum.
  */
 export const HELICOPTER_BANDS: Readonly<
-  Record<AutoMovieArchetypeHelicopter.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeHelicopter.Dimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     11.66,

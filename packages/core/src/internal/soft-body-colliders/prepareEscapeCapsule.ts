@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { segmentShare } from "../segment-geometry/segmentShare";
 import type { SoftBodyCapsuleReaction } from "./SoftBodyCapsuleReaction";
 import type {
   SoftBodyCapsuleSpatialReaction,
@@ -34,19 +35,12 @@ export function prepareEscapeCapsule(
     const x: number = predicted[base];
     const y: number = predicted[base + 1];
     const z: number = predicted[base + 2];
-    const along: number =
-      span === 0
-        ? 0
-        : Math.max(
-            0,
-            Math.min(
-              1,
-              ((x - capsule.from.x) * sx +
-                (y - capsule.from.y) * sy +
-                (z - capsule.from.z) * sz) /
-                span,
-            ),
-          );
+    const along: number = segmentShare(
+      (x - capsule.from.x) * sx +
+        (y - capsule.from.y) * sy +
+        (z - capsule.from.z) * sz,
+      span,
+    );
     const closestX: number = capsule.from.x + sx * along;
     const closestY: number = capsule.from.y + sy * along;
     const closestZ: number = capsule.from.z + sz * along;

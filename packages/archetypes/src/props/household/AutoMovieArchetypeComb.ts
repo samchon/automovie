@@ -18,7 +18,6 @@ export namespace AutoMovieArchetypeComb {
    * @param seed Numeric seed for omitted values. Omit it for 0.133 metres long,
    *   0.026 metres tall, 0.0035 metres thick and 0.015 kilograms.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: Pick<

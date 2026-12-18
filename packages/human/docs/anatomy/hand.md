@@ -43,18 +43,16 @@ Radiographs of 66 adults ([buryanov-2010-hand-segments](../sources/buryanov-2010
 
 ## Capture posture
 
-The generated bind is the captured standing posture with relaxed hands, a pose convention and not a shape. Its angles were read on the four reference bodies along each finger's own sections, with PIP and DIP placed by the shares above, one shared value per joint (degrees, toward the palm; spread toward the thumb's side):
+The bind's hand is a pose convention and not a shape. Its angles are read from the left hand of NVIDIA SOMA-X's template rig (`assets/SOMA_template_rig.usda`, Apache-2.0), the body whose skin weights the bind carries, by `src/executable/convertHumanHandPosture.ts`. The hand's frame runs from the wrist joint to the third knuckle and from the fifth knuckle toward the second. The rig's `Hand<Finger>2`, `3`, `4` and `End` joints are the MCP, PIP, DIP and tip. Angles are in degrees: flexion toward the palm, spread toward the thumb's side.
 
 | Finger | Proximal phalanx from the hand's axis | Spread | PIP | DIP |
 | --- | --- | --- | --- | --- |
-| Index | 19.6 | 3.0 | 9.3 | -3.3 |
-| Middle | 12.8 | -0.8 | 23.9 | -6.9 |
-| Ring | 21.1 | -12.8 | 18.5 | -7.6 |
-| Little | 35.4 | -12.9 | 6.0 | -7.6 |
+| Index | -3.1 | 2.9 | 15.5 | 3.2 |
+| Middle | 6.4 | -11.5 | 14.0 | 7.1 |
+| Ring | 9.4 | -14.8 | 21.0 | -2.3 |
+| Little | 21.5 | -26.1 | -2.7 | 4.9 |
 
-Holding one person out moves a flexion or spread by at most 3.8 degrees, a DIP by up to 7.8. The DIPs rest slightly extended, so the active-flexion coupling of DIP to two thirds of PIP does not describe this posture. The ring and little fingers fan toward the little finger's side.
-
-The thumb rests on the same rule as the fingers, every digit at one share of its joints' ranges: the fingers' mean proximal flexion is 22.2 degrees of the MCP's 80 (AAOS), their mean PIP flexion 14.4 of 90, so the thumb's MCP rests at 0.278 of its 50 degrees (13.9) and its IP at 0.160 of its 80 (12.8), each about its own bone from the metacarpal. The one reference thumb walked alone (f1, proximal phalanx about 22 degrees from the hand's axis, which includes the metacarpal's own tilt) is a check of the rule, not an input.
+The thumb's carpometacarpal joint (`HandThumb1`) stands 0.230 of the wrist-to-knuckle-III distance along the hand, 0.310 toward the thumb and 0.214 toward the palm. Its metacarpal, proximal and distal phalanges point at `[spread, flexion]` 17.6, 26.5; 16.8, 23.2; and 20.8, 23.0 in the same frame. The measured metacarpal and thumb lengths run along those directions.
 
 ## Section shape on the reference
 
@@ -82,15 +80,15 @@ AAOS norms as transcribed by Hendriks et al. 2020 ([hendriks-2020-aaos](../sourc
 
 ## Knuckle arc, palm and thumb
 
-- Metacarpal lengths over the third, CT ([reddy-2024-metacarpal-ct](../sources/reddy-2024-metacarpal-ct.md)): thumb 0.711, index 1.039, ring 0.883, little 0.797. The third-MC/reach factor 0.774 is a retained transfer convention across the Reddy and de Leva datums; its exact aggregation has not been recovered. It is not a direct Reddy measurement or an exactly recomputed pooled ratio. The bases are level across the distal carpal row (conventional), so the heads arc: in an adult the index head is about 3 mm beyond the middle knuckle, the ring 9 mm and the little 16 mm behind it.
-- The thumb's carpometacarpal joint sits at the metacarpal base level, radial and palmar (placement conventional), with the measured metacarpal length and the identity's thumb length for its phalanges.
+- Metacarpal lengths over the third, CT ([reddy-2024-metacarpal-ct](../sources/reddy-2024-metacarpal-ct.md)): thumb 0.711, index 1.039, ring 0.883, little 0.797. The third metacarpal over the wrist centre to MET3 is Reddy's third metacarpal over de Leva's WJC-to-MET3: 60.4 / 78.0 for women and 66.6 / 86.2 for men. The bases are level across the distal carpal row (conventional), so the heads arc: in an adult the index head is about 3 mm beyond the middle knuckle, the ring 9 mm and the little 16 mm behind it.
+- The thumb's carpometacarpal joint stands where SOMA-X's template rig holds it (Capture posture), with the measured metacarpal length and the identity's thumb length for its phalanges.
 
 - Palm length and thumb length are identity measurements. Adults: palm 0.601 (women) and 0.603 (men) of hand length (ANSUR II means), thumb 0.359 and 0.356 (1977 survey, 16 to 18 years). Children: the middle finger beyond the palm grows along the 1977 curve (0.428 to 0.439 girls, 0.416 to 0.435 boys of hand length from 2-4 to 16-18 years) and the thumb along its own (0.335 to 0.359, 0.341 to 0.356).
 - The middle finger from its joint is 1.347 times its length beyond the crease (de Leva's knuckle fraction 0.459 against ANSUR II palm length), which places the third knuckle.
 - Finger lengths relative to the middle finger from the 1987-1988 Army hand survey ([greiner-1991-hand](../sources/greiner-1991-hand.md)), sexes averaged: index 0.900, ring 0.940, little 0.764. The children's surveys give index 0.907 to 0.918 and little 0.74 to 0.75, within two hundredths; holding adult ratios at every age is a modelling inference. The same survey gives adult thumb 0.351 (women) and 0.359 (men) of hand length; children follow the 1977 curve.
 - The Army survey's means give index over ring (2D:4D) 0.964 for women and 0.951 for men. Averaging them is a modelling assumption, not an individual anatomical constraint.
 
-The pure generating hand carries the retained form's direction from its nominal axial crease `[crease, 0, 0]` to `[branch, thenar.b, thenar.c]` into the orthonormal hand frame by similarity. The CMC is the ray's intersection with the common metacarpal-base plane, and its measured metacarpal length continues along that ray. This nominal origin is a declared transfer proxy, not the old wrist skin loop's mean, a measured WJC-to-thenar vector or a recovered CMC. No separate depth input is inferred and the old anisotropic skin solve is not replayed. This replaces the planar midpoint-to-public-palm-corner convention, which placed both CMC and MCP in the palm plane. The public thumb identity is crease-to-tip; the internal MCP-to-tip phalanx length retains that explicit transfer proxy. The other fingers, public crease and material frame keep their separate owners.
+The public thumb identity is crease-to-tip; the internal MCP-to-tip phalanx length keeps that length. The other fingers, public crease and material frame keep their separate owners.
 
 ## Finger widths and webs
 
@@ -109,7 +107,7 @@ At an interphalangeal turn, the section's measured breadth and both signed depth
 - Phalanx lengths as fractions of hand length: Buchholz et al. 1992 remains unread; Buryanov and Kotiuk 2010 gives absolute lengths and shares of the finger, not of hand length.
 - Ring and little fingers: on the reference bodies, measured from their more distal web along their own sections, they are 0.82 to 0.87 and 0.62 to 0.65 of the middle finger. Part of the gap to Greiner's 0.940 and 0.764 is his crease datum; Buryanov's web datum gives 0.927 and 0.716. The rest is open: a finger between two webs is read from the more distal one by the observer, and which web Buryanov's X-ray shadow marks for the ring finger is not stated.
 - Nail plate dimensions and curvature.
-- Positions of the metacarpal bases (the carpometacarpal line) and of the thumb's carpometacarpal joint: no measured source, so the bases are taken level.
+- Positions of the metacarpal bases (the carpometacarpal line): no measured source, so the finger bases are taken level.
 - Child metacarpal proportions: none read, so adult CT ratios are held.
 - Finger abduction ranges.
 - `AutoMovieHumanoidBone` has no bones for metacarpals two to five, so palm arching (cupping) cannot be posed; either `interface` gains metacarpal bones or Human keeps an internal palm arch.

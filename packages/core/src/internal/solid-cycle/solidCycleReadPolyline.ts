@@ -1,7 +1,7 @@
 import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
+import { pointInTupleRing } from "../planar-intersection/pointInTupleRing";
 import type { ISolidCyclePrepared } from "./ISolidCyclePrepared";
-import { solidCycleCrossed } from "./solidCycleCrossed";
 import { solidCycleShift } from "./solidCycleShift";
 import { solidCycleSpan } from "./solidCycleSpan";
 import { solidCycleWindingCrossings } from "./solidCycleWindingCrossings";
@@ -28,7 +28,7 @@ export function solidCycleReadPolyline(
     if (low > high) return cycle.kind === "island" ? false : true;
     const w: number = solidCycleShift(v, (low + high) / 2, period);
     let inside: boolean =
-      w >= low && w < high ? solidCycleCrossed(cycle, u, w) : false;
+      w >= low && w < high ? pointInTupleRing(cycle.chart, u, w) : false;
     if (period !== undefined && period > 0)
       for (
         let k: number = 1;
@@ -38,8 +38,10 @@ export function solidCycleReadPolyline(
         const down: number = w - k * period;
         const up: number = w + k * period;
         inside =
-          (down >= low && down < high && solidCycleCrossed(cycle, u, down)) ||
-          (up >= low && up < high && solidCycleCrossed(cycle, u, up));
+          (down >= low &&
+            down < high &&
+            pointInTupleRing(cycle.chart, u, down)) ||
+          (up >= low && up < high && pointInTupleRing(cycle.chart, u, up));
       }
     return cycle.kind === "island" ? inside : !inside;
   }

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createToiletArchetype } from "../../internal/mounted-fixtures/createToiletArchetype";
+import { createToiletArchetype } from "../../internal/plumbing-fixtures/createToiletArchetype";
 
 /** Public operations for Auto Movie Archetype Toilet. */
 export namespace AutoMovieArchetypeToilet {
@@ -14,7 +14,6 @@ export namespace AutoMovieArchetypeToilet {
    *   bands.
    * @param seed Resolves unspecified values.
    * @returns The admitted fixture or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeToilet.IParams | undefined = undefined,

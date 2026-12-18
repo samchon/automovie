@@ -1,5 +1,6 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
 import type { AutoMovieAffordanceKind } from "./AutoMovieAffordanceKind";
 import type { AutoMovieGripKind } from "./AutoMovieGripKind";
 import type { IAutoMovieAffordanceCoupling } from "./IAutoMovieAffordanceCoupling";
@@ -58,8 +59,8 @@ export interface IAutoMovieAffordance<Id extends string = string> {
 
   /**
    * Positive depth in metres. For a `seat`, runs from the front edge back along
-   * `-Z`; for a `surface`, `pedal` or `stirrup`, the extent along `+Z` centred
-   * on the frame; for a `socket`, inward against `+Y`. Other kinds ignore it.
+   * `-Z`; for a `surface`, `pedal`, `stirrup` or `cavity`, the extent along `+Z`
+   * centred on the frame; for a `socket`, inward against `+Y`. Other kinds ignore it.
    *
    * @exclusiveMinimum 0
    */
@@ -125,8 +126,8 @@ export interface IAutoMovieAffordance<Id extends string = string> {
 
   /**
    * Positive extent in metres along `+X`, centred on the frame, for a `seat`,
-   * `surface`, `pedal` plate, `stirrup` tread or `aperture` opening. Other
-   * kinds ignore it.
+   * `surface`, `pedal` plate, `stirrup` tread, `aperture` opening or `cavity`.
+   * Other kinds ignore it.
    *
    * @exclusiveMinimum 0
    */
@@ -143,12 +144,25 @@ export interface IAutoMovieAffordance<Id extends string = string> {
   outline?: IAutoMovieVector3[];
 
   /**
-   * `aperture` clear height along `+Y` from the frame, in metres, positive;
-   * other kinds ignore it.
+   * `aperture` or `cavity` clear height along `+Y` from the frame, in metres,
+   * positive; other kinds ignore it.
    *
    * @exclusiveMinimum 0
    */
   height?: number;
+
+  /**
+   * Id of the articulation of this model that opens and closes a `cavity`, such
+   * as a lid's hinge or a drawer's slider. Other kinds leave it absent.
+   */
+  gate?: string;
+
+  /**
+   * What keeps a load in a `cavity`, which declares it: nothing but its own
+   * weight (`open`), the closed `gate` (`lid-closed`), or a fitted tray or foam
+   * (`insert`). Other kinds leave it absent.
+   */
+  retention?: "open" | "lid-closed" | "insert";
 
   /**
    * Positive radius in metres; other kinds ignore it. For a `crank`, the arm
@@ -170,24 +184,27 @@ export interface IAutoMovieAffordance<Id extends string = string> {
   load?: number;
 
   /**
-   * Positive largest movement of an articulated part. Degrees for a `hinge`
-   * opening, a `knob` turn, a `wheel` turn to either side and a `crank` turn
-   * (unlimited when absent). Metres for a `slider` travel along `+X` and a
-   * `button`, `pedal` or `trigger` press or pull along `-Y`. Absent on any
-   * articulation but a `crank`, the articulation stays at rest. Other kinds
-   * ignore it.
+   * Largest movement of an articulated part. Degrees for a `hinge` opening, a
+   * `knob` turn, a `wheel` turn to either side and a `crank` turn (unlimited
+   * when absent). Metres for a `slider` travel along `+X` and a `button`,
+   * `pedal` or `trigger` press or pull along `-Y`. Absent on any articulation
+   * but a `crank`, the articulation does not move this way. Other kinds ignore
+   * it.
    *
-   * @exclusiveMinimum 0
+   * Positive, except that a `hinge`, `knob` or `slider` at this end of its run
+   * states 0 with a positive `reverse`.
+   *
+   * @minimum 0
    */
   travel?: number;
 
   /**
-   * Positive largest movement of a `hinge`, `knob` or `slider` the other way
-   * from rest, reached by a negative travel: degrees for a turn, such as a
-   * double-acting door's swing, metres for a slider's run along `-X`. Absent,
-   * travel runs from 0 to `travel`. Other kinds ignore it.
+   * Largest movement of a `hinge`, `knob` or `slider` the other way from rest,
+   * reached by a negative travel: degrees for a turn, such as a double-acting
+   * door's swing, metres for a slider's run along `-X`. Absent or 0, travel
+   * runs from 0 to `travel`, which is then positive. Other kinds ignore it.
    *
-   * @exclusiveMinimum 0
+   * @minimum 0
    */
   reverse?: number;
 
@@ -233,4 +250,10 @@ export interface IAutoMovieAffordance<Id extends string = string> {
    * driving. Absent, the articulation is set on its own.
    */
   follows?: IAutoMovieAffordanceCoupling;
+
+  /**
+   * A `hinge`'s limb as a beam along its `+X`, which a sway travel bends in the
+   * wind: the bar it carries gives the length and radii, its model the material.
+   */
+  beam?: IAutoMovieMotionBranch;
 }

@@ -9,7 +9,7 @@ export interface IHumanHairComb {
   readonly normal: AutoMovieVector3Tuple;
 
   /**
-   * Length over which the comb relaxes from launch to hang, metres.
+   * Length of the guide, metres.
    *
    * @exclusiveMinimum 0
    */
@@ -31,8 +31,11 @@ export interface IHumanHairComb {
   readonly steps: number;
 
   /**
-   * Level the guide is cut at, the figure's height in metres. Null ends it at
-   * its length instead.
+   * Steps to comb from the root. Past `steps` the guide runs on as it fell at
+   * its end.
+   *
+   * @type uint32
+   * @minimum 1
    */
-  readonly hem: number | null;
+  readonly extent: number;
 }

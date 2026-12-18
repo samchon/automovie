@@ -1,5 +1,8 @@
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
+import { nearestCycle } from "../../scalar-arithmetic/scalarArithmetic/nearestCycle";
+import { shortestDegrees } from "../../scalar-arithmetic/scalarArithmetic/shortestDegrees";
+
 export function prepareNearestAdmissibleSwivel(
   arcs: readonly IAutoMovieSwivelArcs.IArc[],
 ): (desired: number) => number | null {
@@ -12,14 +15,11 @@ export function prepareNearestAdmissibleSwivel(
     for (let i: number = 0; i < arcs.length; ++i) {
       const arc: IAutoMovieSwivelArcs.IArc = arcs[i]!;
       // The desired swivel's alias nearest the arc's middle.
-      const alias: number =
-        desired - 360 * Math.round((desired - middles[i]!) / 360);
+      const alias: number = nearestCycle(desired, middles[i]!, 360);
       if (arc.to - arc.from >= 360 || (alias >= arc.from && alias <= arc.to))
         return arc.to - arc.from >= 360 ? desired : alias;
       for (const end of [arc.from, arc.to]) {
-        const away: number = Math.abs(
-          ((((end - desired) % 360) + 540) % 360) - 180,
-        );
+        const away: number = Math.abs(shortestDegrees(end - desired));
         if (away < least) {
           least = away;
           best = end;

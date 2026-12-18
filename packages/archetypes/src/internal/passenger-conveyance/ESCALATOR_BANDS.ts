@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeEscalator } from "../../architecture/building/AutoMovieArchetypeEscalator";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CONVEYANCE_ESTIMATE_SOURCE } from "./CONVEYANCE_ESTIMATE_SOURCE";
 import { ESCALATOR_KONE_SOURCE } from "./ESCALATOR_KONE_SOURCE";
 
 /** The drawn dimensions' bands. */
 export const ESCALATOR_BANDS: Readonly<
-  Record<AutoMovieArchetypeEscalator.Drawn, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeEscalator.Drawn, IAutoMovieModelBand>
 > = {
   rise: AutoMovieArchetypeBand.metres(
     2,

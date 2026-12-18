@@ -5,20 +5,20 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { station as humanEnsembleStation } from "../ensemble/human-ensemble/station";
-import { count as humanFormationCount } from "../ensemble/human-formation/count";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
-/**
- * Read a member's moving place in a formation, for `station` of
- * `AutoMovieMotionHumanBase.travel`.
- */
+/** Name the slot a member keeps in a formation, and how closely. */
 export function groupStation(
   props: IAutoMovieMotionHumanGroup.IStationProps,
-): IAutoMovieResult<IAutoMovieMotionHumanFormation.IStation, IAutoMovieMotionError, null> {
-  const { ensemble, member, end } = props;
+): IAutoMovieResult<
+  IAutoMovieMotionHumanFormation.IStation,
+  IAutoMovieMotionError,
+  null
+> {
+  const { ensemble, member, end }: IAutoMovieMotionHumanGroup.IStationProps =
+    props;
   const formation: IAutoMovieMotionHumanFormation | undefined =
-    props.formation ?? ensemble.input.formation;
+    props.formation ?? ensemble.formation;
   if (formation === undefined)
     return refuseHumanMotion({
       kind: "parameter",
@@ -27,19 +27,29 @@ export function groupStation(
       reason: "the member has no formation to keep",
       fix: "give a formation or create a group with one",
     });
-  if (
-    ensemble.members[member.index]?.subject !== member.subject ||
-    member.index >= humanFormationCount(formation)
-  )
-    return refuseHumanMotion({
-      kind: "participant",
-      axis: "member",
-      value: member.subject,
-      reason: "the member has no slot in this group's formation",
-      fix: "give a group member and a formation with its slot",
-    });
   return {
     success: true,
-    value: humanEnsembleStation(ensemble, member, formation, end),
+    value: {
+      formation,
+      slot: member,
+      ...(end === undefined ? {} : { end }),
+      dress: {
+        bound: {
+          type: "range",
+          range: {
+            key: "formation.dress",
+            novice: 0.08,
+            elite: 0.04,
+            unit: "m",
+            axis: "timing",
+            source: {
+              type: "provisional",
+              missing:
+                "how far a member drifts from their slot by drill; about the 4 cm dressing of a formed line stands in",
+            },
+          },
+        },
+      },
+    },
   };
 }

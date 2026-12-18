@@ -1,8 +1,6 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
-  IAutoMovieJointAxes,
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
   IAutoMovieQuaternion,
@@ -14,6 +12,7 @@ import type { IJointTransform } from "./IJointTransform";
 import type { IPostStrainMorph } from "./IPostStrainMorph";
 import { prepareJointTransforms } from "./prepareJointTransforms";
 import { prepareMorphedPositionsBuffer } from "./prepareMorphedPositionsBuffer";
+import { prepareSkinCorrectives } from "./prepareSkinCorrectives";
 
 /**
  * Resolve one pose, then evaluate the requested points and differentials
@@ -24,16 +23,20 @@ import { prepareMorphedPositionsBuffer } from "./prepareMorphedPositionsBuffer";
  * request positions only where the first pass has not produced them.
  * A full CPU reader can supply a slot per source vertex to scatter the
  * same derivatives directly into the strain solve. A negative slot omits it.
+ *
+ * A skin with `correctives` moves its rest points by the pose before the
+ * blend. A caller that already holds this pose's offsets supplies them, laid
+ * out as the mesh's positions, and the network does not run again.
  */
 export function prepareSkinEvaluation(
   mesh: IAutoMovieMesh,
   rest: readonly IAutoMovieResolvedBone[],
   helpers?: readonly IAutoMovieHelperBone[],
-  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   helperPoses?: readonly IAutoMovieHelperPose[],
   residual?: IPostStrainMorph,
+  offsets?: Float64Array,
 ) => (
   subset: ArrayLike<number> | undefined,
   matrices?: Float64Array,
@@ -47,7 +50,7 @@ export function prepareSkinEvaluation(
   const transforms: ReturnType<typeof prepareJointTransforms> =
     prepareJointTransforms(skin.joints, rest, skin.rollHelpers, helpers);
   const locals: ReturnType<typeof prepareHelperLocals> =
-    prepareHelperLocals(helpers ?? [], rest, jointAxes);
+    prepareHelperLocals(helpers ?? [], rest);
   const helperPose: Parameters<typeof locals>[0] = {};
   const count: number = mesh.positions.length / 3;
   const stride: number = skin.influences ?? 4;
@@ -76,6 +79,9 @@ export function prepareSkinEvaluation(
   const scale: Float64Array = new Float64Array(dual ? 9 : 0);
   const map: Float64Array = new Float64Array(12);
   let joints: readonly IJointTransform[];
+  let bones: readonly IAutoMovieResolvedBone[];
+  let shift: Float64Array | undefined;
+  let correct: ReturnType<typeof prepareSkinCorrectives> | undefined;
   let surface: Float64Array | undefined;
   let vectors: Float64Array | undefined;
   let morph: ReturnType<typeof prepareMorphedPositionsBuffer> | undefined;
@@ -83,7 +89,10 @@ export function prepareSkinEvaluation(
     posed: readonly IAutoMovieResolvedBone[],
     helperPoses?: readonly IAutoMovieHelperPose[],
     residual?: IPostStrainMorph,
+    offsets?: Float64Array,
   ): typeof evaluate => {
+    bones = posed;
+    shift = offsets;
     helperPose.helpers = helperPoses as IAutoMovieHelperPose[] | undefined;
     joints = transforms(posed, locals(helperPose, posed));
     surface = undefined;
@@ -109,6 +118,12 @@ export function prepareSkinEvaluation(
     const positions: Float64Array | undefined = out === undefined
       ? undefined
       : (surface ??= (morph ??= prepareMorphedPositionsBuffer(mesh))(morphWeights));
+    if (positions !== undefined && skin.correctives !== undefined)
+      shift ??= (correct ??= prepareSkinCorrectives(
+        skin.correctives,
+        rest,
+        count,
+      ))(bones);
     const length: number = subset?.length ?? count;
     for (let at: number = 0; at < length; ++at) {
       const vertex: number = subset?.[at] ?? at;
@@ -140,9 +155,14 @@ export function prepareSkinEvaluation(
               map[k]! * a + map[k + 1]! * b + map[k + 2]! * c;
           }
       }
-      const x: number = positions[offset]!;
-      const y: number = positions[offset + 1]!;
-      const z: number = positions[offset + 2]!;
+      let x: number = positions[offset]!;
+      let y: number = positions[offset + 1]!;
+      let z: number = positions[offset + 2]!;
+      if (shift !== undefined) {
+        x += shift[offset]!;
+        y += shift[offset + 1]!;
+        z += shift[offset + 2]!;
+      }
       for (let row: number = 0; row < 3; ++row) {
         const k: number = 3 * row;
         out[offset + row] = map[k]! * x + map[k + 1]! * y +

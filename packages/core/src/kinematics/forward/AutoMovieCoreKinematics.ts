@@ -74,6 +74,7 @@ import { bodyRegionBones as bodyRegionBonesOwner } from "../../internal/actor-ta
 import { prepareResolveActorWorldFrame as prepareResolveActorWorldFrameOwner } from "../../internal/actor-targets/prepareResolveActorWorldFrame";
 import { prepareResolveBoneTarget as prepareResolveBoneTargetOwner } from "../../internal/actor-targets/prepareResolveBoneTarget";
 import { prepareArticulatedRig as prepareArticulatedRigOwner } from "../../internal/articulated-rig/prepareArticulatedRig";
+import { prepareArticulatedTravelRanges as prepareArticulatedTravelRangesOwner } from "../../internal/articulated-rig/prepareArticulatedTravelRanges";
 import type { IMomentumMeasure as IMomentumMeasureOwner } from "../../internal/body-momentum/IMomentumMeasure";
 import type { IPosedBody as IPosedBodyOwner } from "../../internal/body-momentum/IPosedBody";
 import type { IPrincipalMassFrame as IPrincipalMassFrameOwner } from "../../internal/body-momentum/IPrincipalMassFrame";
@@ -877,6 +878,25 @@ export namespace AutoMovieCoreKinematics {
     rig: IAutoMovieArticulatedRig<Bone>,
   ): IAutoMovieArticulatedRigReader<Bone> {
     return prepareArticulatedRigOwner<Bone>(rig);
+  }
+
+  /**
+   * Prepare the values a rig's one-axis joints take while some of them move.
+   *
+   * A coupling between its turning points is monotone, so a follower's range
+   * ends at its leader's ends or at a table point or dead centre between them.
+   *
+   * @param rig A rig {@link prepareArticulatedRig} admits.
+   * @returns The reader of every one-axis joint's range, each in the joint's
+   *   unit, from the driven joints' ranges. An undriven joint stands at 0.
+   * @throws {RangeError} For a malformed rig or coupling.
+   */
+  export function prepareArticulatedTravelRanges<Bone extends string>(
+    rig: IAutoMovieArticulatedRig<Bone>,
+  ): (
+    driven: ReadonlyMap<Bone, IAutoMovieAngleRange>,
+  ) => ReadonlyMap<Bone, IAutoMovieAngleRange> {
+    return prepareArticulatedTravelRangesOwner<Bone>(rig);
   }
 
   /**

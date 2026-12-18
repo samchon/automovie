@@ -1,0 +1,207 @@
+import { AutoMovieArchetypeRacket } from "@automovie/archetypes";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance } from "@automovie/core";
+import type {
+  AutoMovieMotionHumanRacketStroke,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
+import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import { FamilyCaseKit } from "../FamilyCaseKit";
+import { ballStrikeCaseBall } from "../internal/ballStrikeCaseBall";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+
+/**
+ * A header and a forehand leave a still ball where it is until the stroke and
+ * send it away afterwards; every court stroke from quiet standing swings the
+ * racket hand through its contact and ends standing.
+ */
+export function sportStrikeFeatures(): readonly IMotionFeatureCase[] {
+  return [header(), forehand(), ...STROKES.map(stroke)];
+}
+
+/** A ball hung a quarter metre before the head is headed away. */
+function header(): IMotionFeatureCase {
+  const head: IAutoMovieVector3 =
+    FamilyCaseKit.body("m-average").body.rest[AutoMovieCoreBoneIndex.head]!;
+  const ball = requireArchetypeFixture(
+    ballStrikeCaseBall(() => ({ x: head.x, y: head.y, z: head.z + 0.25 })),
+  ).prop;
+  return {
+    name: "sport-header",
+    performers: [{ subject: "a", body: "m-average" }],
+    props: [ball],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "header",
+      template: AutoMovieMotionHumanSport.header,
+      params: {
+        ball: ball.subject,
+        target: {
+          kind: "point",
+          frame: "world",
+          at: { x: head.x, y: 0, z: head.z + 8 },
+        },
+        impact: 0.4,
+        recovery: 0.5,
+        speed: 8,
+      },
+    }).node,
+    promises: [
+      {
+        type: "order",
+        instants: [at("header", "ready"), at("header", "stroke"), at("header", "relax")],
+      },
+      ...struck(ball, "header"),
+      { type: "end", base: "standing" },
+    ],
+  };
+}
+
+/** A forehand with a racket taken up first returns a still tennis ball. */
+function forehand(): IMotionFeatureCase {
+  const ball = requireArchetypeFixture(
+    ballStrikeCaseBall(() => ({ x: -0.81, y: 1.28, z: 0.55 }), "tennis"),
+  ).prop;
+  const model = requireArchetypeFixture(
+    AutoMovieArchetypeRacket.create({ id: "racket", kind: "tennis" }),
+  );
+  const racket: IAutoMovieMotionHumanProp = {
+    subject: "racket",
+    frame: {
+      position: { x: -0.36, y: 0.452, z: 0.19 },
+      rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+    },
+    points: {},
+    affordances: model.affordances,
+    shapes: model.shapes(),
+    body: model.body,
+  };
+  return {
+    name: "sport-forehand",
+    performers: [{ subject: "a", body: "m-average" }],
+    props: [ball, racket],
+    composition: AutoMovieMotionHumanChain.subject("a")
+      .play({
+        name: "stand",
+        template: AutoMovieMotionHumanEveryday.stand,
+        params: { hold: 0.3 },
+      })
+      .play({
+        name: "pickUp",
+        template: AutoMovieMotionHumanHandling.pickUp,
+        params: {
+          prop: "racket",
+          handle: "grip",
+          lift: 0.11,
+          use: { tip: "sweetSpot", line: "oblique" },
+        },
+      })
+      .play({
+        name: "forehand",
+        template: AutoMovieMotionHumanSport.forehand,
+        params: {
+          tool: "racket",
+          ball: ball.subject,
+          target: { kind: "point", frame: "world", at: { x: 0.8, y: 0, z: 5.6 } },
+          impact: 0.55,
+          recovery: 0.4,
+          speed: 8.9,
+        },
+      }).node,
+    promises: [
+      {
+        type: "order",
+        instants: [
+          at("forehand", "ready"),
+          at("forehand", "strokeStart"),
+          at("forehand", "stroke"),
+          at("forehand", "strokeEnd"),
+          at("forehand", "relax"),
+        ],
+      },
+      ...struck(ball, "forehand"),
+    ],
+  };
+}
+
+/** A court stroke from quiet standing. */
+function stroke(kind: AutoMovieMotionHumanRacketStroke): IMotionFeatureCase {
+  return {
+    name: `sport-racket-${kind}`,
+    performers: [{ subject: "a", body: "m-average" }],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "racket",
+      template: AutoMovieMotionHumanSport.racket,
+      params: { kind },
+    }).node,
+    promises: [
+      {
+        type: "order",
+        instants: [
+          at("racket", "ready"),
+          at("racket", "strokeStart"),
+          at("racket", "stroke"),
+          at("racket", "strokeEnd"),
+          at("racket", "relax"),
+        ],
+      },
+      {
+        type: "travel",
+        point: { type: "joint", subject: "a", bone: "rightHand" },
+        from: at("racket", "strokeStart"),
+        to: at("racket", "stroke"),
+        measure: "distance",
+        minimum: AutoMovieCoreFilmTolerance.SITE,
+      },
+      { type: "end", base: "standing" },
+    ],
+  };
+}
+
+/** The ball holds still until the contact and leaves along the floor after it. */
+function struck(
+  ball: IAutoMovieMotionHumanProp,
+  action: string,
+): IMotionFeatureCase["promises"] {
+  const site = { type: "site" as const, prop: ball.subject, site: "grip" };
+  return [
+    {
+      type: "travel",
+      point: site,
+      from: { type: "film", bound: "start" },
+      to: at(action, "stroke"),
+      measure: "distance",
+      maximum: AutoMovieCoreFilmTolerance.SITE,
+    },
+    {
+      type: "travel",
+      point: site,
+      from: at(action, "stroke"),
+      to: { type: "film", bound: "end" },
+      measure: "floor",
+      minimum: AutoMovieCoreFilmTolerance.SITE,
+    },
+  ];
+}
+
+/** An event of the performer's action. */
+function at(action: string, event: string): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", event, action };
+}
+
+/** The strokes of the public `AutoMovieMotionHumanRacketStroke`. */
+const STROKES = [
+  "tennisServe",
+  "tennisForehand",
+  "tennisBackhand",
+  "tennisVolley",
+  "badmintonLunge",
+  "badmintonClear",
+  "tableTennisTopspin",
+  "squashDrive",
+  "padelGlassReturn",
+] as const satisfies readonly AutoMovieMotionHumanRacketStroke[];

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 
 export function solidMeshAuthoritiesCollect(
   mesh: IAutoMovieSolidMesh.IMesh,
@@ -54,7 +55,7 @@ export function solidMeshAuthoritiesCollect(
       )
         return refuseGeometry("mesh", "face trim primitive exceeds the local half-period family");
       const target: number = closing
-        ? raw[1] + Math.round((a[1] - raw[1]) / period!) * period!
+        ? nearestCycle(raw[1], a[1], period!)
         : raw[1];
       const liftA: number =
         period === undefined

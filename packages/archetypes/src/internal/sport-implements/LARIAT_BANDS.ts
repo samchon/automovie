@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLariat } from "../../sport/equipment/AutoMovieArchetypeLariat";
 import { PROVISIONAL_UNREAD_SOURCE } from "./PROVISIONAL_UNREAD_SOURCE";
 
 /** The band of each free dimension. */
 export const LARIAT_BANDS: Readonly<
-  Record<AutoMovieArchetypeLariat.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeLariat.Dimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     30 * AutoMovieArchetypeUnits.FOOT,

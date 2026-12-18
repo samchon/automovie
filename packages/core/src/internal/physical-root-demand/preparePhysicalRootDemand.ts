@@ -19,7 +19,6 @@ import { preparePhysicalBalanceCentroidalTask } from "../physical-balance/prepar
 import { preparePhysicalSupportFootprint } from "../physical-balance/preparePhysicalSupportFootprint";
 import { readNativePhysicalSupportPose } from "../physical-balance/readNativePhysicalSupportPose";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
-import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { PHYSICAL_STANCE_BALANCE_TORSO_ERROR } from "../physical-stance/PHYSICAL_STANCE_BALANCE_TORSO_ERROR";
 import { preparePhysicalStanceDemand } from "../physical-stance/preparePhysicalStanceDemand";
@@ -27,6 +26,7 @@ import { preparePhysicalStanceSwingMomentum } from "../physical-stance/preparePh
 import { saturatePhysicalStanceBalance } from "../physical-stance/saturatePhysicalStanceBalance";
 import { spinPhysicalStanceSwing } from "../physical-stance/spinPhysicalStanceSwing";
 import { inverse, multiply } from "../rotation/quaternion";
+import { rotationVectorLog } from "../rotation/rotationVectorLog";
 import { add, dot, scale } from "../vectors/vector3";
 import { preparePhysicalRootDemandIntegrate } from "./preparePhysicalRootDemandIntegrate";
 

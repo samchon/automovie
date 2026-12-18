@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BARBELL_BANDS } from "../internal/load-models/BARBELL_BANDS";
 import { BARBELL_BETWEEN } from "../internal/load-models/BARBELL_BETWEEN";
 import { BARBELL_DISC } from "../internal/load-models/BARBELL_DISC";
@@ -57,11 +57,10 @@ export namespace AutoMovieArchetypeBarbell {
    * A weightlifting barbell: a steel bar with a sleeve at each end, and the
    * discs loaded on the sleeves when a load is given.
    *
-   * The bar lies along `X`, its middle at the origin, its axis a disc's radius
-   * above nothing: the origin is on the bar's axis, so a scene that rests it on
-   * the floor places it a loaded disc's radius up. `gripLeft` (on `+X`) and
-   * `gripRight` are where the two hands hold it, taken from the `-Z` side,
-   * `grip` apart.
+   * The bar lies along `X` with its middle at the origin. The origin is on the
+   * bar's axis, so a scene that rests the bar on the floor places it a loaded
+   * disc's radius up. `gripLeft` (on `+X`) and `gripRight` are where the two
+   * hands hold it, taken from the `-Z` side, `grip` apart.
    *
    * @param params The kind, any dimension the author fixes, and the load.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
@@ -113,11 +112,11 @@ export namespace AutoMovieArchetypeBarbell {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = BARBELL_UNITS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BARBELL_BANDS;
 }

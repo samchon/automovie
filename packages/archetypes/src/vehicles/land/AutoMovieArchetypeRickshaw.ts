@@ -2,19 +2,20 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createRickshawArchetype } from "../../internal/wheeled-carriages/createRickshawArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
-/** Canonical producer and authoring contract for Rickshaw. */
+/** A rickshaw drawn by a runner. */
 export namespace AutoMovieArchetypeRickshaw {
   /**
    * Pedestrian-drawn rickshaw.
    *
-   * Its shaft handles lead along +Z from the axle centre. The passenger sits
-   * over the axle with a separate footboard.
+   * The seat stands over the axle with a footboard ahead of it. Two shafts
+   * reach forward along `+Z` to where the runner holds them.
    *
-   * @param params The scene identity and the dimensions and catalogue choices
-   *   this carrier admits.
-   * @param seed Resolves omitted settings.
-   * @returns The digital model and its contacts, or the independent findings
-   *   for the selected catalogue profile.
+   * @param params The model's id, which read rickshaw, and any free dimension
+   *   the author fixes.
+   * @param seed Draws every choice and dimension left free; absent, the first
+   *   model and the middle of each band.
+   * @returns The model with its contact sites, or a finding for each refused
+   *   value.
    */
   export function create(
     params: AutoMovieArchetypeRickshaw.IParams | undefined = undefined,
@@ -34,8 +35,8 @@ export namespace AutoMovieArchetypeRickshaw {
   export type Model = "edo89210382" | "edo90360001" | "powerhouse245268";
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The rickshaw's dimensions, metres and the mass in kilograms, each as
+   * `AutoMovieArchetypeCart.Dimension` documents it.
    */
   export type Dimension =
     | "gripHeight"
@@ -46,18 +47,18 @@ export namespace AutoMovieArchetypeRickshaw {
 
   /**
    * The carts' shared affordance ids, documented on
-   * `AutoMovieArchetypeCart.Affordance`. This producer builds `coupling`,
+   * `AutoMovieArchetypeCart.Affordance`. A rickshaw has `coupling`,
    * `leftShaft`, `rightShaft`, `seat`, `footboard`, `leftSpin` and
    * `rightSpin`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 
-  /** The model identity, dimensions and this form's catalogue choices. */
+  /** The model's id, its free dimensions and which rickshaw. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
     "id" | "wheelDiameter" | "gripHeight" | "mass"
   > {
-    /** A model from this form's catalogue. */
+    /** Which read rickshaw; drawn from the seed when absent. */
     model?: Model;
   }
 }

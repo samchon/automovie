@@ -70,19 +70,16 @@ function bracedStations(route: typeof ROUTE, load: number): IAutoMovieMotionHuma
 export const SCENES_ASSISTANCE: readonly IScene[] = [
   ...AIDS.map(({ kind, body, x, z, height, load }: IAidStage): IScene => {
     const walker: boolean = kind === "walker";
-    const aid: IPlaygroundComposition.IObject = {
-      ...object(
-        "aid",
-        kind === "crutch" ? "createCrutch" : "createMobilityAid",
-        kind === "crutch" ? undefined : kind,
-        x,
-        z,
-        0,
-        0,
-        { height },
-      ),
-      aidWalk: { subject: "walker" },
-    };
+    const aid: IPlaygroundComposition.IObject = object(
+      "aid",
+      kind === "crutch" ? "createCrutch" : "createMobilityAid",
+      kind === "crutch" ? undefined : kind,
+      x,
+      z,
+      0,
+      0,
+      { height },
+    );
     return scene(
       {
         id: `walking-with-${kind}`,

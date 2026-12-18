@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import type { IHumanObjectAffordanceReader } from "./IHumanObjectAffordanceReader";
+import { readHumanObjectArticulateSite } from "./readHumanObjectArticulateSite";
 import { readHumanObjectArticulation } from "./readHumanObjectArticulation";
 
 /** Bind rest, externally posed, and articulated views of one prop affordance. */
@@ -36,7 +36,7 @@ export function prepareHumanObjectAffordance(
   }
   if (articulate === undefined) return { rest, posed, articulated: undefined };
   const narrow: IAutoMovieMotionHumanProp["articulateSite"] =
-    AutoMovieMotionHumanObject.articulateSite(prop);
+    readHumanObjectArticulateSite(prop);
   const selected: ReturnType<NonNullable<IAutoMovieArticulationSite["select"]>> | undefined =
     narrow?.select?.(id);
   return {

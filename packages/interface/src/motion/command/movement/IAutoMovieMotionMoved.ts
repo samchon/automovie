@@ -1,0 +1,92 @@
+import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
+import type { IAutoMovieFluidSpraySample } from "../../../fluid/IAutoMovieFluidSpraySample";
+import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMesh } from "../../../model/IAutoMovieMesh";
+import type { IAutoMovieWind } from "../../../physics/IAutoMovieWind";
+import type { IAutoMovieMotionEntityPlan } from "../../entity/prop/IAutoMovieMotionEntityPlan";
+import type { IAutoMovieMotionHumanSheath } from "../../human/templates/interaction/IAutoMovieMotionHumanSheath";
+
+/** Everything a declared movement shows, read on the film clock. */
+export interface IAutoMovieMotionMoved {
+  /**
+   * The moving bodies in declared order, those of a named source movement
+   * first. Empty for a movement of a surface alone.
+   */
+  readonly bodies: readonly IAutoMovieMotionMoved.IBody[];
+
+  /** The displaced ground or water. Absent when the movement moves none. */
+  readonly surface?: IAutoMovieMotionMoved.ISurface;
+
+  /** The flying water at a film second. Absent when the movement throws none. */
+  readonly spray?: (t: number) => IAutoMovieFluidSpraySample | null;
+
+  /**
+   * The driven cloth's latest completed step at a film second. Absent when
+   * the movement drives none.
+   */
+  readonly cloth?: (t: number) => IAutoMovieMotionMoved.ICloth;
+
+  /**
+   * The seated prop's frame in its holder, the hips' frame for a seat on the
+   * body. Absent unless a prop is mated.
+   */
+  readonly seat?: IAutoMovieRigidTransform;
+
+  /** The carrier and the blade seated in it. Absent unless one is mated. */
+  readonly sheath?: IAutoMovieMotionHumanSheath.IStaging;
+
+  /**
+   * The authored wind the movement's sways bend its branches in, so a drawn
+   * leaf can turn in the same air. Absent when the movement has no sway.
+   */
+  readonly wind?: IAutoMovieWind;
+}
+
+/** Readers of {@link IAutoMovieMotionMoved}. */
+export namespace IAutoMovieMotionMoved {
+  /** One body's root, joints, cycles and cues. */
+  export interface IBody extends Omit<IAutoMovieMotionEntityPlan, "entity"> {
+    /** The displayed rig. Absent when the movement declared none. */
+    readonly entity?: IAutoMovieEntity;
+
+    /** What broke out of a prop. Absent for a whole body. */
+    readonly piece?: IPiece;
+  }
+
+  /** One closed piece of a broken prop. */
+  export interface IPiece {
+    /** Its site's index in the break. */
+    readonly site: number;
+
+    /** Its faces in the whole prop's model frame, metres. */
+    readonly mesh: IAutoMovieMesh;
+  }
+
+  /** A cloth after one completed step. */
+  export interface ICloth {
+    /** The completed step, counted from the cloth's own first state. */
+    readonly step: number;
+
+    /** World particle positions in metres, packed xyz in the cloth's order. */
+    readonly positions: readonly number[];
+  }
+
+  /** A ground or water surface over world X and Z. */
+  export interface ISurface {
+    /** Read the whole surface at one film second. */
+    readonly at: (t: number) => (x: number, z: number) => ISurfacePoint;
+  }
+
+  /** A surface at one world X and Z. */
+  export interface ISurfacePoint {
+    /** World metres. */
+    readonly height: number;
+
+    /** The unit upward normal. */
+    readonly normal: IAutoMovieVector3;
+
+    /** World metres per second; zero for ground at rest. */
+    readonly velocity: IAutoMovieVector3;
+  }
+}

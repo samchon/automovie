@@ -114,8 +114,7 @@ export interface IAutoMovieMotionHumanLexiconSportParams extends IAutoMovieMotio
   hammerTurn: IAutoMovieMotionHumanHammerTurn;
 
   /** A catcher's crouch behind the plate, the glove presented where given. */
-  catcherCrouch: Omit<IAutoMovieMotionHumanBaseball.IParams, "kind" | "glove"> &
-    Required<Pick<IAutoMovieMotionHumanBaseball.IParams, "glove">>;
+  catcherCrouch: Omit<IAutoMovieMotionHumanBaseball.ICatcherCrouch, "kind">;
 
   /** Fielding a ground ball. */
   fieldGrounder: Omit<IAutoMovieMotionHumanBaseball.IParams, "kind" | "glove">;

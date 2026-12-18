@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { MIRROR_BANDS } from "../../internal/mounted-fixtures/MIRROR_BANDS";
 import { MIRROR_SIZES } from "../../internal/mounted-fixtures/MIRROR_SIZES";
 import { MIRROR_UNITS } from "../../internal/mounted-fixtures/MIRROR_UNITS";
@@ -103,7 +103,7 @@ export namespace AutoMovieArchetypeMirror {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = MIRROR_UNITS;
 
   /**
@@ -133,6 +133,6 @@ export namespace AutoMovieArchetypeMirror {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = MIRROR_BANDS;
 }

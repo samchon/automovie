@@ -63,14 +63,12 @@ export interface IQuadrupedBodyProfileConstruction {
   inset: number;
 
   /**
-   * Four initial fore directions from down, degrees, before shared
-   * parent-solid neutral connection.
+   * The fore bones' directions, degrees from straight down toward the front.
    */
   forePitch: readonly [number, number, number, number];
 
   /**
-   * Four initial hind directions from down, degrees, before shared
-   * parent-solid neutral connection.
+   * The hind bones' directions, degrees from straight down toward the front.
    */
   hindPitch: readonly [number, number, number, number];
 

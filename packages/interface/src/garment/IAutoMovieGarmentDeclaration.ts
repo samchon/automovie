@@ -1,0 +1,500 @@
+import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
+import type { IAutoMovieGarmentLimit } from "./IAutoMovieGarmentLimit";
+import type { IAutoMovieGarmentNotch } from "./IAutoMovieGarmentNotch";
+import type { IAutoMovieGarmentSeam } from "./IAutoMovieGarmentSeam";
+
+/**
+ * Everything a family states about one garment, as plain data in metres. The
+ * garment compiler constructs the points, solves the stated lengths, samples
+ * the curves, offsets the cut lines, sews the pieces and settles them on a
+ * wearer.
+ *
+ * Draw each piece in its own chart, with local `+Y` up and the cloth to the
+ * left of its stitch loop.
+ */
+export interface IAutoMovieGarmentDeclaration {
+  /** Readable name, such as `trousers`. */
+  readonly name: string;
+
+  /**
+   * Figures the compiler computes once, before it draws, each from numbers and
+   * the figures before it, such as a run's length from the measurements and the
+   * design's choices. A coordinate reads one by its share in `plus`.
+   */
+  readonly figures?: readonly IAutoMovieGarmentDeclaration.IFigure[];
+
+  /** Figures the compiler solves for, each in one step of `solve`. */
+  readonly unknowns?: readonly IAutoMovieGarmentDeclaration.IUnknown[];
+
+  /**
+   * Fittings in order. An unknown of a later step keeps its starting value
+   * until then, and every stated length must hold at the end.
+   */
+  readonly solve?: readonly IAutoMovieGarmentDeclaration.IFitting[];
+
+  /** The flat pieces, in output order. */
+  readonly pieces: readonly IAutoMovieGarmentDeclaration.IPiece[];
+
+  /** Seams between runs, named by piece and run. */
+  readonly seams: readonly IAutoMovieGarmentSeam[];
+
+  /** Buttons and zipper teeth that join after sewing. */
+  readonly closures?: readonly IAutoMovieGarmentClosure[];
+
+  /** Openings that a body part must pass. */
+  readonly passages?: readonly IAutoMovieGarmentDeclaration.IPassage[];
+
+  /** Openings a support bears. */
+  readonly holds?: readonly IAutoMovieGarmentDeclaration.IHold[];
+
+  /** Admitted ranges of the family's figures. */
+  readonly limits?: readonly IAutoMovieGarmentLimit[];
+
+  /**
+   * Areal density of the cloth in kg/m², or `null` for pieces that are cut and
+   * never sewn.
+   */
+  readonly density: number | null;
+
+  /**
+   * Largest distance between neighbouring vertices along the sewn outlines.
+   * Edges inside a piece reach up to 1.43 times as far. Absent keeps only the
+   * vertices that the outlines and seams need.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly spacing?: number;
+}
+export namespace IAutoMovieGarmentDeclaration {
+  /**
+   * A condition on a figure: the element is present only while the figure is
+   * positive, or with `positive: false` only while it is not.
+   */
+  export interface IPresence {
+    readonly figure: string;
+    readonly positive: boolean;
+  }
+
+  /** A figure computed from numbers and earlier figures. */
+  export interface IFigure {
+    /** @minLength 1 */
+    readonly id: string;
+
+    readonly value: Formula;
+  }
+
+  /**
+   * A number, a figure named in `figures` before this one, or one operation on
+   * formulas: their sum, their product, the least or the most of them, the
+   * tangent of an angle in degrees, or the `value` of the choice whose `by` is
+   * least, the earlier one of equal ones.
+   */
+  export type Formula =
+    | number
+    | string
+    | { readonly sum: readonly Formula[] }
+    | { readonly product: readonly Formula[] }
+    | { readonly least: readonly Formula[] }
+    | { readonly most: readonly Formula[] }
+    | { readonly tan: Formula }
+    | { readonly leastBy: readonly { readonly by: Formula; readonly value: Formula }[] };
+
+  /** A number, or the name of a figure. */
+  export type Amount = number | string;
+
+  /**
+   * A figure, or a figure plus shares of the named unknowns and figures and of
+   * distances between points of the same piece.
+   */
+  export type Coordinate =
+    | number
+    | {
+        readonly at: number;
+        readonly plus?: Readonly<Record<string, number>>;
+        readonly of?: readonly IMeasure[];
+      };
+
+  /** A multiple of how far or which way one point lies from another. */
+  export interface IMeasure {
+    /**
+     * `x` and `y` are signed, from `from` to `to`. `angle` is that direction in
+     * degrees counterclockwise from `+X`, above -180 and at most 180.
+     */
+    readonly measure: "x" | "y" | "distance" | "angle";
+
+    readonly from: Point;
+
+    readonly to: Point;
+
+    readonly times: number;
+  }
+
+  /** A point of a piece's chart, stated or named among the piece's `points`. */
+  export type Point = IPoint | string;
+
+  export interface IPoint {
+    readonly x: Coordinate;
+    readonly y: Coordinate;
+  }
+
+  /** A quadratic Bezier of one control point, or a cubic one of two. */
+  export interface ICurve {
+    readonly from: Point;
+    readonly bend: Point | readonly [Point, Point];
+    readonly to: Point;
+  }
+
+  /**
+   * A named point and how it is found. Directions are in degrees,
+   * counterclockwise from `+X`.
+   */
+  export type Construction =
+    | IConstruction.IPoint
+    | IConstruction.IShift
+    | IConstruction.IToward
+    | IConstruction.IRotate
+    | IConstruction.IMeet
+    | IConstruction.IClamp
+    | IConstruction.ITangent
+    | IConstruction.ICross
+    | IConstruction.IAlong;
+  export namespace IConstruction {
+    interface IBase<Type extends string> {
+      readonly type: Type;
+
+      /** @minLength 1 */
+      readonly id: string;
+
+      /** Find the point only under this condition. */
+      readonly when?: IPresence;
+    }
+
+    /** A stated place. */
+    export interface IPoint extends IBase<"point"> {
+      readonly x: Coordinate;
+      readonly y: Coordinate;
+    }
+
+    /** A length away in a direction. */
+    export interface IShift extends IBase<"shift"> {
+      readonly from: Point;
+      readonly degrees: Coordinate;
+      readonly length: Coordinate;
+    }
+
+    /** On the line toward another point. Give one of `fraction` and `length`. */
+    export interface IToward extends IBase<"toward"> {
+      readonly from: Point;
+      readonly to: Point;
+
+      /** Share of the distance between both points. */
+      readonly fraction?: Coordinate;
+
+      /** Distance from `from`. */
+      readonly length?: Coordinate;
+    }
+
+    /** A point turned about another. */
+    export interface IRotate extends IBase<"rotate"> {
+      readonly point: Point;
+      readonly about: Point;
+      readonly degrees: Coordinate;
+    }
+
+    /** Where two endless lines meet. */
+    export interface IMeet extends IBase<"meet"> {
+      readonly a: readonly [Point, Point];
+      readonly b: readonly [Point, Point];
+    }
+
+    /**
+     * A point moved onto a level only where it lies beyond it. Its other
+     * coordinate stays. Give `minimum`, `maximum` or both.
+     */
+    export interface IClamp extends IBase<"clamp"> {
+      readonly point: Point;
+      readonly axis: "x" | "y";
+      readonly minimum?: Coordinate;
+      readonly maximum?: Coordinate;
+    }
+
+    /**
+     * The control point of a quadratic Bezier that leaves `from` or reaches `to`
+     * in a stated direction of travel, as GarmentCode's `curve_from_tangents`
+     * fits it. Give `start`, `end` or both.
+     */
+    export interface ITangent extends IBase<"tangent"> {
+      readonly from: Point;
+      readonly to: Point;
+
+      /** Direction at `from`. */
+      readonly start?: Coordinate;
+
+      /** Direction at `to`. */
+      readonly end?: Coordinate;
+
+      /**
+       * Where the search starts, as shares of the chord along it and to its left.
+       * One direction alone leaves a line of answers, and the search ends near
+       * its start. Defaults to the chord's middle.
+       */
+      readonly guess?: readonly [number, number];
+    }
+
+    /** The one place where a curve has the given `x` or `y`. Give one of them. */
+    export interface ICross extends IBase<"cross"> {
+      readonly curve: ICurve;
+      readonly x?: Coordinate;
+      readonly y?: Coordinate;
+    }
+
+    /** A place on a curve by arc length. Give one of `fraction` and `length`. */
+    export interface IAlong extends IBase<"along"> {
+      readonly curve: ICurve;
+
+      /** Share of the curve's length from its start, from 0 to 1. */
+      readonly fraction?: Coordinate;
+
+      /** Arc length from the curve's start, at most the curve's length. */
+      readonly length?: Coordinate;
+    }
+  }
+
+  /** A length in metres or an angle in degrees that the compiler solves. */
+  export interface IUnknown {
+    /** @minLength 1 */
+    readonly id: string;
+
+    /** Starting value. Defaults to zero. */
+    readonly from?: Amount;
+
+    /** The solution must be greater than this. Defaults to zero. */
+    readonly above?: Amount;
+
+    /** The solution must be smaller than this. */
+    readonly below: Amount;
+  }
+
+  /** Unknowns solved together, so that the stated lengths hold. */
+  export interface IFitting {
+    /** @minItems 1 */
+    readonly unknowns: readonly string[];
+
+    /** @minItems 1 */
+    readonly lengths: readonly ILength[];
+
+    /**
+     * Move the one unknown only while every length is too long or every one is
+     * too short, and stop where the nearest one fits. The others are left to
+     * later steps.
+     */
+    readonly first?: true;
+  }
+
+  /** One flat piece of cloth. */
+  export interface IPiece {
+    /** @minLength 1 */
+    readonly id: string;
+
+    /** Nonzero warp direction in the piece's chart. */
+    readonly grain: IAutoMovieVector2;
+
+    /** Named points, each found from the ones before it. */
+    readonly points?: readonly Construction[];
+
+    /**
+     * The stitch loop, counterclockwise. Each run starts where the previous one
+     * ends, and the last run ends at the first one's start.
+     *
+     * @minItems 2
+     */
+    readonly runs: readonly IRun[];
+
+    /**
+     * Cut the whole piece as its image in the chart's `Y` axis. Its runs then go
+     * the other way and keep their names and notches.
+     */
+    readonly mirror?: boolean;
+
+    /** Wedges cut out and sewn closed. The worn garment has none of their cloth. */
+    readonly darts?: readonly IDart[];
+
+    /** Where the flat piece stands before it is sewn. Required to wear the cut. */
+    readonly placement?: IPlacement;
+  }
+
+  /**
+   * One named stretch of a stitch loop, from its start to the next run's. It is
+   * straight without `through`, `bend` and `along`, which exclude each other.
+   */
+  export interface IRun {
+    /** @minLength 1 */
+    readonly id: string;
+
+    /** Sew the run into its loop only under this condition. */
+    readonly when?: IPresence;
+
+    readonly from: Point;
+
+    /** Corners of a straight run between its ends. */
+    readonly through?: readonly Point[];
+
+    /**
+     * Control point of a quadratic Bezier between the ends, or both control
+     * points of a cubic one.
+     */
+    readonly bend?: Point | readonly [Point, Point];
+
+    /**
+     * Follow the part of this curve between the run's ends. Each end is the
+     * curve's own end or a `cross` or `along` point of the same curve.
+     */
+    readonly along?: ICurve;
+
+    /**
+     * Equal steps of a run without corners, in the curve's own parameter.
+     * Defaults to one for a straight run. Required for a curve.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly segments?: number;
+
+    /**
+     * Outward distance from the stitch line to the cut line.
+     *
+     * @minimum 0
+     */
+    readonly allowance: number;
+
+    /**
+     * Name of the opening this run bounds. Absent requires a seam.
+     *
+     * @minLength 1
+     */
+    readonly opening?: string;
+
+    /** Marks by arc length from the start, before any mirror. */
+    readonly notches?: readonly IAutoMovieGarmentNotch[];
+  }
+
+  /**
+   * A wedge cut out of one run and sewn closed. Its tip stands square to the
+   * mouth, so both legs are equally long.
+   */
+  export interface IDart {
+    readonly run: string;
+
+    /** Fold the dart only under this condition. */
+    readonly when?: IPresence;
+
+    /** Arc length from an end of the run to the middle of the mouth. */
+    readonly at: Coordinate;
+
+    /** The end of the run, before any mirror. Defaults to `start`. */
+    readonly from?: "start" | "end";
+
+    /** Positive arc length taken up between the legs. */
+    readonly intake: Coordinate;
+
+    /** Positive distance from the run to the tip, into the piece. */
+    readonly depth: Coordinate;
+  }
+
+  /**
+   * Placement of a flat piece relative to the centre of the held opening, `+X`
+   * toward the wearer's left, `+Y` up and `+Z` forward. Place front pieces
+   * before the body and back pieces behind it, clear of each other and of the
+   * body. Each piece's outer side is the side from which its loop runs
+   * counterclockwise.
+   */
+  export interface IPlacement {
+    /**
+     * Point of the chart that lands on `translation`, before any mirror.
+     * Defaults to the chart's origin.
+     */
+    readonly pivot?: Point;
+
+    /**
+     * The pivot's place in the garment's frame. Each component reads the
+     * unknowns, the figures and this piece's points.
+     */
+    readonly translation: {
+      readonly x: Coordinate;
+      readonly y: Coordinate;
+      readonly z: Coordinate;
+    };
+
+    /**
+     * Turn about the pivot in degrees, by `y` about the garment's `Y` axis
+     * first and then by `z` about its `Z` axis. Without a turn the outer side
+     * faces `+Z`.
+     */
+    readonly turn?: { readonly y?: Coordinate; readonly z?: Coordinate };
+  }
+
+  export interface IRunName {
+    readonly piece: string;
+    readonly run: string;
+
+    /** Count the run only under this condition. */
+    readonly when?: IPresence;
+  }
+
+  /**
+   * Runs that have a stated arc length together. A run counts as sampled,
+   * without the mouths of its darts.
+   */
+  export interface ILength {
+    /** @minItems 1 */
+    readonly runs: readonly IRunName[];
+
+    /** Their length, or runs to match. */
+    readonly equals:
+      | Amount
+      | {
+          /** @minItems 1 */
+          readonly runs: readonly IRunName[];
+
+          /** Ease added to them. Defaults to zero. */
+          readonly plus?: Amount;
+        };
+  }
+
+  /** The finished widths of some pieces together, without dart cloth. */
+  export interface IWidth {
+    /**
+     * Each piece with the point whose height it is measured at, between its
+     * lowest and highest points.
+     *
+     * @minItems 1
+     */
+    readonly across: readonly { readonly piece: string; readonly point: Point }[];
+  }
+
+  /** A round section that must pass an opening of the sewn garment. */
+  export interface IPassage {
+    readonly opening: string;
+
+    /**
+     * Circumference of the section.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly girth: number;
+  }
+
+  /** An opening held at its level on the support. */
+  export interface IHold {
+    readonly opening: string;
+
+    /**
+     * Depth of the cloth held with the opening, such as a cut-on waistband.
+     * Absent holds only the rim.
+     *
+     * @minimum 0
+     */
+    readonly depth?: number;
+  }
+}

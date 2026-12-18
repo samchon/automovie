@@ -17,6 +17,9 @@ export interface IFilmResponseStage {
   /** The targets of the current raster, or null before the first draw with optics. */
   targets: IFilmTargets | null;
 
+  /** One black texel the final pass's glare samplers read while no film glares. */
+  readonly blank: THREE.DataTexture;
+
   /** The full-frame quad every pass draws, carrying the pass's program. */
   readonly quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial>;
 

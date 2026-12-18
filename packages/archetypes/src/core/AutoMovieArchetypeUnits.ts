@@ -1,4 +1,4 @@
-import { tyreUnitsArchetype } from "../internal/seeded-parameters/tyreUnitsArchetype";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 /**
  * Converts catalogue measurements to metres, kilograms and radians.
@@ -36,6 +36,17 @@ export namespace AutoMovieArchetypeUnits {
    * AutoMovieArchetypeUnits.tyre(185, 60, 15); // 0.603 metres
    */
   export function tyre(width: number, aspect: number, rim: number): number {
-    return tyreUnitsArchetype(width, aspect, rim);
+    return AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: INCH, powers: { rim: 1 } },
+          {
+            factor: 2 * MILLIMETRE,
+            powers: { width: 1, aspect: { power: 1, per: 100 } },
+          },
+        ],
+      },
+      { width, aspect, rim },
+    );
   }
 }

@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const PROJECTILE_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeProjectile.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeProjectile.Dimension, AutoMovieModelUnit>
 > = {
   diameter: "m",
   length: "m",

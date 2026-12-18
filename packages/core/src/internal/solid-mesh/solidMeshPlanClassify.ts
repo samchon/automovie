@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
+import { pointInTupleRing } from "../planar-intersection/pointInTupleRing";
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
 import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 import { probeSolidMesh } from "../solid-chart-mesh/probeSolidMesh";
@@ -53,19 +54,11 @@ export function solidMeshPlanClassify(
     if (!probed.success) return probed;
     const probe: Readonly<AutoMovieVector2Tuple> = probed.value;
     if (!keeps(probe[0], probe[1])) continue;
-    let inside: boolean = false;
-    if (walk.winding === 0)
-      for (let k: number = 0; k < points.length; k++) {
-        const a: Readonly<AutoMovieVector2Tuple> = points[k]!;
-        const b: Readonly<AutoMovieVector2Tuple> =
-          points[(k + 1) % points.length]!;
-        if (
-          a[1] > probe[1] !== b[1] > probe[1] &&
-          orientSolidChart(a, b, probe) * (b[1] > a[1] ? 1 : -1) > 0
-        )
-          inside = !inside;
-      }
-    result.push({ walk, outer: walk.winding === 0 && inside });
+    result.push({
+      walk,
+      outer:
+        walk.winding === 0 && pointInTupleRing(points, probe[0], probe[1]),
+    });
   }
   return { success: true, value: result };
 }

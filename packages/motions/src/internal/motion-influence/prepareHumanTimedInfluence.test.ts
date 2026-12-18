@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { prepareHumanTimedInfluence } from "./prepareHumanTimedInfluence";
-import type { IAutoMovieMotionInfluence, IAutoMovieMotionError } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionInfluence,
+} from "@automovie/interface";
 import { nclose } from "@automovie/config";
+import { resolve as resolveHumanSkill } from "../striking-timing/human-skill/resolve";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 
@@ -120,9 +128,55 @@ test("rejects every nonfinite ramp or peak even when another ramp is invalid", (
   }
 });
 
-test("reports independent ramp and peak findings at the placed action instants", (): void => {
+test("ramps as long as a span of the same phases lasts", (): void => {
+  const value: IAutoMovieMotionInfluence = requireMotionValue(prepareHumanTimedInfluence(at, {
+    start: "open", end: "late", rise: { start: "open", end: "close" }, fall: 0.5,
+  }));
+  assert.equal(value.rise, 2);
+  assert.equal(value.fall, 0.5);
+  // A span longer than the window leaves is refused in seconds, like a number.
+  refused(prepareHumanTimedInfluence(at, {
+    start: "open", end: "close", rise: { start: "open", end: "late" }, fall: 0,
+  }), "rise", 4);
+});
+
+test("holds a declared fault as strongly as the performer's skill shows it", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  function shown(level: "novice" | "elite"): IAutoMovieMotionInfluence {
+    const context: IAutoMovieMotionHumanActionContext = {
+      ...motionActionContext(body, {}),
+      skill: resolveHumanSkill({ type: "level", level }, "unit"),
+      discipline: {
+        faults: [{ key: "early", weight: { novice: 0.8, elite: 0.1, source: "fixture" } }],
+      } as unknown as IAutoMovieMotionHumanActionContext["discipline"],
+    };
+    return requireMotionValue(prepareHumanTimedInfluence(
+      at, { start: "open", end: "close", peak: { type: "fault", key: "early" } }, context,
+    ));
+  }
+  const novice: IAutoMovieMotionInfluence = shown("novice");
+  const elite: IAutoMovieMotionInfluence = shown("elite");
+  assert.ok(elite.peak < novice.peak);
+  assert.ok(elite.peak >= 0 && novice.peak <= 1);
+  assert.ok((novice.uses ?? []).some(({ key }): boolean => key === "early.weight"));
+});
+
+test("refuses a fault's weight on a clock that has no performer", (): void => {
+  const finding: IAutoMovieMotionError = readMotionFinding(prepareHumanTimedInfluence(
+    at, { start: "open", end: "close", peak: { type: "fault", key: "early" } },
+  ));
+  assert.equal(finding.kind, "participant");
+  assert.equal(finding.axis, "peak");
+});
+
+test("reports independent ramp and peak findings at the placed action instants", async (): Promise<void> => {
+  const context: IAutoMovieMotionHumanActionContext = {
+    ...motionActionContext(await humanFixtureBody("m-average"), {}),
+    subject: "dancer",
+    offset: 4,
+  };
   const result: ReturnType<typeof prepareHumanTimedInfluence> = prepareHumanTimedInfluence(
-    at, { start: "open", end: "close", rise: -1, fall: 3, peak: 2 }, { subject: "dancer", offset: 4 },
+    at, { start: "open", end: "close", rise: -1, fall: 3, peak: 2 }, context,
   );
   assert.ok(!result.success);
   assert.equal(result.value, null);

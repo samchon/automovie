@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
+import { readHumanEntrySupport } from "../action-entry/readHumanEntrySupport";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
@@ -123,7 +123,7 @@ export function prepareStepFollowSource(
     return refuse("the foot plants are not on the level world floor");
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
   for (const side of sides) {
-    const support = AutoMovieMotionHumanEntry.support(context, `${side}Foot`);
+    const support = readHumanEntrySupport(context, `${side}Foot`);
     if (
       support?.support.kind !== "ground" ||
       (support.support.height ??

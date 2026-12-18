@@ -4,7 +4,7 @@
  * The rectangle reaches `depth` metres out from the chosen face of the piece's
  * turned rest box and runs `width` metres along that face, centred on it. Every
  * other piece, every `keepClear` rectangle and every grid group of the room
- * stays out of it, and it lies inside the room. The furnishing producer checks
+ * stays out of it, and it lies inside the room. The environment compiler checks
  * that `depth` and `width` are positive.
  */
 export interface IAutoMovieFurnishingClearance {
@@ -17,9 +17,8 @@ export interface IAutoMovieFurnishingClearance {
   readonly side?: "front" | "left" | "right";
 
   /**
-   * Name the clearance's label `<role>/clear/<name>` and its refusals use,
-   * unique among the piece's clearances, such as the work aisle a kit cites.
-   * The default is the side.
+   * Name the clearance's refusals use, unique among the piece's clearances, such
+   * as the work aisle a kit cites. The default is the side.
    */
   readonly name?: string;
 

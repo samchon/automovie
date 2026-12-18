@@ -39,31 +39,20 @@ export interface IAutoMovieMotionHumanPartInput {
   /**
    * For a hand sequence after the base, leave the grip untouched when
    * there are no digit keys. Inspect the keys only after every prerequisite
-   * succeeds and before reading a receiver or creating a layer.
+   * succeeds and before creating a layer.
    */
   readonly skipEmpty?: true;
 
   /**
-   * Index of the existing action context for this operation.
-   *
-   * Omission keeps the enclosing context. Resolve the original object only
-   * after the operation's prerequisites succeed and before adding any layer.
-   *
-   * @minimum 0
-   * @multipleOf 1
-   */
-  readonly context?: number;
-
-  /**
    * Require all listed earlier outcomes to succeed before resolving any
-   * context, layer or live operand. This guard leaves the context unchanged.
+   * layer or live operand. This guard leaves the context unchanged.
    */
   readonly requires?: readonly number[];
 
   /**
    * Earlier part slots to layer beneath this operation, in application order.
    *
-   * Omission keeps the selected context. An empty list creates a fresh layer.
+   * Omission keeps the enclosing context. An empty list creates a fresh layer.
    * A refused or suppressed prerequisite skips this input and its aliases
    * without reading the operand or duplicating the earlier finding.
    */

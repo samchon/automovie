@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { extendHumanAuthoringContext } from "../part-composition/extendHumanAuthoringContext";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -27,7 +27,7 @@ describe("prepareHumanTrunkHeldPlants", async () => {
       ],
     });
     const over: IAutoMovieMotionHumanActionContext =
-      AutoMovieMotionHumanAuthoring.over(context, [base]);
+      extendHumanAuthoringContext(context, [base]);
     const held: IAutoMovieMotionHumanPreparedContact[] =
       prepareHumanTrunkHeldPlants(over, {
         legs: ["left", "right"],
@@ -50,7 +50,7 @@ describe("prepareHumanTrunkHeldPlants", async () => {
       contacts: [],
     });
     const overAirborne: IAutoMovieMotionHumanActionContext =
-      AutoMovieMotionHumanAuthoring.over(context, [airborneBase]);
+      extendHumanAuthoringContext(context, [airborneBase]);
     assert.deepEqual(
       prepareHumanTrunkHeldPlants(overAirborne, {
         legs: ["left", "right"],

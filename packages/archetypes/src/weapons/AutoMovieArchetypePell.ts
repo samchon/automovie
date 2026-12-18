@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { PELL_BANDS } from "../internal/stage-prop-geometry/PELL_BANDS";
 import { PELL_UNITS } from "../internal/stage-prop-geometry/PELL_UNITS";
 import { createPellArchetype } from "../internal/stage-prop-geometry/createPellArchetype";
@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypePell {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = PELL_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -59,6 +59,6 @@ export namespace AutoMovieArchetypePell {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     PELL_BANDS;
 }

@@ -27,6 +27,28 @@ test("crosses the plane a drop below the launch, within the crossing bound", () 
   }
 });
 
+test("meets the plane by the drag-free closed form when no drag is given", () => {
+  const g: number = AutoMovieCoreGravity.STANDARD;
+  for (const w of [3, 0, -2]) {
+    const launch = { position: { x: 1, y: 5, z: -1 }, velocity: { x: 2, y: w, z: 0.5 } };
+    const prepared: ReturnType<typeof prepareDescent> = prepareDescent(launch, 0, 5);
+    assert.ok(prepared.success);
+    const descent: IDescent = prepared.value;
+    assert.ok(descent.end <= crossingLimit(launch, 0, 0, 5), `${w}`);
+    const landed = descent.at(descent.end);
+    assert.ok(Math.abs(landed.position.y) < 1e-9, `${w}`);
+    assert.ok(Math.abs(landed.position.x - (1 + 2 * descent.end)) < 1e-9, `${w}`);
+    assert.ok(Math.abs(landed.velocity.y - (w - g * descent.end)) < 1e-9, `${w}`);
+  }
+  const level = prepareDescent(
+    { position: { x: 0, y: 0, z: 0 }, velocity: { x: 0, y: 4, z: 0 } },
+    0,
+    0,
+  );
+  assert.ok(level.success);
+  assert.ok(Math.abs(level.value.end - 8 / g) < 1e-12);
+});
+
 test("takes the vertical closed form for a purely vertical launch", () => {
   const k: number = 0.004;
   const prepared: ReturnType<typeof prepareDescent> = prepareDescent(

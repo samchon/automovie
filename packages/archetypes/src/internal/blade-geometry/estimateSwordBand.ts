@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SWORD_ESTIMATE_SOURCE } from "./SWORD_ESTIMATE_SOURCE";
 
 /**
@@ -8,7 +9,7 @@ import { SWORD_ESTIMATE_SOURCE } from "./SWORD_ESTIMATE_SOURCE";
 export function estimateSwordBand(
   minimum: number,
   maximum: number,
-): IAutoMovieArchetypeBand {
+): IAutoMovieModelBand {
   return AutoMovieArchetypeBand.metres(
     minimum,
     maximum,

@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -31,12 +32,18 @@ test("places the quarter point on a moving circular aperture and faces it outwar
       scale: { x: 1, y: 1, z: 1 },
     },
   };
-  const hoop = AutoMovieMotionHumanObject.prop(
-    "hoop",
-    { affordances: [opening] },
-    { at: { x: 4, y: 0, z: 0 }, yaw: 0 },
-    (film) => ({ at: { x: film, y: 0, z: 0 }, yaw: 90 * (film - 4) }),
-  );
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const hoop: IAutoMovieMotionHumanProp = {
+    ...AutoMovieMotionHumanObject.prop(
+      "hoop",
+      { affordances: [opening] },
+      { at: { x: 4, y: 0, z: 0 }, yaw: 0 },
+    ),
+    motion: (film) => ({
+      position: { x: film, y: 0, z: 0 },
+      rotation: turn(90 * (film - 4)),
+    }),
+  };
   const context = motionActionContext(body, {}, { offset: 4, props: [hoop] });
   const of = { type: "site", entity: "hoop", site: "opening" } as const;
   const ring = prepareHumanFrameReader(context, { type: "ring", of, share: 0.25 })();

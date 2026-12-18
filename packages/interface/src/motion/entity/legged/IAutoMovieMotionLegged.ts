@@ -1,6 +1,8 @@
 import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
 import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
+import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionCycle } from "../../schedule/IAutoMovieMotionCycle";
 import type { IAutoMovieMotionGround } from "../../trajectory/IAutoMovieMotionGround";
 import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
@@ -309,7 +311,7 @@ export namespace IAutoMovieMotionLegged {
     Pair extends string = "fore" | "hind",
   > extends IAutoMovieMotionLegged.IProps<Gait, Effector, Pair> {
     /**
-     * The entity moved, such as `AutoMovieArchetypeQuadrupedEntity.of`'s: an
+     * The entity moved, such as a quadruped model's own `entity`: an
      * effector for each of the table's limbs, of the same id, whose chain runs
      * root to tip down to the link that carries it, every link of the chain on
      * a spherical joint under the chain's first link's parent.
@@ -349,7 +351,7 @@ export namespace IAutoMovieMotionLegged {
      * forks nowhere and holds no `neck`. Each link's segment runs from its
      * joint to the next link's; the last link's runs to twice its centre of
      * mass, so the last link needs a body whose centre of mass lies away
-     * from its joint, as `AutoMovieArchetypeQuadrupedEntity.of` gives it.
+     * from its joint, as a quadruped model's own `entity` gives it.
      *
      * The tail trails its accelerating parent as a chain of damped uniform
      * rods: each joint swings at the natural angular frequency
@@ -378,7 +380,8 @@ export namespace IAutoMovieMotionLegged {
   /**
    * A four-legged posture an act passes through: standing square, head to the
    * ground, sitting, lying on the chest or a side, on the back, reared,
-   * bucking, the fore lowered in a play bow, or a hind foot raised to scratch.
+   * bucking, the fore lowered in a play bow or onto the knees, or a hind foot
+   * raised to scratch.
    */
   export type Posture =
     | "stand"
@@ -391,6 +394,7 @@ export namespace IAutoMovieMotionLegged {
     | "rear"
     | "buck"
     | "playBow"
+    | "kneel"
     | "scratchLeft"
     | "scratchRight";
 
@@ -405,14 +409,92 @@ export namespace IAutoMovieMotionLegged {
     /** The posture. */
     posture: Posture;
 
-    /** The feet planted through it; the posture's own when absent. */
+    /**
+     * The feet planted through it; the posture's own when absent. With none
+     * the body is in ballistic flight between the planted keys around it.
+     */
     planted?: readonly Effector[];
+
+    /** The stand's turn from the key before; none when absent. */
+    heading?: IPoseHeading<Effector>;
+
+    /**
+     * Where feet, the muzzle or other effectors are placed in it, such as a
+     * raised or stamped hoof, a kick, a camped-out stance or a muzzle at the
+     * grass. An effector the posture plants and that is not named stays.
+     */
+    reaches?: readonly IPoseReach<Effector>[];
+
+    /** Share of the body's weight on named feet; as the stance gives it when absent. */
+    bears?: Readonly<Partial<Record<Effector, number>>>;
+
+    /**
+     * How far the trunk is raised at the front above level in it, degrees,
+     * negative with the front lowered; the posture's own when absent.
+     */
+    pitch?: number;
+
+    /**
+     * Metres the trunk stands away from the posture over its planted feet, in
+     * the body's frame with +Z forward; none when absent.
+     */
+    shift?: IAutoMovieVector3;
 
     /** Links turned from the posture, degrees on each link's own axes. */
     turns?: Readonly<Partial<Record<Link, readonly [number, number, number]>>>;
 
+    /**
+     * Where links point in place of `turns`, such as ears: each link's own +Y
+     * brought to the direction, in its parent's frame.
+     */
+    directions?: Readonly<Partial<Record<Link, IAutoMovieVector3>>>;
+
     /** Whether the body stops there; it passes through when absent. */
     stop?: boolean;
+  }
+
+  /** A stand turned on the spot by stepping. */
+  export interface IPoseHeading<Effector extends string = string> {
+    /** Degrees, positive to the left. */
+    degrees: number;
+
+    /**
+     * The feet whose middle it turns about.
+     *
+     * @minItems 1
+     */
+    about: readonly Effector[];
+
+    /** The feet that step to their turned places, in order. */
+    steps: readonly Effector[];
+
+    /**
+     * Most degrees one round of `steps` turns. A larger turn is divided into
+     * equal rounds spread evenly over the time from the key before. One round
+     * when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    round?: number;
+  }
+
+  /** An effector brought to a point in a posture. */
+  export interface IPoseReach<Effector extends string = string> {
+    /** The effector, one of the feet or a site such as the muzzle. */
+    effector: Effector;
+
+    /**
+     * Metres in `frame`, or a site of another entity, such as a horse's
+     * shoulder. The effector meets a moving site where it is at the key's
+     * instant and follows it while the posture is held.
+     */
+    point: IAutoMovieVector3 | IAutoMovieMotionFrameTargetSite;
+
+    /**
+     * `rest` reads the point from the effector's standing place in the body's
+     * frame, `world` from the world's origin. A site is always in the world.
+     */
+    frame: "rest" | "world";
   }
 
   /** A shake of the body's loose parts, such as a dog drying itself. */
@@ -433,8 +515,11 @@ export namespace IAutoMovieMotionLegged {
      */
     rate: number;
 
-    /** Degrees each way about the spine's line. */
+    /** Degrees each way about `axis`. */
     amplitude: number;
+
+    /** The links' own axis they shake about; the spine's line when absent. */
+    axis?: "x" | "y" | "z";
   }
 
   /** An act of keyed postures (`AutoMovieMotionLegged.pose`). */
@@ -461,6 +546,9 @@ export namespace IAutoMovieMotionLegged {
 
     /** Shakes laid over the postures; none when absent. */
     shakes?: readonly IPoseShake<Link>[];
+
+    /** The path the place it stands on slides along; still when absent. */
+    trajectory?: IAutoMovieMotionTrajectory.IPlan;
 
     /** The ground; level through the first key's feet when absent. */
     ground?: IAutoMovieMotionGround;

@@ -80,27 +80,66 @@ export namespace IAutoMovieMotionHumanWeaponPresent {
     manner?: IAutoMovieMotionManner;
 
     /**
-     * What a shot launches: the prop that flies (a ball the scene gives), its
-     * speed out of the muzzle in m/s (the gun's muzzle velocity) and the lock's
-     * time from the break to the launch in seconds (the gun's lock time; 0 when
-     * absent). Nothing is launched when absent.
+     * What a shot launches, how fast, and how long after the trigger breaks.
+     * Nothing is launched when absent.
      */
     shot?: IWieldShot;
   }
 
-  /** The shot object of {@link IWield}. */
+  /** What one shot launches from the muzzle. */
   export interface IWieldShot {
-    /** Scene subject id of the projectile launched from the weapon's muzzle. */
+    /** The subject id of the projectile, a prop of the scene. */
     prop: string;
+
     /**
-     * Muzzle speed relative to the weapon, metres per second; support
-     * velocity is added by the launch planner. Authored, never derived: take
-     * the gun's own muzzle velocity.
+     * The projectile's speed out of the muzzle relative to the weapon, metres
+     * per second. Published speeds to choose from:
+     *
+     * - Semi-automatic pistol: 365.2 (1,198 ft/s), a 9 mm +P 124 gr round from a
+     *   4.0 in test barrel.
+     *   https://www.sigsauer.com/9mm-p-124gr-elite-ball-m17-fmj-box-50.html
+     * - Revolver: 221.0 (725 ft/s), a .45 Colt 255 gr round from a 4.75 in barrel.
+     *   https://www.hornady.com/ammunition/handgun/45-colt-255-gr-cowboy
+     * - Flintlock pistol: 385, one pistol of about 1700, electrically ignited.
+     *   Krenn, Kalaus and Hall, Material History Review 42 (1995), p. 104,
+     *   Table 1.
+     *   https://journals.lib.unb.ca/index.php/MCR/article/download/17669/18944
+     * - Flintlock musket: 451 to 494, five muskets, electrically ignited (the
+     *   same study, pp. 102-107).
+     * - M4 carbine: 905.3 (2,970 ft/s). FM 3-22.9 (2008), Table 2-1.
+     *   https://archive.org/details/fm-3-22.9-rifle-marksmanship-m-16-m-4-series-weapons
+     * - 12-gauge shotgun: 403.9 (1,325 ft/s), 2 3/4 in 00 buckshot, its test
+     *   barrel not stated.
+     *   https://le.vistaoutdoor.com/ammunition/federal/buckshot/details.aspx?id=472
+     * - M1903 rifle: 806.8 (2,647 ft/s) with M1 ball. TM 9-1270 (1944), par. 4,
+     *   pp. 18-19.
+     *   https://archive.org/download/1944TM9-1270/1944TM9-1270_djvu.txt
+     * - Kar 98k rifle: about 853.4 (2,800 ft/s), a US assessment. War Department,
+     *   German Infantry Weapons (1943), p. 23.
+     *   https://archive.org/download/GermanInfantryWeapons1943/GermanInfantryWeapons1943_djvu.txt
+     * - Lever-action rifle: 728.5 (2,390 ft/s), a .30-30 Winchester 150 gr round,
+     *   its test barrel not stated.
+     *   https://winchester.com/Products/Ammunition/Rifle/Power-Point
      */
     speed: number;
+
     /**
-     * Lock delay after trigger break, seconds; 0 when absent: the shot
-     * launches at the trigger break. Give a flintlock's lock time here.
+     * Seconds from the trigger's break to the launch; 0 when absent. Published
+     * times to choose from:
+     *
+     * - Bolt-action rifle: 0.0057, the M1903's firing pin. J. C. Garand, US
+     *   Patent 1,780,521 (1930).
+     *   https://patents.google.com/patent/US1780521A/en
+     * - AR-15 carbine: 0.010, its standard hammer, the maker's figure with no
+     *   method stated. Geissele, Hi-Speed National Match trigger instruction
+     *   sheet, p. 2.
+     *   https://308ar.com/wp-content/uploads/2017/07/GEISSELE-AR-308-HI-SPEED-NATIONAL-MATCH-TRIGGER-SET-INSTRUCTIONS.pdf
+     * - Pistol, revolver, shotgun and lever action: no measured time was found;
+     *   borrow from the two above, 0.0057 to 0.010.
+     * - Flintlock: 0.0312 to 0.0536 from the lock's firing to the pan's flash, 80
+     *   trials by an experimenter, without the main charge's ignition after it.
+     *   Pletcher, Flintlock Timing, Muzzle Blasts (January 1990).
+     *   https://www.blackpowdermag.com/flintlock-timing-muzzleblast-january-1990/
      */
     lock?: number;
   }

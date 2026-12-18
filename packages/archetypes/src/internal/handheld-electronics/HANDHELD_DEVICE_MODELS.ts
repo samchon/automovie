@@ -1,6 +1,4 @@
-import type { HandheldDeviceFigures } from "./HandheldDeviceFigures";
-import type { HandheldDeviceKind } from "./HandheldDeviceKind";
-import type { IHandheldDeviceKindModels } from "./IHandheldDeviceKindModels";
+import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
 
 /**
  * Dimension and mass rows for Ricoh GR III, Fujifilm X100VI, Apple iPad and
@@ -12,7 +10,12 @@ import type { IHandheldDeviceKindModels } from "./IHandheldDeviceKindModels";
  * @see https://www.daywireless.com/downloads/motorola/motorola_cp200d_specsheet.pdf
  */
 export const HANDHELD_DEVICE_MODELS: Readonly<{
-  [K in HandheldDeviceKind]?: Readonly<Record<IHandheldDeviceKindModels[K], HandheldDeviceFigures>>;
+  [K in "camera" | "tablet" | "walkieTalkie"]: Readonly<
+    Record<
+      AutoMovieArchetypeDevice.IKindModels[K],
+      AutoMovieArchetypeDevice.Figures
+    >
+  >;
 }> = {
   camera: {
     grIII: { width: 0.1094, height: 0.0619, thickness: 0.0332, mass: 0.257 },

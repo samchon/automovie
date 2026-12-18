@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanRepeatAim } from "./IAutoMovieMotionHumanRepeatAim";
@@ -5,6 +6,7 @@ import type { IAutoMovieMotionHumanRepeatAimCentered } from "./IAutoMovieMotionH
 import type { IAutoMovieMotionHumanRepeatBetween } from "./IAutoMovieMotionHumanRepeatBetween";
 import type { IAutoMovieMotionHumanRepeatJoint } from "./IAutoMovieMotionHumanRepeatJoint";
 import type { IAutoMovieMotionHumanRepeatMeeting } from "./IAutoMovieMotionHumanRepeatMeeting";
+import type { IAutoMovieMotionHumanRepeatOrbit } from "./IAutoMovieMotionHumanRepeatOrbit";
 import type { IAutoMovieMotionHumanRepeatPivot } from "./IAutoMovieMotionHumanRepeatPivot";
 import type { IAutoMovieMotionHumanRepeatSlide } from "./IAutoMovieMotionHumanRepeatSlide";
 import type { IAutoMovieMotionHumanRepeatTrace } from "./IAutoMovieMotionHumanRepeatTrace";
@@ -15,7 +17,11 @@ import type { IAutoMovieMotionHumanRepeatTwist } from "./IAutoMovieMotionHumanRe
  * hammer, a saw, a stir, a screwdriver's twist, a handshake's pump.
  */
 export namespace IAutoMovieMotionHumanRepeat {
-  /** One cycle's movement. */
+  /**
+   * One cycle's movement at the action's full size. In free space, the manner
+   * of the clock it plays on scales its excursion by the extent of
+   * {@link IAutoMovieMotionManner}. A stroke on a solid place keeps its size.
+   */
   export type IStroke =
     | IAutoMovieMotionHumanRepeatBetween
     | IAutoMovieMotionHumanRepeatTrace
@@ -25,7 +31,8 @@ export namespace IAutoMovieMotionHumanRepeat {
     | IAutoMovieMotionHumanRepeatPivot
     | IAutoMovieMotionHumanRepeatSlide
     | IAutoMovieMotionHumanRepeatMeeting
-    | IAutoMovieMotionHumanRepeatJoint;
+    | IAutoMovieMotionHumanRepeatJoint
+    | IAutoMovieMotionHumanRepeatOrbit;
 
   /**
    * A stroke repeated a whole number of times over a window.
@@ -62,6 +69,22 @@ export namespace IAutoMovieMotionHumanRepeat {
      * absent.
      */
     events?: string;
+
+    /**
+     * The pace in metres per second for a phase as long as the strokes; the
+     * default `repeat.speed` when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    speed?: number;
+
+    /**
+     * Seconds of one cycle for a phase as long as the strokes, in place of a
+     * pace.
+     *
+     * @exclusiveMinimum 0
+     */
+    cycleSeconds?: number;
   }
 
   /** How long a stroke repeated at a pace lasts. */

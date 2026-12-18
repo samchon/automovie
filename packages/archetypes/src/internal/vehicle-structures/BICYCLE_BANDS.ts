@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBicycle } from "../../vehicles/land/AutoMovieArchetypeBicycle";
 import { BICYCLE_DATA_GEOMETRY } from "../road-vehicle-geometry/BICYCLE_DATA_GEOMETRY";
 
@@ -8,7 +9,7 @@ import { BICYCLE_DATA_GEOMETRY } from "../road-vehicle-geometry/BICYCLE_DATA_GEO
  * sources or not at all.
  */
 export const BICYCLE_BANDS: Readonly<
-  Record<AutoMovieArchetypeBicycle.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeBicycle.Dimension, IAutoMovieModelBand>
 > = {
   wheelDiameter: AutoMovieArchetypeBand.metres(
     0.672,

@@ -42,7 +42,7 @@ export interface IAutoMovieMotionHumanLexiconHabitParams {
    */
   photograph: Omit<
     IAutoMovieMotionHumanHandToFace.IParams,
-    "point" | "grasp" | "other" | "kind" | "prop" | "aim"
+    "point" | "other" | "kind" | "prop" | "aim"
   > & {
     prop: string;
     target: IAutoMovieMotionFrameTarget;
@@ -98,7 +98,7 @@ export interface IAutoMovieMotionHumanLexiconHabitParams {
   /** Cream rubbed on the face with both palms, twice up the cheeks. */
   applyCream: Omit<
     IAutoMovieMotionHumanHandToFace.IParams,
-    "kind" | "count" | "prop" | "point" | "grasp" | "other"
+    "kind" | "count" | "prop" | "point" | "other"
   >;
 
   /** Six beats beside the face with a free hand or a held fan. */

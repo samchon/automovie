@@ -1,7 +1,7 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { STARTING_GATE_ESTIMATE_SOURCE } from "../../internal/field-and-court/STARTING_GATE_ESTIMATE_SOURCE";
 import { createStartingGateArchetype } from "../../internal/track-apparatus/createStartingGateArchetype";
 
@@ -62,6 +62,7 @@ export namespace AutoMovieArchetypeStartingGate {
   /**
    * The dimensions, metres unless stated:
    *
+   * - `stalls`: the number of stalls, a count.
    * - `pitch`: the distance from one partition to the next, read.
    * - `depth`: a stall's length from the front doors to the rear door.
    * - `height`: the overhead frame's top.
@@ -72,6 +73,7 @@ export namespace AutoMovieArchetypeStartingGate {
    * - `mass`: the gate's mass per stall, kilograms.
    */
   export type Dimension =
+    | "stalls"
     | "pitch"
     | "depth"
     | "height"
@@ -83,8 +85,9 @@ export namespace AutoMovieArchetypeStartingGate {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = {
+    stalls: "",
     pitch: "m",
     depth: "m",
     height: "m",
@@ -143,10 +146,18 @@ export namespace AutoMovieArchetypeStartingGate {
     id?: string;
   }
 
-  /** The band of each free dimension, every one an estimate (`ESTIMATE`). */
+  /** The band of each free dimension; every length and mass is an estimate. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "pitch">, IAutoMovieArchetypeBand>
+    Record<Exclude<Dimension, "pitch">, IAutoMovieModelBand>
   > = {
+    stalls: {
+      minimum: 1,
+      maximum: MOST_STALLS,
+      unit: "",
+      whole: true,
+      source:
+        "US RE40763, Horse race starting gate (https://patents.google.com/patent/USRE40763): up to twenty stalls for racing gates",
+    },
     depth: AutoMovieArchetypeBand.metres(
       2.6,
       3,

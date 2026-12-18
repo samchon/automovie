@@ -26,15 +26,15 @@ export namespace AutoMovieArchetypeStageQuiver {
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The quiver's diameter and length in metres, its count of arrows and its mass
+   * in kilograms.
    */
-  export type Dimension = "diameter" | "length" | "mass";
+  export type Dimension = "diameter" | "length" | "slots" | "mass";
 
   /**
    * The carriers' shared affordance ids, documented on
    * `AutoMovieArchetypeHolster.Affordance`. This producer builds `belt`,
-   * `strap`, `socket` and the twelve slots `slot1` to `slot12`.
+   * `strap`, `socket` and the slots `slot1` to `slot<slots>`.
    */
   export type Affordance = AutoMovieArchetypeHolster.Affordance;
 
@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeStageQuiver {
     "id" | "length" | "diameter" | "mass"
   > {
     /**
-     * Whole number of display sites within the original slot capacity.
+     * How many arrows the quiver holds, 1 to 50; a dozen when absent.
      *
      * @multipleOf 1
      */

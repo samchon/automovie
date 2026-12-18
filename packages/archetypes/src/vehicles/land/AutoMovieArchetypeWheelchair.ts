@@ -1,8 +1,10 @@
-import type { IAutoMovieVehicleDifferential } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieVehicleDifferential,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { vehicleWheelchairArchetype } from "../../internal/vehicle-structures/vehicleWheelchairArchetype";
 import { WHEELCHAIR_RECIPE_KINDS } from "../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_KINDS";
 import { WHEELCHAIR_RECIPE_MODELS } from "../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
@@ -137,9 +139,8 @@ export namespace AutoMovieArchetypeWheelchair {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = WHEELCHAIR_RECIPE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    WHEELCHAIR_RECIPE_UNITS;
 
   /**
    * The parameters: the kind, its read model, and any free dimension fixed to a
@@ -240,7 +241,7 @@ export namespace AutoMovieArchetypeWheelchair {
   export function ranges(
     kind: Kind,
     model: Model,
-  ): Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>> {
+  ): Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> {
     return rangesWheelchairRecipe(kind, model);
   }
 

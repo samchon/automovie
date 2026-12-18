@@ -7,17 +7,17 @@ import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } fro
 import { type AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "../domestic/AutoMovieArchetypeQuadrupedEquipment";
 
-/** Public operations for Auto Movie Archetype Camel. */
+/** A single-hump dromedary with an optional pack and lead. */
 export namespace AutoMovieArchetypeCamel {
   /**
    * A coarse single-hump dromedary reference with an explicitly authored pack
    * or lead.
    *
    * @param params Positive authored whole-model kilograms, optional fixed
-   *   reference, timing coordinate and equipment.
+   *   reference and equipment.
    * @param seed Without a fixed cohort, selects one whole Maur1-Maur5 mean;
    *   seedless construction retains the pooled mean.
-   * @returns The camel or independent findings for its cohort, mass, timing and equipment.
+   * @returns The camel or independent findings for its cohort, mass and equipment.
    */
   export function create(
     params: AutoMovieArchetypeCamel.IParams,
@@ -47,13 +47,10 @@ export namespace AutoMovieArchetypeCamel {
     /** Required authored complete kilograms; no reference row supplies mass. */
     mass: number;
 
-    /**
-     * Fix one whole source vector; seeded omission draws five groups and
-     * equipment must fit the whole unfixed palette.
-     */
+    /** Fix one whole source vector; seeded omission draws among five groups. */
     cohort?: CamelCohortsName;
 
-    /** Authored side pack; its fit is checked against the body. */
+    /** Authored side pack. */
     equipment?: Pick<AutoMovieArchetypeQuadrupedEquipment.IParams, "pack">;
   }
 

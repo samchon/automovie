@@ -9,6 +9,7 @@ import { AutoMovieCoreSwivelJointReadings } from "../../../kinematics/inverse/Au
 import { AutoMovieCoreKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
 import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreRomTolerance } from "../../../rom/AutoMovieCoreRomTolerance";
+import { shortestDegrees } from "../../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import type { ICandidate } from "./ICandidate";
 import type { IProps as IFitHingedClosedRootsProps } from "./IProps";
 import type { IPropsEnd as IFitHingedClosedRootsPropsEnd } from "./IPropsEnd";
@@ -186,8 +187,7 @@ export function prepareFitHingedClosedRoots(
         swivel: number,
       ) => AutoMovieCoreHingedArmSwivel.IPoseResult = geometry.pose(stop.theta);
       for (const angle of roots(posed)) {
-        const turn: number = angle - near.swivel;
-        const delta: number = turn - 360 * Math.round(turn / 360);
+        const delta: number = shortestDegrees(angle - near.swivel);
         if (Math.abs(delta) >= AutoMovieCoreHingedArmSwivel.reach(near))
           continue;
         candidates.push(

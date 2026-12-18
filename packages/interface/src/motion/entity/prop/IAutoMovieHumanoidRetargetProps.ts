@@ -54,8 +54,9 @@ export interface IAutoMovieHumanoidRetargetProps {
   requiredBones?: readonly AutoMovieHumanoidBone[];
 
   /**
-   * Explicit root translation scale; omitted means target height / source
-   * height.
+   * Explicit root translation scale. Omitted means the target's rest hips height
+   * over the source's, each above Y = 0 or above the rig's lowest bone when that
+   * lies lower.
    */
   rootScale?: number;
 

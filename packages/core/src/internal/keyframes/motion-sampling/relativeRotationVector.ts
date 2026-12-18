@@ -5,12 +5,12 @@ import type {
 
 import { inverse } from "../../rotation/quaternion/inverse";
 import { multiply } from "../../rotation/quaternion/multiply";
-import { samplePoseVelocityRotationVector } from "./samplePoseVelocityRotationVector";
+import { rotationVectorLog } from "../../rotation/rotationVectorLog";
 
 /** The shorter rotation vector of `to · from⁻¹`, radians. */
 export function relativeRotationVector(
   from: IAutoMovieQuaternion,
   to: IAutoMovieQuaternion,
 ): IAutoMovieVector3 {
-  return samplePoseVelocityRotationVector(multiply(to, inverse(from)));
+  return rotationVectorLog(multiply(to, inverse(from)));
 }

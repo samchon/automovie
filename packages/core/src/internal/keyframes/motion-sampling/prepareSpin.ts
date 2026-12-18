@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { multiply } from "../../rotation/quaternion/multiply";
-import { samplePoseVelocityRotationVector } from "./samplePoseVelocityRotationVector";
+import { rotationVectorLog } from "../../rotation/rotationVectorLog";
 
 /**
  * Prepare the reading of a current articulation/root's rotation vector from one
@@ -14,5 +14,5 @@ export function prepareSpin(
   from: IAutoMovieQuaternion,
 ): (rotation: IAutoMovieQuaternion) => IAutoMovieVector3 {
   return (rotation: IAutoMovieQuaternion): IAutoMovieVector3 =>
-    samplePoseVelocityRotationVector(multiply(rotation, from));
+    rotationVectorLog(multiply(rotation, from));
 }

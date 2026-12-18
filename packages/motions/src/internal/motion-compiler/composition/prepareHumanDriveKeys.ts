@@ -1,41 +1,66 @@
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDriveKey,
   IAutoMovieMotionHumanDriveKeys,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionScalarKey,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanCurveResult } from "../../prepared-tracks/prepareHumanCurveResult";
 import { prepareHumanDriveCurve } from "../../prepared-tracks/prepareHumanDriveCurve";
-
-/** Admit one live scalar channel and retain its full turns when encoding travel. */
-export function prepareHumanDriveKeys(
-  context: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
-  props: IAutoMovieMotionHumanDriveKeys,
+/**
+ * Drive one articulation from where it rests as the action is entered.
+ *
+ * The travel counts from that rest, so whole turns stay whole. The articulation
+ * cannot jump, so the first key must leave from the rest.
+ */
+export function prepareHumanDriveKeys<Instant extends string>(
+  context: Pick<
+    IAutoMovieMotionHumanActionContext,
+    "subject" | "offset" | "prop"
+  >,
+  phases: Pick<IAutoMovieMotionHumanPhases<Instant>, "time">,
+  props: IAutoMovieMotionHumanDriveKeys<Instant>,
+  path: string,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const errors: IAutoMovieMotionError[] = [];
-  // The reader and polynomial encoder must see identical seconds, values and rates.
-  const keys: IAutoMovieMotionScalarKey[] = props.keys.map(
-    (
-      key: IAutoMovieMotionScalarKey,
-      index: number,
-    ): IAutoMovieMotionScalarKey => {
-      // Infer the discriminant from the typed key to narrow it with a single live read.
-      const { type, time, value } = key;
-      check(index, "time", time);
-      check(index, "value", value);
-      if (type !== "velocity") return { type, time, value };
-      const { velocity, after }: typeof key = key;
-      check(index, "velocity", velocity);
-      if (after !== undefined) check(index, "after", after);
-      return { type, time, value, velocity, after };
-    },
+  const first: IAutoMovieMotionHumanDriveKey<Instant> | undefined = props.keys[0];
+  if (first === undefined || first.travel !== 0)
+    return refuseHumanMotion(
+      {
+        kind: "parameter",
+        axis: `${path}.props.keys`,
+        value: first?.travel,
+        reason: "the articulation rests until its first key and cannot jump there",
+        fix: "begin with a key of no travel",
+      },
+      context.offset,
+    );
+  const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
+    context,
+    props.prop,
   );
-  if (errors.length !== 0) return { success: false, errors, value: null };
+  if (!bound.success) return bound;
+  const rest: number =
+    bound.value.state?.(context.offset)?.[props.articulation] ?? 0;
+  // It stands still up to its first key, so it leaves that key from a stop.
+  const keys: AutoMovieCoreMotionKeyCurve.IKey[] = props.keys.map(
+    (
+      { time, travel, stop }: IAutoMovieMotionHumanDriveKey<Instant>,
+      i: number,
+    ): AutoMovieCoreMotionKeyCurve.IKey => ({
+      type: i === 0 || stop === true ? "stop" : "pass",
+      time: phases.time(time),
+      // `rest` is back at the articulation's own zero.
+      value: travel === "rest" ? 0 : rest + travel,
+    }),
+  );
+  if (keys[0]!.time > 0) keys.unshift({ type: "stop", time: 0, value: rest });
   const curve: ReturnType<typeof prepareHumanCurveResult> = prepareHumanCurveResult(
     { type: "scalar", keys },
     context,
@@ -53,15 +78,4 @@ export function prepareHumanDriveKeys(
       ],
     }),
   };
-
-  function check(index: number, field: string, value: number): void {
-    if (!Number.isFinite(value))
-      errors.push(toHumanMotionError({
-        kind: "parameter",
-        axis: `keys[${index}].${field}`,
-        value,
-        reason: "the drive needs finite scalar keys",
-        fix: "supply a finite value for this field",
-      }, context.offset));
-  }
 }

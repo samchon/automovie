@@ -1,4 +1,5 @@
 import type { ICompiledChainSection } from "./ICompiledChainSection";
+import { locateCompiledArc } from "./locateCompiledArc";
 import { solveCompiledArcRay } from "./solveCompiledArcRay";
 
 const TWO_PI: number = 2 * Math.PI;
@@ -16,14 +17,11 @@ export function solveChainRay(
   if (offset < 0) offset += TWO_PI;
   const p: number = first + offset;
 
-  // The last arc whose span starts at or before p: a join phase reads the arc starting there.
-  const spanStart: Float64Array = compiled.spanStart;
-  let lo: number = 0;
-  let hi: number = compiled.count - 1;
-  while (lo < hi) {
-    const mid: number = (lo + hi + 1) >> 1;
-    if (spanStart[mid]! <= p) lo = mid;
-    else hi = mid - 1;
-  }
-  return solveCompiledArcRay(compiled, lo, p, Math.cos(p), Math.sin(p));
+  const arc: number = locateCompiledArc(
+    compiled.spanStart,
+    compiled.count,
+    p,
+    0,
+  );
+  return solveCompiledArcRay(compiled, arc, p, Math.cos(p), Math.sin(p));
 }

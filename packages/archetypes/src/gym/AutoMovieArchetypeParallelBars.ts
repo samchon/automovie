@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { PARALLEL_BARS_BANDS } from "../internal/suspended-apparatus/PARALLEL_BARS_BANDS";
 import { PARALLEL_BARS_SET } from "../internal/suspended-apparatus/PARALLEL_BARS_SET";
 import { PARALLEL_BARS_UNITS } from "../internal/suspended-apparatus/PARALLEL_BARS_UNITS";
@@ -84,11 +84,11 @@ export namespace AutoMovieArchetypeParallelBars {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = PARALLEL_BARS_UNITS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = PARALLEL_BARS_BANDS;
 }

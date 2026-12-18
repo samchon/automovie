@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieResolvedBones } from "../../../../pose/IAutoMovieResolvedBones";
+import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
 
 /** Still water under a horizontal plane. */
 export interface IAutoMovieMotionHumanWater {
@@ -22,6 +23,38 @@ export interface IAutoMovieMotionHumanWater {
 
 /** Operation-local contracts supporting IAutoMovieMotionHumanWater. */
 export namespace IAutoMovieMotionHumanWater {
+  /**
+   * A body that water carries and slows (`AutoMovieMotionHumanWater.immersed`).
+   *
+   * @template Instant The instants of the enclosing clock.
+   */
+  export interface IImmersed<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The water. */
+    water: IAutoMovieMotionHumanWater;
+
+    /** The water takes the body. */
+    start: Instant;
+
+    /** The interval ends. */
+    end: Instant;
+
+    /**
+     * Head-first speed at `start`, m/s. The velocity of the motion beneath when
+     * absent, or none for a body at rest.
+     *
+     * @minimum 0
+     */
+    speed?: number;
+
+    /** Whether the body has stopped below the surface at `end`. */
+    stop?: true;
+
+    /** One stroke made from rest; the body holds its shape when absent. */
+    stroke?: "breaststroke";
+  }
+
   /** Prescribed bone motion for a stroke starting from rest. */
   export interface IStroke {
     /**

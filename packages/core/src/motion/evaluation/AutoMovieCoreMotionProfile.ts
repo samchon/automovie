@@ -6,6 +6,7 @@ import type {
 
 import { prepareMotionProfile } from "../../internal/motion-profile/closed-form/prepareMotionProfile";
 import { prepareMotionProfileTransfer } from "../../internal/motion-profile/transfer/prepareMotionProfileTransfer";
+import { synchronizeMotionDurations } from "../../internal/motion-profile/transfer/synchronizeMotionDurations";
 import { admitKernelResult } from "../../internal/validation-shared/admitKernelResult";
 import type { IAutoMovieCoreKernelError } from "./IAutoMovieCoreKernelError";
 
@@ -187,5 +188,43 @@ export namespace AutoMovieCoreMotionProfile {
     transfer: ITransfer,
   ): IAutoMovieResult<ITransferPlan, IAutoMovieCoreKernelError<TransferRefusal>, null> {
     return admitKernelResult(prepareMotionProfileTransfer(transfer));
+  }
+
+  /** Durations a participant cannot take although it can take shorter ones. */
+  export interface IBlockedDuration {
+    /** The last duration it can take before the gap, seconds. */
+    left: number;
+
+    /** The first duration it can take after the gap, seconds; `null` for none. */
+    right: number | null;
+  }
+
+  /** The durations one participant can take. */
+  export interface IDurationDemand {
+    /** Its least duration, seconds. */
+    least: number;
+
+    /** The gaps above its least duration; none when absent. */
+    blocked?: readonly IBlockedDuration[];
+  }
+
+  /**
+   * The earliest duration that every participant can take, for joints, limbs,
+   * people or machines that must arrive together. The ends of a gap can
+   * be taken, and only its interior is blocked.
+   *
+   * Follows ruckig 14c9814, `include/ruckig/calculator_target.hpp`,
+   * `TargetCalculator::synchronize`, MIT.
+   *
+   * @param demands The participants' durations.
+   * @param least The least duration asked for, seconds; 0 when absent.
+   * @returns The duration in seconds, or `undefined` when gaps without a right
+   *   end leave none.
+   */
+  export function synchronize(
+    demands: readonly IDurationDemand[],
+    least: number = 0,
+  ): number | undefined {
+    return synchronizeMotionDurations(demands, least);
   }
 }

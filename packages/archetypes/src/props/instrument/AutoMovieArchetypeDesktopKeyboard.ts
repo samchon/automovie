@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createDesktopKeyboardArchetype } from "../../internal/handheld-electronics/createDesktopKeyboardArchetype";
+import type { AutoMovieArchetypeKeyboard } from "./AutoMovieArchetypeKeyboard";
 
 /** A desktop keyboard with measured layouts and interaction surfaces. */
 export namespace AutoMovieArchetypeDesktopKeyboard {
@@ -11,7 +12,6 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
    * @param params The manufacturer's model and optional model identifier.
    * @param seed The seed used to select a model when omitted.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeDesktopKeyboard.IParams | undefined = undefined,
@@ -48,8 +48,11 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
    *   centre.
    * - `homeRow`: the home row, the third row from the front, ten keys wide and
    *   one key deep, framed at its middle, where the fingers rest to type.
+   * - Each character of the US layout (`AutoMovieArchetypeKeyboard.Key`): that
+   *   key's cap, a key-pitch square at its centre, with the rows staggered as
+   *   on an ANSI keyboard.
    */
-  export type Affordance = "homeRow" | "keys";
+  export type Affordance = "homeRow" | "keys" | AutoMovieArchetypeKeyboard.Key;
 
   /** The constructor input. */
   export interface IParams {

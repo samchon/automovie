@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SLEDGEHAMMER_BANDS } from "../../internal/hand-tool-geometry/SLEDGEHAMMER_BANDS";
 import { SLEDGEHAMMER_UNITS } from "../../internal/hand-tool-geometry/SLEDGEHAMMER_UNITS";
 import { createSledgehammerArchetype } from "../../internal/hand-tool-geometry/createSledgehammerArchetype";
@@ -64,10 +64,10 @@ export namespace AutoMovieArchetypeSledgehammer {
 
   /** Units of each dimension. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SLEDGEHAMMER_UNITS;
 
   /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     SLEDGEHAMMER_BANDS;
 }

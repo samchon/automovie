@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanFormationMember,
   IAutoMovieMotionHumanGroup,
   IAutoMovieMotionHumanManoeuvre,
   IAutoMovieMotionHumanMutual,
-  IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -17,8 +17,6 @@ import { assistedTransferMutual } from "../../../../internal/assisted-transition
 import { humanCarriedBearing } from "../../../../internal/assisted-transitions/humanCarriedBearing";
 import { humanCarriedBorne } from "../../../../internal/assisted-transitions/humanCarriedBorne";
 import { prepareAssistedTransferRole } from "../../../../internal/assisted-transitions/prepareAssistedTransferRole";
-import { resolve as humanEnsembleMembersResolve } from "../../../../internal/ensemble/human-ensemble-members/resolve";
-import { performers as humanEnsemblePerformers } from "../../../../internal/ensemble/human-ensemble/performers";
 import { groupApplause } from "../../../../internal/group/groupApplause";
 import { groupCrowd } from "../../../../internal/group/groupCrowd";
 import { groupManoeuvre } from "../../../../internal/group/groupManoeuvre";
@@ -30,6 +28,10 @@ import { prepareGroupReaction } from "../../../../internal/group/prepareGroupRea
 /**
  * Moves many people together: formations, drill manoeuvres, crowds, queues,
  * stadium waves and applause.
+ *
+ * A group is the `IAutoMovieMotionHumanEnsemble.IInput` the performance's
+ * `performers` states; the film casts its members, so every command here names
+ * a member by `${id}.${index}` and declares what it does.
  */
 export namespace AutoMovieMotionHumanGroup {
   /**
@@ -45,7 +47,10 @@ export namespace AutoMovieMotionHumanGroup {
   }
 
   /**
-   * Prepare one role of a supported transfer between two seats.
+   * Help a person from one seat to another, or be helped.
+   *
+   * Both stand together, step across on a shared clasp and let go once the second
+   * seat bears.
    *
    * @param context The performer, role, partner and named support sites.
    * @returns The role's prepared body on the shared transfer clock.
@@ -64,7 +69,7 @@ export namespace AutoMovieMotionHumanGroup {
    * Be carried by another performer through a shared span.
    *
    * @param context The carried performer and its bearer.
-   * @returns The prepared body following the bearer's displayed support.
+   * @returns The prepared body, which goes wherever the bearer goes.
    */
   export function borne(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBorne>,
@@ -77,7 +82,8 @@ export namespace AutoMovieMotionHumanGroup {
   }
 
   /**
-   * Carry another performer through a shared span with the available support.
+   * Carry another performer through a shared span, over whatever the carrier
+   * does.
    *
    * @param context The bearer and carried partner.
    * @returns The prepared bearing role on the shared clock.
@@ -93,15 +99,14 @@ export namespace AutoMovieMotionHumanGroup {
   }
 
   /**
-   * Track a group's shared focus and perform one brief individual reaction.
+   * Watch a group's shared focus and show one brief reaction of one's own.
    *
-   * Sync each actor's action to the same cue. Each actor's seed sets its
-   * onset and gesture size. The existing gesture law returns the moving
-   * limbs to rest while the gaze continues tracking the focal target.
+   * Sync each performer's action to the same cue. Each reacts 0.06 to 0.28 s
+   * after it (provisional) and in a size of their own. The limbs return to rest
+   * while the gaze stays on the focus.
    *
    * @param context The reacting performer, focus and response.
    * @returns The prepared response with its `reaction` and `reactionSettled` events.
-   * @mechanics delegated
    */
   export function reactToCue(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGroup.IReaction>,
@@ -114,112 +119,69 @@ export namespace AutoMovieMotionHumanGroup {
   }
 
   /**
-   * Resolve a group's members: their bodies, roles, places and proficiency.
-   *
-   * Call it first; every other command here reads its result. For one performer's
-   * starting marks use `AutoMovieMotionHumanFrame.formation`.
-   *
-   * Members come out in index order, and the same input gives the same members.
-   * The seed draws attributes, roles and bodies, and changes no count.
-   *
-   * Modeled on gdx-ai `6726e34`, `fma/Formation.java`.
-   *
-   * @param input The group: its count, bodies, roles and formation.
-   * @param read Reads a guide's place; required by a formation on a guide.
-   * @returns The group, or findings if the count, body pool, placement,
-   *   distribution or role allocation cannot supply the requested members.
-   */
-  export function create(
-    input: IAutoMovieMotionHumanEnsemble.IInput,
-    read?: IAutoMovieMotionHumanFormation.Reader,
-  ): IAutoMovieResult<IAutoMovieMotionHumanEnsemble.IEnsemble, IAutoMovieMotionError, null> {
-    return humanEnsembleMembersResolve(input, read);
-  }
-
-  /**
-   * Read a group's members as the performers of a performance.
-   *
-   * Use it once, when the performance is built. A member drawn as part of a distant
-   * population is left out. No refusal; skill and seed change nothing.
-   *
-   * Modeled on gdx-ai `6726e34`, `fma/FormationMember.java`.
-   *
-   * @param ensemble The group, from `create`.
-   * @returns The performers, in member order.
-   */
-  export function performers(
-    ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
-  ): IAutoMovieMotionHumanPerformer[] {
-    return humanEnsemblePerformers(ensemble);
-  }
-
-  /**
-   * Read a member's moving place in a formation, for `station` of
+   * Name a member's moving place in a formation, for `station` of
    * `AutoMovieMotionHumanBase.travel`.
    *
    * Use it for marches and processions, where a walker fits their steps to a moving
-   * place. For a change of formation use `manoeuvre`. Skill and seed change nothing.
+   * place. For a change of formation use `manoeuvre`. A drilled member drifts
+   * less from the place.
    *
    * Modeled on gdx-ai `6726e34`, `fma/Formation.java`: slot locations from the
    * anchor.
    *
-   * @param props The group, the member, the formation and its end.
-   * @returns The station, or a `participant` finding on `member` without a place
-   *   in the formation: give it one; `parameter` on `formation` when the group has
-   *   none: pass one.
+   * @param props The group, the member's index, the formation and its end.
+   * @returns The station, or a `parameter` finding on `formation` when the group
+   *   has none: pass one.
    */
   export function station(
     props: IAutoMovieMotionHumanGroup.IStationProps,
-  ): IAutoMovieResult<IAutoMovieMotionHumanFormation.IStation, IAutoMovieMotionError, null> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanFormation.IStation,
+    IAutoMovieMotionError,
+    null
+  > {
     return groupStation(props);
   }
 
   /**
-   * Plan each member's move from one formation to another.
+   * Move a group from one formation to another.
    *
-   * Use it for a wheel, a deployment, opening ranks or a free change. Each part
-   * gives a member's slot, delay, path, heading and station. No two members cross
-   * one point at once. Skill and seed change nothing.
+   * Use it for a wheel, a deployment, opening ranks or a free change. No two
+   * members cross one point at once. Give each member a travel whose station's
+   * formation stands on the part's frame, synced to the word.
    *
    * Modeled on gdx-ai `6726e34`, `fma/SlotAssignmentStrategy.java`.
    *
-   * @param ensemble The group, from `create`.
+   * @param ensemble The group, as the performance's `performers` states it.
    * @param props The two formations, the rule, the cue and the gait.
-   * @returns The parts in member order, or the finding and any steered
-   *   frames prepared before the first persistent overlap.
+   * @returns The parts in member order.
    */
   export function manoeuvre(
-    ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
+    ensemble: IAutoMovieMotionHumanEnsemble.IInput,
     props: IAutoMovieMotionHumanManoeuvre,
-  ): IAutoMovieMotionHumanManoeuvre.IResult {
+  ): readonly IAutoMovieMotionHumanManoeuvre.IPart[] {
     return groupManoeuvre(ensemble, props);
   }
 
   /**
-   * Steer members to their goals around one another and fixed obstacles.
+   * Send members to their goals around one another and fixed obstacles.
    *
    * Use it for milling and walking groups. For members in ranks use `station`
-   * or `manoeuvre`. Use each returned frame as a travel station. An authored
-   * panic profile adds planar compression and slip damping while steering
-   * individual shoulder discs. Persistent proxy overlap refuses travel.
-   * Clustered members follow the first member's goals and keep their authored
-   * spacing in world axes. Each frame starts at its own member's mark.
-   *
-   * Skill and attributes set each member's speed and reaction; the seed varies both.
+   * or `manoeuvre`. Give each member a travel whose station's formation stands on
+   * the returned frame. Skill and attributes set each member's speed and reaction,
+   * and the seed varies both. Members of one of `groups` keep their spacing and
+   * follow the first one's goals. In a `panic`, broken morale hurries members and
+   * overlapping shoulders press and rub.
    *
    * Modeled on RVO2 `662cbf7`, `src/RVOSimulator.h`. Source: Helbing, Farkas and
    * Vicsek 2000 (escape panic).
    *
-   * @param props The group, goals, gait, window, mood, obstacles and optional
-   *   pressure law for panic.
-   * @returns The frames and arrivals, or why it cannot be steered: `parameter` on
-   *   `goals` without a list for each member, `end` not after `start`, invalid
-   *   group membership, or the shared crowd planner's contact refusal. A
-   *   persistent overlap retains the frames through the preceding integration knot.
+   * @param props The group, goals, gait, window, obstacles and panic.
+   * @returns Each member's frame, in member order.
    */
   export function crowd(
     props: IAutoMovieMotionHumanGroup.ICrowd,
-  ): IAutoMovieMotionHumanGroup.ICrowdResult {
+  ): readonly IAutoMovieMotionHumanFormationMember[] {
     return groupCrowd(props);
   }
 
@@ -227,42 +189,43 @@ export namespace AutoMovieMotionHumanGroup {
    * Advance a queue: the head leaves for the exit and each other member steps up
    * into the place ahead.
    *
-   * Use it for ticket lines, boarding and counters. Call it again for the next head.
-   * Each move gives its start, path and heading. A follower's cue includes
-   * the preceding walk's nominal duration and the authored wait.
+   * Use it for ticket lines, boarding and counters. Call it again for the next
+   * head. Each follower sets out when the one ahead has walked and the wait is
+   * over. Give each member a travel whose station's formation stands on the
+   * returned frame.
    *
    * Modeled on gdx-ai `6726e34`, `fma/BoundedSlotAssignmentStrategy.java`.
    *
    * @param props The group, exit, time and delay.
-   * @returns The moves in member order, or a finding for missing members, invalid wait or queue spacing.
+   * @returns Each member's frame, in member order.
    */
   export function queue(
     props: IAutoMovieMotionHumanGroup.IQueue,
-  ): IAutoMovieResult<readonly IAutoMovieMotionHumanGroup.IMove[], IAutoMovieMotionError, null> {
+  ): readonly IAutoMovieMotionHumanFormationMember[] {
     return groupQueue(props);
   }
 
   /**
-   * Time a stadium wave: when each seated member rises, peaks and sits.
+   * Pass a stadium wave over a seated group.
    *
-   * The wave reaches each seat at its projected distance along `direction`
-   * divided by `speed`. Seats at or behind `from` rise at `time`. Peak comes
-   * halfway through the `width / speed` interval. Use these three marks to
-   * cue each member's rise, raised pose and return to its seat.
+   * The wave reaches each seat after its distance along `direction`. Seats at or
+   * behind `from` rise at `time`. Cue each member's rise, raised pose and return
+   * to the seat on `rise`, `peak` and `down`.
    *
    * @see {@link https://arxiv.org/abs/cond-mat/0210073 | Farkas, Helbing and Vicsek (2002), stadium wave speed and width}
    *
    * @param props The group, from, direction, time, speed and width.
-   * @returns The members' parts in member order, or a `parameter` finding on a nonpositive speed or width.
+   * @returns Each member's declared cue track, in member order. Give it to the
+   *   performance's `cues`.
    */
   export function wave(
     props: IAutoMovieMotionHumanGroup.IWave,
-  ): IAutoMovieResult<readonly IAutoMovieMotionHumanGroup.IRaised[], IAutoMovieMotionError, null> {
+  ): readonly IAutoMovieMotionHumanGroup.IRaised[] {
     return groupWave(props);
   }
 
   /**
-   * Time every member's claps, alone or falling into step.
+   * Declare every member's claps, alone or falling into step.
    *
    * `sync` gives each member its seeded chance of joining the shared 2 Hz
    * beat. The others draw independent rates from 3.6 to 4.4 Hz and start
@@ -272,15 +235,12 @@ export namespace AutoMovieMotionHumanGroup {
    * @see {@link https://arxiv.org/abs/cond-mat/0006423 | Neda et al. (2000), period doubling in rhythmic applause}
    *
    * @param props The group, window and synchrony.
-   * @returns The admitted members' claps and any timing findings.
+   * @returns Each member's declared cue track, in member order. Give it to the
+   *   performance's `cues` and sync the member's claps to its beats.
    */
   export function applause(
     props: IAutoMovieMotionHumanGroup.IApplause,
-  ): IAutoMovieResult<
-    readonly IAutoMovieMotionHumanGroup.IClaps[],
-    IAutoMovieMotionError,
-    readonly IAutoMovieMotionHumanGroup.IClaps[] | null
-  > {
+  ): readonly IAutoMovieMotionHumanGroup.IClaps[] {
     return groupApplause(props);
   }
 }

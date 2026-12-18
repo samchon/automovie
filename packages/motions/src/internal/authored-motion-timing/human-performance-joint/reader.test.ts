@@ -74,6 +74,28 @@ test("refuses a need the partner's agreed phase cannot give from the role's set-
   assert.equal(self.timings.length, 1);
 });
 
+test("refuses an agreed length inside a gap the role states, but takes its ends", () => {
+  const read = reader(self, "beta", 0.5, () => assert.fail("already agreed"));
+  const partner = { role: "giver", subject: "alpha" };
+  // The agreed reach leaves beta 0.5 s.
+  for (const gap of [{ left: 0.25, right: 0.5 }, { left: 0.5, right: null }])
+    assert.equal(
+      requireMotionValue(read("handshake", "receiver", partner, [
+        { name: "reach", least: 0.125, blocked: [gap] },
+      ])),
+      AGREED,
+    );
+  for (const gap of [{ left: 0.25, right: 0.75 }, { left: 0.25, right: null }]) {
+    const result = read("handshake", "receiver", partner, [
+      { name: "reach", least: 0.125, blocked: [gap] },
+    ]);
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]!.kind, "participant");
+    assert.equal(result.errors[0]!.axis, "roles");
+    assert.deepEqual(result.errors[0]!.feasible, { kind: "range", minimum: 0.125, maximum: 0.25, unit: "s" });
+  }
+});
+
 test("an unknown phase and a negative duration report different repairs", () => {
   const read = reader(self, "beta", 0.5, () => assert.fail("already agreed"));
   const partner = { role: "giver", subject: "alpha" };

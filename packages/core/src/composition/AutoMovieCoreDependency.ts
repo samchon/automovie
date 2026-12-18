@@ -4,7 +4,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { labelDependencyCycles } from "../internal/dependency/labelDependencyCycles";
 import { prepareDependencyPlan } from "../internal/dependency/prepareDependencyPlan";
+import { labelDisjointSet } from "../internal/disjoint-set/labelDisjointSet";
 
 /** Order the results of a composition or construction by their dependencies. */
 export namespace AutoMovieCoreDependency {
@@ -46,6 +48,45 @@ export namespace AutoMovieCoreDependency {
     priority: "declaration" | "fifo" = "declaration",
   ): IAutoMovieResult<IAutoMovieDependencyPlan, IAutoMovieDependencyError, null> {
     return prepareDependencyPlan(prerequisites, priority);
+  }
+
+  /**
+   * Find the results that wait for each other and must be solved together.
+   *
+   * @param prerequisites Row i lists the slots required by result i, each
+   *   below the number of rows. `prepare` refuses the same rows when a cycle
+   *   remains.
+   * @returns The least slot of each slot's cycle: its strongly connected
+   *   component. A slot in no cycle is its own.
+   */
+  export function couple(
+    prerequisites: readonly (readonly number[])[],
+  ): readonly number[] {
+    const consumers: number[][] = prerequisites.map((): number[] => []);
+    for (const [slot, row] of prerequisites.entries())
+      for (const required of row) consumers[required]!.push(slot);
+    const labels: ReadonlyMap<number, number> = labelDependencyCycles(
+      prerequisites,
+      consumers,
+    );
+    return prerequisites.map((_: readonly number[], slot: number): number =>
+      labels.get(slot)!);
+  }
+
+  /**
+   * Group the slots that links hold together, directly or through others.
+   *
+   * @param size The number of slots.
+   * @param links The two ends of each link, as slots below `size`. Their order
+   *   and direction have no effect, and a link may repeat.
+   * @returns The least slot of each slot's group. A slot in no link is its own
+   *   group.
+   */
+  export function group(
+    size: number,
+    links: Iterable<readonly [number, number]>,
+  ): readonly number[] {
+    return labelDisjointSet(size, links);
   }
 
   function captureValue(input: unknown, prior: unknown): unknown {

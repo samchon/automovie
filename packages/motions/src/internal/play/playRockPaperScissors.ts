@@ -1,68 +1,27 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanPartOf,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanPlay } from "../../templates/performance/play/AutoMovieMotionHumanPlay";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
-import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { PUMPS } from "./PUMPS";
+import { PLAY_ROCK_PAPER_SCISSORS } from "./PLAY_ROCK_PAPER_SCISSORS";
 import { SIGNS } from "./SIGNS";
 import type { SelectedSignPhase } from "./SelectedSignPhase";
-import { prepareSelectedSign } from "./prepareSelectedSign";
 
-/**
- * Pump a fist three times, then show a selected rock-paper-scissors sign.
- */
+/** Pump the fist on three beats, then show the selected sign. */
 export function playRockPaperScissors(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanPlay.IRockPaperScissors>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const { side, sign, flexion, pump } = context.params;
-  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
-    context,
-    ["standing", "seated"],
-  );
-  if (!entered.success) return entered;
-  const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
-    context,
-    { side, axis: "side" },
-  );
-  if (!hand.success) return hand;
-  const range = {
-    kind: "range",
-    minimum: 0,
-    maximum: null,
-    unit: "s",
-    open: "minimum",
-  } as const;
-  const beatTime: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "beat",
-    context.params.beat,
-    range,
-  );
-  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "hold",
-    context.params.hold,
-    range,
-  );
-  if (!beatTime.success || !held.success)
-    return {
-      success: false, value: null,
-      errors: [...(beatTime.success ? [] : beatTime.errors), ...(held.success ? [] : held.errors)],
-    };
-  const beat: number = beatTime.value;
-  const hold: number = held.value;
-  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<SelectedSignPhase | "start" | "end">, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
-    context,
-    {
+): ReturnType<typeof PLAY_ROCK_PAPER_SCISSORS> {
+  const {
+    side,
+    sign,
+    beat,
+    hold,
+    flexion,
+    pump,
+  }: AutoMovieMotionHumanPlay.IRockPaperScissors = context.params;
+  return PLAY_ROCK_PAPER_SCISSORS(context, {
+    timing: {
       phases: [
         { name: "prepare", length: beat, fixed: true, event: false },
         { name: "pump1", length: beat, fixed: true },
@@ -73,54 +32,44 @@ export function playRockPaperScissors(
         { name: "relax", length: beat, fixed: true },
       ],
     },
-  );
-  if (!timing.success)
-    return withContactWarnings(timing, entered, hand, beatTime, held);
-  return withContactWarnings(prepareSelectedSign(context, {
-    clocks: [timing.value],
-    operands: [
-      {
-        type: "add",
-        props: {
-          start: "start",
-          end: "end",
-          rise: beat,
-          fall: beat,
-          angles: { [`${side}LowerArm`]: [flexion, 0, 0] },
-        },
-      },
-      ...PUMPS.map((
-        [start, end],
-      ): IAutoMovieMotionHumanOperand<SelectedSignPhase> => ({
-        type: "of",
-        props: {
-          start,
-          end,
-          count: 1,
-          stroke: {
-            type: "joint",
-            angles: { [`${side}LowerArm`]: [pump, 0, 0] },
+    groups: [
+      [
+        {
+          type: "add",
+          props: {
+            start: "start",
+            end: "end",
+            rise: beat,
+            fall: beat,
+            angles: { [`${side}LowerArm`]: [flexion, 0, 0] },
           },
         },
-      })),
-      {
-        type: "handSequence",
-        props: {
-          side,
-          keys: [
-            { time: "pump1", digits: SIGNS.rock, stop: true },
-            { time: "present", digits: SIGNS.rock, stop: true },
-            { time: "reveal", digits: SIGNS[sign], stop: true },
-            { time: "relax", digits: SIGNS[sign], stop: true },
-          ],
-          back: "end",
+        {
+          type: "of",
+          props: {
+            start: "pump1",
+            end: "present",
+            count: 3,
+            stroke: {
+              type: "joint",
+              angles: { [`${side}LowerArm`]: [pump, 0, 0] },
+            },
+          },
+        } satisfies IAutoMovieMotionHumanPartOf<SelectedSignPhase>,
+        {
+          type: "handSequence",
+          props: {
+            side,
+            keys: [
+              { time: "pump1", digits: SIGNS.rock, stop: true },
+              { time: "present", digits: SIGNS.rock, stop: true },
+              { time: "reveal", digits: SIGNS[sign], stop: true },
+              { time: "relax", digits: SIGNS[sign], stop: true },
+            ],
+            back: "end",
+          },
         },
-      },
+      ],
     ],
-    get interrupts(): ReturnType<typeof defineHumanCuts> {
-      return defineHumanCuts({
-        rows: [{ target: "gesture", window: "fromRelax", blend: "smooth" }],
-      });
-    },
-  }), entered, hand, beatTime, held, timing);
+  });
 }

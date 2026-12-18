@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
 import type { IAutoMovieJointCoupling } from "./IAutoMovieJointCoupling";
 import type { IAutoMovieJointInterlock } from "./IAutoMovieJointInterlock";
 import type { IAutoMovieJointLimitRange } from "./IAutoMovieJointLimitRange";
@@ -22,4 +23,7 @@ export interface IAutoMovieJointRevolute {
    * free whenever absent.
    */
   interlock?: IAutoMovieJointInterlock;
+
+  /** The limb it turns as a beam along the link's `+X`, as its model states. */
+  beam?: IAutoMovieMotionBranch;
 }

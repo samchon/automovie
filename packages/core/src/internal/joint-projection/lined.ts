@@ -6,6 +6,7 @@ import type {
 import { readNormalizedQuaternion } from "../../internal/rotation/readNormalizedQuaternion";
 import type { IClinicalAxis as IPrepareClinicalAxisClinicalAxis } from "../hinged-arm-fit/prepare-clinical-axis/IClinicalAxis";
 import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import type { IComposed } from "./IComposed";
 import { signedDot } from "./signedDot";
 
@@ -38,7 +39,7 @@ export function lined(
     // full turn apart inside the span, the nearest the held value first.
     const peak: number = axis.clinical((2 * Math.atan2(b, a) * 180) / Math.PI);
     const current: number = axis.read(held) ?? axis.zero;
-    const nearest: number = peak + 360 * Math.round((current - peak) / 360);
+    const nearest: number = nearestCycle(peak, current, 360);
     for (const value of [nearest, nearest - 360, nearest + 360])
       if (value >= lo && value <= hi) values.push(value);
   }

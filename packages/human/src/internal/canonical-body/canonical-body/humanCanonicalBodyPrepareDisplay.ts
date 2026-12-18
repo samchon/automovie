@@ -42,6 +42,10 @@ export function humanCanonicalBodyPrepareDisplay(
       ...(j.section === undefined ? {} : { section: j.section }),
       ...(j.wristRadius === undefined ? {} : { wristRadius: j.wristRadius }),
       ...(j.heel === undefined ? {} : { heel: humanCanonicalBodyFlip(j.heel) }),
+      ...(j.heelMiddle === undefined ? {} : { heelMiddle: humanCanonicalBodyFlip(j.heelMiddle) }),
+      ...(j.heelBreadth === undefined ? {} : { heelBreadth: j.heelBreadth }),
+      ...(j.ballMiddle === undefined ? {} : { ballMiddle: humanCanonicalBodyFlip(j.ballMiddle) }),
+      ...(j.ballBreadth === undefined ? {} : { ballBreadth: j.ballBreadth }),
     }),
   );
   const rest: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();

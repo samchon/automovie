@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
 import { dot, subtract } from "../vectors/vector3";
 
 /** Bind the sphere once while retaining radius refusal at the first segment. */
@@ -21,11 +22,10 @@ export function prepareProjectileSegmentSphere(
     const C: number = dot(m, m) - squaredRadius;
     if (A === 0) return C <= 0 ? 0 : null; // a == b: point test
     const B: number = 2 * dot(m, d);
-    const disc: number = B * B - 4 * A * C;
-    if (disc < 0) return null;
-    const root: number = Math.sqrt(disc);
-    const s1: number = (-B - root) / (2 * A); // entry
-    const s2: number = (-B + root) / (2 * A); // exit
+    const roots: readonly number[] = quadraticRoots(A, B, C);
+    if (roots.length === 0) return null;
+    const s1: number = Math.min(...roots); // entry
+    const s2: number = Math.max(...roots); // exit
     if (s1 >= 0 && s1 <= 1) return s1; // enters within the segment
     if (s1 < 0 && s2 >= 0) return 0; // a is inside the sphere
     return null; // intersection lies off the segment

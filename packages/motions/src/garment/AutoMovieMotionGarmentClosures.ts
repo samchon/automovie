@@ -2,13 +2,14 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieGarmentClosure,
   IAutoMovieGarmentTopology,
+  IAutoMovieMotionMovementClothClosure,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareGarmentClosures } from "../internal/garment-closures/prepareGarmentClosures";
+import { prepareGarmentClosures } from "../internal/motion-compiler/garment/prepareGarmentClosures";
 
-/** Material contacts for an ordered zipper or independently operated buttons. */
+/** Declares the buttons or the zipper of a garment worked by hand. */
 export namespace AutoMovieMotionGarmentClosures {
   /** Measured hand contacts in the current world frame, in metres. */
   export interface IContact {
@@ -38,28 +39,34 @@ export namespace AutoMovieMotionGarmentClosures {
     readonly type: "release";
   }
 
+  /** One stroke on the closure. */
   export type ICommand = IButton | IZip | IRelease;
 
+  /** Buttons of one shared radius. */
   export interface IButtons {
     readonly type: "buttons";
     /** Radius in metres, shared by all buttons. */
     readonly radius: number;
   }
 
+  /** A zipper with one slider. */
   export interface IZipper {
     readonly type: "zipper";
     /** Largest separation the slider can accept between opposing teeth, in metres. */
     readonly width: number;
   }
 
+  /** The closure's mechanism. */
   export type IMechanism = IButtons | IZipper;
 
+  /** The impulse that holds one engaged pair. */
   export interface IReaction {
     readonly id: string;
     /** Impulse in N s on the left particle. The right receives its negative. */
     readonly impulse: IAutoMovieVector3;
   }
 
+  /** The projected material after one stroke. */
   export interface IFrame {
     /** Projected world XYZ triples in the original physical order. */
     readonly positions: Float64Array;
@@ -70,6 +77,7 @@ export namespace AutoMovieMotionGarmentClosures {
     readonly next: IState;
   }
 
+  /** The engaged sites and the next stroke. */
   export interface IState {
     readonly engaged: readonly string[];
     /** Current slider travel and upper stop in metres, zero for buttons. */
@@ -89,16 +97,37 @@ export namespace AutoMovieMotionGarmentClosures {
   }
 
   /**
-   * Bind retained material vertices once. Zipper teeth follow contiguous
-   * opposite rim directions from the lower stop. The first state is open.
-   * Preparation visits the topology and sites. Each step copies one pose
-   * and visits the track, without searching the mesh again.
+   * Close or open the closure sites of a garment, one stroke after another.
+   *
+   * Given declaration props, each stroke names the site or the travel, the hand
+   * that grips, the hand that braces, and the film seconds it takes; the result
+   * is the closures' movement. Given a topology, its sites and the mechanism,
+   * the compiler binds retained material vertices once and returns the open
+   * state; each step copies one pose and visits the track without searching
+   * the mesh again. Zipper teeth follow the order of `sites` from the lower
+   * stop. A release lets both hands go and keeps the engaged sites engaged.
+   *
+   * @param props The garment, who works it, its closure sites and mechanism,
+   *   and the strokes.
+   * @returns The closures' movement.
    */
+  export function prepare(
+    props: Omit<IAutoMovieMotionMovementClothClosure, "type">,
+  ): IAutoMovieMotionMovementClothClosure;
   export function prepare(
     topology: IAutoMovieGarmentTopology,
     sites: readonly IAutoMovieGarmentClosure[],
     mechanism: IMechanism,
-  ): IAutoMovieResult<IState, IAutoMovieConstraintError, null> {
-    return prepareGarmentClosures(topology, sites, mechanism);
+  ): IAutoMovieResult<IState, IAutoMovieConstraintError, null>;
+  export function prepare(
+    input: Omit<IAutoMovieMotionMovementClothClosure, "type"> | IAutoMovieGarmentTopology,
+    sites?: readonly IAutoMovieGarmentClosure[],
+    mechanism?: IMechanism,
+  ):
+    | IAutoMovieMotionMovementClothClosure
+    | IAutoMovieResult<IState, IAutoMovieConstraintError, null> {
+    if (sites !== undefined && mechanism !== undefined)
+      return prepareGarmentClosures(input as IAutoMovieGarmentTopology, sites, mechanism);
+    return { type: "clothClosure", ...(input as Omit<IAutoMovieMotionMovementClothClosure, "type">) };
   }
 }

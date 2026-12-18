@@ -1,6 +1,4 @@
 import type {
-  AutoMovieInspectionDepthPreset,
-  AutoMovieInspectionPosePreset,
   AutoMovieInspectionShade,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureDrawing,
@@ -8,6 +6,7 @@ import type {
   IAutoMovieCaptureSubject,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
+  IAutoMovieDrawFlowCall,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnPicture,
 } from "@automovie/interface";
@@ -17,9 +16,11 @@ import { closeDrawSession } from "../internal/draw-session/closeDrawSession";
 import { drawSessionCall } from "../internal/draw-session/drawSessionCall";
 import { drawSessionCell } from "../internal/draw-session/drawSessionCell";
 import { drawSessionFrame } from "../internal/draw-session/drawSessionFrame";
+import { flowDrawSession } from "../internal/draw-session/flowDrawSession";
 import { openDrawSession } from "../internal/draw-session/openDrawSession";
 import { speakDrawSession } from "../internal/draw-session/speakDrawSession";
 import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivity";
+import type { IAutoMovieRenderDrawFrameOptions } from "./IAutoMovieRenderDrawFrameOptions";
 import type { IAutoMovieRenderDrawFrameTransport } from "./IAutoMovieRenderDrawFrameTransport";
 import type { IAutoMovieRenderDrawPage } from "./IAutoMovieRenderDrawPage";
 import type { IAutoMovieRenderDrawProps } from "./IAutoMovieRenderDrawProps";
@@ -152,7 +153,8 @@ export class AutoMovieRenderDrawSession {
    * camera, at its raster, one draw call per pass in the order given. With
    * `background` `transparent` the page draws over a transparent background and
    * returns straight alpha. When `diagnosticPass` is given, only that pass
-   * collects diagnostics.
+   * collects diagnostics. `options` set the guide passes' presets and ask the
+   * first pass for picks and tracked points.
    */
   public frame(
     seconds: number,
@@ -160,10 +162,7 @@ export class AutoMovieRenderDrawSession {
     inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
     background?: IAutoMovieDrawCall["background"],
     diagnosticPass?: AutoMovieInspectionShade,
-    presets?: {
-      depth?: AutoMovieInspectionDepthPreset;
-      pose?: AutoMovieInspectionPosePreset;
-    },
+    options?: IAutoMovieRenderDrawFrameOptions,
   ): Promise<IAutoMovieDrawnPass[]> {
     return drawSessionFrame(
       this.session_,
@@ -172,8 +171,20 @@ export class AutoMovieRenderDrawSession {
       inspectionDiagnostics,
       background,
       diagnosticPass,
-      presets,
+      options,
     );
+  }
+
+  /**
+   * Measure the forward optical flow from the film picture at
+   * `call.seconds` to the one at `call.next`, through the subject's own camera
+   * at the call's raster: per pixel from the top-left, how far in pixels the
+   * surface point its centre shows moves, `x` right and `y` down, with `1e10`
+   * in both where the flow is unknown. It is ordered and timed with the draw
+   * calls, and rejects naming `what`.
+   */
+  public flow(call: IAutoMovieDrawFlowCall, what: string): Promise<Float32Array> {
+    return flowDrawSession(this.session_, call, what);
   }
 
   /** Close the page. */

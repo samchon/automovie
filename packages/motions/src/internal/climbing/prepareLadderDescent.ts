@@ -24,9 +24,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { readHumanEntrySupport } from "../action-entry/readHumanEntrySupport";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
@@ -113,7 +113,7 @@ export function prepareLadderDescent(
   const top: number = incoming.leftFoot.level;
   if (top !== incoming.rightFoot.level)
     return refuse("base", top, "both feet must enter on the same rung", context.offset);
-  const surface: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
+  const surface: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> = prepareReferenceFrameAt(context, {
     target: {
       type: "surface",
       under: frame.point({ x: 0, y: 0, z: -FLOOR_STANCE }),
@@ -197,8 +197,8 @@ export function prepareLadderDescent(
       holds: stance,
     }),
   );
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"course">> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const clock: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<"course">> =
+    prepareAuthoredHumanPhaseSequenceResult(context, {
       phases: [{ name: "course", length: stances.at(-1)!.time, fixed: true }],
     });
   if (!clock.success)
@@ -295,7 +295,7 @@ export function prepareLadderDescent(
     const from: IAutoMovieMotionHumanEntryState.IFrom | undefined = entry.from;
     // Fixed grips are carried on the preceding motion's contact windows.
     const contact: IAutoMovieMotionHumanEntryState.ISupport | null | undefined =
-      AutoMovieMotionHumanEntry.support(context, limb) ?? (hand && from !== undefined
+      readHumanEntrySupport(context, limb) ?? (hand && from !== undefined
         ? from.motion.contacts.find((
           hold: IAutoMovieMotionHumanPreparedContact,
         ): boolean => hold.part === limb && hold.kind === "grip" &&
@@ -371,7 +371,7 @@ export function prepareLadderDescent(
     const rung: IAutoMovieMotionHumanLadder.IRung = rungs[level - 1]!;
     const rail: IRail | undefined = hand ? rails?.[side] : undefined;
     const site: string = rail?.id ?? rung.id;
-    const checked: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
+    const checked: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> = prepareReferenceFrameAt(context, {
       target: { type: "site", entity: subject, site },
     })(time);
     if (!checked.success) return checked;

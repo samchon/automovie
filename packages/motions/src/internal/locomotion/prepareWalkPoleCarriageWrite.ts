@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
 import { walkPoleFrameWrite } from "../pole-vault/walkPoleFrameWrite";
 import type { IPrepareWalkPoleCarriageWriteCarried as ICarried } from "./IPrepareWalkPoleCarriageWriteCarried";
 import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
@@ -33,10 +33,14 @@ export function prepareWalkPoleCarriageWrite(
     return (
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture => posture;
-  const leftBend: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
-    AutoMovieMotionHumanBend.prepareHang(body, "left");
-  const rightBend: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
-    AutoMovieMotionHumanBend.prepareHang(body, "right");
+  const leftBend: ReturnType<typeof prepareElbowPreset> = prepareElbowPreset(
+    body,
+    "left",
+  );
+  const rightBend: ReturnType<typeof prepareElbowPreset> = prepareElbowPreset(
+    body,
+    "right",
+  );
   const carried: readonly ICarried[] = holds.map(prepareCarried);
   return (
     posture: IAutoMovieMotionHumanPosture,

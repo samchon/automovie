@@ -1,9 +1,11 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { TABLEWARE_BANDS } from "../../internal/tableware-geometry/TABLEWARE_BANDS";
 import { TABLEWARE_MODELS } from "../../internal/tableware-geometry/TABLEWARE_MODELS";
-import { TABLEWARE_OUTLINE } from "../../internal/tableware-geometry/TABLEWARE_OUTLINE";
 import { TABLEWARE_UNITS } from "../../internal/tableware-geometry/TABLEWARE_UNITS";
 import { createTablewareArchetype } from "../../internal/tableware-geometry/createTablewareArchetype";
 
@@ -25,8 +27,7 @@ export namespace AutoMovieArchetypeTableware {
    *   `tableware`.
    * @param seed Numeric seed for an omitted model or band value. Omit it for
    *   the side plate, 27 cm serving platter or recorded saucer.
-   * @returns The admitted model or independent authored input findings.edges and a downward `underside` at its base.
-
+   * @returns The admitted model or independent authored input findings.
    */
   export function create(
     params: AutoMovieArchetypeTableware.IParams,
@@ -51,7 +52,7 @@ export namespace AutoMovieArchetypeTableware {
   export const KINDS: readonly Kind[] = ["plate", "platter", "saucer"];
 
   /** Vertex count of the inscribed stacking outline for round forms. */
-  export const OUTLINE: number = TABLEWARE_OUTLINE;
+  export const OUTLINE: number = 16;
 
   /**
    * The affordance ids. The piece rests on its underside at the origin:
@@ -74,9 +75,8 @@ export namespace AutoMovieArchetypeTableware {
   export type Dimension = "diameter" | "length" | "width" | "height" | "mass";
 
   /** Unit table shared by plate catalogue figures and the saucer bands. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = TABLEWARE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    TABLEWARE_UNITS;
 
   /**
    * Shape and optional scene ID, model and applicable finite fixed
@@ -146,6 +146,6 @@ export namespace AutoMovieArchetypeTableware {
    * mass. Plate and platter use complete catalogue rows.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = TABLEWARE_BANDS;
 }

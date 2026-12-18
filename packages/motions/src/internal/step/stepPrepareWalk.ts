@@ -8,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import type { IFixedHumanHandover } from "../action-preparation/IFixedHumanHandover";
@@ -19,6 +18,8 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareHumanTravelAvoidance } from "../travel-clearance/prepareHumanTravelAvoidance";
 import { admitUnsteadyWalk } from "./admitUnsteadyWalk";
+import { prepareLocomotion } from "./prepareLocomotion";
+import { stepGait } from "./stepGait";
 
 /**
  * Prepare a walking route with a named pace and its complete foot schedule.
@@ -107,7 +108,7 @@ function prepareWalk(
   useGaitClock: boolean,
 ): WalkResult {
   const walk = useGaitClock
-    ? AutoMovieMotionHumanStep.gait({ ...context, params: props }, {
+    ? stepGait({ ...context, params: props }, {
       gait: {
         ...walkWalking(WALK_FROUDE[props.pace ?? "normal"]),
         ...(props.limp === undefined ? {} : { limp: props.limp }),
@@ -116,7 +117,7 @@ function prepareWalk(
       },
       ...(props.on === undefined ? {} : { on: props.on }),
     })
-    : AutoMovieMotionHumanStep.prepareLocomote(context, {
+    : prepareLocomotion(context, {
     mode: "walk",
     path: [...(props.via ?? []), props.to],
     speed: props.pace ?? "normal",

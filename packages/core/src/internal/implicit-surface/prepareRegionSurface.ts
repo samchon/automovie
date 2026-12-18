@@ -1,3 +1,4 @@
+import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 
 /**
@@ -16,7 +17,6 @@ import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
  *   minimal-surface closure across open cut rims without synthetic cap faces).
  * - Bullet GImpact `btGImpactBvh.cpp` (zlib) / FCL `BVH_model-inl.h`
  *   (BSD 3-Clause) bottom-up refitted static AABB hierarchy.
- * - Ericson (2005), *Real-Time Collision Detection* §5.1.5 closest point on triangle.
  */
 export function prepareRegionSurface(
   restPositions: ArrayLike<number>,
@@ -528,7 +528,7 @@ function prepareTriangleSurface(
     const nodeBounds: Float64Array = new Float64Array(6 * bvh.nodeCount);
     const fwn: Float64Array = new Float64Array(FWN_STRIDE * bvh.nodeCount);
     const stack: Int32Array = new Int32Array(64);
-    const closest: Float64Array = new Float64Array(4);
+    const weights: Float64Array = new Float64Array(3);
 
     const positions: Float64Array = new Float64Array(3 * localCount);
     const moved: Uint8Array = new Uint8Array(localCount);
@@ -1109,7 +1109,7 @@ function prepareTriangleSurface(
               positions[3 * ci]!,
               positions[3 * ci + 1]!,
               positions[3 * ci + 2]!,
-              closest,
+              weights,
             );
             if (d2 < bestDist2) bestDist2 = d2;
           }
@@ -1138,125 +1138,6 @@ function prepareTriangleSurface(
 
     return { open, refit, signedDistance };
   };
-}
-
-/**
- * Closest point on triangle ABC to P (Ericson, Real-Time Collision Detection,
- * section 5.1.5). Writes `[qx, qy, qz, feature]` into `out` and returns
- * squared distance `|P - Q|^2`.
- * Feature codes: 0=face, 1=edge AB, 2=edge BC, 3=edge CA, 4=A, 5=B, 6=C.
- */
-function closestPointOnTriangle(
-  px: number,
-  py: number,
-  pz: number,
-  ax: number,
-  ay: number,
-  az: number,
-  bx: number,
-  by: number,
-  bz: number,
-  cx: number,
-  cy: number,
-  cz: number,
-  out: Float64Array,
-): number {
-  const abx: number = bx - ax;
-  const aby: number = by - ay;
-  const abz: number = bz - az;
-  const acx: number = cx - ax;
-  const acy: number = cy - ay;
-  const acz: number = cz - az;
-  const apx: number = px - ax;
-  const apy: number = py - ay;
-  const apz: number = pz - az;
-
-  const d1: number = abx * apx + aby * apy + abz * apz;
-  const d2: number = acx * apx + acy * apy + acz * apz;
-  if (d1 <= 0 && d2 <= 0) {
-    out[0] = ax;
-    out[1] = ay;
-    out[2] = az;
-    out[3] = 4;
-    return apx * apx + apy * apy + apz * apz;
-  }
-
-  const bpx: number = px - bx;
-  const bpy: number = py - by;
-  const bpz: number = pz - bz;
-  const d3: number = abx * bpx + aby * bpy + abz * bpz;
-  const d4: number = acx * bpx + acy * bpy + acz * bpz;
-  if (d3 >= 0 && d4 <= d3) {
-    out[0] = bx;
-    out[1] = by;
-    out[2] = bz;
-    out[3] = 5;
-    return bpx * bpx + bpy * bpy + bpz * bpz;
-  }
-
-  const vc: number = d1 * d4 - d3 * d2;
-  if (vc <= 0 && d1 >= 0 && d3 <= 0) {
-    const v: number = d1 / (d1 - d3);
-    const qx: number = ax + v * abx;
-    const qy: number = ay + v * aby;
-    const qz: number = az + v * abz;
-    out[0] = qx;
-    out[1] = qy;
-    out[2] = qz;
-    out[3] = 1;
-    return (px - qx) ** 2 + (py - qy) ** 2 + (pz - qz) ** 2;
-  }
-
-  const cpx: number = px - cx;
-  const cpy: number = py - cy;
-  const cpz: number = pz - cz;
-  const d5: number = abx * cpx + aby * cpy + abz * cpz;
-  const d6: number = acx * cpx + acy * cpy + acz * cpz;
-  if (d6 >= 0 && d5 <= d6) {
-    out[0] = cx;
-    out[1] = cy;
-    out[2] = cz;
-    out[3] = 6;
-    return cpx * cpx + cpy * cpy + cpz * cpz;
-  }
-
-  const vb: number = d5 * d2 - d1 * d6;
-  if (vb <= 0 && d2 >= 0 && d6 <= 0) {
-    const w: number = d2 / (d2 - d6);
-    const qx: number = ax + w * acx;
-    const qy: number = ay + w * acy;
-    const qz: number = az + w * acz;
-    out[0] = qx;
-    out[1] = qy;
-    out[2] = qz;
-    out[3] = 3;
-    return (px - qx) ** 2 + (py - qy) ** 2 + (pz - qz) ** 2;
-  }
-
-  const va: number = d3 * d6 - d5 * d4;
-  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
-    const w: number = (d4 - d3) / (d4 - d3 + (d5 - d6));
-    const qx: number = bx + w * (cx - bx);
-    const qy: number = by + w * (cy - by);
-    const qz: number = bz + w * (cz - bz);
-    out[0] = qx;
-    out[1] = qy;
-    out[2] = qz;
-    out[3] = 2;
-    return (px - qx) ** 2 + (py - qy) ** 2 + (pz - qz) ** 2;
-  }
-
-  const denom: number = 1 / (va + vb + vc);
-  const v: number = vb * denom;
-  const w: number = vc * denom;
-  const qx: number = ax + abx * v + acx * w;
-  const qy: number = ay + aby * v + acy * w;
-  const qz: number = az + abz * v + acz * w;
-  out[0] = qx;
-  out[1] = qy;
-  out[2] = qz;
-  out[3] = 0;
-  return (px - qx) ** 2 + (py - qy) ** 2 + (pz - qz) ** 2;
 }
 
 /** Point-cloud fallback when triangle indices are not supplied. */

@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLight } from "../../props/household/AutoMovieArchetypeLight";
 import { LIGHT_FLOOR_LAMP } from "./LIGHT_FLOOR_LAMP";
 import { LIGHT_LANTERN } from "./LIGHT_LANTERN";
@@ -11,17 +12,14 @@ import { LIGHT_TAPER } from "./LIGHT_TAPER";
 import { LIGHT_TORCH } from "./LIGHT_TORCH";
 
 /**
- * The band of each free dimension of `createLight`, by kind, with the sources
- * they are read at: kept apart from the producer so each file stays within its
- * size.
+ * The band of each free dimension of a practical light, by kind, with the
+ * sources they are read at.
  */
 export const LIGHT_BANDS: Readonly<
   Record<
     AutoMovieArchetypeLight.Kind,
     Readonly<
-      Partial<
-        Record<AutoMovieArchetypeLight.Dimension, IAutoMovieArchetypeBand>
-      >
+      Partial<Record<AutoMovieArchetypeLight.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

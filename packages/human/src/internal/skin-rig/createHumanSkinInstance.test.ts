@@ -263,7 +263,7 @@ test("body contact is prepared on the first body query across instances", (): vo
 test("one expression table serves reconstruction and the final posed body", (): void => {
   const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
     createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
-      ...createHumanSkinTubeFace(), contact: false, correctives: false,
+      ...createHumanSkinTubeFace(), contact: false,
     },
   );
   const source: IAutoMovieMesh = base.bodyMesh;
@@ -315,7 +315,6 @@ test("reuses a prebuilt tongue strain operator with live reassigned targets and 
     {
       ...face,
       contact: false,
-      correctives: false,
       mouthPieces: [
         {
           name: "mouth.tongue",
@@ -349,7 +348,6 @@ test("reuses a prebuilt tongue strain operator with live reassigned targets and 
       viewPreparedMesh(tongue),
       base.restBones,
       base.skeleton.helpers,
-      base.jointAxes,
     );
   assert.ok(strainReads > 0);
   // Reassign targets after prepareMeshContact, as cold consonant baking does.

@@ -1,81 +1,99 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSpectacles } from "../../props/equipment/AutoMovieArchetypeSpectacles";
 import type { IWornPropDrawParams } from "./IWornPropDrawParams";
 import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
-import { prepareWornPropDraw } from "./prepareWornPropDraw";
+import { drawWearable } from "./drawWearable";
 
-/** Build spectacles with the front at Z zero and temples extending toward `-Z`. */
+/**
+ * Spectacles standing on their lenses' lower edge, the front at Z zero and a
+ * temple back from each end of it.
+ */
 export function createSpectaclesArchetype(
-  params: Pick<
-    IWornPropDrawParams,
-    "id" | "width" | "depth" | "height" | "mass"
-  > = {},
+  params: Omit<IWornPropDrawParams, "kind"> = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeSpectacles.Affordance,
   AutoMovieArchetypeSpectacles.Dimension
 > {
-  const admitted = prepareWornPropDraw<AutoMovieArchetypeSpectacles.Affordance>(
-    "spectacles",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawWearable("spectacles", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-
-  // The front standing on its lenses' bottom edge, the temples back from its ends.
-  builder.box(
-    "front",
-    AutoMovieCoreVector3.create(d.width, d.height, WORN_PROP_DRAW_THIN),
-    AutoMovieCoreVector3.create(0, d.height / 2, 0),
+  if (!dimensions.success) return dimensions;
+  const { width, height, depth, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeSpectacles.Dimension, number>
+  >;
+  // Each temple's outer side is flush with the end of the front.
+  const temple: number = AutoMovieCoreModelCompiler.derive(
     {
-      color: "#1d1f22",
+      terms: [
+        { factor: 0.5, powers: { width: 1 } },
+        { factor: -WORN_PROP_DRAW_THIN / 2 },
+      ],
     },
+    { width },
   );
-  for (const [id, sign] of [
-    ["leftTemple", 1],
-    ["rightTemple", -1],
-  ] as const)
-    builder.rod(
-      id,
-      WORN_PROP_DRAW_THIN / 2,
-      AutoMovieCoreVector3.create(
-        (sign * (d.width - WORN_PROP_DRAW_THIN)) / 2,
-        d.height * 0.7,
-        -WORN_PROP_DRAW_THIN / 2,
-      ),
-      AutoMovieCoreVector3.create(
-        (sign * (d.width - WORN_PROP_DRAW_THIN)) / 2,
-        d.height * 0.7,
-        -d.depth,
-      ),
-      { color: "#1d1f22" },
+  const rise = (share: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: share, powers: { height: 1 } }] },
+      { height },
     );
-  builder.affordance({
-    id: "hold",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, d.height / 2, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    grip: "precision",
-    aperture: WORN_PROP_DRAW_THIN,
+  const temples = [
+    { id: "leftTemple", x: temple },
+    { id: "rightTemple", x: -temple },
+  ] as const;
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "spectacles",
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "front",
+        shape: { type: "box", width, height, depth: WORN_PROP_DRAW_THIN },
+        color: "#1d1f22",
+      },
+      ...temples.map(
+        ({ id, x }) =>
+          ({
+            id,
+            shape: {
+              type: "strut",
+              radius: WORN_PROP_DRAW_THIN / 2,
+              from: {
+                part: "front",
+                align: { y: "min", z: "min" },
+                offset: { x, y: rise(0.7) },
+              },
+              to: { part: null, offset: { x, y: rise(0.7), z: -depth } },
+            },
+            color: "#1d1f22",
+          }) as const,
+      ),
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: "front", align: { y: "min" } } },
+    ],
+    sites: [
+      {
+        id: "hold",
+        kind: "handle",
+        symmetry: "none",
+        at: { part: "front", facing: { out: { x: 0, y: 0, z: 1 } } },
+        grip: "precision",
+        aperture: WORN_PROP_DRAW_THIN,
+      },
+      {
+        id: "wear",
+        kind: "socket",
+        at: {
+          part: "front",
+          align: { y: "min", z: "min" },
+          offset: { y: rise(0.4) },
+          facing: { out: { x: 0, y: 0, z: -1 } },
+        },
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "plastic" },
   });
-  builder.affordance({
-    id: "wear",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, d.height * 0.4, -WORN_PROP_DRAW_THIN / 2),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

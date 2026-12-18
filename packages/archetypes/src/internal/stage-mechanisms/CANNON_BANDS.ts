@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import { FIELD_GUN_CARRIAGE } from "../firearm-geometry/FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_SERVICE } from "../firearm-geometry/FIELD_GUN_SERVICE";
@@ -13,7 +14,7 @@ import { CANNON_SWIVEL } from "./CANNON_SWIVEL";
 
 /** The band of each dimension a model leaves, by kind. */
 export const CANNON_BANDS: Readonly<
-  Record<AutoMovieArchetypeCannon.Kind, Readonly<Partial<Record<AutoMovieArchetypeCannon.Dimension, IAutoMovieArchetypeBand>>>>
+  Record<AutoMovieArchetypeCannon.Kind, Readonly<Partial<Record<AutoMovieArchetypeCannon.Dimension, IAutoMovieModelBand>>>>
 > = {
   fieldGun: {
     length: AutoMovieArchetypeBand.metres(
@@ -45,12 +46,6 @@ export const CANNON_BANDS: Readonly<
         FIELD_GUN_CARRIAGE.mass +
         2 * FIELD_GUN_CARRIAGE.wheelMass,
       `${FIELD_GUN_SOURCE}: the piece's 884 lb and the gun-carriage complete without implements, 900 lb`,
-    ),
-    muzzleVelocity: AutoMovieArchetypeBand.of(
-      "m/s",
-      FIELD_GUN_SERVICE.velocity,
-      FIELD_GUN_SERVICE.velocity,
-      "the 1861 Ordnance Manual, p. 393, Initial Velocities of Cannon-Balls, ballistic pendulum at Washington Arsenal: the 6-pdr. field-gun's shot at 1.25 lb, 1439 ft/s (https://archive.org/details/ordnancemanualfo00unitrich)",
     ),
     recoil: AutoMovieArchetypeBand.metres(
       FIELD_GUN_SERVICE.recoil.least,
@@ -102,12 +97,6 @@ export const CANNON_BANDS: Readonly<
       (56 + 13.75) * CANNON_CWT,
       (56 + 13.75) * CANNON_CWT,
       `${CANNON_GRIFFITHS}: the gun's 56 cwt and the carriage's 13 cwt 3 qr at 112 lb the hundredweight`,
-    ),
-    muzzleVelocity: AutoMovieArchetypeBand.of(
-      "m/s",
-      1600 * AutoMovieArchetypeUnits.FOOT,
-      1600 * AutoMovieArchetypeUnits.FOOT,
-      CANNON_DOUGLAS,
     ),
     recoil: AutoMovieArchetypeBand.metres(
       9 * AutoMovieArchetypeUnits.FOOT,

@@ -1,55 +1,38 @@
-import type { IAutoMovieQuaternion } from "../../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../../../model/AutoMovieGripKind";
 import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionContactFreedom } from "../../contact/IAutoMovieMotionContactFreedom";
-import type { IAutoMovieMotionContactFreedomCylinder } from "../../contact/IAutoMovieMotionContactFreedomCylinder";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetProportional } from "../../frame/IAutoMovieMotionFrameTargetProportional";
 import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionFrameTargetSurfacePatch } from "../../frame/IAutoMovieMotionFrameTargetSurfacePatch";
 import type { IAutoMovieMotionProfile } from "../../profile/IAutoMovieMotionProfile";
 import type { IAutoMovieMotionHumanDefault } from "../authoring/IAutoMovieMotionHumanDefault";
+import type { IAutoMovieMotionHumanQuantity } from "../authoring/IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieHumanLimbGoal } from "../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanCustody } from "../custody/IAutoMovieMotionHumanCustody";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanReach } from "../reach/IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanEffectorHand } from "../templates/interaction/IAutoMovieMotionHumanEffectorHand";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
+import type { IAutoMovieMotionHumanGripMaterial } from "./IAutoMovieMotionHumanGripMaterial";
 import type { IAutoMovieMotionHumanGripPress } from "./IAutoMovieMotionHumanGripPress";
 import type { IAutoMovieMotionHumanGripSlide } from "./IAutoMovieMotionHumanGripSlide";
 import type { IAutoMovieMotionHumanGripSwing } from "./IAutoMovieMotionHumanGripSwing";
 import type { IAutoMovieMotionHumanGripTurn } from "./IAutoMovieMotionHumanGripTurn";
 
 /**
- * A hand gripping a site and closing on it: which digits close for a grip kind,
- * each digit's phalanges as the body's own colliders, and the finger angles at
- * contact, solved, never authored.
+ * Contracts of a hand gripping a site (`AutoMovieMotionHumanGrip`).
  *
- * Closure is the engine's
- * `AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact` (the
- * auto-grasp stopping rule of Miller and Allen 2004): the digits named by the
- * grip kind close proximal to distal until each phalanx first touches the
- * object, the four fingers before the thumb so the thumb closes over them as in
- * a power grip (Napier 1956; the Cutkosky and Feix oppositions the grip kinds
- * name):
+ * The grip kind names the digits that close, after the grasps of Napier (1956)
+ * and the oppositions of Cutkosky and Feix.
  *
- * - `power`, `lateral` and `two-hand`: the four fingers, then the thumb;
- * - `hook`: the four fingers, the thumb left relaxed;
- * - `precision`: the thumb, the index and the middle finger, the ring and little
- *   fingers left relaxed.
- *
- * The curl runs on the hand alone, from its rest or from the open shape a law
- * passes (an offered hand opens its thumb before it closes), with the object
- * carried into the rest hand's frame by the planned grasp (the hand's world wrist
- * and rotation), so the angles depend only on where the object sits in the hand,
- * which a grip keeps fixed, and are computed once per grasp. Each phalanx is the
- * capsule the body's physical profile declares on that digit bone, its radius and
- * its far end read from the collider, so contact meets what is drawn; a body whose
- * profile declares no digit colliders is refused, since its finger thickness is
- * unknown.
+ * - `power`, `lateral` and `two-hand`: the four fingers, then the thumb
+ * - `hook`: the four fingers, with the thumb relaxed
+ * - `precision`: the thumb, the index and the middle finger, with the others
+ *   relaxed
  */
 export namespace IAutoMovieMotionHumanGrip {
   /** The site and hold of an open hand's dorsal contact. */
@@ -79,63 +62,6 @@ export namespace IAutoMovieMotionHumanGrip {
     elbow?: IAutoMovieMotionHumanReach.IArm<Instant>["elbow"];
   }
 
-  /** Read a staged slider's remaining stroke at the action's entry. */
-  export interface IMeasureSlide {
-    /** The staged prop's subject. */
-    prop: string;
-
-    /** The articulated slider's affordance id. */
-    site: string;
-
-    /** The zero coordinate or the declared positive stop. */
-    to: "rest" | "forwardStop";
-
-    /** The caller's input to name in a refusal of the slider. */
-    axis: string;
-  }
-
-  /** The remaining stroke of a slider, in metres. */
-  export interface ISlideMeasurement {
-    /** Signed displacement for a slide drive. */
-    travel: number;
-
-    /** Unsigned displacement for timing the movement. */
-    distance: number;
-  }
-
-  /** A prepared mechanism operation and its action-local timing. */
-  export interface IOperation extends IAutoMovieMotionHumanPreparedPart {
-    /** The operator's final second. */
-    end: number;
-
-    /** The event at its decisive instant, when the operation names one. */
-    decisive?: string;
-  }
-
-  /** The part of a round handle on which a hand may slide. */
-  export interface ICylinderSlide {
-    /** The arm's shoulder in world metres, projected onto the bar. */
-    shoulder: IAutoMovieVector3;
-
-    /** The graspable length in metres, centred on the supplied handle. */
-    length: number;
-  }
-
-  /** The wrist and contact geometry of a hand on a round handle. */
-  export interface ICylinderTarget {
-    /** The wrist position in world metres. */
-    point: IAutoMovieVector3;
-
-    /** The hand's world rotation from rest. */
-    rotation: IAutoMovieQuaternion;
-
-    /** The grip socket in hand-space metres relative to the wrist. */
-    contact: IAutoMovieVector3;
-
-    /** The roll axis in hand space, through `contact` on the handle. */
-    freedom: IAutoMovieMotionContactFreedomCylinder;
-  }
-
   /**
    * A hand that reaches a site, closes on it, moves through stages and opens.
    *
@@ -153,10 +79,10 @@ export namespace IAutoMovieMotionHumanGrip {
     /**
      * The site gripped: a prop's affordance (`entity` the prop, `site` the
      * affordance id), a partner's touch site (`entity` the partner, `site` a body
-     * region such as `palmRight`), or one of the performer's own regions (`entity`
-     * absent).
+     * region such as `palmRight`), one of the performer's own regions (`entity`
+     * absent), or the material of a soft prop.
      */
-    target: IAutoMovieMotionFrameTargetSite;
+    target: IAutoMovieMotionFrameTargetSite | IAutoMovieMotionHumanGripMaterial;
     /** The hand. */
     side: AutoMovieHumanSide;
     /** The grip kind; the affordance's own when absent, `power` on a body. */
@@ -177,7 +103,7 @@ export namespace IAutoMovieMotionHumanGrip {
      * back, the abdomen); on a narrow limb the palm cannot seat and the grip
      * refuses with `reach`.
      */
-    offset?: IAutoMovieMotionFrameTargetSurfacePatch.IOffset;
+    offset?: IAutoMovieMotionFrameTargetSurfacePatch.IOffset | IShift;
     /** The later use the grasp must also hold in; none when absent. */
     use?: IAutoMovieMotionHumanGraspUse.IUse;
     /**
@@ -248,6 +174,15 @@ export namespace IAutoMovieMotionHumanGrip {
     arrive?: "still" | "moving";
   }
 
+  /** A palm moved across a person's region, in proportion to a body. */
+  export interface IShift {
+    /** The variant's tag. */
+    type: "shift";
+
+    /** How far toward that person's left, in the region's tangent plane. */
+    left: Omit<IAutoMovieMotionFrameTargetProportional.IDistance, "from">;
+  }
+
   /** How a gripping hand's digits take a site. */
   export interface IDigits {
     /**
@@ -265,31 +200,6 @@ export namespace IAutoMovieMotionHumanGrip {
      * reach (a handle taken while the body leans toward it). `clear` when absent.
      */
     open?: "clear" | "closure";
-  }
-
-  /** Both hands sharing one handle without taking custody of the prop. */
-  export interface ITogether<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > extends Pick<
-    IOn<Instant>,
-    "phases" | "target" | "grip" | "start" | "time" | "back"
-  > {
-    /**
-     * The left hand's share along the handle, 0 to 1 from -X to +X.
-     *
-     * @minimum 0
-     * @maximum 1
-     */
-    left: number;
-    /**
-     * The right hand's share along the handle, 0 to 1 from -X to +X.
-     *
-     * @minimum 0
-     * @maximum 1
-     */
-    right: number;
-    /** The instant both hands open and leave the handle. */
-    release: Instant;
   }
 
   /**
@@ -363,24 +273,20 @@ export namespace IAutoMovieMotionHumanGrip {
     candidates?: IAutoMovieHumanLimbGoal.IFamily;
   }
 
-  /** The freedom a hand gripping a site has. */
-  export interface IFreedom {
-    /** The site. */
-    target: IAutoMovieMotionFrameTargetSite;
-    /** The hand. */
-    side: AutoMovieHumanSide;
-    /** The grip kind; the affordance's own when absent. */
-    grip?: AutoMovieGripKind;
-  }
-
   /** The width across a grasp, for an aimed approach's target width. */
   export interface IWidth {
     /**
-     * The gripped thing: a site, or any target whose kind names a width default.
+     * The gripped thing: a prop's affordance, measured across its solid, or any
+     * frame that a stated `mechanism` gives a width.
      */
     target: IAutoMovieMotionFrameTarget;
     /** The hand. */
     side: AutoMovieHumanSide;
+    /**
+     * How the gripped part moves, whose `grip.width.*` default is the width of a
+     * part with no solid to measure. None when absent.
+     */
+    mechanism?: IMechanism["type"];
     /** The grip kind; the affordance's own when absent. */
     grip?: AutoMovieGripKind;
   }
@@ -427,10 +333,23 @@ export namespace IAutoMovieMotionHumanGrip {
     start?: Instant;
     /** The instant the hand is on the target. */
     time: Instant;
+    /** The instant the mechanism starts to move; `time` when absent. */
+    driveStart?: Instant;
     /** The instant the mechanism has moved; the action's end when absent. */
     holdEnd?: Instant;
+    /** The instant the hand lets go; `holdEnd` when absent. */
+    release?: Instant;
     /** The instant the arm is back at its entry angles; it stays when absent. */
     end?: Instant;
+    /**
+     * The mean pace for a phase as long as the drive: degrees per second for a
+     * turn, metres per second along the hand's path otherwise. A mechanism with a
+     * load takes longer when the hand's force needs it. The mechanism's `drive.*`
+     * default times the phase when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    speed?: number | IAutoMovieMotionHumanQuantity;
   }
 
   /** Seat a held tool in an articulated contact and turn its joint. */
@@ -440,7 +359,7 @@ export namespace IAutoMovieMotionHumanGrip {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The contact riding the driven angular joint. */
-    target: Required<IAutoMovieMotionFrameTargetSite>;
+    target: IAutoMovieMotionFrameTargetSite & { entity: string };
     /** The entered tool and the material site that mates with the contact. */
     tool: { prop: string; site: string };
     /** The holding hand. */
@@ -455,59 +374,6 @@ export namespace IAutoMovieMotionHumanGrip {
     angle: number;
     /** Straight approach and withdrawal distance along the contact's +Y, metres. */
     clearance: number;
-  }
-
-  /** A mechanism whose drive time is asked. */
-  export interface IDuration {
-    /** The mechanism. */
-    mechanism: IMechanism;
-  }
-
-  /** A hand's rotation, for laws that compose it with a frame. */
-  export interface IRotation {
-    /** The rotation from rest, world. */
-    rotation: IAutoMovieQuaternion;
-    /** The freedom the grip leaves. */
-    freedom: IAutoMovieMotionContactFreedom;
-  }
-
-  /**
-   * A hand gathering a soft prop over a window (a cover drawn up, a towel taken from
-   * a rail): the fingers close into the cloth wherever another part brings the hand,
-   * and the prop binds a declared material particle or its nearest particle there.
-   *
-   * @template Instant The instants the phases name.
-   */
-  export interface ISoft<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The hand. */
-    side: AutoMovieHumanSide;
-
-    /** The soft prop's subject. */
-    prop: string;
-
-    /**
-     * Its free physical particle to hold. At the native step nearest closure,
-     * it must already meet the displayed grip socket within the film's site
-     * bound. Absent binds the nearest eligible particle at that step.
-     */
-    particle?: number;
-
-    /**
-     * The instant the fingers start to close, so the hand arrives gathered and its
-     * fingers never trail into the body the cloth lies on; `at` when absent.
-     */
-    start?: Instant;
-
-    /** The instant the fingers are closed in the cloth. */
-    time: Instant;
-
-    /** The instant they let go. */
-    end: Instant;
   }
 
   /** A digit. */
@@ -525,5 +391,10 @@ export namespace IAutoMovieMotionHumanGrip {
      * digits participating in this grip are present.
      */
     gaps: Partial<Record<IAutoMovieMotionHumanGrip.Digit, number>>;
+    /**
+     * For each digit closed inside the object, the id of the shape it lies
+     * deepest in.
+     */
+    inside?: Partial<Record<IAutoMovieMotionHumanGrip.Digit, string>>;
   }
 }

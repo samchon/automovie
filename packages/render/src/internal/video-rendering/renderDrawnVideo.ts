@@ -2,6 +2,7 @@ import { AutoMovieCoreFrameClock } from "@automovie/core";
 import type {
   AutoMovieGuidePass,
   IAutoMovieConstraintError,
+  IAutoMovieControlRecordCamera,
   IAutoMovieDeliveredCutEntry,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawnMouth,
@@ -12,17 +13,29 @@ import type {
   IAutoMovieMixFilmSound,
   IAutoMovieRenderSpec,
   IAutoMovieResult,
+  IAutoMovieDrawnSurfacePoint,
+  IAutoMovieTrackSeed,
+  IAutoMovieTrackedPoint,
   IAutoMovieVideoEncodingError,
   IAutoMovieVideoEncodingPlan,
+  IAutoMovieWholeBodyLandmark,
+  IAutoMovieWholeBodyLandmarkState,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import { frameName } from "../capture-guides/frameName";
 import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
+import type { IFlowChannelWriter } from "../delivery-verification/IFlowChannelWriter";
+import { bindTrackSeeds } from "../delivery-verification/bindTrackSeeds";
 import { createControlChannelWriter } from "../delivery-verification/createControlChannelWriter";
 import { finishControlChannels } from "../delivery-verification/finishControlChannels";
+import { finishFlowChannel } from "../delivery-verification/finishFlowChannel";
 import { planDeliveredCut } from "../delivery-verification/planDeliveredCut";
+import { recordControlCamera } from "../delivery-verification/recordControlCamera";
+import { recordControlLandmarks } from "../delivery-verification/recordControlLandmarks";
+import { recordControlTracks } from "../delivery-verification/recordControlTracks";
 import { writeControlChannelFrame } from "../delivery-verification/writeControlChannelFrame";
+import { writeFlowChannelFrame } from "../delivery-verification/writeFlowChannelFrame";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { admitFilmDialogue } from "../dialogue-audio/admitFilmDialogue";
 import { measureDialogueLipSync } from "../dialogue-audio/measureDialogueLipSync";
@@ -32,9 +45,11 @@ import { DRAWN_AHEAD } from "../draw-session/DRAWN_AHEAD";
 import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
 import { observeDrawActivity } from "../draw-session/observeDrawActivity";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
+import { checkPoseLandmarks } from "../render-modes/checkPoseLandmarks";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
 import type { ISpeech } from "./ISpeech";
+import { findFrozenFrames } from "./findFrozenFrames";
 import { planVideoAlphaPipeWrap } from "./planVideoAlphaPipeWrap";
 import { planVideoAlphaWrap } from "./planVideoAlphaWrap";
 import { planVideoEncoding } from "./planVideoEncoding";
@@ -54,7 +69,8 @@ import { videoBackendFailure } from "./videoBackendFailure";
  * and diagnostics still follow the clock. The host can observe completed
  * writes and a partial scene audit after interrupted drawing. A partial audit
  * counts only observations on the output grid it actually visited. File
- * retention belongs to the host.
+ * retention belongs to the host. A completed video warns of every picture that
+ * stays unchanged for two seconds or longer.
  */
 export async function renderDrawnVideo(
   props: IAutoMovieRenderDrawnVideoProps,
@@ -236,7 +252,60 @@ export async function renderDrawnVideo(
           ...(props.controls.pose === undefined
             ? {}
             : { pose: props.controls.pose }),
+          ...(props.controls.landmarks === undefined
+            ? {}
+            : { landmarks: props.controls.landmarks }),
         });
+
+  // Tracks are bound before the film is drawn, so a seed over nothing costs at
+  // most the seeds' own frames.
+  const seeds: readonly IAutoMovieTrackSeed[] = props.controls?.tracks ?? [];
+  if (seeds.length !== 0 && channels === undefined)
+    return refuseVideoEncoding(
+      "controls", "$input.controls.tracks", seeds,
+      "Tracks recorded beside at least one control pass.",
+      `Subject "${subject.name}" tracks ${seeds.length} points without a control pass to record them beside`,
+      "Request the control pass the tracks condition.",
+    );
+  if (props.controls?.flow === true && channels === undefined)
+    return refuseVideoEncoding(
+      "controls", "$input.controls.flow", true,
+      "Forward flow recorded beside at least one control pass.",
+      `Subject "${subject.name}" asks for forward flow without a control pass to record it beside`,
+      "Request the control pass the flow conditions.",
+    );
+  // Landmarks are drawn only by the whole-body pose pass, and admitted whole.
+  const landmarks: readonly IAutoMovieWholeBodyLandmark[] =
+    props.controls?.landmarks ?? [];
+  if (
+    landmarks.length !== 0 &&
+    (!passes.includes("pose") || props.controls?.pose !== "coco-wholebody")
+  )
+    return refuseVideoEncoding(
+      "controls", "$input.controls.landmarks", landmarks.length,
+      "Landmarks drawn by a pose pass with the coco-wholebody preset.",
+      `Subject "${subject.name}" binds ${landmarks.length} landmarks without a coco-wholebody pose pass to draw them`,
+      "Request the pose pass with pose coco-wholebody.",
+    );
+  try {
+    checkPoseLandmarks(landmarks);
+  } catch (cause: unknown) {
+    return refuseVideoEncoding(
+      "controls", "$input.controls.landmarks", landmarks.length,
+      "Landmarks the whole-body pose pass can draw.",
+      cause instanceof Error ? cause.message : String(cause),
+      "Bind the feet (17 to 22) and the inner face (40 to 90), each once per skin.",
+    );
+  }
+  const poseSlot: number = 1 + passes.indexOf("pose");
+  const flows: IFlowChannelWriter | undefined =
+    props.controls?.flow === true && channels !== undefined
+      ? { frameDir: channels.frameDir, write: props.write, frames: [] }
+      : undefined;
+  const bound: Awaited<ReturnType<typeof bindTrackSeeds>> =
+    await bindTrackSeeds(props.session, seeds, times);
+  if (!bound.success) return bound;
+  const surfaces: IAutoMovieDrawnSurfacePoint[] = bound.value;
 
   let args: string[] = plan.args;
   if (transparent) {
@@ -281,17 +350,22 @@ export async function renderDrawnVideo(
   // Every frame of the clock, drawn and streamed (or written) in order.
   const frames: IRenderDrawnVideoFrame[] = [];
   const packets: IAutoMovieInspectionDiagnostics[] = [];
+  const cameras: IAutoMovieControlRecordCamera[] = [];
+  const placed: (readonly IAutoMovieTrackedPoint[])[] = [];
+  const drawnLandmarks: (readonly IAutoMovieWholeBodyLandmarkState[])[] = [];
   const mouths: (IAutoMovieDrawnMouth[] | undefined)[] = [];
   // Set once a requested frame is refused: the run fails when the loop reaches
   // that frame, so no later frame is asked for.
   let refused: boolean = false;
   /**
-   * Ask the session for one frame. One frame request ties every pass to the
-   * same seek and camera. A refusal is held until the loop reaches the frame.
+   * Ask the session for one frame, and right after it for the frame's forward
+   * flow when one is written. One frame request ties every pass to the same
+   * seek and camera, and the flow starts from the placement those passes
+   * leave standing. A refusal is held until the loop reaches the frame.
    */
-  function draw(index: number): Promise<IAutoMovieDrawnPass[]> {
+  function draw(index: number): Promise<IDrawnFrame> {
     const seconds: number = times[index]!;
-    const drawing: Promise<IAutoMovieDrawnPass[]> = observeDrawActivity(
+    const drawn: Promise<IAutoMovieDrawnPass[]> = observeDrawActivity(
       props.observe,
       { frame: index, seconds, frameCount: times.length, stage: "draw-frame" },
       (): Promise<IAutoMovieDrawnPass[]> =>
@@ -310,8 +384,31 @@ export async function renderDrawnVideo(
                 ...(props.controls.pose === undefined
                   ? {}
                   : { pose: props.controls.pose }),
+                ...(surfaces.length === 0 ? {} : { track: surfaces }),
+                ...(landmarks.length === 0 ? {} : { landmarks }),
               },
         ),
+    );
+    const next: number | undefined = times[index + 1];
+    const flow: Promise<Float32Array> | undefined =
+      flows === undefined || next === undefined
+        ? undefined
+        : props.session.flow(
+            {
+              seconds,
+              next,
+              width: subject.width,
+              height: subject.height,
+            },
+            `Flow from ${seconds} s to ${next} s`,
+          );
+    void flow?.catch((): undefined => undefined);
+    const drawing: Promise<IDrawnFrame> = Promise.all([drawn, flow]).then(
+      ([pictures, measured]: [
+        IAutoMovieDrawnPass[],
+        Float32Array | undefined,
+      ]): IDrawnFrame =>
+        measured === undefined ? { pictures } : { pictures, flow: measured },
     );
     void drawing.catch((): undefined => {
       refused = true;
@@ -322,11 +419,9 @@ export async function renderDrawnVideo(
   // The frames after the one being written are already asked for: the page
   // places the next while it reads this one back, and the host writes a frame
   // while the page draws the next two.
-  const drawing: Promise<IAutoMovieDrawnPass[]>[] = times
+  const drawing: Promise<IDrawnFrame>[] = times
     .slice(0, DRAWN_AHEAD)
-    .map((_: number, index: number): Promise<IAutoMovieDrawnPass[]> =>
-      draw(index),
-    );
+    .map((_: number, index: number): Promise<IDrawnFrame> => draw(index));
   let filmTime: number | undefined;
   let path: string = "$input.session.frame";
   try {
@@ -338,12 +433,33 @@ export async function renderDrawnVideo(
         seconds,
         frameCount: times.length,
       };
-      const pictures: IAutoMovieDrawnPass[] = await drawing.shift()!;
+      const { pictures, flow }: IDrawnFrame = await drawing.shift()!;
       // The refused frame is already queued, so the loop reaches it first.
       if (!refused && index + DRAWN_AHEAD < times.length)
         drawing.push(draw(index + DRAWN_AHEAD));
       const { picture, diagnostics }: IAutoMovieDrawnPass = pictures[0]!;
       mouths.push(pictures[0]!.mouths);
+      if (channels !== undefined)
+        cameras.push(
+          recordControlCamera(index, seconds, pictures[0]!.filmCameras),
+        );
+      if (surfaces.length !== 0) {
+        const { tracked }: IAutoMovieDrawnPass = pictures[0]!;
+        if (tracked?.length !== surfaces.length)
+          throw new Error(
+            `Control frame ${index} places ${tracked?.length ?? 0} of ${surfaces.length} tracked points`,
+          );
+        placed.push(tracked);
+      }
+      if (landmarks.length !== 0) {
+        const states: IAutoMovieDrawnPass["landmarks"] =
+          pictures[poseSlot]!.landmarks;
+        if (states?.length !== landmarks.length)
+          throw new Error(
+            `Control frame ${index} reports ${states?.length ?? 0} of ${landmarks.length} landmarks`,
+          );
+        drawnLandmarks.push(states);
+      }
       if (diagnostics !== undefined) {
         const { time } = diagnostics;
         if (
@@ -371,6 +487,16 @@ export async function renderDrawnVideo(
               index,
               seconds,
               pictures.slice(1),
+            );
+          if (flows !== undefined && flow !== undefined)
+            await writeFlowChannelFrame(
+              flows,
+              index,
+              seconds,
+              times[index + 1]!,
+              flow,
+              subject.width,
+              subject.height,
             );
           if (stream !== undefined) {
             const rgba: Uint8Array = new Uint8Array(
@@ -486,7 +612,15 @@ export async function renderDrawnVideo(
         };
   const drawn: Pick<
     IAutoMovieDrawnVideoResult,
-    "frames" | "diagnostics" | "sound" | "cut" | "controls"
+    | "frames"
+    | "diagnostics"
+    | "sound"
+    | "cut"
+    | "controls"
+    | "cameras"
+    | "tracks"
+    | "landmarks"
+    | "flow"
   > = {
     frames,
     ...(diagnostics === undefined ? {} : { diagnostics }),
@@ -494,7 +628,14 @@ export async function renderDrawnVideo(
     ...(cut === undefined ? {} : { cut }),
     ...(channels === undefined
       ? {}
-      : { controls: finishControlChannels(channels) }),
+      : { controls: finishControlChannels(channels), cameras }),
+    ...(surfaces.length === 0
+      ? {}
+      : { tracks: recordControlTracks(seeds, surfaces, cameras, placed) }),
+    ...(landmarks.length === 0
+      ? {}
+      : { landmarks: recordControlLandmarks(landmarks, drawnLandmarks) }),
+    ...(flows === undefined ? {} : { flow: finishFlowChannel(flows) }),
   };
   const value: IAutoMovieDrawnVideoResult = { ...drawn, args, frameRate };
   try {
@@ -525,11 +666,18 @@ export async function renderDrawnVideo(
       errors,
     };
   }
+  warnings.push(...findFrozenFrames(frames));
   return {
     success: true,
     value,
     ...(warnings.length === 0 ? {} : { warnings }),
   };
+}
+
+/** One frame's drawn passes, and its forward flow when one is written. */
+interface IDrawnFrame {
+  readonly pictures: IAutoMovieDrawnPass[];
+  readonly flow?: Float32Array;
 }
 
 interface IFrameClock {

@@ -23,6 +23,7 @@ Usage:
   automovie check [--module <file>] [--subject <id>] [--only <check>] [--run] [--require <stage>] [--json]
   automovie render --module <file> [--subject <name>] [--passes <passes>] [--props <json>] [--out <dir>]
                    [--backend gpu|software] [--timeout-ms <ms>] [--background scene|transparent]
+                   [--track <id>@<frame>:<u>:<v>,...] [--flow]
                    [--supersample 1|2] [--checkpoint-dir <dir> --checkpoint-identity <sha256>]
   automovie render --draft --module <file> [--subject <name>] [--from <s>] [--to <s>]
                    [--fps <rate>] [--size <width>x<height>] [--slow-motion <speed>] [--overlay]
@@ -63,6 +64,10 @@ Commands:
                   automovie export --module selection.ts --format gltf --out parts
                   automovie export --module scene.ts --strict --preview
                   automovie export --module range.ts --out shots --report audit.json
+                  To hand a cut to an editing application, export
+                  exportTimeline instead. It writes timeline.otio and lists
+                  what the file cannot carry. --strict refuses any such loss.
+                  automovie export --module cut.ts --out cut
   create          A single production, or with --workspace a pnpm workspace
                   root for movies/shorts, movies/series and packages.
   add             From a workspace root, a production at movies/<family>/<name>:
@@ -186,6 +191,18 @@ Options:
   --background    render: scene (the default) draws the film; transparent
                   draws the beauty layer alone with straight alpha, without
                   --passes.
+  --track         render, with --passes: points to follow through the film,
+                  comma separated, each a name, an output frame and the point
+                  shown there as fractions of the picture from its top-left
+                  corner. controls/record.json gives every frame's position,
+                  depth and whether the point is visible, occluded or offscreen.
+                  A cut or changed topology ends a track.
+  --flow          render, with --passes: each output frame's forward optical
+                  flow to the next, in pixels, beside the control channels:
+                  a Middlebury .flo file, a white-where-known validity PNG and
+                  a colour-wheel PNG. A pixel hidden at the next frame, cut
+                  away, turned or recut, or drawn by an unreadable deformer is
+                  unknown (1e10). Not with --draft.
   --checkpoint-dir
                   render: with --checkpoint-identity, the folder that keeps
                   each drawn frame. A later render of the same inputs reuses

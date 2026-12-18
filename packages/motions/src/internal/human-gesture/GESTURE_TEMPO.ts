@@ -4,8 +4,7 @@ import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
  * The factor on a gesture's preparation and retraction for one performer and
  * one gesture: the same nominal time at every skill, scattered as a timed
  * movement's duration is, 7 % for an unpractised performer and 2.5 % for a
- * practised one (Wing and Kristofferson 1973's clock variance, as
- * `prepareJitter` reads it).
+ * practised one (Wing and Kristofferson 1973's clock variance).
  */
 export const GESTURE_TEMPO: IAutoMovieMotionHumanVariation.IRange = {
   key: "gesture.tempo",

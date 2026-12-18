@@ -1,27 +1,21 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLectern } from "../../furniture/AutoMovieArchetypeLectern";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { LECTERN_BANDS } from "./LECTERN_BANDS";
 import { LECTERN_UNITS } from "./LECTERN_UNITS";
 
+/** The reading surface's thickness: an estimate, metres. */
+const SLAB: number = 0.02;
+
 /**
- * Build a wooden lectern centred at the floor origin.
- *
- * @param params Optional object ID and finite fixed values in the bands. The ID
- *   defaults to `lectern`.
- * @param seed Numeric seed for omitted settings. Without it, the mass defaults
- *   to 22.5 kilograms.
- * @returns A lectern with a sloped `top` frame and a `front` ledge contact at
- *   the lower edge of the reading surface.
- * @throws {IAutoMovieArchetypeError} If a fixed dimension is outside its band.
+ * How far the 15.75 inch reading surface rises and runs at its 15 degree slope,
+ * metres. Both figures are fixed, so the two are data.
  */
+const RISE: number = 0.1035405589932634;
+const RUN: number = 0.3864186268069418;
+
+/** A wooden lectern whose reading surface slopes down toward `+Z`. */
 export function createLecternArchetype(
   params: AutoMovieArchetypeLectern.IParams = {},
   seed?: number,
@@ -29,95 +23,70 @@ export function createLecternArchetype(
   AutoMovieArchetypeLectern.Affordance,
   AutoMovieArchetypeLectern.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLectern.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLectern.Dimension>(
-      "lectern",
-      LECTERN_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeLectern.Dimension, number> =
-    draw.dimensions(LECTERN_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeLectern.Affordance,
-    AutoMovieArchetypeLectern.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "wood",
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "lectern",
+    units: LECTERN_UNITS,
+    seed,
+    fixed: params,
+    bands: LECTERN_BANDS,
+  });
+  if (!dimensions.success) return dimensions;
+  const { width, depth, height, slope, mass } = dimensions.value
+    .values as Readonly<Record<AutoMovieArchetypeLectern.Dimension, number>>;
+  const cabinet: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: -RISE }] },
+    { height },
+  );
+  return AutoMovieArchetype.compile({
     id: params.id,
     name: "lectern",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "cabinet",
+        shape: {
+          type: "box",
+          width,
+          height: cabinet,
+          depth: RUN,
+        },
+        color: "#6b4a2f",
+      },
+      {
+        id: "surface",
+        shape: { type: "box", width, height: SLAB, depth },
+        color: "#7d5a3c",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null },
+        child: { part: "cabinet", align: { y: "min" } },
+      },
+      {
+        parent: {
+          part: "cabinet",
+          align: { y: "max", z: "max" },
+          turn: { x: slope },
+        },
+        child: { part: "surface", align: { y: "max", z: "max" } },
+      },
+    ],
+    sites: [
+      {
+        id: "top",
+        kind: "surface",
+        at: { part: "surface", align: { y: "max" } },
+        width,
+        depth,
+      },
+      {
+        id: "front",
+        kind: "ledge",
+        at: { part: "surface", align: { y: "max", z: "max" } },
+        length: width,
+      },
+    ],
+    physics: { mass, material: "wood" },
   });
-  const slope: number = d.slope * AutoMovieArchetypeUnits.DEGREE;
-  const run: number = d.depth * Math.cos(slope);
-  const front: number = d.height - d.depth * Math.sin(slope);
-  builder.box(
-    "cabinet",
-    AutoMovieCoreVector3.create(d.width, front, run),
-    AutoMovieCoreVector3.create(0, front / 2, 0),
-    {
-      color: "#6b4a2f",
-    },
-  );
-  // The surface's middle, its slab hung below the surface's plane.
-  const middle: ICreateMiddle = {
-    y: (d.height + front) / 2 - (ESTIMATES.slab / 2) * Math.cos(slope),
-    z: -(ESTIMATES.slab / 2) * Math.sin(slope),
-  };
-  builder.box(
-    "surface",
-    AutoMovieCoreVector3.create(d.width, ESTIMATES.slab, d.depth),
-    AutoMovieCoreVector3.create(0, middle.y, middle.z),
-    {
-      color: "#7d5a3c",
-      rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
-        AutoMovieCoreVector3.create(1, 0, 0),
-)(
-        d.slope,
-      ),
-    },
-  );
-  const normal: ReturnType<typeof AutoMovieCoreVector3.create> =
-    AutoMovieCoreVector3.create(0, Math.cos(slope), Math.sin(slope));
-  builder.affordance({
-    id: "top",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, (d.height + front) / 2, 0),
-      normal,
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    width: d.width,
-    depth: d.depth,
-  });
-  builder.affordance({
-    id: "front",
-    kind: "ledge",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, front, run / 2),
-      normal,
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    length: d.width,
-  });
-  return { success: true, value: builder.build(d.mass) };
-}
-
-interface ICreateMiddle {
-  y: number;
-  z: number;
-}
-
-/**
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `slab`, the reading surface's thickness.
- */
-const ESTIMATES: Readonly<IEstimates> = { slab: 0.02 };
-
-interface IEstimates {
-  slab: number;
 }

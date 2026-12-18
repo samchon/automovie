@@ -287,7 +287,6 @@ export function humanBodySourcesCreate(
         legs: input.limbs.legs,
         sex,
         diagnostics,
-        hipForward: frame.perineum,
         shoulder: (): IAutoMovieResult<IAutoMovieHumanLimbRest.IShoulder, IAutoMovieGeometryError, null> => {
           const boundary = neckBoundary();
           if (!boundary.success) return boundary;

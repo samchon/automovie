@@ -1,0 +1,188 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeTransitBus } from "../../vehicles/land/AutoMovieArchetypeTransitBus";
+import { AutoMovieArchetypeRailCarriage } from "../../vehicles/rail/AutoMovieArchetypeRailCarriage";
+import { readArchetypeDirection } from "./internal/readArchetypeDirection";
+import { spanArchetypeParts } from "./internal/spanArchetypeParts";
+
+const INCH: number = AutoMovieArchetypeUnits.INCH;
+
+const near = (
+  actual: number,
+  expected: number,
+  label: string,
+  within: number = 1e-9,
+): void =>
+  assert.ok(
+    Math.abs(actual - expected) <= within,
+    `${label}: ${actual} is not ${expected}`,
+  );
+
+// New Flyer's Xcelsior 40-foot figures, inches: 102 wide, 482 long over the
+// body, a 14-inch floor and 95 inches of headroom.
+describe("a transit bus", (): void => {
+  const HALF_WIDTH: number = 51 * INCH;
+  const FLOOR: number = 14 * INCH;
+  const build = (seed?: number) =>
+    requireArchetypeFixture(AutoMovieArchetypeTransitBus.create({}, seed));
+  const bus = build();
+  const span = (along: "x" | "y" | "z", part: string) =>
+    spanArchetypeParts(bus, [part], readArchetypeDirection(bus, along));
+
+  test("weighs 27,750 lb and lays its aisle the length of the floor", (): void => {
+    near(bus.body!.mass, 27_750 * AutoMovieArchetypeUnits.POUND, "mass", 1e-6);
+    const aisle = bus.affordance("aisle");
+    near(aisle.width!, 0.59, "width");
+    // The floor between the two 70 mm end walls.
+    near(aisle.depth!, 2 * 241 * INCH - 0.14, "depth");
+    near(aisle.frame.translation.y, FLOOR, "height");
+  });
+
+  test("draws the aisle within the brochure's 559 to 610 mm and keeps the doors", (): void => {
+    const widths = new Set<number>();
+    for (let seed: number = 1; seed <= 24; ++seed) {
+      const drawn = build(seed);
+      const width: number = drawn.affordance("aisle").width!;
+      assert.ok(width >= 0.559 && width <= 0.61, `${seed}: ${width}`);
+      near(width, drawn.dimensions.aisleWidth!, `${seed} dimension`);
+      widths.add(width);
+      for (const id of [
+        "frontDoorway",
+        "rearDoorway",
+        "frontThreshold",
+        "rearThreshold",
+        "frontGrabRail",
+        "rearGrabRail",
+      ] as const)
+        assert.deepEqual(
+          drawn.affordance(id).frame,
+          bus.affordance(id).frame,
+          `${seed} ${id}`,
+        );
+    }
+    assert.ok(widths.size > 1, "no seed varies the aisle");
+    near(build(31).dimensions.aisleWidth!, build(31).dimensions.aisleWidth!, "");
+  });
+
+  test("opens both curbside doorways with a leading leaf and a follower one to one", (): void => {
+    for (const [door, z] of [
+      ["front", 5.05],
+      ["rear", -1.35],
+    ] as const) {
+      const doorway = bus.affordance(`${door}Doorway`);
+      near(doorway.width!, 0.9, `${door} width`);
+      near(doorway.height!, 2.06, `${door} height`);
+      near(doorway.frame.translation.x, -HALF_WIDTH, `${door} side`);
+      near(doorway.frame.translation.y, FLOOR, `${door} sill`);
+      near(doorway.frame.translation.z, z, `${door} station`);
+      const leader = bus.affordance(`${door}Door`);
+      assert.equal(leader.travel, 0.45);
+      assert.equal(leader.follows, undefined);
+      const follower = bus.affordance(`${door}DoorFollower`);
+      assert.equal(follower.travel, 0.45);
+      assert.deepEqual(follower.follows, {
+        type: "ratio",
+        id: `${door}Door`,
+        ratio: 1,
+      });
+      const threshold = bus.affordance(`${door}Threshold`);
+      assert.ok(threshold.width! >= 0.32, `${door} threshold width`);
+      near(threshold.depth!, 0.9, `${door} threshold depth`);
+      near(threshold.frame.translation.y, FLOOR, `${door} threshold height`);
+      near(threshold.frame.translation.z, z, `${door} threshold station`);
+    }
+  });
+
+  test("stands an upright 1 3/8 in pole beyond each doorway, clear of the aisle and the route", (): void => {
+    for (const [door, z] of [
+      ["front", 5.05 - 0.63],
+      ["rear", -1.35 + 0.63],
+    ] as const) {
+      const rail = bus.affordance(`${door}GrabRail`);
+      assert.equal(rail.kind, "bar");
+      near(rail.aperture!, 1.375 * INCH, `${door} diameter`);
+      near(rail.length!, 95 * INCH, `${door} length`);
+      near(rail.frame.translation.x, -0.63, `${door} x`);
+      near(rail.frame.translation.y, FLOOR + (95 * INCH) / 2, `${door} y`);
+      near(rail.frame.translation.z, z, `${door} z`);
+      near(
+        AutoMovieArchetypeFrame.axis(rail.frame, "x").y,
+        1,
+        `${door} upright`,
+      );
+    }
+  });
+
+  test("faces its seat forward 0.46 m over the floor, outside the aisle", (): void => {
+    const seat = bus.affordance("seat");
+    assert.ok(
+      seat.frame.translation.x - seat.width! / 2 >=
+        bus.affordance("aisle").width! / 2 - 1e-6,
+      "in the aisle",
+    );
+    near(seat.frame.translation.y, FLOOR + 0.46, "height");
+    near(AutoMovieArchetypeFrame.axis(seat.frame, "z").z, 1, "forward");
+  });
+
+  test("keeps every outer deck strip clear of the tyres under a deck laid end to end", (): void => {
+    const strips = bus.parts.filter(({ id }) => id.startsWith("deck-edge-"));
+    assert.ok(strips.length > 0, "no strips");
+    for (const { id } of strips) {
+      const [low, high] = span("z", id);
+      for (const tyre of ["tyre-front-1", "tyre-rear-1"]) {
+        const [rear, front] = span("z", tyre);
+        assert.ok(high <= rear + 1e-9 || low >= front - 1e-9, `${id} ${tyre}`);
+      }
+    }
+    const [low, high] = span("z", "deck");
+    near(high - low, 2 * 241 * INCH, "deck length");
+  });
+});
+
+describe("a rail carriage", (): void => {
+  test("seats 0.45 m up unseeded and draws 17 to 19 inches, keeping its contacts", (): void => {
+    const plain = requireArchetypeFixture(
+      AutoMovieArchetypeRailCarriage.create(),
+    );
+    near(plain.dimensions.seatHeight!, 0.45, "unseeded");
+    const heights = new Set<number>();
+    for (const seed of [31, 32, 33]) {
+      const drawn = requireArchetypeFixture(
+        AutoMovieArchetypeRailCarriage.create({}, seed),
+      );
+      const height: number = drawn.dimensions.seatHeight!;
+      assert.ok(height >= 17 * INCH && height <= 19 * INCH, `${seed}`);
+      heights.add(height);
+      assert.deepEqual(
+        drawn.affordances.map(({ id }) => id),
+        plain.affordances.map(({ id }) => id),
+      );
+    }
+    assert.ok(heights.size > 1, "no seed varies the seat");
+    for (const seatHeight of [16 * INCH, 0.5]) {
+      const refused = AutoMovieArchetypeRailCarriage.create({ seatHeight });
+      assert.ok(!refused.success, `${seatHeight} admitted`);
+      assert.deepEqual(
+        refused.errors.map(({ path }) => path),
+        ["seatHeight"],
+      );
+    }
+  });
+
+  test("weighs its platform as concrete at 2400 kg per cubic metre", (): void => {
+    const platform = AutoMovieArchetypeRailCarriage.createPlatform();
+    near(
+      platform.body!.mass,
+      2400 *
+        (11 * 0.3048) *
+        (75 * 0.3048) *
+        AutoMovieArchetypeRailCarriage.REFERENCE.floor,
+      "mass",
+      1e-6,
+    );
+  });
+});

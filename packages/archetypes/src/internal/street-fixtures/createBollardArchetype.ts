@@ -1,51 +1,19 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-
 import type { AutoMovieArchetypeBollard } from "../../architecture/structure/AutoMovieArchetypeBollard";
-import type { AutoMovieArchetypeStreetFixture } from "../../architecture/structure/AutoMovieArchetypeStreetFixture";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { beginStreetFixtureDraw } from "./beginStreetFixtureDraw";
-import { shaftStreetFixtureDraw } from "./shaftStreetFixtureDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { declareBollard } from "./declareBollard";
+import { drawStreetFixture } from "./drawStreetFixture";
 
-/** A ground-standing steel bollard with a shaft grip and a top surface. */
+/** Draw and compile a steel pipe bollard. */
 export function createBollardArchetype(
-  params: Omit<AutoMovieArchetypeBollard.IParams, "model"> & Pick<AutoMovieArchetypeStreetFixture.IParams, "model"> = {},
+  params: AutoMovieArchetypeBollard.IParams = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeBollard.Affordance,
   AutoMovieArchetypeBollard.Dimension
 > {
-  const admitted = beginStreetFixtureDraw<AutoMovieArchetypeBollard.Affordance>(
-    "bollard",
-    "bollard",
-    "steel",
-    params,
-    seed,
+  const dimensions = drawStreetFixture({ ...params, kind: "bollard" }, seed);
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareBollard(dimensions.value, params.id),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const height: number = d.height!;
-  const diameter: number = d.diameter!;
-  builder.rod(
-    "shaft",
-    diameter / 2,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, height, 0),
-    {
-      color: "#e2b714",
-      surface: "steel",
-    },
-  );
-  shaftStreetFixtureDraw(builder, 0, height, diameter);
-  builder.affordance({
-    id: "top",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, height, 0),
-    ),
-    extent: null,
-    width: diameter,
-    depth: diameter,
-  });
-  return { success: true, value: builder.build(d.mass!, { rests: "steel" }) };
 }

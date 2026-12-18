@@ -7,6 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type { IBinaryMinHeap } from "../priority-queue/IBinaryMinHeap";
+import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";
+import type { ISolidBoundaryEar } from "./ISolidBoundaryEar";
 import type { ITriangulateSolidBoundaryCorner } from "./ITriangulateSolidBoundaryCorner";
 import { orientSolidChart } from "./orientSolidChart";
 import { triangulateSolidBoundaryIdentity } from "./triangulateSolidBoundaryIdentity";
@@ -89,9 +92,15 @@ export function triangulateSolidBoundary(
     alive[k] = 1;
   }
 
-  const heapVertex: number[] = [];
-  const heapArc: number[] = [];
-  const heapGen: number[] = [];
+  const ears: IBinaryMinHeap<ISolidBoundaryEar> = createBinaryMinHeap(
+    (a: ISolidBoundaryEar, b: ISolidBoundaryEar): boolean => {
+      if (a.arc !== b.arc) return a.arc < b.arc;
+      const [i, j]: [number, number] = [a.vertex, b.vertex];
+      if (cIds[i] !== cIds[j]) return cIds[i]! < cIds[j]!;
+      if (cLifts[i] !== cLifts[j]) return cLifts[i]! < cLifts[j]!;
+      return i < j;
+    },
+  );
 
   function arcOf(v: number): number {
     const gap: number = Math.abs(prev[v]! - next[v]!);
@@ -99,74 +108,11 @@ export function triangulateSolidBoundary(
     return gap < wrap ? gap : wrap;
   }
 
-  function heapLess(i: number, j: number): boolean {
-    const ai: number = heapArc[i]!;
-    const aj: number = heapArc[j]!;
-    if (ai !== aj) return ai < aj;
-    const vi: number = heapVertex[i]!;
-    const vj: number = heapVertex[j]!;
-    const idi: number = cIds[vi]!;
-    const idj: number = cIds[vj]!;
-    if (idi !== idj) return idi < idj;
-    const li: number = cLifts[vi]!;
-    const lj: number = cLifts[vj]!;
-    if (li !== lj) return li < lj;
-    return vi < vj;
-  }
-
-  function heapSwap(i: number, j: number): void {
-    const tv: number = heapVertex[i]!;
-    heapVertex[i] = heapVertex[j]!;
-    heapVertex[j] = tv;
-    const ta: number = heapArc[i]!;
-    heapArc[i] = heapArc[j]!;
-    heapArc[j] = ta;
-    const tg: number = heapGen[i]!;
-    heapGen[i] = heapGen[j]!;
-    heapGen[j] = tg;
-  }
-
   function enqueue(v: number): void {
     if (alive[v] === 0) return;
     const gen: number = generation[v]! + 1;
     generation[v] = gen;
-    let idx: number = heapVertex.length;
-    heapVertex.push(v);
-    heapArc.push(arcOf(v));
-    heapGen.push(gen);
-    while (idx > 0) {
-      const parent: number = (idx - 1) >> 1;
-      if (!heapLess(idx, parent)) break;
-      heapSwap(idx, parent);
-      idx = parent;
-    }
-  }
-
-  function popHeap(): [number, number] {
-    const v: number = heapVertex[0]!;
-    const g: number = heapGen[0]!;
-    const last: number = heapVertex.length - 1;
-    if (last > 0) {
-      heapVertex[0] = heapVertex[last]!;
-      heapArc[0] = heapArc[last]!;
-      heapGen[0] = heapGen[last]!;
-    }
-    heapVertex.pop();
-    heapArc.pop();
-    heapGen.pop();
-    const len: number = heapVertex.length;
-    let idx: number = 0;
-    while (true) {
-      const left: number = (idx << 1) + 1;
-      if (left >= len) break;
-      const right: number = left + 1;
-      let smallest: number = left;
-      if (right < len && heapLess(right, left)) smallest = right;
-      if (!heapLess(smallest, idx)) break;
-      heapSwap(idx, smallest);
-      idx = smallest;
-    }
-    return [v, g];
+    ears.push({ vertex: v, arc: arcOf(v), generation: gen });
   }
 
   function checkEar(v: number): number {
@@ -252,8 +198,8 @@ export function triangulateSolidBoundary(
   let remaining: number = n;
   while (remaining >= 3) {
     let clipped: number = -1;
-    while (heapVertex.length > 0) {
-      const [v, gen]: [number, number] = popHeap();
+    while (ears.size() > 0) {
+      const { vertex: v, generation: gen }: ISolidBoundaryEar = ears.pop();
       if (alive[v] === 0 || gen !== generation[v]!) continue;
       const verdict: number = checkEar(v);
       if (verdict === -1) {

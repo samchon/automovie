@@ -1,76 +1,80 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import type { IAutoMovieModelSite } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeChessBoard } from "../../props/equipment/AutoMovieArchetypeChessBoard";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeChessBoard } from "../../props/equipment/AutoMovieArchetypeChessBoard";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { CHESS_BOARD } from "./CHESS_BOARD";
 import { CHESS_BOARD_FILES } from "./CHESS_BOARD_FILES";
 import { CHESS_BOARD_RANKS } from "./CHESS_BOARD_RANKS";
 
-/** Build a 0.48 metre square wooden board with its lower centre at the origin. */
+/**
+ * A square wooden board resting on its underside, its 64 squares inside a
+ * uniform border with `a1` at the `-X`, `-Z` corner.
+ */
 export function createChessBoardArchetype(
   params: AutoMovieArchetypeChessBoard.IParams = {},
 ): AutoMovieArchetype<
   AutoMovieArchetypeChessBoard.Affordance,
   AutoMovieArchetypeChessBoard.Dimension
 > {
-  const side: number = 8 * CHESS_BOARD.square + 2 * CHESS_BOARD.border;
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeChessBoard.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "chessBoard",
-      { square: "m", side: "m", mass: "kg" },
-      undefined,
-    );
-  draw.derive("square", CHESS_BOARD.square);
-  draw.derive("side", side);
-  draw.derive("mass", CHESS_BOARD.mass);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeChessBoard.Affordance,
-    AutoMovieArchetypeChessBoard.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    id: params.id ?? "chessBoard",
-    name: "chessboard",
-    material: "wood",
-    draw,
-  });
-  builder.box(
-    "board",
-    AutoMovieCoreVector3.create(side, CHESS_BOARD.thickness, side),
-    AutoMovieCoreVector3.create(0, CHESS_BOARD.thickness / 2, 0),
-    { color: "#b58b5a" },
-  );
-  builder.affordance({
-    id: "top",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, CHESS_BOARD.thickness, 0),
-    ),
-    extent: null,
-    materialPart: "board",
-    width: side,
-    depth: side,
-  });
-  CHESS_BOARD_FILES.forEach(
-    (file: AutoMovieArchetypeChessBoard.File, i: number): void =>
-      CHESS_BOARD_RANKS.forEach(
-        (rank: AutoMovieArchetypeChessBoard.Rank, j: number): void => {
-          builder.affordance({
-            id: `${file}${rank}`,
-            kind: "socket",
-            frame: AutoMovieArchetypeFrame.upright(
-              AutoMovieCoreVector3.create(
-                (i - 3.5) * CHESS_BOARD.square,
-                CHESS_BOARD.thickness,
-                (j - 3.5) * CHESS_BOARD.square,
-              ),
-            ),
-            extent: null,
-          });
+  const { square, border, thickness, mass } = CHESS_BOARD;
+  const side: number = 8 * square + 2 * border;
+  return readArchetypeOperation(
+    AutoMovieArchetype.compile({
+      id: params.id ?? "chessBoard",
+      name: "chessboard",
+      dimensions: {
+        family: "chessBoard",
+        values: { square, side, mass },
+        choices: {},
+        bands: {},
+        figures: {},
+        units: { square: "m", side: "m", mass: "kg" },
+      },
+      parts: [
+        {
+          id: "board",
+          shape: { type: "box", width: side, height: thickness, depth: side },
+          color: "#b58b5a",
         },
-      ),
+      ],
+      connections: [
+        {
+          parent: { part: null },
+          child: { part: "board", align: { y: "min" } },
+        },
+      ],
+      sites: [
+        {
+          id: "top",
+          kind: "surface",
+          direction: "normal",
+          at: { part: "board", align: { y: "max" } },
+          materialPart: "board",
+          width: side,
+          depth: side,
+        },
+        ...CHESS_BOARD_FILES.flatMap((file, i) =>
+          CHESS_BOARD_RANKS.map(
+            (
+              rank,
+              j,
+            ): IAutoMovieModelSite<AutoMovieArchetypeChessBoard.Affordance> => ({
+              id: `${file}${rank}`,
+              kind: "socket",
+              at: {
+                part: "board",
+                align: { x: "min", y: "max", z: "min" },
+                offset: {
+                  x: border + (i + 0.5) * square,
+                  z: border + (j + 0.5) * square,
+                },
+              },
+            }),
+          ),
+        ),
+      ],
+      physics: { mass, material: "wood" },
+    }),
   );
-  return builder.build(CHESS_BOARD.mass);
 }

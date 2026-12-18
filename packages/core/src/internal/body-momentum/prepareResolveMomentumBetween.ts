@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { samplePoseVelocityRotationVector } from "../keyframes/motionSampling";
 import { preparePhysicalInertiaSpin } from "../physical-inertia/preparePhysicalInertiaSpin";
 import { inverse, multiply, prepareSlerp } from "../rotation/quaternion";
+import { rotationVectorLog } from "../rotation/rotationVectorLog";
 import { add, scale, subtract } from "../vectors/vector3";
 import type { IMomentumMeasure } from "./IMomentumMeasure";
 import type { IPosedBody } from "./IPosedBody";
@@ -58,7 +58,7 @@ export function prepareResolveMomentumBetween(
       const vy: number = (p1.centerOfMass.y - p0.centerOfMass.y) * reciprocal;
       const vz: number = (p1.centerOfMass.z - p0.centerOfMass.z) * reciprocal;
       const w: IAutoMovieVector3 =
-      samplePoseVelocityRotationVector(
+      rotationVectorLog(
         multiply(p1.inertiaRotation, inverse(p0.inertiaRotation)),
       );
       w.x *= reciprocal;

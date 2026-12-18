@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { EXERCISE_BIKE_BANDS } from "../internal/training-apparatus/EXERCISE_BIKE_BANDS";
 import { EXERCISE_BIKE_BRACKET } from "../internal/training-apparatus/EXERCISE_BIKE_BRACKET";
 import { EXERCISE_BIKE_FOOTPRINT } from "../internal/training-apparatus/EXERCISE_BIKE_FOOTPRINT";
@@ -42,8 +42,8 @@ export namespace AutoMovieArchetypeExerciseBike {
   }
 
   /**
-   * The floor footprint, metres: the Peloton Bike's 120 x 60 cm (see the
-   * source).
+   * The floor footprint, metres: the 120 x 60 cm of the Peloton Bike user
+   * manual's specifications.
    */
   export const FOOTPRINT: Readonly<IFootprint> = EXERCISE_BIKE_FOOTPRINT;
 
@@ -107,7 +107,7 @@ export namespace AutoMovieArchetypeExerciseBike {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = EXERCISE_BIKE_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -117,7 +117,7 @@ export namespace AutoMovieArchetypeExerciseBike {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     EXERCISE_BIKE_BANDS;
 
   /** The bike's floor footprint, the shape of `FOOTPRINT`. */

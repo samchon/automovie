@@ -1,0 +1,235 @@
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieGarmentCut,
+  IAutoMovieGarmentFit,
+  IAutoMovieGarmentSupport,
+  IAutoMovieGarmentTopology,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieCoreGarmentContact as Contact } from "../../garment/AutoMovieCoreGarmentContact";
+import type { AutoMovieCoreGarmentFabric as Fabric } from "../../garment/AutoMovieCoreGarmentFabric";
+import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
+import { prepareGarmentContacts } from "../garment-barrier/prepareGarmentContacts";
+import { adoptGarmentErrors } from "../garment-cut/adoptGarmentErrors";
+import { createGarmentError } from "../garment-cut/createGarmentError";
+import { prepareGarmentFabric } from "../garment-fabric/prepareGarmentFabric";
+import type { IGarmentLevel } from "../garment-newton/IGarmentLevel";
+import { minimizeGarment } from "../garment-newton/minimizeGarment";
+import { garmentLeftAxis } from "../garment-wearer/garmentLeftAxis";
+import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
+import { GARMENT_ACTIVATION } from "./GARMENT_ACTIVATION";
+import type { IOpenGarment } from "./IOpenGarment";
+import { closeGarmentSeams } from "./closeGarmentSeams";
+import { levelGarment } from "./levelGarment";
+import { measureGarmentEdges } from "./measureGarmentEdges";
+import { measureGarmentExtension } from "./measureGarmentExtension";
+import { measureGarmentOpening } from "./measureGarmentOpening";
+import { openGarmentSeams } from "./openGarmentSeams";
+import { placeGarment } from "./placeGarment";
+import { prepareGarmentClearance } from "./prepareGarmentClearance";
+
+/** The forty seconds of GarmentCode's `max_sim_steps` in the solver's steps. */
+const STEPS: number = 1000;
+
+/**
+ * Sew a cut garment around its support and let it come to rest there.
+ *
+ * GarmentCode d449629979 (MIT), `pygarment/meshgen/boxmeshgen.py` and
+ * `garment.py`: stand the flat pieces about the body and let the seams pull them
+ * around it before the weight acts. Codim-IPC's solver replaces its integrator,
+ * so the cloth cannot pass through the body or itself.
+ *
+ * That solver needs a start without contact. GarmentCode joins the stitched
+ * vertices while the pieces are still flat, which can draw the cloth through a
+ * limb. Codim-IPC 9c6cbe3a, `Projects/FEMShell/5_garments.py`, keeps the pieces
+ * apart and closes the seams by stitches instead. The vertices join once the
+ * cloth rests so, and the sewn cloth then settles again.
+ *
+ * @param under Garments that already lie at rest below this one. arXiv
+ *   2610.15582, the layered drape of GarmentCode-XL: "Once a garment settles,
+ *   it is frozen and registered as a thin-shell triangle-mesh collider for the
+ *   layers above it."
+ */
+export function wearGarment(
+  cut: IAutoMovieGarmentCut,
+  support: IAutoMovieGarmentSupport,
+  under: readonly IGarmentObstacle[] = [],
+): IAutoMovieResult<IAutoMovieGarmentFit, IAutoMovieArchetypeError, null> {
+  const { topology, pattern } = cut;
+  const { wearer, fabric, clearance, stretch, at } = support;
+  const errors: IAutoMovieArchetypeError[] = [];
+  const reject = (axis: string, value: unknown, reason: string): void => {
+    errors.push(createGarmentError(cut, axis, value, reason));
+  };
+  if (!topology)
+    reject("density", cut.density, "the pieces are cut and never sewn");
+  else if (fabric.density !== cut.density)
+    reject("fabric.density", fabric.density, `the garment was cut from ${cut.density} kg/m²`);
+  for (const { id } of pattern.panels)
+    if (!cut.placements[id])
+      reject(`pieces[${id}].placement`, null, "a worn piece states where it stands");
+  if (!(clearance >= fabric.thickness / 2 && clearance < Infinity))
+    reject("clearance", clearance, "the cloth's middle lies half its thickness off the skin");
+  if (!(stretch >= 0 && stretch < Infinity))
+    reject("stretch", stretch, "a stretch limit is not negative");
+  if (![at.x, at.y, at.z].every(Number.isFinite)) reject("at", at, "a place is finite");
+  if (!topology || errors.length) return { success: false, value: null, errors };
+  // The quarters were measured against the same axis.
+  const left = garmentLeftAxis(wearer.joints, "pelvis");
+  if (!left.success) return refuse(left.errors);
+
+  const prepared = prepareGarmentFabric(topology, pattern, fabric);
+  if (!prepared.success) return refuse(prepared.errors);
+  const { unresolvedFaces } = prepared.value;
+  if (unresolvedFaces.length) {
+    // Such a face would fold at no cost.
+    reject("spacing", unresolvedFaces, "the vertices stand too far apart to bend every face");
+    return { success: false, value: null, errors };
+  }
+  const levels: readonly IGarmentLevel[] = levelGarment(cut, topology, at.y);
+  const open: IOpenGarment = openGarmentSeams(topology, fabric.density);
+  const pieces = prepareGarmentFabric(open.topology, pattern, fabric);
+  if (!pieces.success) return refuse(pieces.errors);
+  const placed: Float64Array = placeGarment(topology, cut.placements, at, left.value);
+  // Contact keeps each particle on its side of the skin, so it starts outside.
+  const winding = createMeshWindingQuery({
+    positions: Array.from(wearer.positions),
+    indices: Array.from(wearer.indices),
+    normals: null,
+    uvs: null,
+    skin: null,
+  });
+  for (let i: number = 0; i < placed.length; i += 3)
+    if (winding([placed[i]!, placed[i + 1]!, placed[i + 2]!]).inside) {
+      reject("at", at, "a piece starts inside the body");
+      return { success: false, value: null, errors };
+    }
+  /** How long the last rest took, as a refusal names it. */
+  let rested: string = "";
+  const drawn = rest(
+    open.topology,
+    pieces.value.potential(),
+    placed,
+    levels.flatMap(({ particle, height }) =>
+      open.copies[particle]!.map((draw): IGarmentLevel => ({ particle: draw, height }))),
+    open.stitches,
+  );
+  if (!drawn.success) return drawn;
+  const worn = rest(
+    topology,
+    prepared.value.potential(),
+    closeGarmentSeams(topology, drawn.value),
+    levels,
+  );
+  if (!worn.success) return worn;
+  const { extension, place, yarns } = measureGarmentExtension(topology, pattern, worn.value);
+  if (!(extension <= stretch)) {
+    reject("stretch", stretch, `${place} must stretch by ${extension}${yarns} to fit${rested}`);
+    return { success: false, value: null, errors };
+  }
+  return { success: true, value: { positions: worn.value, extension } };
+
+  /** Let a cloth, sewn or still in pieces, come to rest from a start clear of everything. */
+  function rest(
+    cloth: IAutoMovieGarmentTopology,
+    potential: Fabric.IPotential,
+    start: Float64Array,
+    levels: readonly IGarmentLevel[],
+    stitches?: IOpenGarment["stitches"],
+  ): IAutoMovieResult<Float64Array, IAutoMovieArchetypeError, null> {
+    const { masses } = cloth;
+    const count: number = masses.length;
+    const indices: number[] = cloth.indices.map((i) => cloth.particles[i]!);
+    const clear = prepareGarmentClearance({
+      support,
+      under,
+      indices,
+      count,
+      ...(stitches ? { sewn: topology!.particles } : {}),
+    });
+    if (!clear.success) return refuse(clear.errors);
+    const contacts = prepareGarmentContacts({
+      count,
+      held: new Set(),
+      indices,
+      obstacles: [{ positions: wearer.positions, indices: wearer.indices, clearance }, ...under],
+      rest: measureGarmentEdges(cloth),
+      thickness: fabric.thickness,
+      activation: GARMENT_ACTIVATION,
+      ...(stitches ? { sewn: topology!.particles } : {}),
+    });
+    contacts.positions.set(start);
+    const pose: Float64Array = contacts.positions.subarray(0, 3 * count);
+    const before = clear.value(pose);
+    if (before) {
+      if (!stitches) return refuse(before);
+      for (const { value } of before) {
+        const { pair, clothFace, otherFace } = value as Contact.IWitness;
+        const piece = (face: number): string => topology!.panels[cloth.indices[3 * face]!]!;
+        const id: string = piece(clothFace);
+        const other: string = pair === "wearer" ? "the body"
+          : piece(otherFace) === id ? "itself" : `"${piece(otherFace)}"`;
+        reject(`pieces[${id}].placement`, cut.placements[id], `the piece starts against ${other}`);
+      }
+      return { success: false, value: null, errors };
+    }
+    const result = minimizeGarment({
+      potential,
+      contacts,
+      masses,
+      held: new Set(),
+      weight: 9.80665,
+      activation: GARMENT_ACTIVATION,
+      offset: Math.max(clearance, fabric.thickness, ...under.map((one) => one.clearance)),
+      acceleration: 0,
+      steps: STEPS,
+      levels,
+      stitches,
+      close: (positions): Float64Array => {
+        const joined: Float64Array = closeGarmentSeams(topology!, positions);
+        return Float64Array.from(positions, (_, i) =>
+          joined[3 * topology!.particles[Math.floor(i / 3)]! + i % 3]!);
+      },
+    });
+    rested = ` after ${result.steps} steps and ${result.iterations} Newton steps`;
+    if (!result.settled) {
+      reject("at", at, `the cloth does not come to rest there within ${result.steps} steps ` +
+        `and ${result.iterations} Newton steps, the last taking ${result.share} of ${result.speed} m/s`);
+      return { success: false, value: null, errors };
+    }
+    if (!result.closed) {
+      // The cloth lies at rest in its pieces, pulled tight over something.
+      const { extension, place, yarns } = measureGarmentExtension(cloth, pattern, pose);
+      const opening = measureGarmentOpening(cloth, stitches ?? [], pose);
+      // Where the pieces were placed, so that a seam held apart by a limb can
+      // be told from one placed across it.
+      const point = (p: IAutoMovieVector3 | null | undefined): string =>
+        p ? `(${p.x.toFixed(3)}, ${p.y.toFixed(3)}, ${p.z.toFixed(3)})` : "none";
+      const { leftUpperLeg, rightUpperLeg } = wearer.joints;
+      // Where its copies started and came to rest tells a seam placed across
+      // a limb from one drawn around it on the way.
+      const vertex = (p: ArrayLike<number>, i: number): string => point({ x: p[3 * i]!, y: p[3 * i + 1]!, z: p[3 * i + 2]! });
+      const open: string = (opening
+        ? `; its seam at ${opening.place} stays ${opening.gap} m apart, its copies placed at ` +
+          `${vertex(start, opening.pair[0])} and ${vertex(start, opening.pair[1])} and resting at ` +
+          `${vertex(pose, opening.pair[0])} and ${vertex(pose, opening.pair[1])}`
+        : "") + rested + `; placed at ${point(at)} with its left toward ${point(left.value)}` +
+        ` between hips ${point(leftUpperLeg)} and ${point(rightUpperLeg)}`;
+      if (extension > stretch)
+        reject("stretch", stretch, `${place} must stretch by ${extension}${yarns} before its seams meet${open}`);
+      else reject("at", at, `the body keeps the seams from meeting${open}`);
+      return { success: false, value: null, errors };
+    }
+    // Joined copies touch each other until they are one particle.
+    const after = stitches ? null : clear.value(pose);
+    return after ? refuse(after) : { success: true, value: pose.slice() };
+  }
+  function refuse(
+    sources: readonly IAutoMovieGeometryError[],
+  ): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
+    return { success: false, value: null, errors: adoptGarmentErrors(cut.name, sources) };
+  }
+}

@@ -24,7 +24,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
 import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
@@ -463,7 +463,7 @@ test("freezing a palm before an offset preserves the live wrist and trace axes",
   const context = motionActionContext(body, {});
   const posture = context.entry.posture;
   const target = { type: "site", site: "palmLeft" } as const;
-  const phases = requireMotionValue(AutoMovieMotionHumanPhases.of(context, {
+  const phases = requireMotionValue(prepareAuthoredHumanPhase(context, {
     approach: 0.5, hold: 1, release: 0.5,
   }));
   const goal = {

@@ -2,6 +2,5 @@
 export interface IEquinePackSaddleResult {
   along: number;
   across: number;
-  mass: number;
   rigged: number;
 }

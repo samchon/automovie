@@ -1,11 +1,13 @@
 import {
+  type AutoMovieVector2Tuple,
   IAutoMovieAffordance,
   IAutoMovieVector3,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { measureTuplePlanarArea } from "../planar-area/measureTuplePlanarArea";
+import { tupleSegmentsMeet } from "../planar-intersection/tupleSegmentsMeet";
 import { OUTLINE_TOLERANCE } from "./OUTLINE_TOLERANCE";
-import { segmentsMeet } from "./segmentsMeet";
 
 /**
  * Admit a surface's drawable outline: on a sized `surface`, at least three
@@ -60,13 +62,10 @@ export function validateOutline(
   });
   if (!inside) return;
   const n: number = outline.length;
-  let twiceArea: number = 0;
-  for (let i: number = 0; i < n; ++i) {
-    const a: IAutoMovieVector3 = outline[i]!;
-    const b: IAutoMovieVector3 = outline[(i + 1) % n]!;
-    twiceArea += a.x * b.z - b.x * a.z;
-  }
-  if (twiceArea === 0) {
+  const plan: AutoMovieVector2Tuple[] = outline.map(
+    ({ x, z }: IAutoMovieVector3): AutoMovieVector2Tuple => [x, z],
+  );
+  if (measureTuplePlanarArea(plan) === 0) {
     collector.push("type", path, "an outline encloses no area", outline);
     return;
   }
@@ -74,11 +73,11 @@ export function validateOutline(
     for (let j: number = i + 2; j < n; ++j) {
       if (i === 0 && j === n - 1) continue;
       if (
-        segmentsMeet(
-          outline[i]!,
-          outline[i + 1]!,
-          outline[j]!,
-          outline[(j + 1) % n]!,
+        tupleSegmentsMeet(
+          plan[i]!,
+          plan[i + 1]!,
+          plan[j]!,
+          plan[(j + 1) % n]!,
         )
       ) {
         collector.push(

@@ -1,12 +1,11 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import type { AutoMovieArchetypeSandbag } from "../../architecture/structure/AutoMovieArchetypeSandbag";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { beginObstacleDraw } from "./beginObstacleDraw";
-import { ledgeObstacleDraw } from "./ledgeObstacleDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
+import { declareSandbag } from "./declareSandbag";
 
-/** A filled sandbag with a low crossing surface and a grasp at each end. */
+/** Draw and compile a filled sandbag. */
 export function createSandbagArchetype(
   params: AutoMovieArchetypeSandbag.IParams = {},
   seed?: number,
@@ -14,46 +13,18 @@ export function createSandbagArchetype(
   AutoMovieArchetypeSandbag.Affordance,
   AutoMovieArchetypeSandbag.Dimension
 > {
-  const admitted = beginObstacleDraw<AutoMovieArchetypeSandbag.Affordance>(
-    "sandbag",
-    "sandbag",
-    "composite",
-    params,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeSandbag.Dimension,
+    object
+  >({
+    family: "obstacle",
+    units: { length: "m", height: "m", width: "m", mass: "kg" },
     seed,
-    "soft",
+    fixed: params,
+    bands: OBSTACLE_BANDS.sandbag,
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareSandbag(dimensions.value, params.id),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length!;
-  const height: number = d.height!;
-  const width: number = d.width!;
-  builder.box(
-    "sandbag",
-    AutoMovieCoreVector3.create(length, height, width),
-    AutoMovieCoreVector3.create(0, height / 2, width / 2),
-    {
-      color: "#b8a47a",
-    },
-  );
-  ledgeObstacleDraw(builder, height, length, width, width / 2);
-
-  // A bag is lifted by its two ends, a hand on each end's top edge; the grasp reads the bag's own collider for the width.
-  for (const [id, sign] of [
-    ["leftEnd", 1],
-    ["rightEnd", -1],
-  ] as const)
-    builder.affordance({
-      id,
-      kind: "handle",
-      symmetry: "none",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create((sign * length) / 2, height, width / 2),
-        AutoMovieCoreVector3.create(0, 1, 0),
-        AutoMovieCoreVector3.create(0, 0, 1),
-      ),
-      extent: null,
-      grip: "power",
-      length: width,
-    });
-  return { success: true, value: builder.build(d.mass!) };
 }

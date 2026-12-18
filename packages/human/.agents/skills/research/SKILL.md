@@ -17,8 +17,6 @@ For new anatomy, identify measurable controls and the surface or connection that
 
 Use primary anthropometry and anatomy references for measurements and frames. Check the population, posture and units before transferring a relation.
 
-For geometry, inspect the algorithm and its numerical assumptions in a maintained implementation such as OpenCASCADE or CGAL.
-
 Use licensed public geometry (such as pinned HM08) to observe and check form. Measurements from an experimental specimen inform observations and pure parameter presets, never universal acceptance.
 
 ## Principled formulas and provenance

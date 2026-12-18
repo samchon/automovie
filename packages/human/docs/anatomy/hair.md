@@ -82,7 +82,7 @@ From [aumond-2018-eyelash](../sources/aumond-2018-eyelash.md) (measured, relayed
 ## Open questions
 
 - European-ancestry tr-g and East Asian forehead height (trichion position) by sex and age, and male pattern recession by age (Norwood stages).
-- The nape hairline's height and the margin over the auricle (no published distance found; both are conventions in the generator).
+- The nape hairline's height and the margin over the auricle (no published distance found; the generator takes both from CharBaby's calibrated hairline).
 - A primary multi-ethnic scalp density source; the current data come from one Thai study with secondary comparison values.
 - The curl index, wave and twist limits that divide L'Oréal types V to VIII.
 - Lash length by lid position (centre longer than ends) and lift angles by ancestry; the Thibaut study cited by Aumond was not read.

@@ -5,6 +5,7 @@ import { readDrawnRanges } from "../camera-inspection/readDrawnRanges";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 import { matchesStockDisplayShader } from "../displayed-geometry/matchesStockDisplayShader";
 import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
+import { readBoundLeafFlutter } from "../leaf-flutter/readBoundLeafFlutter";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
@@ -34,9 +35,10 @@ import { readInspectionSurface } from "./readInspectionSurface";
  * instanced and batched meshes whose copies the vertex reader does not place,
  * and meshes with a material that displaces vertices on the GPU cannot be
  * reproduced on the CPU. When `admit` accepts their box, for a displaced mesh
- * the box grown by the displacement's largest reach, their paths are listed in
- * `skipped` instead of read. An unknown vertex shader has no CPU bound, so
- * its path is always reported.
+ * the box grown by the displacement's largest reach and for leaves turning in
+ * the wind the box their preparation grew by their reach, their paths are listed in
+ * `skipped` instead of read. An unknown vertex shader has no CPU bound, so its
+ * path is always reported.
  *
  * Returns the surfaces in traversal order, or a failure when the triangles to
  * read exceed `triangleBudget`.
@@ -78,6 +80,17 @@ export function snapshotInspectionSurfaces(
     );
     const coverage: IDrawnMaterialRange[] = admit === undefined ? ranges : drawn;
     if (coverage.length === 0) return;
+    // Turning leaves stay within their declared reach, by which their bounds
+    // were grown when they were prepared, but no reader follows them.
+    if (readBoundLeafFlutter(object) !== null) {
+      if (admit !== undefined) {
+        const local: THREE.Box3 | null = collisionMeshBox(object);
+        if (local === null || local.isEmpty()) return;
+        if (!admit(world.copy(local).applyMatrix4(object.matrixWorld))) return;
+      }
+      skipped.push(path);
+      return;
+    }
     // A vertex program can move a mesh into the ray from outside its CPU box.
     if (coverage.some((range: IDrawnMaterialRange): boolean =>
       !matchesStockDisplayShader(object, range.material, "ray"),

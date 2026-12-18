@@ -1,23 +1,15 @@
-import type { IAutoMovieMotionError } from "../../../../errors/IAutoMovieMotionError";
-import type { IAutoMovieResult } from "../../../../errors/IAutoMovieResult";
-import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanChainCore } from "../../chain/IAutoMovieMotionHumanChainCore";
-import type { IAutoMovieMotionHumanCrowd } from "./IAutoMovieMotionHumanCrowd";
 import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
+import type { IAutoMovieMotionHumanFormationMember } from "./IAutoMovieMotionHumanFormationMember";
 
 /**
- * A change of formation, planned as each member's own travel from its old slot
- * to its new one: a wheel, a column deploying into line, a square, a line
- * opening or closing order, a crowd re-forming.
+ * A change of formation: a wheel, a column deploying into line, a square, a
+ * line opening or closing order, a crowd re-forming.
  *
- * The target formation is data (`IAutoMovieMotionHumanFormation`); the
- * manoeuvre adds the four choices that decide it, each a small closed union:
- * how members take the new slots (`assign`), what way each goes (`path`), who
- * steps off when after the word (`order`), and what each rank does on arrival
- * (`arrive`). A drill is a row of those four. Each
- * member's part is then appended to its chain as the vocabulary's travel synced
- * to the word, so the cuts, refusals and verdicts are
- * the march's and the stand's.
+ * Four choices decide it: how members take the new slots (`assign`), what way
+ * each goes (`path`), who steps off when after the word (`order`), and what each
+ * rank does on arrival (`arrive`). A drill is a row of those four. Give each
+ * member a travel that keeps its part's frame, synced to the word.
  */
 export interface IAutoMovieMotionHumanManoeuvre {
   /** The formation the members stand in. */
@@ -34,10 +26,7 @@ export interface IAutoMovieMotionHumanManoeuvre {
   /** The word of execution, or any instant the members step off after. */
   on: IAutoMovieMotionHumanChainCore.ISync;
 
-  /**
-   * The film second of the word, for the plan's own checks of the ways in time;
-   * the sync places the parts.
-   */
+  /** The film second of the word, from which the members' ways are planned. */
   time: number;
 
   /**
@@ -57,11 +46,6 @@ export interface IAutoMovieMotionHumanManoeuvre {
  * The contracts of a drill.
  */
 export namespace IAutoMovieMotionHumanManoeuvre {
-  /** The admitted formation change or the steered frames prepared before an overlap. */
-  export type IResult = IAutoMovieResult<
-    readonly IPart[], IAutoMovieMotionError, IAutoMovieMotionHumanCrowd.IResult | null
-  >;
-
   /** The drills by name. */
   export type Row =
     | "wheel"
@@ -81,7 +65,7 @@ export namespace IAutoMovieMotionHumanManoeuvre {
     /**
      * About the pivot, slanting to the new place, by the flank (along the
      * target's front to the member's file, then up into its place), direct, a
-     * turn only, or the way the crowd's steering pass gives.
+     * turn only, or steered round the others.
      */
     path: "arc" | "oblique" | "flank" | "straight" | "inPlace" | "steered";
 
@@ -105,28 +89,10 @@ export namespace IAutoMovieMotionHumanManoeuvre {
     /** The member's index. */
     member: number;
 
-    /** Its new slot. */
-    slot: number;
+    /** The frame the member keeps from its old slot to its new one. */
+    frame: IAutoMovieMotionHumanFormationMember;
 
-    /** Seconds after the word it steps off, before its own latency. */
-    delay: number;
-
-    /** Its way, from its old slot to its new one, world metres. */
-    via: readonly IAutoMovieVector3[];
-
-    /** Its heading on arrival, degrees. */
-    face: number;
-
-    /** What it does on arrival. */
-    arrive: "stand" | "kneel";
-
-    /**
-     * The place it keeps on the way: its slot of a wheel's turning formation
-     * (`manoeuvreWheel`), so its step shortens with its radius, or its place on
-     * its straight way at the unit's pace, the slowest member's, so a block
-     * keeps together; it travels its way at its own pace when absent (a steered
-     * way, a turn in place).
-     */
-    station?: IAutoMovieMotionHumanFormation.IStation;
+    /** What each rank of the new formation does on arrival; stands when absent. */
+    arrive?: IRule["arrive"];
   }
 }

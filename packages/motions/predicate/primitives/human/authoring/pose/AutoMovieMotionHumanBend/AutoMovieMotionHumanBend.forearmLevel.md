@@ -1,0 +1,7 @@
+# src/primitives/human/authoring/pose/AutoMovieMotionHumanBend.ts#AutoMovieMotionHumanBend.forearmLevel
+
+## @evidence ../../../../../../src/primitives/human/authoring/pose/AutoMovieMotionHumanBend.ts#AutoMovieMotionHumanBend.forearmLevel
+
+Motion primitive. It returns the constant declaration `IAutoMovieMotionHumanReachForearmLevel` (`{ type: "forearmLevel" }`), the level forearm with the elbow out of a sculler's draw cited in the JSDoc. No value is computed and nothing is called.
+
+The elbow position that satisfies the constraint is found by the compiler's `packages/motions/src/internal/reach/reachArm.ts#reachArm` for the body and the goal at hand.

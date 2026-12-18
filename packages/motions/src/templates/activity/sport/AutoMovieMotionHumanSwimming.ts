@@ -6,23 +6,19 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { swimmingButterfly } from "../../../internal/swimming/swimmingButterfly";
+import { aquaticSwim } from "../../../internal/aquatic/aquaticSwim";
 import { swimmingImmersed } from "../../../internal/swimming/swimmingImmersed";
 
-/** Action templates for swimming on a declared water plane. */
+/** Swimming actions on a level water plane. */
 export namespace AutoMovieMotionHumanSwimming {
   /**
-   * Float, glide head first or perform one breaststroke in still water.
+   * Float, glide head first or make one breaststroke in still water.
    *
-   * Enter immersed with both hands free. The passive act emits `afloat` at
-   * zero. The breaststroke emits `stroke1` at zero and `relax` at the authored
-   * end. The swimmer remains immersed without a rigid support. The duration
-   * is fixed and skill, seed and tempo leave these events unchanged.
+   * Enter immersed with both hands free. The swimmer stays immersed and the
+   * duration is kept at any tempo.
    *
-   * @param context The swimmer and selected act, with its water and duration.
-   * @returns The immersed motion on the `swim` family clock or findings from
-   *   {@link AutoMovieMotionHumanWater.prepareImmersed} and its phase clock.
-   * @mechanics delegated
+   * @param context The swimmer, the water, the duration and the speed or stroke.
+   * @returns The immersed motion.
    */
   export function immersed(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
@@ -43,21 +39,15 @@ export namespace AutoMovieMotionHumanSwimming {
   }
 
   /**
-   * Perform whole bilateral butterfly cycles in place on a level water plane.
+   * Swim whole butterfly cycles in place.
    *
-   * Enter immersed with both hands free. Each cycle takes 60/53.3 s and
-   * emits a stroke cue, four arm cues and four kick cues. The bout ends
-   * immersed at `relax`, where a `swim` action can take over. Skill and seed
-   * leave the V50 cadence fixed. A wall turn or two-hand finish needs its own
-   * action.
+   * Enter immersed with both hands free. Each cycle takes 60/53.3 s at any
+   * tempo, the mean V50 cadence of Chollet et al. (2006), Tables 1 to 3
+   * (https://doi.org/10.1055/s-2005-865658). Another `swim` action can take
+   * over from `relax`.
    *
-   * @param context The swimmer, water height in metres and whole cycle count.
-   * @returns The surface stroke plan with numbered arm and kick cues or
-   *   findings for a dry entry, a hand in use, a
-   *   missing water plane, an inadmissible cycle count or an effective tempo
-   *   outside [1, 1].
-   * @see https://doi.org/10.1055/s-2005-865658 Chollet et al. (2006), Tables 1 to 3.
-   * @mechanics delegated
+   * @param context The swimmer, the water and the cycles.
+   * @returns The bout with its numbered arm and kick cues.
    */
   export function butterfly(
     context: IAutoMovieMotionHumanActionContext<IButterfly>,
@@ -66,6 +56,6 @@ export namespace AutoMovieMotionHumanSwimming {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return swimmingButterfly(context);
+    return aquaticSwim(context, { ...context.params, stroke: "butterfly" });
   }
 }

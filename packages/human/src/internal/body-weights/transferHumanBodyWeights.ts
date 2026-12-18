@@ -3,266 +3,150 @@ import type {
   AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
-import type { IHumanSkinSlotTables } from "../skin-rig/IHumanSkinSlotTables";
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
-import { packHumanSkinSlotWeights } from "../skin-rig/packHumanSkinSlotWeights";
-import { prepareHumanSkinSlotTables } from "../skin-rig/prepareHumanSkinSlotTables";
 import { swapSkinJointSide } from "../skin-rig/swapSkinJointSide";
-import { HUMAN_BODY_WEIGHTS_HM08 } from "./HUMAN_BODY_WEIGHTS_HM08";
+import { HUMAN_BODY_WEIGHTS_SOMA } from "./HUMAN_BODY_WEIGHTS_SOMA";
+import type { IHumanBodyTemplateRegistration } from "./IHumanBodyTemplateRegistration";
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
 import type { IHumanBodyWeightSlotScratch } from "./IHumanBodyWeightSlotScratch";
 import { appendHumanBodyWeightDenseRow } from "./appendHumanBodyWeightDenseRow";
-import { humanBodyTransferColumns } from "./humanBodyTransferColumns";
 import { inpaintHumanBodyWeights } from "./inpaintHumanBodyWeights";
 import { prepareHumanBodyWeightSlotQuery } from "./prepareHumanBodyWeightSlotQuery";
+import { registerHumanBodyTemplate } from "./registerHumanBodyTemplate";
+import { smoothHumanBodyWeights } from "./smoothHumanBodyWeights";
 
 /**
- * Transfer MPFB2's body weights at rest, before splitting helper families.
+ * Transfer NVIDIA SOMA-X's template body weights, twist helpers included, at
+ * rest.
  *
- * The independent face binding owns facial rows. At the neck, transfer
- * only the fraction outside the destination head mask. Evaluate the right
- * half of the registered template and reflect its palette slots via a
- * precomputed mirror table, as the ramp evaluator does. Inpaint unmatched
- * points on the welded topology before copying each seam row.
+ * The three steps are those of Abdrashitov et al. 2023
+ * (rin-23/RobustSkinWeightsTransferCode a60263c,
+ * `src/sphere_to_plane_transfer.py`): match each vertex against the
+ * registered template within 0.05 of the skin's bounding-box diagonal,
+ * inpaint the vertices without a match, and smooth around them. Seam copies
+ * are one vertex and take its row when packed.
+ *
+ * The template is evaluated on its right half. A vertex on the left takes the
+ * reflected row and one on the midline the mean of both.
+ *
+ * @returns The template registered on the skin's joints, or null when every
+ *   vertex was anchored and none needed it.
  */
 export function transferHumanBodyWeights(
   input: IHumanBodyWeightBinding,
-  enabled: readonly boolean[] = humanBodyTransferColumns(input.palette),
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void,
-): void {
-  const {
-    positions,
-    normals,
-    coincident,
-    palette,
-    paletteIndex,
-    boneIndices,
-    weights,
-    denseRows,
-    denseRowsCsr,
-  }: IHumanBodyWeightBinding = input;
-  const sourcePalette: readonly AutoMovieSkinJoint[] =
-    HUMAN_BODY_WEIGHTS_HM08.palette;
-  const sourceCount: number = sourcePalette.length;
-  const paletteCount: number = palette.length;
-  const sourceHeadSlot: number = sourcePalette.indexOf("head");
-  const headSlot: number = paletteIndex.get("head") ?? -1;
-  // Precompute source->destination direct and reflected palette slots once
-  // so the vertex loop executes zero string operations or Map lookups.
-  const directSlot: Int32Array = new Int32Array(sourceCount);
-  const reflectedSlot: Int32Array = new Int32Array(sourceCount);
-  for (let i: number = 0; i < sourceCount; ++i) {
-    const joint: AutoMovieSkinJoint = sourcePalette[i]!;
-    directSlot[i] = paletteIndex.get(joint) ?? -1;
-    reflectedSlot[i] = paletteIndex.get(swapSkinJointSide(joint)) ?? -1;
+): IHumanBodyTemplateRegistration | null {
+  const { positions, normals, coincident, paletteIndex, weights, rows } = input;
+  const start: number = onSubStage === undefined ? 0 : performance.now();
+  const open: number[] = [];
+  for (let v: number = 0; v < coincident.length; ++v) {
+    if (coincident[v] !== v) continue;
+    const at: number = 4 * v;
+    if (
+      weights[at] === 0 &&
+      weights[at + 1] === 0 &&
+      weights[at + 2] === 0 &&
+      weights[at + 3] === 0
+    )
+      open.push(v);
   }
+  if (open.length === 0) return null;
 
-  const track: boolean = onSubStage !== undefined;
-  const queryCounts:
-    | { signedMeshCalls: number; kdSampleCalls: number }
-    | undefined = track ? { signedMeshCalls: 0, kdSampleCalls: 0 } : undefined;
-  // A locked face or lining has no body contribution. Do not require
-  // landmark registration, a bounding box or a donor search for it.
-  let query: ReturnType<typeof prepareHumanBodyWeightSlotQuery> | undefined;
-  function register(): ReturnType<typeof prepareHumanBodyWeightSlotQuery> {
-    let minX: number = Infinity;
-    let minY: number = Infinity;
-    let minZ: number = Infinity;
-    let maxX: number = -Infinity;
-    let maxY: number = -Infinity;
-    let maxZ: number = -Infinity;
-    for (let i: number = 0; i < positions.length; i += 3) {
-      const x: number = positions[i]!;
-      const y: number = positions[i + 1]!;
-      const z: number = positions[i + 2]!;
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-      if (z < minZ) minZ = z;
-      if (z > maxZ) maxZ = z;
-    }
-    return prepareHumanBodyWeightSlotQuery(
-      HUMAN_BODY_WEIGHTS_HM08,
-      input.jointPositions,
-      Math.hypot(maxX - minX, maxY - minY, maxZ - minZ),
-      sourceHeadSlot,
-      onSubStage,
-      queryCounts,
-    );
+  const sourcePalette: readonly AutoMovieSkinJoint[] =
+    HUMAN_BODY_WEIGHTS_SOMA.palette;
+  const sourceCount: number = sourcePalette.length;
+  function slotOf(joint: AutoMovieSkinJoint): number {
+    const slot: number | undefined = paletteIndex.get(joint);
+    if (slot === undefined)
+      throw new Error(`The skin has no joint for the body weights of ${joint}.`);
+    return slot;
   }
-  let tQuery: number = track ? performance.now() : 0;
-  const rowScratch: IHumanBodyWeightSlotScratch = {
+  const directSlot: Int32Array = Int32Array.from(sourcePalette, slotOf);
+  const reflectedSlot: Int32Array = Int32Array.from(
+    sourcePalette,
+    (joint: AutoMovieSkinJoint): number => slotOf(swapSkinJointSide(joint)),
+  );
+
+  const registration: IHumanBodyTemplateRegistration = registerHumanBodyTemplate(
+    HUMAN_BODY_WEIGHTS_SOMA,
+    input.jointPositions,
+    onSubStage,
+  );
+  const limit: number = 0.05 * measureDiagonal(positions);
+  const query: ReturnType<typeof prepareHumanBodyWeightSlotQuery> =
+    prepareHumanBodyWeightSlotQuery(registration, limit);
+  const row: IHumanBodyWeightSlotScratch = {
     values: new Float64Array(sourceCount),
     used: new Int32Array(sourceCount),
     count: 0,
   };
-  const mappedValues: Float64Array = new Float64Array(paletteCount);
-  const mappedUsed: Int32Array = new Int32Array(paletteCount);
-  let slotTables: IHumanSkinSlotTables | undefined;
-  let entrySlots: Int32Array | undefined;
-  let entryWeights: Float64Array | undefined;
+  const mapped: Float64Array = new Float64Array(input.palette.length);
+  const mappedUsed: Int32Array = new Int32Array(input.palette.length);
   const point: AutoMovieVector3Tuple = [0, 0, 0];
   const normal: AutoMovieVector3Tuple = [0, 0, 0];
   const missing: number[] = [];
-  let largest: Float64Array | undefined;
-  let uniqueVertices: number = 0;
-  let eligibleVertices: number = 0;
-  let matchedVertices: number = 0;
   let midlineVertices: number = 0;
-
-  for (let v: number = 0; v < coincident.length; ++v) {
-    if (coincident[v] !== v) continue;
-    if (track) ++uniqueVertices;
-    let eligible: boolean = true;
-    let head: number = 0;
-    const base4: number = 4 * v;
-    for (let k: number = base4; k < base4 + 4; ++k) {
-      const w: number = weights[k]!;
-      const b: number = boneIndices[k]!;
-      if (w <= 0 || enabled[b]) continue;
-      if (b === headSlot) head += w;
-      else eligible = false;
-    }
-    if (!eligible || head >= 1) continue;
-    if (track) ++eligibleVertices;
-    const pOff: number = 3 * v;
-    const pz: number = positions[pOff + 2]!;
-    const side: number = Math.sign(pz);
-    if (track && side === 0) ++midlineVertices;
-    const zDir: number = side < 0 ? -1 : 1;
-    point[0] = positions[pOff]!;
-    point[1] = positions[pOff + 1]!;
-    point[2] = zDir * pz;
-    normal[0] = normals[pOff]!;
-    normal[1] = normals[pOff + 1]!;
-    normal[2] = zDir * normals[pOff + 2]!;
-    // Source head weight is excluded by `sourceHeadSlot` so collar traces
-    // cannot veto a matched body row while leaving the destination head mask intact.
-    if (query === undefined) {
-      const start: number = track ? performance.now() : 0;
-      query = register();
-      if (track) tQuery += performance.now() - start;
-    }
-    if (!query(point, normal, rowScratch)) {
+  for (const v of open) {
+    const at: number = 3 * v;
+    const z: number = positions[at + 2]!;
+    const side: number = Math.sign(z);
+    if (side === 0) ++midlineVertices;
+    const turn: number = side < 0 ? -1 : 1;
+    point[0] = positions[at]!;
+    point[1] = positions[at + 1]!;
+    point[2] = turn * z;
+    normal[0] = normals[at]!;
+    normal[1] = normals[at + 1]!;
+    normal[2] = turn * normals[at + 2]!;
+    if (!query(point, normal, row)) {
       missing.push(v);
       continue;
     }
-    let mappedCount: number = 0;
-    const rowValues: Float64Array = rowScratch.values;
-    const rowUsed: Int32Array = rowScratch.used;
-    const rowCount: number = rowScratch.count;
-    if (side === 0) {
-      for (let i: number = 0; i < rowCount; ++i) {
-        const s: number = rowUsed[i]!;
-        const half: number = rowValues[s]! / 2;
-        const dSlot: number = directSlot[s]!;
-        if (dSlot >= 0) {
-          if (mappedValues[dSlot] === 0) mappedUsed[mappedCount++] = dSlot;
-          mappedValues[dSlot] = mappedValues[dSlot]! + half;
-        }
-        const rSlot: number = reflectedSlot[s]!;
-        if (rSlot >= 0) {
-          if (mappedValues[rSlot] === 0) mappedUsed[mappedCount++] = rSlot;
-          mappedValues[rSlot] = mappedValues[rSlot]! + half;
-        }
-      }
-    } else {
-      const targetTable: Int32Array = side < 0 ? reflectedSlot : directSlot;
-      for (let i: number = 0; i < rowCount; ++i) {
-        const s: number = rowUsed[i]!;
-        const dst: number = targetTable[s]!;
-        if (dst < 0) continue;
-        if (mappedValues[dst] === 0) mappedUsed[mappedCount++] = dst;
-        mappedValues[dst] = rowValues[s]!;
-      }
+    let count: number = 0;
+    let sum: number = 0;
+    function add(slot: number, weight: number): void {
+      if (mapped[slot] === 0) mappedUsed[count++] = slot;
+      mapped[slot] = mapped[slot]! + weight;
+      sum += weight;
     }
-    // Abdrashitov et al. (2023), §3.2 fixes only trusted rows in the
-    // Dirichlet solve. A geometric match with no corresponding body joint
-    // provides no boundary data, even if the destination has a head share.
-    if (mappedCount === 0) {
-      missing.push(v);
-      continue;
+    for (let i: number = 0; i < row.count; ++i) {
+      const s: number = row.used[i]!;
+      const weight: number = row.values[s]!;
+      if (side === 0) {
+        add(directSlot[s]!, weight / 2);
+        add(reflectedSlot[s]!, weight / 2);
+      } else add(side < 0 ? reflectedSlot[s]! : directSlot[s]!, weight);
     }
-    if (track) ++matchedVertices;
-    if (head > 0) {
-      let sum: number = 0;
-      for (let i: number = 0; i < mappedCount; ++i)
-        sum += mappedValues[mappedUsed[i]!]!;
-      const scale: number = 1 - head;
-      for (let i: number = 0; i < mappedCount; ++i) {
-        const dst: number = mappedUsed[i]!;
-        mappedValues[dst] = (scale * mappedValues[dst]!) / sum;
-      }
-      if (headSlot >= 0) {
-        if (mappedValues[headSlot] === 0) mappedUsed[mappedCount++] = headSlot;
-        mappedValues[headSlot] = head;
-      }
-    }
-    if (denseRowsCsr !== undefined) {
-      let sum: number = 0;
-      for (let i: number = 0; i < mappedCount; ++i)
-        sum += mappedValues[mappedUsed[i]!]!;
-      appendHumanBodyWeightDenseRow(
-        denseRowsCsr,
-        v,
-        mappedUsed,
-        mappedCount,
-        mappedValues,
-        sum,
-      );
-      for (let i: number = 0; i < mappedCount; ++i)
-        mappedValues[mappedUsed[i]!] = 0;
-      continue;
-    }
-    if (denseRows !== undefined) {
-      let sum: number = 0;
-      for (let i: number = 0; i < mappedCount; ++i)
-        sum += mappedValues[mappedUsed[i]!]!;
-      const dense: Map<AutoMovieSkinJoint, number> = new Map();
-      if (sum > 0) {
-        for (let i: number = 0; i < mappedCount; ++i) {
-          const dst: number = mappedUsed[i]!;
-          const w: number = mappedValues[dst]!;
-          if (w > 0) dense.set(palette[dst]!, w / sum);
-        }
-      }
-      denseRows.set(v, dense);
-      for (let i: number = 0; i < mappedCount; ++i)
-        mappedValues[mappedUsed[i]!] = 0;
-      continue;
-    }
-    packHumanSkinSlotWeights(
-      mappedValues,
-      mappedUsed,
-      mappedCount,
-      4,
-      slotTables ??= prepareHumanSkinSlotTables(palette, paletteIndex, "hips"),
-      largest ??= new Float64Array(5),
-      entrySlots ??= new Int32Array(paletteCount),
-      entryWeights ??= new Float64Array(paletteCount),
-      boneIndices,
-      weights,
-      base4,
-    );
+    appendHumanBodyWeightDenseRow(rows, v, mappedUsed, count, mapped, sum);
+    for (let i: number = 0; i < count; ++i) mapped[mappedUsed[i]!] = 0;
   }
-  if (onSubStage !== undefined) {
+  if (onSubStage !== undefined)
     onSubStage({
       stage: "bodyTransfer",
       subStage: "vertexQuery",
-      milliseconds: performance.now() - tQuery,
+      milliseconds: performance.now() - start,
       counts: {
         totalVertices: coincident.length,
-        uniqueVertices,
-        eligibleVertices,
-        matchedVertices,
+        eligibleVertices: open.length,
+        matchedVertices: open.length - missing.length,
         missingVertices: missing.length,
-        signedMeshCalls: queryCounts!.signedMeshCalls,
-        kdSampleCalls: queryCounts!.kdSampleCalls,
         midlineVertices,
       },
     });
-  }
   inpaintHumanBodyWeights(input, missing, onSubStage);
-  // The consumer copies seam rows after it has split the helper families.
+  smoothHumanBodyWeights(input, missing, limit, onSubStage);
+  return registration;
+}
+
+/** Diagonal of the points' bounding box. */
+function measureDiagonal(positions: ArrayLike<number>): number {
+  const low: number[] = [Infinity, Infinity, Infinity];
+  const high: number[] = [-Infinity, -Infinity, -Infinity];
+  for (let i: number = 0; i < positions.length; ++i) {
+    const k: number = i % 3;
+    const value: number = positions[i]!;
+    if (value < low[k]!) low[k] = value;
+    if (value > high[k]!) high[k] = value;
+  }
+  return Math.hypot(high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!);
 }

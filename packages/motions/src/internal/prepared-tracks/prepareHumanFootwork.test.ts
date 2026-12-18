@@ -18,13 +18,11 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanFoot,
-  AutoMovieMotionHumanPhases,
-} from "../../index";
+import { AutoMovieMotionHumanFoot } from "../../index";
+import { baseFootwork } from "../base/baseFootwork";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
@@ -33,7 +31,7 @@ test("the trailing heel rises on a stationary forefoot before a forward swing", 
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
   const phases: IAutoMovieMotionHumanPhases<string> = requireMotionValue(
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
+    prepareAuthoredHumanPhaseSequenceResult(context, {
       phases: [
         { name: "open", length: 0.1, fixed: true },
         { name: "advance", length: 0.4, fixed: true },
@@ -43,7 +41,7 @@ test("the trailing heel rises on a stationary forefoot before a forward swing", 
     }),
   );
   const steps: Pick<IAutoMovieMotionHumanBase.IFootwork<string>, "steps" | "lift"> =
-    AutoMovieMotionHumanFoot.pattern(context, {
+    AutoMovieMotionHumanFoot.pattern({
       lead: "left",
       pattern: [[true, 0, 0.75], [false, 0, 0.75]],
       windows: [
@@ -53,16 +51,18 @@ test("the trailing heel rises on a stationary forefoot before a forward swing", 
       clearance: 0.04,
     });
   const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    prepareHumanAuthoringResult(context, {
       phases,
-      base: AutoMovieMotionHumanBase.footwork(context, {
+      base: baseFootwork(context, {
         ...steps, phases, start: "start", end: "end",
       }),
       parts: [],
     }),
   );
-  const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-    AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+  const read: ReturnType<typeof evaluatorPrepareRead> = evaluatorPrepareRead(
+    body,
+    motion,
+  );
   const display: ReturnType<typeof motionActionContext.prepareDisplay> = motionActionContext.prepareDisplay(body);
   function at(time: number): IAutoMovieResolvedBones {
     return display(read(time, [], undefined, context.entry.posture)).bones;

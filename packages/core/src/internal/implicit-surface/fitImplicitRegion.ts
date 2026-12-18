@@ -1,5 +1,6 @@
 import type { IAutoMovieImplicitRegion } from "@automovie/interface";
 
+import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IHermiteField } from "./IHermiteField";
 import { fitHermiteField } from "./fitHermiteField";
 
@@ -258,15 +259,11 @@ export function fitImplicitRegion(
     let oy: number;
     let oz: number;
     if (segment !== null && length2 > 0) {
-      const along: number = Math.min(
-        1,
-        Math.max(
-          0,
-          ((positions[3 * v]! - segment[0]!) * axis[0]! +
-            (positions[3 * v + 1]! - segment[1]!) * axis[1]! +
-            (positions[3 * v + 2]! - segment[2]!) * axis[2]!) /
-            length2,
-        ),
+      const along: number = segmentShare(
+        (positions[3 * v]! - segment[0]!) * axis[0]! +
+          (positions[3 * v + 1]! - segment[1]!) * axis[1]! +
+          (positions[3 * v + 2]! - segment[2]!) * axis[2]!,
+        length2,
       );
       ox = segment[0]! + along * axis[0]!;
       oy = segment[1]! + along * axis[1]!;

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { segmentShare } from "../segment-geometry/segmentShare";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import { constructionProbeIndex } from "./constructionProbeIndex";
@@ -97,10 +98,7 @@ export function refineConstructionFacePhases(
         const u = p[i]! - a[i]!;
         const v = p[i + 1]! - a[i + 1]!;
         const w = p[i + 2]! - a[i + 2]!;
-        const length = x * x + y * y + z * z;
-        const t = length === 0
-          ? 0
-          : Math.max(0, Math.min(1, (x * u + y * v + z * w) / length));
+        const t = segmentShare(x * u + y * v + z * w, x * x + y * y + z * z);
         const error = (u - t * x) ** 2 + (v - t * y) ** 2 + (w - t * z) ** 2;
         if (error > worst) {
           worst = error;

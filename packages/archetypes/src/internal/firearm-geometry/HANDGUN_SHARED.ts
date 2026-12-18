@@ -1,7 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { FIREARM_BORROWED } from "../stage-mechanisms/FIREARM_BORROWED";
 import { HANDGUN_TRIGGER_SOURCE } from "./HANDGUN_TRIGGER_SOURCE";
 import { HANDGUN_UNPUBLISHED_SOURCE } from "./HANDGUN_UNPUBLISHED_SOURCE";
 
@@ -11,13 +10,8 @@ import { HANDGUN_UNPUBLISHED_SOURCE } from "./HANDGUN_UNPUBLISHED_SOURCE";
  */
 export const HANDGUN_SHARED: Readonly<
   Record<
-    | "width"
-    | "triggerReach"
-    | "triggerTravel"
-    | "gripDepth"
-    | "muzzleVelocity"
-    | "lockTime",
-    IAutoMovieArchetypeBand
+    "width" | "triggerReach" | "triggerTravel" | "gripDepth",
+    IAutoMovieModelBand
   >
 > = {
   width: AutoMovieArchetypeBand.metres(
@@ -44,12 +38,4 @@ export const HANDGUN_SHARED: Readonly<
     `grip depth from front strap to backstrap, ${HANDGUN_UNPUBLISHED_SOURCE}`,
     true,
   ),
-  muzzleVelocity: AutoMovieArchetypeBand.of(
-    "m/s",
-    1198 * AutoMovieArchetypeUnits.FOOT,
-    1198 * AutoMovieArchetypeUnits.FOOT,
-    "SIG SAUER's 9mm +P 124 gr Elite Ball M17 FMJ, 1,198 fps from its 4.0 in test barrel (https://www.sigsauer.com/9mm-p-124gr-elite-ball-m17-fmj-box-50.html); the GLOCKs' borrowed from it because GLOCK publishes no velocity (searched: GLOCK's product pages and Gen4 guide; records-firearms-rifles.md)",
-    true,
-  ),
-  lockTime: FIREARM_BORROWED,
 };

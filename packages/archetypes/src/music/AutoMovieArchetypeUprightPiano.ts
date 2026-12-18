@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createUprightPianoArchetype } from "../internal/instrument-construction/createUprightPianoArchetype";
-import { readPianoKeyboard } from "../internal/keyboard-mechanisms/readPianoKeyboard";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Upright Piano. */
@@ -8,9 +7,9 @@ export namespace AutoMovieArchetypeUprightPiano {
   /**
    * An upright piano with articulating keys, fallboard and damper pedal.
    *
-   * The piano stands with its back at the origin's Z, its keyboard toward +Z
-   * and the bass keys at -X. A foot presses damperPedal and each key has its
-   * own travel.
+   * The piano stands with its back at Z = 0, its keyboard toward +Z and the
+   * bass keys at -X. A foot presses damperPedal and each key has its own
+   * travel.
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
@@ -26,31 +25,6 @@ export namespace AutoMovieArchetypeUprightPiano {
     AutoMovieArchetypeUprightPiano.Dimension
   > {
     return createUprightPianoArchetype(params, seed);
-  }
-
-  /**
-   * Locate the playing surface and the key stroke for staging a performance.
-   *
-   * Checks the same dimensions as {@link create} and skips the model identifier,
-   * parts, individual keys and mass reduction. Each call owns its result.
-   *
-   * @param params Dimension overrides within the instrument bands.
-   * @param seed Seed for free dimensions. Omit it for band midpoints.
-   * @returns The keyboard in model space or ordered input findings.
-   */
-  export function keyboard(
-    params?: IParams,
-    seed?: number,
-  ): AutoMovieArchetype.IAdmission<IKeyboard> {
-    return readPianoKeyboard(params, seed);
-  }
-
-  /** Rest position and common travel of the keys. */
-  export interface IKeyboard {
-    /** Centre of the white key tops in model metres, with +Y up and +Z toward the player. */
-    keybed: AutoMovieArchetype.IOutputs<"keybed", Dimension>["site"];
-    /** Downward travel in metres from rest to a fully pressed key. */
-    dip: number;
   }
 
   /**

@@ -119,6 +119,36 @@ describe("releaseHumanContacts", () => {
     assert.equal(released[0], rightFoot);
   });
 
+  test("leaves the base only its grips and strikes under stated supports", () => {
+    const seat: IAutoMovieMotionHumanPreparedContact = {
+      part: "seat",
+      kind: "seat",
+      start: 0,
+      end: 1,
+      support: { kind: "ground" },
+    };
+    const foot: IAutoMovieMotionHumanPreparedContact = {
+      ...seat,
+      part: "rightFoot",
+      kind: "plant",
+    };
+    const grip: IAutoMovieMotionHumanPreparedContact = {
+      ...seat,
+      part: "leftHand",
+      kind: "grip",
+      support: { kind: "prop", subject: "cup" },
+    };
+    const strike: IAutoMovieMotionHumanPreparedContact = {
+      ...foot,
+      kind: "strike",
+    };
+
+    assert.deepEqual(
+      releaseHumanContacts([seat, grip, foot, strike], [], 1, true),
+      [grip, strike],
+    );
+  });
+
   test("prepares closures once per set of bearing windows and only when needed", () => {
     const plant: IAutoMovieMotionHumanPreparedContact = {
       part: "leftFoot",

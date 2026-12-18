@@ -270,7 +270,7 @@ test("retains input, weapon, force and decisive-event refusal order", () => {
       {
         kind: "sustained",
         subject: "actor",
-        at: { bone: "hips", point: { x: 0, y: 0, z: 0 } },
+        at: { type: "bone", bone: "hips", point: { x: 0, y: 0, z: 0 } },
         start: 0,
         end: 3,
         force: { x: 1, y: 0, z: 0 },

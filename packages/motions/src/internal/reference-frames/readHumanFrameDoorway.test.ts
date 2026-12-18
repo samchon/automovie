@@ -3,28 +3,20 @@ import { test } from "vitest";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanObstacle,
+  IAutoMovieMotionObstacleAperture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { readHumanFrameDoorway } from "./readHumanFrameDoorway";
 
-const origin = { x: 0, y: 0, z: 0 };
 const forward = { x: 0, y: 0, z: 1 };
-const apertures = AutoMovieMotionHumanObject.prepareApertures({
-  affordances: [{
-    id: "sill",
-    kind: "aperture",
-    frame: {
-      translation: origin,
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    extent: null,
-    width: 0.9,
-    height: 2.05,
-  }],
-})({ at: { x: 0, y: 0.15, z: 2 }, yaw: 0, fixed: true });
+const apertures: readonly IAutoMovieMotionObstacleAperture[] = [{
+  id: "sill",
+  at: { x: 0, y: 0.15, z: 2 },
+  across: { x: 1, y: 0, z: 0 },
+  width: 0.9,
+  height: 2.05,
+}];
 const entry: IAutoMovieMotionHumanObstacle = {
   subject: "entry",
   footprint: [

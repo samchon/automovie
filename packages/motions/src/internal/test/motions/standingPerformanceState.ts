@@ -6,13 +6,11 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 import { requireMotionValue } from "./requireMotionValue";
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanPhases,
-} from "../../../index";
+import { AutoMovieMotionHumanChain } from "../../../index";
 
+import { prepareEnteredBase } from "../../entry-support/prepareEnteredBase";
+import { prepareHumanAuthoringResult } from "../../part-composition/prepareHumanAuthoringResult";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { HumanPerformanceState } from "../../performance-state/HumanPerformanceState";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { humanFixtureBody } from "./humanFixtureBody";
@@ -40,12 +38,12 @@ export async function standingPerformanceState(
     name: "stand",
     params: options,
     template(context: IAutoMovieMotionHumanActionContext) {
-      const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "held"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, {
+      const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "held"> = requireMotionValue(prepareAuthoredHumanPhaseSequenceResult(context, {
         phases: [{ name: "held", length: 1, fixed: true, event: false }],
       }));
-      return requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      return requireMotionValue(prepareHumanAuthoringResult(context, {
         phases,
-        base: AutoMovieMotionHumanBase.entered(context, { phases }),
+        base: prepareEnteredBase(context, { phases }),
         parts: [],
       }));
     },

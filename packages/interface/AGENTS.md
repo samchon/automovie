@@ -8,7 +8,7 @@ Read the [contracts](.agents/skills/contracts/SKILL.md) skill before designing o
 
 Document [constraints with JSDoc tags](../../.agents/skills/development/convention.md#comments) directly on shared fields. Keep the [Human schema types](../human/src/schema/README.md) aligned with those contracts. Consumers configure typia in their own projects.
 
-Keep all source type-only, with zero runtime dependencies, every import inside `src/` and `export type *` in every barrel. Name contract files `IAutoMovie<Name>.ts` and tag files `AutoMovie<Name>.ts`, with no package name in either prefix. Keep existing `kind` discriminants when adding `type` ones. [Stages](.agents/skills/contracts/stages.md) · [Pose by time](../motions/.agents/skills/optimization/SKILL.md#prepare-by-input) · [Authorable capability](../../.agents/skills/project/SKILL.md#authorable-capability) · [Declarations](../../.agents/skills/development/convention.md#declarations)
+Keep all source type-only, with zero runtime dependencies, every import inside `src/` and `export type *` in every barrel. Name contract files `IAutoMovie<Name>.ts` and tag files `AutoMovie<Name>.ts`, with no package name in either prefix. Keep existing `kind` discriminants when adding `type` ones. [Stages](.agents/skills/contracts/stages.md) · [Authorable capability](../../.agents/skills/project/SKILL.md#authorable-capability) · [Declarations](../../.agents/skills/development/convention.md#declarations)
 
 ## Verify
 

@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { wipe } from "../../internal/tasks/wipe";
 import { AutoMovieMotionHumanAffordance } from "../../primitives/affordance/AutoMovieMotionHumanAffordance";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanSurfaceTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanSurfaceTasks";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { householdActionCases } from "./householdActionCases";
@@ -66,7 +66,7 @@ export function* householdCases(
         "wipe",
         AutoMovieMotionHumanChain.subject("a").play({
           name: "wipe",
-          template: wipe,
+          template: AutoMovieMotionHumanSurfaceTasks.wipe,
           params: wiping,
         }),
       ],
@@ -78,7 +78,11 @@ export function* householdCases(
             template: AutoMovieMotionHumanAffordance.operate,
             params: drawer,
           })
-          .play({ name: "wipe", template: wipe, params: wiping }),
+          .play({
+            name: "wipe",
+            template: AutoMovieMotionHumanSurfaceTasks.wipe,
+            params: wiping,
+          }),
       ],
     ];
     for (const [label, chain] of chains) {

@@ -27,5 +27,7 @@ export type * from "./IAutoMovieVehicle";
 export type * from "./IAutoMovieVehicleAckermann";
 export type * from "./IAutoMovieVehicleDifferential";
 export type * from "./IAutoMovieVehicleHull";
+export type * from "./IAutoMovieVehicleOar";
+export type * from "./IAutoMovieVehicleRower";
 export type * from "./IAutoMovieVehicleTracked";
 export type * from "./IAutoMovieVehicleTwoWheel";

@@ -257,6 +257,19 @@ test("refuses each foliage field outside its interval", () => {
   );
 });
 
+test("admits a fork ratio and an attachment inside their intervals and refuses each outside", () => {
+  const attached = (divergenceDeg: number, petiole: number, insertionDeg: number): Partial<IAutoMoviePlantingDomain> => ({
+    foliage: { ...recipe().foliage!, attachment: { divergenceDeg, petiole, insertionDeg } },
+  });
+  assert.deepEqual(refusals(recipe({ ...structure({ forkRadiusRatio: 1 }), ...attached(360, 0, 180) })), []);
+  assert.deepEqual(refusals(recipe({ ...structure({ forkRadiusRatio: 0 }), ...attached(-1, -0.1, 181) })).map(([path]) => path), [
+    "$input.structure.forkRadiusRatio",
+    "$input.foliage.attachment.divergenceDeg",
+    "$input.foliage.attachment.petiole",
+    "$input.foliage.attachment.insertionDeg",
+  ]);
+});
+
 test("refuses caps the unpruned worst case exceeds, with the excess as overshoot", () => {
   const validation: IAutoMovieConstraintValidation = validatePlantingDomain({
     domain: recipe({ budget: { maxBranches: 1, maxLeaves: 5 } }),

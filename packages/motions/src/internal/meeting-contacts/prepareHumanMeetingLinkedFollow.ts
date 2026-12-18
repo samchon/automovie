@@ -8,7 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { varyHumanReaction } from "../seeded-variation/varyHumanReaction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareStepFollowWindow } from "../secondary-follow/prepareStepFollowWindow";
@@ -31,7 +31,7 @@ export function prepareHumanMeetingLinkedFollow<Instant extends string>(
       fix: "supply the leader's placed walk or use lead for an independent travel base",
     });
   const response: IAutoMovieMotionHumanVariation.IReacted | undefined = props.delay === undefined
-    ? AutoMovieMotionHumanVariation.reaction(context, {
+    ? varyHumanReaction(context, {
         sense: "touch",
         stimulus: `meeting.link.${props.partner}.${props.anchor}`,
       })

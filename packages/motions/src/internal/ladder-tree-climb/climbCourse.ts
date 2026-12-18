@@ -3,31 +3,37 @@ import type {
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/index";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { compileClimbCourse } from "./compileClimbCourse";
+import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
-/** Place the selected public course on the authored climb clock. */
+/** Climbs a route in the action's own `seconds`. */
 export function climbCourse(
-  context: IAutoMovieMotionHumanActionContext,
+  context: IAutoMovieMotionHumanActionContext<{ seconds: number }>,
   route: IAutoMovieMotionHumanBase.IClimbRoute,
-  seconds: number,
-): ReturnType<typeof compileClimbCourse> {
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"climb">> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [{ name: "climb", length: seconds, fixed: true, event: false }],
-    });
-  if (!clock.success) return clock;
-  return withContactWarnings(
-    compileClimbCourse(context, {
-      clocks: [clock.value],
-      operands: [
-        {
-          type: "climb",
-          props: { route, start: "start", end: "end" },
-        },
-      ],
-    }),
-    clock,
-  );
+): ReturnType<typeof prepare> {
+  return prepare(context, {
+    operands: [{ type: "climb", props: { route, start: "start", end: "end" } }],
+  });
 }
+
+const prepare: ReturnType<typeof prepareBuiltinMotion<"climb">> =
+  prepareBuiltinMotion(() =>
+    AutoMovieMotionCompiler.human<"climb">({
+      type: "human",
+      timing: {
+        type: "sequence",
+        props: {
+          phases: [
+            {
+              name: "climb",
+              length: { type: "parameter", name: "seconds" },
+              fixed: true,
+              event: false,
+            },
+          ],
+        },
+      },
+      base: { type: "input", operation: "climb", index: 0 },
+      parts: [],
+      policy: {},
+    }));

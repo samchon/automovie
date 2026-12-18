@@ -19,6 +19,7 @@ import {
   AutoMovieMotionHumanFoot,
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanSignature,
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 import { Group, type Object3D, PointLight } from "three";
@@ -208,10 +209,10 @@ function checkFingers({ performance }: checkSceneTakes.IPlayed): void {
     "the held pen changes its displayed orientation during the regrasp",
   );
 
-  const note = requireSceneResult(performance.time({ of: "piano-phrase", event: "note1" }));
+  const note = requireSceneResult(performance.time({ of: "piano-phrase", event: "press1" }));
   assert(performance.state("piano")(note + 0.125).key40! > 0, "the stock middle C key moves");
   const guitar = named(performance.segments("gui"), "play");
-  const phrase = cue(guitar, "note1");
+  const phrase = cue(guitar, "press1");
   const thigh = guitar.context.body.surfaces.regions.thighFrontLeft;
   const thighPoint = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(thigh);
   const thighBone = AutoMovieCoreBoneIndex[thigh.bone];
@@ -235,7 +236,7 @@ function checkTiptoe({ performance }: checkSceneTakes.IPlayed): void {
   const arrived = cue(tiptoe, "arrive");
   const bones = performance.bones("ike");
   for (const side of ["left", "right"] as const) {
-    const read = AutoMovieMotionHumanFoot.prepareDisplayedSockets(tiptoe.context.body, side);
+    const read = AutoMovieMotionHumanSignature.prepareFootSockets(tiptoe.context.body, side);
     const strikes = tiptoe.motion.events.filter(({ name }) => name.startsWith(`${side}ForefootStrike`));
     assert(strikes.length > 0, `${side} foot has a forefoot landing`);
     for (const { time } of strikes) {
@@ -429,7 +430,7 @@ function checkRecovery(
   const rise: IAutoMovieMotionHumanSegment = named(dee, "getUp");
   const feet = (["left", "right"] as const).map((side) => ({
     side,
-    read: AutoMovieMotionHumanFoot.prepareDisplayedSockets(
+    read: AutoMovieMotionHumanSignature.prepareFootSockets(
       recovery.context.body,
       side,
     ),

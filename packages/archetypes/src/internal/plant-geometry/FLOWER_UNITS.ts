@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeFlower } from "../../nature/AutoMovieArchetypeFlower";
 
 /** The unit of each flower dimension. */
 export const FLOWER_UNITS: Readonly<
-  Record<AutoMovieArchetypeFlower.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeFlower.Dimension, AutoMovieModelUnit>
 > = {
   height: "m",
   bloom: "m",

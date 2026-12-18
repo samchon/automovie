@@ -1,391 +1,31 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelDraw,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+  IAutoMovieModelElement,
+  IAutoMovieModelFragment,
+  IAutoMovieModelOption,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CREATE_SEAT_UNITS } from "./CREATE_SEAT_UNITS";
 import { SEAT_BANDS } from "./SEAT_BANDS";
 
-/** Build the selected seat and expose its measured contact frames. */
-export function createSeat(
-  params: AutoMovieArchetypeSeat.IParams,
-  seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeSeat.Affordance,
-  AutoMovieArchetypeSeat.Dimension
-> {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const fracture: number | undefined = params.fractureEnergy;
-  if (
-    fracture !== undefined &&
-    !(Number.isFinite(fracture) && fracture > 0)
-  )
-    errors.push(createArchetypeError({
-      kind: "parameter",
-      archetype: "seat",
-      axis: "fractureEnergy",
-      value: fracture,
-      feasible: null,
-      reason: "a breakaway seat's authored fracture calibration must be finite and positive",
-      fix: "supply a measured or explicitly authored positive energy in joules, or leave it unknown",
-    }));
-  else if (
-    fracture !== undefined &&
-    (params.kind === "office" || params.kind === "sofa")
-  )
-    errors.push(createArchetypeError({
-      kind: "parameter",
-      archetype: "seat",
-      axis: "fractureEnergy",
-      value: fracture,
-      feasible: null,
-      reason: `a ${NAMES[params.kind]} stands on no legs that break away`,
-      fix: "break a seat that stands on legs, or leave the calibration out",
-    }));
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSeat.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSeat.Dimension>(
-      "seat",
-      CREATE_SEAT_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const kind: AutoMovieArchetypeSeat.Kind = params.kind;
-  if (!Object.hasOwn(SEAT_BANDS, kind)) {
-    const variant = refuseArchetypeVariant(
-      draw.archetype,
-      "kind",
-      kind,
-      SEAT_BANDS,
-    );
-    return {
-      ...variant,
-      errors: [
-        ...variant.errors,
-        ...refusedArchetypeConstruction(errors).errors,
-      ],
-    };
-  }
-  const shared: boolean =
-    kind === "bench" || kind === "backlessBench" || kind === "sofa";
-  const layouts: readonly number[] = shared ? [1, 2, 3, 4] : [1];
-  const requested: number = params.places ?? (shared ? 2 : 1);
-  const places: number = requested;
-  if (!layouts.includes(places))
-    errors.push(createArchetypeError({
-      kind: "parameter",
-      archetype: "seat",
-      axis: "places",
-      value: requested,
-      feasible: {
-        kind: "range",
-        minimum: 1,
-        maximum: layouts.at(-1)!,
-        unit: "",
-      },
-      reason: `a ${kind} seats ${shared ? "one to four" : "one"}`,
-      fix: "give a whole number of places the kind has",
-    }));
-  const d: Partial<Record<AutoMovieArchetypeSeat.Dimension, number>> =
-    draw.dimensions(SEAT_BANDS[kind], SEAT_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const height: number = d.seatHeight!;
-  const round: boolean = kind === "stool" || kind === "barStool";
-  const width: number = d.seatWidth! * places;
-  const depth: number = round ? width : d.seatDepth!;
-  const back: number | undefined = d.backHeight;
-  const arm: number | undefined = d.armHeight;
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeSeat.Affordance,
-    AutoMovieArchetypeSeat.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic:
-      kind === "sofa" || kind === "armchair"
-        ? "soft"
-        : kind === "office"
-          ? "plastic"
-          : "wood",
-    id: params.id,
-    name: NAMES[kind],
-    draw,
-  });
+type Kind = AutoMovieArchetypeSeat.Kind;
+type Dimension = AutoMovieArchetypeSeat.Dimension;
+type Site = IAutoMovieModelSite<AutoMovieArchetypeSeat.Affordance>;
 
-  // The seat: a slab whose top is the sitting surface, round for a stool.
-  if (round)
-    builder.rod(
-      "seat",
-      width / 2,
-      AutoMovieCoreVector3.create(0, height - SLAB, 0),
-      AutoMovieCoreVector3.create(0, height, 0),
-      { color: WOOD },
-    );
-  else
-    builder.box(
-      "seat",
-      AutoMovieCoreVector3.create(width, SLAB, depth),
-      AutoMovieCoreVector3.create(0, height - SLAB / 2, 0),
-      { color: kind === "sofa" || kind === "armchair" ? CLOTH : WOOD },
-    );
-  builder.affordance({
-    id: "seat",
-    kind: "seat",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, height, depth / 2),
-    ),
-    extent: null,
-    depth,
-    width,
-    ...(back === undefined ? {} : { back }),
-    // A bar stool's sitter rests each foot on its own half of the footrest.
-    ...(kind === "barStool"
-      ? { footrests: { left: "leftFootrest", right: "rightFootrest" } }
-      : {}),
-  });
-
-  // What carries the seat: a column on a five-star base, a plinth, or four legs.
-  if (kind === "office") {
-    builder.rod(
-      "column",
-      0.03,
-      AutoMovieCoreVector3.create(0, 0.08, 0),
-      AutoMovieCoreVector3.create(0, height - SLAB, 0),
-      { color: METAL },
-    );
-    for (let k: number = 0; k < 5; k++) {
-      const angle: number = (2 * Math.PI * k) / 5;
-      builder.rod(
-        `spoke-${k}`,
-        0.02,
-        AutoMovieCoreVector3.create(0, 0.08, 0),
-        AutoMovieCoreVector3.create(
-          BASE_RADIUS * Math.sin(angle),
-          0.04,
-          BASE_RADIUS * Math.cos(angle),
-        ),
-        { color: METAL },
-      );
-    }
-  } else if (kind === "sofa")
-    builder.box(
-      "plinth",
-      AutoMovieCoreVector3.create(width, height - SLAB, depth),
-      AutoMovieCoreVector3.create(0, (height - SLAB) / 2, 0),
-      { color: CLOTH, density: 0.4 },
-    );
-  else {
-    const x: number = width / 2 - LEG * (round ? 3 : 1);
-    const z: number = (round ? width : depth) / 2 - LEG * (round ? 3 : 1);
-    for (const [name, sx, sz] of LEGS)
-      builder.rod(
-        name,
-        LEG,
-        AutoMovieCoreVector3.create(sx * x, 0, sz * z),
-        AutoMovieCoreVector3.create(sx * x, height - SLAB, sz * z),
-        { color: WOOD },
-      );
-    if (kind === "barStool") {
-      const rest: number = height - d.footrestDrop!;
-      builder.rod(
-        "footrest",
-        0.012,
-        AutoMovieCoreVector3.create(-x, rest, z),
-        AutoMovieCoreVector3.create(x, rest, z),
-        { color: METAL },
-      );
-      builder.affordance({
-        id: "footrest",
-        kind: "bar",
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieCoreVector3.create(0, rest, z),
-        ),
-        extent: null,
-        length: 2 * x,
-        aperture: 0.024,
-      });
-      // Each half of the bar, the one a foot rests on, its frame at the
-      // half's middle.
-      for (const [id, sx] of [
-        ["leftFootrest", 1],
-        ["rightFootrest", -1],
-      ] as const)
-        builder.affordance({
-          id,
-          kind: "bar",
-          symmetry: "round",
-          frame: AutoMovieArchetypeFrame.upright(
-            AutoMovieCoreVector3.create((sx * x) / 2, rest, z),
-          ),
-          extent: null,
-          length: x,
-          aperture: 0.024,
-        });
-    }
-  }
-
-  // The back: a panel rising from the seat's rear edge, leaned on from the front and gripped along its top.
-  if (back !== undefined) {
-    const z: number = -depth / 2 - PANEL / 2;
-    builder.box(
-      "back",
-      AutoMovieCoreVector3.create(width, back, PANEL),
-      AutoMovieCoreVector3.create(0, height + back / 2, z),
-      { color: kind === "sofa" || kind === "armchair" ? CLOTH : WOOD },
-    );
-    builder.affordance({
-      id: "back",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(0, height + back / 2, -depth / 2),
-        AutoMovieCoreVector3.create(0, 0, 1),
-        AutoMovieCoreVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width,
-      depth: back,
-    });
-    builder.affordance({
-      id: "grip",
-      kind: "handle",
-      symmetry: "none",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(0, height + back - PANEL / 2, z),
-        AutoMovieCoreVector3.create(0, 0, -1),
-        AutoMovieCoreVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: PANEL,
-      length: width,
-    });
-  }
-
-  // The arms: a pad on each side at the arm height above the seat.
-  if (arm !== undefined)
-    for (const [side, sign] of [
-      ["left", 1],
-      ["right", -1],
-    ] as const) {
-      const x: number = sign * (width / 2 + ARM / 2);
-      const solid: boolean = kind !== "office";
-      builder.box(
-        `arm-${side}`,
-        AutoMovieCoreVector3.create(
-          ARM,
-          solid ? height + arm : PANEL,
-          depth * 0.7,
-        ),
-        AutoMovieCoreVector3.create(
-          x,
-          solid ? (height + arm) / 2 : height + arm - PANEL / 2,
-          -depth * 0.15,
-        ),
-        { color: solid ? CLOTH : METAL, density: solid ? 0.4 : 1 },
-      );
-      if (!solid)
-        builder.rod(
-          `arm-post-${side}`,
-          0.012,
-          AutoMovieCoreVector3.create(
-            sign * (width / 2 - LEG),
-            height - SLAB / 2,
-            -depth * 0.15,
-          ),
-          AutoMovieCoreVector3.create(x, height + arm - PANEL, -depth * 0.15),
-          { color: METAL },
-        );
-      builder.affordance({
-        id: `${side}Arm`,
-        kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieCoreVector3.create(x, height + arm, -depth * 0.15),
-        ),
-        extent: null,
-        width: ARM,
-        depth: depth * 0.7,
-      });
-    }
-
-  // A bench or a sofa is also lain on, along its length.
-  if (shared)
-    builder.affordance({
-      id: "lie",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(0, height, 0),
-      ),
-      extent: null,
-      width,
-      depth,
-    });
-  if (fracture === undefined)
-    return { success: true, value: builder.build(d.mass! * places) };
-
-  // A breakaway seat: each leg, the back with its contacts, each arm with its
-  // pad and a bar stool's footrest with its halves leave as their own
-  // fragments; the seat stays.
-  builder.fracture([
-    ...LEGS.map(
-      ([leg]: ISeatLeg): AutoMovieArchetypeFracture.ISet => ({
-        id: leg,
-        parts: [leg],
-      }),
-    ),
-    ...(back === undefined
-      ? []
-      : [{ id: "back", parts: ["back"], affordances: ["back", "grip"] }]),
-    ...(arm === undefined
-      ? []
-      : (["left", "right"] as const).map(
-          (side: "left" | "right"): AutoMovieArchetypeFracture.ISet => ({
-            id: `arm-${side}`,
-            parts: [`arm-${side}`],
-            affordances: [`${side}Arm`],
-          }),
-        )),
-    ...(kind === "barStool"
-      ? [
-          {
-            id: "footrest",
-            parts: ["footrest"],
-            affordances: ["footrest", "leftFootrest", "rightFootrest"],
-          },
-        ]
-      : []),
-  ]);
-  return {
-    success: true,
-    value: builder.build(d.mass! * places, { outcome: { fracture } }),
-  };
+interface IChoices {
+  kind: Kind;
+  places: "1" | "2" | "3" | "4";
 }
 
-/**
- * A leg's part id and the signs of its corner across and along the seat.
- */
-type ISeatLeg = readonly [id: string, across: 1 | -1, along: 1 | -1];
-
-/**
- * The legs of every seat that stands on legs, in the order they are built.
- */
-const LEGS: readonly ISeatLeg[] = [
-  ["leg-front-left", 1, 1],
-  ["leg-front-right", -1, 1],
-  ["leg-back-left", 1, -1],
-  ["leg-back-right", -1, -1],
-];
-
-/**
- * The readable name of each kind.
- */
-const NAMES: Readonly<Record<AutoMovieArchetypeSeat.Kind, string>> = {
+/** The readable name of each kind. */
+const NAMES: Readonly<Record<Kind, string>> = {
   dining: "dining chair",
   office: "office chair",
   armchair: "armchair",
@@ -396,24 +36,16 @@ const NAMES: Readonly<Record<AutoMovieArchetypeSeat.Kind, string>> = {
   sofa: "sofa",
 };
 
-/**
- * Thickness of the seat slab, metres: picture only.
- */
+/** Thickness of the seat slab, metres: picture only. */
 const SLAB: number = 0.04;
 
-/**
- * Thickness of a back panel, metres: also the width a hand grips along its top.
- */
+/** Thickness of a back panel, metres: also the width a hand grips along its top. */
 const PANEL: number = 0.03;
 
-/**
- * Radius of a leg, metres: picture only.
- */
+/** Radius of a leg, metres: picture only. */
 const LEG: number = 0.02;
 
-/**
- * Width of an armrest pad, metres: the 50 mm minimum of EN 1335-1:2020 Table 2.
- */
+/** Width of an armrest pad, metres: the 50 mm minimum of EN 1335-1:2020 Table 2. */
 const ARM: number = 0.05;
 
 /**
@@ -422,17 +54,435 @@ const ARM: number = 0.05;
  */
 const BASE_RADIUS: number = 0.3;
 
-/**
- * Flat colours, sRGB.
- */
 const WOOD: string = "#a9825a";
-
-/**
- * The colour of upholstery.
- */
 const CLOTH: string = "#6f7f93";
+const METAL: string = "#5b5f66";
+
+/** Each leg and the signs of its corner across and along the seat. */
+const LEGS = [
+  ["leg-front-left", 1, 1],
+  ["leg-front-right", -1, 1],
+  ["leg-back-left", 1, -1],
+  ["leg-back-right", -1, -1],
+] as const;
+
+/** Each armrest, its side and the edges of the seat and of the arm that meet. */
+const ARMS = [
+  ["left", 1, "max", "min"],
+  ["right", -1, "min", "max"],
+] as const;
+
+/** A chair, stool, bench or sofa with its measured contacts. */
+export function createSeat(
+  params: AutoMovieArchetypeSeat.IParams,
+  seed?: number,
+): AutoMovieArchetype.IConstruction<
+  AutoMovieArchetypeSeat.Affordance,
+  Dimension
+> {
+  const dimensions = AutoMovieCoreModelCompiler.draw(drawSeat(params, seed));
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(declareSeat(dimensions.value, params));
+}
+
+function drawSeat(
+  params: AutoMovieArchetypeSeat.IParams,
+  seed: number | undefined,
+): IAutoMovieModelDraw<Dimension, IChoices> {
+  const single = (kind: Kind): IAutoMovieModelOption<Dimension> => ({
+    bands: SEAT_BANDS[kind],
+    choices: {
+      places: { value: String(params.places ?? 1), options: { "1": {} } },
+    },
+  });
+  const shared = (kind: Kind): IAutoMovieModelOption<Dimension> => ({
+    bands: SEAT_BANDS[kind],
+    choices: {
+      places: {
+        value: String(params.places ?? 2),
+        options: { "1": {}, "2": {}, "3": {}, "4": {} },
+      },
+    },
+  });
+  const draw: IAutoMovieModelDraw<Dimension, Pick<IChoices, "kind">> = {
+    family: "seat",
+    units: CREATE_SEAT_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind,
+        options: {
+          dining: single("dining"),
+          office: single("office"),
+          armchair: single("armchair"),
+          stool: single("stool"),
+          barStool: single("barStool"),
+          bench: shared("bench"),
+          backlessBench: shared("backlessBench"),
+          sofa: shared("sofa"),
+        },
+      },
+    },
+  };
+  return draw as IAutoMovieModelDraw<Dimension, IChoices>;
+}
+
+function declareSeat(
+  dimensions: IAutoMovieModelDimensions<Dimension, IChoices>,
+  params: AutoMovieArchetypeSeat.IParams,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeSeat.Affordance, Dimension> {
+  const kind: Kind = dimensions.choices.kind;
+  const places: number = Number(dimensions.choices.places);
+  const { values } = dimensions;
+  const height: number = values.seatHeight!;
+  const round: boolean = kind === "stool" || kind === "barStool";
+  const soft: boolean = kind === "sofa" || kind === "armchair";
+  const office: boolean = kind === "office";
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+    read: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, read);
+  const scaled = (factor: number, name: string, value: number): number =>
+    law([{ factor, powers: { [name]: 1 } }], { [name]: value });
+  const width: number = scaled(places, "seatWidth", values.seatWidth!);
+  const depth: number = round ? width : values.seatDepth!;
+  const back: number | undefined = values.backHeight;
+  const arm: number | undefined = values.armHeight;
+  const arms = arm === undefined ? [] : ARMS;
+  const legs = office || kind === "sofa" ? [] : LEGS;
+  const inset = (name: string, value: number): number =>
+    law(
+      [
+        { factor: 0.5, powers: { [name]: 1 } },
+        { factor: -LEG * (round ? 3 : 1) },
+      ],
+      { [name]: value },
+    );
+  const x: number = inset("width", width);
+  const z: number = inset("depth", depth);
+  const half: number = scaled(0.5, "width", width);
+  const armDepth: number = scaled(0.7, "depth", depth);
+  const armBack: number = scaled(-0.15, "depth", depth);
+  const drop: number | undefined =
+    values.footrestDrop === undefined
+      ? undefined
+      : scaled(-1, "footrestDrop", values.footrestDrop);
+  return {
+    id: params.id,
+    name: NAMES[kind],
+    dimensions,
+    parts: [
+      {
+        id: "seat",
+        shape: round
+          ? { type: "cylinder", radius: half, height: SLAB }
+          : { type: "box", width, height: SLAB, depth },
+        color: soft ? CLOTH : WOOD,
+      },
+      ...(office ? declareOfficeBase() : []),
+      ...(kind === "sofa"
+        ? [
+            {
+              id: "plinth",
+              shape: {
+                type: "box",
+                width,
+                height: law(
+                  [{ factor: 1, powers: { height: 1 } }, { factor: -SLAB }],
+                  { height },
+                ),
+                depth,
+              },
+              color: CLOTH,
+              density: 0.4,
+            } as const,
+          ]
+        : []),
+      ...legs.map(
+        ([id, sx, sz]): IAutoMovieModelElement => ({
+          id,
+          shape: {
+            type: "strut",
+            radius: LEG,
+            from: { part: null, offset: { x: sx * x, z: sz * z } },
+            to: {
+              part: "seat",
+              align: { y: "min" },
+              offset: { x: sx * x, z: sz * z },
+            },
+          },
+          color: WOOD,
+        }),
+      ),
+      ...(kind === "barStool"
+        ? [
+            {
+              id: "footrest",
+              shape: {
+                type: "strut",
+                radius: 0.012,
+                from: {
+                  part: "seat",
+                  align: { y: "max" },
+                  offset: { x: scaled(-1, "x", x), y: drop!, z },
+                },
+                to: {
+                  part: "seat",
+                  align: { y: "max" },
+                  offset: { x, y: drop!, z },
+                },
+              },
+              color: METAL,
+            } as const,
+          ]
+        : []),
+      ...(back === undefined
+        ? []
+        : [
+            {
+              id: "back",
+              shape: { type: "box", width, height: back, depth: PANEL },
+              color: soft ? CLOTH : WOOD,
+            } as const,
+          ]),
+      ...arms.flatMap(([side, sign, edge]): IAutoMovieModelElement[] => [
+        {
+          id: `arm-${side}`,
+          shape: {
+            type: "box",
+            width: ARM,
+            height: office
+              ? PANEL
+              : law(
+                  [
+                    { factor: 1, powers: { height: 1 } },
+                    { factor: 1, powers: { arm: 1 } },
+                  ],
+                  { height, arm: arm! },
+                ),
+            depth: armDepth,
+          },
+          color: office ? METAL : CLOTH,
+          density: office ? 1 : 0.4,
+        },
+        ...(office
+          ? [
+              {
+                id: `arm-post-${side}`,
+                shape: {
+                  type: "strut",
+                  radius: 0.012,
+                  from: {
+                    part: "seat",
+                    align: { x: edge },
+                    offset: { x: -sign * LEG, z: armBack },
+                  },
+                  to: { part: `arm-${side}`, align: { y: "min" } },
+                },
+                color: METAL,
+              } as const,
+            ]
+          : []),
+      ]),
+    ],
+    connections: [
+      {
+        parent: { part: null, offset: { y: height } },
+        child: { part: "seat", align: { y: "max" } },
+      },
+      ...(kind === "sofa"
+        ? [
+            {
+              parent: { part: "seat", align: { y: "min" } },
+              child: { part: "plinth", align: { y: "max" } },
+            } as const,
+          ]
+        : []),
+      ...(back === undefined
+        ? []
+        : [
+            {
+              parent: { part: "seat", align: { y: "max", z: "min" } },
+              child: { part: "back", align: { y: "min", z: "max" } },
+            } as const,
+          ]),
+      ...arms.map(
+        ([side, , edge, inner]): IAutoMovieModelConnection => ({
+          parent: {
+            part: "seat",
+            align: { x: edge, y: "max" },
+            offset: { y: arm!, z: armBack },
+          },
+          child: { part: `arm-${side}`, align: { x: inner, y: "max" } },
+        }),
+      ),
+    ],
+    sites: [
+      {
+        id: "seat",
+        kind: "seat",
+        at: { part: "seat", align: { y: "max", z: "max" } },
+        depth,
+        width,
+        ...(back === undefined ? {} : { back }),
+        // A bar stool's sitter rests each foot on its own half of the footrest.
+        ...(kind === "barStool"
+          ? { footrests: { left: "leftFootrest", right: "rightFootrest" } }
+          : {}),
+      },
+      ...(kind === "barStool" ? declareFootrests(x, drop!, z) : []),
+      ...(back === undefined ? [] : declareBack(width, back)),
+      ...arms.map(
+        ([side]): Site => ({
+          id: `${side}Arm`,
+          kind: "surface",
+          at: { part: `arm-${side}`, align: { y: "max" } },
+          width: ARM,
+          depth: armDepth,
+        }),
+      ),
+      ...(kind === "bench" || kind === "backlessBench" || kind === "sofa"
+        ? [
+            {
+              id: "lie",
+              kind: "surface",
+              at: { part: "seat", align: { y: "max" } },
+              width,
+              depth,
+            } as const,
+          ]
+        : []),
+    ],
+    ...(params.fractureEnergy === undefined
+      ? {}
+      : {
+          fragments: [
+            ...legs.map(
+              ([id]): IAutoMovieModelFragment => ({ id, parts: [id] }),
+            ),
+            ...(legs.length === 0 || back === undefined
+              ? []
+              : [{ id: "back", parts: ["back"], sites: ["back", "grip"] }]),
+            ...(legs.length === 0 ? [] : arms).map(
+              ([side]): IAutoMovieModelFragment => ({
+                id: `arm-${side}`,
+                parts: [`arm-${side}`],
+                sites: [`${side}Arm`],
+              }),
+            ),
+            ...(kind === "barStool"
+              ? [
+                  {
+                    id: "footrest",
+                    parts: ["footrest"],
+                    sites: ["footrest", "leftFootrest", "rightFootrest"],
+                  },
+                ]
+              : []),
+          ],
+        }),
+    physics: {
+      mass: scaled(places, "mass", values.mass!),
+      material: "composite",
+      acoustic: soft ? "soft" : office ? "plastic" : "wood",
+      ...(params.fractureEnergy === undefined
+        ? {}
+        : { outcome: { fracture: params.fractureEnergy } }),
+    },
+  };
+}
+
+/** A column on a five-star base. */
+function declareOfficeBase(): readonly IAutoMovieModelElement[] {
+  return [
+    {
+      id: "column",
+      shape: {
+        type: "strut",
+        radius: 0.03,
+        from: { part: null, offset: { y: 0.08 } },
+        to: { part: "seat", align: { y: "min" } },
+      },
+      color: METAL,
+    },
+    ...[0, 1, 2, 3, 4].map(
+      (k): IAutoMovieModelElement => ({
+        id: `spoke-${k}`,
+        shape: {
+          type: "strut",
+          radius: 0.02,
+          from: { part: null, offset: { y: 0.08 } },
+          to: {
+            part: null,
+            offset: { y: 0.04 },
+            turn: { y: 72 * k },
+            reach: { z: BASE_RADIUS },
+          },
+        },
+        color: METAL,
+      }),
+    ),
+  ];
+}
 
 /**
- * The colour of metal parts.
+ * The bar a bar stool's feet rest on, `drop` from the seat's top, and each
+ * foot's half of it.
  */
-const METAL: string = "#5b5f66";
+function declareFootrests(x: number, drop: number, z: number): readonly Site[] {
+  const scaled = (factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { x: 1 } }] },
+      { x },
+    );
+  return (
+    [
+      ["footrest", 0, scaled(2)],
+      ["leftFootrest", scaled(0.5), x],
+      ["rightFootrest", scaled(-0.5), x],
+    ] as const
+  ).map(([id, middle, length]) => ({
+    id,
+    kind: "bar",
+    symmetry: "round",
+    at: {
+      part: "seat",
+      align: { y: "max" },
+      offset: { x: middle, y: drop, z },
+    },
+    length,
+    aperture: 0.024,
+  }));
+}
+
+/** The back is leaned on from the front and gripped along its top. */
+function declareBack(width: number, back: number): readonly Site[] {
+  return [
+    {
+      id: "back",
+      kind: "surface",
+      at: {
+        part: "back",
+        align: { z: "max" },
+        facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+      },
+      width,
+      depth: back,
+    },
+    {
+      id: "grip",
+      kind: "handle",
+      symmetry: "none",
+      at: {
+        part: "back",
+        align: { y: "max" },
+        offset: { y: -PANEL / 2 },
+        facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+      },
+      grip: "power",
+      aperture: PANEL,
+      length: width,
+    },
+  ];
+}

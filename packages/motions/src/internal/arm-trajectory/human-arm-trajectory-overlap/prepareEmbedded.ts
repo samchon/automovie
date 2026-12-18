@@ -4,6 +4,7 @@ import {
   type AutoMovieCorePhysicsGjkTypes,
 } from "@automovie/core";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMoviePhysicalShapePairContact,
@@ -25,6 +26,7 @@ import { includeHumanArmTrajectoryBall } from "../clearance/includeHumanArmTraje
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import type { HumanArmPart } from "../kinematics/HumanArmPart";
+import type { IHumanArmPartnerFrame } from "../kinematics/IHumanArmPartnerFrame";
 import { prepareReachesHumanArmCluster } from "../kinematics/prepareReachesHumanArmCluster";
 import { HUMAN_ARM_HELD_DEPTH } from "../solver/HUMAN_ARM_HELD_DEPTH";
 import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
@@ -44,7 +46,6 @@ import { noteExact } from "./noteExact";
 import { partOf } from "./partOf";
 import { prepareBodyContacts } from "./prepareBodyContacts";
 import { prepareCentres } from "./prepareCentres";
-import { prepareExact as humanArmTrajectoryOverlapPrepareExact } from "./prepareExact";
 import { prepareReverseFrame } from "./prepareReverseFrame";
 
 /*
@@ -76,6 +77,9 @@ import { prepareReverseFrame } from "./prepareReverseFrame";
  *   body part and arm shape at the arm placed there. Its `excess` receives
  *   every bound the reading settles a corner or a solid by
  *   (`IHumanArmExcess`).
+ * @see TrajOpt 23335de0a6, `trajopt/src/collision_terms.cpp`,
+ *   `CollisionEvaluator::GetGradient`: the solid contact of an active link
+ *   against any other link, whoever carries it.
  */
 export function prepareEmbedded(
   c: IHumanArmTrajectoryModelContext,
@@ -96,10 +100,6 @@ export function prepareEmbedded(
     prepareBodyContacts(c, a, only);
   const floor: number = cut / 1000;
   const certifies: boolean = floor < Infinity;
-  const solidAt: (k: number) => (index: number) => boolean = humanArmTrajectoryOverlapPrepareExact(
-    c,
-    a,
-  );
   // Each segment's bucket of the margin (`excess`).
   const buckets: readonly number[] = OWNERS.map(
     (owner: HumanArmSegment): number => readHumanArmExcessBucket(a, owner),
@@ -158,17 +158,19 @@ export function prepareEmbedded(
     for (const { part } of frame.body) rows = Math.max(rows, part + 1);
     const fixed: IReverseFrame = prepareReverseFrame(frame);
     // Partition once in frame order. A part can occupy multiple clusters,
-    // and only the external solids consume pressure and pair readers.
+    // and only the solids outside the arm's own body, a prop's or another
+    // person's, consume pressure and pair readers: an own-body part keeps its
+    // reference in `prepareBodyContacts`.
     const byPart: IAutoMovieMotionHumanArmGeometry.IShape[][] = [];
     const external: IExternal[] = [];
-    const exact: (index: number) => boolean = solidAt(k);
     for (let index: number = 0; index < frame.shapes.length; ++index) {
       const shape: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[index]!;
       const part: number = shape.part;
       rows = Math.max(rows, part + 1);
-      if (certifies && part < model.parts.length)
-        (byPart[part] ??= []).push(shape);
-      if (!exact(index)) continue;
+      if (part < model.parts.length) {
+        if (certifies) (byPart[part] ??= []).push(shape);
+        continue;
+      }
       const pressure = shape.pressed;
       external.push({
         index,
@@ -228,7 +230,7 @@ export function prepareEmbedded(
     existing?: IPlacedHumanArmColliders,
     stop?: (short: number) => boolean,
   ) => IHumanArmTrajectoryOverlapEmbedded[]) => {
-    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
+    const frame: IHumanArmPartnerFrame = c.frames[a]![k]!;
     const {
       place,
       owners,
@@ -248,6 +250,7 @@ export function prepareEmbedded(
     // interior moving frame.
     const free: boolean = !c.still && k > 0 && k < c.n - 1;
     const reserve: number = free ? AutoMovieCoreFilmTolerance.REFINEMENT : 0;
+    const strict: IHumanArmPartnerFrame["uncompressed"] = frame.uncompressed;
     const bodyContacts: BodyContacts = bodyContactAt(k, reserve);
     return (
       placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
@@ -423,7 +426,7 @@ export function prepareEmbedded(
         return false;
       }
 
-  // Each external solid the arm does not rest on, read exactly against each
+  // Each solid outside the arm's own body, read exactly against each
   // of the arm's shapes by the two solids' convex distance
   // (`AutoMovieCorePhysics.shapePairContact`, GJK and its penetration
   // depth), with no corner to pass between: the pair keeps its deepest
@@ -459,10 +462,13 @@ export function prepareEmbedded(
           const compression: number = shape.part < model.parts.length
             ? skin
             : Math.min(skin, HUMAN_ARM_HELD_DEPTH);
-          const allowance: number = Math.min(
-            s.rigid === true ? 0 : -compression,
-            pressed?.[j] ?? 0,
-          );
+          // Another person's pair has one margin, as `getCollisionMargin`
+          // gives: none where the displayed pair must not compress.
+          const allowance: number = s.external === true
+            ? Math.min(s.rigid === true ? 0 : -compression, pressed?.[j] ?? 0)
+            : strict?.get(s.part)?.has(shape.bone as AutoMovieHumanoidBone)
+              ? 0
+              : -compression;
           const known: IHumanArmTrajectoryOverlapEmbedded | undefined = out[places[row +
             j]!];
 

@@ -18,6 +18,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieHumanConicSection } from "../../generation/body/surface/AutoMovieHumanConicSection";
 import { AutoMovieHumanParametricShape } from "../../skeleton/body/AutoMovieHumanParametricShape";
+import { createHumanBodyWeightDenseRows } from "../body-weights/createHumanBodyWeightDenseRows";
 import { transferHumanBodyWeights } from "../body-weights/transferHumanBodyWeights";
 import { makeCylinderPart } from "../test/geometry/makeCylinderPart";
 import { humanCaliperRatios } from "../native-body/native-scaling/humanCaliperRatios";
@@ -1089,6 +1090,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
         positions: [0, 0, 0], weights: [1, 0, 0, 0], indices: [], normals: [],
         coincident: Int32Array.of(0), jointPositions: new Map(), palette: ["head"],
         paletteIndex: new Map([["head", 0]]), boneIndices: [0, 0, 0, 0],
+        rows: createHumanBodyWeightDenseRows(1),
       });
       assert.deepEqual(await coldCalls(), [1, 1]);
       for (let step: number = 1; step <= 20; ++step) {

@@ -1,16 +1,14 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import type { AutoMovieArchetypeTap } from "../../architecture/interior/AutoMovieArchetypeTap";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { TAP_BANDS } from "./TAP_BANDS";
 import { TAP_SPOUT } from "./TAP_SPOUT";
 import { TAP_TURN } from "./TAP_TURN";
 import { TAP_UNITS } from "./TAP_UNITS";
+
+/** The lever bar, metres. */
+const LEVER = { width: 0.015, height: 0.012, depth: 0.09 } as const;
 
 /** A single-lever mixer tap of a sink or a basin. */
 export function createTapArchetype(
@@ -20,81 +18,100 @@ export function createTapArchetype(
   AutoMovieArchetypeTap.Affordance,
   AutoMovieArchetypeTap.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTap.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTap.Dimension>(
-      "tap",
-      TAP_UNITS,
-      seed,
-      params,
-      errors,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeTap.Dimension,
+    object
+  >({
+    family: "tap",
+    units: TAP_UNITS,
+    seed,
+    fixed: params,
+    bands: TAP_BANDS,
+  });
+  if (!dimensions.success) return dimensions;
+  const { height, diameter, reach, outlet, mass } = dimensions.value
+    .values as Readonly<Record<AutoMovieArchetypeTap.Dimension, number>>;
+  const radius: number = TAP_SPOUT / 2;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { height, diameter, reach, outlet },
     );
-  const d: Record<AutoMovieArchetypeTap.Dimension, number> =
-    draw.dimensions(TAP_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
+  const axis: number = law([
+    { factor: 1, powers: { outlet: 1 } },
+    { factor: radius },
+  ]);
+  return AutoMovieArchetype.compile<
     AutoMovieArchetypeTap.Affordance,
     AutoMovieArchetypeTap.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "metal",
+  >({
     id: params.id,
     name: "mixer tap",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "body",
+        shape: {
+          type: "strut",
+          radius: law([{ factor: 0.5, powers: { diameter: 1 } }]),
+          from: { part: null },
+          to: { part: null, offset: { y: height } },
+        },
+        color: "#c9ccd1",
+      },
+      {
+        id: "spout",
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: null, offset: { y: axis } },
+          to: { part: null, offset: { y: axis, z: reach } },
+        },
+        color: "#c9ccd1",
+      },
+      { id: "lever", shape: { type: "box", ...LEVER }, color: "#b9bcc0" },
+    ],
+    connections: [
+      {
+        parent: { part: null, offset: { y: height, z: -0.02 } },
+        child: { part: "lever", align: { y: "min" } },
+      },
+    ],
+    joints: [
+      {
+        id: "lever",
+        kind: "knob",
+        at: {
+          part: null,
+          offset: {
+            y: law([
+              { factor: 1, powers: { height: 1 } },
+              { factor: LEVER.height },
+            ]),
+          },
+        },
+        carries: ["lever"],
+        grip: "precision",
+        aperture: LEVER.width,
+        travel: TAP_TURN,
+      },
+    ],
+    sites: [
+      {
+        id: "spout",
+        kind: "socket",
+        at: {
+          part: null,
+          offset: {
+            y: outlet,
+            z: law([{ factor: 1, powers: { reach: 1 } }, { factor: -radius }]),
+          },
+          facing: { out: { x: 0, y: -1, z: 0 } },
+        },
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "metal" },
   });
-  const r: number = d.diameter / 2;
-  const at: number = d.outlet + TAP_SPOUT / 2;
-  builder.rod(
-    "body",
-    r,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, d.height, 0),
-    { color: "#c9ccd1" },
-  );
-  builder.rod(
-    "spout",
-    TAP_SPOUT / 2,
-    AutoMovieCoreVector3.create(0, at, 0),
-    AutoMovieCoreVector3.create(0, at, d.reach),
-    {
-      color: "#c9ccd1",
-    },
-  );
-  builder.box(
-    "lever",
-    AutoMovieCoreVector3.create(0.015, 0.012, 0.09),
-    AutoMovieCoreVector3.create(0, d.height + 0.006, -0.02),
-    {
-      color: "#b9bcc0",
-    },
-  );
-  builder.affordance({
-    id: "lever",
-    kind: "knob",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, d.height + 0.012, 0),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    grip: "precision",
-    aperture: 0.015,
-    travel: TAP_TURN,
-    parts: ["lever"],
-  });
-  builder.affordance({
-    id: "spout",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(
-        0,
-        at - TAP_SPOUT / 2,
-        d.reach - TAP_SPOUT / 2,
-      ),
-      AutoMovieCoreVector3.create(0, -1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

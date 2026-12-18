@@ -18,8 +18,6 @@ import { humanCoupledCarry } from "../../../internal/coupled-choreography/humanC
 import { humanCoupledGrappling } from "../../../internal/coupled-choreography/humanCoupledGrappling";
 import { humanCoupledHelpUp } from "../../../internal/coupled-choreography/humanCoupledHelpUp";
 import { humanCoupledSupportWalk } from "../../../internal/coupled-choreography/humanCoupledSupportWalk";
-import { humanCoupledSupportedWalk } from "../../../internal/coupled-choreography/humanCoupledSupportedWalk";
-import { humanCoupledSupportingWalk } from "../../../internal/coupled-choreography/humanCoupledSupportingWalk";
 import { humanSocialArmWrestle } from "../../../internal/coupled-choreography/humanSocialArmWrestle";
 import { humanSocialBump } from "../../../internal/coupled-choreography/humanSocialBump";
 import { humanSocialCheekKiss } from "../../../internal/coupled-choreography/humanSocialCheekKiss";
@@ -36,26 +34,26 @@ import { humanSocialThumbWrestle } from "../../../internal/coupled-choreography/
 import { humanSocialToast } from "../../../internal/coupled-choreography/humanSocialToast";
 import { humanSocialToastOfFour } from "../../../internal/coupled-choreography/humanSocialToastOfFour";
 import { humanSocialWhisper } from "../../../internal/coupled-choreography/humanSocialWhisper";
-import { prepareArmWrestleRole } from "../../../internal/coupled-choreography/prepareArmWrestleRole";
+import { playArmWrestle } from "../../../internal/coupled-choreography/playArmWrestle";
+import { playSupportedWalk } from "../../../internal/coupled-choreography/playSupportedWalk";
+import { playSupportingWalk } from "../../../internal/coupled-choreography/playSupportingWalk";
 import { shoulderClasp as humanShoulderClasp } from "../../../internal/coupled-choreography/shoulderClasp";
 
 /**
- * Things two or more people do together or to each other in company: rows of
- * the touch, kiss and meeting templates one performer plays, and mutual
- * records that cast every role of a shared act
- * (`AutoMovieMotionHumanChain.together`). A mutual record names the action each
- * role performs, so a film registers those actions (the rows here, `touch`,
- * `support`, `bearing`, `borne`, `grapple` and the other laws a record names)
- * beside it.
+ * Things two or more people do together or to each other in company.
+ *
+ * A function that takes a context plays one performer's part. A function that
+ * takes nothing returns a mutual record, which casts every role of a shared act
+ * for `AutoMovieMotionHumanChain.together`. Register the actions a record names,
+ * such as `touch`, `support`, `bearing`, `borne` and `grapple`, beside it.
  */
 export namespace AutoMovieMotionHumanSocial {
   /**
-   * A whisper: the lips brought to the partner's left ear and held two seconds
-   * (provisional), as `AutoMovieMotionHumanTouch.kiss` brings them.
+   * Whisper: bring the lips to the partner's left ear and stay two seconds
+   * (provisional).
    *
-   * @param context The performer, partner and the kiss's other parameters.
+   * @param context The occurrence, the partner and the kiss's other parameters.
    * @returns The prepared approach, hold and parting.
-   * @throws {Error} As `AutoMovieMotionHumanTouch.kiss`.
    * @mechanics delegated
    */
   export function whisper(
@@ -71,12 +69,10 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * A kiss on the partner's left cheek, the lips held 0.6 s (`kiss.HOLD`,
-   * provisional); a greeting, affection.
+   * Kiss the partner's left cheek, in greeting or affection.
    *
-   * @param context The performer, partner and the kiss's other parameters.
+   * @param context The occurrence, the partner and the kiss's other parameters.
    * @returns The prepared approach, contact and parting.
-   * @throws {Error} As `AutoMovieMotionHumanTouch.kiss`.
    * @mechanics delegated
    */
   export function cheekKiss(
@@ -92,12 +88,10 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * A kiss on the partner's forehead, the lips held 0.6 s (`kiss.HOLD`,
-   * provisional); tenderness, a farewell.
+   * Kiss the partner's forehead, in tenderness or farewell.
    *
-   * @param context The performer, partner and the kiss's other parameters.
+   * @param context The occurrence, the partner and the kiss's other parameters.
    * @returns The prepared approach, contact and parting.
-   * @throws {Error} As `AutoMovieMotionHumanTouch.kiss`.
    * @mechanics delegated
    */
   export function foreheadKiss(
@@ -113,14 +107,11 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * A pat on the partner's shoulder, the target the composition gives: two
-   * pats of 0.4 s, then 0.4 s, 1.2 s after the reach
-   * (`AutoMovieMotionHumanTouchForm.FORMS`, provisional); encouragement,
-   * praise.
+   * Pat the partner's shoulder twice, in encouragement or praise.
    *
-   * @param context The performer and the touch's target and other parameters.
+   * @param context The occurrence, the shoulder as the target and the touch's
+   *   other parameters.
    * @returns The prepared reach, pats and return.
-   * @throws {Error} As `AutoMovieMotionHumanTouch.touch`.
    * @mechanics delegated
    */
   export function shoulderPat(
@@ -136,12 +127,10 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * A comforting palm held on the partner, the target the composition gives,
-   * 2 s after the reach (provisional); condolence, reassurance.
+   * Hold a comforting palm on the partner for two seconds (provisional).
    *
-   * @param context The performer and the touch's target and other parameters.
+   * @param context The occurrence, the target and the touch's other parameters.
    * @returns The prepared reach, hold and return.
-   * @throws {Error} As `AutoMovieMotionHumanTouch.touch`.
    * @mechanics delegated
    */
   export function comfort(
@@ -157,13 +146,12 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * One role of a fist bump: the fists meet at the chests' band, stay 0.1 s
-   * and return in the reach's time (`highFive.REBOUND`, provisional); a
-   * friendly greeting between peers. {@link bump} casts both roles.
+   * Play one role of a fist bump at chest height, a greeting between peers.
+   * {@link bump} casts both roles.
    *
-   * @param context The performer, partner and the meeting's other parameters.
+   * @param context The occurrence, the partner and the meeting's other
+   *   parameters.
    * @returns The prepared reach, contact and rebound.
-   * @throws {Error} As `AutoMovieMotionHumanTouch.highFive`.
    * @mechanics delegated
    */
   export function fistBump(
@@ -179,14 +167,12 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * One role of a low five at the waists' band: the initiator holds its palm
-   * up and the responder strikes it; the hands stay 0.1 s and return in the
-   * reach's time (`highFive.REBOUND`, provisional); a low-key greeting, a
-   * child's game.
+   * Play one role of a low five at hip height: the initiator holds its palm up
+   * and the responder strikes it.
    *
-   * @param context The performer, partner and the meeting's other parameters.
+   * @param context The occurrence, the partner and the meeting's other
+   *   parameters.
    * @returns The prepared reach, contact and rebound.
-   * @throws {Error} As `AutoMovieMotionHumanTouch.highFive`.
    * @mechanics delegated
    */
   export function lowFive(
@@ -202,13 +188,12 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * One role of a pinky promise: the hands meet at chest height as the fists
-   * of {@link fistBump} do (first pass: the hooked little fingers are not
-   * shaped); a promise between friends.
+   * Play one role of a pinky promise. The hands meet as in {@link fistBump}; the
+   * little fingers are not hooked.
    *
-   * @param context The performer, partner and the meeting's other parameters.
+   * @param context The occurrence, the partner and the meeting's other
+   *   parameters.
    * @returns The prepared reach, contact and rebound.
-   * @throws {Error} As `AutoMovieMotionHumanTouch.highFive`.
    * @mechanics delegated
    */
   export function pinkyPromise(
@@ -224,14 +209,11 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * A firm, slow press of the palm on the partner (Laban's press: strong,
-   * sustained, direct), the region the composition gives: the press takes
-   * 0.4 s and holds 1.2 s (`touch`'s defaults, provisional); steadying,
-   * emphasis.
+   * Press the palm firmly and slowly on the partner, to steady or to stress a
+   * point (Laban's press: strong, sustained, direct).
    *
-   * @param context The performer and the touch's target and other parameters.
+   * @param context The occurrence, the target and the touch's other parameters.
    * @returns The prepared reach, press and return.
-   * @throws {Error} As `AutoMovieMotionHumanTouch.touch`.
    * @mechanics delegated
    */
   export function firmPress(
@@ -247,15 +229,13 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * A light, quick flick of the fingertips on the partner, as brushing lint
-   * off a shoulder (Laban's flick: light, sudden, indirect), the region the
-   * composition gives: one stroke of a flick's 0.151 s (`touch.FLICK`, Moyle
-   * and Cockburn 2003), sped further by the flick manner; brushing lint off,
-   * dismissing.
+   * Flick the fingertips once over the partner, as brushing lint off a shoulder
+   * (Laban's flick: light, sudden, indirect).
    *
-   * @param context The performer and the touch's target and other parameters.
+   * The stroke takes a flick gesture's 0.151 s (Moyle and Cockburn 2003).
+   *
+   * @param context The occurrence, the target and the touch's other parameters.
    * @returns The prepared reach, stroke and return.
-   * @throws {Error} As `AutoMovieMotionHumanTouch.touch`.
    * @mechanics delegated
    */
   export function flickOff(
@@ -271,13 +251,12 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * A criss-cross hug between closely staged, facing partners, the heads
-   * offset (Dueren et al. 2021, https://doi.org/10.1016/j.actpsy.2021.103441):
-   * each right arm around the partner's shoulder to the upper back and each
-   * left arm around the waist to the lower back, the hands held `hold` seconds
-   * (1 when absent) and returned. Roles `one` and `other` both perform
-   * `touch`, which fits the arms and refuses an unreachable or obstructed
-   * reach.
+   * Cast a criss-cross hug between facing partners staged close, the heads offset
+   * (Dueren et al. 2021, https://doi.org/10.1016/j.actpsy.2021.103441).
+   *
+   * Each right arm goes round the partner's shoulder to the upper back and each
+   * left arm round the waist to the lower back, for `hold` seconds, 1 when
+   * absent. Both roles perform `touch`.
    *
    * @returns A fresh mutual record.
    */
@@ -289,10 +268,9 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * Two facing partners within arm's reach each rest the right palm on the
-   * other's left shoulder for `hold` seconds (1 when absent), then return
-   * their hands (Yahiro et al. 2026, https://doi.org/10.5100/jje.62.75).
-   * Roles `one` and `other` both perform `touch`.
+   * Cast two facing partners who each rest the right palm on the other's left
+   * shoulder (Yahiro et al. 2026, https://doi.org/10.5100/jje.62.75) for `hold`
+   * seconds, 1 when absent. Both roles perform `touch`.
    *
    * @returns A fresh mutual record.
    */
@@ -304,9 +282,9 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * A fist bump between two: roles `one` and `other` both perform
-   * {@link fistBump}, registered as `fistBump`. With `window`, film seconds,
-   * the fists meet no earlier than its `from` and part at its `to`.
+   * Cast a fist bump between two. Both roles perform {@link fistBump}. With
+   * `window`, film seconds, the fists meet no earlier than it opens and part as
+   * it closes.
    *
    * @returns A fresh mutual record.
    */
@@ -318,11 +296,11 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * A toast: `host` and `guest` each bring the glass the right hand holds,
-   * upright, to one shared point at the mean of their chest heights, so the
-   * rims meet and stay 0.1 s; each performs {@link fistBump} with its glass as
-   * the prop. Without `glasses` the toast is mimed and the fists meet;
-   * `window` holds the clink over it as {@link bump}'s does.
+   * Cast a toast: both bring the glass in the right hand to one shared point at
+   * chest height, so that the rims meet. Both roles perform {@link fistBump}.
+   *
+   * Without `glasses` the toast is mimed with fists. `window` holds the clink over
+   * film seconds, as for {@link bump}.
    *
    * @returns A fresh mutual record.
    */
@@ -334,10 +312,11 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * A toast of four: `host` with `guest` and `third` with `fourth` clink at
-   * once, each pair as {@link toast} does. With `at`, a world point in metres,
-   * all four bring their glasses to that point (first pass: the four rims
-   * overlap there).
+   * Cast a toast of four: `host` with `guest` and `third` with `fourth` clink at
+   * once, each pair as in {@link toast}.
+   *
+   * With `at`, a world point in metres, all four bring their glasses there and the
+   * four rims overlap.
    *
    * @returns A fresh mutual record.
    */
@@ -349,9 +328,8 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * Rock, paper, scissors: roles `one` and `other` pump a fist three times on
-   * one start (first pass: each performs `shakeFist` three times; the throw's
-   * hand shape is not set).
+   * Cast rock, paper, scissors: both roles perform `shakeFist` three times from
+   * one start. The throw's hand shape is not set.
    *
    * @returns A fresh mutual record.
    */
@@ -363,8 +341,8 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * Cast both seated roles of a tabletop bout. Each participant plays
-   * {@link armWrestleRole}. Both actors share the authored clock, support faces and pin.
+   * Cast both seated roles of an arm wrestle with the author's winner. Both
+   * perform {@link armWrestleRole} on one clock over one table.
    *
    * @returns A fresh mutual record.
    */
@@ -376,13 +354,17 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * Play one seated arm-wrestling role. Both elbows bear on the authored faces
-   * while the clasp turns on their shared axis. The clock emits `set`, `go`,
-   * `turn`, `pin` and `relax` before returning the hand to its seated entry.
+   * Play one seated role of an arm wrestle. The right hands clasp over the table,
+   * sway while the bout is even, and the winner's presses the loser's down. Both
+   * elbows stay on the table.
    *
-   * @param context The seated role, partner, support faces and contest clock.
-   * @returns The prepared tabletop bout with the hand and elbow contacts.
-   * @mechanics local tabletop contact fit
+   * Events: `set` as the palms meet, `go`, `turn` as the winner presses, `pin` and
+   * `relax` as the hands part.
+   *
+   * @param context The occurrence, the role, the partner, the table and the
+   *   bout's clock.
+   * @returns The prepared bout.
+   * @mechanics delegated
    */
   export function armWrestleRole(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanArmWrestle.IParams>,
@@ -391,13 +373,12 @@ export namespace AutoMovieMotionHumanSocial {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareArmWrestleRole(context);
+    return playArmWrestle(context);
   }
 
   /**
-   * Thumb wrestling, first pass: roles `one` and `other` hold a handshake's
-   * clasp through five small pumps at the handshake's 2.43 Hz (Tagne et al.
-   * 2016); the thumbs' own play is not staged.
+   * Cast a thumb wrestle: both hold a handshake's clasp through five small pumps
+   * at 2.43 Hz (Tagne et al. 2016). The thumbs' own play is not staged.
    *
    * @returns A fresh mutual record.
    */
@@ -409,11 +390,9 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * One person carries another: the `bearer` performs `bearing` with the
-   * borne person named, the `borne` performs `borne` on the bearer, coupled
-   * into one meeting with the lift and set-down inside; it lasts `hold`
-   * seconds, 2 when absent. A rescue, a piggyback, carrying a child or a
-   * casualty.
+   * Cast one person carrying another, as in a rescue or a piggyback. The `bearer`
+   * performs `bearing` and the `borne` person `borne`, for `hold` seconds, 2 when
+   * absent, with the lift and the set-down inside.
    *
    * @returns A fresh mutual record.
    */
@@ -425,10 +404,11 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * Help someone up from the floor: the `helper` and the `helped` both
-   * perform `support`. The helper, from the squat, grips the helped person's
-   * wrist; the helped person rises through sitting and squatting to standing,
-   * that hand bearing on the helper's palm until the feet bear alone.
+   * Cast one person helping another up from the floor. Both perform `support`.
+   *
+   * The helper squats and grips the helped person's hand, which holds on until
+   * that person has risen through sitting and squatting and stands on their own
+   * feet.
    *
    * @returns A fresh mutual record.
    */
@@ -440,11 +420,11 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * One person walked between two helpers on their own feet, all three facing
-   * the same way: the `helped` person performs `supportedWalk`, planned first,
-   * and the `helper` on their left and the `second` on their right each
-   * perform `supportingWalk`. All three walk at one shared speed for
-   * `duration` seconds' distance (2 when absent).
+   * Cast one person walked between two helpers, all three facing the same way.
+   *
+   * The `helped` person performs {@link supportedWalk}; the `helper` on their left
+   * and the `second` on their right perform {@link supportingWalk}. They walk for
+   * `duration` seconds, 2 when absent.
    *
    * @returns A fresh mutual record.
    */
@@ -456,29 +436,17 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /**
-   * The helped person's part of `supportWalk`: each arm drawn over its
-   * helper's shoulders, then a walk on their own feet.
+   * Lay each arm over a helper's shoulders and walk between them on one's own
+   * feet, a part of {@link supportWalk}.
    *
-   * Each wrist lies on its helper's far side of the neck (`neckLeft` of the
-   * `helper` on the left, `neckRight` of the `second` on the right), read
-   * where that helper stands as the act opens and carried in the person's own
-   * root frame, so the arms ride with the walk while the helpers keep abreast.
-   * Both arms rise from `start` and reach the helpers by `walk`, as long as the
-   * farther wrist's free transport (`AutoMovieMotionHumanVariation.transport`)
-   * or the longest need any role of the walk states
-   * (`IAutoMovieMotionHumanActionContext.timing`); they hold to the end and
-   * recruit no lean. From `walk` the person walks straight ahead along the
-   * entry heading, the arms not swinging, at the slow outdoor pace of healthy
-   * adults, 0.82 m/s, shared by all three (Murtagh et al. 2021, Sports Med
-   * 51:125), as far as it goes in `duration` seconds; the walk's start and
-   * stop add their steps, and the walk ends the act.
+   * All three walk straight ahead at the slow outdoor pace of healthy adults, 0.82
+   * m/s (Murtagh et al. 2021, Sports Med 51:125), the arms not swinging.
    *
    * Events: `drape` at the start, `walk` as the wrists arrive, and the walk's
    * toe-offs and heel strikes.
    *
-   * @param context The helped person's context: the helpers' subjects and the
-   *   seconds walked; the helpers stand placed as the act opens.
-   * @returns The prepared drape and walk, or the finding and any placed walk.
+   * @param context The occurrence, the two helpers and the seconds walked.
+   * @returns The prepared drape and walk.
    * @mechanics delegated
    */
   export function supportedWalk(
@@ -488,31 +456,24 @@ export namespace AutoMovieMotionHumanSocial {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return humanCoupledSupportedWalk(context);
+    return playSupportedWalk(context);
   }
 
   /**
-   * A helper's part of `supportWalk`: the far hand grips the wrist the helped
-   * person draws over this helper's shoulders, the near arm goes about their
-   * waist (US Army MD0001, two-man support carry), its palm on their back on
-   * this helper's side, and the helper walks beside them.
+   * Walk beside a helped person, the far hand gripping the wrist they lay over
+   * one's shoulders and the near palm on their back (US Army MD0001, two-man
+   * support carry), a part of {@link supportWalk}.
    *
-   * On the helped person's left (`side: "left"`) the helper's left hand grips
-   * their `wristLeft` and its right palm lies on their `kidneyLeft`; on the
-   * right, the mirror. Each palm stays on its own side of the back, so the two
-   * helpers' arms meet behind it uncrossed. Both hands reach the live regions
-   * by `walk`, the instant every role of the walk agrees, and hold them from
-   * there (`AutoMovieMotionHumanMeeting.link`, `lead`) while each body keeps
-   * its own walk: straight ahead along the entry heading at the shared
-   * 0.82 m/s for `duration` seconds' distance, the arms not swinging. Plan the
-   * helped person first.
+   * The helper on the left holds their left wrist, the helper on the right the
+   * right one. Each palm stays on its helper's side of the back, so that the two
+   * arms do not cross.
    *
    * Events: `drape` at the start, `walk` as the holds close, and the walk's
    * toe-offs and heel strikes.
    *
-   * @param context The helper's context: the helped person, the other helper,
-   *   the side and the seconds walked.
-   * @returns The prepared holds and walk, or the finding and any placed walk.
+   * @param context The occurrence, the helped person, the other helper, the side
+   *   and the seconds walked.
+   * @returns The prepared holds and walk.
    * @mechanics delegated
    */
   export function supportingWalk(
@@ -522,13 +483,12 @@ export namespace AutoMovieMotionHumanSocial {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return humanCoupledSupportingWalk(context);
+    return playSupportingWalk(context);
   }
 
   /**
-   * Both roles of one authored grappling scene on the same clock: the
-   * `initiator` and the `receiver` each perform `grapple` with the scene, its
-   * lead side, result and clock, and the other role as the partner.
+   * Cast both roles of one authored grappling scene. The `initiator` and the
+   * `receiver` both perform `grapple` with the same scene, lead side and result.
    *
    * @returns A fresh mutual record.
    */

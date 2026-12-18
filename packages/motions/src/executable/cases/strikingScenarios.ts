@@ -9,7 +9,6 @@ import type {
 
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { STRIKING_DISCIPLINE } from "../../internal/striking-actions/STRIKING_DISCIPLINE";
-import { kick } from "../../internal/striking-actions/kick";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanStrike } from "../../templates/activity/striking/AutoMovieMotionHumanStrike";
 import { StrikingLimb } from "./StrikingLimb";
@@ -97,7 +96,7 @@ export function strikingScenarios(
   function middle(): AutoMovieMotionHumanChain {
     return guardA().play({
       name: "kick",
-      template: kick,
+      template: AutoMovieMotionHumanStrike.kick,
       params: {
         technique: "round",
         at: { kind: "person", subject: "b", region: "ribsLeft" },
@@ -110,7 +109,7 @@ export function strikingScenarios(
       .until({ type: "share", ratio })
       .play({
         name: "kick",
-        template: kick,
+        template: AutoMovieMotionHumanStrike.kick,
         params: {
           technique: "round",
           at: { kind: "person", subject: "b", region: "jawLeft" },
@@ -164,7 +163,7 @@ export function strikingScenarios(
     "striking-kicks": (): strikingScenarios.IScenario => ({
       a: guardA().play({
         name: "kick",
-        template: kick,
+        template: AutoMovieMotionHumanStrike.kick,
         params: {
           technique: "round",
           at: { kind: "person", subject: "b", region: "ribsLeft" },
@@ -179,7 +178,7 @@ export function strikingScenarios(
         })
         .play({
           name: "kick",
-          template: kick,
+          template: AutoMovieMotionHumanStrike.kick,
           params: {
             technique: "round",
             at: { kind: "person", subject: "a", region: "ribsRight" },
@@ -232,7 +231,7 @@ export function strikingScenarios(
     "striking-check": (): strikingScenarios.IScenario => ({
       a: guardA().play({
         name: "kick",
-        template: kick,
+        template: AutoMovieMotionHumanStrike.kick,
         params: {
           technique: "round",
           at: { kind: "person", subject: "b", region: "thighOuterLeft" },
@@ -278,7 +277,7 @@ export function strikingScenarios(
         })
         .play({
           name: "kick",
-          template: kick,
+          template: AutoMovieMotionHumanStrike.kick,
           params: { technique: "round", at: { kind: "none", line: "high" } },
         }),
       b: undefined,

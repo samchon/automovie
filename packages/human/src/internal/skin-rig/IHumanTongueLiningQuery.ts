@@ -23,8 +23,9 @@ export interface IHumanTongueLiningQuery {
   /**
    * Zero-allocation distance query pruned by `maxDistance`, writing the unit
    * angle-weighted pseudonormal into `outNormal[0..2]` when provided and a
-   * surface point lies within `maxDistance`. Returns `Infinity` when every
-   * triangle lies beyond `maxDistance`.
+   * surface point lies within `maxDistance`. The nearest triangle's index and
+   * the surface point go to `outNearest` under the same condition. Returns
+   * `Infinity` when every triangle lies beyond `maxDistance`.
    */
   queryWithin(
     px: number,
@@ -32,5 +33,15 @@ export interface IHumanTongueLiningQuery {
     pz: number,
     maxDistance: number,
     outNormal?: Float64Array,
+    outNearest?: IHumanTongueLiningQuery.INearest,
   ): number;
+}
+export namespace IHumanTongueLiningQuery {
+  /** The nearest surface point and the triangle that carries it. */
+  export interface INearest {
+    /** Triangle index, the lowest among equally near triangles. */
+    triangle: number;
+    /** Surface point as xyz, in the mesh's frame and unit. */
+    readonly point: Float64Array;
+  }
 }

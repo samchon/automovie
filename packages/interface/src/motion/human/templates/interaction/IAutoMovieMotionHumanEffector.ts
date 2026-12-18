@@ -6,6 +6,7 @@ import type { IAutoMovieMotionHumanEffectorForearm } from "./IAutoMovieMotionHum
 import type { IAutoMovieMotionHumanEffectorHand } from "./IAutoMovieMotionHumanEffectorHand";
 import type { IAutoMovieMotionHumanEffectorHead } from "./IAutoMovieMotionHumanEffectorHead";
 import type { IAutoMovieMotionHumanEffectorHeld } from "./IAutoMovieMotionHumanEffectorHeld";
+import type { IAutoMovieMotionHumanEffectorImplied } from "./IAutoMovieMotionHumanEffectorImplied";
 import type { IAutoMovieMotionHumanEffectorKnee } from "./IAutoMovieMotionHumanEffectorKnee";
 import type { IAutoMovieMotionHumanEffectorPelvis } from "./IAutoMovieMotionHumanEffectorPelvis";
 import type { IAutoMovieMotionHumanEffectorShin } from "./IAutoMovieMotionHumanEffectorShin";
@@ -13,8 +14,8 @@ import type { IAutoMovieMotionHumanEffectorWorn } from "./IAutoMovieMotionHumanE
 
 /**
  * A point of a person that makes a contact: a hand surface, a foot point, the
- * head, the pelvis, a knee, an elbow, a forearm, the back, or a point of a prop
- * the person holds or wears.
+ * head, the pelvis, a knee, an elbow, a forearm, the back, a point of a prop the
+ * person holds or wears, or the working point of a tool the hand only mimes.
  *
  * Each effector has a frame: its origin at the contact point and its +Y the
  * outward normal of the surface that touches (out of the palm for a palm,
@@ -40,6 +41,7 @@ export type IAutoMovieMotionHumanEffector =
   | IAutoMovieMotionHumanEffectorBack
   | IAutoMovieMotionHumanEffectorChest
   | IAutoMovieMotionHumanEffectorHeld
+  | IAutoMovieMotionHumanEffectorImplied
   | IAutoMovieMotionHumanEffectorWorn;
 
 /** The variants of {@link IAutoMovieMotionHumanEffector}. */
@@ -50,5 +52,10 @@ export namespace IAutoMovieMotionHumanEffector {
     from: string;
     /** The site the line points to (a tool's head). */
     to: string;
+    /**
+     * The site whose outward normal the goal brings to the target's +Y (a
+     * blade's edge); the turn about the line stays free when absent.
+     */
+    edge?: string;
   }
 }

@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeWeaponLoop } from "../../weapons/AutoMovieArchetypeWeaponLoop";
 
 /** The band of each free dimension a ring leaves, by kind. */
@@ -10,7 +11,7 @@ export const WEAPON_LOOP_BANDS: Readonly<
       Partial<
         Record<
           AutoMovieArchetypeWeaponLoop.Dimension,
-          IAutoMovieArchetypeBand
+          IAutoMovieModelBand
         >
       >
     >

@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformer,
 } from "@automovie/interface";
 
 /**
@@ -17,7 +16,7 @@ export function leading(
     led[index] = (entities[index]!.reads ?? []).some(
       (read: string): boolean =>
         input.performers.some(
-          (p: IAutoMovieMotionHumanPerformer): boolean => p.subject === read,
+          (p: typeof input.performers[number]): boolean => p.subject === read,
         ) ||
         entities.some(
           (e: IAutoMovieMotionHumanPerformance.IEntity, i: number): boolean =>

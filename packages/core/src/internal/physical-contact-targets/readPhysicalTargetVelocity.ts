@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { inverse, multiply } from "../rotation/quaternion";
+import { rotationVectorLog } from "../rotation/rotationVectorLog";
 import { scale as scaleVector3 } from "../vectors/vector3";
 
 /**
@@ -20,18 +21,9 @@ export function readPhysicalTargetVelocity(
   rate: number,
 ): Pick<IAutoMovieSamplePhysicalTarget.IResult, "velocity" | "angularVelocity"> {
   const velocity: IAutoMovieVector3 = scaleVector3(displacement, rate);
-  const delta: IAutoMovieRigidTransform["rotation"] =
-    multiply(last, inverse(first));
-  const sign: number = delta.w < 0 ? -1 : 1;
-  const norm: number = Math.hypot(delta.x, delta.y, delta.z);
-  const scale: number =
-    norm < 1e-12
-      ? 2 * sign * rate
-      : (2 * Math.atan2(norm, Math.abs(delta.w)) * sign * rate) / norm;
-  const angularVelocity: IAutoMovieVector3 = {
-    x: delta.x * scale,
-    y: delta.y * scale,
-    z: delta.z * scale,
-  };
+  const angularVelocity: IAutoMovieVector3 = scaleVector3(
+    rotationVectorLog(multiply(last, inverse(first))),
+    rate,
+  );
   return { velocity, angularVelocity };
 }

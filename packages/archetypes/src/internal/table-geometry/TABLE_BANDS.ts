@@ -11,9 +11,8 @@ import { TABLE_SILHOUETTE } from "./TABLE_SILHOUETTE";
 import { TABLE_WOERNER } from "./TABLE_WOERNER";
 
 /**
- * The band of each free dimension of `createTable`, by kind, with the sources
- * they are read at: kept apart from the producer so each file stays within its
- * size.
+ * The band of each free dimension of a table, by kind, with the sources they
+ * are read at.
  */
 export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
   dining: {

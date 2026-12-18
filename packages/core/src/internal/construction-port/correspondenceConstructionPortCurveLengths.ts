@@ -7,6 +7,8 @@ import type {
 
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { locateSpan } from "../sorted-search/locateSpan";
 import type { ICorrespondenceConstructionPortCurveLengthsLap } from "./ICorrespondenceConstructionPortCurveLengthsLap";
 import type { ICorrespondenceConstructionPortCurveLengthsNewellResult } from "./ICorrespondenceConstructionPortCurveLengthsNewellResult";
 import type { ICorrespondenceConstructionPortCurveLengthsRim } from "./ICorrespondenceConstructionPortCurveLengthsRim";
@@ -74,27 +76,16 @@ export function correspondenceConstructionPortCurveLengths(
   const lapTotal: number = lapAlong[loop.length]!;
   if (total <= 0 || lapTotal <= 0)
     return refuseGeometry("construction", "the child's rail ring or the loop has no length");
-  // The sample at an arclength round the ring: the last whose arclength does not pass it, by bisection.
-  function below(x: number): number {
-    let lo: number = 0;
-    let hi: number = samples - 1;
-    while (lo < hi) {
-      const mid: number = (lo + hi + 1) >> 1;
-      if (along[mid]! <= x) lo = mid;
-      else hi = mid - 1;
-    }
-    return lo;
-  }
   // The phase and the point at an arclength round the ring, read linearly between its samples.
   function phaseAt(length: number): number {
-    const x: number = ((length % total) + total) % total;
-    const j: number = below(x);
+    const x: number = positiveModulo(length, total);
+    const j: number = locateSpan(along, x);
     const span: number = along[j + 1]! - along[j]!;
     return (turn * (j + (span > 0 ? (x - along[j]!) / span : 0))) / samples;
   }
   function pointAt(length: number): AutoMovieVector3Tuple {
-    const x: number = ((length % total) + total) % total;
-    const j: number = below(x);
+    const x: number = positiveModulo(length, total);
+    const j: number = locateSpan(along, x);
     const span: number = along[j + 1]! - along[j]!;
     const f: number = span > 0 ? (x - along[j]!) / span : 0;
     return AutoMovieCoreSolidVector.add(
@@ -133,7 +124,7 @@ export function correspondenceConstructionPortCurveLengths(
       continue;
     }
     const step: number =
-      sense * ((((sense * (psi - out[k - 1]!)) % turn) + turn) % turn);
+      sense * positiveModulo(sense * (psi - out[k - 1]!), turn);
     if (!(step !== 0))
       return refuseGeometry("construction", `the child's rail phase does not advance at column ${k}`);
     out.push(out[k - 1]! + step);

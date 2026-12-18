@@ -1,3 +1,4 @@
+import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { FULL_TURN } from "./FULL_TURN";
 import type { IRingVertex } from "./IRingVertex";
 
@@ -11,8 +12,7 @@ export function ascending(
   phases: readonly number[],
 ): IRingVertex[] {
   const reduced: number[] = phases.map(
-    (phase: number): number =>
-      phase - FULL_TURN * Math.floor(phase / FULL_TURN),
+    (phase: number): number => positiveModulo(phase, FULL_TURN),
   );
   const start: number = reduced.reduce(
     (best: number, phase: number, i: number): number =>

@@ -12,9 +12,10 @@ Resolve production paths and run production commands beside that production's `P
 
 Stage commissioned performance in code with simple forms. Add [detail](.agents/skills/development/entities.md#detail) to the extent commissioned.
 
-- Develop [staging](.agents/skills/motion/SKILL.md#stage-the-beat) from screenplay decisions.
+- Develop [staging](.agents/skills/motion/passage.md#stage-the-beat) from screenplay decisions.
 - Stage people as [polygon men](.agents/skills/development/entities.md#people).
-- Use [archetypes](.agents/skills/development/entities.md#objects) and [installed motions](.agents/skills/motion/SKILL.md#choose-an-action). Author a custom form or action only when none fits.
+- Use [archetypes](.agents/skills/development/entities.md#objects) and [installed motions](.agents/skills/motion/passage.md#choose-an-action). Write a custom [model](.agents/skills/3d-modeling/custom-models.md) or [action](.agents/skills/motion/custom-actions.md) only when none fits.
+- Declare custom models and actions, and let the installed compilers compute them. Keep motion out of every model.
 - [Prepare motion once](.agents/skills/motion/playback.md#sample-the-shot) and sample it by time.
 - Compute physics only for the response, parts and time the scene needs.
 - [Trace authored values and choices](.agents/skills/development/modules.md#documenting-source).
@@ -48,6 +49,7 @@ Start a full commission with the [production workflow](.agents/skills/production
 | [image](.agents/skills/image/SKILL.md) | Make appearance references, shot frames or set views |
 | [motion](.agents/skills/motion/SKILL.md) | Author or verify motion, staging, camera or channels |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Coordinate authorized subagents or resume one |
+| [optimization](.agents/skills/optimization/SKILL.md) | Choose what the production's own model, motion or other code computes and when |
 | [production](.agents/skills/production/SKILL.md) | Set scope, plan checks, manage media, assemble or hand off |
 | [prompting](.agents/skills/prompting/SKILL.md) | Write instructions or skills |
 | [review](.agents/skills/review/SKILL.md) | Review work or estimate quality |

@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeLure } from "../../props/equipment/AutoMovieArchetypeLure";
 
 /** Each dimension's unit. */
 export const LURE_UNITS: Readonly<
-  Record<AutoMovieArchetypeLure.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeLure.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   mass: "kg",

@@ -211,7 +211,6 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeRamp",
     "AutoMovieArchetypeRopeStanchions",
     "AutoMovieArchetypeRoundabout",
-    "AutoMovieArchetypeRoundaboutRide",
     "AutoMovieArchetypeSandbag",
     "AutoMovieArchetypeSeesaw",
     "AutoMovieArchetypeSignPost",

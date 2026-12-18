@@ -50,6 +50,13 @@ export namespace AutoMovieCoreGarmentContact {
      * activation. Only an admitted interval supplies contact candidates.
      */
     readonly collectSupport?: boolean;
+    /**
+     * The vertex each cloth particle becomes once its seams are closed. Cloth
+     * features that will share one are incident already, as `NNExclusion` of
+     * Codim-IPC 9c6cbe3a (Apache-2.0), `FEM/Shell/IMPLICIT_EULER.h`, leaves out
+     * stitched pairs. Defaults to each particle itself.
+     */
+    readonly sewn?: ArrayLike<number>;
   }
 
   /** A material point on a physical triangle, in that face's corner order. */

@@ -1,4 +1,4 @@
-/** Cumulative preparation counts for one painter. The caller owns the counters. */
+/** Cumulative preparation counts for one brow reader. The caller owns them. */
 export interface IHumanBrowProfile {
   /**
    * Number of orbital boundary scans.
@@ -6,22 +6,18 @@ export interface IHumanBrowProfile {
    * @minimum 0
    */
   margins: number;
+
   /**
    * Number of independently located sides.
    *
    * @minimum 0
    */
-  ridges: number;
+  lines: number;
+
   /**
-   * Number of sampled width fields.
+   * Number of strip sets built, one per side and thickness change.
    *
    * @minimum 0
    */
-  fields: number;
-  /**
-   * Number of density-dependent masks.
-   *
-   * @minimum 0
-   */
-  masks: number;
+  strips: number;
 }

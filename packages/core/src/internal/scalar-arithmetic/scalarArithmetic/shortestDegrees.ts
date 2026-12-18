@@ -1,3 +1,5 @@
+import { nearestCycle } from "./nearestCycle";
+
 /**
  * Wrap an angle in degrees to (-180, 180].
  *
@@ -5,6 +7,5 @@
  * 180).
  */
 export function shortestDegrees(degrees: number): number {
-  const wrapped: number = degrees - 360 * Math.round(degrees / 360);
-  return wrapped === -180 ? 180 : wrapped;
+  return nearestCycle(degrees, 0, 360);
 }

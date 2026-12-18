@@ -66,7 +66,7 @@ export function readAuthoredHumanPhases<Instant extends string>(
     influence: (
       spec: IAutoMovieMotionPhases.IInfluence<Instant>,
     ): ReturnType<typeof prepareHumanTimedInfluence<Instant>> =>
-      prepareHumanTimedInfluence(at, spec, props.placement),
+      prepareHumanTimedInfluence(at, spec, props.context),
     shape: (
       spec: IAutoMovieMotionPhases.IShape<Instant>,
     ): ReturnType<typeof prepareHumanInfluenceShape<Instant>> => prepareHumanInfluenceShape(at, spec),

@@ -61,5 +61,19 @@ describe("prepareHumanLookTilt", (): void => {
       },
     }));
     assert.equal(varied.variations?.length, 1);
+
+    const turned: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareHumanLookTilt(context, {
+      phases,
+      start: "start",
+      end: "end",
+      rise: 0.2,
+      fall: 0.2,
+      toward: "right",
+      roll: 0,
+      yaw: 20,
+    }));
+    const turn: number = turned.tracks.reduce((sum: number, track: IAutoMovieMotionHumanPreparedTrack): number =>
+      track.type === "joint" ? sum + prepareReadPreparedVector(track.angles)(0.5).z : sum, 0);
+    assert.ok(Math.abs(turn - -20) <= 1e-9);
   });
 });

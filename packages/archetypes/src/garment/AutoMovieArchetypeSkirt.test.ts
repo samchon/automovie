@@ -1,0 +1,171 @@
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieGarmentSection,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import { AutoMovieArchetypeSkirt } from "./AutoMovieArchetypeSkirt";
+
+const QUARTER: AutoMovieArchetypeSkirt.IQuarter = {
+  waist: 0.19,
+  hip: 0.24,
+  centre: 0.07,
+  depth: 0.09,
+};
+
+/** A skirt for a 0.76 m waist and a 0.96 m hip. */
+function draft(
+  change: Partial<AutoMovieArchetypeSkirt.IDraft> = {},
+): AutoMovieArchetypeSkirt.IDraft {
+  return {
+    frontLeft: QUARTER,
+    frontRight: QUARTER,
+    backLeft: QUARTER,
+    backRight: QUARTER,
+    length: 0.5,
+    hipDrop: 0.17,
+    inclination: 6,
+    flare: 1.1,
+    lowAngle: 0,
+    density: 0.2,
+    spacing: 0.06,
+    ...change,
+  };
+}
+
+function section(y: number, arc: number): IAutoMovieGarmentSection {
+  return {
+    center: { x: 0, y, z: 0 },
+    frontLeft: arc,
+    frontRight: arc,
+    backLeft: arc,
+    backRight: arc,
+  };
+}
+
+const SHAPING: AutoMovieArchetypeSkirt.IShaping = {
+  waistEase: 0,
+  hipEase: 0.01,
+  centre: 0.07,
+  depth: 0.09,
+};
+
+const STYLE: AutoMovieArchetypeSkirt.IStyle = {
+  frontLeft: SHAPING,
+  frontRight: SHAPING,
+  backLeft: SHAPING,
+  backRight: SHAPING,
+  length: 0.5,
+  inclination: 6,
+  flare: 1.1,
+  lowAngle: 0,
+  density: 0.2,
+  spacing: 0.06,
+};
+
+/** The fields a refusal names, in the order it names them. */
+function refused(
+  cut: ReturnType<typeof AutoMovieArchetypeSkirt.draft>,
+): readonly IAutoMovieArchetypeError[] {
+  assert.ok(!cut.success, "the measures were accepted");
+  return cut.errors;
+}
+
+function fields(errors: readonly IAutoMovieArchetypeError[]): string[] {
+  return errors.map((error) => error.axis);
+}
+
+describe("AutoMovieArchetypeSkirt refusals", (): void => {
+  it("cuts the measures the refusals below change", (): void => {
+    assert.equal(AutoMovieArchetypeSkirt.draft(draft()).success, true);
+    assert.equal(
+      AutoMovieArchetypeSkirt.fromSections(
+        section(1, 0.19),
+        section(0.83, 0.23),
+        STYLE,
+      ).success,
+      true,
+    );
+  });
+
+  it("names bad measures in the order the draft states them", (): void => {
+    assert.deepEqual(
+      fields(
+        refused(
+          AutoMovieArchetypeSkirt.draft(draft({ density: 0, spacing: 0 })),
+        ),
+      ),
+      ["density", "spacing"],
+    );
+  });
+
+  it("refuses a hip narrower than its waist at that hip", (): void => {
+    assert.deepEqual(
+      fields(
+        refused(
+          AutoMovieArchetypeSkirt.draft(
+            draft({ frontLeft: { ...QUARTER, hip: 0.18 } }),
+          ),
+        ),
+      ),
+      ["frontLeft.hip"],
+    );
+  });
+
+  it("refuses a dart below the hip with the depth it was given", (): void => {
+    const errors = refused(
+      AutoMovieArchetypeSkirt.draft(
+        draft({ backRight: { ...QUARTER, depth: 0.2 } }),
+      ),
+    );
+    assert.deepEqual(fields(errors), ["backRight.depth"]);
+    assert.equal("value" in errors[0]! && errors[0].value, 0.2);
+  });
+
+  it("names a section's centre that is no number by a public field", (): void => {
+    for (const [waist, hip] of [
+      [section(1, 0.19), section(Number.NaN, 0.23)],
+      [section(Number.NaN, 0.19), section(0.83, 0.23)],
+    ] as const) {
+      const names: string[] = fields(
+        refused(AutoMovieArchetypeSkirt.fromSections(waist, hip, STYLE)),
+      );
+      assert.ok(names.includes("hipDrop"), names.join(", "));
+      assert.deepEqual(
+        names.filter((name) => name.startsWith("figures")),
+        [],
+      );
+    }
+  });
+
+  it("names a profile's ease that is no number by its own field", (): void => {
+    const names: string[] = fields(
+      refused(
+        AutoMovieArchetypeSkirt.fromSections(
+          section(1, 0.19),
+          section(0.83, 0.23),
+          {
+            ...STYLE,
+            profile: [
+              {
+                section: section(0.7, 0.24),
+                ease: {
+                  frontLeft: Number.NaN,
+                  frontRight: 0.01,
+                  backLeft: 0.01,
+                  backRight: 0.01,
+                },
+              },
+            ],
+          },
+        ),
+      ),
+    );
+    assert.ok(names.includes("profile[0].ease.frontLeft"), names.join(", "));
+    assert.deepEqual(
+      names.filter((name) => name.startsWith("figures")),
+      [],
+    );
+  });
+});

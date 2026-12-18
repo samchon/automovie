@@ -33,15 +33,13 @@ const affordances: readonly IAutoMovieAffordance[] = [
   { id: "leftEdge", kind: "socket", frame: { translation: left, rotation: identity, scale: unit }, extent: null },
   { id: "rightEdge", kind: "socket", frame: { translation: right, rotation: identity, scale: unit }, extent: null },
 ];
-const prop = AutoMovieMotionHumanObject.prop(
-  "board",
-  { affordances },
-  { type: "rigid", ...frame(0) },
-  (film) => ({ type: "rigid", ...frame(film) }),
-);
 const reader: IAutoMovieMotionHumanPropReader = {
-  prop,
-  frame: (film) => prop.motion?.(film) ?? prop.frame,
+  prop: AutoMovieMotionHumanObject.prop(
+    "board",
+    { affordances },
+    { type: "rigid", ...frame(0) },
+  ),
+  frame,
 };
 const bare: IAutoMovieMotionHumanPropReader = {
   prop: { subject: "bare", frame: frame(0), points: {} },

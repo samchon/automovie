@@ -1,3 +1,6 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
+
 /**
  * Root candidates in (0, 1) of a polynomial of degree at most nine, its
  * derivative's roots cutting the bisection brackets.
@@ -36,8 +39,8 @@ export function rootsViewPolynomial(coefficients: readonly number[]): number[] {
     (t: number): boolean => t > 0 && t < 1 && Math.abs(value(t)) <= tolerance,
   );
   for (let i: number = 0; i + 1 < cuts.length; i++) {
-    let lo: number = cuts[i]!;
-    let hi: number = cuts[i + 1]!;
+    const lo: number = cuts[i]!;
+    const hi: number = cuts[i + 1]!;
     const sign: number = Math.sign(value(lo));
     if (
       sign === 0 ||
@@ -45,12 +48,13 @@ export function rootsViewPolynomial(coefficients: readonly number[]): number[] {
       sign === Math.sign(value(hi))
     )
       continue;
-    for (let k: number = 0; k < 60; k++) {
-      const middle: number = (lo + hi) / 2;
-      if (Math.sign(value(middle)) === sign) lo = middle;
-      else hi = middle;
-    }
-    const root: number = (lo + hi) / 2;
+    const root: number = bracketedBisection(
+      (t: number): boolean => Math.sign(value(t)) === sign,
+      lo,
+      hi,
+      (hi - lo) * powBinary64(2, -59.5),
+      "middle",
+    );
     if (root > 0 && root < 1) roots.push(root);
   }
   return [...new Set(roots)].sort((a: number, b: number): number => a - b);

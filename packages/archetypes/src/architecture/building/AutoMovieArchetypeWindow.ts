@@ -1,10 +1,8 @@
 import { AutoMovieCoreGravity } from "@automovie/core";
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import "../../internal/building-access/ADA_RANGES";
 import { WINDOW_BANDS } from "../../internal/building-openings/WINDOW_BANDS";
 import { WINDOW_UNITS } from "../../internal/building-openings/WINDOW_UNITS";
 import { createWindowArchetype } from "../../internal/building-openings/createWindowArchetype";
@@ -99,7 +97,7 @@ export namespace AutoMovieArchetypeWindow {
 
   /** Units used for window sizes, sash motion and assembled mass. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = WINDOW_UNITS;
 
   /**
@@ -107,6 +105,6 @@ export namespace AutoMovieArchetypeWindow {
    * sliding kinds draw a linear travel.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = WINDOW_BANDS;
 }

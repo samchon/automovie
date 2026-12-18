@@ -5,12 +5,8 @@ description: Chooses the least work that determines a construction result.
 
 # Construction optimization
 
-Use one construction law for editing and delivery. Start from the caller's question and stop at the earliest representation that answers it exactly.
-
-## Select the work
-
 | Task | Read |
 | --- | --- |
-| Choose which geometry or physical data to build | [Queries](queries.md) |
-| Reuse local shape across poses | [Placement](placement.md) |
-| Share expensive work across requests or edits | [Construction compiler](../compiler/SKILL.md) |
+| Choose a method, decide what to store or judge a cost | The root `optimization` skill |
+| Choose which geometry or physical data a request needs | [Queries](queries.md) |
+| Place parts at joint values and reuse their local shape | [Placement](placement.md) |

@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ROWING_MACHINE_BANDS } from "../internal/training-apparatus/ROWING_MACHINE_BANDS";
 import { ROWING_MACHINE_GRIP } from "../internal/training-apparatus/ROWING_MACHINE_GRIP";
 import { ROWING_MACHINE_LEGS } from "../internal/training-apparatus/ROWING_MACHINE_LEGS";
@@ -71,6 +71,8 @@ export namespace AutoMovieArchetypeRowingMachine {
    *
    * - `seat`: the seat at the catch, `+Z` the way the rower faces.
    * - `handle`: the handle, a bar along `X` taken from the rower's side.
+   * - `leftGrip`, `rightGrip`: the handle's half on `+X` and on `-X`.
+   * - `seatTravel`, `handleTravel`: the sliders the seat and the handle run on.
    * - `leftFoot`, `rightFoot`: the stretchers' plates, `+Y` out toward the soles.
    */
   export type Affordance =
@@ -95,7 +97,7 @@ export namespace AutoMovieArchetypeRowingMachine {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = ROWING_MACHINE_UNITS;
 
   /** Concept2's legs. */
@@ -105,7 +107,7 @@ export namespace AutoMovieArchetypeRowingMachine {
    * Each legs' seat height and mass, metres and kilograms, the default first:
    * Concept2's "14 in (36 cm) from the floor on the standard legs and 20 in (51
    * cm) on the tall legs", "57 lb on the standard legs, 68 lb on the tall legs"
-   * (at the address `CONCEPT2` gives).
+   * (https://www.concept2.com/ergs/rowerg).
    */
   export const LEGS: Readonly<
     Record<Legs, Readonly<Partial<Record<Dimension, number>>>>
@@ -127,7 +129,7 @@ export namespace AutoMovieArchetypeRowingMachine {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "seatHeight" | "mass">, IAutoMovieArchetypeBand>
+    Record<Exclude<Dimension, "seatHeight" | "mass">, IAutoMovieModelBand>
   > = ROWING_MACHINE_BANDS;
 
   /** The sliding seat's size, the shape of `SEAT`. */

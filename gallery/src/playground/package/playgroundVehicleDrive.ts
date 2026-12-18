@@ -6,7 +6,8 @@ import type {
   IAutoMovieEntity,
   IAutoMovieModel,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionGround,
+  IAutoMovieMotionMovement,
+  IAutoMovieMotionMovementSurface,
   IAutoMovieError,
   IAutoMovieResult,
   IAutoMovieMotionPose,
@@ -16,6 +17,7 @@ import type {
 import { AutoMovieMotionVehicle } from "@automovie/motions";
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
+import { playMovement } from "./playMovement";
 
 /**
  * Drive a vehicle archetype along a trajectory by the vehicle law
@@ -42,15 +44,15 @@ export function playgroundVehicleDrive(
   vehicle: IAutoMovieVehicle,
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   subject: string,
-  surface?: (time: number) => IAutoMovieMotionGround,
-): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
+  surface?: IAutoMovieMotionMovementSurface,
+):IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   const route = PlaygroundConstraintRefusal.located(
     AutoMovieCoreMotionTrajectoryPlanner.plan(trajectory),
     subject,
   );
   if (!route.success) return { ...route, value: null };
   const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(model);
-  const planned = PlaygroundConstraintRefusal.located(
+  const ridden = playgroundVehicleDrive.ride(
     AutoMovieMotionVehicle.drive({
       entity,
       vehicle,
@@ -59,16 +61,21 @@ export function playgroundVehicleDrive(
     }),
     subject,
   );
-  const warnings = [...(route.warnings ?? []), ...(planned.warnings ?? [])];
-  if (!planned.success) return { ...planned, value: null, warnings };
-  return { ...planned, value: playgroundVehicleDrive.ride(planned.value), warnings };
+  return { ...ridden, warnings: [...(route.warnings ?? []), ...(ridden.warnings ?? [])] };
 }
 
 export namespace playgroundVehicleDrive {
-  /** Adapt the placed vehicle plan to the shared ride sample. */
-  export function ride(plan: IAutoMovieMotionEntityPlan): ArchetypeRegistry.IRide {
-    return {
-      plan,
+  /** Play a declared vehicle as the shared ride sample. */
+  export function ride(
+    movement: IAutoMovieMotionMovement,
+    subject: string,
+  ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
+    const planned: ReturnType<typeof playMovement.rig> =
+      PlaygroundConstraintRefusal.located(playMovement.rig(movement), subject);
+    if (!planned.success) return { ...planned, value: null };
+    const plan: IAutoMovieMotionEntityPlan = planned.value;
+    const value: ArchetypeRegistry.IRide = {
+      movement,
       at: (seconds: number): ArchetypeRegistry.ISample => {
         const pose: IAutoMovieMotionPose<string> = plan.pose(seconds);
         return {
@@ -82,5 +89,6 @@ export namespace playgroundVehicleDrive {
       },
       instants: plan.instants.map(({ name, time }) => ({ label: name, seconds: time })),
     };
+    return { ...planned, value };
   }
 }

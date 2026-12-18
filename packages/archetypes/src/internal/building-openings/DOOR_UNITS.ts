@@ -1,9 +1,10 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const DOOR_UNITS: Readonly<
-  Record<AutoMovieArchetypeDoor.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeDoor.Dimension, AutoMovieModelUnit>
 > = {
   width: "m",
   height: "m",

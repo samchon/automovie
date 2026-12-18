@@ -32,7 +32,7 @@ The scaffold owns the [screenplay routes](../../../packages/cli/scaffold/instruc
 
 Inspect the commissioned artifact and report unverified stages.
 
-Author and verify a production's performance kinematically, against the engine's supported constraints. Simulate only a response the scene needs that kinematic motion cannot show.
+Author and verify a production's performance kinematically, against the engine's supported constraints. Simulate only as the root `optimization` skill allows.
 
 ### Authorable capability
 
@@ -62,7 +62,7 @@ Elsewhere the product covers only:
 | `core` | Deterministic computation, admission and universal machinery |
 | `motions` | Action laws for every entity, and what runs them |
 | `human` | The human figure generated from typed parameters by code |
-| `archetypes` | Entity production: geometry, affordances and data tables |
+| `archetypes` | Entity production: geometry, physical properties, joints and contact sites |
 | `recovery` | Reference-mesh reconstruction and editable Human parameters from photos |
 | `exchange` | Deterministic media decoding, inspection, glTF and GLB conversion, loss reports and output bytes |
 | `render` | Scene building, drawing, passes, inspection and capture plans |
@@ -75,7 +75,7 @@ Motion splits three ways:
 
 - `motions` owns every action law and its vocabulary, whatever the entity.
 - `core` keeps universal primitives and machinery, such as retargeting.
-- `archetypes` supplies entities and data, such as gaits, but plans no motion.
+- `archetypes` supplies entities with their joints and contact sites, and holds no motion.
 
 The motion SDK is the public motion API of `core` and `motions`, typed by `interface`. An action template composes that API with entity data. Add a reusable operation it needs at the owning package.
 

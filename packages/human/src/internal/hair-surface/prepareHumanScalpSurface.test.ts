@@ -95,6 +95,25 @@ test("meridians wrap to one unsigned representative and retain their original ne
   assert.deepEqual(surface.sample(0, 0), before);
 });
 
+test("a hairline reads the wall it runs over, and nothing below the head joint", (): void => {
+  const surface: IHumanScalpBinding = prepareHumanScalpSurface(cube(1), (azimuth: number, trace): number => {
+    // Straight ahead the cube's face is one metre away, so the ray's height is
+    // the cotangent of its polar angle.
+    const point: AutoMovieVector3Tuple = trace(azimuth, 1)!;
+    assert.ok(nclose(point[0], 1, 1e-14) && nclose(point[1], 1 / Math.tan(1), 1e-14));
+    return 1;
+  });
+  assert.equal(surface.extent(0), 1);
+  const low: ReturnType<typeof cube> = cube(1);
+  low.restBones[0]!.worldPosition.y = -0.5;
+  const open: IHumanScalpBinding = prepareHumanScalpSurface(low, (_: number, trace): number => {
+    assert.ok(trace(0, Math.PI / 2 + 0.4) !== null);
+    assert.equal(trace(0, Math.PI / 2 + 0.5), null);
+    return 1;
+  });
+  assert.equal(open.extent(0), 1);
+});
+
 test("refuses a missing owner, invalid meridian and missing surface instead of a substitute head", (): void => {
   const skin: ReturnType<typeof cube> = cube(1);
   assert.throws((): IHumanScalpBinding => prepareHumanScalpSurface(cube(1, "ear"), (): number => 1), /owner/);

@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSki } from "../../sport/equipment/AutoMovieArchetypeSki";
 import { SKI_LINE_SOURCE } from "../wearable-geometry/SKI_LINE_SOURCE";
 import { SKI_ROSSIGNOL_SOURCE } from "../wearable-geometry/SKI_ROSSIGNOL_SOURCE";
@@ -8,7 +9,7 @@ import { SKI_ROSSIGNOL_SOURCE } from "../wearable-geometry/SKI_ROSSIGNOL_SOURCE"
 export const SKI_BANDS: Readonly<
   Record<
     Exclude<AutoMovieArchetypeSki.Dimension, "length">,
-    IAutoMovieArchetypeBand
+    IAutoMovieModelBand
   >
 > = {
   thickness: AutoMovieArchetypeBand.metres(0.015, 0.03, SKI_ROSSIGNOL_SOURCE),

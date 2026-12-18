@@ -39,6 +39,7 @@ export function finishControlChannels(
         convention: controlConvention(pass, writer.mask ?? null, {
           depth: writer.depth,
           pose: writer.pose,
+          landmarks: writer.landmarks,
         }),
         inputPattern: guidePassFramePattern(pass),
         frameCount: frames.length,

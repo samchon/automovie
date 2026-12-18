@@ -1,5 +1,5 @@
+import { closestPackedSegments } from "../segment-geometry/closestPackedSegments";
 import type { ISoftCordBuffers } from "./ISoftCordBuffers";
-import { closestSoftCordSegmentShares } from "./closestSoftCordSegmentShares";
 import { prepareSoftCordPoint } from "./prepareSoftCordPoint";
 
 /**
@@ -10,13 +10,20 @@ export function prepareSeparateSoftCordSegments(
   reach: number,
   friction: number,
 ): (moment: ISoftCordBuffers, a: number, b: number) => boolean {
+  const shares: Float64Array = new Float64Array(2);
   return (moment: ISoftCordBuffers, a: number, b: number): boolean => {
     const { predicted, position, inverseMass }: typeof moment = moment;
-    const [s, t]: [number, number] = closestSoftCordSegmentShares(
+    closestPackedSegments(
       predicted,
-      a,
-      b,
+      a * 3,
+      a * 3 + 3,
+      predicted,
+      b * 3,
+      b * 3 + 3,
+      shares,
     );
+    const s: number = shares[0]!;
+    const t: number = shares[1]!;
     const pointA: (
       buffer: Float64Array<ArrayBufferLike>,
       axis: number,

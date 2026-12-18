@@ -4,5 +4,5 @@ export interface ISewingMesh {
   readonly flat: IAutoMovieVector2[];
   readonly panels: string[];
   readonly indices: number[];
-  readonly openings: Map<number, string>;
-}
+  /** Opening bounded by the outline from each draw vertex to its successor. */
+  readonly openings: Map<number, string>;}

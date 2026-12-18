@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieExternalModelInspection } from "@automovie/interface";
 
+import { encodeGlbFixture } from "../test/ingest/encodeGlbFixture";
 import { inspectExternalModelBytes } from "./inspectExternalModelBytes";
 
 type Props = IAutoMovieExternalModelInspection.IProps;
@@ -203,5 +204,40 @@ describe("inspectExternalModelBytes", (): void => {
     assert.deepEqual(inspect(humanoid(), { profile: "gltf-humanoid-v1" }).humanoidBones, [
       { bone: "hips", node: 1, weighted: true },
     ]);
+  });
+
+  test("reports every claimant of a contested slot and weighted joints no slot took", (): void => {
+    function rig(names: readonly string[]): IAutoMovieExternalModelInspection {
+      return inspect(
+        {
+          ...humanoid(),
+          scenes: [{ nodes: [0, 1, 2] }],
+          nodes: [{ mesh: 0, skin: 0 }, ...names.map((name: string): object => ({ name }))],
+          skins: [{ joints: [1, 2] }],
+        },
+        { profile: "gltf-humanoid-v1" },
+      );
+    }
+    const contested: IAutoMovieExternalModelInspection = rig(["Hips", "pelvis"]);
+    assert.deepEqual(contested.humanoidBones, [{ bone: "hips", node: 1, weighted: true }]);
+    assert.deepEqual(contested.humanoidConflicts, [{ bone: "hips", nodes: [1, 2] }]);
+    assert.equal("unmappedJoints" in contested, false);
+    // Every vertex follows the first joint, which no convention names.
+    const loose: IAutoMovieExternalModelInspection = rig(["lamp", "Hips"]);
+    assert.deepEqual(loose.humanoidBones, [{ bone: "hips", node: 2, weighted: false }]);
+    assert.deepEqual(loose.unmappedJoints, [1]);
+    assert.equal("humanoidConflicts" in loose, false);
+  });
+
+  test("admits a VRM humanoid only with its required bones", (): void => {
+    assert.throws(
+      (): unknown =>
+        inspectExternalModelBytes({
+          path: "assets/actor.vrm",
+          bytes: encodeGlbFixture(JSON.stringify(humanoid())),
+          profile: "vrm-humanoid-v1",
+        }),
+      /^Error: VRM humanoid is missing required humanoid bones: .*head/u,
+    );
   });
 });

@@ -1,18 +1,18 @@
+import { AutoMovieCoreGarmentCompiler } from "@automovie/core";
 import type {
-  IAutoMovieError,
-  IAutoMovieGarmentFabric,
-  IAutoMovieGarmentPattern,
-  IAutoMovieGarmentSeam,
-  IAutoMovieGarmentTopology,
-  IAutoMovieGarmentWearer,
+  IAutoMovieArchetypeError,
+  IAutoMovieGarmentCut,
   IAutoMovieResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { draftTrousers } from "../internal/garment-trousers/draftTrousers";
-import { prepareTrousers } from "../internal/garment-trousers/prepareTrousers";
+import { declareTrousers } from "../internal/garment-trousers/declareTrousers";
 
-/** Four quarters with a cut-on waistband. All lengths are metres. */
+/**
+ * Four quarters with a cut-on waistband, drafted as `designs/titan` of
+ * FreeSewing (MIT), https://github.com/freesewing/freesewing, with the darts of
+ * GarmentCode's trousers (MIT), https://github.com/maria-korosteleva/GarmentCode.
+ * All lengths are metres.
+ */
 export namespace AutoMovieArchetypeTrousers {
   /**
    * Arcs from centre front or centre back to the side, one per body
@@ -51,9 +51,9 @@ export namespace AutoMovieArchetypeTrousers {
     readonly quarter: keyof IQuarters;
     /** Open run between the legs at the waist. */
     readonly intake: number;
-    /** Apex drop below the waist, above the full seat. */
+    /** Distance of the apex from the waist, square to it, above the full seat. */
     readonly depth: number;
-    /** Distance from the centre seam to the dart axis at the waist. */
+    /** Distance along the waist from the centre seam to the dart's middle. */
     readonly centre: number;
   }
 
@@ -99,7 +99,8 @@ export namespace AutoMovieArchetypeTrousers {
     readonly seatEase: IQuarters;
     /**
      * Sections between the waist and the full seat in increasing drop, such
-     * as the abdomen. The outseam runs straight between consecutive levels.
+     * as the abdomen. The widest one governs the seat, and trousers that are
+     * still too narrow at another are refused.
      */
     readonly levels: readonly ILevel[];
     /** At most one dart per quarter, typically one in each back quarter. */
@@ -112,175 +113,46 @@ export namespace AutoMovieArchetypeTrousers {
     readonly centre: IFaces;
     /** Waist to fork, including the cut-on band. */
     readonly rise: number;
+    /** Depth of the cut-on waistband, which the wearer's waist holds. */
     readonly band: number;
     /** Waist to full seat, between band and fork. */
     readonly depth: number;
     readonly left: ILeg;
     readonly right: ILeg;
     readonly allowance: IAllowance;
-    /** Segments per half leg and per crotch curve.
+    /**
+     * Straight pieces each curve and each half hem is drawn with.
      *
      * @type uint32
      * @minimum 4
      * @maximum 64
      */
     readonly segments: number;
-  }
-
-  export interface IDraft {
-    readonly pattern: IAutoMovieGarmentPattern;
-    readonly seams: readonly IAutoMovieGarmentSeam[];
-  }
-
-  /** Sagittal bend in the wearer frame. Angles are forward from down in degrees. */
-  export interface IBend {
-    /** Lateral distance from the sagittal plane to the leg axis below the fork. */
-    readonly offset: number;
-    readonly thigh: number;
-    readonly shin: number;
-  }
-
-  export interface IPose {
-    /** Centre of the supported top edge, +Y up, +Z forward, +X wearer's left. */
-    readonly waist: IAutoMovieVector3;
-    readonly left: IBend;
-    readonly right: IBend;
-  }
-
-  export interface IPrepared extends IDraft {
-    readonly topology: IAutoMovieGarmentTopology;
-    /** Physical stations of the moving sections, before material chart splits. */
-    readonly sections: (side: "left" | "right") => ISections;
-    /** Supported kinematic placement in physical particle order. */
-    readonly fit: (
-      pose: IPose,
-    ) => IAutoMovieResult<IFit, IAutoMovieError, null>;
     /**
-     * Dress an actual standing wearer. Each row first lies on the wearer's
-     * own section at its drop, around the convex hull at the Steiner offset
-     * that keeps its sewn girth. The cut then settles under gravity and its
-     * fabric with the waistband held, against frictionless skin. The settled
-     * drape is admitted only if no face's principal stretch exceeds the
-     * limit. Check contact and coverage on the result.
-     */
-    readonly wear: (
-      input: IWear,
-    ) => IAutoMovieResult<IWorn, IAutoMovieError, null>;
-  }
-
-  export interface IWear {
-    /** Neutral skin with hip, knee and ankle centres, in the waist's frame. */
-    readonly wearer: IAutoMovieGarmentWearer;
-    /** Centre of the waist opening, inside the wearer's waist section. */
-    readonly waist: IAutoMovieVector3;
-    /** Woven law of the cut, at the cut's areal density. */
-    readonly fabric: IAutoMovieGarmentFabric;
-    /**
-     * Least initial distance from each convex section in metres. It keeps
-     * the first placement off the skin and is no material gap.
-     *
-     * @minimum 0
-     */
-    readonly standoff: number;
-    /**
-     * Least settled gap between the skin and the cloth's mid-surface, at
-     * least half the fabric's thickness.
-     *
-     * @minimum 0
-     */
-    readonly clearance: number;
-    /**
-     * Largest admitted principal extension per flat metre of the settled
-     * drape, a delivery threshold separate from the fabric's own limit.
-     *
-     * @minimum 0
-     */
-    readonly stretch: number;
-    /**
-     * Largest residual speed in m/s over the drape's gravitational time.
+     * Widest step between neighbouring vertices along the sewn outlines, metres.
+     * Trousers to be worn need one fine enough to fold. Absent, the pieces keep
+     * only the vertices of their outlines.
      *
      * @exclusiveMinimum 0
      */
-    readonly speed: number;
-    /**
-     * Settling steps and descent iterations per step.
-     *
-     * @type uint32
-     * @minimum 1
-     */
-    readonly steps: number;
-    /**
-     * @type uint32
-     * @minimum 1
-     */
-    readonly iterations: number;
-  }
-
-  export interface IWorn {
-    /** Settled packed XYZ metres in physical particle order. */
-    readonly positions: Float64Array;
-    /** Worst faces of the settled drape. */
-    readonly strain: IStrain;
-    /** The initial placement the drape settled from, in the same order. */
-    readonly placed: Float64Array;
-    /** Settling steps used. */
-    readonly steps: number;
-    /** Residual speed in m/s at rest. */
-    readonly speed: number;
-  }
-
-  /** Worst faces against the flat charts, as in the material strain measure. */
-  export interface IStrain {
-    /** Largest principal stretch σ₁, current length per material metre. */
-    readonly principal: IPeak;
-    /** Smallest principal stretch σ₂ = J/σ₁. */
-    readonly minimum: IPeak;
-    /** Largest absolute angle change between warp and weft, in radians. */
-    readonly shear: IPeak;
-  }
-
-  export interface IPeak {
-    /** Triangle ordinal in the topology. */
-    readonly face: number;
-    readonly value: number;
-  }
-
-  /** The angle bisector cuts the knee ring. Lower stations rotate with the shin. */
-  export interface ISections {
-    readonly ring: readonly number[];
-    readonly shin: readonly number[];
-  }
-
-  export interface IFit {
-    readonly positions: Float64Array;
-    /** Cuff centres in the same space as the waist. */
-    readonly left: IAutoMovieVector3;
-    readonly right: IAutoMovieVector3;
+    readonly spacing?: number;
   }
 
   /**
-   * Draft each quarter from its own arcs at the waist, every measured level
-   * and the seat. The side seam sits at the seat quadrant boundary and
-   * moves at each higher level so the front and back outseams measure the
-   * same between consecutive levels. Each dart adds its intake to the
-   * drafted waist between its legs, so the sewn waist keeps the arcs. The crotch extensions follow the crotch
-   * arcs. Each leg tapers from the fork to the knee and hem with the
-   * same inseam and outseam run on its front and back.
+   * Cut the trousers, each quarter from its own arcs.
+   *
+   * The fork reaches as far as the crotch arcs ask, while the waist tilts with
+   * it. The back takes more of the leg's girth than the front, and both of its
+   * seams are as long as the front's. A dart adds its intake to the cut waist, so
+   * the sewn waist keeps the arcs.
+   *
+   * @param params The wearer's measures with the trousers' signed ease.
+   * @returns The cut, ready for a support that holds its waist, or every
+   *   finding on the measures.
    */
   export function draft(
     params: IParams,
-  ): IAutoMovieResult<IDraft, IAutoMovieError, null> {
-    return draftTrousers(params);
-  }
-
-  /**
-   * Sew both legs and bind the supported waist and articulated sections.
-   * The circular envelope uses the finished girths. Check the placed triangles
-   * against the actual wearer separately for clearance and fabric strain.
-   */
-  export function prepare(
-    params: IParams,
-  ): IAutoMovieResult<IPrepared, IAutoMovieError, null> {
-    return prepareTrousers(params);
+  ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieArchetypeError, null> {
+    return AutoMovieCoreGarmentCompiler.cut(declareTrousers(params));
   }
 }

@@ -32,13 +32,8 @@ export namespace AutoMovieMotionHumanHeldTool {
    * Skill and seed preserve the authored points and times.
    *
    * @param context The entered grip, writing surface and timed stroke.
-   * @returns The prepared stroke, decisive at `strokeStart`, or the original
-   * findings for an unheld pen, missing tip,
-   *   nonpositive `ready.y`, `lifted.y`, `approach` or `lift`, nonadvancing
-   *   segment times, coincident waypoints, a course on the pen itself, or a
-   *   point beyond the holding arm's fit.
+   * @returns The stroke, decisive at `strokeStart`.
    * @see https://doi.org/10.1016/0167-9457(91)90003-G
-   * @see https://github.com/mrdoob/three.js/blob/55ac1a2b1c21705e768cac2d0542f48d7e69bd32/src/extras/core/Curve.js#L153-L250 for the MIT-licensed distance clock underlying the trace command.
    * @mechanics delegated
    */
   export function write(
@@ -63,11 +58,7 @@ export namespace AutoMovieMotionHumanHeldTool {
    * Skill and seed preserve the authored times and joint travel.
    *
    * @param context The held tool, working digit, timing and optional pose.
-   * @returns The prepared tool cycle, decisive at `actuated`.
-   * @throws {Error} For an unheld tool, a site riding
-   *   no joint with declared travel, nonpositive squeeze or return times,
-   *   a negative dwell, nonpositive `position.seconds`, or an infeasible
-   *   digit or arm goal.
+   * @returns The tool's cycle, decisive at `actuated`.
    * @mechanics delegated
    */
   export function workHeld(
@@ -89,7 +80,7 @@ export namespace AutoMovieMotionHumanHeldTool {
     /** The hand holding the pen. */
     side: AutoMovieHumanSide;
     /** The paper's site, with +Y pointing out of the paper. */
-    surface: Required<IAutoMovieMotionFrameTargetSite>;
+    surface: IAutoMovieMotionFrameTargetSite & { entity: string };
     /** The entry tip point in the site's frame, with positive Y. */
     ready: IAutoMovieVector3;
     /** The first mark in the site's XZ plane, metres. */

@@ -7,8 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
+import { varyHumanAccuracy } from "../seeded-variation/varyHumanAccuracy";
+import { varyHumanOffset } from "../seeded-variation/varyHumanOffset";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { ZERO } from "../reference-frames/ZERO";
 import type { IScatter } from "./IScatter";
@@ -37,13 +38,13 @@ export function prepareScatter<Instant extends string>(
       : undefined;
   const tolerance: number = aim.tolerance ?? touch!.value;
   const lead: number = aim.type === "target" ? aim.duration : 0;
-  const aimed: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.target })(
+  const aimed: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+    prepareReferenceFrameAt(context, { target: aim.target })(
       t + lead,
     );
   if (!aimed.success) return aimed;
-  const held: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "held", prop } })(
+  const held: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+    prepareReferenceFrameAt(context, { target: { type: "held", prop } })(
       0,
     );
   if (!held.success) return withContactWarnings(held, aimed);
@@ -53,7 +54,7 @@ export function prepareScatter<Instant extends string>(
     ...context,
     offset: context.offset + t,
   };
-  const accurate: ReturnType<typeof AutoMovieMotionHumanVariation.accuracy> = AutoMovieMotionHumanVariation.accuracy(
+  const accurate: ReturnType<typeof varyHumanAccuracy> = varyHumanAccuracy(
     released,
     {
       distance: Math.hypot(
@@ -65,7 +66,7 @@ export function prepareScatter<Instant extends string>(
     },
   );
   if (!accurate.success) return withContactWarnings(accurate, aimed, held);
-  const drawn: ReturnType<typeof AutoMovieMotionHumanVariation.offset> = AutoMovieMotionHumanVariation.offset(
+  const drawn: ReturnType<typeof varyHumanOffset> = varyHumanOffset(
     released,
     {
       key: "custody.release",

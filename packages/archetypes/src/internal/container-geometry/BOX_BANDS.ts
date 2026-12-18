@@ -1,12 +1,14 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBox } from "../../props/container/AutoMovieArchetypeBox";
 import { BOX_CARTON_SOURCE } from "./BOX_CARTON_SOURCE";
+import { BOX_LOAD } from "./BOX_LOAD";
 
-/** The band of each free box dimension. */
+/** The band of each box dimension. */
 export const BOX_BANDS: Readonly<
-  Record<AutoMovieArchetypeBox.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeBox.Dimension, IAutoMovieModelBand>
 > = {
   width: AutoMovieArchetypeBand.of(
     "m",
@@ -35,5 +37,11 @@ export const BOX_BANDS: Readonly<
     0.9,
     AutoMovieArchetypeBand.TYPICAL_MASS,
     true,
+  ),
+  load: AutoMovieArchetypeBand.of(
+    "kg",
+    0,
+    BOX_LOAD,
+    "HSE INDG143 Figure 1, a man's lift close to the body between knuckle and elbow height (https://www.hse.gov.uk/pubns/indg143.pdf)",
   ),
 };

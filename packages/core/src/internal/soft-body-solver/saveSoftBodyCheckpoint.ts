@@ -2,12 +2,11 @@ import type { ISoftBodyCheckpoint } from "./ISoftBodyCheckpoint";
 import type { ISoftBodyTethered } from "./ISoftBodyTethered";
 
 /**
- * Save an integration's state before a step into its one checkpoint.
+ * Copy an integration's complete state into a checkpoint.
  *
  * Like MuJoCo `da8449a12f4c`, `src/engine/engine_support.c` (`mj_getState`,
- * l.213-255), the state is copied into storage the integration owns: the
- * first save allocates the checkpoint, and every later save overwrites the
- * same buffers in place and returns them.
+ * l.213-255), the state is copied into storage the caller owns: a given
+ * checkpoint is overwritten in place and returned, and none allocates one.
  */
 export function saveSoftBodyCheckpoint(
   checkpoint: ISoftBodyCheckpoint | undefined,

@@ -5,11 +5,10 @@ description: Implements and tests production source.
 
 # Development
 
-Use the [installed SDK](sdk.md) for production code.
-
 | Read | To |
 | --- | --- |
 | [Workflow](workflow.md) | Research, develop and test a mission's whole scope |
+| [Installed SDK](sdk.md) | Find and import a package declaration, or exchange media |
 | [Source layout](source-layout.md) | Place a source file, test, host or integration |
 | [Entity work](entities.md) | Build subjects, effects, screens or lettering |
 | [Modules](modules.md) | Compose shots and films, share modules or document choices |

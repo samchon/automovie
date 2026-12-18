@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { WALL_BANDS } from "../../internal/mounted-fixtures/WALL_BANDS";
 import { WALL_MASONRY_MODULE } from "../../internal/mounted-fixtures/WALL_MASONRY_MODULE";
 import { WALL_UNITS } from "../../internal/mounted-fixtures/WALL_UNITS";
@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeWall {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = WALL_UNITS;
 
   /**
@@ -128,6 +128,6 @@ export namespace AutoMovieArchetypeWall {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = WALL_BANDS;
 }

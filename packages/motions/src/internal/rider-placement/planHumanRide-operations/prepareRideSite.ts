@@ -50,7 +50,10 @@ export function prepareRideSite(
     return (t: number): ISample => read(context.offset + t);
   }
 
-  if (props.feet === undefined) return single(props.site, bind(props.site));
+  if (props.feet === undefined)
+    return props.site.type === "root"
+      ? prepareHumanFrame(context, props.site)().at
+      : single(props.site, bind(props.site));
   const { left, right }: IAutoMovieMotionHumanBase.IFeet = props.feet;
   const first: IBinding = bind(left);
   const shared: boolean = left.entity === right.entity;

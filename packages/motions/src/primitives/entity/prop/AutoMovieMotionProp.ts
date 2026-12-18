@@ -1,443 +1,170 @@
-import {
-  AutoMovieCoreConvexFracture,
-  AutoMovieCoreMotionBallistic,
-  AutoMovieCorePhysicalProjectile,
-  AutoMovieCorePhysicalProp,
-  AutoMovieCoreWind,
-  type IAutoMovieCoreKernelError,
-} from "@automovie/core";
 import type {
   IAutoMovieEntity,
-  IAutoMovieGeometryError,
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanBilliards,
+  IAutoMovieMotionBranch,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanBowling,
   IAutoMovieMotionHumanPrecisionDeck,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSheath,
-  IAutoMovieMotionHumanWaterPolo,
+  IAutoMovieMotionMateSegment,
+  IAutoMovieMotionMovement,
+  IAutoMovieMotionMovementDrawn,
+  IAutoMovieMotionMovementEntity,
+  IAutoMovieMotionMovementLine,
+  IAutoMovieMotionMovementMate,
+  IAutoMovieMotionMovementRigid,
   IAutoMovieMotionProp,
-  IAutoMoviePhysicalCoupledTargetError,
-  IAutoMoviePhysicalSimulation,
-  IAutoMoviePhysicalSimulationError,
-  IAutoMovieResult,
+  IAutoMovieMotionRigidBody,
+  IAutoMovieMotionRigidBreak,
+  IAutoMovieMotionRigidShapeDisc,
+  IAutoMovieMotionRigidShapePlate,
+  IAutoMovieMotionRigidShapeRound,
+  IAutoMovieMotionSupportPlane,
+  IAutoMovieMotionTravelSway,
+  IAutoMovieMotionTravelTrack,
   IAutoMovieRigidTransform,
-  IAutoMovieTrajectoryIntegrationError,
   IAutoMovieVector3,
   IAutoMovieWind,
 } from "@automovie/interface";
 
-import { articulate as articulateImplementation } from "../../../internal/entity-interaction/prop-motion/articulate";
-import { bake as bakeImplementation } from "../../../internal/entity-interaction/prop-motion/bake";
-import { flutter as flutterImplementation } from "../../../internal/entity-interaction/prop-motion/flutter";
-import { flutterInWind as flutterInWindImplementation } from "../../../internal/entity-interaction/prop-motion/flutterInWind";
-import { fracture as fractureImplementation } from "../../../internal/entity-interaction/prop-motion/fracture";
-import { fractureFall as fractureFallImplementation } from "../../../internal/entity-interaction/prop-motion/fractureFall";
-import { fractureSeparate as fractureSeparateImplementation } from "../../../internal/entity-interaction/prop-motion/fractureSeparate";
-import { fractureSettle as fractureSettleImplementation } from "../../../internal/entity-interaction/prop-motion/fractureSettle";
-import { goals as goalsImplementation } from "../../../internal/entity-interaction/prop-motion/goals";
-import { hang as hangImplementation } from "../../../internal/entity-interaction/prop-motion/hang";
-import { pocketed as pocketedImplementation } from "../../../internal/entity-interaction/prop-motion/pocketed";
-import { roll as rollImplementation } from "../../../internal/entity-interaction/prop-motion/roll";
-import { sheathe as sheatheImplementation } from "../../../internal/entity-interaction/prop-motion/sheathe";
-import { slide as slideImplementation } from "../../../internal/entity-interaction/prop-motion/slide";
-import { spinDown as spinDownImplementation } from "../../../internal/entity-interaction/prop-motion/spinDown";
-import { toppled as toppledImplementation } from "../../../internal/entity-interaction/prop-motion/toppled";
-import { vegetation as vegetationImplementation } from "../../../internal/entity-interaction/prop-motion/vegetation";
-import { vegetationPose as vegetationPoseImplementation } from "../../../internal/entity-interaction/prop-motion/vegetationPose";
-import { vegetationSiblingPose as vegetationSiblingPoseImplementation } from "../../../internal/entity-interaction/prop-motion/vegetationSiblingPose";
-
 /**
- * Prop laws: an entity's own joint movements, such as a door on its closer or
- * a cannon's recoiling barrel, as the entity's pose over film seconds.
- *
- * Each move is a closed profile of `AutoMovieCoreMotionProfile`:
- * minimum-jerk for a hand-moved part (Flash and Hogan 1985), trapezoid or
- * jerk-limited for a driven part, a critically damped closer, or an exact
- * pendulum at any amplitude by the Jacobi elliptic functions.
+ * Props that move by themselves: their own joints, a roll, a slide, a fall, a
+ * break, the wind, and the bodies a released ball strikes. A {@link line} runs
+ * between other things and a {@link drag} follows one.
  */
 export namespace AutoMovieMotionProp {
-  /** A rigid entity and the physical inputs for moving its root. */
+  /** A rigid entity and what it is let go with. */
   export interface IRootMotion<Link extends string, Motion> {
-    /** The displayed prop, placed by the physical plan's root frame. */
+    /** The displayed prop, whose root the movement places. */
     entity: IAutoMovieEntity<Link>;
 
-    /** The selected kernel's inputs on the film clock. */
+    /** The release on the film clock. */
     motion: Motion;
   }
 
-  /** A placed prop plan or the physical kernel's original refusal. */
-  export type IRootResult<Link extends string, Cause extends string = AutoMovieCorePhysicalProp.RefusalKind> =
-    IAutoMovieResult<IAutoMovieMotionEntityPlan<Link> | null, IAutoMovieMotionProp.IError<Cause>>;
+  /** A release onto a support plane, over its film window. */
+  export interface ISlide
+    extends Required<Pick<IAutoMovieMotionRigidBody, "velocity" | "start">> {
+    /** The world frame it is let go in. */
+    from: IAutoMovieRigidTransform;
 
-  /** A realized replacement, or available shard motion with the findings to repair. */
-  export type IFractureResult<T, Cause extends string> =
-    IAutoMovieResult<T | null, IAutoMovieMotionProp.IError<Cause>>;
+    /** The plane under it. */
+    surface: IAutoMovieMotionSupportPlane;
 
-  /** Failed capture, release, or floor contact in a prepared fracture. */
-  export type FractureFallCause = "source" | "floor" | "span"
-    | AutoMovieCoreMotionBallistic.FlightLegRefusal
-    | AutoMovieCorePhysicalProjectile.PlaneContactRefusal;
-
-  /**
-   * A convex prop hull and the sites that partition it in model metres.
-   */
-  export interface IFractureGeometry {
-    /** Points defining the closed convex source hull. */
-    corners: readonly IAutoMovieVector3[];
-
-    /**
-     * At least two distinct sites inside or on the hull, in piece order.
-     *
-     * @minItems 2
-     */
-    sites: readonly IAutoMovieVector3[];
+    /** The last film second. */
+    end: number;
   }
 
-  /**
-   * A rigid source, the authored film cue and its model-space partition.
-   */
-  export interface IFracture<Link extends string> {
-    /** The placed prop's existing entity plan, with one fixed root link. */
-    source: IAutoMovieMotionEntityPlan<Link>;
+  /** A round body released onto a support plane, its origin at its centre. */
+  export interface IRoll extends ISlide, Omit<IAutoMovieMotionRigidShapeRound, "type"> {
+    /**
+     * World angular velocity, radians per second; rolling without slip when
+     * absent.
+     */
+    spin?: IAutoMovieVector3;
+  }
 
-    /** The fracture cue in film seconds, within the source plan. */
-    time: number;
+  /** A disc let go leaning on its rim, its axis along local +Y. */
+  export interface ISpinDown extends Omit<IAutoMovieMotionRigidShapeDisc, "type"> {
+    /** The rim's first contact, world metres. */
+    point: IAutoMovieVector3;
+
+    /** The plane under it. */
+    surface: IAutoMovieMotionSupportPlane;
+
+    /** The film second it is let go. */
+    start: number;
+  }
+
+  /** A thin plate let go in air, its chord along local +X and span along +Z. */
+  export interface IFlutter extends Omit<IAutoMovieMotionRigidShapePlate, "type" | "turning"> {
+    /** The world frame it is let go in. */
+    from: IAutoMovieRigidTransform;
+
+    /** World metres per second. */
+    velocity: IAutoMovieVector3;
+
+    /** Turning speed about its +Z, degrees per second. */
+    spin: number;
+
+    /** The film second it is let go. */
+    start: number;
+
+    /** The level ground's world height, metres. */
+    ground: number;
+  }
+
+  /** A falling plate in the shot's authored wind. */
+  export interface IWindFlutter<Link extends string> extends IRootMotion<Link, IFlutter> {
+    /** The world wind, with optional shear and seeded gusts. */
+    wind: IAutoMovieWind;
+  }
+
+  /** A convex prop hull and the sites that partition it, in model metres. */
+  export type IFractureGeometry = Pick<IAutoMovieMotionRigidBreak, "corners" | "sites">;
+
+  /** A rigid source, the authored film cue and its model-space partition. */
+  export interface IFracture {
+    /** The movement whose body breaks. */
+    source: IAutoMovieMotionMovement;
+
+    /** The film second it breaks, or the source's cue, such as `landing`. */
+    time: IAutoMovieMotionRigidBreak["time"];
+
+    /** The movement that publishes the cue; the source when absent. */
+    by?: IAutoMovieMotionMovement;
 
     /** The source geometry in its model frame. */
     geometry: IFractureGeometry;
   }
 
-  /**
-   * Rigid shard meshes under one frozen world placement.
-   */
-  export interface IFracturePlacement {
-    /** The world placement captured from the source at the fracture cue. */
-    readonly frame: IAutoMovieRigidTransform;
-
-    /** The closed piece meshes in the shared model frame, in site order. */
-    readonly shards: readonly AutoMovieCoreConvexFracture.IShard[];
-  }
-
-  /**
-   * An authored replacement read on the film clock.
-   */
-  export interface IFracturePlan {
-    /** The `fracture` cue in film seconds. */
-    readonly instant: Readonly<IAutoMovieMotionEntityPlan.IInstant>;
-
-    /** Read the held replacement at or after `instant`, or null before. */
-    at(t: number): IFracturePlacement | null;
-  }
-
-  /**
-   * A prepared fracture released from rest above a level floor.
-   */
-  export interface IFractureFall {
-    /** The captured pieces and their pose at the fracture cue. */
-    source: IFracturePlan;
-
-    /** The closing film second of the requested span, after the cue. */
+  /** A fracture whose pieces fall to a level floor. */
+  export interface IFractureFall extends IFracture {
+    /** The last film second, after the cue. */
     end: number;
 
     /** Height of the level floor in world metres. */
     floor: number;
+
+    /** The floor's sliding friction; the pieces stay where they land when absent. */
+    friction?: number;
   }
 
-  /**
-   * The unchanged local shards at their falling world pose and velocity.
-   */
-  export interface IFractureFallPlacement extends IFracturePlacement {
-    /** Shared translation rate in world metres per second. */
-    readonly velocity: IAutoMovieVector3;
-  }
-
-  /**
-   * The film-readable fall of an already partitioned prop.
-   */
-  export interface IFractureFallPlan {
-    /** The fracture and release cue on the film clock. */
-    readonly instant: Readonly<IAutoMovieMotionEntityPlan.IInstant>;
-
-    /** The last flight sample, including its incoming velocity. */
-    readonly end: number;
-
-    /** Null before the cue. After `end`, hold the last pose at rest. */
-    at(t: number): IFractureFallPlacement | null;
-  }
-
-  /** A prepared fracture and the authored horizontal rate of each piece. */
+  /** A fracture and the authored horizontal rate of each piece. */
   export interface IFractureSeparation extends IFractureFall {
     /** World X and Z rates in metres per second, in fracture site order. */
-    readonly velocities: readonly Readonly<
-      Pick<IAutoMovieVector3, "x" | "z">
-    >[];
-  }
-
-  /** An unchanged local shard at its own world pose and velocity. */
-  export interface IFracturePiecePlacement extends Pick<
-    IFractureFallPlacement,
-    "frame" | "velocity"
-  > {
-    /** The local mesh and its original site ordinal. */
-    readonly shard: AutoMovieCoreConvexFracture.IShard;
-  }
-
-  /** A film reader for the separate trajectories of the staged pieces. */
-  export interface IFractureSeparationPlan extends Pick<
-    IFractureFallPlan,
-    "instant" | "end"
-  > {
-    /** Read the pieces in site order, or null before the cue. */
-    at(t: number): readonly IFracturePiecePlacement[] | null;
-  }
-
-  /** Film timing and piece poses for an inelastic drop onto a level floor. */
-  export interface IFractureSettlePlan extends Pick<
-    IFractureSeparationPlan,
-    "instant" | "at"
-  > {
-    /** The closing film second of the requested span. */
-    readonly end: number;
-
-    /** Each piece's first floor-contact cue, in fracture site order. */
-    readonly contacts: readonly Readonly<IAutoMovieMotionEntityPlan.IInstant>[];
-  }
-
-  /**
-   * Replace a convex set prop with its prepared pieces at a film cue.
-   *
-   * Supply the hull in the entity's model frame. The pieces appear at the
-   * source's displayed placement at `time` and keep that world placement.
-   * Keep the intact prop visible while the replacement reader returns null.
-   *
-   * @param props The rigid entity plan, the cue and the ordered local sites.
-   * @returns The placed replacement or a typed cue, entity or geometry refusal.
-   * @see AutoMovieCoreConvexFracture.partition
-   */
-  export function fracture<Link extends string>(
-    props: IFracture<Link>,
-  ): IAutoMovieResult<
-    IFracturePlan,
-    IAutoMovieMotionProp.IError<"time" | "entity" | "geometry"> | IAutoMovieGeometryError,
-    IFracturePlacement | null
-  > {
-    return fractureImplementation<Link>(props);
-  }
-
-  /**
-   * Drop the staged pieces vertically from the fracture cue.
-   *
-   * All pieces start at the displayed fracture pose, from rest, with their
-   * rotations fixed. They share the same displacement under standard gravity,
-   * so their local arrangement stays fixed. The lowest rotated vertex must
-   * clear the level floor from release until `end`. It may touch the floor
-   * at `end`; any further descent or response needs its own action.
-   *
-   * @param props The prepared fracture, the film-second end and the floor height.
-   * @returns The fall reader or a typed source, span, floor or Engine refusal.
-   * @see AutoMovieCoreMotionBallistic.prepareFlight
-   * @see AutoMovieCorePhysicalProjectile.firstPlaneContact
-   */
-  export function fractureFall(
-    props: IFractureFall,
-  ): IFractureResult<IFractureFallPlan, FractureFallCause> {
-    return fractureFallImplementation(props);
-  }
-
-  /**
-   * Send the staged pieces along separately authored horizontal paths.
-   *
-   * Each piece starts at the captured fracture pose with its own horizontal
-   * rate and zero vertical rate. Standard gravity acts with fixed attitudes
-   * through `end`. The level floor must stay clear until then. Read the
-   * incoming rates at `end` and the held poses afterward. Choose outgoing
-   * rates that separate the pieces. The floor is the sole collider checked.
-   *
-   * @param props The prepared fracture, the film span, floor and world rates.
-   * @returns The piece trajectories or a typed source, span, floor, rate count or Engine refusal.
-   * @see AutoMovieCoreMotionBallistic.prepareFlight
-   * @see AutoMovieCorePhysicalProjectile.firstPlaneContact
-   */
-  export function fractureSeparate(
-    props: IFractureSeparation,
-  ): IFractureResult<IFractureSeparationPlan, FractureFallCause | "velocity-count"> {
-    return fractureSeparateImplementation(props);
-  }
-
-  /**
-   * Drop the staged pieces from rest and hold each one at its floor contact.
-   *
-   * The pieces fall vertically under standard gravity with fixed attitudes.
-   * Each comes to rest at the first contact of its lowest vertex with the
-   * level floor, including a touch at release or at the closing second.
-   * Preparation refuses a piece that begins through the floor or has not
-   * reached it by `end`. The floor is the sole collider.
-   *
-   * @param props The prepared fracture, closing film second and floor height.
-   * @returns The piece trajectories and their contact cues, or a typed refusal.
-   * @see AutoMovieCoreMotionBallistic.prepareFlight
-   * @see AutoMovieCorePhysicalProjectile.firstPlaneContact
-   */
-  export function fractureSettle(
-    props: IFractureFall,
-  ): IFractureResult<IFractureSettlePlan, FractureFallCause> {
-    return fractureSettleImplementation(props);
-  }
-
-  /**
-   * Stage a rolling ball, barrel or wheel over its declared support.
-   *
-   * The prop origin is at the roll centre. The physical plan supplies any
-   * `rolling` and `rest` cues and holds the final pose after its end.
-   *
-   * @param props The entity and the centre, surface and release inputs.
-   * @returns The entity plan or the unchanged support or roll refusal.
-   * @see AutoMovieCorePhysicalProp.roll
-   */
-  export function roll<Link extends string>(
-    props: IRootMotion<Link, AutoMovieCorePhysicalProp.IRoll>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionEntityPlan<Link> | null,
-    IAutoMovieMotionProp.IError<AutoMovieCorePhysicalProp.RefusalKind> | IAutoMovieTrajectoryIntegrationError
-  > {
-    return rollImplementation<Link>(props);
-  }
-
-  /**
-   * Stage a released prop sliding along a plane with its orientation held.
-   *
-   * The movement publishes `rest` if the prop comes to a permanent stop.
-   * The plan keeps that endpoint, including when it falls outside the
-   * requested slide window.
-   *
-   * @param props The entity and the release frame, velocity and surface.
-   * @returns The entity plan or the unchanged slide refusal.
-   * @see AutoMovieCorePhysicalProp.slide
-   */
-  export function slide<Link extends string>(
-    props: IRootMotion<Link, AutoMovieCorePhysicalProp.ISlide>,
-  ): IRootResult<Link> {
-    return slideImplementation<Link>(props);
-  }
-
-  /**
-   * Stage a coin or disc precessing on its rim.
-   *
-   * Place the prop's centre at its rig origin and align its disc axis with
-   * local +Y. The physical plan publishes `flat` when the disc settles.
-   *
-   * @param props The entity and its disc, tilt and support inputs.
-   * @returns The entity plan or the unchanged spin-down refusal.
-   * @see AutoMovieCorePhysicalProp.spinDown
-   */
-  export function spinDown<Link extends string>(
-    props: IRootMotion<Link, AutoMovieCorePhysicalProp.ISpinDown>,
-  ): IRootResult<Link> {
-    return spinDownImplementation<Link>(props);
-  }
-
-  /**
-   * Stage a leaf, card or sheet of paper falling from a release frame.
-   *
-   * Align the chord with local +X and the span with +Z. The generated
-   * `landing` cue marks the first ground contact and the end of the descent.
-   *
-   * @param props The entity and the plate, release and air inputs.
-   * @returns The entity plan or the unchanged flutter refusal.
-   * @see AutoMovieCorePhysicalProp.flutter
-   */
-  export function flutter<Link extends string>(
-    props: IRootMotion<Link, AutoMovieCorePhysicalProp.IFlutter>,
-  ): IRootResult<Link> {
-    return flutterImplementation<Link>(props);
-  }
-
-  /** A falling plate-shaped prop in the shot's authored wind. */
-  export interface IWindFlutter<Link extends string> extends IRootMotion<
-    Link,
-    Omit<AutoMovieCorePhysicalProp.IFlutter, "wind">
-  > {
-    /** The world wind, with optional shear and seeded gusts. */
-    wind: IAutoMovieWind;
-  }
-
-  /**
-   * Stage a falling leaf, card or sheet in the shot's wind field.
-   *
-   * Prepare the wind once and use its world position and film-second reader
-   * throughout the fall. The displayed plan retains the fall's `landing` cue.
-   *
-   * @param props The entity, plate and release, and the shot's wind.
-   * @returns The plan or the original wind or fall refusal.
-   * @see AutoMovieCoreWind.prepare
-   * @see flutter
-   */
-  export function flutterInWind<Link extends string>(
-    props: IWindFlutter<Link>,
-  ): IRootResult<Link, AutoMovieCorePhysicalProp.RefusalKind | AutoMovieCoreWind.RefusalKind> {
-    return flutterInWindImplementation<Link>(props);
+    velocities: NonNullable<IAutoMovieMotionRigidBreak["velocities"]>;
   }
 
   /** One branch placed in the wind on the film clock. */
   export interface IVegetation {
     /** The branch's world placement and material. */
-    branch: AutoMovieCoreWind.IBranch;
+    branch: IAutoMovieMotionBranch & Omit<IAutoMovieMotionTravelSway.IPlaced, "branch">;
 
     /** The mean wind and any shear or seeded gusts for the shot. */
     wind: IAutoMovieWind;
   }
 
-  /**
-   * Stage a branch, stalk or blade of grass bending in the shot's wind.
-   *
-   * Read the result in film seconds. It supplies the world bend axis,
-   * the tip offset in metres and the local turn in degrees at any fraction
-   * of the branch length. Reuse the wind seed for adjoining shots.
-   *
-   * @param props The placed branch and the shot's wind.
-   * @returns The prepared bend or the original wind or branch refusal.
-   * @see AutoMovieCoreWind.prepare
-   * @see AutoMovieCoreWind.sway
-   */
-  export function vegetation(
-    props: IVegetation,
-  ): IAutoMovieResult<
-    (t: number) => AutoMovieCoreWind.IBend,
-    IAutoMovieCoreKernelError<AutoMovieCoreWind.RefusalKind>,
-    null
-  > {
-    return vegetationImplementation(props);
-  }
-
-  /**
-   * The beam properties and rig link of a rigid branch growing along link +X,
-   * the way an archetype's hinge frame lays its moving part; a lowered hinge
-   * turns about the link's +Y.
-   */
-  export interface IVegetationHinge<Link extends string> {
-    /** The uncoupled branch hinge, with no interlock. */
+  /** A placed entity with one hinge carrying a branch along the link's +X. */
+  export interface IVegetationPose<Link extends string>
+    extends
+      Omit<IVegetationSiblingPose<Link>, "branches">,
+      Omit<IAutoMovieMotionTravelSway.IHinge, "link"> {
+    /** The uncoupled branch hinge. */
     link: Link;
-
-    /** Beam properties. Rest placement and direction come from the link. */
-    branch: Omit<AutoMovieCoreWind.IBranch, "base" | "direction">;
   }
 
-  /**
-   * A placed entity with one hinge carrying a branch along the link's +X.
-   */
-  export interface IVegetationPose<
-    Link extends string,
-  > extends IVegetationHinge<Link> {
+  /** A fixed entity with branches and the twigs they carry on one film window. */
+  export interface IVegetationSiblingPose<Link extends string> {
     /** The entity, with all other joints fixed. */
     entity: IAutoMovieEntity<Link>;
 
     /** The entity's fixed world placement. */
     placement: IAutoMovieRigidTransform;
 
-    /** The shot's wind, sampled at the branch's rest midpoint. */
+    /** Distinct hinges on the fixed plant or on one another, and their beams. */
+    branches: readonly IAutoMovieMotionTravelSway.IHinge[];
+
+    /** The shot's wind. */
     wind: IAutoMovieWind;
 
     /** Start of the bend on the film clock. */
@@ -447,232 +174,357 @@ export namespace AutoMovieMotionProp {
     end: number;
   }
 
+  /** The playing surface, the released ball and the loose targets. */
+  export type IDeck = Omit<
+    IAutoMovieMotionHumanPrecisionDeck,
+    "maximumSteps" | "floorBounds"
+  >;
+
+  /** A delivery and the standing bodies to watch. */
+  export interface IToppled {
+    /** The delivery. */
+    deck: IAutoMovieMotionMovementRigid;
+
+    /** The pins, each upright on its base with +Y along its axis. */
+    pins: readonly string[];
+  }
+
+  /** A shot, the balls to credit and the mouths they drop through. */
+  export interface IPocketed {
+    /** The shot. */
+    deck: IAutoMovieMotionMovementRigid;
+
+    /** The balls to credit. */
+    balls: readonly string[];
+
+    /** The table's pocket mouths, or a green's cup, at bed height. */
+    pockets: readonly IAutoMovieMotionHumanPrecisionDeck.IPocket[];
+  }
+
+  /** A thrown ball's flight and the goal it may enter. */
+  export interface IGoals {
+    /** The flight. */
+    flight: IAutoMovieMotionMovementRigid;
+
+    /** The ball. */
+    ball: string;
+
+    /** The fixed goal with a level `mouth`, its +Z toward the field. */
+    goal: IAutoMovieMotionHumanProp;
+  }
+
   /**
-   * Pose a rigid branch link using the prepared bend's tip direction.
+   * Break a convex prop into its pieces where it stands at a film cue.
    *
-   * The hinge has to align with either direction of the world bend axis
-   * with a transverse component on the bending axis. The root holds its supplied frame.
-   * The plan holds the first and last joint values outside the film window.
-   * The link shows the tip tangent as a rotation about the branch's fixed
-   * base. Use {@link vegetation} for the beam's curved tip displacement.
-   *
-   * @param props The fixed entity placement, one hinge, material, wind and window.
-   * @returns The articulated plan or a refusal for its clock, hinge, branch or wind.
-   * @throws {RangeError} If the entity rig or its rigid placement is malformed.
-   * @see AutoMovieCoreWind.sway
-   * @mechanics delegated
+   * The pieces keep the place they break in. Publishes `fracture`.
    */
+  export function fracture(props: IFracture): IAutoMovieMotionMovementRigid {
+    return { type: "rigid", bodies: [], breaks: { ...broken(props), held: true } };
+  }
+
+  /** Break a prop and drop its pieces from rest onto a level floor. */
+  export function fractureFall(props: IFractureFall): IAutoMovieMotionMovementRigid {
+    return {
+      type: "rigid",
+      bodies: [],
+      breaks: broken(props),
+      planes: [level(props.floor, props.friction)],
+      end: props.end,
+    };
+  }
+
+  /** Break a prop and send its pieces off at their own horizontal rates. */
+  export function fractureSeparate(
+    props: IFractureSeparation,
+  ): IAutoMovieMotionMovementRigid {
+    return {
+      type: "rigid",
+      bodies: [],
+      breaks: { ...broken(props), velocities: props.velocities },
+      planes: [level(props.floor, props.friction)],
+      end: props.end,
+    };
+  }
+
+  /** Break a prop and bring each piece to rest where it meets the floor. */
+  export function fractureSettle(
+    props: Omit<IFractureFall, "friction">,
+  ): IAutoMovieMotionMovementRigid {
+    return fractureFall(props);
+  }
+
+  /**
+   * Roll a ball, barrel or wheel over its support.
+   *
+   * Publishes `rolling` where it stops slipping and `rest` where it stops.
+   */
+  export function roll<Link extends string>(
+    props: IRootMotion<Link, IRoll>,
+  ): IAutoMovieMotionMovementRigid {
+    const { radius, gyration, axis, surface, end, ...release } = props.motion;
+    return {
+      type: "rigid",
+      bodies: [
+        {
+          entity: props.entity,
+          shape: {
+            type: "round",
+            radius,
+            gyration,
+            ...(axis === undefined ? {} : { axis }),
+          },
+          ...release,
+        },
+      ],
+      planes: [surface],
+      end,
+    };
+  }
+
+  /** Slide a released prop along a plane with its orientation held. */
+  export function slide<Link extends string>(
+    props: IRootMotion<Link, ISlide>,
+  ): IAutoMovieMotionMovementRigid {
+    const { surface, end, ...release } = props.motion;
+    return {
+      type: "rigid",
+      bodies: [{ entity: props.entity, shape: { type: "upright" }, ...release }],
+      planes: [surface],
+      end,
+    };
+  }
+
+  /** Spin a coin or disc down on its rim until it lies `flat`. */
+  export function spinDown<Link extends string>(
+    props: IRootMotion<Link, ISpinDown>,
+  ): IAutoMovieMotionMovementRigid {
+    const { point, surface, start, ...disc } = props.motion;
+    return {
+      type: "rigid",
+      bodies: [
+        {
+          entity: props.entity,
+          shape: { type: "disc", ...disc },
+          from: { position: point, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          start,
+        },
+      ],
+      planes: [surface],
+    };
+  }
+
+  /** Drop a leaf, card or sheet of paper through still air to its `landing`. */
+  export function flutter<Link extends string>(
+    props: IRootMotion<Link, IFlutter>,
+  ): IAutoMovieMotionMovementRigid {
+    const { chord, thickness, density, spin, ground, ...release } = props.motion;
+    return {
+      type: "rigid",
+      bodies: [
+        {
+          entity: props.entity,
+          shape: { type: "plate", chord, thickness, density, turning: spin },
+          ...release,
+        },
+      ],
+      planes: [level(ground)],
+    };
+  }
+
+  /** Drop a leaf, card or sheet through the shot's wind to its `landing`. */
+  export function flutterInWind<Link extends string>(
+    props: IWindFlutter<Link>,
+  ): IAutoMovieMotionMovementRigid {
+    return { ...flutter(props), wind: props.wind };
+  }
+
+  /** Bend a branch, stalk or blade of grass without a rig in the wind. */
+  export function vegetation(props: IVegetation): IAutoMovieMotionMovementEntity {
+    const { base, direction, ...branch } = props.branch;
+    return {
+      type: "entity",
+      travels: [
+        { type: "sway", branches: [{ base, direction, branch }], wind: props.wind },
+      ],
+    };
+  }
+
+  /** Bend one branch of a fixed entity on its own hinge. */
   export function vegetationPose<Link extends string>(
     props: IVegetationPose<Link>,
-  ): IRootResult<Link, AutoMovieCoreWind.RefusalKind | "hinge" | "clock"> {
-    return vegetationPoseImplementation<Link>(props);
+  ): IAutoMovieMotionMovementEntity {
+    const { link, branch, ...scene } = props;
+    return vegetationSiblingPose({ ...scene, branches: [{ link, branch }] });
   }
 
-  /**
-   * A fixed entity with two or more independent branches on one film window.
-   */
-  export interface IVegetationSiblingPose<
-    Link extends string,
-  > extends Omit<IVegetationPose<Link>, "link" | "branch"> {
-    /** Distinct hinges of the same fixed parent. All other joints are fixed. */
-    branches: readonly [
-      IVegetationHinge<Link>,
-      IVegetationHinge<Link>,
-      ...IVegetationHinge<Link>[],
-    ];
-  }
-
-  /**
-   * Pose sibling branch hinges in one fixed entity and one shot wind field.
-   *
-   * Each hinge follows the beam's tip tangent at its own world rest placement.
-   * All joint travels share the film clock and hold their boundary values
-   * outside it. The link-addressed channels follow Godot 7c97c297,
-   * `scene/resources/animation.cpp`, `Animation::track_set_path`.
-   *
-   * @param props The fixed placement, sibling hinges, wind and film window.
-   * @returns The articulated plan or a refusal for its clock, wind, beam,
-   *   duplicate link, different parent or inadmissible hinge.
-   * @throws {RangeError} If the entity rig or its rigid placement is malformed.
-   * @see vegetationPose
-   * @mechanics delegated
-   */
+  /** Bend the branches of a fixed entity, and twigs on them, in one wind. */
   export function vegetationSiblingPose<Link extends string>(
     props: IVegetationSiblingPose<Link>,
-  ): IRootResult<Link, AutoMovieCoreWind.RefusalKind | "hinge" | "clock" | "duplicate" | "non-sibling"> {
-    return vegetationSiblingPoseImplementation<Link>(props);
+  ): IAutoMovieMotionMovementEntity {
+    const { entity, placement, branches, wind, start, end } = props;
+    return {
+      type: "entity",
+      entity,
+      course: { type: "placement", placement },
+      travels: [{ type: "sway", branches, wind }],
+      start,
+      end,
+    };
   }
 
   /**
-   * Plan an entity's own joint movements.
+   * Move an entity's own joints.
    *
-   * A link's value is its latest-begun track's profile at the second, with ties
-   * going to the last authored track. It holds the first track's first value
-   * before any track begins. A link with no track is absent from the pose. Each
-   * pendulum track publishes a `swing:<link>` cycle at its exact period. A
-   * track's `launch` value is published as `launch:<link>` at the first second
-   * the profile reaches it: within its move, or within its first half swing for
-   * a pendulum. The plan runs from the earliest track's start to the latest's
-   * end, infinite when a closer or pendulum never settles.
-   *
-   * @param props The entity, its placement and its tracks. Before planning, the
-   *   rig admits every pose the tracks reach: no joint past its limit, no
-   *   interlocked joint off its rest while the joint that holds it lies outside
-   *   its free range (a door hinged open while its bolt is out), no coupled
-   *   joint driven but through a reversible coupling. A door is opened by first
-   *   turning its key and then swinging its leaf, each on its own track.
-   * @returns The plan, or a refusal: no track, a link the rig lacks or that is
-   *   not a revolute, continuous or prismatic joint, a track that begins before
-   *   the track of its link before it ends, one that does not begin at the
-   *   value that track ends at, or a pose the rig refuses, at its second.
-   * @throws {Error} As `AutoMovieCoreMotionProfile.prepare` refuses a
-   *   profile's own figures.
+   * Tracks of one link follow each other, each beginning where the one before
+   * ended. A door is opened by first turning its key and then swinging its
+   * leaf, each on its own track.
    */
   export function articulate<Link extends string>(
     props: IAutoMovieMotionProp.IArticulateProps<Link>,
-  ): IAutoMovieMotionProp.IArticulateResult<Link> {
-    return articulateImplementation<Link>(props);
+  ): IAutoMovieMotionMovementEntity {
+    return {
+      type: "entity",
+      entity: props.entity,
+      course: { type: "placement", placement: props.placement },
+      travels: props.tracks.map(
+        (track: IAutoMovieMotionProp.ITrack<Link>): IAutoMovieMotionTravelTrack => ({
+          type: "track",
+          ...track,
+        }),
+      ),
+    };
   }
 
   /**
-   * Bake a released ball on its playing surface and what it does to loose
-   * targets: a bowling ball on the lane and its pins, a cue ball and its object
-   * balls, a putt on the green.
-   *
-   * Use it after the performer's release, with the ball's displayed pose and
-   * velocity, and show the props from the returned cache with its film second
-   * offset. For a flight that meets nothing, use the performance's launch.
-   *
-   * The bodies are one rigid simulation at 120 Hz, so contact order and target
-   * motion follow the profiles and materials given. Skill and seed change
-   * nothing.
-   *
-   * @param input The release, the fixed surface, the placed targets and the
-   *   simulated extent.
-   * @returns The replay of every body and the first target the ball strikes, if
-   *   any.
-   * @returns The deck playback, or completed frames and the physical findings.
+   * Run a released ball over its playing surface into loose targets: a bowling
+   * ball on the lane and its pins, a cue ball and its object balls, a putt on
+   * the green.
    */
-  export function bake(
-    input: IAutoMovieMotionHumanPrecisionDeck,
-  ): Promise<IAutoMovieResult<
-    IAutoMovieMotionHumanPrecisionDeck.IResult,
-    IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError,
-    IAutoMoviePhysicalSimulation.IPrefix | null
-  >> {
-    return bakeImplementation(input);
+  export function bake(props: IDeck): IAutoMovieMotionMovementRigid {
+    const { release, duration, surface, ball, targets, floor } = props;
+    return {
+      type: "rigid",
+      bodies: [
+        { ...placed(surface), fixed: true },
+        { ...placed(ball), velocity: ball.velocity },
+        ...targets.map(placed),
+      ],
+      planes: [level(floor)],
+      end: release + duration,
+    };
+
+    function placed(
+      rigid: IAutoMovieMotionHumanPrecisionDeck.IRigid,
+    ): IAutoMovieMotionRigidBody {
+      return {
+        shape: { type: "profile", id: rigid.id, profile: rigid.profile },
+        from: rigid.pose,
+        start: release,
+      };
+    }
+  }
+
+  /** Report the pins a delivery leaves down: the bowling score of one ball. */
+  export function toppled(props: IToppled): IAutoMovieMotionMovementRigid {
+    return {
+      ...props.deck,
+      watch: [...(props.deck.watch ?? []), { type: "toppling", bodies: props.pins }],
+    };
+  }
+
+  /** Report the balls a shot drops into a pocket or a cup. */
+  export function pocketed(props: IPocketed): IAutoMovieMotionMovementRigid {
+    return {
+      ...props.deck,
+      watch: [
+        ...(props.deck.watch ?? []),
+        { type: "crossing", bodies: props.balls, mouths: props.pockets },
+      ],
+    };
+  }
+
+  /** Report the goals a thrown ball scores through a fixed mouth. */
+  export function goals(props: IGoals): IAutoMovieMotionMovementRigid {
+    return {
+      ...props.flight,
+      watch: [
+        ...(props.flight.watch ?? []),
+        { type: "crossing", bodies: [props.ball], mouths: [props.goal] },
+      ],
+    };
   }
 
   /**
-   * Read the pins a baked delivery leaves down: the bowling score of one ball.
+   * Seat a blade in a carrier on the line it is drawn and returned along: a
+   * sword in its scabbard, a knife in its sheath.
    *
-   * A pin is down when its axis leans past the angle at which its centre of
-   * mass passes over the rim of its base at the cache's end; one moved but
-   * standing is not (USBC). Use {@link pocketed} for balls dropped. Skill and
-   * seed change nothing.
-   *
-   * @param props The placed pins, each upright on its base with +Y along its
-   *   axis, and the baked deck.
-   * @returns The ids of the pins down in rack order, with any findings about
-   *   pins whose support hull or baked track could not be read.
-   */
-  export function toppled(
-    props: IAutoMovieMotionHumanBowling.IReadPinfall,
-  ): IAutoMovieResult<string[], IAutoMovieMotionError, string[] | null> {
-    return toppledImplementation(props);
-  }
-
-  /**
-   * Read the balls a baked shot drops into a pocket or a cup.
-   *
-   * A ball is credited at the first cache frame where the whole of it is below
-   * the bed, to the mouth whose reach holds it then; one that falls elsewhere
-   * left the table and is not credited. Use {@link toppled} for pins. Skill and
-   * seed change nothing.
-   *
-   * @param props The balls, each one rigid sphere about its centre of mass, the
-   *   mouths at bed height and the baked shot.
-   * @returns The credited balls in drop order and any findings about the sphere,
-   *   mouths or baked track needed to read the rest of the shot.
-   */
-  export function pocketed(
-    props: IAutoMovieMotionHumanBilliards.IReadPocketed,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrecisionDeck.IPocketed[],
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrecisionDeck.IPocketed[] | null
-  > {
-    return pocketedImplementation(props);
-  }
-
-  /**
-   * Read the direct goals one ball scores in a placed film.
-   *
-   * The fixed goal's `mouth` aperture is level, its origin on the sill and its
-   * +Z toward the field. A drag-free spherical flight scores when it comes from
-   * the field and the whole sphere passes inside the mouth before the flight
-   * ends, is caught or is thrown again. Skill and seed change nothing.
-   *
-   * @param props The film, the ball and the fixed goal.
-   * @returns The goals in flight order, each at the second the ball clears the
-   *   plane.
-   * @throws {Error} `affordance` on `goal` for a movable
-   *   goal or a mouth without positive dimensions or a level frame: fix the goal
-   *   with its mouth facing the field.
-   */
-  export function goals(
-    props: IAutoMovieMotionHumanWaterPolo.IGoal,
-  ): IAutoMovieResult<readonly IAutoMovieMotionHumanWaterPolo.ICue[], IAutoMovieMotionError, null> {
-    return goalsImplementation(props);
-  }
-
-  /**
-   * Seat a blade in a carrier and derive the line it is drawn and returned
-   * along: a sword in its scabbard, a knife in its sheath.
-   *
-   * Use it to stage the two props, then draw and return the blade along the
-   * carrier's own slider. The carrier may be worn or placed, upright or canted.
-   * Use {@link hang} for where a worn carrier hangs.
-   *
-   * The seat is the mouth turned so the blade's +Y runs in; the entry lies out
-   * along the mouth's +Y by the blade's reach and `clearance`. Skill and seed
-   * change nothing.
-   *
-   * @param carrier The carrier, declaring the mouth.
-   * @param blade The free blade, declaring its tip on its own +Y and its handle.
-   * @param params The affordance ids and the drawn clearance, metres.
-   * @returns The carrier with the seat, entry, slider and guide, the blade
-   *   mounted on the seat, and the staged ids.
-   * Refuse `affordance` on `mouth`, `tip` or
-   *   `handle` a prop lacks, or a tip off the blade's +Y: name one it has.
-   *   `parameter` on `clearance` that is not positive, and on `blade` for one
-   *   already worn, mounted, moving or fixed: give a free blade.
+   * The carrier may be worn or placed, upright or canted. Use {@link hang} for
+   * where a worn carrier hangs.
    */
   export function sheathe(
     carrier: IAutoMovieMotionHumanProp,
     blade: IAutoMovieMotionHumanProp,
     params: IAutoMovieMotionHumanSheath.IParams,
-  ): IAutoMovieResult<IAutoMovieMotionHumanSheath.IStaging, IAutoMovieMotionError, null> {
-    return sheatheImplementation(carrier, blade, params);
+  ): IAutoMovieMotionMovementMate {
+    return { type: "mate", seat: { type: "socket", carrier, blade, ...params } };
   }
 
   /**
-   * Where a carrier hangs at its wearer's hip, read from that wearer's own
-   * body, so one authored hang fits a narrow and a broad pelvis alike.
-   *
-   * The mouth stands on the belt line, out to the side turned ahead, beyond the
-   * pelvis's colliders by the room. Use the result as the prop's `worn` frame.
-   * Skill and seed change nothing. No refusal.
-   *
-   * @param body The wearer.
-   * @param hang The hip, the belt line, the direction, the room, the carrier's
-   *   mouth and its turn.
-   * @returns The carrier's frame in the hips' posed frame.
+   * Hang a carrier at its wearer's hip, on the belt line and clear of the
+   * pelvis, so one authored hang fits a narrow and a broad pelvis alike.
    */
   export function hang(
     body: Pick<IAutoMovieMotionHumanBody, "profile">,
-    hang: IAutoMovieMotionHumanSheath.IHang,
-  ): IAutoMovieRigidTransform {
-    return hangImplementation(body, hang);
+    hip: IAutoMovieMotionHumanSheath.IHang,
+  ): IAutoMovieMotionMovementMate {
+    return { type: "mate", seat: { type: "hip", body, ...hip } };
+  }
+
+  /**
+   * Wear a piece on the body part it covers, so it rides that bone: a helmet on
+   * the head, a greave on the lower leg, a gauntlet whose fingers close with the
+   * hand.
+   */
+  export function wear(
+    props: Omit<IAutoMovieMotionMateSegment, "type">,
+  ): IAutoMovieMotionMovementMate {
+    return { type: "mate", seat: { type: "segment", ...props } };
+  }
+
+  /**
+   * Draw a strap, rope or cord taut between things that move on their own: a
+   * trace from the collar to the single tree, a driving line from the bit
+   * through the terrets to the driver's hands, a lead from the halter to the
+   * leader's hand.
+   */
+  export function line(
+    props: Omit<IAutoMovieMotionMovementLine, "type">,
+  ): IAutoMovieMotionMovementLine {
+    return { type: "line", ...props };
+  }
+
+  /**
+   * Drag a load without wheels behind a moving entity: a harrow, a log, a
+   * sledge.
+   */
+  export function drag(
+    props: Omit<IAutoMovieMotionMovementDrawn, "type">,
+  ): IAutoMovieMotionMovementDrawn {
+    return { type: "drawn", ...props };
+  }
+
+  /** The source, its cue and its partition, as one break. */
+  function broken(props: IFracture): IAutoMovieMotionRigidBreak {
+    const { source, time, by, geometry } = props;
+    return { source, time, ...(by === undefined ? {} : { by }), ...geometry };
+  }
+
+  /** A level plane at a world height. */
+  function level(height: number, friction?: number): IAutoMovieMotionSupportPlane {
+    return {
+      point: { x: 0, y: height, z: 0 },
+      normal: { x: 0, y: 1, z: 0 },
+      ...(friction === undefined ? {} : { friction }),
+    };
   }
 }

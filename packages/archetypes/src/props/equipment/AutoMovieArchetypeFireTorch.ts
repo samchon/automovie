@@ -15,7 +15,6 @@ export namespace AutoMovieArchetypeFireTorch {
    * @param seed Numeric seed for omitted values. Omit it for 0.508 metres tall,
    *   with a 0.035 metre shaft and 0.065 metre head diameter.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeFireTorch.IParams | undefined = undefined,

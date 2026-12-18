@@ -19,7 +19,7 @@ import { isHumanMissing } from "../../human-performance-reading/isHumanMissing";
 import { uprightHumanPropFrame } from "../../partner-exchange/uprightHumanPropFrame";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
-import { isFixedWorldFrameTarget } from "../../reference-frames/isFixedWorldFrameTarget";
+import { isHumanWorldFrameTree } from "../../reference-frames/isHumanWorldFrameTree";
 import {
   prepareExternalHumanFrame,
 } from "../../reference-frames/prepareExternalHumanFrame";
@@ -39,7 +39,7 @@ export function prepareSpan(
   const input: IAutoMovieMotionHumanPreparedInput | undefined =
     track.source === undefined ? undefined : action.motion.inputs[track.source];
   const fixed: IAutoMovieMotionFrameTarget | undefined =
-    input !== undefined && isFixedWorldFrameTarget(input.target)
+    input !== undefined && isHumanWorldFrameTree(input.target)
       ? input.target
       : undefined;
   const roots: readonly string[] | undefined =

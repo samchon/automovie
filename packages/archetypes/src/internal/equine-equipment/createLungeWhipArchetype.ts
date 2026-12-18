@@ -1,13 +1,22 @@
-import { AutoMovieArchetypeLungeWhip } from "../../animals/equine/AutoMovieArchetypeLungeWhip";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createLungeWhip } from "./createLungeWhip";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-/**
- * A lunge whip: a handle at the butt and a long stock up `+Y`, the shaft a
- * handler points at a lunged equid's quarters.
- */
+import type { AutoMovieArchetypeLungeWhip } from "../../animals/equine/AutoMovieArchetypeLungeWhip";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { declareLungeWhip } from "./declareLungeWhip";
+
+/** Compile a lunge whip. */
 export function createLungeWhipArchetype(
   params: AutoMovieArchetypeLungeWhip.IParams = {},
-): AutoMovieArchetype<AutoMovieArchetypeLungeWhip.Affordance, never> {
-  return createLungeWhip(params);
+): AutoMovieArchetype.IConstruction<
+  AutoMovieArchetypeLungeWhip.Affordance,
+  never
+> {
+  const dimensions = AutoMovieCoreModelCompiler.draw<never>({
+    family: "lungeWhip",
+    units: {},
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareLungeWhip(dimensions.value, params.id),
+  );
 }

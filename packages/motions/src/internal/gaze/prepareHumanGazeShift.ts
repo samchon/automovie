@@ -8,7 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import type { IHumanGazePreparation as IGaze } from "./IHumanGazePreparation";
 import type { IHumanGazeShares } from "./IHumanGazeShares";
 import type { IHumanGazeShift as IShift } from "./IHumanGazeShift";
@@ -24,8 +24,8 @@ export function prepareHumanGazeShift(
   context: IAutoMovieMotionHumanActionContext,
   props: Pick<IAutoMovieMotionHumanLook.IMeasure, "target" | "recruit">,
   read: IGaze,
-  target: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target }),
+  target: ReturnType<typeof prepareReferenceFrameAt> =
+    prepareReferenceFrameAt(context, { target: props.target }),
 ): (
   t: number,
   posture?: IAutoMovieMotionHumanPosture,

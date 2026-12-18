@@ -26,6 +26,8 @@ import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
  * @param to Proposed end.
  * @param length Length the step keeps, metres.
  * @param gap Distance to keep from the skin along the ray from the centre.
+ * @param least Distance at which the proposed end may stay where it is. The
+ *   source's fairing moves only points nearer than 2.8 mm, and to 3.2 mm.
  */
 export function clearHumanHairStep(
   cranium: Pick<IHumanHairCranium, "centre" | "obstruct" | "radius">,
@@ -33,6 +35,7 @@ export function clearHumanHairStep(
   to: AutoMovieVector3Tuple,
   length: number,
   gap: number,
+  least: number = gap,
 ): AutoMovieVector3Tuple {
   const start: AutoMovieVector3Tuple = Vector.sub(from, cranium.centre);
   const distance: number = Vector.norm(start);
@@ -71,7 +74,7 @@ export function clearHumanHairStep(
     if (
       up === null ||
       skin === null ||
-      Math.max(Vector.norm(ray), reached) >= skin + gap
+      Math.max(Vector.norm(ray), reached) >= skin + (end === to ? least : gap)
     )
       return end;
     shell = Math.max(shell, skin + gap);

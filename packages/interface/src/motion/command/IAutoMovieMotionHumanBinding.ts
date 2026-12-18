@@ -5,7 +5,9 @@ import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMot
 import type { IAutoMovieMotionHumanDefault } from "../human/authoring/IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanPreparedCuts } from "../human/performance/IAutoMovieMotionHumanPreparedCuts";
 import type { IAutoMovieMotionHumanPhases } from "../human/timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanChance } from "./IAutoMovieMotionHumanChance";
 import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperand";
+import type { IAutoMovieMotionHumanWhenOneFooted } from "./IAutoMovieMotionHumanWhenOneFooted";
 
 /** Inputs supplied when a prepared composition runs for one occurrence. */
 export interface IAutoMovieMotionHumanBinding<
@@ -20,6 +22,20 @@ export interface IAutoMovieMotionHumanBinding<
 
   /** The admitted terminal posture, read only by an entry with bindEnds. */
   readonly ends?: IAutoMovieMotionHumanBase;
+
+  /**
+   * What the same composition performs instead when a chance falls, such as a
+   * misfire, or when the action is entered on one foot.
+   */
+  readonly instead?: {
+    /** The chance, or the footing the action is entered on. */
+    readonly when:
+      | IAutoMovieMotionHumanChance
+      | IAutoMovieMotionHumanWhenOneFooted;
+
+    /** The inputs that replace all of these. */
+    readonly play: IAutoMovieMotionHumanBinding<string, string>;
+  };
 
   /** Existing part outcomes in prepared reference order. */
   readonly parts?: readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[];
@@ -52,14 +68,6 @@ export interface IAutoMovieMotionHumanBinding<
   readonly admittedWarnings?: readonly IAutoMovieMotionError[];
 
   /**
-   * Existing contexts local to this invocation, preserving their identities.
-   *
-   * Several reached operations can share one prepared layer. Retain each
-   * context and its original live readers until the last consumer finishes.
-   */
-  readonly contexts?: readonly IAutoMovieMotionHumanActionContext[];
-
-  /**
    * Event name resolved after every part and the composition are admitted.
    *
    * Overrides the declared event for this invocation, for example the final
@@ -85,8 +93,14 @@ export interface IAutoMovieMotionHumanBinding<
   /** Existing clocks in prepared reference order. */
   readonly clocks?: readonly IAutoMovieMotionHumanPhases<Phase | Alias | "start" | "end">[];
 
+  /** The clock this occurrence declares, read by an `input` timing. */
+  readonly timing?: IAutoMovieMotionHumanPhases.ISequence<Phase, Alias>;
+
   /** Overrides in seconds for the named phases of a declared sequence. */
   readonly lengths?: Readonly<Partial<Record<Phase, number>>>;
+
+  /** The other performers of an agreed clock's act, each with a role of its table. */
+  readonly partners?: readonly IAutoMovieMotionHumanActionContext.IPartner[];
 
   /** Live incoming cuts for this occurrence, also used by any retained prefix. */
   readonly accepts?: IAutoMovieMotionHumanPreparedCuts;

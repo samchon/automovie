@@ -1,5 +1,8 @@
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -14,4 +17,13 @@ export interface IDriven {
   base: number;
   declared: IAutoMovieAffordance | undefined;
   line: { point: IAutoMovieVector3; axis: IAutoMovieVector3 } | undefined;
+
+  /**
+   * The operated site's world frame on the prop posed at a travel from `base`,
+   * where the prop stands at a film second; at the action's start when absent.
+   */
+  frame(
+    travel: number,
+    film?: number,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null>;
 }

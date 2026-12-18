@@ -1,21 +1,19 @@
 import { AutoMovieCoreMath } from "@automovie/core";
-import type {
-  AutoMovieSkinJoint,
-  IAutoMovieCreateQuadraticFactor,
-} from "@automovie/interface";
+import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
 
-import type { IHumanSkinSlotTables } from "../skin-rig/IHumanSkinSlotTables";
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
-import { packHumanSkinSlotWeights } from "../skin-rig/packHumanSkinSlotWeights";
-import { prepareHumanSkinSlotTables } from "../skin-rig/prepareHumanSkinSlotTables";
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
 import { appendHumanBodyWeightDenseRow } from "./appendHumanBodyWeightDenseRow";
 
 /**
- * Fill untrusted skin rows with the fixed-boundary minimizer of section 3.2,
- * equations 1 to 6, Abdrashitov et al. 2023, doi:10.1145/3610543.3626180.
+ * Fill the rows without a match with the fixed-boundary minimizer of section
+ * 3.2, equations 1 to 6, Abdrashitov et al. 2023, doi:10.1145/3610543.3626180.
+ * Every matched and every anchored row is the fixed boundary. Negative values
+ * are clamped and the row normalized, as the section says.
  *
- * With positive cotangent stiffness K = -L, Q = K + K M^-1 K. Only the
+ * The authors' `inpaint` (rin-23/RobustSkinWeightsTransferCode a60263c,
+ * `src/utils.py`, MIT) takes L as twice the cotangent Laplacian, so the
+ * stiffness K = -L carries whole cotangents and Q = K + K M^-1 K. Only the
  * missing vertices' columns of Q are needed. Their two-ring support needs
  * stiffness rows and mixed Voronoi areas only on the missing set and its
  * immediate neighbours. Seam copies share one unknown. Eliminating the fixed
@@ -43,9 +41,7 @@ export function inpaintHumanBodyWeights(
     weights,
     boneIndices,
     palette,
-    paletteIndex,
-    denseRows,
-    denseRowsCsr,
+    rows,
   }: IHumanBodyWeightBinding = input;
   const vertexCount: number = coincident.length;
   const paletteCount: number = palette.length;
@@ -114,8 +110,8 @@ export function inpaintHumanBodyWeights(
   ): void {
     const rowId: number = activeOf[a]!;
     if (rowId < 0) return;
-    const wb: number = dotC / (2 * area2);
-    const wc: number = dotB / (2 * area2);
+    const wb: number = dotC / area2;
+    const wc: number = dotB / area2;
     ensureTrips(3);
     const at: number = tripLen;
     tripRow[at] = rowId;
@@ -135,7 +131,7 @@ export function inpaintHumanBodyWeights(
         ? area2 / 4
         : dotB < 0 || dotC < 0
           ? area2 / 8
-          : (ab * wb + ac * wc) / 4);
+          : (ab * wb + ac * wc) / 8);
   }
 
   for (let t: number = 0; t < indices.length; t += 3) {
@@ -285,27 +281,11 @@ export function inpaintHumanBodyWeights(
           edges.push({ row: position, column: i, value: q });
         continue;
       }
-      if (denseRowsCsr !== undefined) {
-        const start: number = denseRowsCsr.starts[j]!;
-        if (start >= 0) {
-          const end: number = start + denseRowsCsr.counts[j]!;
-          for (let d: number = start; d < end; ++d) {
-            const w: number = denseRowsCsr.weights[d]!;
-            if (w <= 0) continue;
-            addBoundary(denseRowsCsr.slots[d]!, i, -q * w);
-          }
-          continue;
-        }
-      }
-      const denseRow: Map<AutoMovieSkinJoint, number> | undefined =
-        denseRows?.get(j);
-      if (denseRow !== undefined) {
-        for (const [joint, weight] of denseRow) {
-          if (weight <= 0) continue;
-          const slot: number | undefined = paletteIndex.get(joint);
-          if (slot === undefined) continue;
-          addBoundary(slot, i, -q * weight);
-        }
+      const start: number = rows.starts[j]!;
+      if (start >= 0) {
+        const end: number = start + rows.counts[j]!;
+        for (let d: number = start; d < end; ++d)
+          addBoundary(rows.slots[d]!, i, -q * rows.weights[d]!);
         continue;
       }
       const base4: number = 4 * j;
@@ -357,95 +337,23 @@ export function inpaintHumanBodyWeights(
     boundary[slot] = undefined;
   }
 
-  const headSlot: number = paletteIndex.get("head") ?? -1;
-  let slotTables: IHumanSkinSlotTables | undefined;
-  let entrySlots: Int32Array | undefined;
-  let entryWeights: Float64Array | undefined;
-  let largest: Float64Array | undefined;
   const rowVals: Float64Array = new Float64Array(paletteCount);
   const rowUsed: Int32Array = new Int32Array(paletteCount);
-
   for (let i: number = 0; i < n; ++i) {
     const v: number = missing[i]!;
-    // A destination head share belongs to face binding even when the body
-    // query fails. A zero mask must not pick up an adjacent facial share.
-    let head: number = 0;
-    if (headSlot >= 0)
-      for (let k: number = 4 * v; k < 4 * v + 4; ++k)
-        if (boneIndices[k] === headSlot) head += weights[k]!;
-    if (head >= 1) continue;
     let usedCount: number = 0;
     let sum: number = 0;
-    let hasHeadSupport: boolean = false;
     for (let c: number = 0; c < solvedSlots.length; ++c) {
       const value: number = solvedCols[c]![i]!;
       if (value <= 0) continue;
       const slot: number = solvedSlots[c]!;
-      if (slot === headSlot) {
-        hasHeadSupport = true;
-        continue;
-      }
       rowUsed[usedCount++] = slot;
       rowVals[slot] = value;
       sum += value;
     }
-    if (usedCount === 0) {
-      if (!hasHeadSupport)
-        throw new Error(`No boundary weight reaches vertex ${v}.`);
-      // A head-only boundary provides no body ratios. Keep an existing
-      // transition intact. Without a transition the sole supported column
-      // gives the constant Dirichlet extension.
-      if (head > 0) continue;
-      rowUsed[usedCount++] = headSlot;
-      rowVals[headSlot] = 1;
-      sum = 1;
-    } else if (head > 0) {
-      // Locked-group normalization (Blender 93044e1, deform.cc,
-      // BKE_defvert_normalize_ex). Preserve the solved body ratios on
-      // the same remaining simplex as a direct donor match.
-      for (let k: number = 0; k < usedCount; ++k) {
-        const slot: number = rowUsed[k]!;
-        rowVals[slot] = ((1 - head) * rowVals[slot]!) / sum;
-      }
-      rowUsed[usedCount++] = headSlot;
-      rowVals[headSlot] = head;
-      sum = 1;
-    }
-    if (denseRowsCsr !== undefined) {
-      appendHumanBodyWeightDenseRow(
-        denseRowsCsr,
-        v,
-        rowUsed,
-        usedCount,
-        rowVals,
-        sum,
-      );
-      for (let k: number = 0; k < usedCount; ++k) rowVals[rowUsed[k]!] = 0;
-      continue;
-    }
-    if (denseRows !== undefined) {
-      const dense: Map<AutoMovieSkinJoint, number> = new Map();
-      for (let k: number = 0; k < usedCount; ++k) {
-        const slot: number = rowUsed[k]!;
-        dense.set(palette[slot]!, rowVals[slot]! / sum);
-        rowVals[slot] = 0;
-      }
-      denseRows.set(v, dense);
-      continue;
-    }
-    packHumanSkinSlotWeights(
-      rowVals,
-      rowUsed,
-      usedCount,
-      4,
-      slotTables ??= prepareHumanSkinSlotTables(palette, paletteIndex, "hips"),
-      largest ??= new Float64Array(5),
-      entrySlots ??= new Int32Array(paletteCount),
-      entryWeights ??= new Float64Array(paletteCount),
-      boneIndices,
-      weights,
-      4 * v,
-    );
+    if (usedCount === 0)
+      throw new Error(`No boundary weight reaches vertex ${v}.`);
+    appendHumanBodyWeightDenseRow(rows, v, rowUsed, usedCount, rowVals, sum);
   }
   if (onSubStage !== undefined) {
     onSubStage({

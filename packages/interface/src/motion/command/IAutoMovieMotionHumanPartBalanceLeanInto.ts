@@ -8,5 +8,5 @@ export interface IAutoMovieMotionHumanPartBalanceLeanInto<
   readonly type: "balanceLeanInto";
 
   /** Applied load and interval on the action clock. */
-  readonly props: Omit<IAutoMovieMotionHumanBalance.ILeanInto<Instant>, "phases">;
+  readonly props: IAutoMovieMotionHumanBalance.ILeanInto<Instant>;
 }

@@ -11,7 +11,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionRail } from "../../../primitives/entity/vehicle/AutoMovieMotionRail";
+import type { ICableCar } from "./ICableCar";
 import { preparePose } from "./preparePose";
 import { tripInstants } from "./tripInstants";
 import { tripRange } from "./tripRange";
@@ -24,7 +24,7 @@ import { tripRange } from "./tripRange";
  *
  */
 export function cableCar<Link extends string>(
-  props: AutoMovieMotionRail.ICableCar<Link>,
+  props: ICableCar<Link>,
 ): IAutoMovieResult<IAutoMovieMotionEntityPlan<Link>, IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal | "head">, null> {
   const refused: IAutoMovieCoreKernelError<"head"> | null = tripRange(props, 0);
   if (refused !== null)

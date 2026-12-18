@@ -1,27 +1,30 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDimensions } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
 import { LONG_GUN_BANDS } from "../firearm-geometry/LONG_GUN_BANDS";
 import { LONG_GUN_MODELS } from "../firearm-geometry/LONG_GUN_MODELS";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { LONG_GUN_FORE_END } from "./LONG_GUN_FORE_END";
-import { LONG_GUN_NAMES } from "./LONG_GUN_NAMES";
-import { LONG_GUN_TRIGGER } from "./LONG_GUN_TRIGGER";
+import { declareBoltAction } from "../firearm-geometry/declareBoltAction";
+import { declareLeverAction } from "../firearm-geometry/declareLeverAction";
+import { declareLongGun } from "../firearm-geometry/declareLongGun";
+import { declareMusketAction } from "../firearm-geometry/declareMusketAction";
+import { declareSlidingAction } from "../firearm-geometry/declareSlidingAction";
+import { sumDrawnSizes } from "../firearm-geometry/sumDrawnSizes";
+import { LONG_GUN_LOCK_ESTIMATES } from "./LONG_GUN_LOCK_ESTIMATES";
+import { LONG_GUN_LOCK_PIPES } from "./LONG_GUN_LOCK_PIPES";
 import { LONG_GUN_UNITS } from "./LONG_GUN_UNITS";
-import { boltLongGunLock } from "./boltLongGunLock";
-import { leverLongGunLock } from "./leverLongGunLock";
-import { musketLongGunLock } from "./musketLongGunLock";
-import { swellLongGunLock } from "./swellLongGunLock";
 
 /**
- * A long gun as a film prop: a carbine with a sliding stock, a pump shotgun, a
- * flintlock musket, a bolt-action rifle or a lever action.
+ * Draw and compile a carbine, a pump shotgun, a musket, a bolt-action rifle or
+ * a lever action. A carbine, a musket and a rifle are one of their read models
+ * whole.
+ *
+ * The supporting hand takes a musket "at the swell" (The Manual Exercise, as
+ * Ordered by His Majesty in 1764,
+ * https://battlefields.org/learn/primary-sources/manual-exercise-ordered-his-majesty-1764),
+ * the stock's bulge where the ramrod enters it, taken at the rearmost pipe; any
+ * other gun under the middle of its barrel.
  */
 export function createLongGunArchetype(
   params: AutoMovieArchetypeLongGun.IParams,
@@ -30,229 +33,87 @@ export function createLongGunArchetype(
   AutoMovieArchetypeLongGun.Affordance,
   AutoMovieArchetypeLongGun.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongGun.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongGun.Dimension>(
-      "longGun",
-      LONG_GUN_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const kind: AutoMovieArchetypeLongGun.Kind = params.kind;
-  // A carbine is one of Colt's three, each weighed whole; a shotgun has one read model, its bands.
-  if (!Object.hasOwn(LONG_GUN_BANDS, kind))
-    return refuseArchetypeVariant(draw.archetype, "kind", kind, LONG_GUN_BANDS);
-  const model: AutoMovieArchetypeDrawSession.IModel<
-    AutoMovieArchetypeLongGun.Model,
-    AutoMovieArchetypeLongGun.Dimension
-  > =
-    draw.model<AutoMovieArchetypeLongGun.Model>(
-      "model",
-      params.model,
-      LONG_GUN_MODELS[kind],
-    );
-  const d: Partial<Record<AutoMovieArchetypeLongGun.Dimension, number>> = {
-    ...draw.dimensions(LONG_GUN_BANDS[kind], LONG_GUN_BANDS),
-    ...model.figures,
-  };
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeLongGun.Affordance,
-    AutoMovieArchetypeLongGun.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "metal",
-    id: params.id,
-    name: LONG_GUN_NAMES[kind],
-    draw,
-  });
-  const steel: string = "#2c2f33";
-  const pull: number = d.lengthOfPull!;
-  const breech: number = d.length! - d.barrel!;
-  const hand: number = LONG_GUN_FORE_END / 2;
-  // The supporting hand: a musket's at the swell, as the 1764 drill holds it (`LongGunLock.swell`); a modern gun's under the middle of its barrel.
-  const fore: number =
-    kind === "musket" ? swellLongGunLock(d) : breech + d.barrel! * 0.45;
-
-  // Where the stock ends, behind the grip by the room a hand and its mark take: picture only.
-  const neck: number = pull - 0.175;
-
-  // Butt to muzzle: the stock, the neck that joins it to the receiver, the receiver over the trigger, the barrel and the fore-end round it.
-  builder.box(
-    "stock",
-    AutoMovieCoreVector3.create(0.04, 0.11, neck),
-    AutoMovieCoreVector3.create(0, -0.035, neck / 2),
-    {
-      color: steel,
-      density: 0.5,
+  const carbine = LONG_GUN_MODELS.carbine!;
+  const rifle = LONG_GUN_MODELS.rifle!;
+  const drawn = AutoMovieCoreModelCompiler.draw({
+    family: "longGun",
+    units: LONG_GUN_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind,
+        options: {
+          carbine: {
+            bands: LONG_GUN_BANDS.carbine,
+            choices: {
+              model: {
+                value: params.model,
+                options: {
+                  r0977hb: { figures: carbine.r0977hb },
+                  r0979: { figures: carbine.r0979 },
+                  cr6921: { figures: carbine.cr6921 },
+                },
+              },
+            },
+          },
+          shotgun: { bands: LONG_GUN_BANDS.shotgun },
+          musket: {
+            bands: LONG_GUN_BANDS.musket,
+            choices: {
+              model: {
+                value: params.model,
+                options: {
+                  shortLand: { figures: LONG_GUN_MODELS.musket!.shortLand },
+                },
+              },
+            },
+          },
+          rifle: {
+            bands: LONG_GUN_BANDS.rifle,
+            choices: {
+              model: {
+                value: params.model,
+                options: {
+                  m1903: { figures: rifle.m1903 },
+                  kar98k: { figures: rifle.kar98k },
+                },
+              },
+            },
+          },
+          leverAction: { bands: LONG_GUN_BANDS.leverAction },
+        },
+      },
     },
-  );
-
-  // A carbine's neck is its fixed buffer tube, reaching back far enough to stay inside the stock at full travel; a shotgun's is the wrist of its fixed stock.
-  builder.rod(
-    kind === "carbine" ? "buffer-tube" : "wrist",
-    0.015,
-    AutoMovieCoreVector3.create(
-      0,
-      0,
-      kind === "carbine" ? neck - d.travel! - 0.012 : neck - 0.02,
-    ),
-    AutoMovieCoreVector3.create(0, 0, pull - 0.08),
-    { color: steel },
-  );
-  builder.box(
-    "receiver",
-    AutoMovieCoreVector3.create(0.045, 0.07, breech - pull + 0.1),
-    AutoMovieCoreVector3.create(0, 0, (pull - 0.1 + breech) / 2),
-    { color: steel },
-  );
-  builder.rod(
-    "barrel",
-    0.011,
-    AutoMovieCoreVector3.create(0, 0, breech),
-    AutoMovieCoreVector3.create(0, 0, d.length!),
-    {
-      color: steel,
-    },
-  );
-  builder.rod(
-    "fore-end",
-    hand,
-    AutoMovieCoreVector3.create(0, 0, fore - 0.1),
-    AutoMovieCoreVector3.create(0, 0, fore + 0.1),
-    {
-      color: "#55595f",
-      density: 0.3,
-    },
-  );
-  builder.rod(
-    "grip",
-    0.02,
-    AutoMovieCoreVector3.create(0, -0.035, pull - 0.055),
-    AutoMovieCoreVector3.create(0, -0.13, pull - 0.055),
-    { color: steel },
-  );
-  builder.box(
-    "trigger",
-    AutoMovieCoreVector3.create(0.008, 0.02, 0.006),
-    AutoMovieCoreVector3.create(0, -0.05, pull - 0.003),
-    {
-      color: "#55595f",
-    },
-  );
-
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, -0.0825, pull - 0.055),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: 0.04,
-    length: 0.095,
   });
-  builder.affordance({
-    id: "trigger",
-    kind: "trigger",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, -0.05, pull),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
+  if (!drawn.success) return drawn;
+  const dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeLongGun.Dimension> =
+    drawn.value;
+  const { length, barrel, lengthOfPull, travel } =
+    dimensions.values as Readonly<
+      Record<AutoMovieArchetypeLongGun.Dimension, number>
+    >;
+  const { kind } = params;
+  const front: number = LONG_GUN_LOCK_ESTIMATES.rod.pipe;
+  const step: number = sumDrawnSizes(-front / LONG_GUN_LOCK_PIPES, [
+    1 / LONG_GUN_LOCK_PIPES,
+    barrel,
+  ]);
+  return AutoMovieArchetype.compile(
+    declareLongGun(
+      dimensions,
+      kind,
+      kind === "musket"
+        ? sumDrawnSizes(0, [1, length], [-1, barrel], [1, step])
+        : sumDrawnSizes(0, [1, length], [-0.55, barrel]),
+      kind === "musket"
+        ? declareMusketAction(barrel, step)
+        : kind === "rifle"
+          ? declareBoltAction()
+          : kind === "leverAction"
+            ? declareLeverAction(lengthOfPull)
+            : declareSlidingAction(kind, travel),
+      params.id,
     ),
-    extent: null,
-    travel: LONG_GUN_TRIGGER,
-    parts: ["trigger"],
-  });
-  builder.affordance({
-    id: "foreEnd",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, fore),
-      AutoMovieCoreVector3.create(0, -1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: 2 * hand,
-    length: 0.2,
-    ...(kind === "shotgun" ? { rides: "pump" } : {}),
-  });
-  builder.affordance({
-    id: "butt",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, -0.035, 0),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    width: 0.04,
-    depth: 0.11,
-    ...(kind === "carbine" ? { rides: "stock" } : {}),
-  });
-  // A muzzle-loader's muzzle is a socket the cartridge and the rod go into; the others' a surface along the bore.
-  builder.affordance({
-    id: "muzzle",
-    kind: kind === "musket" ? "socket" : "surface",
-    direction: "along",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, d.length!),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  // The sight line runs at the sight height over the bore, from the breech to above the muzzle.
-  builder.affordance({
-    id: "sight",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, d.sightHeight!, breech),
-    ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "frontSight",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, d.sightHeight!, d.length!),
-    ),
-    extent: null,
-  });
-  if (kind === "musket") musketLongGunLock(builder, d);
-  else if (kind === "rifle") boltLongGunLock(builder, d);
-  else if (kind === "leverAction") leverLongGunLock(builder, d);
-  else if (kind === "carbine")
-    builder.affordance({
-      id: "stock",
-      kind: "slider",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(0, -0.035, 0),
-        AutoMovieCoreVector3.create(0, 1, 0),
-        AutoMovieCoreVector3.create(0, 0, -1),
-      ),
-      extent: null,
-      travel: d.travel!,
-      parts: ["stock"],
-    });
-  else
-    builder.affordance({
-      id: "pump",
-      kind: "slider",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(0, 0, fore),
-        AutoMovieCoreVector3.create(0, -1, 0),
-        AutoMovieCoreVector3.create(0, 0, -1),
-      ),
-      extent: null,
-      travel: d.travel!,
-      parts: ["fore-end"],
-    });
-  return { success: true, value: builder.build(d.mass!) };
+  );
 }

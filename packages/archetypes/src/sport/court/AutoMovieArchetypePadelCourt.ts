@@ -27,7 +27,10 @@ export namespace AutoMovieArchetypePadelCourt {
   export function create(
     params: AutoMovieArchetypePadelCourt.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypePadelCourt.Affordance, never> {
+  ): AutoMovieArchetype.IConstruction<
+    AutoMovieArchetypePadelCourt.Affordance,
+    never
+  > {
     return createPadelCourtArchetype(params, seed);
   }
 

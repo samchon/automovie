@@ -28,7 +28,10 @@ export namespace AutoMovieArchetypeSquashCourt {
   export function create(
     params: AutoMovieArchetypeSquashCourt.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeSquashCourt.Affordance, never> {
+  ): AutoMovieArchetype.IConstruction<
+    AutoMovieArchetypeSquashCourt.Affordance,
+    never
+  > {
     return createSquashCourtArchetype(params, seed);
   }
 

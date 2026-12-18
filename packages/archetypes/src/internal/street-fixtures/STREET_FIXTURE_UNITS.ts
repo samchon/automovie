@@ -1,0 +1,19 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
+import type { AutoMovieArchetypeStreetFixture } from "../../architecture/structure/AutoMovieArchetypeStreetFixture";
+
+/** Metres for every length and kilograms for `mass`. */
+export const STREET_FIXTURE_UNITS: Readonly<
+  Record<AutoMovieArchetypeStreetFixture.Dimension, AutoMovieModelUnit>
+> = {
+  height: "m",
+  diameter: "m",
+  nozzleHeight: "m",
+  pumperReach: "m",
+  hoseReach: "m",
+  base: "m",
+  baseHeight: "m",
+  head: "m",
+  headHeight: "m",
+  mass: "kg",
+};

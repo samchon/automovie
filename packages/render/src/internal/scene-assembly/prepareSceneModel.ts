@@ -16,6 +16,7 @@ import type {
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
   IAutoMovieSkinRollHelper,
+  IAutoMovieWind,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -23,6 +24,7 @@ import type { IAutoMovieRenderRollHelper } from "../../scene/animation/IAutoMovi
 import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/assembly/IAutoMovieRenderDetachedGpuBytes";
 import type { IAutoMovieRenderShapeUpdate } from "../../scene/geometry/IAutoMovieRenderShapeUpdate";
 import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
+import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
@@ -64,6 +66,7 @@ import { carriesVisemeTargets } from "./carriesVisemeTargets";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { measureDetachedGpuBytes } from "./measureDetachedGpuBytes";
 import { measureMorphUploadStats } from "./measureMorphUploadStats";
+import { mountModelLeaves } from "./mountModelLeaves";
 import { normalizeGeometrySkinWeights } from "./normalizeGeometrySkinWeights";
 import { placeUndrawnModelPart } from "./placeUndrawnModelPart";
 import { prepareApplyShape } from "./prepareApplyShape";
@@ -229,7 +232,8 @@ export function prepareSceneModel(
           model.skeleton !== null &&
           part.geometry.type === "mesh" &&
           (part.geometry.mesh.contact !== undefined ||
-            part.geometry.mesh.skin?.strain !== undefined)
+            part.geometry.mesh.skin?.strain !== undefined ||
+            part.geometry.mesh.skin?.correctives !== undefined)
             ? prepareRenderContact(part.geometry.mesh, model.skeleton, [
                 geo,
                 ...regions.map(
@@ -598,6 +602,7 @@ export function prepareSceneModel(
         );
 
       let instanceDisposed: boolean = false;
+      const ownedLeaves: Set<IAutoMovieRenderLeavesObject> = new Set();
       const instance: IAutoMovieRenderModelInstance = {
         get model(): IAutoMovieRenderModelObject {
           if (instanceDisposed)
@@ -634,9 +639,29 @@ export function prepareSceneModel(
             throw new Error("IAutoMovieRenderModelInstance has been disposed");
           shapeFn(shape);
         },
+        leaves(wind: IAutoMovieWind): IAutoMovieRenderLeavesObject {
+          if (instanceDisposed)
+            throw new Error("IAutoMovieRenderModelInstance has been disposed");
+          const mounted: IAutoMovieRenderLeavesObject = mountModelLeaves({
+            model: model.id,
+            stems: model.stems ?? {},
+            parts,
+            wind,
+          });
+          const handle: IAutoMovieRenderLeavesObject = {
+            apply: mounted.apply,
+            dispose: (): void => {
+              ownedLeaves.delete(handle);
+              mounted.dispose();
+            },
+          };
+          ownedLeaves.add(handle);
+          return handle;
+        },
         dispose(): void {
           if (instanceDisposed) return;
           instanceDisposed = true;
+          for (const leaves of [...ownedLeaves]) leaves.dispose();
           liveInstances.delete(instance);
           group.removeFromParent();
           for (const layout of ownedMorphLayouts) layout.dispose();

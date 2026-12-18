@@ -39,12 +39,23 @@ export interface IAutoMoviePlantingStructure {
   lengthRatio: number;
 
   /**
-   * Child radius divided by parent radius; in `(0, 1]`.
+   * A branch's radius at its tip divided by the one at its base; in `(0, 1]`. A
+   * child starts with the tip's, unless `forkRadiusRatio` is stated.
    *
    * @exclusiveMinimum 0
    * @maximum 1
    */
   radiusRatio: number;
+
+  /**
+   * Child radius at its base divided by the parent's radius where the child
+   * leaves, in `(0, 1]`: a low branch is then thicker than one at the tip.
+   * Absent, a child starts with the radius its parent ends with.
+   *
+   * @exclusiveMinimum 0
+   * @maximum 1
+   */
+  forkRadiusRatio?: number;
 
   /**
    * The children every branch bears, in authored order. At least one, so the

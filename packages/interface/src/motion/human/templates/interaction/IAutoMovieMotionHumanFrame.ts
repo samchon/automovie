@@ -278,21 +278,6 @@ export namespace IAutoMovieMotionHumanFrame {
     maximum: number;
   }
 
-  /** `under`'s inputs. */
-  export interface IUnderProps {
-    /** The link's name. */
-    link: string;
-
-    /** The share along the link, 0 at its joint and 1 at its child's. */
-    share: number;
-
-    /** The entity the link belongs to; the acting performer when absent. */
-    entity?: string;
-
-    /** Seconds since the action's start. */
-    time: number;
-  }
-
   /**
    * Which surface `face` reads, and when.
    */

@@ -1,0 +1,105 @@
+import type { IAutoMovieGarmentWearer, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { it } from "vitest";
+
+import { measureGarmentWearer } from "./measureGarmentWearer";
+
+/** A level of a block: half its width, then its depths before and behind. */
+type Row = readonly [y: number, half: number, front: number, back: number];
+
+/** Closed upright blocks of rectangular sections, each about its own distance to the left. */
+function build(
+  blocks: readonly (readonly [left: number, rows: readonly Row[]])[],
+): Pick<IAutoMovieGarmentWearer, "positions" | "indices"> {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const [left, rows] of blocks) {
+    const base: number = positions.length / 3;
+    const sides: number = 8;
+    for (const [y, half, front, back] of rows)
+      for (const [across, depth] of [
+        [1, 0], [1, front], [0, front], [-1, front], [-1, 0], [-1, -back], [0, -back], [1, -back],
+      ] as const) positions.push(depth, y, -(left + across * half));
+    for (const row of [rows[0]!, rows[rows.length - 1]!]) positions.push(0, row[0], -left);
+    const caps: number = base + sides * rows.length;
+    const top: number = caps - sides;
+    for (let i: number = 0; i < sides; ++i) {
+      const next: number = (i + 1) % sides;
+      for (let row: number = base; row < top; row += sides)
+        indices.push(row + i, row + next, row + next + sides, row + i, row + next + sides, row + i + sides);
+      indices.push(caps, base + next, base + i, caps + 1, top + i, top + next);
+    }
+  }
+  return { positions, indices };
+}
+
+const LEG: readonly Row[] = [
+  [0.05, 0.04, 0.04, 0.04], [0.45, 0.05, 0.05, 0.05], [0.7, 0.08, 0.08, 0.08], [0.8, 0.07, 0.07, 0.07],
+];
+const ARM: readonly Row[] = [[0.9, 0.04, 0.04, 0.04], [1.38, 0.04, 0.04, 0.04]];
+
+/** A figure of blocks whose seat, waist, chest, armpits and crotch lie on the rows. */
+const FIGURE: IAutoMovieGarmentWearer = {
+  ...build([
+    [0.09, LEG], [-0.09, LEG], [0.25, ARM], [-0.25, ARM],
+    [0, [[0.8, 0.16, 0.08, 0.08], [0.9, 0.17, 0.09, 0.14], [1.05, 0.12, 0.08, 0.09],
+      [1.25, 0.16, 0.14, 0.1], [1.38, 0.17, 0.1, 0.1]]],
+    [0, [[1.38, 0.29, 0.1, 0.1], [1.42, 0.29, 0.08, 0.08], [1.48, 0.06, 0.06, 0.06]]],
+    [0, [[1.48, 0.06, 0.06, 0.06], [1.8, 0.06, 0.06, 0.06]]],
+  ]),
+  joints: Object.fromEntries(([
+    ["hips", 0.95, 0], ["spine", 1, 0], ["chest", 1.15, 0], ["upperChest", 1.3, 0],
+    ["neck", 1.47, 0], ["head", 1.6, 0],
+    ["leftUpperLeg", 0.9, 0.09], ["rightUpperLeg", 0.9, -0.09],
+    ["leftLowerLeg", 0.45, 0.09], ["rightLowerLeg", 0.45, -0.09],
+    ["leftUpperArm", 1.42, 0.25], ["rightUpperArm", 1.42, -0.25],
+    ["leftLowerArm", 1.1, 0.25], ["rightLowerArm", 1.1, -0.25],
+  ] as const).map(([name, y, left]): [string, IAutoMovieVector3] => [name, { x: 0, y, z: -left }])),
+};
+
+it("reads every measure at its own level of a figure of blocks", () => {
+  const result = measureGarmentWearer(FIGURE);
+  assert.ok(result.success, JSON.stringify(result));
+  const { waist, measures } = result.value;
+  // Two millimetres between levels, on sides that widen by up to 2.2 per metre.
+  const near = (name: string, value: number, expected: number): void =>
+    assert.ok(Math.abs(value - expected) <= 0.006, `${name}: ${value} for ${expected}`);
+  near("waist level", waist.y, 1.05);
+  near("waist centre", waist.x, -0.005);
+  near("waist centre", waist.z, 0);
+  const arc: number = 2 * Math.hypot(0.29, 0.05, 0.06);
+  for (const [name, expected] of Object.entries({
+    waist: 0.82,
+    seat: 1.14,
+    hips: 0.98,
+    chest: 1.12,
+    upperLeg: 0.64,
+    neck: 0.48,
+    hpsToBust: 0.22,
+    hpsToWaistBack: 0.42,
+    waistToArmpit: 0.33,
+    waistToHips: 0.075,
+    waistToSeat: 0.15,
+    waistToUpperLeg: 0.35,
+    crossSeamFront: Math.hypot(0.15, 0.01) + Math.hypot(0.1, 0.01) + 0.08,
+  } satisfies Partial<Record<keyof typeof measures, number>>))
+    near(name, measures[name as keyof typeof measures], expected);
+  // The back falls to the seat, comes forward to the crotch and meets the front.
+  near("crossSeam", measures.crossSeam - measures.crossSeamFront,
+    Math.hypot(0.15, 0.05) + Math.hypot(0.1, 0.06) + 0.08);
+  assert.ok(Math.abs(measures.shoulderSlope - Math.atan2(0.05, 0.29 - 0.06 - 0.23 / 6) * 180 / Math.PI) < 1e-9);
+  assert.ok(measures.shoulderToShoulder > arc && measures.shoulderToShoulder < 1.05 * arc);
+});
+
+it("refuses a figure without a joint or with an arm against the trunk", () => {
+  const { leftUpperLeg: _, ...joints } = FIGURE.joints;
+  const missing = measureGarmentWearer({ ...FIGURE, joints });
+  assert.ok(!missing.success);
+  assert.equal(missing.errors[0]!.path, "joints.leftUpperLeg");
+  const inside = measureGarmentWearer({
+    ...FIGURE,
+    joints: { ...FIGURE.joints, leftLowerArm: FIGURE.joints.chest!, leftUpperArm: FIGURE.joints.neck! },
+  });
+  assert.ok(!inside.success);
+  assert.equal(inside.errors[0]!.path, "armpit");
+});

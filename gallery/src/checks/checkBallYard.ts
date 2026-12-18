@@ -52,7 +52,7 @@ const HAND = /^(left|right)(Hand|Thumb|Index|Middle|Ring|Little)/;
 /** The film clock precision used for coincident grip and launch events, seconds. */
 const CLOCK: number = 1e-9;
 
-/** Read the two catches on the displayed ball, including the subsequent carry. */
+/** Read the two catches on the displayed ball, each carry, and the ball left lying for the cheer. */
 export function checkBallYard({ composition, performance, baked }: checkSceneTakes.IPlayed): void {
   const object = composition.objects?.find(({ subject }) => subject === "handball");
   assert(object, "missing handball");
@@ -74,6 +74,14 @@ export function checkBallYard({ composition, performance, baked }: checkSceneTak
       if (name === "decoded") decoded.seek(time);
       return atGrip(prop(time)).position;
     });
+  const cheers = performance.segments("ki").filter(({ name }) => name === "gestureCheer");
+  assert.equal(cheers.length, 1, "the kicker cheers once");
+  const { offset: cheer, end: cheered } = cheers[0]!;
+  for (const { name, prop } of sources)
+    checkGrounded(flights[2]!.launch, cheer, cheered, aperture / 2, (time) => {
+      if (name === "decoded") decoded.seek(time);
+      return atGrip(prop(time)).position;
+    }, name);
   for (const hold of holds) {
     const segments = performance.segments(hold.subject);
     const body = segments[0]!.context.body;
@@ -122,7 +130,27 @@ export function prepareGripProbes(
   return probes;
 }
 
-/** The two authored throws last half a second and six tenths of a second. */
+/** The ball lies on the level yard through a cheer that follows its release. */
+export function checkGrounded(
+  launch: number,
+  start: number,
+  end: number,
+  radius: number,
+  center: (time: number) => IAutoMovieVector3,
+  source: string,
+): void {
+  assert(launch < start && start < end, `${source} handball is not let go before the cheer`);
+  for (const time of contactTimes(start, end, [])) {
+    const gap = center(time).y - radius;
+    assert(gap <= AutoMovieCoreFilmTolerance.SITE, `${source} handball floats ${gap} m over the yard at ${time} s`);
+    assert(gap >= -AutoMovieCoreFilmTolerance.RIGID, `${source} handball sinks ${-gap} m into the yard at ${time} s`);
+  }
+}
+
+/**
+ * The two authored throws last half a second and six tenths of a second. The
+ * kicker then lets the ball go, and nobody takes it again.
+ */
 export function checkTransfers(
   holds: readonly IAutoMovieMotionHumanBallPlayHold[],
   flights: readonly IFlight[],
@@ -130,16 +158,21 @@ export function checkTransfers(
   center: (time: number) => IAutoMovieVector3,
 ): void {
   assert.deepEqual(holds.map(({ subject }) => subject), ["th", "ca", "ki"], "handball custody");
-  assert.deepEqual(flights.map(({ subject }) => subject), ["th", "ca"], "handball launches");
-  assert(!holds[0]!.caught && holds[2]!.end >= end, "handball pickup and final carry");
-  for (const [index, duration] of [0.5, 0.6].entries()) {
+  assert.deepEqual(flights.map(({ subject }) => subject), ["th", "ca", "ki"], "handball launches");
+  assert(!holds[0]!.caught, "handball pickup");
+  assert(flights[2]!.capturedAt === undefined, "the handball the kicker let go is taken again");
+  for (const [index, duration] of [0.5, 0.6, undefined].entries()) {
     const { launch, capturedAt } = flights[index]!;
-    const receiver = holds[index + 1]!;
-    assert(capturedAt !== undefined && receiver.caught, `${receiver.subject} missed the catch`);
+    const events = [launch];
     assert(Math.abs(launch - holds[index]!.end) <= CLOCK, "handball released outside its hold");
-    assert(Math.abs(capturedAt - launch - duration) <= CLOCK, "handball interception time");
-    assert(Math.abs(receiver.start - capturedAt) <= CLOCK, "handball custody starts off the catch");
-    for (const time of [launch, capturedAt]) {
+    if (duration !== undefined) {
+      const receiver = holds[index + 1]!;
+      assert(capturedAt !== undefined && receiver.caught, `${receiver.subject} missed the catch`);
+      assert(Math.abs(capturedAt - launch - duration) <= CLOCK, "handball interception time");
+      assert(Math.abs(receiver.start - capturedAt) <= CLOCK, "handball custody starts off the catch");
+      events.push(capturedAt);
+    }
+    for (const time of events) {
       const at = center(time);
       for (const direction of [-1, 1]) {
         // Check both one-sided limits separately. A change in velocity at

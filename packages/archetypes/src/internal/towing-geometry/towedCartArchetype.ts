@@ -1,90 +1,117 @@
+import { AutoMovieCoreCompiledModel } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
-  IAutoMovieVector3,
   IAutoMovieVehicle,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { ICartAxleWheels } from "../wheeled-carriages/ICartAxleWheels";
-import { towingCartArchetype } from "./towingCartArchetype";
 
-/** Read a tow sheet from the coupling and the cart's admitted rolling support. */
+/**
+ * Read a drawn carrier's coupling, its axles and the wheels on them from its
+ * contact sites. A carrier without a coupling reports that site.
+ */
 export function towedCartArchetype(
   cart: AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>,
 ): AutoMovieArchetype.IAdmission<IAutoMovieVehicle.ITowed<AutoMovieArchetypeCart.Affordance>> {
-  const hitch: ReturnType<typeof cart.affordanceResult> = cart.affordanceResult(
-    "coupling",
+  const hitch: AutoMovieArchetype.IAdmission<IAutoMovieAffordance> = cart.affordanceResult("coupling");
+  const steering: IAutoMovieAffordance | undefined = cart.affordances.find(
+    (site: IAutoMovieAffordance): boolean => site.id === "frontAxle",
   );
-  const support: ReturnType<typeof towingCartArchetype> = towingCartArchetype(
-    cart,
-  );
-  const warnings: IAutoMovieArchetypeError[] = [
-    ...(hitch.warnings ?? []),
-    ...(support.warnings ?? []),
-  ];
-  if (!hitch.success || !support.success)
-    return {
-      success: false, value: null, warnings,
-      errors: [...(hitch.success ? [] : hitch.errors), ...(support.success ? [] : support.errors)],
-    };
+  const spins: readonly AutoMovieArchetypeCart.Affordance[] =
+    steering === undefined
+      ? ["leftSpin", "rightSpin"]
+      : ["rearLeftSpin", "rearRightSpin", "frontLeftSpin", "frontRightSpin"];
+  // A missing wheel is reported beside a missing coupling.
+  const missing: IAutoMovieArchetypeError[] = [
+    hitch,
+    ...spins.map((id) => cart.affordanceResult(id)),
+  ].flatMap((read) => (read.success ? [] : read.errors));
+  if (!hitch.success || missing.length !== 0)
+    return { success: false, value: null, errors: missing };
   const coupling: IAutoMovieVector3 = { ...hitch.value.frame.translation };
-  const axle: IAutoMovieVector3 = support.value.axle;
-  if (support.value.kind === "singleAxle")
+  const front =
+    steering === undefined
+      ? undefined
+      : axle("frontLeftSpin", "frontRightSpin", steering);
+  const rear =
+    steering === undefined
+      ? axle("leftSpin", "rightSpin")
+      : axle("rearLeftSpin", "rearRightSpin");
+  if (!rear.success || front?.success === false)
     return {
-      success: true, warnings,
-      value: { type: "towed", coupling, ...wheels("leftSpin", "rightSpin", axle) },
+      success: false,
+      value: null,
+      errors: [
+        ...(front?.success === false ? front.errors : []),
+        ...(rear.success ? [] : rear.errors),
+      ],
     };
-  const { pivot, turn }: typeof support.value.front = support.value.front;
-  const steering: ReturnType<typeof cart.affordanceResult> = cart.affordanceResult(
-    turn,
-  );
-  warnings.push(...(steering.warnings ?? []));
-  if (!steering.success) return { ...steering, warnings };
-  const lock: number | undefined = steering.value.travel;
+  if (steering === undefined)
+    return { success: true, value: { type: "towed", coupling, ...rear.value } };
+  const lock: number | undefined = steering.travel;
   if (lock === undefined || !(lock > 0))
     return {
-      success: false, value: null, warnings,
-      errors: [createArchetypeError({
-        kind: "articulation", axis: turn, path: turn + ".travel",
-        archetype: cart.archetype, value: lock,
-        reason: "The front axle declares no positive steering lock",
-        fix: "give the steering articulation its measured travel in degrees",
-      })],
+      success: false,
+      value: null,
+      errors: [
+        createArchetypeError({
+          kind: "articulation",
+          axis: "frontAxle",
+          path: "frontAxle.travel",
+          archetype: cart.archetype,
+          value: lock,
+          reason: "The front axle declares no positive steering lock",
+          fix: "give the steering articulation its measured travel in degrees",
+        }),
+      ],
     };
   const pitched: boolean = cart.affordances.some(
     (site: IAutoMovieAffordance): boolean => site.id === "drawbarPitch",
   );
   return {
     success: true,
-    warnings,
     value: {
       type: "towed",
       coupling,
-      ...wheels("rearLeftSpin", "rearRightSpin", axle),
+      ...rear.value,
       front: {
-        pivot,
-        turn,
+        pivot: { ...steering.frame.translation },
+        turn: "frontAxle",
         lock,
         ...(pitched ? { pitch: "drawbarPitch" as const } : {}),
-        wheels: wheels("frontLeftSpin", "frontRightSpin", pivot).wheels,
+        wheels: front!.value!.wheels,
       },
     },
   };
 
-  function wheels(
+  /** The axle's middle and its two wheels, which stand on the floor. */
+  function axle(
     left: AutoMovieArchetypeCart.Affordance,
     right: AutoMovieArchetypeCart.Affordance,
-    centre: IAutoMovieVector3,
-  ): ICartAxleWheels {
+    pivot?: IAutoMovieAffordance,
+  ): AutoMovieArchetype.IAdmission<ICartAxleWheels> {
+    const read = AutoMovieCoreCompiledModel.axle(
+      cart.archetype,
+      cart.affordance(left),
+      cart.affordance(right),
+      pivot,
+    );
+    if (!read.success) return { success: false, value: null, errors: read.errors };
+    const radius: number = read.value.y;
     return {
-      axle: centre,
-      wheels: [
-        { spin: left, radius: centre.y },
-        { spin: right, radius: centre.y },
-      ],
+      success: true,
+      value: {
+        axle: read.value,
+        wheels: [
+          { spin: left, radius },
+          { spin: right, radius },
+        ],
+      },
     };
   }
 }

@@ -2,19 +2,19 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createLimberArchetype } from "../../internal/wheeled-carriages/createLimberArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
-/** Canonical producer and authoring contract for Limber. */
+/** An artillery limber, after the Ordnance Manual of 1861. */
 export namespace AutoMovieArchetypeLimber {
   /**
    * Two-wheeled towing limber.
    *
-   * The forward draw contact leads along +Z from the axle. The rear coupling
-   * and placed chest move with its frame.
+   * The frame carries an ammunition chest with a hinged lid over the axle, a
+   * pole ahead along `+Z` and a pintle hook at its rear for a gun's trail.
    *
-   * @param params The scene identity and the dimensions and catalogue choices
-   *   this carrier admits.
-   * @param seed Resolves omitted settings.
-   * @returns The digital model and its contacts, or the independent findings
-   *   for the selected catalogue profile.
+   * @param params The model's id and any free dimension the author fixes.
+   * @param seed Draws every dimension left free; absent, the middle of each
+   *   band.
+   * @returns The model with its contact sites, or a finding for each refused
+   *   value.
    */
   export function create(
     params: AutoMovieArchetypeLimber.IParams | undefined = undefined,
@@ -27,8 +27,8 @@ export namespace AutoMovieArchetypeLimber {
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The limber's dimensions, metres and the mass in kilograms, each as
+   * `AutoMovieArchetypeCart.Dimension` documents it.
    */
   export type Dimension =
     | "length"
@@ -39,7 +39,7 @@ export namespace AutoMovieArchetypeLimber {
 
   /**
    * The carts' shared affordance ids, documented on
-   * `AutoMovieArchetypeCart.Affordance`. This producer builds `coupling`,
+   * `AutoMovieArchetypeCart.Affordance`. A limber has `coupling`,
    * `chest`, `seat`, `pintle`, `leftSpin` and `rightSpin`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;

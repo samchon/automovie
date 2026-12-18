@@ -5,9 +5,9 @@ description: Decides numerical results in binary64 at film tolerance and certifi
 
 # Numerics
 
-A film shows a body to about a millimetre. Refine a solve to the [film tolerance](../../../src/constants/AutoMovieCoreFilmTolerance.ts) its consumer grades, never finer, and read the bound from that owner. A value measured for one case keeps its own constant.
+Read the root `optimization` skill first.
 
-Separate three numbers that look alike. A tolerance is what the consumer accepts. An evaluation budget limits work and certifies nothing. An error bound encloses the exact answer. Report a result against the one it was checked with.
+Give a value measured for one case its own constant instead of a [film tolerance](../../../src/constants/AutoMovieCoreFilmTolerance.ts).
 
 ## Keep values representable
 
@@ -18,4 +18,4 @@ Rescale by a power of two before squaring or multiplying lengths whose product c
 | Task | Read |
 | --- | --- |
 | Decide a sign, enclose a value or isolate a root | [Certification](certification.md) |
-| Draw, order and hash reproducibly | [Determinism](determinism.md) |
+| Draw reproducible values | [Reproducible draws](determinism.md) |

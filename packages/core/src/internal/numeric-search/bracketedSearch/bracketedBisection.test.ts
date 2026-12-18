@@ -22,6 +22,24 @@ describe("bracketedBisection", () => {
     assert.ok(lower * lower < 2 && Math.SQRT2 - lower <= 1e-12, `${lower}`);
   });
 
+  test("returns the middle of the final bracket", () => {
+    // Boundary 0.3 in [0, 1]: two halvings leave [0.25, 0.5].
+    const holds = (x: number): boolean => x < 0.3;
+    assert.equal(bracketedBisection(holds, 0, 1, 0.25, "lower"), 0.25);
+    assert.equal(bracketedBisection(holds, 0, 1, 0.25, "upper"), 0.5);
+    assert.equal(bracketedBisection(holds, 0, 1, 0.25, "middle"), 0.375);
+  });
+
+  test("halves exactly n times at the first width times 2 ** (0.5 - n)", () => {
+    for (const [low, high] of [[0.1, 0.7], [1 / 3, 0.9], [2.7, 3.1]] as const)
+      for (const n of [1, 20, 40]) {
+        let reads: number = 0;
+        const boundary: number = low + (high - low) * 0.377;
+        bracketedBisection((x: number): boolean => (++reads, x < boundary), low, high, (high - low) * 2 ** (0.5 - n));
+        assert.equal(reads, n);
+      }
+  });
+
   test("accepts a low end above the high end", () => {
     // The condition holds at 3 and fails at 0; its boundary is 1.
     const found: number = bracketedBisection((x: number): boolean => x > 1, 3, 0, 1e-9);

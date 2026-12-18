@@ -1,9 +1,8 @@
 import type { AutoMovieHumanHairColor } from "../skin/AutoMovieHumanHairColor";
 
 /**
- * Eyebrows; their position follows the brow ridge of the identity. A brow is
- * colour painted into the skin's texture over the brow region, not hair
- * geometry.
+ * Eyebrows; the corners of the identity's eyes place and size them. A brow is
+ * drawn hair by hair on thin strips that lie over the skin and move with it.
  */
 export interface IAutoMovieHumanBrowAppearance {
   /** Brow hair colour. */
@@ -19,9 +18,9 @@ export interface IAutoMovieHumanBrowAppearance {
   thickness?: number;
 
   /**
-   * Coverage of the skin by brow hair at the brow's full body, from bare skin
-   * (0) to solid colour (1); it thins toward the head and the tail as hair
-   * does. Omitted, 0.85.
+   * How densely the hairs grow, from no brow (0) to the fullest one (1). Any
+   * value above 0 draws a brow: the sparsest still has more than half the hairs
+   * of the fullest, only thinner and fainter. Omitted, 0.85.
    *
    * @minimum 0
    * @maximum 1

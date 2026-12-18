@@ -1,6 +1,6 @@
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
-import { locateNaturalSplineSpan } from "./locateNaturalSplineSpan";
+import { locateSpan } from "../sorted-search/locateSpan";
 
 /**
  * Read a natural spline's third derivative, constant on each span and zero
@@ -13,6 +13,6 @@ export function readNaturalSplineJerk(
   const { xs, curvatures }: IAutoMovieNaturalCubicSpline = spline;
   const n: number = xs.length;
   if (x < xs[0]! || x > xs[n - 1]!) return 0;
-  const k: number = locateNaturalSplineSpan(xs, x);
+  const k: number = locateSpan(xs, x);
   return (curvatures[k + 1]! - curvatures[k]!) / (xs[k + 1]! - xs[k]!);
 }

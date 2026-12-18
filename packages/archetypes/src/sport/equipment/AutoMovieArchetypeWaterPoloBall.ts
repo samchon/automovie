@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { WATER_POLO_BALL_BANDS } from "../../internal/ball-equipment/WATER_POLO_BALL_BANDS";
 import { WATER_POLO_BALL_UNITS } from "../../internal/ball-equipment/WATER_POLO_BALL_UNITS";
 import { createWaterPoloBallArchetype } from "../../internal/ball-equipment/createWaterPoloBallArchetype";
@@ -48,9 +48,9 @@ export namespace AutoMovieArchetypeWaterPoloBall {
   }
   /** Units of the cited regulation dimensions. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = WATER_POLO_BALL_UNITS;
   /** Regulation circumference for the senior men's game and regulation mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     WATER_POLO_BALL_BANDS;
 }

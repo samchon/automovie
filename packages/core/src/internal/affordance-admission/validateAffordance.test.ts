@@ -42,6 +42,30 @@ describe("validateAffordance", (): void => {
     assert.deepEqual(paths({ kind: "circular-aperture", radius: 0.1 }), []);
   });
 
+  test("a cavity states its room and what keeps a load in it", (): void => {
+    const room = { kind: "cavity", width: 0.4, depth: 0.3, height: 0.2 };
+    assert.deepEqual(paths({ ...room, retention: "open" }), []);
+    assert.deepEqual(paths({ ...room, retention: "lid-closed", gate: "hinge" }), []);
+    assert.deepEqual(paths({ ...room, retention: "lid-closed" }), ["$a.gate"]);
+    assert.deepEqual(paths({ kind: "cavity" }), ["$a.width", "$a.depth", "$a.height", "$a.retention"]);
+  });
+
+  test("a joint may stand at one end of its run, but must have a run", (): void => {
+    // The slider of `range="-1 0"` at rest at 0 that MuJoCo da8449a12f loads in
+    // ForwardTest.DiscreteImpedanceInEffectiveMetric
+    // (test/engine/engine_forward_test.cc). Its tests hold no case of the empty
+    // range that mjCJoint::Compile refuses.
+    assert.deepEqual(paths({ kind: "slider", travel: 0, reverse: 1 }), []);
+    for (const kind of ["slider", "hinge", "knob"]) {
+      assert.deepEqual(paths({ kind, travel: 0, reverse: 0.2 }), []);
+      assert.deepEqual(paths({ kind, travel: 0.2, reverse: 0 }), []);
+      assert.deepEqual(paths({ kind, travel: 0, reverse: 0 }), ["$a.travel"]);
+      assert.deepEqual(paths({ kind, travel: 0 }), ["$a.travel"]);
+      assert.deepEqual(paths({ kind, travel: -0.1, reverse: 0.2 }), ["$a.travel"]);
+    }
+    assert.deepEqual(paths({ kind: "button", travel: 0 }), ["$a.travel"]);
+  });
+
   test("only a stack top carries an extent, of three or more non-collinear points", (): void => {
     assert.deepEqual(paths({ kind: "seat", extent: square }), ["$a.extent"]);
     assert.deepEqual(paths({ kind: "stack-top" }), ["$a.extent"]);

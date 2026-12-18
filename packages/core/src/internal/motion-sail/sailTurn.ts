@@ -6,9 +6,9 @@ import type { AutoMovieCoreMotionSail } from "../../motion/evaluation/AutoMovieC
 import type { IAutoMovieCoreKernelError } from "../../motion/evaluation/IAutoMovieCoreKernelError";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { DEG2RAD as RAD } from "../rotation/quaternion/DEG2RAD";
+import { wrapDegrees } from "../scalar-arithmetic/scalarArithmetic/wrapDegrees";
 import { refused } from "./refused";
 import { sailSteady } from "./sailSteady";
-import { wrap } from "./wrap";
 
 /**
  * Plans a tack or a jibe from one heading to another.
@@ -27,12 +27,12 @@ export function sailTurn(
   const last = sailSteady({ ...before, heading });
   if (!last.success) return last;
   const from = before.heading;
-  const travel = wrap(heading - from);
+  const travel = wrapDegrees(heading - from);
   if (before.wind.x === 0 && before.wind.z === 0)
     return refused("luff", "heading", heading);
   const downwind = Math.atan2(before.wind.x, before.wind.z) / RAD;
-  const stern = wrap(downwind - from);
-  const bow = wrap(downwind + 180 - from);
+  const stern = wrapDegrees(downwind - from);
+  const bow = wrapDegrees(downwind + 180 - from);
   const through = (delta: number): boolean =>
     travel !== 0 && delta / travel > 0 && delta / travel < 1;
   if (!through(stern) && !through(bow))

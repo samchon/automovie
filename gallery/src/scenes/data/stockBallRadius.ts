@@ -1,11 +1,9 @@
-import {
-  AutoMovieArchetypeBall,
-  AutoMovieArchetypeDrawSession,
-  type AutoMovieArchetypeSphericalBall,
-} from "@automovie/archetypes";
+import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
 
-/** Read the unseeded sport diameter in metres without drawing mass or building a prop. */
+import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+
+/** Read the radius in metres of the sports ball a scene places without a seed. */
 export function stockBallRadius(kind: AutoMovieArchetypeSphericalBall.Kind): number {
-  const draw = new AutoMovieArchetypeDrawSession("ball", AutoMovieArchetypeBall.UNITS, undefined);
-  return draw.dimensions({ diameter: AutoMovieArchetypeBall.BANDS[kind].diameter! }).diameter / 2;
+  return ArchetypeRegistry.requireValue(AutoMovieArchetypeSphericalBall.create({ kind }))
+    .affordance("grip").frame.translation.y;
 }

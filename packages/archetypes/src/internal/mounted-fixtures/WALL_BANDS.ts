@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeWall } from "../../architecture/building/AutoMovieArchetypeWall";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { WALL_PICTURE } from "../building-openings/WALL_PICTURE";
 
 /** The band of each free dimension, by kind. */
 export const WALL_BANDS: Readonly<
-  Record<AutoMovieArchetypeWall.Kind, Readonly<Record<AutoMovieArchetypeWall.Dimension, IAutoMovieArchetypeBand>>>
+  Record<AutoMovieArchetypeWall.Kind, Readonly<Record<AutoMovieArchetypeWall.Dimension, IAutoMovieModelBand>>>
 > = {
   full: {
     height: AutoMovieArchetypeBand.metres(

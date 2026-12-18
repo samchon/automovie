@@ -1,13 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeLadle } from "../../props/household/AutoMovieArchetypeLadle";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLadle } from "../../props/household/AutoMovieArchetypeLadle";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
-import { handleHandToolDraw } from "./handleHandToolDraw";
-import { prepareHandToolDraw } from "./prepareHandToolDraw";
+import { declareToolHandle } from "./declareToolHandle";
+import { drawHandTool } from "./drawHandTool";
 
-/** Build a ladle with its handle from Y zero and its bowl toward `+Y`. */
+/** A steel ladle, its handle from Y zero and its rounded bowl beyond. */
 export function createLadleArchetype(
   params: Pick<
     IHandToolDrawParams,
@@ -18,42 +17,63 @@ export function createLadleArchetype(
   AutoMovieArchetypeLadle.Affordance,
   AutoMovieArchetypeLadle.Dimension
 > {
-  const admitted = prepareHandToolDraw<"ladle", AutoMovieArchetypeLadle.Affordance>(
-    "ladle",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawHandTool("ladle", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length;
-  const radius: number = d.gripDiameter / 2;
-
-  const handle: number = length - d.bowl;
-  handleHandToolDraw(builder, handle, radius, {
-    steel: true,
-    precision: true,
-  });
-
-  // A ladle's bowl beyond its handle, its opening toward +Z.
-  builder.ball(
-    "bowl",
-    d.bowl / 2,
-    AutoMovieCoreVector3.create(0, length - d.bowl / 2, 0),
-    {
-      color: "#b9bcc0",
-      surface: "steel",
+  if (!dimensions.success) return dimensions;
+  const values = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeLadle.Dimension, number>
+  >;
+  const { mass } = values;
+  const round: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { bowl: 1 } }] },
+    values,
+  );
+  const handle = declareToolHandle(
+    [
+      { factor: 1, powers: { length: 1 } },
+      { factor: -1, powers: { bowl: 1 } },
+    ],
+    values,
+    { steel: true, precision: true },
+  );
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "ladle",
+    dimensions: dimensions.value,
+    parts: [
+      handle.part,
+      {
+        id: "bowl",
+        shape: { type: "sphere", radius: round },
+        color: "#b9bcc0",
+        surface: "steel",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: "handle", align: { y: "max" } },
+        child: { part: "bowl", align: { y: "min" } },
+      },
+    ],
+    sites: [
+      handle.site,
+      {
+        id: "face",
+        kind: "surface",
+        direction: "normal",
+        at: {
+          part: "bowl",
+          align: { z: "max" },
+          facing: { out: { x: 0, y: 0, z: 1 } },
+        },
+      },
+    ],
+    physics: {
+      mass,
+      material: "composite",
+      acoustic: "metal",
+      rests: "steel",
     },
-  );
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, length - d.bowl / 2, d.bowl / 2),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
   });
-  return { success: true, value: builder.build(d.mass, { rests: "steel" }) };
 }

@@ -1,6 +1,9 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { LIGHT_BANDS } from "../../internal/practical-lighting/LIGHT_BANDS";
 import { LIGHT_BASE } from "../../internal/practical-lighting/LIGHT_BASE";
 import { LIGHT_CORD } from "../../internal/practical-lighting/LIGHT_CORD";
@@ -9,7 +12,7 @@ import { LIGHT_LANTERN_ESTIMATES } from "../../internal/practical-lighting/LIGHT
 import { LIGHT_SHADE_MASS } from "../../internal/practical-lighting/LIGHT_SHADE_MASS";
 import { LIGHT_STEM } from "../../internal/practical-lighting/LIGHT_STEM";
 import { LIGHT_UNITS } from "../../internal/practical-lighting/LIGHT_UNITS";
-import { createLightArchetype } from "../../internal/seeded-parameters/createLightArchetype";
+import { createLightArchetype } from "../../internal/practical-lighting/createLightArchetype";
 import { AutoMovieArchetypeFireTorch } from "../equipment/AutoMovieArchetypeFireTorch";
 import { AutoMovieArchetypeLantern } from "../equipment/AutoMovieArchetypeLantern";
 import { AutoMovieArchetypeCandle } from "./AutoMovieArchetypeCandle";
@@ -25,8 +28,7 @@ export namespace AutoMovieArchetypeLight {
    *   dimensions in metres or kilograms. The ID defaults to `light`.
    * @param seed Numeric seed for omitted measurements. Omit it to use the
    *   recorded band defaults.
-   * @returns The admitted model or independent authored input findings.applicable holding or mounting contacts.
-
+   * @returns The admitted model or independent authored input findings.
    */
   export function create(
     params: AutoMovieArchetypeLight.IParams,
@@ -206,9 +208,8 @@ export namespace AutoMovieArchetypeLight {
     | "mass";
 
   /** Common units for the saved practical-light measurement tables. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = LIGHT_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    LIGHT_UNITS;
 
   /** Saved kind, optional scene ID and measurements admitted by that form. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -224,7 +225,7 @@ export namespace AutoMovieArchetypeLight {
    * and lantern.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = LIGHT_BANDS;
 
   /** A lantern's estimated fittings, the shape of `LANTERN_ESTIMATES`. */

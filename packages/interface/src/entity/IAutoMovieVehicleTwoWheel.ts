@@ -22,12 +22,13 @@ export interface IAutoMovieVehicleTwoWheel<Link extends string = string> {
   rear: number;
 
   /**
-   * The steering head's caster angle from vertical, degrees, in `[0, 90)`.
+   * The steering head's caster angle from vertical, degrees, in `[0, 90)`. Only
+   * the turn of `fork` reads it, so it is required with one and absent without.
    *
    * @minimum 0
    * @exclusiveMaximum 90
    */
-  caster: number;
+  caster?: number;
 
   /**
    * The fork's revolute link, a positive value turning left; a fork that does

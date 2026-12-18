@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointRotationFrame,
@@ -7,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
 import { prepareAxisAngle } from "../../rotation/quaternion";
 import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";
 import { cross, dot } from "../../vectors/vector3";
@@ -121,12 +123,16 @@ export function reach(
       }
       hi = swing;
     }
-    for (let i: number = 0; i < HALVINGS && lo > 0; ++i) {
-      const mid: number = (lo + hi) / 2;
-      if (inside(mid)) lo = mid;
-      else hi = mid;
-    }
-    table[ray] = lo;
+    table[ray] =
+      lo > 0
+        ? bracketedBisection(
+            inside,
+            lo,
+            hi,
+            (hi - lo) * powBinary64(2, 0.5 - HALVINGS),
+            "lower",
+          )
+        : 0;
   }
   return table;
 }

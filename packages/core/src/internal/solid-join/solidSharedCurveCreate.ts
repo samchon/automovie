@@ -11,6 +11,7 @@ import type {
 
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { solidDomainJet } from "../solid-trace/solidDomainJet";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { solidIntersectionTraceAtlas } from "../solid-trace/solidIntersectionTraceAtlas";
@@ -478,7 +479,7 @@ export function solidSharedCurveCreate(
         partWinding,
         at: (t: number): IAutoMovieSolidIntersection.IPoint | null => {
           const nearest: number = Math.round((t * count) / turn);
-          const k: number = ((nearest % count) + count) % count;
+          const k: number = positiveModulo(nearest, count);
           const base: IAutoMovieSolidIntersection.IPoint = points[k]!;
           if ((turn * nearest) / count === t && nearest === k) return base;
           const read: IAutoMovieResult<ISolidSharedCurveFootRead, IAutoMovieGeometryError, null> = evaluate(

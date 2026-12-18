@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieVehicle } from "./IAutoMovieVehicle";
+import type { IAutoMovieVehicleRower } from "./IAutoMovieVehicleRower";
 
 /** A displacement hull. */
 export interface IAutoMovieVehicleHull<Link extends string = string> {
@@ -15,6 +16,9 @@ export interface IAutoMovieVehicleHull<Link extends string = string> {
    */
   samples: IAutoMovieVector3[];
 
-  /** The oars, when it is rowed; none when absent. */
+  /** The rowers' places with their oars, when it is rowed; none when absent. */
+  rowers?: readonly IAutoMovieVehicleRower<Link>[];
+
+  /** Oars driven directly by the hull's stroke clock. */
   oars?: IAutoMovieVehicle.IOars<Link>;
 }

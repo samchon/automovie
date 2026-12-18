@@ -1,3 +1,7 @@
+import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
+import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
+import { quadraticRoots } from "../../polynomial-roots/quadraticRoots";
+
 /**
  * Approximate the isolated roots of a scalar cubic Bernstein on `[0, 1]`.
  *
@@ -23,15 +27,7 @@ export function rootsCubicBernstein64(q: readonly number[]): number[] {
   const bb: number = 2 * b;
   if (Math.abs(aa) < Number.EPSILON * scale) {
     if (Math.abs(bb) > Number.EPSILON * scale) critical.push(-c / bb);
-  } else {
-    const disc: number = bb * bb - 4 * aa * c;
-    if (disc >= 0) {
-      const radical: number = Math.sqrt(disc);
-      const numerator: number = -0.5 * (bb + (bb >= 0 ? radical : -radical));
-      if (numerator === 0) critical.push(-bb / (2 * aa));
-      else critical.push(numerator / aa, c / numerator);
-    }
-  }
+  } else critical.push(...quadraticRoots(aa, bb, c));
   const cuts: number[] = critical
     .filter((v: number): boolean => v >= 0 && v <= 1)
     .sort((u: number, v: number): number => u - v);
@@ -42,8 +38,8 @@ export function rootsCubicBernstein64(q: readonly number[]): number[] {
   }
   for (const t of cuts) if (Math.abs(f(t)) <= tolerance) put(t);
   for (let i: number = 1; i < cuts.length; i++) {
-    let lo: number = cuts[i - 1]!;
-    let hi: number = cuts[i]!;
+    const lo: number = cuts[i - 1]!;
+    const hi: number = cuts[i]!;
     if (
       f(lo) * f(hi) >= 0 ||
       Math.abs(f(lo)) <= tolerance ||
@@ -51,12 +47,15 @@ export function rootsCubicBernstein64(q: readonly number[]): number[] {
     )
       continue;
     const sign: number = Math.sign(f(lo));
-    for (let k: number = 0; k < 58; k++) {
-      const t: number = (lo + hi) / 2;
-      if (Math.sign(f(t)) === sign) lo = t;
-      else hi = t;
-    }
-    put((lo + hi) / 2);
+    put(
+      bracketedBisection(
+        (t: number): boolean => Math.sign(f(t)) === sign,
+        lo,
+        hi,
+        (hi - lo) * powBinary64(2, -57.5),
+        "middle",
+      ),
+    );
   }
   return result.sort((u: number, v: number): number => u - v);
 }

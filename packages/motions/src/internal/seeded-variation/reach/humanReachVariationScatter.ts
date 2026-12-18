@@ -8,7 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { varyHumanAccuracy } from "../varyHumanAccuracy";
+import { varyHumanOffset } from "../varyHumanOffset";
 import { HUMAN_REACH_VARIATION_LEAST } from "./HUMAN_REACH_VARIATION_LEAST";
 import { HUMAN_REACH_VARIATION_NONE } from "./HUMAN_REACH_VARIATION_NONE";
 import type { IHumanReachVariationScattered } from "./IHumanReachVariationScattered";
@@ -42,27 +43,27 @@ export function humanReachVariationScatter(
     move,
     1 / distance,
   );
-  const room: number | undefined = prepareHumanReachVariationWidth(props.goal)(
+  const width = prepareHumanReachVariationWidth(context, props.goal,
     props.rotation,
     direction,
   );
+  if (!width.success) return width;
+  const room: number | undefined = width.value;
   if (room === undefined)
     return { success: true, value: HUMAN_REACH_VARIATION_NONE };
-  const accurate: ReturnType<typeof AutoMovieMotionHumanVariation.accuracy> =
-    AutoMovieMotionHumanVariation.accuracy(context, {
-      distance,
-      target: room,
-    });
+  const accurate: ReturnType<typeof varyHumanAccuracy> = varyHumanAccuracy(context, {
+    distance,
+    target: room,
+  });
   if (!accurate.success) return accurate;
   // One truncated component along the move, its spread shrunk until it
   // fits half the tolerance's width, so no draw piles up at the bound.
-  const drawn: ReturnType<typeof AutoMovieMotionHumanVariation.offset> =
-    AutoMovieMotionHumanVariation.offset(context, {
-      key: `${humanReachVariationKey(props.goal)}.scatter/${props.channel}`,
-      deviation: accurate.value.scatter,
-      bound: room / 2,
-      dimensions: 1,
-    });
+  const drawn: ReturnType<typeof varyHumanOffset> = varyHumanOffset(context, {
+    key: `${humanReachVariationKey(props.goal)}.scatter/${props.channel}`,
+    deviation: accurate.value.scatter,
+    bound: room / 2,
+    dimensions: 1,
+  });
   const result: IAutoMovieResult<IHumanReachVariationScattered, IAutoMovieMotionError, null> = !drawn.success
     ? drawn
     : {

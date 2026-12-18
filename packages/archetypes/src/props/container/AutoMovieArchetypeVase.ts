@@ -15,7 +15,6 @@ export namespace AutoMovieArchetypeVase {
    * @param seed Numeric seed for omitted values. The seedless vase is 0.1375
    *   metres across and 0.3 metres high.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeVase.IParams | undefined = undefined,

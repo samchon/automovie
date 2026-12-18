@@ -19,8 +19,6 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { HUMAN_SCHEDULE_CUT_TOLERANCE } from "./HUMAN_SCHEDULE_CUT_TOLERANCE";
 import type { IAlignedArmSlot } from "./IAlignedArmSlot";
-import { predictContactStart } from "./prepare-human-schedule-alignment/predictContactStart";
-import { prepareContactClock } from "./prepare-human-schedule-alignment/prepareContactClock";
 import { prepareLead } from "./prepare-human-schedule-alignment/prepareLead";
 
 /**
@@ -90,10 +88,6 @@ export function prepareHumanScheduleAlignment(
     const rounds: number =
       Math.ceil(Math.log2(Math.max(1, Math.abs(target - floor) / HUMAN_SCHEDULE_CUT_TOLERANCE))) +
         1;
-    const clock = departure === undefined && intent.parameters?.over !== true &&
-      (instant === "ready" || instant === "impact")
-      ? prepareContactClock(intent, self.people, instant)
-      : undefined;
     const leadAt = prepareLead(
       self,
       intent,
@@ -101,18 +95,8 @@ export function prepareHumanScheduleAlignment(
       context.entries,
       meetings,
       prefixes,
-      clock === undefined ? undefined : arms,
+      arms,
     );
-    if (clock !== undefined)
-      start = predictContactStart(
-        target, floor, rounds,
-        (trial) => {
-          const hint = leadAt(trial, clock);
-          return hint.success ? hint.value : undefined;
-        },
-        (trial) => measured(trial).value,
-        () => context.entries.length,
-      );
     let moved: number = Infinity;
     for (let round: number = 0; round < rounds; ++round) {
       planned = Math.max(floor, start);

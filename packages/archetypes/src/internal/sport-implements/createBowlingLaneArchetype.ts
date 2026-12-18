@@ -1,156 +1,33 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBowlingLane } from "../../sport/court/AutoMovieArchetypeBowlingLane";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { BOWLING_LANE_PINS } from "./BOWLING_LANE_PINS";
+import { declareBowlingLane } from "./declareBowlingLane";
 
-/**
- * A ten-pin lane with the foul line at Z=0, the approach along −Z and the first
- * pin 60 ft along +Z.
- */
+/** Draw and compile a ten-pin bowling lane. */
 export function createBowlingLaneArchetype(
   params: AutoMovieArchetypeBowlingLane.IParams = {},
   seed?: number,
-): AutoMovieArchetype.IConstruction<AutoMovieArchetypeBowlingLane.Affordance, "width"> {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<"width"> =
-    new AutoMovieArchetypeDrawSession(
-      "bowlingLane",
-      { width: "m" },
-      seed,
-      {},
-      errors,
-    );
-  const { width }: Record<"width", number> = draw.dimensions({
-    width: AutoMovieArchetypeBand.metres(
-      41 * AutoMovieArchetypeUnits.INCH,
-      42 * AutoMovieArchetypeUnits.INCH,
-      "USBC Equipment Specifications, lane width 41.5 ± 0.5 in",
-    ),
-  });
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeBowlingLane.Affordance,
-    "width"
-  > = new AutoMovieArchetypeBuilder({
-    material: "wood",
-    id: params.id,
-    name: "ten-pin bowling lane",
-    draw,
-  });
-  const spacing: number = 12 * AutoMovieArchetypeUnits.INCH;
-  const head: number = 60 * spacing;
-  const length: number = head + 34.1875 * AutoMovieArchetypeUnits.INCH;
-  const approach: number = 15 * spacing;
-  const line: number = AutoMovieArchetypeUnits.INCH;
-  const thick: number = 0.08;
-  const gutter: number = 9.25 * AutoMovieArchetypeUnits.INCH;
-  builder.box(
-    "approach",
-    AutoMovieCoreVector3.create(width + 2 * gutter, thick, approach - line),
-    AutoMovieCoreVector3.create(0, -thick / 2, -(approach + line) / 2),
-    { color: "#b68b52" },
-  );
-  builder.box(
-    "foulLine",
-    AutoMovieCoreVector3.create(width + 2 * gutter, thick, line),
-    AutoMovieCoreVector3.create(0, -thick / 2, -line / 2),
-    { color: "#24201e" },
-  );
-  builder.box(
-    "lane",
-    AutoMovieCoreVector3.create(width, thick, length),
-    AutoMovieCoreVector3.create(0, -thick / 2, length / 2),
-    {
-      color: "#d8ad67",
-    },
-  );
-  for (const [id, side] of [
-    ["leftGutter", 1],
-    ["rightGutter", -1],
-  ] as const) {
-    const x: number = (side * (width + gutter)) / 2;
-    builder.box(
-      id,
-      AutoMovieCoreVector3.create(gutter, thick, length),
-      AutoMovieCoreVector3.create(x, -0.11 - thick / 2, length / 2),
-      { color: "#51555b" },
-    );
-    builder.affordance({
-      id,
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(x, -0.11, length / 2),
+): AutoMovieArchetype.IConstruction<
+  AutoMovieArchetypeBowlingLane.Affordance,
+  "width"
+> {
+  const dimensions = AutoMovieCoreModelCompiler.draw<"width">({
+    family: "bowlingLane",
+    units: { width: "m" },
+    seed,
+    bands: {
+      width: AutoMovieArchetypeBand.metres(
+        41 * AutoMovieArchetypeUnits.INCH,
+        42 * AutoMovieArchetypeUnits.INCH,
+        "USBC Equipment Specifications, lane width 41.5 ± 0.5 in",
       ),
-      extent: null,
-      width: gutter,
-      depth: length,
-    });
-  }
-  builder.affordance({
-    id: "approach",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, -approach / 2),
-    ),
-    extent: null,
-    width: width + 2 * gutter,
-    depth: approach,
+    },
   });
-  builder.affordance({
-    id: "lane",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, length / 2),
-    ),
-    extent: null,
-    width,
-    depth: length,
-  });
-  builder.affordance({
-    id: "foulLine",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  for (let row: number = 0; row < 4; ++row)
-    for (let column: number = 0; column <= row; ++column) {
-      const index: number = (row * (row + 1)) / 2 + column;
-      const id: AutoMovieArchetypeBowlingLane.Pin =
-        BOWLING_LANE_PINS[index]!;
-      const point: ReturnType<typeof AutoMovieCoreVector3.create> =
-        AutoMovieCoreVector3.create(
-          (row / 2 - column) * spacing,
-          0,
-          head + (row * spacing * Math.sqrt(3)) / 2,
-        );
-      builder.rod(
-        id,
-        1.125 * AutoMovieArchetypeUnits.INCH,
-        { ...point, y: -0.001 },
-        point,
-        {
-          color: "#7a5d39",
-        },
-      );
-      builder.affordance({
-        id,
-        kind: "socket",
-        frame: AutoMovieArchetypeFrame.upright(point),
-        extent: null,
-      });
-    }
-  // A fixed lane uses a nominal assembly mass, independent of pin mass.
-  return { success: true, value: builder.build(1000) };
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareBowlingLane(dimensions.value, params.id),
+  );
 }

@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { sumDoubledArea } from "../../planar-area/sumDoubledArea";
 import type { IObstacle as ISteerAutoMovieCrowdGeometryObstacle } from "./IObstacle";
 import type { IObstacleBest as ISteerAutoMovieCrowdGeometryObstacleBest } from "./IObstacleBest";
 import type { IObstacleLast as ISteerAutoMovieCrowdGeometryObstacleLast } from "./IObstacleLast";
@@ -89,12 +90,7 @@ export function prepareObstacle(
       ring.pop();
     const m: number = ring.length;
     if (m < 3) return (): null => null;
-    let area: number = 0;
-    for (let i: number = 0; i < m; ++i) {
-      const a: { x: number; z: number } = ring[i]!;
-      const b: { x: number; z: number } = ring[(i + 1) % m]!;
-      area += a.x * b.z - b.x * a.z;
-    }
+    const area: number = sumDoubledArea(ring, "x", "z");
     if (Math.abs(area) < 1e-12) return (): null => null;
     if (area < 0) ring.reverse();
 

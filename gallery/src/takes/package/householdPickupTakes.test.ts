@@ -40,11 +40,14 @@ const LEVEL: number = (10 * Math.PI) / 180;
  * 2. Dinner, every take: all four diners take platter, spoon and mug up clear
  *    of their own bodies and keep them in hand, and the platter passes and the
  *    food reaches the mouth as the scene check reads them.
- * 3. Tourists with the bodies exchanged: the photographer takes the camera up
- *    clear of her body and keeps it to her eye as the scene check reads it.
+ * 3. Tourists on the first take and with the bodies exchanged: the photographer
+ *    takes the camera up clear of her body and keeps it to her eye as the scene
+ *    check reads it.
  * 4. Cafe on the first, reseeded and novice takes: both sitters take their
  *    mugs up clear of their bodies, carry them level and bring the rim to the
  *    mouth level; a mug tipped 30 degrees or a rim 30 mm off must fail.
+ * 5. Left luggage on the first take: the attendant and then the traveller take
+ *    the tote up clear of their own bodies and keep it in hand.
  */
 describe("household pickups on the published takes", () => {
   for (const take of [0, 1, 2, 3])
@@ -68,11 +71,20 @@ describe("household pickups on the published takes", () => {
       reader(checkEverydayScenes.READERS, "dinner")(played);
     });
 
-  test("tourists take 2: the photographer takes the camera up and keeps it at her eye", { timeout: PLAY }, () => {
-    const played: checkSceneTakes.IPlayed = checkPickupTakes.play("tourists", 2);
-    const [entry] = checkPickupTakes.clear(played.performance, "ivy");
-    checkPickupTakes.keep(played.performance, entry!, "camera");
-    reader(checkTourists.READERS, "tourists")(played);
+  for (const take of [0, 2])
+    test(`tourists take ${take}: the photographer takes the camera up and keeps it at her eye`, { timeout: PLAY }, () => {
+      const played: checkSceneTakes.IPlayed = checkPickupTakes.play("tourists", take);
+      const [entry] = checkPickupTakes.clear(played.performance, "ivy");
+      checkPickupTakes.keep(played.performance, entry!, "camera");
+      reader(checkTourists.READERS, "tourists")(played);
+    });
+
+  test("left-luggage take 0: the tote stays in the hand that takes it up on each side of the counter", { timeout: PLAY }, () => {
+    const { performance } = checkPickupTakes.play("left-luggage", 0);
+    for (const subject of ["att", "trv"]) {
+      const [entry] = checkPickupTakes.clear(performance, subject);
+      assert.equal(checkPickupTakes.keep(performance, entry!, "bag").subject, subject);
+    }
   });
 
   for (const take of [0, 1, 3])

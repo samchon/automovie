@@ -1,6 +1,3 @@
-/*
- * The seeded recipes originally published as `createLongTool`.
- */
 /**
  * The kinds of tool.
  */

@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeBall } from "../../sport/equipment/AutoMovieArchetypeBall";
 
 /**
- * The saved kinds in their original order.
+ * The ball and puck kinds, in the order a caller reads them.
  */
 export const BALL_BUILD_KINDS: readonly AutoMovieArchetypeBall.Kind[] = [
   "football",

@@ -128,6 +128,61 @@ describe("export through the production executable", (): void => {
     }
   });
 
+  test("publishes a cut as one .otio file and refuses its losses in strict mode", async (): Promise<void> => {
+    const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-timeline-"));
+    try {
+      // One 24-frame shot whose take is bound in cut.mjs and missing in lost.mjs.
+      const timeline: object = {
+        name: "Cut",
+        schema: "0.18.1",
+        frameRate: { numerator: 24, denominator: 1 },
+        cut: [{ entry: 0, shot: "a", start: 0, played: 1, offset: 0, liveFrames: [0, 24] }],
+        sequence: {
+          id: "cut", name: null, fps: 24,
+          shots: [{ shot: "a", trim: null, transition: null }],
+        },
+        markers: [],
+      };
+      for (const [name, media] of [
+        ["cut.mjs", { type: "delivered", path: "film.mp4" }],
+        ["lost.mjs", { type: "shots", shots: {} }],
+      ] as const)
+        await fs.writeFile(
+          path.join(root, name),
+          `export const exportTimeline = ${JSON.stringify({ ...timeline, media })};`,
+        );
+      await fs.writeFile(
+        path.join(root, "both.mjs"),
+        'export { exportTimeline } from "./cut.mjs";\nexport const exportSource = { acquire: () => null };',
+      );
+      const preview: IExportCommandOutput = await runExportCommand(root, ["--module", "lost.mjs", "--preview"]);
+      assert.equal(preview.exitCode, 0);
+      const losses: { kind: string; path: string }[] = JSON.parse(preview.line).losses;
+      assert.deepEqual(losses.map(({ kind, path: at }: { kind: string; path: string }): string[] => [kind, at]), [["media", "cut[0]"]]);
+      const strict: IExportCommandOutput = await runExportCommand(root, ["--module", "lost.mjs", "--strict", "--out", "lost"]);
+      assert.equal(strict.exitCode, 1);
+      assert.equal(JSON.parse(strict.line).errors[0].kind, "loss");
+      const args: string[] = ["--module", "cut.mjs", "--strict", "--report", "audit.json"];
+      const full: IExportCommandOutput = await runExportCommand(root, [...args, "--out", "cut"]);
+      assert.equal(full.exitCode, 0);
+      const otio: Buffer = await fs.readFile(path.join(root, "cut", "timeline.otio"));
+      assert.equal(JSON.parse(otio.toString("utf8")).OTIO_SCHEMA, "Timeline.1");
+      assert.equal(JSON.parse(full.line).file.bytes, otio.length);
+      assert.equal(await fs.readFile(path.join(root, "cut", "audit.json"), "utf8"), full.line);
+      const exact: number = otio.length + Buffer.byteLength(full.line);
+      assert.equal((await runExportCommand(root, [...args, "--out", "fit", "--maximum-bytes", String(exact)])).exitCode, 0);
+      for (const refused of [
+        [...args, "--out", "short", "--maximum-bytes", String(exact - 1)],
+        [...args, "--out", "short", "--format", "glb"],
+        ["--module", "both.mjs", "--preview"],
+      ])
+        assert.equal((await runExportCommand(root, refused)).exitCode, 1);
+      assert.deepEqual((await fs.readdir(root)).sort(), ["both.mjs", "cut", "cut.mjs", "fit", "lost.mjs"]);
+    } finally {
+      await fs.rm(root, { recursive: true });
+    }
+  });
+
   test("previews without writing, then publishes the SDK bytes and audit in each container", async (): Promise<void> => {
     const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-host-"));
     try {

@@ -1,74 +1,23 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeStagePrimingWire } from "../../props/equipment/AutoMovieArchetypeStagePrimingWire";
-import type { IHandToolDrawParams } from "./IHandToolDrawParams";
-import { PRIMING_WIRE } from "./PRIMING_WIRE";
-import { prepareHandToolDraw } from "./prepareHandToolDraw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStagePrimingWire } from "../../props/equipment/AutoMovieArchetypeStagePrimingWire";
+import { declareStagePrimingWire } from "./declareStagePrimingWire";
+import { drawHandTool } from "./drawHandTool";
 
-/** Inert priming-wire display prop with a ring pinch and a tip locator. */
+/** Draw and compile a field gun's priming wire. */
 export function createStagePrimingWireArchetype(
-  params: Pick<IHandToolDrawParams, "id" | "length" | "mass"> = {},
+  params: AutoMovieArchetypeStagePrimingWire.IParams = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeStagePrimingWire.Affordance,
   AutoMovieArchetypeStagePrimingWire.Dimension
 > {
-  const admitted = prepareHandToolDraw<"primingWire", AutoMovieArchetypeStagePrimingWire.Affordance>(
-    "primingWire",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawHandTool("primingWire", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length;
-
-  // The ring a finger and thumb pinch, then the stem to its point.
-  const wire: number = PRIMING_WIRE.wire;
-  const ring: number = PRIMING_WIRE.ring;
-  builder.rod(
-    "ring",
-    ring / 2,
-    AutoMovieCoreVector3.create(-wire / 2, ring / 2, 0),
-    AutoMovieCoreVector3.create(wire / 2, ring / 2, 0),
-    {
-      color: "#4a4d52",
-      surface: "steel",
-    },
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareStagePrimingWire(dimensions.value, params.id),
   );
-  builder.rod(
-    "stem",
-    wire / 2,
-    AutoMovieCoreVector3.create(0, ring, 0),
-    AutoMovieCoreVector3.create(0, length, 0),
-    {
-      color: "#4a4d52",
-      surface: "steel",
-    },
-  );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "half",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, ring / 2, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    grip: "precision",
-    aperture: wire,
-    length: ring,
-  });
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    direction: "along",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, length, 0),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass, { rests: "steel" }) };
 }

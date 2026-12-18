@@ -573,31 +573,25 @@ export function prepareFastSupportMerit(
       for (let i: number = 0; i < n; ++i)
         pull += 0.5 * weights[i]! * (x[i]! - key[i]!) ** 2;
       let violation: number = 0;
-      let greatest: number = 0;
-      for (let i: number = 0; i < floor.length; ++i) {
-        const t: number = beyond(floor[i]!);
+      const violations: number[] = [];
+      function violate(t: number): void {
         violation += t;
-        if (t > greatest) greatest = t;
+        violations.push(t * MM);
       }
-      for (let i: number = 0; i < pairMisses.length; ++i) {
-        const t: number = beyond(pairMisses[i]!);
-        violation += t;
-        if (t > greatest) greatest = t;
-      }
+      for (let i: number = 0; i < floor.length; ++i)
+        violate(beyond(floor[i]!));
+      for (let i: number = 0; i < pairMisses.length; ++i)
+        violate(beyond(pairMisses[i]!));
       for (let k: number = 0; k < goals.length; ++k) {
         const g = goals[k]!;
         const gm = goalMisses[k]!;
-        for (let j: number = 0; j < gm.length; ++j) {
-          const d: number = gm[j]!;
-          const t: number = goalCost(g, j, d);
-          violation += t;
-          if (t > greatest) greatest = t;
-        }
+        for (let j: number = 0; j < gm.length; ++j)
+          violate(goalCost(g, j, gm[j]!));
       }
       return {
         objective: pull,
+        violations,
         violation: violation * MM,
-        greatest: greatest * MM,
         r,
         misses: m,
         touching,

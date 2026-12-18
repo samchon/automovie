@@ -4,6 +4,7 @@ import type {
   IAutoMovieExportModule,
   IAutoMovieExportPrepared,
   IAutoMovieExportRequest,
+  IAutoMovieExportTimelineModule,
 } from "@automovie/interface";
 
 import { describeCliError } from "../command/describeCliError";
@@ -16,6 +17,7 @@ import { publishExport } from "./publishExport";
 import { readExportCommand } from "./readExportCommand";
 import { readExportSource } from "./readExportSource";
 import { resolveExportOutput } from "./resolveExportOutput";
+import { runTimelineExport } from "./runTimelineExport";
 import { useExportLease } from "./useExportLease";
 
 /**
@@ -38,11 +40,16 @@ export async function runExportCommand(
       signal,
       loadExportWriter,
     );
-    const module: IAutoMovieExportModule = await readExportSource(
-      root,
-      options.module,
-      signal,
-    );
+    const module: IAutoMovieExportModule | IAutoMovieExportTimelineModule =
+      await readExportSource(root, options.module, signal);
+    if ("exportTimeline" in module)
+      return await runTimelineExport(
+        root,
+        options,
+        AutoMovieExport.timeline,
+        module.exportTimeline,
+        signal,
+      );
     const authored: IAutoMovieExportRequest | undefined = module.exportRequest;
     if (!authored)
       throw new Error("The module must provide a typed exportRequest.");

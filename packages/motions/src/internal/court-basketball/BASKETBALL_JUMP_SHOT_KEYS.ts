@@ -6,7 +6,7 @@ import type { IBasketballGoalSpec } from "./IBasketballGoalSpec";
  * Shoulder-relative jump-shot key poses for shooting and guide hands.
  *
  * The ball rises from the chest pocket (`gather`) to above the shooting brow
- * (`set`) and releases high ahead of the shoulder (`release`), finishing with
+ * (`lift`) and releases high ahead of the shoulder (`release`), finishing with
  * a forward-down wrist flick (`follow`) while the guide hand stays tall and
  * quiet (FIBA WABC Level 1 pp. 166–170; Okazaki et al. 2015).
  */
@@ -15,7 +15,7 @@ export const BASKETBALL_JUMP_SHOT_KEYS: Readonly<
     "shoot" | "guide",
     Readonly<
       Record<
-        "gather" | "set" | "release" | "follow",
+        "gather" | "lift" | "release" | "follow",
         Readonly<Record<AutoMovieHumanSide, IBasketballGoalSpec>>
       >
     >
@@ -36,7 +36,7 @@ export const BASKETBALL_JUMP_SHOT_KEYS: Readonly<
         palm: { x: 0, y: Math.cos(Math.PI / 8), z: Math.sin(Math.PI / 8), w: 0 },
       },
     },
-    set: {
+    lift: {
       left: {
         x: 0.08,
         y: 0.28,
@@ -124,7 +124,7 @@ export const BASKETBALL_JUMP_SHOT_KEYS: Readonly<
         },
       },
     },
-    set: {
+    lift: {
       left: {
         x: -0.08,
         y: 0.28,

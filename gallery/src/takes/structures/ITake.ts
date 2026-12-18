@@ -1,11 +1,8 @@
-import type { AutoMovieArchetypeTrousers } from "@automovie/archetypes";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieError,
   IAutoMovieFluidSpraySample,
   IAutoMovieFluidSurface,
-  IAutoMovieGarmentLayer,
-  IAutoMovieGarmentTopology,
   IAutoMovieHumanBindBone,
   IAutoMovieMesh,
   IAutoMovieModelPart,
@@ -51,9 +48,6 @@ export interface ITake {
   /** World-space cloth projection on each recorded frame, when the scene has one. */
   cloth?: ITake.ICloth;
 
-  /** One accepted support interval on its own continuous clock. */
-  garment?: ITake.IGarment;
-
   /** Native human-performed textiles on the same frame grid. */
   textiles?: ITake.ITextile[];
 
@@ -67,28 +61,6 @@ export interface ITake {
   warnings?: readonly IAutoMovieError[];
 }
 export namespace ITake {
-  /** Store the physical configuration once per key, independently of panel seams. */
-  export interface IGarment {
-    subject: string;
-    duration: number;
-    finish: IAutoMovieGarmentLayer["finish"];
-    topology: IAutoMovieGarmentTopology;
-    start: number[];
-    motion: IBend | ILift;
-  }
-
-  /** Sagittal flexion from a vertical shin. The transverse knee axis lies at z = 0. */
-  export interface IBend extends AutoMovieArchetypeTrousers.ISections {
-    type: "bend";
-    knee: number;
-    radians: number;
-  }
-
-  export interface ILift {
-    type: "lift";
-    metres: number;
-  }
-
   /** A still basin or moving wave with optional spray sampled in film order. */
   export interface IWater {
     subject: string;

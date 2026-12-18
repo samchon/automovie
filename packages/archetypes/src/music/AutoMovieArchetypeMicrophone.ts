@@ -1,6 +1,6 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { MICROPHONE_BANDS } from "../internal/instrument-construction/MICROPHONE_BANDS";
 import { MICROPHONE_ESTIMATES } from "../internal/instrument-construction/MICROPHONE_ESTIMATES";
 import { MICROPHONE_UNITS } from "../internal/instrument-construction/MICROPHONE_UNITS";
@@ -86,9 +86,8 @@ export namespace AutoMovieArchetypeMicrophone {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = MICROPHONE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    MICROPHONE_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -104,7 +103,7 @@ export namespace AutoMovieArchetypeMicrophone {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = MICROPHONE_BANDS;
 
   /** The stand's estimated construction sizes, the shape of `ESTIMATES`. */

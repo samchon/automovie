@@ -24,7 +24,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareHumanBendSearchStrainOf } from "../bend-search/prepareHumanBendSearchStrainOf";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
@@ -39,6 +38,7 @@ import { prepareOffset as prepareHandOffset } from "../hand-placement/human-hand
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareGripFits } from "../motion-compiler/contact/prepareGripFits";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { GRASP_USE_TILTS } from "./GRASP_USE_TILTS";
 import { GRASP_USE_TURNS } from "./GRASP_USE_TURNS";
@@ -183,7 +183,7 @@ export function prepareHumanGripChoice(
     context.entry.posture;
   const bend: IAutoMovieVector3 =
     props.openingBend ??
-      AutoMovieMotionHumanBend.prepareHang(body, side)(posture);
+      prepareElbowPreset(body, side)(posture);
   const use: typeof props.use = props.use;
   const request: Parameters<typeof prepareGraspUse>[0] | undefined = use === undefined
     ? undefined
@@ -502,7 +502,7 @@ export function prepareHumanGripChoice(
   // 4(1):32): the grasp chosen as without a carry is kept unless its carry
   // leaves the hand's turn unmade at a placement, the forearm and the wrist
   // unable to turn the hand there inside their ranges' reserve (the strain an
-  // elbow is placed by, `AutoMovieMotionHumanBend.strainOf`, at least
+  // elbow is placed by, `prepareHumanBendSearchStrainOf`, at least
   // `HUMAN_BEND_STRAIN_UNMADE`). Only then is the other end searched, as
   // GraspIt widens its search only when the ranked grasps fail, and taken
   // where its grasp holds and its carry strains the arm less.

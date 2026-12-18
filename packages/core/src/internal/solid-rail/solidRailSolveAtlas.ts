@@ -11,6 +11,7 @@ import type {
 import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
 import type { ISolidTraceTrial1 } from "../solid-construction/ISolidTraceTrial1";
 import type { ISolidTraceTrialWarning } from "../solid-construction/ISolidTraceTrialWarning";
 import { solidTraceTrial1 } from "../solid-construction/solidTraceTrial1";
@@ -302,22 +303,25 @@ export function solidRailSolveAtlas(
         // seam stays on its face; it crosses only when the clipped point does not lower the residual, a switch is left, and the face
         // across is not the one it just left. At a tangent seam each face's linearization overshoots onto the other, and crossing on
         // every overshoot alternated between the two faces until the switches ran out.
-        let [lo, hi]: [number, number] = [0, k];
-        for (
-          let b: number = 0;
-          b < 52 && hi - lo > 1e-15 * k;
-          b++
-        ) {
-          const mid: number = (lo + hi) / 2;
-          const probe = inside(
-            current.u + mid * dx[0],
-            current.v + mid * dx[1],
-          );
-          if (!probe.success)
-            return fail(readGeometryFailureReason(probe), here, probe.errors);
-          if (probe.value) lo = mid;
-          else hi = mid;
-        }
+        // The reading only tells the two sides apart, so the known zero at
+        // the inner end keeps the search on bisection.
+        const { u: fromU, v: fromV }: { u: number; v: number } = current;
+        const edge = searchBracketedCrossing<IAutoMovieGeometryError>({
+          f: (share: number) => {
+            const probe = inside(fromU + share * dx[0], fromV + share * dx[1]);
+            return probe.success
+              ? { ...probe, value: probe.value ? 0 : 1 }
+              : probe;
+          },
+          past: (value: number): boolean => value > 0,
+          low: 0,
+          high: k,
+          known: { low: 0, high: 1 },
+          tolerance: 1e-15 * k,
+        });
+        if (!edge.success)
+          return fail(readGeometryFailureReason(edge), here, edge.errors);
+        const lo: number = edge.value.low;
         if (lo > 0) {
           const clipped: ISolidTraceTrial1 | null =
             trialAt(

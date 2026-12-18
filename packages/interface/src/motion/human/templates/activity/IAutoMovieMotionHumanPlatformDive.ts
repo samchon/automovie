@@ -1,22 +1,11 @@
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
-import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanFlight } from "../locomotion/IAutoMovieMotionHumanFlight";
 
 /**
  * A hands-first dive from a platform or springboard into water
  * (`AutoMovieMotionHumanAerial.dive`).
  *
- * The diver stands on the platform prop, crouches and pushes off both feet
- * over `push` seconds with the velocity whose flight rises `apex` above the
- * take-off and comes down over `to` at the take-off's root height above the
- * water. From the displayed release the body turns and closes into the entry
- * shape on the measured ballistic hip path, holds that shape from `lineup`
- * seconds before the leading wrist crosses the water, and enters along the
- * same path, braking to a stop `stop` seconds after the entry with the wrists,
- * head, hips and ankles under the surface. The release, airborne shape and
- * entry phases follow Walker et al. (2017, PMID 27762669).
- *
- * Events: `takeoff`, `lined`, `waterEntry` (decisive), `end`.
+ * Events: `takeoff`, `apex`, `waterEntry` (decisive), `end`.
  */
 export namespace IAutoMovieMotionHumanPlatformDive {
   /** Parameters. */
@@ -25,7 +14,7 @@ export namespace IAutoMovieMotionHumanPlatformDive {
      * The level platform the diver stands on: a platform prop
      * (`{ kind: "prop", subject }`) or a horizontal plane at a world height.
      */
-    support: IAutoMovieMotionHumanFlight.IWaterEntry["support"];
+    support: NonNullable<IAutoMovieMotionHumanFlight.ITakeoff["support"]>;
 
     /** The water surface's world height, metres. */
     water: number;
@@ -55,16 +44,12 @@ export namespace IAutoMovieMotionHumanPlatformDive {
      */
     depth?: number;
 
-    /**
-     * The hands-first entry shape: the whole body's pitch (degrees, a half turn
-     * head down at 180) and its joint angles, held from the line-up through the
-     * stop.
-     */
-    shape: Pick<IAutoMovieMotionHumanPosture, "pitch" | "joints">;
+    /** The hands-first entry shape, held from the line-up through the stop. */
+    shape: IAutoMovieMotionHumanFlight.AirborneShape;
 
     /**
-     * Seconds the entry shape is held before the leading wrist crosses the
-     * water; positive and shorter than the flight after release.
+     * Seconds the entry shape is held before the hands meet the water; shorter
+     * than the flight.
      *
      * @exclusiveMinimum 0
      */

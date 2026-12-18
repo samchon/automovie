@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanGrip,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -16,7 +17,7 @@ import type { IGrasp } from "./IGrasp";
  */
 export function body<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+  props: IAutoMovieMotionHumanGrip.IOn<Instant> & { target: IAutoMovieMotionFrameTargetSite },
   time: number,
 ): IAutoMovieResult<IGrasp, IAutoMovieMotionError, null> {
   const target: ReturnType<typeof prepareHumanGripBodyGoal> = prepareHumanGripBodyGoal(

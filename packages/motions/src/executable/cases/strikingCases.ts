@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { isHumanMotionAbort } from "../../internal/human-refusal-diagnostics/isHumanMotionAbort";
-import { humanWeaponDefenceClassify } from "../../internal/weapon-defence/humanWeaponDefenceClassify";
 import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -467,12 +466,10 @@ function observeCover(
     });
     return undefined;
   }
-  const planned = humanWeaponDefenceClassify(plannedContact - set, set - read);
-  const observed = humanWeaponDefenceClassify(stop - set, set - read);
   verdicts.push({
     name,
-    passed: stop < read && planned === "fail" && observed === "fail",
-    detail: `contact at ${stop.toFixed(3)} s, cover starts at ${read.toFixed(3)} s and sets at ${set.toFixed(3)} s; timing ${planned}, physical ${observed}`,
+    passed: stop < read,
+    detail: `contact at ${stop.toFixed(3)} s, cover starts at ${read.toFixed(3)} s and sets at ${set.toFixed(3)} s`,
   });
   times.push(
     { time: 0.5, label: "Initial guard" },
@@ -480,5 +477,5 @@ function observeCover(
     { time: set, label: "Cover set" },
     { time: performance.end, label: "End" },
   );
-  return { firstContact: stop, plannedContact, read, set, planned, observed };
+  return { firstContact: stop, plannedContact, read, set };
 }

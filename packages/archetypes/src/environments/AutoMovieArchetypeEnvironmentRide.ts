@@ -1,19 +1,18 @@
 import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieEnvironmentItem,
-  IAutoMovieGeometryError,
-  IAutoMovieModel,
-  IAutoMovieResult,
-  IAutoMovieTrackPath,
+  IAutoMovieEnvironmentModule,
+  IAutoMovieEnvironmentRide,
   IAutoMovieTrackedRide,
 } from "@automovie/interface";
 
-import { coasterCarEnvironmentRideArchetype } from "../internal/track-construction/coasterCarEnvironmentRideArchetype";
-import { createTrackedPath } from "../internal/track-construction/createTrackedPath";
-import { createTrackedRide } from "../internal/track-construction/createTrackedRide";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { declareEnvironmentRide } from "../internal/environment-declaration/declareEnvironmentRide";
+import { coasterCarEnvironmentRideArchetype } from "../internal/ride-vehicles/coasterCarEnvironmentRideArchetype";
 
-/** Public operations for Auto Movie Environment Ride. */
+/** An amusement ride on a banked track: its car, rails and waiting platforms. */
 export namespace AutoMovieArchetypeEnvironmentRide {
+  /** The car's seat, facing +Z, and its level threshold on +X. */
+  export type CarAffordance = "seat" | "boarding";
+
   /**
    * Make a coarse single-seat amusement ride car with a level side threshold.
    *
@@ -27,50 +26,28 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    */
   export function coasterCar(
     id: string | undefined = undefined,
-  ): IAutoMovieModel {
+  ): AutoMovieArchetype<CarAffordance, never, null> {
     return coasterCarEnvironmentRideArchetype(id);
   }
 
   /**
-   * Prepare a reusable banked path through XYZ waypoints.
+   * Declare a track, its car and its waiting platforms for the environment
+   * compiler.
    *
-   * @param input Local waypoints, closure and optional bank and lateral input.
-   * @returns Approximate arc stations and their shared rigid frame sampler, or
-   *   the geometry or bank finding that prevented preparation.
-   */
-  export function trackedPath(
-    input: IAutoMovieTrackPath.IInput,
-  ): IAutoMovieResult<
-    IAutoMovieTrackPath.IPrepared,
-    IAutoMovieArchetypeError | IAutoMovieGeometryError,
-    null
-  > {
-    return createTrackedPath(input);
-  }
-
-  /**
-   * Place a path, its moving car and its usable waiting platforms as one
-   * module.
+   * The car stands at its rest distance as `carrier`, and its contacts are the
+   * anchors `carrier/<affordance id>`. Each stop's anchor, `stops/<stop>`, is the
+   * boarding threshold of a car held at the stop. The compiled environment's
+   * `tracks` gives the path and the distances on it to the motion that carries
+   * the car.
    *
-   * The route's geometric clock runs in metres. The film clock linearly advances
-   * through the author's distance marks, inserting a clip key wherever a rail
-   * station or distance mark is reached. Both the ordinary object motion reader
-   * and the rider's carrier reader can sample the returned clip with
-   * `prepareBakedTransformFromClipsAt`. Between the keys, the motion uses linear
-   * translation and quaternion interpolation, the same approximation in both
-   * views; its centre lies on the sampled path and its border rails interpolate
-   * corresponding cross sections. Named stops are static anchors. The exported
-   * carrier-affordance anchors describe the initial pose.
-   *
-   * @param input Path, rigid car with a named threshold and rider contact, time
-   *   marks, and named held stops.
-   * @returns A module that places the track, car and boarding platforms.
-   *   Placement reports invalid geometry or timing. A refused boarding stop
-   *   leaves the car clip and independent platforms available.
+   * @param input Path, rigid car with a named threshold and rider contact, rest
+   *   distance and named stops.
+   * @returns The definition that an environment item uses. The environment
+   *   compiler reports invalid geometry.
    */
   export function trackedRide(
     input: IAutoMovieTrackedRide,
-  ): IAutoMovieEnvironmentItem["use"] {
-    return createTrackedRide(input);
+  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentRide> {
+    return () => declareEnvironmentRide(input);
   }
 }

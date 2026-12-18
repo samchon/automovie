@@ -54,7 +54,22 @@ test("a retried seam normalizes only the surviving stations after construction r
     });
   }
   const surface: ReturnType<typeof copyHumanSkinSurface> = compact(true);
-  assert.deepEqual(surface, compact(false));
+  const single: ReturnType<typeof copyHumanSkinSurface> = compact(false);
+  // `normalize` is a new function per call, so compare what it returns.
+  const { normalize, ...data } = surface;
+  const { normalize: expected, ...singleData } = single;
+  assert.deepEqual(data, singleData);
+  // The host keeps station 2 alone, so its span is zero and every share is 0.
+  // The discarded rows at -70 and the trimmed row at -10 would widen it.
+  // The replacement keeps stations 5 to 6.
+  for (const [owner, stations, shares] of [
+    [0, [-70, -10, 2], [0, 0, 0]],
+    [2, [5, 5.5, 6], [0, 0.5, 1]],
+  ] as const)
+    stations.forEach((station: number, i: number): void => {
+      assert.equal(normalize(owner, station), shares[i]);
+      assert.equal(expected(owner, station), shares[i]);
+    });
   assert.deepEqual(surface.owners, ["host", "empty", "replacement"]);
   assert.deepEqual(surface.indices, [0, 1, 2, 2, 1, 3, 4, 2, 3]);
   assert.deepEqual(surface.positions.slice(0, 3), surface.positions.slice(12, 15));

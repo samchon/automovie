@@ -1,46 +1,40 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
-import { AutoMovieArchetypePracticeBaton } from "../../weapons/AutoMovieArchetypePracticeBaton";
-import { contactsClubBuild } from "./contactsClubBuild";
-import { drawClubBuild } from "./drawClubBuild";
+import type { AutoMovieArchetypePracticeBaton } from "../../weapons/AutoMovieArchetypePracticeBaton";
+import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
+import { CLUB_BUILD_OPTIONS } from "./CLUB_BUILD_OPTIONS";
+import { declarePracticeBaton } from "./declarePracticeBaton";
 
-/** An inert straight practice baton for film staging. */
+/** Draw and compile a practice baton. */
 export function createPracticeBatonArchetype(
-  params: Omit<AutoMovieArchetypePracticeBaton.IParams, "model"> & Pick<AutoMovieArchetypeClub.IParams, "model"> = {},
+  params: Omit<AutoMovieArchetypePracticeBaton.IParams, "model"> &
+    Pick<AutoMovieArchetypeClub.IParams, "model"> = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypePracticeBaton.Affordance,
   AutoMovieArchetypePracticeBaton.Dimension
 > {
-  const admitted = drawClubBuild<AutoMovieArchetypePracticeBaton.Affordance>(
-    "baton",
-    params,
-    seed,
-    "baton",
-    "plastic",
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypePracticeBaton.Dimension>({
+      family: "club",
+      units: { length: "m", diameter: "m", mass: "kg" },
+      seed,
+      fixed: params,
+      choices: {
+        kind: { value: "baton", options: CLUB_BUILD_OPTIONS },
+        model: {
+          value: params.model,
+          options: {
+            mp24: { figures: CLUB_BUILD_MODELS.baton.mp24 },
+            mp26: { figures: CLUB_BUILD_MODELS.baton.mp26 },
+          },
+        },
+      },
+    });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declarePracticeBaton(dimensions.value, params.id),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length!;
-  const thick: number = d.diameter! / 2;
-
-  builder.rod(
-    "shaft",
-    thick,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, length, 0),
-    { color: "#2c2f33" },
-  );
-  contactsClubBuild(
-    builder.affordance.bind(builder),
-    length,
-    thick,
-    thick,
-    0.08,
-    0.12,
-    "power",
-  );
-  return { success: true, value: builder.build(d.mass!) };
 }

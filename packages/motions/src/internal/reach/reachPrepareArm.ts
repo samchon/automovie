@@ -22,7 +22,6 @@ import type { prepareHumanReachPartnerClearance } from "../reach-placement/prepa
 import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
 import type { IReachObservation } from "./IReachObservation";
 import type { ITrajectory } from "./ITrajectory";
-import { bareContact } from "./bareContact";
 import { freezeHumanReachTargets } from "./freezeHumanReachTargets";
 import { goalAtEntry } from "./goalAtEntry";
 import { keyedLimb } from "./keyedLimb";
@@ -124,17 +123,19 @@ export function reachPrepareArm<Instant extends string>(
     nominal,
     recruits,
   );
+  // Between two keys the wrist turns by its own clinical angles, as a runtime
+  // interpolates each joint's local rotation between its keys (ozz-animation
+  // 744eb9d, src/animation/runtime/sampling_job.cc, `Interpolates`). Each key
+  // already holds the hand on its goal. The hand's world rotation interpolated
+  // on its own, against a swivel and a forearm twist interpolated apart from
+  // it, asks the wrist far past its range between keys (a held ball's hand
+  // turned 174 degrees over 0.16 s against a 90-degree pronation), and the
+  // clamp then threw the hand between the range's opposite ends in one frame.
+  // The wrist's range is a box, so a straight line between two admitted keys
+  // stays admitted. Only a hand that re-aims at a live target between keys,
+  // or follows a moving site, keeps its world rotation there.
   const wristAngles: boolean =
-    props.keep === undefined &&
-    observation === undefined &&
-    props.stages.every((stage) =>
-      stage.type === "goal"
-        ? bareContact(context, stage.goal)
-        : stage.type === "stroke" &&
-          stage.stroke.type === "between" &&
-          bareContact(context, stage.stroke.from) &&
-          bareContact(context, stage.stroke.to),
-    );
+    observation === undefined && movingSite === undefined;
   // The performer's own segment a goal lays the hand on, which it rides.
   const on: AutoMovieHumanoidBone | undefined = props.stages
     .map(
@@ -197,6 +198,16 @@ export function reachPrepareArm<Instant extends string>(
             end: props.phases.end,
             goal: trajectory.read,
             ...(fixedGoal ? { fixedGoal: true } : {}),
+            ...(single?.type === "goal"
+              ? {
+                  held: {
+                    start: props.phases.time(single.start),
+                    end: single.end === undefined
+                      ? trajectory.relax
+                      : props.phases.time(single.end),
+                  },
+                }
+              : {}),
             keep: props.keep,
             side: props.side,
             ...(on === undefined ? {} : { on }),

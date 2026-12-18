@@ -1,6 +1,8 @@
-import type { IAutoMovieBody } from "@automovie/interface";
+import type {
+  IAutoMovieBody,
+  IAutoMovieCompiledModel,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import type { IAutoMovieArchetypeProps } from "../../core/IAutoMovieArchetypeProps";
 
 /**
@@ -13,13 +15,13 @@ import type { IAutoMovieArchetypeProps } from "../../core/IAutoMovieArchetypePro
  *   without mass properties.
  */
 export function createArchetypeBody<
-  Physical extends AutoMovieArchetypeMass.IProperties | null,
+  Physical extends IAutoMovieCompiledModel.IMassProperties | null,
 >(props: Props<Physical>): Physical extends null ? null : IAutoMovieBody;
 
 export function createArchetypeBody(
-  props: Props<AutoMovieArchetypeMass.IProperties | null>,
+  props: Props<IAutoMovieCompiledModel.IMassProperties | null>,
 ): IAutoMovieBody | null {
-  const properties: AutoMovieArchetypeMass.IProperties | null =
+  const properties: IAutoMovieCompiledModel.IMassProperties | null =
     props.properties;
   if (properties === null) return null;
   return {
@@ -37,7 +39,7 @@ export function createArchetypeBody(
 /**
  * The existing scalar body metadata and the mass properties it describes.
  */
-type Props<Physical extends AutoMovieArchetypeMass.IProperties | null> = Pick<
+type Props<Physical extends IAutoMovieCompiledModel.IMassProperties | null> = Pick<
   IAutoMovieArchetypeProps<string, string, Physical>,
   | "properties"
   | "friction"

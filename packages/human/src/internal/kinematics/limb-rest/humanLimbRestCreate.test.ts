@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodySources, IAutoMovieHumanLimbRest } from "@automovie/interface";
 
+import { AutoMovieHumanLegBones } from "../../../generation/anatomy/AutoMovieHumanLegBones";
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 import { humanBodyAnatomySexOf } from "../../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
@@ -23,7 +24,6 @@ function create(calls: { shoulder: number }): IAutoMovieHumanLimbRest.IAdmittedO
     legs: ORIGINAL.limbs.legs,
     sex: humanBodyAnatomySexOf(M_AVERAGE.params),
     diagnostics: [],
-    hipForward: ORIGINAL.frame.perineum,
     shoulder: () => {
       calls.shoulder++;
       return { success: true, value: SHOULDER };
@@ -94,5 +94,24 @@ describe("humanLimbRestCreate", () => {
   test("stands the leg's hip above its knee and its knee above its ankle", () => {
     const leg = create({ shoulder: 0 }).leg("left");
     assert.ok(leg.hip[1] > leg.knee[1] && leg.knee[1] > leg.ankle[1]);
+  });
+
+  test("stands both hips at an observed forward place, else at the measured one", () => {
+    const measured = create({ shoulder: 0 });
+    assert.equal(measured.leg("left").hip[0], AutoMovieHumanLegBones.FORWARD * ORIGINAL.stature);
+    const observed = humanLimbRestCreate({
+      stature: ORIGINAL.stature,
+      arms: ORIGINAL.limbs.arms,
+      feet: ORIGINAL.limbs.feet,
+      legs: ORIGINAL.limbs.legs,
+      sex: humanBodyAnatomySexOf(M_AVERAGE.params),
+      diagnostics: [],
+      hipForward: 25,
+      shoulder: () => ({ success: true, value: SHOULDER }),
+    });
+    for (const side of ["left", "right"] as const) {
+      assert.equal(observed.leg(side).hip[0], 25);
+      assert.equal(observed.leg(side).hip[1], measured.leg(side).hip[1]);
+    }
   });
 });

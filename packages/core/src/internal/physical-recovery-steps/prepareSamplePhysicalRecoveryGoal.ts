@@ -6,8 +6,9 @@ import type {
 import type {
   AutoMovieCoreStepPlanner,
 } from "../../physics/solver/AutoMovieCoreStepPlanner";
-import { powBinary64 } from "../binary64/binary64Operations";
 import { prepareStepPlannerSwing } from "../step-planner/prepareStepPlannerSwing";
+import { smootherstepAcceleration } from "../unit-step/smootherstepAcceleration";
+import { smootherstepRate } from "../unit-step/smootherstepRate";
 
 export function prepareSamplePhysicalRecoveryGoal(
   fixed: Pick<
@@ -43,9 +44,7 @@ export function prepareSamplePhysicalRecoveryGoal(
     const ratio: number = Math.max(0, Math.min(1, (t - start) / duration));
     const placement: IAutoMovieStepPlanner.IPlacement = swing(ratio);
     const inside: boolean = ratio > 0 && ratio < 1;
-    const rate: number = inside
-      ? (30 * ratio ** 2 * (1 - ratio) ** 2) / duration
-      : 0;
+    const rate: number = inside ? smootherstepRate(ratio) / duration : 0;
   // The clearance leaves and meets the baseline at rest, h 16 (p (1 - p))^2:
   // its speed vanishes at both ends and its height stays well clear through
   // the swing (Khadiv et al. 2017, Section III-C: strictly positive height),
@@ -59,10 +58,10 @@ export function prepareSamplePhysicalRecoveryGoal(
     const bend: number = inside
       ? (height * 32 * ((1 - 2 * ratio) ** 2 - 2 * u)) / square
       : 0;
-  // The quintic's second derivative, 60p - 180p^2 + 120p^3, over T^2: the
-  // swing's horizontal acceleration, fed forward by its tracking.
+  // The quintic's second derivative over T^2: the swing's horizontal
+  // acceleration, fed forward by its tracking.
     const curve: number = inside
-      ? (60 * ratio - 180 * ratio ** 2 + 120 * powBinary64(ratio, 3)) / square
+      ? smootherstepAcceleration(ratio) / square
       : 0;
   // Past the swing's end the foot keeps descending, at the clearance's mean
   // speed over its half, 2 h / T, until it strikes the floor (Yin, Loken and

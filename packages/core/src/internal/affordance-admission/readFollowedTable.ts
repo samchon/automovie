@@ -1,5 +1,6 @@
 import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
 
+import { prepareSegment } from "../keyframes/keyframeSearch/prepareSegment";
 import { prepareInterpolateAffordanceTravel } from "./prepareInterpolateAffordanceTravel";
 
 /**
@@ -17,16 +18,14 @@ export function readFollowedTable(
     return table[table.length - 1]!.follower;
 
   // The last row at or before the leader's travel, and the next.
-  let low: number = 0;
-  let high: number = table.length - 1;
-  while (high - low > 1) {
-    const middle: number = (low + high) >> 1;
-    if (table[middle]!.leader <= leader) low = middle;
-    else high = middle;
-  }
+  const low: number = prepareSegment(
+    table.length,
+    (index: number): number => table[index]!.leader,
+    "next",
+  )(leader);
   const { leader: x0, follower: y0 } = table[low]!;
   if (leader === x0) return y0;
   if (segments !== undefined) return segments[low]!(leader);
-  const { leader: x1, follower: y1 } = table[high]!;
+  const { leader: x1, follower: y1 } = table[low + 1]!;
   return prepareInterpolateAffordanceTravel(x0, x1, y0, y1)(leader);
 }

@@ -1,166 +1,216 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelElement,
+  IAutoMovieModelSite,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLaceUpShoe } from "../../props/equipment/AutoMovieArchetypeLaceUpShoe";
-import { layoutLaceUpShoe } from "./layoutLaceUpShoe";
 
-/** Construct a finite shoe and the material around its lace openings. */
+/**
+ * A practice shoe with three open steel eyelets on each side of its tongue, the
+ * toe toward `+Z`.
+ *
+ * Its measures are those of a sole 0.29 m long and 0.115 m wide. Its footprint
+ * stretches them along X and Z, while heights and the eyelets keep their size.
+ */
 export function createLaceUpShoeArchetype(
   params: AutoMovieArchetypeLaceUpShoe.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<AutoMovieArchetypeLaceUpShoe.Affordance, AutoMovieArchetypeLaceUpShoe.Dimension> {
-  const layout: ReturnType<typeof layoutLaceUpShoe> = layoutLaceUpShoe(
-    params,
-    seed,
-  );
-  if (!layout.success) return layout;
-  const { draw, xScale, zScale, y, metal, eyelets } = layout.value;
-
-  const builder = new AutoMovieArchetypeBuilder<AutoMovieArchetypeLaceUpShoe.Affordance, AutoMovieArchetypeLaceUpShoe.Dimension>(
+): AutoMovieArchetype.IConstruction<
+  AutoMovieArchetypeLaceUpShoe.Affordance,
+  AutoMovieArchetypeLaceUpShoe.Dimension
+> {
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeLaceUpShoe.Dimension>({
+      family: "laceUpShoe",
+      units: { width: "m", length: "m" },
+      seed,
+      fixed: params,
+      bands: {
+        length: AutoMovieArchetypeBand.metres(0.27, 0.31, FOOTPRINT, true),
+        width: AutoMovieArchetypeBand.metres(0.104, 0.126, FOOTPRINT, true),
+      },
+    });
+  if (!dimensions.success) return dimensions;
+  const { length, width } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeLaceUpShoe.Dimension, number>
+  >;
+  const at = (x: number, y: number, z: number): IAutoMovieVector3 => ({
+    x: AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: x / 0.115, powers: { width: 1 } }] },
+      { width },
+    ),
+    y,
+    z: AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: z / 0.29, powers: { length: 1 } }] },
+      { length },
+    ),
+  });
+  const boxes = [
     {
-      id: params.id,
-      name: "lace-up practice shoe",
-      material: "composite",
-      acoustic: "soft",
-      draw,
+      id: "heel-counter",
+      size: at(0.085, 0.048, 0.012),
+      centre: at(0, 0.038, -0.126),
+      color: UPPER,
     },
-  );
-  function position(x: number, y: number, z: number): IAutoMovieVector3 {
-    return AutoMovieCoreVector3.create(x * xScale, y, z * zScale);
-  }
-  function shoeBox(
-    id: string,
-    size: IAutoMovieVector3,
-    centre: IAutoMovieVector3,
-    color: string,
-  ): void {
-    builder.box(
-      id,
-      position(size.x, size.y, size.z),
-      position(centre.x, centre.y, centre.z),
-      { color },
-    );
-  }
-  const upper = "#304b65";
-  const outsole = [
-    { x: -0.042, z: -0.145 },
-    { x: 0.042, z: -0.145 },
-    { x: 0.052, z: -0.113 },
-    { x: 0.0575, z: 0.071 },
-    { x: 0.038, z: 0.145 },
-    { x: -0.038, z: 0.145 },
-    { x: -0.0575, z: 0.071 },
-    { x: -0.052, z: -0.113 },
-  ];
-  builder.convex(
-    "sole",
-    outsole.flatMap(({ x, z }) => [position(x, 0, z), position(x, 0.014, z)]),
-    undefined,
-    { color: "#171d25", surface: "sole" },
-  );
-  builder.convex("toe-upper", [
-    ...([-1, 1] as const).flatMap((sign) => [
-      position(sign * 0.033, 0.014, 0.137),
-      position(sign * 0.033, 0.031, 0.137),
-      position(sign * 0.050, 0.014, 0.082),
-      position(sign * 0.050, 0.046, 0.082),
-      position(sign * 0.049, 0.014, 0.030),
-      position(sign * 0.049, 0.059, 0.030),
+    {
+      id: "tongue",
+      size: at(0.036, 0.007, 0.077),
+      centre: at(0, 0.0635, -0.0065),
+      color: "#58738e",
+    },
+    ...SIDES.flatMap(({ side, sign }) => [
+      {
+        id: `${side}-quarter`,
+        size: at(0.014, 0.046, 0.156),
+        centre: at(sign * 0.045, 0.037, -0.045),
+        color: UPPER,
+      },
+      {
+        id: `${side}-lace-rail`,
+        size: at(0.01, 0.012, 0.062),
+        centre: at(sign * 0.045, 0.064, -0.0075),
+        color: UPPER,
+      },
     ]),
-  ], undefined, { color: upper });
-  shoeBox(
-    "heel-counter",
-    { x: 0.085, y: 0.048, z: 0.012 },
-    { x: 0, y: 0.038, z: -0.126 },
-    upper,
-  );
-  shoeBox(
-    "tongue",
-    { x: 0.036, y: 0.007, z: 0.077 },
-    { x: 0, y: 0.0635, z: -0.0065 },
-    "#58738e",
-  );
-
-  const aperture = 0.003;
-  const segments = 12;
-  // The chord's closest point to the centre, less the wall radius, is the bore.
-  const ringRadius = (aperture + metal) / Math.cos(Math.PI / segments);
-  // Keep the original final angle at 2π. Replacing it with zero would
-  // change the rounded position of the last chord on some footprints.
-  const rim: IAutoMovieVector3[] = Array.from(
-    { length: segments + 1 },
-    (_, index: number) => {
-      const angle: number = (2 * Math.PI * index) / segments;
-      return AutoMovieCoreVector3.create(
-        ringRadius * Math.cos(angle),
-        y,
-        ringRadius * Math.sin(angle),
-      );
-    },
-  );
-  const rows: readonly number[] = [
-    eyelets.laceLeft.z,
-    -0.0075 * zScale,
-    0.009 * zScale,
   ];
-  const inner: number = eyelets.laceLeft.x + ringRadius - metal / 2;
-  const outer: number = 0.045 * xScale;
-  for (const { side, direction, site } of [
-    { side: "left", direction: 1, site: "laceLeft" },
-    { side: "right", direction: -1, site: "laceRight" },
-  ] as const) {
-    shoeBox(
-      `${side}-quarter`,
-      { x: 0.014, y: 0.046, z: 0.156 },
-      { x: direction * 0.045, y: 0.037, z: -0.045 },
-      upper,
-    );
-    shoeBox(
-      `${side}-lace-rail`,
-      { x: 0.010, y: 0.012, z: 0.062 },
-      { x: direction * 0.045, y: 0.064, z: -0.0075 },
-      upper,
-    );
-    const mouth: IAutoMovieVector3 = eyelets[site];
-    for (const [row, z] of rows.entries()) {
-      const prefix = `${side}-eyelet-${row + 1}`;
-      builder.box(
-        `${prefix}-tab`,
-        AutoMovieCoreVector3.create(outer - inner, 0.003, 0.010),
-        AutoMovieCoreVector3.create(direction * (inner + outer) / 2, y, z),
-        { color: upper },
-      );
-      let from: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-        mouth.x + rim[0]!.x,
-        y,
-        z + rim[0]!.z,
-      );
-      for (let segment = 0; segment < segments; ++segment) {
-        const tip: IAutoMovieVector3 = rim[segment + 1]!;
-        const to: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-          mouth.x + tip.x,
-          y,
-          z + tip.z,
-        );
-        builder.rod(`${prefix}-${segment}`, metal, from, to, {
-          round: true,
-          color: "#ced8df",
-          surface: "steel",
-        });
-        from = to;
-      }
-      if (row === 0)
-        builder.affordance({
-          id: site,
-          kind: "circular-aperture",
-          frame: AutoMovieArchetypeFrame.upright(mouth),
-          extent: null,
-          radius: aperture,
-        });
-    }
-  }
-  return { success: true, value: builder.build(0.24) };
+  const eyelets = SIDES.flatMap(({ side, sign, outer }) =>
+    [-0.024, -0.0075, 0.009].map((z, row) => ({
+      id: `${side}-eyelet-${row + 1}`,
+      centre: at(sign * 0.025, 0.07, z),
+      end: at(sign * 0.045, 0.07, z),
+      sign,
+      outer,
+    })),
+  );
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "lace-up practice shoe",
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "sole",
+        shape: {
+          type: "convex",
+          points: OUTSOLE.flatMap(({ x, z }) => [
+            at(x, 0, z),
+            at(x, 0.014, z),
+          ]),
+        },
+        color: "#171d25",
+        surface: "sole",
+      },
+      {
+        id: "toe-upper",
+        shape: {
+          type: "convex",
+          points: SIDES.flatMap(({ sign }) => [
+            at(sign * 0.033, 0.014, 0.137),
+            at(sign * 0.033, 0.031, 0.137),
+            at(sign * 0.05, 0.014, 0.082),
+            at(sign * 0.05, 0.046, 0.082),
+            at(sign * 0.049, 0.014, 0.03),
+            at(sign * 0.049, 0.059, 0.03),
+          ]),
+        },
+        color: UPPER,
+      },
+      ...boxes.map(
+        ({ id, size, color }): IAutoMovieModelElement => ({
+          id,
+          shape: {
+            type: "box",
+            width: size.x,
+            height: size.y,
+            depth: size.z,
+          },
+          color,
+        }),
+      ),
+      ...eyelets.flatMap(
+        ({ id, end, sign, outer }): IAutoMovieModelElement[] => [
+          {
+            id: `${id}-tab`,
+            shape: {
+              type: "strut",
+              section: { width: 0.003, depth: 0.01 },
+              // The tab ends in the middle of the wire.
+              from: {
+                part: id,
+                align: { x: outer },
+                offset: { x: -sign * 1.5 * WIRE },
+              },
+              to: { part: null, offset: end },
+            },
+            color: UPPER,
+          },
+          {
+            id,
+            shape: {
+              type: "torus",
+              radius: BORE + WIRE,
+              tube: WIRE,
+              segments: 12,
+              radii: "face",
+              round: true,
+            },
+            color: "#ced8df",
+            surface: "steel",
+          },
+        ],
+      ),
+    ],
+    connections: [...boxes, ...eyelets].map(
+      ({ id, centre }): IAutoMovieModelConnection => ({
+        parent: { part: null, offset: centre },
+        child: { part: id },
+      }),
+    ),
+    sites: SIDES.map(
+      ({
+        side,
+        lace,
+      }): IAutoMovieModelSite<AutoMovieArchetypeLaceUpShoe.Affordance> => ({
+        id: lace,
+        kind: "circular-aperture",
+        at: { part: `${side}-eyelet-1`, offset: { y: WIRE } },
+        radius: BORE,
+      }),
+    ),
+    physics: { mass: 0.24, material: "composite", acoustic: "soft" },
+  });
 }
+
+/** Radius of an eyelet's opening, metres. */
+const BORE: number = 0.003;
+
+/** Radius of an eyelet's wire, metres. */
+const WIRE: number = 0.001;
+
+/** The upper's colour. */
+const UPPER: string = "#304b65";
+
+/** Where the footprint's bands come from. */
+const FOOTPRINT: string = "Coarse stage shoe footprint";
+
+/** The shoe's sides, the left at `+X`. */
+const SIDES = [
+  { side: "left", sign: 1, outer: "max", lace: "laceLeft" },
+  { side: "right", sign: -1, outer: "min", lace: "laceRight" },
+] as const;
+
+/** The sole's outline, metres. */
+const OUTSOLE: readonly Readonly<Record<"x" | "z", number>>[] = [
+  { x: -0.042, z: -0.145 },
+  { x: 0.042, z: -0.145 },
+  { x: 0.052, z: -0.113 },
+  { x: 0.0575, z: 0.071 },
+  { x: 0.038, z: 0.145 },
+  { x: -0.038, z: 0.145 },
+  { x: -0.0575, z: 0.071 },
+  { x: -0.052, z: -0.113 },
+];

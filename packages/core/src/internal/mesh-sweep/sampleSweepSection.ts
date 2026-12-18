@@ -4,6 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { powBinary64 } from "../binary64/binary64Operations";
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
+import { locateSpan } from "../sorted-search/locateSpan";
 import type { ISampleSweepSectionCurve } from "./ISampleSweepSectionCurve";
 import { SWEEP_POLAR_BISECTIONS } from "./SWEEP_POLAR_BISECTIONS";
 import { SWEEP_POLAR_BRACKET_DENSITY } from "./SWEEP_POLAR_BRACKET_DENSITY";
@@ -107,29 +110,24 @@ export function sampleSweepSection(
     throw new Error("section curve must turn once about its origin");
   function angleAt(t: number, near: number): number {
     const p: IAutoMovieSweepSection.IPoint = curve.point(t);
-    let phi: number = Math.atan2(p.y, p.x);
-    phi += 2 * Math.PI * Math.round((near - phi) / (2 * Math.PI));
-    return phi;
+    return nearestCycle(Math.atan2(p.y, p.x), near, 2 * Math.PI);
   }
   return angles.map((target: number): number => {
     // the target on the walk's unwrapped scale
     const goal: number =
       target + 2 * Math.PI * Math.ceil((phis[0]! - target) / (2 * Math.PI));
-    let low: number = 0;
-    let high: number = samples;
-    while (high - low > 1) {
-      const middle: number = (low + high) >> 1;
-      if (phis[middle]! <= goal) low = middle;
-      else high = middle;
-    }
-    let a: number = ts[low]!;
-    let b: number = ts[high]!;
-    for (let step: number = 0; step < SWEEP_POLAR_BISECTIONS; ++step) {
-      const middle: number = (a + b) / 2;
-      if (angleAt(middle, goal) <= goal) a = middle;
-      else b = middle;
-    }
-    const p: IAutoMovieSweepSection.IPoint = curve.point((a + b) / 2);
+    const low: number = locateSpan(phis, goal);
+    const a: number = ts[low]!;
+    const b: number = ts[low + 1]!;
+    const p: IAutoMovieSweepSection.IPoint = curve.point(
+      bracketedBisection(
+        (t: number): boolean => angleAt(t, goal) <= goal,
+        a,
+        b,
+        (b - a) * powBinary64(2, 0.5 - SWEEP_POLAR_BISECTIONS),
+        "middle",
+      ),
+    );
     return Math.hypot(p.x, p.y);
   });
 }

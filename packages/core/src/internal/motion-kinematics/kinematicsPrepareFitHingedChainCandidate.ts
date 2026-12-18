@@ -39,6 +39,8 @@ import { prepareDistalEndSwivelAdmitted } from "../joint-rom/prepareDistalEndSwi
 import { prepareDistalEndSwivelNearest } from "../joint-rom/prepareDistalEndSwivelNearest";
 import { prepareHingedSwivelRank } from "../kinematics/hinged-swivel/prepareHingedSwivelRank";
 import { clinicalDeviation } from "../pose-resolution/clinicalDeviation";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { shortestDegrees } from "../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import type { IFitHingedChainCandidateRange } from "./IFitHingedChainCandidateRange";
 import type { IFitHingedChainCandidateScoreResult } from "./IFitHingedChainCandidateScoreResult";
 import type { IHingedAngles } from "./IHingedAngles";
@@ -592,7 +594,7 @@ export function kinematicsPrepareFitHingedChainCandidate(
     return arcs === null || arcs === "all" || twist === null
       ? (): boolean => false
       : (at: number): boolean => {
-          const turned: number = at - 360 * Math.floor(at / 360);
+          const turned: number = positiveModulo(at, 360);
           for (const arc of arcs)
             if (arc.from <= turned && turned <= arc.to) return false;
           return twist.admits(at);
@@ -679,15 +681,13 @@ export function kinematicsPrepareFitHingedChainCandidate(
       )(swivel);
     if (start === null || start === swivel) return startAt(swivel);
     const held: IAutoMovieSwivelArcs.IArc | undefined = near.admitted;
-    if (held === undefined) {
-      const turn: number = start - swivel;
+    if (held === undefined)
       return startAt(
-        Math.abs(turn - 360 * Math.round(turn / 360)) <=
+        Math.abs(shortestDegrees(start - swivel)) <=
           AutoMovieCoreHingedArmSwivel.reach(near)
           ? start
           : swivel,
       );
-    }
     const around: IAutoMovieSwivelArcs.IArc | null =
       prepareDistalEndSwivelAdmitted(arcs, range)(start);
 
@@ -710,8 +710,7 @@ export function kinematicsPrepareFitHingedChainCandidate(
     let best: number = swivel;
     let apart: number = Infinity;
     for (const root of roots) {
-      const turn: number = root - swivel;
-      const distance: number = Math.abs(turn - 360 * Math.round(turn / 360));
+      const distance: number = Math.abs(shortestDegrees(root - swivel));
       if (distance < apart) {
         apart = distance;
         best = root;

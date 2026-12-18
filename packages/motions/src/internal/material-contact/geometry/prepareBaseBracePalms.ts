@@ -24,13 +24,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBalance } from "../../../primitives/human/authoring/balance/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanHandFrame } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanBearing } from "../../../primitives/human/authoring/navigation/AutoMovieMotionHumanBearing";
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { bearingBear } from "../../bearing/bearingBear";
+import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
+import { prepareHumanReferenceFace } from "../../reference-frames/prepareHumanReferenceFace";
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../arm-clearance/HumanArmClearance";
+import { prepareHumanBalanceReading } from "../../balance-reading/prepareHumanBalanceReading";
 import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
@@ -109,8 +109,8 @@ export function prepareBaseBracePalms<Instant extends string>(
       ({ bones }: IBracePalm): readonly AutoMovieHumanoidBone[] => bones,
     ),
   );
-  const balance: ReturnType<typeof AutoMovieMotionHumanBalance.prepareMeasure> =
-    AutoMovieMotionHumanBalance.prepareMeasure(context);
+  const balance: ReturnType<typeof prepareHumanBalanceReading> =
+    prepareHumanBalanceReading(body);
 
   return withContactWarnings(
     { success: true, value: fit },
@@ -123,12 +123,12 @@ export function prepareBaseBracePalms<Instant extends string>(
     stance: IAutoMovieMotionHumanPreparedPart,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError> {
     const lowered: IAutoMovieMotionHumanActionContext =
-      AutoMovieMotionHumanAuthoring.over(context, [stance]);
+      extendHumanAuthoringContext(context, [stance]);
     const warnings: IAutoMovieMotionError[] = [];
     const bearings: IAutoMovieMotionHumanPreparedPart[] = [];
     for (const { side, target } of contacts) {
-      const fitted: ReturnType<typeof AutoMovieMotionHumanBearing.bear> =
-        AutoMovieMotionHumanBearing.bear(lowered, {
+      const fitted: ReturnType<typeof bearingBear> =
+        bearingBear(lowered, {
           phases,
           effector: { type: "hand", side, surface: "palm" },
           target,
@@ -144,7 +144,7 @@ export function prepareBaseBracePalms<Instant extends string>(
       bearings.push(fitted.value);
     }
     const observed: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> = prepareHumanBeneathObservation(
-      AutoMovieMotionHumanAuthoring.over(lowered, bearings),
+      extendHumanAuthoringContext(lowered, bearings),
     )(set);
     if (observed.warnings !== undefined) warnings.push(...observed.warnings);
     if (!observed.success) return declined(observed.errors);
@@ -166,8 +166,7 @@ export function prepareBaseBracePalms<Instant extends string>(
         ),
       });
     }
-    const { margin }: IAutoMovieMotionHumanBalance.IMeasured =
-      balance({ posture: held });
+    const { margin }: ReturnType<typeof balance> = balance(held);
     if (margin < 0)
       return declined(humanValidationFailure(context, [{
         kind: "base",
@@ -214,8 +213,8 @@ export function prepareBaseBracePalms<Instant extends string>(
         reason: "a palm bearing needs a free hand and a fixture proven stationary through the hold",
         fix: "free the hand and name a stationary fixture in the performance",
       }], set);
-    const opening: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareFace>> =
-      AutoMovieMotionHumanFrame.prepareFace(context, pad)(set);
+    const opening: ReturnType<ReturnType<typeof prepareHumanReferenceFace>> =
+      prepareHumanReferenceFace(context, pad)(set);
     if (!opening.success) return opening;
     const face: IAutoMovieMotionHumanFrame.IFace | null = opening.value;
     if (face === null)

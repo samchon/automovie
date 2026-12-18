@@ -36,7 +36,9 @@
  * opening a body passes through; frame at its bottom edge's middle, `+Y` up,
  * `+X` along the threshold, `+Z` through; `width` by `height`. -
  * `"circular-aperture"`: a round opening; frame at its centre, `+Y` normal;
- * `radius` is the clear radius in the XZ plane.
+ * `radius` is the clear radius in the XZ plane. - `"cavity"`: the room inside
+ * a case, drawer or cabinet; frame at the middle of its inner floor, `+Y` up;
+ * the clear box is `width` along `+X`, `depth` along `+Z` and `height` up.
  */
 export type AutoMovieAffordanceKind =
   | "stack-top"
@@ -58,4 +60,5 @@ export type AutoMovieAffordanceKind =
   | "stirrup"
   | "rein"
   | "aperture"
-  | "circular-aperture";
+  | "circular-aperture"
+  | "cavity";

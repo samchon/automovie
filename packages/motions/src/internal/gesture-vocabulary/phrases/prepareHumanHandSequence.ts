@@ -24,7 +24,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsValue } from "../../defaults/defaultsValue";
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareFitHumanDigits } from "../../body-kinematics/prepareFitHumanDigits";
@@ -33,9 +33,9 @@ import { HUMAN_DIGIT_NAMES } from "../../hand-kinematics/HUMAN_DIGIT_NAMES";
 import { readHumanDigitBones } from "../../hand-kinematics/readHumanDigitBones";
 import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { certifyHumanDigits } from "../../motion-compiler/certificate/certifyHumanDigits";
 import { compileHumanJointStops } from "../../motion-compiler/composition/compileHumanJointStops";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { certifyHumanHandSequence } from "../../pose-clearance/certifyHumanHandSequence";
 import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
 import { UP } from "../../reference-frames/UP";
 import { ZERO } from "../../reference-frames/ZERO";
@@ -121,7 +121,7 @@ export function prepareHumanHandSequence<Instant extends string>(
     : undefined;
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const touch: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key: "contact.touch" });
+    defaultsValue(context, { key: "contact.touch" });
   const tolerance: number = touch.value as number;
   const entered: Angles = anglesOf(entry.pose.joints);
   const staged: IStagedKey[] = [{ time: start, stop: true, angles: entered }];
@@ -301,15 +301,12 @@ export function prepareHumanHandSequence<Instant extends string>(
       ),
   );
   if (tracks.length !== 0) {
-    const clearance: ReturnType<typeof certifyHumanHandSequence> = certifyHumanHandSequence(
+    const clearance: ReturnType<typeof certifyHumanDigits> = certifyHumanDigits(
       context,
       digits.map(
         (digit: IDigit): readonly AutoMovieHumanoidBone[] => digit.bones,
       ),
       tracks,
-      staged.map((key: IStagedKey): IAutoMoviePose =>
-        writeAngles(entry.pose, digits, key.angles),
-      ),
       start,
       staged.at(-1)!.time,
       tolerance,

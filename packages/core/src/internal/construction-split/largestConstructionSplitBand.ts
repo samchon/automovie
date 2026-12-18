@@ -1,5 +1,7 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IAutoMovieBlendColumn } from "@automovie/interface";
 
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import { constructionSplitBandMonotone } from "./constructionSplitBandMonotone";
 
 export function largestConstructionSplitBand(
@@ -14,10 +16,11 @@ export function largestConstructionSplitBand(
     lo /= 2;
     if (lo <= 1e-9) return null;
   }
-  for (let step: number = 0; step < 40; ++step) {
-    const mid: number = (lo + hi) / 2;
-    if (constructionSplitBandMonotone(column, mid)) lo = mid;
-    else hi = mid;
-  }
-  return lo;
+  return bracketedBisection(
+    (band: number): boolean => constructionSplitBandMonotone(column, band),
+    lo,
+    hi,
+    (hi - lo) * powBinary64(2, -39.5),
+    "lower",
+  );
 }

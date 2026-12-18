@@ -7,16 +7,17 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { checkPossession, checkTransfers, prepareGripProbes } from "./checkBallYard";
+import { checkGrounded, checkPossession, checkTransfers, prepareGripProbes } from "./checkBallYard";
 
 const holds: IAutoMovieMotionHumanBallPlayHold[] = [
   { kind: "hold", subject: "th", hands: ["right"], start: 0, end: 1, caught: false },
   { kind: "hold", subject: "ca", hands: ["left", "right"], start: 1.5, end: 2, caught: true },
-  { kind: "hold", subject: "ki", hands: ["left", "right"], start: 2.6, end: Infinity, caught: true },
+  { kind: "hold", subject: "ki", hands: ["left", "right"], start: 2.6, end: 3, caught: true },
 ];
 const flights = [
   { subject: "th", launch: 1, capturedAt: 1.5 },
   { subject: "ca", launch: 2, capturedAt: 2.6 },
+  { subject: "ki", launch: 3, capturedAt: undefined },
 ];
 
 function point(x: number): IAutoMovieVector3 {
@@ -24,16 +25,34 @@ function point(x: number): IAutoMovieVector3 {
 }
 
 test("a fast continuous pass survives the event check but a jump on either side fails", () => {
-  checkTransfers(holds, flights, 3, (t) => point(8 * t));
-  for (const changed of [(t: number) => t >= 1, (t: number) => t > 2.6])
-    assert.throws(() => checkTransfers(holds, flights, 3, (t) =>
+  checkTransfers(holds, flights, 4, (t) => point(8 * t));
+  for (const changed of [(t: number) => t >= 1, (t: number) => t > 2.6, (t: number) => t > 3])
+    assert.throws(() => checkTransfers(holds, flights, 4, (t) =>
       point(8 * t + (changed(t) ? 0.02 : 0))), /jumps/);
 });
 
 test("a catch belongs to the named receiver at the authored intercept", () => {
-  assert.throws(() => checkTransfers([holds[0]!, holds[2]!, holds[1]!], flights, 3, point), /custody/);
-  assert.throws(() => checkTransfers(holds, [flights[0]!, { ...flights[1]!, capturedAt: 2.5 }], 3, point),
+  assert.throws(() => checkTransfers([holds[0]!, holds[2]!, holds[1]!], flights, 4, point), /custody/);
+  assert.throws(() => checkTransfers(holds, [flights[0]!, { ...flights[1]!, capturedAt: 2.5 }, flights[2]!], 4, point),
     /interception time/);
+});
+
+test("the kicker lets the ball go once, at the end of his hold", () => {
+  assert.throws(() => checkTransfers(holds, flights.slice(0, 2), 4, point), /launches/);
+  assert.throws(() => checkTransfers(holds, [flights[0]!, flights[1]!, { ...flights[2]!, capturedAt: 3.5 }], 4, point),
+    /taken again/);
+  assert.throws(() => checkTransfers([holds[0]!, holds[1]!, { ...holds[2]!, end: Infinity }], flights, 4, point),
+    /outside its hold/);
+});
+
+test("the ball rests on the yard through the whole cheer", () => {
+  const lying = (y: number) => (): IAutoMovieVector3 => ({ x: 0, y, z: 0 });
+  checkGrounded(3, 5, 6, 0.1, lying(0.1), "fixture");
+  assert.throws(() => checkGrounded(3, 5, 6, 0.1, lying(0.11), "fixture"), /floats/);
+  assert.throws(() => checkGrounded(3, 5, 6, 0.1, lying(0.08), "fixture"), /sinks/);
+  // One frame of a late bounce is enough.
+  assert.throws(() => checkGrounded(3, 5, 6, 0.1, (t) => lying(t === 5.5 ? 0.2 : 0.1)(), "fixture"), /floats/);
+  assert.throws(() => checkGrounded(5, 5, 6, 0.1, lying(0.1), "fixture"), /not let go/);
 });
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };

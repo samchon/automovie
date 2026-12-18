@@ -81,10 +81,10 @@ void test("reads each rest index once across admission and independent integrati
   const first = admitted.value.prepareStepWithBoundaries()(initial);
   const second = admitted.value.prepareStepWithBoundaries()(initial);
   const rest = second.read();
-  first.advance(next, null, true);
+  first.advance(next);
   assert.equal(first.step, next.step);
   assert.deepEqual(second.read(), rest);
-  first.rewind();
+  first.invalidate(1);
   assert.deepEqual(first.read(), rest);
   assert.equal(reads, indices.length);
 

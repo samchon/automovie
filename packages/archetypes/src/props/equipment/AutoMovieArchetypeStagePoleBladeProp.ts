@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { STAGE_POLE_BLADE_PROP_KINDS } from "../../internal/stage-prop-geometry/STAGE_POLE_BLADE_PROP_KINDS";
-import { createStagePoleBladePropArchetype } from "../../internal/stage-prop-geometry/createStagePoleBladePropArchetype";
+import { createStageWeaponPropArchetype } from "../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
 
 /** Public operations for Auto Movie Archetype Stage Pole Blade Prop. */
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeStagePoleBladeProp {
     AutoMovieArchetypeStagePoleBladeProp.Affordance,
     AutoMovieArchetypeStagePoleBladeProp.Dimension
   > {
-    return createStagePoleBladePropArchetype(params, seed);
+    return createStageWeaponPropArchetype(params, seed);
   }
 
   /**

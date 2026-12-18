@@ -1,24 +1,18 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { ILongImplementDrawParams } from "../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { createStageSlingArchetype } from "../../internal/hand-tool-geometry/createStageSlingArchetype";
 
-/** Public operations for Auto Movie Archetype Stage Sling. */
+/** An inert hand sling after a measured one. */
 export namespace AutoMovieArchetypeStageSling {
   /**
-   * Inert sling prop with its original display pouch and hand contacts.
+   * A sling hung folded from the hand, with a pouch on two taut cords.
    *
-   * @param params The optional scene ID and any fixed free dimension in metres
-   *   or kilograms.
-   * @param seed The seed for the recorded recipe. Without a seed, the draw uses
-   *   the original defaults.
+   * @param params The optional scene id and any fixed dimension in metres or
+   *   kilograms.
+   * @param seed Draws the rest; absent, every band gives its midpoint.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
-    params: Pick<
-      ILongImplementDrawParams,
-      "id" | "length" | "shaftDiameter" | "pouchLength" | "pouchWidth" | "mass"
-    > | undefined = undefined,
+    params?: AutoMovieArchetypeStageSling.IParams,
     seed?: number,
   ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeStageSling.Affordance,
@@ -42,14 +36,19 @@ export namespace AutoMovieArchetypeStageSling {
   export type Affordance = "grip" | "pouch" | "release";
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The dimensions, metres and `mass` in kilograms: the `length` of the whole
+   * sling laid out, the cord's `shaftDiameter` and the pouch's two sizes.
    */
   export type Dimension =
-    | "launchSpeed"
     | "length"
     | "mass"
     | "pouchLength"
     | "pouchWidth"
     | "shaftDiameter";
+
+  /** The scene id and the dimensions to fix. */
+  export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Scene-unique model id. */
+    id?: string;
+  }
 }

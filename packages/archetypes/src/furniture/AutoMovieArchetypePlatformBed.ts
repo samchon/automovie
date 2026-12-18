@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { PLATFORM_BED_KINDS } from "../internal/bed-geometry/PLATFORM_BED_KINDS";
 import { createPlatformBedArchetype } from "../internal/bed-geometry/createPlatformBedArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
@@ -13,7 +12,6 @@ export namespace AutoMovieArchetypePlatformBed {
    * @param seed Numeric seed for omitted values. Without it the mattress top is
    *   0.51 metres high.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypePlatformBed.IParams,
@@ -62,5 +60,5 @@ export namespace AutoMovieArchetypePlatformBed {
   }
 
   /** Platform size selectors admitted by `create`. */
-  export const KINDS: readonly IParams["kind"][] = PLATFORM_BED_KINDS;
+  export const KINDS: readonly IParams["kind"][] = ["single", "double"];
 }

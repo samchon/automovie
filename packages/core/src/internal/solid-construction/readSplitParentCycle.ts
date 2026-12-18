@@ -1,6 +1,7 @@
 import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { locateSpan } from "../sorted-search/locateSpan";
 import type { IConstructionSplitBoundary } from "./IConstructionSplitBoundary";
 import { mapNeighbourPhase } from "./mapNeighbourPhase";
 
@@ -26,15 +27,9 @@ export function readSplitParentCycle(
     const station = cut.at(v);
     if (!station.success) return station;
     const phase: number = v - turn * Math.floor((v - first) / turn);
-    let lo: number = 0;
-    let hi: number = count;
-    while (hi - lo > 1) {
-      const mid: number = Math.floor((lo + hi) / 2);
-      if (phase < phases[mid]!) hi = mid;
-      else lo = mid;
-    }
+    const lo: number = locateSpan(phases, phase, count);
     const a: number = phases[lo]!;
-    const b: number = phases[hi] ?? first + turn;
+    const b: number = phases[lo + 1] ?? first + turn;
     return {
       ...station,
       value: {

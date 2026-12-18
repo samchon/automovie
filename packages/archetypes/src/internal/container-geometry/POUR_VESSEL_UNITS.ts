@@ -1,10 +1,11 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { PourVesselDimension } from "./PourVesselDimension";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-/**
- * The units written into each archetype's provenance.
- */
-export const POUR_VESSEL_UNITS: Readonly<Record<PourVesselDimension, AutoMovieArchetypeDrawSession.Unit>> = {
+import type { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
+
+/** Each serving-vessel dimension's unit. */
+export const POUR_VESSEL_UNITS: Readonly<
+  Record<AutoMovieArchetypePourVessel.Dimension, AutoMovieModelUnit>
+> = {
   height: "m",
   diameter: "m",
   mass: "kg",

@@ -277,67 +277,17 @@ export function motionResources(
         "iteration",
         "call",
       );
+    case "agenda":
+      // The plan reads its routes once at preparation and nothing live.
+      return plan(
+        [input(command.routes, "agendaRoutes", "record", "mixed", "trajectory")],
+        result("outcome", "record", "trajectory", "mixed"),
+        "publication",
+        "outcome",
+      );
     case "solve": {
       const law: typeof command.law = command.law;
       switch (law.type) {
-        case "pickUpLift":
-          return plan(
-            [
-              {
-                ...input(law.action, "pickUp", "label", "none", "action", "hand"),
-                stage: "prepare",
-              },
-              {
-                ...input(law.action, "pickUp", "label", "none", "action", "dominance"),
-                stage: "live",
-              },
-              {
-                ...input(law.action, "pickUp", "metres", "none", "action", "lift"),
-                stage: "prepare",
-              },
-              {
-                ...input(law.action, "pickUp", "label", "none", "action", "prop"),
-                stage: "prepare",
-              },
-              {
-                ...input(law.action, "pickUp", "record", "none", "instant", "holds"),
-                stage: "live",
-              },
-              {
-                ...input(law.action, "pickUp", "seconds", "none", "instant", "offset"),
-                stage: "live",
-              },
-              {
-                ...input(law.action, "pickUp", "record", "none", "action", "defaults"),
-                stage: "live",
-              },
-            ],
-            result("outcome", "record", "action", "mixed"),
-            "barrier",
-            "validation",
-            "outcome",
-          );
-        case "pickUp": {
-          const guard: IMotionGuard = { type: "accepted", slot: law.lift };
-          const request: IMotionSlotAccess = {
-            ...slot(law.lift, "action"),
-            guard,
-          };
-          return plan(
-            [
-              slot(law.lift, "action", "mixed"),
-              { ...request, stage: "prepare", field: "handle", unit: "label" },
-              { ...request, stage: "prepare", field: "along", unit: "ratio" },
-              { ...request, stage: "prepare", field: "use", space: "mixed" },
-              { ...request, stage: "live", field: "scene", space: "mixed" },
-              { ...request, stage: "live", field: "interrupts" },
-            ],
-            result("outcome", "record", "action", "mixed"),
-            "barrier",
-            "composition",
-            "outcome",
-          );
-        }
         case "ackermannDrive":
           // A course can defer slip and surface reads until after validation.
           // Capturing either binding must not force those observations.
@@ -398,6 +348,13 @@ export function motionResources(
               slot(law.movement, "trajectory", "mixed"),
               input(law.cart, "draftCart", "record", "mixed", "trajectory"),
             ],
+            result("outcome", "record", "trajectory", "mixed"),
+            "publication",
+            "outcome",
+          );
+        case "movement":
+          return plan(
+            [input(law.movement, "movement", "record", "mixed", "trajectory")],
             result("outcome", "record", "trajectory", "mixed"),
             "publication",
             "outcome",

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieActingRhythmError,
+  IAutoMovieActionEvent,
   IAutoMovieCompiledEffect,
   IAutoMovieConstraintError,
   IAutoMovieContactReceipt,
@@ -108,6 +109,15 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
    * Capture and delivery read full verdicts. A confirmed violation blocks delivery.
    */
   humanPerformance?: () => VerdictSource;
+
+  /**
+   * Supply the performers' action events on the film's clock.
+   *
+   * The inspector offers each on its time slider.
+   * `AutoMovieMotionHumanPerformance.actionEvents` reads them from a prepared
+   * performance.
+   */
+  actionEvents?: readonly IAutoMovieActionEvent[];
 
   /**
    * Supply camera response after each placement for beauty and graphics.

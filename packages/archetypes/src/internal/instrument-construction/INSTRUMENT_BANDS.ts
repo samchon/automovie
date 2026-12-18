@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
 import { INSTRUMENT_ACTION_SOURCE } from "./INSTRUMENT_ACTION_SOURCE";
 import { INSTRUMENT_BUGLE_SOURCE } from "./INSTRUMENT_BUGLE_SOURCE";
@@ -14,14 +15,14 @@ import { INSTRUMENT_U1_SOURCE } from "./INSTRUMENT_U1_SOURCE";
 import { INSTRUMENT_VIOLIN_SOURCE } from "./INSTRUMENT_VIOLIN_SOURCE";
 
 /**
- * The band of each free dimension of createInstrument, by kind.
+ * The band of each free dimension of `AutoMovieArchetypeInstrument`, by kind.
  */
 export const INSTRUMENT_BANDS: Readonly<
   Record<
     AutoMovieArchetypeInstrument.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeInstrument.Dimension, IAutoMovieArchetypeBand>
+        Record<AutoMovieArchetypeInstrument.Dimension, IAutoMovieModelBand>
       >
     >
   >

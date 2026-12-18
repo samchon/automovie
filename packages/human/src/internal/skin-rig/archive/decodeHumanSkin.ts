@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieMesh,
+  IAutoMovieMeshSkin,
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
@@ -19,6 +20,8 @@ import { admitStoredHumanJaw } from "./admitStoredHumanJaw";
 import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
 import { decodeOctahedralNormals } from "./decodeOctahedralNormals";
 import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
+import { restoreHumanSkinCorrectives } from "./restoreHumanSkinCorrectives";
+import { restoreHumanSkinRows } from "./restoreHumanSkinRows";
 import { skinTensorElementSize } from "./skinTensorElementSize";
 import { skinTensorType } from "./skinTensorType";
 import { unpackHumanSkinChart } from "./unpackHumanSkinChart";
@@ -207,8 +210,15 @@ export function decodeHumanSkin(
   // arrays while public JSON, typia and structural equality stay unchanged.
   // Sparse morph target U16 indices widen to Uint32Array to match
   // IAutoMovieMeshMorphTarget and compactHumanSkin.
+  const { skin: bodySkin }: IHumanStoredSkin["bodyMesh"] = stored.bodyMesh;
+  const bodyMesh: IAutoMovieMesh = {
+    ...stored.bodyMesh,
+    skin: bodySkin === null
+      ? null
+      : restoreSkin(bodySkin, stored.bodyMesh.positions.length / 3),
+  };
   const meshes: IAutoMovieMesh[] = [
-    stored.bodyMesh,
+    bodyMesh,
     ...stored.eyeMeshes.map((
       eye: IAutoMovieHumanPreparedSkinEye,
     ): IAutoMovieMesh => eye.mesh),
@@ -221,6 +231,7 @@ export function decodeHumanSkin(
     throw new Error("Prepared skin part count differs from mesh count");
   return restoreHumanSkin({
     ...stored,
+    bodyMesh,
     stages: [],
     model: {
       ...stored.model,
@@ -236,6 +247,31 @@ export function decodeHumanSkin(
       ),
     },
   });
+}
+
+/** The body's skin from its stored influences and correctives. */
+function restoreSkin(
+  {
+    rowLengths,
+    boneIndices,
+    weights,
+    correctives,
+    ...rest
+  }: NonNullable<IHumanStoredSkin["bodyMesh"]["skin"]>,
+  vertexCount: number,
+): IAutoMovieMeshSkin {
+  // The influences stay typed, as the preparation leaves them.
+  return {
+    ...rest,
+    ...restoreHumanSkinRows(
+      { rowLengths, boneIndices, weights },
+      vertexCount,
+      rest.influences ?? 4,
+    ),
+    ...(correctives === undefined
+      ? {}
+      : { correctives: restoreHumanSkinCorrectives(correctives, vertexCount) }),
+  } as unknown as IAutoMovieMeshSkin;
 }
 
 /** Verify that a tensor's dtype and wire encoding are admitted for its field key. */

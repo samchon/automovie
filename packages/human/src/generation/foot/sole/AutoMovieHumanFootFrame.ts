@@ -15,7 +15,7 @@ import { humanFootFrameOf } from "../../../internal/foot/foot-frame/humanFootFra
  * landmark's basis is. The ankle's centre stands at the origin of the plan
  * and the left lateral axis points toward +Z before rotation. Supply
  * ankleSite and yaw to register the ankle and the toe-out angle. Absent
- * values use the normalized prior site and reference median yaw. Each
+ * values use the normalized prior site and a foot pointing straight ahead. Each
  * optional toe profile follows the frame to both pad and span readers.
  */
 export namespace AutoMovieHumanFootFrame {

@@ -76,14 +76,4 @@ export namespace IAutoMovieMotionHumanPour {
     /** Bring the upright source back to its entry pose. */
     retreat: number;
   }
-
-  /** Authored balance at a second of the pour, in millilitres. */
-  export interface ILiquid {
-    /** Volume still in the source. */
-    sourceMl: number;
-    /** Volume in the recipient, at most its capacity. */
-    targetMl: number;
-    /** Cumulative volume spilled once the recipient filled. */
-    spillMl: number;
-  }
 }

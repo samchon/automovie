@@ -8,10 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { template as martialArtTemplate } from "../../internal/martial-forms/martial-art/template";
 import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
 import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanMartialArt } from "../../templates/activity/sport/AutoMovieMotionHumanMartialArt";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -73,7 +73,7 @@ export function* martialArtCases(
           ],
           composition: AutoMovieMotionHumanChain.subject("a").play({
             name: "martialArt",
-            template: martialArtTemplate,
+            template: AutoMovieMotionHumanMartialArt.martialArt,
             params: { kind },
           }).node,
         });

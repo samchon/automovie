@@ -6,7 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareAuthoredJuggling } from "../../../internal/juggling/prepareAuthoredJuggling";
+import { JUGGLING_CUTS } from "../../../internal/juggling/JUGGLING_CUTS";
+import { performLayered } from "../../../internal/layered-action/performLayered";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 
 /** Toss juggling on an authored action clock. */
 export namespace AutoMovieMotionHumanJuggling {
@@ -30,9 +32,7 @@ export namespace AutoMovieMotionHumanJuggling {
    * `relax` cue and the cut are at the end of the authored juggling window.
    *
    * @param context The performer, staged props, pattern and phase lengths.
-   * @returns The prepared hand course, launches and catches or findings from
-   *   the siteswap, entry custody and available time.
-   * @mechanics delegated
+   * @returns The juggled pattern.
    */
   export function juggle(
     context: IAutoMovieMotionHumanActionContext<IParams>,
@@ -41,6 +41,24 @@ export namespace AutoMovieMotionHumanJuggling {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareAuthoredJuggling(context);
+    const { prepare, perform, ...pattern }: IParams = context.params;
+    return performLayered<"start" | "prepare" | "juggling" | "relax" | "end">(
+      context,
+      {
+        timing: {
+          phases: [
+            { name: "prepare", length: prepare, fixed: true, event: false },
+            { name: "juggling", length: perform, fixed: true, event: false },
+          ],
+          names: { end: "relax" },
+        },
+        limbs: [
+          AutoMovieMotionHumanCustody.juggle({ ...pattern, start: "juggling" }),
+        ],
+        family: "juggle",
+        decisive: "relax",
+        interrupts: JUGGLING_CUTS,
+      },
+    );
   }
 }

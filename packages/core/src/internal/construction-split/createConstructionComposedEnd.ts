@@ -7,6 +7,8 @@ import type {
 
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { pointInTupleRing } from "../planar-intersection/pointInTupleRing";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { CreateConstructionComposedEndV2 } from "./CreateConstructionComposedEndV2";
 import type { ICreateConstructionComposedEndCut } from "./ICreateConstructionComposedEndCut";
 import type { ICreateConstructionComposedEndNearestItem } from "./ICreateConstructionComposedEndNearestItem";
@@ -85,24 +87,6 @@ export function createConstructionComposedEnd(
     ],
   );
 
-  /** Whether a point lies inside a polygon, by crossing parity. */
-  function inside(
-    q: CreateConstructionComposedEndV2[],
-    p: CreateConstructionComposedEndV2,
-  ): boolean {
-    let odd: boolean = false;
-    for (let k: number = 0; k < q.length; ++k) {
-      const a: CreateConstructionComposedEndV2 = q[k]!;
-      const b: CreateConstructionComposedEndV2 = q[(k + 1) % q.length]!;
-      if (
-        a[1] > p[1] !== b[1] > p[1] &&
-        p[0] < a[0] + ((p[1] - a[1]) * (b[0] - a[0])) / (b[1] - a[1])
-      )
-        odd = !odd;
-    }
-    return odd;
-  }
-
   /**
    * Find two sections' polygon crossings as phase pairs, or the refusal.
    *
@@ -166,7 +150,7 @@ export function createConstructionComposedEnd(
           Math.abs(y - (turn * (b + w)) / m) > turn / m
         )
           return refuseGeometry("construction", `the sections of ${sections[i]!.name} and ${sections[k]!.name} touch where they cross, near phase ${(turn * (a + t)) / m} rad of the first`);
-        found.push([((x % turn) + turn) % turn, ((y % turn) + turn) % turn]);
+        found.push([positiveModulo(x, turn), positiveModulo(y, turn)]);
       }
     }
     return { success: true, value: found };
@@ -180,8 +164,8 @@ export function createConstructionComposedEnd(
       const met = crossing.value;
       if (
         met.length !== 0 ||
-        inside(polygons[k]!, centres[i]!) ||
-        inside(polygons[i]!, centres[k]!)
+        pointInTupleRing(polygons[k]!, ...centres[i]!) ||
+        pointInTupleRing(polygons[i]!, ...centres[k]!)
       )
         return refuseGeometry("construction", `the sections of ${sections[i]!.name} and ${sections[k]!.name}, which are not neighbours, overlap in the end plane`);
     }
@@ -313,8 +297,9 @@ export function createConstructionComposedEnd(
       if (!sampled.success) return sampled;
       const middle = flat(sampled.value.point);
       const covered: boolean =
-            (i > 0 && inside(polygons[i - 1]!, middle)) ||
-            (i + 1 < sections.length && inside(polygons[i + 1]!, middle));
+            (i > 0 && pointInTupleRing(polygons[i - 1]!, ...middle)) ||
+            (i + 1 < sections.length &&
+              pointInTupleRing(polygons[i + 1]!, ...middle));
       if (!covered)
             out.push({
               from: from.phase,
@@ -406,7 +391,7 @@ export function createConstructionComposedEnd(
         t: number,
       ): ReturnType<IAutoMovieConstructionComposedEnd.IOutline["at"]> {
         const x: number =
-          ((t % pieces.length) + pieces.length) % pieces.length;
+          positiveModulo(t, pieces.length);
         const i: number = Math.min(pieces.length - 1, Math.floor(x));
         return read(pieces[i]!, x - i);
       },

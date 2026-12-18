@@ -304,6 +304,8 @@ describe("AutoMovieHumanCanonicalProfile read by the engine's humanoid kinematic
           position: move(bone.position),
           tip: bone.tip === null ? null : move(bone.tip),
           ...(bone.heel === undefined ? {} : { heel: move(bone.heel) }),
+          ...(bone.heelMiddle === undefined ? {} : { heelMiddle: move(bone.heelMiddle) }),
+          ...(bone.ballMiddle === undefined ? {} : { ballMiddle: move(bone.ballMiddle) }),
         }),
       ),
     );

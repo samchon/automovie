@@ -7,7 +7,7 @@ export const FASTEN: ReturnType<typeof AutoMovieMotionCompiler.human<FastenPhase
   prepareBuiltinMotion<FastenPhase>(() =>
     AutoMovieMotionCompiler.human<FastenPhase>({
       type: "human",
-      timing: { type: "prepared", index: 0 },
+      timing: { type: "input" },
       base: { type: "entered", props: {} },
       parts: [{ type: "input", operation: "handFasten", index: 0 }],
       policy: {

@@ -3,6 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { segmentShare } from "../segment-geometry/segmentShare";
+
 /** Measure the squared distance to the closest point of a service route. */
 export function routeDistanceSquared(
   segment: IAutoMovieServiceSegment,
@@ -15,20 +17,10 @@ export function routeDistanceSquared(
     const dx: number = next.x - one.x;
     const dy: number = next.y - one.y;
     const dz: number = next.z - one.z;
-    const lengthSquared: number = dx * dx + dy * dy + dz * dz;
-    const t: number =
-      lengthSquared === 0
-        ? 0
-        : Math.min(
-            1,
-            Math.max(
-              0,
-              ((point.x - one.x) * dx +
-                (point.y - one.y) * dy +
-                (point.z - one.z) * dz) /
-                lengthSquared,
-            ),
-          );
+    const t: number = segmentShare(
+      (point.x - one.x) * dx + (point.y - one.y) * dy + (point.z - one.z) * dz,
+      dx * dx + dy * dy + dz * dz,
+    );
     const ex: number = one.x + dx * t - point.x;
     const ey: number = one.y + dy * t - point.y;
     const ez: number = one.z + dz * t - point.z;

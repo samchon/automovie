@@ -23,12 +23,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanNaturalBend } from "../body-kinematics/prepareHumanNaturalBend";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { defaultsValue } from "../defaults/defaultsValue";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { aimChainWeights } from "../motion-compiler/reach/aimChainWeights";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanAimTrack } from "../prepared-tracks/prepareHumanAimTrack";
@@ -100,7 +101,7 @@ export function reachPoint<Instant extends string>(
     AutoMovieCoreVector3.subtract(target, shoulder),
   );
   const margin: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key: "reach.margin" });
+    defaultsValue(context, { key: "reach.margin" });
   const wrist: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     shoulder,
     AutoMovieCoreVector3.scale(
@@ -205,8 +206,8 @@ export function reachPoint<Instant extends string>(
       weight,
       input,
       bones: [hand, finger],
-      weights: [1, 1],
-      // The first phalanx's own line, knuckle to middle joint, in its frame.
+      weights: aimChainWeights(2),
+      // The first phalanx's line, from knuckle to middle joint, in its frame.
       axis: AutoMovieCoreVector3.normalize(
         AutoMovieCoreQuaternion.rotateVector(
           AutoMovieCoreQuaternion.inverse(knuckle.worldRotation),

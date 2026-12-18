@@ -45,7 +45,7 @@ export function preparePointHumanLink(
   link: AutoMovieHumanoidBone,
 ): (
   share: number,
-  face: IAutoMovieMotionFrameTargetSegment["face"],
+  face: IAutoMovieMotionFrameTargetSegment.Face | undefined,
 ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
   const index: number = AutoMovieCoreBoneIndex[link];
   if (
@@ -82,7 +82,7 @@ export function preparePointHumanLink(
   const end: IAutoMovieVector3 = tip.value;
   return (
     share: number,
-    face: IAutoMovieMotionFrameTargetSegment["face"],
+    face: IAutoMovieMotionFrameTargetSegment.Face | undefined,
   ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> => {
     const point: IAutoMovieVector3 = AutoMovieCoreVector3.scale(end, share);
     if (face === undefined)

@@ -1,0 +1,5 @@
+# src/primitives/human/authoring/navigation/AutoMovieMotionHumanNavigation.ts#AutoMovieMotionHumanNavigation.walkPath
+
+## @evidence ../../../../../../src/primitives/human/authoring/navigation/AutoMovieMotionHumanNavigation.ts#AutoMovieMotionHumanNavigation.walkPath
+
+Motion primitive. It declares a route over a walkable floor as the `target` and `within` fields of an `IAutoMovieMotionHumanBase.IRoute`. It calls `packages/motions/src/internal/locomotion/floorPoint.ts#floorPoint`, which writes the destination as a `world` frame target with an identity rotation. It finds no path itself: the compiler's `baseTravel` service plans round the floor's edges, holes and solids.

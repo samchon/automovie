@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieCaptureSubject,
+  IAutoMovieDrawFlowCall,
+  IAutoMovieDrawnFilmCameras,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnVideoResult,
   IAutoMovieFilmSound,
   IAutoMovieProductionSoundEvent,
+  IAutoMovieDrawnSurfacePoint,
+  IAutoMovieTrackSeed,
+  IAutoMovieTrackedPoint,
+  IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
@@ -79,6 +86,15 @@ describe("renderDrawnVideo", (): void => {
         },
         speak: async (): Promise<void> => {
           events.push("speak");
+        },
+        flow: async (call: IAutoMovieDrawFlowCall): Promise<Float32Array> => {
+          events.push(`flow ${call.seconds} ${call.next}`);
+          const flow: Float32Array = new Float32Array(call.width * call.height * 2);
+          // The first pixel moves one right and two down; the rest are unknown.
+          flow.fill(1e10);
+          flow[0] = 1;
+          flow[1] = 2;
+          return flow;
         },
       },
       spec: {
@@ -184,7 +200,57 @@ describe("renderDrawnVideo", (): void => {
     assert.equal(png[COLOUR_TYPE_OFFSET], 2);
   });
 
-  test("reports the sound host failure before drawing a transparent layer", async (): Promise<void> => {
+  /**
+   * Each string gives the picture drawn at every quarter second, one letter a
+   * picture. Eight equal letters before a change are shown for exactly the
+   * two-second minimum. At the film's end it takes a ninth, because no changed
+   * frame closes the run.
+   */
+  test("warns once for each picture that stays unchanged for two seconds", async (): Promise<void> => {
+    async function freezes(shown: string): Promise<unknown[]> {
+      const { events, props }: IHost = host({ ...SUBJECT, durationSeconds: shown.length / 4 }, {});
+      const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo({
+        ...props,
+        session: {
+          ...props.session,
+          frame: async (seconds: number): Promise<IAutoMovieDrawnPass[]> => [{
+            pass: "beauty",
+            picture: {
+              width: 2,
+              height: 2,
+              pixels: new Uint8ClampedArray(16).fill(shown.charCodeAt(seconds * 4)),
+            },
+          }],
+        },
+      });
+      assert.equal(requireVideoValue(result).frames.length, shown.length);
+      assert.equal(events.at(-1), `encode out.mp4 ${shown.length}`);
+      return (result.warnings ?? []).map(({ kind, severity, value }) => ({ kind, severity, value }));
+    }
+    function freeze(from: number, to: number): unknown {
+      return {
+        kind: "draw",
+        severity: "warning",
+        value: {
+          frames: [from, to],
+          seconds: [from / 4, to / 4],
+          count: to - from + 1,
+          cause: "unknown",
+        },
+      };
+    }
+    assert.deepEqual(await freezes("abcdefghijkl"), []);
+    assert.deepEqual(await freezes("abbbbbbbc"), []);
+    assert.deepEqual(await freezes("abcccccccc"), []);
+    assert.deepEqual(await freezes("aaaaaaaabc"), [freeze(0, 7)]);
+    assert.deepEqual(await freezes("abbbbbbbbc"), [freeze(1, 8)]);
+    assert.deepEqual(await freezes("abccccccccc"), [freeze(2, 10)]);
+    assert.deepEqual(await freezes("aaaaaaaaabbbbbbbbbb"), [freeze(0, 8), freeze(9, 18)]);
+    // A picture that returns after another starts a run of its own.
+    assert.deepEqual(await freezes("aaaaabaaaaa"), []);
+  });
+
+  test("reports the sound host failure before drawing a transparent layer",async (): Promise<void> => {
     const cause: Error = new Error("Dialogue track rejected by the draw host");
     const { events, props }: IHost = host({
       ...SUBJECT,
@@ -498,6 +564,266 @@ describe("renderDrawnVideo", (): void => {
     assert.deepEqual(events, []);
   });
 
+  test("records every frame's cameras beside the control channels it draws", async (): Promise<void> => {
+    function session(props: IAutoMovieRenderDrawnVideoProps, stated: boolean): IAutoMovieRenderDrawnVideoProps["session"] {
+      return {
+        ...props.session,
+        frame: async (seconds: number, passes: readonly string[]): Promise<IAutoMovieDrawnPass[]> =>
+          passes.map((pass: string): IAutoMovieDrawnPass => ({
+            pass: pass as IAutoMovieDrawnPass["pass"],
+            picture: { width: 2, height: 2, pixels: new Uint8ClampedArray(16) },
+            // A symmetric lens that moves back a metre every quarter second.
+            ...(pass === "beauty" && stated
+              ? { filmCameras: straightAhead(seconds) }
+              : {}),
+          })),
+      };
+    }
+    const controls = { passes: ["depth"] as const, frameDir: "controls" };
+    const stated: IHost = host(SUBJECT, { controls: { ...controls, passes: [...controls.passes] } });
+    const result: IAutoMovieDrawnVideoResult = requireVideoValue(
+      await renderDrawnVideo({ ...stated.props, session: session(stated.props, true) }),
+    );
+    assert.deepEqual(
+      result.cameras?.map(({ index, seconds, guide, film }) => [
+        index,
+        seconds,
+        guide.camera.translation.z,
+        film.length,
+      ]),
+      [
+        [0, 0, 0, 1],
+        [1, 0.25, 1, 1],
+      ],
+    );
+    assert.equal(result.controls?.length, 1);
+
+    const silent: IHost = host(SUBJECT, { controls: { ...controls, passes: [...controls.passes] } });
+    const refused: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo({
+      ...silent.props,
+      session: session(silent.props, false),
+    });
+    assert.equal(refused.success, false);
+    assert.equal(refused.errors[0]?.path, "$input.session.frame");
+    assert.equal(refused.errors[0]?.reason, "Control frame 0 reports no film camera");
+    assert.equal(silent.files.size, 0);
+  });
+
+  test("records each track beside the channels and ends it at the cut", async (): Promise<void> => {
+    const surface: IAutoMovieDrawnSurfacePoint = {
+      path: "ball", topology: "sha256:ball", corner: 6, barycentric: [0.5, 0.25, 0.25],
+    };
+    const asked: [number, number, number][] = [];
+    function session(
+      props: IAutoMovieRenderDrawnVideoProps,
+      answers: boolean,
+    ): IAutoMovieRenderDrawnVideoProps["session"] {
+      return {
+        ...props.session,
+        frame: async (
+          seconds, passes, _diagnostics, _background, _diagnosticPass, options,
+        ): Promise<IAutoMovieDrawnPass[]> => {
+          asked.push([seconds, options?.pick?.length ?? 0, options?.track?.length ?? 0]);
+          const cameras: IAutoMovieDrawnFilmCameras = straightAhead(seconds);
+          // The second shot starts at half a second.
+          const shown: IAutoMovieDrawnFilmCameras.ISource = {
+            ...cameras.shown, entry: seconds < 0.5 ? 0 : 1, shot: seconds < 0.5 ? "a" : "b",
+          };
+          return passes.map((pass, slot): IAutoMovieDrawnPass => ({
+            pass,
+            picture: { width: 2, height: 2, pixels: new Uint8ClampedArray(16) },
+            ...(pass === "beauty" ? { filmCameras: { ...cameras, shown } } : {}),
+            ...(slot === 0 && options?.pick !== undefined
+              ? {
+                  picks: options.pick.map((point) => ({
+                    point,
+                    hits: [{
+                      path: "ball", node: "ball", bone: null, material: null,
+                      materialType: "MeshStandardMaterial", opaque: true, depth: 2,
+                      point: { x: 0, y: 0, z: -2 }, surface,
+                    }],
+                    skipped: [],
+                  })),
+                }
+              : {}),
+            ...(slot === 0 && options?.track !== undefined && answers
+              ? {
+                  tracked: options.track.map((): IAutoMovieTrackedPoint => ({
+                    state: "visible", pixel: { x: seconds, y: 1 }, depth: 2,
+                    point: { x: seconds, y: 0, z: -2 },
+                  })),
+                }
+              : {}),
+          }));
+        },
+      };
+    }
+    const cut: IAutoMovieCaptureSubject = {
+      ...SUBJECT,
+      durationSeconds: 1,
+      cut: {
+        runtime: 1,
+        entries: [
+          { entry: 0, shot: "a", start: 0, played: 0.5, offset: 0 },
+          { entry: 1, shot: "b", start: 0.5, played: 0.5, offset: 0 },
+        ],
+      },
+    };
+    const tracks: IAutoMovieTrackSeed[] = [{ id: "ball", frame: 1, u: 0.5, v: 0.5 }];
+    const { props }: IHost = host(cut, {
+      controls: { passes: ["depth"], frameDir: "controls", tracks },
+    });
+    const result: IAutoMovieDrawnVideoResult = requireVideoValue(
+      await renderDrawnVideo({ ...props, session: session(props, true) }),
+    );
+    // One bound draw at the seed's frame, then every frame tracks the point.
+    assert.deepEqual(asked, [[0.25, 1, 0], [0, 0, 1], [0.25, 0, 1], [0.5, 0, 1], [0.75, 0, 1]]);
+    const [track] = result.tracks ?? [];
+    assert.deepEqual([track?.id, track?.frame, track?.entry, track?.surface], ["ball", 1, 0, surface]);
+    assert.deepEqual(
+      track?.samples.map((sample: IAutoMovieTrackedPoint) =>
+        sample.state === "ended" ? sample.state : sample.pixel?.x),
+      [0, 0.25, "ended", "ended"],
+    );
+
+    const silent: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo({
+      ...props, session: session(props, false),
+    });
+    assert.equal(silent.success, false);
+    assert.equal(silent.errors[0]?.reason, "Control frame 0 places 0 of 1 tracked points");
+
+    const bare: IHost = host(SUBJECT, { controls: { passes: [], frameDir: "controls", tracks } });
+    const refused: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(bare.props);
+    assert.equal(refused.success, false);
+    assert.equal(refused.errors[0]?.path, "$input.controls.tracks");
+    assert.deepEqual(bare.events, []);
+  });
+
+  test("counts each whole-body landmark's drawn frames from the pose pass", async (): Promise<void> => {
+    const face: IAutoMovieDrawnSurfacePoint = {
+      path: "hero", topology: "sha256:hero", corner: 3, barycentric: [1, 0, 0],
+    };
+    const landmarks: IAutoMovieWholeBodyLandmark[] = [
+      { index: 48, site: face },
+      { index: 19, site: face },
+    ];
+    const given: (number | undefined)[] = [];
+    function session(
+      props: IAutoMovieRenderDrawnVideoProps,
+      answers: boolean,
+    ): IAutoMovieRenderDrawnVideoProps["session"] {
+      return {
+        ...props.session,
+        frame: async (
+          seconds, passes, _diagnostics, _background, _diagnosticPass, options,
+        ): Promise<IAutoMovieDrawnPass[]> => {
+          given.push(options?.landmarks?.length);
+          return passes.map((pass): IAutoMovieDrawnPass => ({
+            pass,
+            picture: { width: 2, height: 2, pixels: new Uint8ClampedArray(16) },
+            ...(pass === "beauty" ? { filmCameras: straightAhead(seconds) } : {}),
+            // The mouth point is seen at the first frame and hidden after.
+            ...(pass === "pose" && answers
+              ? {
+                  landmarks: [
+                    { index: 48, path: "hero", state: seconds === 0 ? "drawn" as const : "hidden" as const },
+                    { index: 19, path: "hero", state: "undrawn" as const },
+                  ],
+                }
+              : {}),
+          }));
+        },
+      };
+    }
+    const { props }: IHost = host(SUBJECT, {
+      controls: { passes: ["depth", "pose"], frameDir: "controls", pose: "coco-wholebody", landmarks },
+    });
+    const result: IAutoMovieDrawnVideoResult = requireVideoValue(
+      await renderDrawnVideo({ ...props, session: session(props, true) }),
+    );
+    assert.deepEqual(given, [2, 2]);
+    assert.deepEqual(result.landmarks, [
+      { index: 48, path: "hero", drawn: 1, hidden: 1, unavailable: 0, undrawn: 0 },
+      { index: 19, path: "hero", drawn: 0, hidden: 0, unavailable: 0, undrawn: 2 },
+    ]);
+
+    const silent: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo({
+      ...props, session: session(props, false),
+    });
+    assert.equal(silent.success, false);
+    assert.equal(silent.errors[0]?.reason, "Control frame 0 reports 0 of 2 landmarks");
+
+    for (const controls of [
+      { passes: ["depth" as const], frameDir: "controls", pose: "coco-wholebody" as const, landmarks },
+      { passes: ["pose" as const], frameDir: "controls", landmarks },
+      { passes: ["pose" as const], frameDir: "controls", pose: "coco-wholebody" as const, landmarks: [{ index: 30, site: face }] },
+    ]) {
+      const bare: IHost = host(SUBJECT, { controls });
+      const refused: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(bare.props);
+      assert.equal(refused.success, false);
+      assert.equal(refused.errors[0]?.path, "$input.controls.landmarks");
+      assert.deepEqual(bare.events, []);
+    }
+  });
+
+  test("writes each frame's flow to the next beside the channels and digests it", async (): Promise<void> => {
+    const { events, files, props }: IHost = host(SUBJECT, {
+      controls: { passes: ["depth"], frameDir: "controls", flow: true },
+    });
+    const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo({
+      ...props,
+      session: {
+        ...props.session,
+        frame: async (seconds: number, passes: readonly string[]): Promise<IAutoMovieDrawnPass[]> =>
+          passes.map((pass: string): IAutoMovieDrawnPass => ({
+            pass: pass as IAutoMovieDrawnPass["pass"],
+            picture: { width: 2, height: 2, pixels: new Uint8ClampedArray(16) },
+            ...(pass === "beauty" ? { filmCameras: straightAhead(seconds) } : {}),
+          })),
+      },
+    }));
+    // Two frames, so only the first has a next frame to flow to.
+    assert.deepEqual(events.filter((event: string): boolean => event.startsWith("flow")), ["flow 0 0.25"]);
+    const flo: Uint8Array = new Uint8Array(12 + 2 * 2 * 2 * 4);
+    const view: DataView = new DataView(flo.buffer);
+    view.setFloat32(0, 202021.25, true);
+    view.setInt32(4, 2, true);
+    view.setInt32(8, 2, true);
+    [1, 2, 1e10, 1e10, 1e10, 1e10, 1e10, 1e10].forEach((value: number, at: number): void =>
+      view.setFloat32(12 + at * 4, value, true));
+    assert.deepEqual(files.get("controls/frame_00000.flow.flo"), flo);
+    for (const name of ["flow-valid.png", "flow.png"])
+      assert.ok(files.has(`controls/frame_00000.${name}`), name);
+    assert.equal([...files.keys()].some((path: string): boolean => path.includes("frame_00001.flow")), false);
+
+    const sha256 = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
+    const flow = result.flow!;
+    assert.deepEqual(flow.inputPattern, {
+      flow: "frame_%05d.flow.flo",
+      valid: "frame_%05d.flow-valid.png",
+      color: "frame_%05d.flow.png",
+    });
+    assert.equal(flow.frameCount, 1);
+    assert.deepEqual(flow.frames, [{
+      index: 0,
+      seconds: 0,
+      next: 0.25,
+      known: 1,
+      sha256: {
+        flow: sha256(flo),
+        valid: sha256(files.get("controls/frame_00000.flow-valid.png")!),
+        color: sha256(files.get("controls/frame_00000.flow.png")!),
+      },
+    }]);
+    assert.equal(flow.sequenceSha256, sha256(new TextEncoder().encode(`${sha256(flo)}\n`)));
+
+    const bare: IHost = host(SUBJECT, { controls: { passes: [], frameDir: "controls", flow: true } });
+    const refused: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(bare.props);
+    assert.equal(refused.success, false);
+    assert.equal(refused.errors[0]?.path, "$input.controls.flow");
+    assert.deepEqual(bare.events, []);
+  });
+
   test("stops at a refused frame without a later write or an encode", async (): Promise<void> => {
     const { events, props }: IHost = host(SUBJECT, {}, 0.25);
     const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(props);
@@ -512,6 +838,22 @@ describe("renderDrawnVideo", (): void => {
       "written 0",
     ]);
   });
+
+  function straightAhead(seconds: number): IAutoMovieDrawnFilmCameras {
+    const source: IAutoMovieDrawnFilmCameras.ISource = {
+      entry: null,
+      shot: null,
+      time: seconds,
+      projection: {
+        width: 2,
+        height: 2,
+        worldToView: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -4 * seconds, 1],
+        viewToClip: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1.02, -1, 0, 0, -2.02, 0],
+        layers: 1,
+      },
+    };
+    return { shown: source, layers: [{ ...source, weight: 1 }] };
+  }
 
   test("asks for no frame after one it already knows is refused", async (): Promise<void> => {
     const { events, props }: IHost = host({ ...SUBJECT, durationSeconds: 1.25 }, {}, 0.5);

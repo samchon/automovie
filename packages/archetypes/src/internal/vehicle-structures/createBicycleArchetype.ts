@@ -1,33 +1,24 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieVector3,
+  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+  IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBicycle } from "../../vehicles/land/AutoMovieArchetypeBicycle";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { UP } from "../world-axes/UP";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AXLE } from "./AXLE";
 import { BICYCLE_BANDS } from "./BICYCLE_BANDS";
 import { BICYCLE_CHAINSTAY } from "./BICYCLE_CHAINSTAY";
 import { BICYCLE_PEDAL } from "./BICYCLE_PEDAL";
 import { BICYCLE_SADDLE } from "./BICYCLE_SADDLE";
 import { BICYCLE_STEM_RISE } from "./BICYCLE_STEM_RISE";
 import { BICYCLE_UNITS } from "./BICYCLE_UNITS";
+import { UPRIGHT } from "./UPRIGHT";
 
-/**
- * A bicycle: two wheels, a frame, a saddle, handlebars, and a crank with its
- * two pedals.
- *
- * @param params Any free dimension fixed to a value inside its band.
- * @param seed Draws within each free dimension's band. Omit for midpoints.
- * @returns The bicycle.
- * @throws {IAutoMovieArchetypeError} For a fixed dimension outside its band.
- */
+/** Two wheels, a frame, a saddle, handlebars and a crank with its pedals. */
 export function createBicycleArchetype(
   params: AutoMovieArchetypeBicycle.IParams = {},
   seed?: number,
@@ -35,255 +26,324 @@ export function createBicycleArchetype(
   AutoMovieArchetypeBicycle.Affordance,
   AutoMovieArchetypeBicycle.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBicycle.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBicycle.Dimension>(
-      "bicycle",
-      BICYCLE_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeBicycle.Dimension, number> =
-    draw.dimensions(BICYCLE_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeBicycle.Affordance,
-    AutoMovieArchetypeBicycle.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "metal",
-    id: params.id,
-    name: "bicycle",
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "bicycle",
+    units: BICYCLE_UNITS,
+    seed,
+    fixed: params,
+    bands: BICYCLE_BANDS,
   });
-  const radius: number = d.wheelDiameter / 2;
-  const tube: number = 0.016;
-  const steel: string = "#b8412f";
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareBicycle(dimensions.value, params.id),
+  );
+}
 
-  // The frame's points: bottom bracket, the two axles, the saddle's top and the head of the fork.
-  const bracket: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    0,
-    d.bottomBracket,
-    0,
+function declareBicycle(
+  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeBicycle.Dimension>,
+  id: string | undefined,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeBicycle.Affordance,
+  AutoMovieArchetypeBicycle.Dimension
+> {
+  const d = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeBicycle.Dimension, number>
+  >;
+  const radius: number = sumArchetypeTerms([0.5, d.wheelDiameter]);
+  // The stem's rise above the horizontal, degrees.
+  const rise: number = sumArchetypeTerms(
+    [90 + BICYCLE_STEM_RISE],
+    [-1, d.headAngle],
   );
-  const rear: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    0,
-    radius,
-    -Math.sqrt(
-      BICYCLE_CHAINSTAY * BICYCLE_CHAINSTAY -
-        (radius - d.bottomBracket) ** 2,
-    ),
-  );
-  const angle: number = d.seatAngle * AutoMovieArchetypeUnits.DEGREE;
-  const saddle: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    0,
-    d.bottomBracket + d.saddleHeight * Math.sin(angle),
-    -d.saddleHeight * Math.cos(angle),
-  );
-  // The reach runs from the saddle's front, half its length ahead of its middle.
-  const bars: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    0,
-    saddle.y,
-    saddle.z + BICYCLE_SADDLE / 2 + d.reach,
-  );
-  // The stem climbs from the head of the fork, on the steering axis, to the
-  // bars at `BICYCLE_STEM_RISE` from the axis's forward normal (0, cos, sin).
-  const steer: number = d.headAngle * AutoMovieArchetypeUnits.DEGREE;
-  const sin: number = Math.sin(steer);
-  const cos: number = Math.cos(steer);
-  const rise: number =
-    (90 - d.headAngle + BICYCLE_STEM_RISE) *
-    AutoMovieArchetypeUnits.DEGREE;
-  const head: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    0,
-    bars.y - d.stem * Math.sin(rise),
-    bars.z - d.stem * Math.cos(rise),
-  );
-  // The front axle lies off the steering axis by the fork's offset,
-  // perpendicular to it, at the wheel's radius above the ground: down the axis
-  // (0, -sin, cos) by `along`, then forward along its normal (0, cos, sin).
-  const along: number = (head.y + d.forkOffset * cos - radius) / sin;
-  const fore: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    0,
-    radius,
-    head.z + along * cos + d.forkOffset * sin,
-  );
+  // The seat tube's lean from upright, degrees.
+  const lean: number = sumArchetypeTerms([1, d.seatAngle], [-90]);
+  // The handlebar's half-width and the crank arms' place across the frame.
+  const halfbar: number = sumArchetypeTerms([0.5, d.handlebarWidth]);
+  const halfstance: number = sumArchetypeTerms([0.5, d.stance]);
 
-  for (const [end, at] of [
-    ["rear", rear],
-    ["front", fore],
-  ] as const) {
-    const wheel: string = `wheel-${end}`;
-    const marker: string = `wheel-${end}-marker`;
-    builder.rod(
-      wheel,
-      radius,
-      AutoMovieCoreVector3.create(-0.012, at.y, at.z),
-      AutoMovieCoreVector3.create(0.012, at.y, at.z),
-      {
-        color: "#22262b",
-        density: 0.2,
-        surface: "rubber",
-      },
-    );
-    builder.box(
-      marker,
-      AutoMovieCoreVector3.create(0.028, radius * 0.76, 0.008),
-      AutoMovieCoreVector3.create(0, at.y + radius * 0.45, at.z),
-      {
-        color: "#8a8d91",
-      },
-    );
-    builder.affordance({
-      id: `${end}Spin`,
-      kind: "knob",
-      frame: AutoMovieArchetypeFrame.facing(
-        at,
-        AutoMovieCoreVector3.create(1, 0, 0),
-        UP,
-      ),
-      extent: null,
-      travel: 360,
-      parts: [wheel, marker],
-    });
-  }
-  for (const [name, from, to] of [
+  const bracket: IAutoMovieModelAnchor = {
+    part: null,
+    offset: { y: d.bottomBracket },
+  };
+  const bars: IAutoMovieModelAnchor = {
+    part: "saddle",
+    align: { y: "max", z: "max" },
+    offset: { z: d.reach },
+  };
+  const steerer: IAutoMovieModelAnchor = {
+    ...bars,
+    turn: { x: sumArchetypeTerms([-1, rise]) },
+    reach: { z: sumArchetypeTerms([-1, d.stem]) },
+  };
+  const cluster: IAutoMovieModelAnchor = {
+    part: "saddle",
+    align: { y: "max" },
+    offset: { y: -0.1, z: 0.02 },
+  };
+  const tubes: readonly (readonly [
+    string,
+    IAutoMovieModelAnchor,
+    IAutoMovieModelAnchor,
+  ])[] = [
+    ["seat-tube", bracket, { part: "saddle", align: { y: "min" } }],
+    ["down-tube", bracket, steerer],
+    ["top-tube", cluster, steerer],
     [
-      "seat-tube",
+      "chain-stay",
       bracket,
-      AutoMovieCoreVector3.create(0, saddle.y - 0.03, saddle.z),
+      // Back at the axle's height until the stay's length from the bracket.
+      {
+        part: null,
+        cast: {
+          from: { part: null, offset: { y: radius } },
+          toward: { x: 0, y: 0, z: -1 },
+          stop: { distance: BICYCLE_CHAINSTAY, from: bracket },
+        },
+      },
     ],
-    ["down-tube", bracket, head],
+    ["seat-stay", cluster, { part: "chain-stay", align: { y: "max" } }],
     [
-      "top-tube",
-      AutoMovieCoreVector3.create(0, saddle.y - 0.1, saddle.z + 0.02),
-      head,
+      "fork",
+      steerer,
+      // Down beside the steering axis, the fork's offset ahead, to the axle's height.
+      {
+        part: null,
+        cast: {
+          from: {
+            part: "stem",
+            align: { y: "min" },
+            axes: "model",
+            turn: { x: sumArchetypeTerms([1, d.headAngle], [90]) },
+            reach: { z: sumArchetypeTerms([-1, d.forkOffset]) },
+          },
+          stop: { plane: { part: null, offset: { y: radius } } },
+        },
+      },
     ],
-    ["chain-stay", bracket, rear],
-    [
-      "seat-stay",
-      AutoMovieCoreVector3.create(0, saddle.y - 0.1, saddle.z + 0.02),
-      rear,
-    ],
-    ["fork", head, fore],
-    ["stem", head, bars],
-  ] as const)
-    builder.rod(name, tube, from, to, { color: steel });
-  builder.box(
-    "saddle",
-    AutoMovieCoreVector3.create(d.saddleWidth, 0.03, BICYCLE_SADDLE),
-    AutoMovieCoreVector3.create(0, saddle.y - 0.015, saddle.z),
-    { color: "#22262b" },
-  );
-  builder.affordance({
-    id: "saddle",
-    kind: "seat",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(
-        0,
-        saddle.y,
-        saddle.z + BICYCLE_SADDLE / 2,
-      ),
-    ),
-    extent: null,
-    depth: BICYCLE_SADDLE,
-    width: d.saddleWidth,
-    astride: true,
-    // The rider's feet rest on the two pedals the crank carries.
-    footrests: { left: "leftPedal", right: "rightPedal" },
-  });
-
-  // The handlebar and a grip at each end, taken from above.
-  const grip: number = d.gripDiameter / 2;
-  builder.rod(
-    "handlebar",
-    grip,
-    AutoMovieCoreVector3.create(-d.handlebarWidth / 2, bars.y, bars.z),
-    AutoMovieCoreVector3.create(d.handlebarWidth / 2, bars.y, bars.z),
-    { color: "#55595f" },
-  );
-  for (const [id, sign] of [
-    ["leftGrip", 1],
-    ["rightGrip", -1],
-  ] as const)
-    builder.affordance({
-      id,
-      kind: "handle",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(
-          sign * (d.handlebarWidth / 2 - 0.06),
-          bars.y,
-          bars.z,
-        ),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: d.gripDiameter,
-      length: 0.12,
-    });
-
-  // The crank: both arms on one axle, the left one up at rest, and a level pedal at the end of each.
-  const half: number = d.stance / 2;
-  builder.rod(
-    "crank-left",
-    0.01,
-    AutoMovieCoreVector3.create(half, bracket.y, 0),
-    AutoMovieCoreVector3.create(half, bracket.y + d.crank, 0),
-    { color: "#8a8d91" },
-  );
-  builder.rod(
-    "crank-right",
-    0.01,
-    AutoMovieCoreVector3.create(-half, bracket.y, 0),
-    AutoMovieCoreVector3.create(-half, bracket.y - d.crank, 0),
-    { color: "#8a8d91" },
-  );
-  builder.affordance({
-    id: "crank",
-    kind: "crank",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(half, bracket.y, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-      UP,
-    ),
-    extent: null,
-    radius: d.crank,
-    parts: ["crank-left", "crank-right"],
-  });
-  for (const [id, sign] of [
-    ["leftPedal", 1],
-    ["rightPedal", -1],
-  ] as const) {
-    const at: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-      sign * (half + BICYCLE_PEDAL.width / 2),
-      bracket.y + sign * d.crank,
-      0,
-    );
-    builder.box(
-      `pedal-${sign === 1 ? "left" : "right"}`,
-      AutoMovieCoreVector3.create(
-        BICYCLE_PEDAL.width,
-        0.02,
-        BICYCLE_PEDAL.depth,
-      ),
-      AutoMovieCoreVector3.create(at.x, at.y - 0.01, at.z),
-      { color: "#22262b" },
-    );
-    builder.affordance({
-      id,
-      kind: "pedal",
-      frame: AutoMovieArchetypeFrame.upright(at),
-      extent: null,
-      width: BICYCLE_PEDAL.width,
-      depth: BICYCLE_PEDAL.depth,
-      parts: [`pedal-${sign === 1 ? "left" : "right"}`],
-      rides: "crank",
-    });
-  }
+    ["stem", steerer, bars],
+  ];
+  const wheels = [
+    { id: "wheel-rear", spin: "rearSpin", stay: "chain-stay" },
+    { id: "wheel-front", spin: "frontSpin", stay: "fork" },
+  ] as const;
+  const cranks = [
+    { side: "left", sign: 1, pedal: "leftPedal", inner: "min" },
+    { side: "right", sign: -1, pedal: "rightPedal", inner: "max" },
+  ] as const;
   return {
-    success: true,
-    value: builder.build(d.mass, { rests: "rubber", ground: "asphalt" }),
+    id,
+    name: "bicycle",
+    dimensions,
+    parts: [
+      ...wheels.flatMap((wheel): IAutoMovieModelElement[] => [
+        {
+          id: wheel.id,
+          shape: {
+            type: "strut",
+            radius,
+            from: {
+              part: wheel.stay,
+              align: { y: "max" },
+              axes: "model",
+              offset: { x: -0.012 },
+            },
+            to: {
+              part: wheel.stay,
+              align: { y: "max" },
+              axes: "model",
+              offset: { x: 0.012 },
+            },
+          },
+          color: "#22262b",
+          density: 0.2,
+          surface: "rubber",
+        },
+        {
+          id: `${wheel.id}-marker`,
+          shape: {
+            type: "box",
+            width: 0.028,
+            height: sumArchetypeTerms([0.76, radius]),
+            depth: 0.008,
+          },
+          color: "#8a8d91",
+        },
+      ]),
+      ...tubes.map(
+        ([tube, from, to]): IAutoMovieModelElement => ({
+          id: tube,
+          shape: { type: "strut", radius: 0.016, from, to },
+          color: "#b8412f",
+        }),
+      ),
+      {
+        id: "saddle",
+        shape: {
+          type: "box",
+          width: d.saddleWidth,
+          height: 0.03,
+          depth: BICYCLE_SADDLE,
+        },
+        color: "#22262b",
+      },
+      {
+        id: "handlebar",
+        shape: {
+          type: "strut",
+          radius: sumArchetypeTerms([0.5, d.gripDiameter]),
+          from: {
+            part: "stem",
+            align: { y: "max" },
+            axes: "model",
+            offset: { x: sumArchetypeTerms([-1, halfbar]) },
+          },
+          to: {
+            part: "stem",
+            align: { y: "max" },
+            axes: "model",
+            offset: { x: halfbar },
+          },
+        },
+        color: "#55595f",
+      },
+      ...cranks.flatMap(({ side, sign }): IAutoMovieModelElement[] => [
+        {
+          id: `crank-${side}`,
+          shape: {
+            type: "strut",
+            radius: 0.01,
+            from: {
+              part: null,
+              offset: {
+                x: sumArchetypeTerms([sign, halfstance]),
+                y: d.bottomBracket,
+              },
+            },
+            to: {
+              part: null,
+              offset: {
+                x: sumArchetypeTerms([sign, halfstance]),
+                y: sumArchetypeTerms([1, d.bottomBracket], [sign, d.crank]),
+              },
+            },
+          },
+          color: "#8a8d91",
+        },
+        {
+          id: `pedal-${side}`,
+          shape: {
+            type: "box",
+            width: BICYCLE_PEDAL.width,
+            height: 0.02,
+            depth: BICYCLE_PEDAL.depth,
+          },
+          color: "#22262b",
+        },
+      ]),
+    ],
+    connections: [
+      {
+        parent: {
+          ...bracket,
+          turn: { x: lean },
+          reach: { y: d.saddleHeight },
+        },
+        child: {
+          part: "saddle",
+          align: { y: "max" },
+          turn: { x: lean },
+        },
+      },
+      ...wheels.map((wheel) => ({
+        parent: {
+          part: wheel.stay,
+          align: { y: "max" as const },
+          offset: { y: sumArchetypeTerms([0.45, radius]) },
+          ...UPRIGHT,
+        },
+        child: { part: `${wheel.id}-marker` },
+      })),
+      ...cranks.map(({ side, inner }) => ({
+        parent: {
+          part: `crank-${side}`,
+          align: { y: "max" as const },
+          ...UPRIGHT,
+        },
+        child: {
+          part: `pedal-${side}`,
+          align: { x: inner, y: "max" as const },
+        },
+      })),
+    ],
+    joints: [
+      ...wheels.map((wheel) => ({
+        id: wheel.spin,
+        kind: "knob" as const,
+        at: { part: wheel.stay, align: { y: "max" as const }, ...AXLE },
+        travel: 360,
+        carries: [wheel.id, `${wheel.id}-marker`],
+      })),
+      {
+        id: "crank",
+        kind: "crank",
+        at: {
+          part: null,
+          offset: { x: halfstance, y: d.bottomBracket },
+          ...AXLE,
+        },
+        radius: d.crank,
+        carries: ["crank-left", "crank-right"],
+      },
+      ...cranks.map(({ side, sign, pedal }) => ({
+        id: pedal,
+        kind: "pedal" as const,
+        at: {
+          part: `crank-${side}`,
+          align: { y: "max" as const },
+          offset: { x: (sign * BICYCLE_PEDAL.width) / 2 },
+          ...UPRIGHT,
+        },
+        width: BICYCLE_PEDAL.width,
+        depth: BICYCLE_PEDAL.depth,
+        carries: [`pedal-${side}`],
+      })),
+    ],
+    sites: [
+      {
+        id: "saddle",
+        kind: "seat",
+        at: { part: "saddle", align: { y: "max", z: "max" } },
+        depth: BICYCLE_SADDLE,
+        width: d.saddleWidth,
+        astride: true,
+        // The rider's feet rest on the two pedals the crank carries.
+        footrests: { left: "leftPedal", right: "rightPedal" },
+      },
+      ...(
+        [
+          ["leftGrip", 1],
+          ["rightGrip", -1],
+        ] as const
+      ).map(([grip, sign]) => ({
+        id: grip,
+        kind: "handle" as const,
+        symmetry: "round" as const,
+        at: {
+          part: "handlebar",
+          offset: { x: sumArchetypeTerms([sign, halfbar], [-0.06 * sign]) },
+          ...UPRIGHT,
+        },
+        grip: "power" as const,
+        aperture: d.gripDiameter,
+        length: 0.12,
+      })),
+    ],
+    physics: {
+      mass: d.mass,
+      material: "composite",
+      acoustic: "metal",
+      rests: "rubber",
+      ground: "asphalt",
+    },
   };
 }

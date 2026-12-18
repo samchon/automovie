@@ -40,12 +40,6 @@ const VOLLEY = AutoMovieMotionHumanRifle.prepareVolleyTrack({
   seed: "line-volley",
 });
 
-if (!VOLLEY.success) {
-  throw new Error(VOLLEY.errors.map((e) => e.reason).join("; "));
-}
-
-const VOLLEY_TRACK = VOLLEY.value;
-
 /** Target point downrange for each soldier's file, world metres. */
 function aimPoint(x: number): SceneBuild.PointTarget {
   return { kind: "point", at: { x, y: 1.45, z: 12 }, frame: "world" };
@@ -120,12 +114,7 @@ export const SCENE_LINE_VOLLEY: IScene = scene(
           ),
           act(
             "fireRifle",
-            {
-              rifle,
-              hand: "right",
-              target,
-              outcome: VOLLEY_TRACK.misfires.has(subject) ? "misfire" : "fire",
-            },
+            { rifle, hand: "right", target, outcome: VOLLEY.misfires },
             { sync: { of: "officer", event: "fire", latency: "reaction" } },
           ),
         ],
@@ -141,8 +130,5 @@ export const SCENE_LINE_VOLLEY: IScene = scene(
   ],
   [],
   [],
-  {
-    drum: VOLLEY_TRACK.drum.map(({ name, time }) => ({ name, seconds: time })),
-    officer: VOLLEY_TRACK.commands.map(({ name, time }) => ({ name, seconds: time })),
-  },
+  { drum: VOLLEY.drum, officer: VOLLEY.commands },
 );

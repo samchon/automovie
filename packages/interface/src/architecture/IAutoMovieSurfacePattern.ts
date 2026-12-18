@@ -40,9 +40,8 @@ export interface IAutoMovieSurfacePattern {
 
   /**
    * Convex areas subtracted from every zone's coverage, such as an opening or a
-   * drain. A piece an exclusion reaches keeps its outline and reports the lost
-   * area as an `unsupported-piece` finding. Ids are unique and no two may
-   * overlap.
+   * drain. A piece an exclusion reaches keeps its module outline and carries
+   * the cut shape as `pieces`. Ids are unique and no two may overlap.
    */
   exclusions: IAutoMoviePatternExclusion[];
 

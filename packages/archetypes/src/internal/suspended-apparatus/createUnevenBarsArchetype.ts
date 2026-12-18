@@ -1,16 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeUnevenBars } from "../../gym/AutoMovieArchetypeUnevenBars";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { UNEVEN_BARS_BANDS } from "./UNEVEN_BARS_BANDS";
 import { UNEVEN_BARS_UNITS } from "./UNEVEN_BARS_UNITS";
+import { declareUnevenBars } from "./declareUnevenBars";
 
-/** Competition uneven bars at the chosen inner diagonal distance. */
+/** Draw and compile competition uneven bars at the chosen inner diagonal. */
 export function createUnevenBarsArchetype(
   params: AutoMovieArchetypeUnevenBars.IParams = {},
   seed?: number,
@@ -18,85 +14,15 @@ export function createUnevenBarsArchetype(
   AutoMovieArchetypeUnevenBars.Affordance,
   AutoMovieArchetypeUnevenBars.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeUnevenBars.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "unevenBars",
-      UNEVEN_BARS_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const values: Record<AutoMovieArchetypeUnevenBars.Dimension, number> =
-    draw.dimensions(UNEVEN_BARS_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeUnevenBars.Affordance,
-    AutoMovieArchetypeUnevenBars.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "wood",
-    id: params.id,
-    name: "uneven bars",
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "unevenBars",
+    units: UNEVEN_BARS_UNITS,
+    seed,
+    fixed: params,
+    bands: UNEVEN_BARS_BANDS,
   });
-  const radius: number = values.diameter / 2;
-  const half: number = values.length / 2;
-  const heightDifference: number = values.highHeight - values.lowHeight;
-  const centreDistance: number = values.diagonal + values.diameter;
-  const separation: number = Math.sqrt(
-    centreDistance ** 2 - heightDifference ** 2,
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareUnevenBars(dimensions.value, params.id),
   );
-  const post: number = 0.035;
-  const base: number = 0.07;
-  const ends = [
-    ["right", -1.06],
-    ["left", 1.06],
-  ] as const;
-  for (const [end, x] of ends)
-    builder.box(
-      `foot-${end}`,
-      AutoMovieCoreVector3.create(0.14, base, separation + 0.55),
-      AutoMovieCoreVector3.create(x, base / 2, 0),
-      {
-        color: "#535969",
-      },
-    );
-  for (const [id, top, z] of [
-    ["lowBar", values.lowHeight, -separation / 2],
-    ["highBar", values.highHeight, separation / 2],
-  ] as const) {
-    const axisHeight: number = top - radius;
-    builder.rod(
-      id,
-      radius,
-      AutoMovieCoreVector3.create(-half, axisHeight, z),
-      AutoMovieCoreVector3.create(half, axisHeight, z),
-      {
-        color: "#b8905d",
-      },
-    );
-    for (const [end, x] of ends)
-      builder.rod(
-        `${id}-post-${end}`,
-        post,
-        AutoMovieCoreVector3.create(x, base, z),
-        AutoMovieCoreVector3.create(x, axisHeight, z),
-        {
-          color: "#8a9399",
-        },
-      );
-    builder.affordance({
-      id,
-      kind: "bar",
-      extent: null,
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(0, axisHeight, z),
-      ),
-      length: values.length,
-      aperture: values.diameter,
-      symmetry: "round",
-    });
-  }
-  return { success: true, value: builder.build(values.mass) };
 }

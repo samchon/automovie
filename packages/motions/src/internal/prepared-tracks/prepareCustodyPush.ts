@@ -24,10 +24,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanSlot } from "../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { prepareHumanSlotClaim } from "../human-slot/prepareHumanSlotClaim";
 import type { IFixedHumanHandover } from "../action-preparation/IFixedHumanHandover";
 import { prepareFixedHumanPlan } from "../action-preparation/prepareFixedHumanPlan";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
@@ -40,11 +37,15 @@ import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { compileLimbTracks } from "../motion-compiler/contact/compileLimbTracks";
 import { prepareGripFits } from "../motion-compiler/contact/prepareGripFits";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
 import type { IGripKey } from "../object-articulation/admit-human-driven-grip-keys/IGripKey";
+import { extendHumanAuthoringContext } from "../part-composition/extendHumanAuthoringContext";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimbGoal";
 import { prepareReadPosedLimb } from "../prepared-track-sampling/prepareReadPosedLimb";
 import { measureCustodyPush } from "../prop-custody/measureCustodyPush";
+import { prepareAuthoredHumanTrunkLean } from "../trunk-authoring/prepareAuthoredHumanTrunkLean";
+import { prepareAuthoredHumanTrunkCrouch } from "../trunk-crouch/prepareAuthoredHumanTrunkCrouch";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import type { IContactKey } from "./prepare-custody-push/IContactKey";
@@ -129,9 +130,9 @@ export function prepareCustodyPush<Instant extends string>(
   // one forearm radius so the wrist has room to turn. Keep the walking
   // feet and bind the load's entry offset on this lowered root.
   const depth: number = context.body.measure.hipHeight - measured.height;
-  const lower: ReturnType<typeof AutoMovieMotionHumanTrunk.crouch> | undefined =
+  const lower: ReturnType<typeof prepareAuthoredHumanTrunkCrouch> | undefined =
     props.path === undefined && depth > 0
-      ? AutoMovieMotionHumanTrunk.crouch(context, {
+      ? prepareAuthoredHumanTrunkCrouch(context, {
           phases: props.phases,
           start: props.set ?? props.start,
           end: props.release ?? props.end,
@@ -147,7 +148,7 @@ export function prepareCustodyPush<Instant extends string>(
   const support: IAutoMovieMotionHumanActionContext =
     lower === undefined
       ? context
-      : AutoMovieMotionHumanAuthoring.over(context, [lower.value]);
+      : extendHumanAuthoringContext(context, [lower.value]);
   const lean: number = measured.effort.lean;
   const beneath: ReturnType<typeof preparePushUnderlay> | undefined =
     lean === 0 || props.path === undefined
@@ -168,10 +169,10 @@ export function prepareCustodyPush<Instant extends string>(
   const course: IPushCourse = courseResult.value;
   // With a set, the lean opens there and is at full weight as the hands
   // close and the carrier starts.
-  const leaned: ReturnType<typeof AutoMovieMotionHumanTrunk.lean> | undefined =
+  const leaned: ReturnType<typeof prepareAuthoredHumanTrunkLean> | undefined =
     lean === 0
       ? undefined
-      : AutoMovieMotionHumanTrunk.lean(support, {
+      : prepareAuthoredHumanTrunkLean(support, {
           phases: props.phases,
           start: props.set ?? props.start,
           end: props.end,
@@ -187,7 +188,7 @@ export function prepareCustodyPush<Instant extends string>(
     lean === 0
       ? beneath!
       : preparePushUnderlay(
-          AutoMovieMotionHumanAuthoring.over(support, [trunk]),
+          extendHumanAuthoringContext(support, [trunk]),
           motionEnd,
         );
   const limbs: ReturnType<typeof compileLimbTracks> =
@@ -405,7 +406,7 @@ export function prepareCustodyPush<Instant extends string>(
   }
   for (const [index, { side, site }] of props.handles.entries()) {
     const handle: IAutoMovieAffordance = handles[index]!;
-    const hangBend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+    const hangBend: IAutoMovieVector3 = prepareElbowPreset(
       context.body,
       side,
     )(openingKey.posture);
@@ -585,7 +586,7 @@ export function prepareCustodyPush<Instant extends string>(
       );
     }
     const claim: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanSlot.claim(context, {
+      prepareHumanSlotClaim(context, {
         phases: props.phases,
         entity: props.carrier,
         site,

@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CRUTCH_BANDS } from "../../internal/handheld-accessories/CRUTCH_BANDS";
 import { createCrutchArchetype } from "../../internal/handheld-accessories/createCrutchArchetype";
 
@@ -55,6 +56,6 @@ export namespace AutoMovieArchetypeCrutch {
   }
 
   /** The measured adjustment envelope of the selected object. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     CRUTCH_BANDS;
 }

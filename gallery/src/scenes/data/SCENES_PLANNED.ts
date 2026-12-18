@@ -207,8 +207,8 @@ const DIVE_TOP: IAutoMovieVector3 = ArchetypeRegistry.build("createPoolEdge", {
  */
 function armoured(knight: string): IPlaygroundComposition.IObject[] {
   return [
-    fitted(`${knight}-helmet`, "closedHelmet", knight, "head"),
-    fitted(`${knight}-cuirass`, "cuirass", knight, "chest"),
+    fitted(`${knight}-helmet`, "closedHelmet", knight),
+    fitted(`${knight}-cuirass`, "cuirass", knight),
   ];
 }
 
@@ -221,20 +221,20 @@ const KNIGHT_GAP: number = 1.65;
 /** The armoured step ser closes by before his cut, metres. */
 const KNIGHT_STEP: number = 0.35;
 
-function referenceCar(kind: AutoMovieArchetypeCar.Kind): AutoMovieArchetypeCar.IView {
-  return AutoMovieArchetypeCar.prepare().edit({ kind });
-}
-
 /**
  * The van and the pickup the loading scene parks, each as a placed car with no
  * seed builds it: its class's first read model and tyre, every free dimension
  * at its band's middle. Their own affordance frames place the scene's stances
  * and marks.
  */
-const VAN = referenceCar("van");
+const VAN = ArchetypeRegistry.requireValue(
+  AutoMovieArchetypeCar.create({ kind: "van" }),
+);
 
 /** The pickup of the loading scene, built as `VAN` is. */
-const PICKUP = referenceCar("pickup");
+const PICKUP = ArchetypeRegistry.requireValue(
+  AutoMovieArchetypeCar.create({ kind: "pickup" }),
+);
 
 /**
  * Where the loading scene parks the van and the pickup along X, world metres,
@@ -342,7 +342,7 @@ const TAILGATE: IAutoMovieVector3 = pickupAt("tailgate");
 const TAILGATE_GRIP: IAutoMovieVector3 = pickupAt("tailgateGrip");
 
 const TAILGATE_SWING: number =
-  ArchetypeRegistry.requireValue(PICKUP.read({ type: "affordance", id: "tailgate" })).travel!;
+  PICKUP.affordance("tailgate").travel!;
 
 /** The lowered grip marks the free edge of the horizontal loading surface. */
 const TAILGATE_END: IAutoMovieVector3 = prepareParkedCar(PICKUP, PARKED.pickup, {
@@ -829,7 +829,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           kind: {
             kind: "hinge",
             at: carGrip("van", "bonnetGrip"),
-            swing: ArchetypeRegistry.requireValue(VAN.read({ type: "affordance", id: "bonnet" })).travel!,
+            swing: VAN.affordance("bonnet").travel!,
           },
         }),
         act("stand", { hold: 1 }),
@@ -1032,7 +1032,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ]),
       person("sol", "m2", 1.5, -1.5, 0, [
         act("lieDown", { kind: "prone", hold: 0.4 }),
-        act("getUp"),
+        act("getUp", { from: "prone" }),
         act("walk", { to: to(1.5, 2.25), face: 0 }),
         act("climbLadder", {
           ladder: "rails",

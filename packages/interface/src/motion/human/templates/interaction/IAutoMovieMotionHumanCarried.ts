@@ -1,26 +1,13 @@
-import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
-import type { AutoMovieHumanoidRegion } from "../../../../skeleton/AutoMovieHumanoidRegion";
-import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanCarriedDrag } from "./IAutoMovieMotionHumanCarriedDrag";
 import type { IAutoMovieMotionHumanCarriedLift } from "./IAutoMovieMotionHumanCarriedLift";
 
 /**
  * Being carried by another person: on the back, in the arms or over a shoulder.
- * The carried person keeps the posture they are in and goes rigidly with one
- * bone of the carrier (the upper chest when none is named), so whatever the
- * carrier does (walk, turn, stoop) takes them along. The carrier performs their
- * own action, such as a carry of the load in both hands.
  *
- * The named carries (`CARRIES`: piggyback, cradle, over the shoulder,
- * supported) are two laws for the two people: `borne` puts the carried body in
- * the carry's posture with its resting region on the carrier's, and `bearing`,
- * performed over the carrier's own action, puts the carrier's hands where the
- * carry holds.
- *
- * First pass: the lift into the carry and the set-down are not planned, the
- * carried body does not sag or cling, and its weight does not lean the
- * carrier.
+ * `borne` is the carried person's action and `bearing` the carrier's, which the
+ * carrier performs over their own, such as a walk. Both take the same carry and
+ * the same seconds. Whatever the carrier does takes the carried person along.
  */
 export namespace IAutoMovieMotionHumanCarried {
   /** Parameters of being carried. */
@@ -50,104 +37,6 @@ export namespace IAutoMovieMotionHumanCarried {
     | "fourHandSeat"
     | "fourHandSeatRight"
     | IAutoMovieMotionHumanCarriedDrag.Name;
-
-  /**
-   * An offset by its parts in a performer's floor frame: toward the named
-   * hand's side, up and forward.
-   */
-  export interface IOffset {
-    /** Toward the hand's own side. */
-    out: number;
-
-    /** Up. */
-    up: number;
-
-    /** Forward. */
-    forward: number;
-  }
-
-  /**
-   * One carry: how the carried body lies against the carrier and where the
-   * carrier's hands hold.
-   */
-  export interface IRow {
-    /** The carried body's region that rests on the carrier. */
-    mine: AutoMovieHumanoidRegion;
-
-    /** The carrier's region it rests on. */
-    theirs: AutoMovieHumanoidRegion;
-
-    /** The carried body's heading from the carrier's, degrees about +Y. */
-    turn: number;
-
-    /** The carried body's forward tip, degrees. */
-    pitch: number;
-
-    /** The carried body's hip and knee flexion and hip abduction, degrees. */
-    legs: readonly [number, number, number];
-
-    /** The borne knees wrap outside the bearer's two sides. */
-    straddles?: boolean;
-
-    /**
-     * The carried body's left and right arms: shoulder flexion, shoulder
-     * abduction and elbow flexion, degrees; null, or all absent, for an arm
-     * hanging at clinical zero.
-     */
-    arms?: readonly [
-      readonly [number, number, number] | null,
-      readonly [number, number, number] | null,
-    ];
-
-    /**
-     * The carrier's regions the carried person's left and right wrists go to;
-     * null for an arm that hangs.
-     */
-    clings: readonly [
-      AutoMovieHumanoidRegion | null,
-      AutoMovieHumanoidRegion | null,
-    ];
-
-    /**
-     * Where the carrier's left and right wrists hold: an own region and an
-     * offset from it in arm lengths; null for a free arm.
-     */
-    holds: readonly [
-      IAutoMovieMotionHumanCarried.IHold | null,
-      IAutoMovieMotionHumanCarried.IHold | null,
-    ];
-
-    /**
-     * How far above the carrier's region the carried region rests, in the
-     * carrier's arm lengths (upper arm and forearm): a lift held at the arms'
-     * reach; none when absent.
-     */
-    rise?: number;
-
-    /**
-     * The carried person stands on the common floor, walked rather than
-     * lifted: their region rests beside the carrier's at the height it has in
-     * their own upright stance, so a taller or shorter carrier, or a second
-     * helper of another build, leaves them on their feet. Lifted to the
-     * carrier's region when absent.
-     */
-    stands?: boolean;
-  }
-
-  /** Where a carrying hand holds, on the carrier's own body. */
-  export interface IHold {
-    /** The carrier's own region the place is measured from. */
-    region: AutoMovieHumanoidRegion;
-
-    /** The wrist's offset from it, arm lengths. */
-    offset: IAutoMovieMotionHumanCarried.IOffset;
-
-    /** The fingers' preferred tangent in the held region bone's local frame. */
-    fingers?: IAutoMovieVector3;
-
-    /** A hand shape the hold needs, such as a flat supporting palm. */
-    shape?: IAutoMovieMotionHumanHand.Shape;
-  }
 
   /** Parameters of being carried in a named carry. */
   export interface IBorne extends IAutoMovieMotionHumanCarriedLift.IParams {

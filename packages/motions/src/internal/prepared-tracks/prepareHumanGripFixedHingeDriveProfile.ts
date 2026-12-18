@@ -24,8 +24,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanSlot } from "../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
-import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { handClose } from "../hand/handClose";
+import { prepareHumanSlotClaim } from "../human-slot/prepareHumanSlotClaim";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -478,7 +478,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
     if (!withdrawn.success) return { ...withdrawn, warnings };
     returning.push(withdrawn.value);
   }
-  const closure: ReturnType<typeof AutoMovieMotionHumanHand.close<Instant>> = AutoMovieMotionHumanHand.close(
+  const closure: ReturnType<typeof handClose<Instant>> = handClose(
     { ...gripContext, beneath: [arm] },
     {
       phases: props.phases,
@@ -494,7 +494,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   const value: ReturnType<typeof joinHumanParts> = joinHumanParts([
     arm,
     closure.value,
-    AutoMovieMotionHumanSlot.claim(context, {
+    prepareHumanSlotClaim(context, {
       phases: props.phases,
       entity: subject,
       site: target.site,

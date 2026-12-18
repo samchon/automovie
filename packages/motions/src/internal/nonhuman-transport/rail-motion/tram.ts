@@ -4,7 +4,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionRail } from "../../../primitives/entity/vehicle/AutoMovieMotionRail";
+import type { IRailResult } from "./IRailResult";
+import type { IRailTram } from "./IRailTram";
 import { train } from "./train";
 
 /**
@@ -13,8 +14,8 @@ import { train } from "./train";
  * @throws {Error} When the profile refuses the travel limits.
  */
 export function tram<Link extends string>(
-  props: AutoMovieMotionRail.ITram<Link>,
-): AutoMovieMotionRail.IRailResult<IAutoMovieMotionEntityPlan<Link>> {
+  props: IRailTram<Link>,
+): IRailResult<IAutoMovieMotionEntityPlan<Link>> {
   const { car, path, run } = props;
   const result = train({ path, run, cars: [car] });
   if (!result.success) return result;

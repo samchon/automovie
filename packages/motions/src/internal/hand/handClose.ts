@@ -16,7 +16,7 @@ import { prepareHandClosure } from "./prepareHandClosure";
 export function handClose<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanHand.IClose<Instant>,
-  approach: IAutoMovieMotionHumanHand.IAperture | undefined,
+  approach?: IAutoMovieMotionHumanHand.IAperture,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const result: ReturnType<typeof prepareHandClosure> = prepareHandClosure(
     context,

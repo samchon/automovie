@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeRowingMachine } from "../../gym/AutoMovieArchetypeRowingMachine";
 
 /** Each rowing machine dimension's unit. */
 export const ROWING_MACHINE_UNITS: Readonly<
-  Record<AutoMovieArchetypeRowingMachine.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeRowingMachine.Dimension, AutoMovieModelUnit>
 > = {
   seatHeight: "m",
   length: "m",

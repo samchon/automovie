@@ -1,0 +1,141 @@
+import { AutoMovieArchetypeTable } from "@automovie/archetypes";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion } from "@automovie/core";
+import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+
+import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanSelectiveSetDown } from "../../../templates/interaction/handling/AutoMovieMotionHumanSelectiveSetDown";
+import { toolCaseContact } from "../internal/toolCaseContact";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
+
+/**
+ * One hand gathers two small blocks from a table, rests only the selected one on
+ * the mark and keeps the other.
+ */
+export function selectiveSetDownFeatures(): readonly IMotionFeatureCase[] {
+  const table = requireArchetypeFixture(AutoMovieArchetypeTable.create({ kind: "dining" }));
+  const top: number = table.affordances.find((a) => a.id === "top")!.frame
+    .translation.y;
+  // Just ahead of the right hand.
+  const z: number = 0.45;
+  const selected: IAutoMovieMotionHumanProp = block("selected", {
+    x: -0.2,
+    y: top,
+    z,
+  });
+  const retained: IAutoMovieMotionHumanProp = block("retained", {
+    x: -0.3,
+    y: top,
+    z,
+  });
+  const staged = AutoMovieMotionHumanSelectiveSetDown.stage({
+    id: "sort",
+    performer: "a",
+    hand: "right",
+    selected: { prop: "selected", grip: "grip" },
+    retained: { prop: "retained", grip: "grip" },
+    table: { prop: "table", face: "top", mark: { x: -0.05, y: 0, z: 0 } },
+  });
+  if (!staged.success) throw new Error("the set-down does not stage");
+  const at = (event: string): IMotionFeatureCase.IEvent => ({
+    type: "event",
+    subject: "a",
+    event,
+    action: "selectiveSetDown/sort",
+  });
+  const site = (prop: string): IMotionFeaturePoint => ({
+    type: "site",
+    prop,
+    site: "grip",
+  });
+  const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
+  const end: IMotionFeatureCase.IFilm = { type: "film", bound: "end" };
+  return [
+    {
+      name: "handling-selective-set-down",
+      performers: [{ subject: "a", body: "m-average" }],
+      props: [
+        AutoMovieMotionHumanObject.prop("table", table, {
+          at: { x: -0.4, y: 0, z: 0.7 },
+          yaw: 0,
+          fixed: true,
+        }),
+        selected,
+        retained,
+      ],
+      composition: staged.value.chain.node,
+      promises: [
+        {
+          type: "order",
+          instants: [
+            at("retainedGrip"),
+            at("selectedGrip"),
+            at("settled"),
+            at("release"),
+          ],
+        },
+        // The selected block rests on the table once let go; the other leaves it.
+        {
+          type: "travel",
+          point: site("selected"),
+          from: at("settled"),
+          to: end,
+          measure: "distance",
+          maximum: AutoMovieCoreFilmTolerance.SITE,
+        },
+        {
+          type: "travel",
+          point: site("selected"),
+          from: start,
+          to: at("settled"),
+          measure: "floor",
+          minimum: AutoMovieCoreFilmTolerance.SITE,
+        },
+        {
+          type: "travel",
+          point: site("retained"),
+          from: start,
+          to: end,
+          measure: "height",
+          minimum: AutoMovieCoreFilmTolerance.SITE,
+        },
+      ],
+    },
+  ];
+}
+
+/** A small wooden block with a precision grip over its top. */
+function block(
+  subject: string,
+  at: { x: number; y: number; z: number },
+): IAutoMovieMotionHumanProp {
+  const size = { x: 0.03, y: 0.02, z: 0.03 };
+  return {
+    subject,
+    frame: { position: at, rotation: AutoMovieCoreQuaternion.identity() },
+    points: {},
+    affordances: [
+      toolCaseContact(
+        "grip",
+        "handle",
+        { x: 0, y: size.y / 2, z: 0 },
+        { x: 0, y: 1, z: 0 },
+        { x: 0, y: 0, z: 1 },
+        { grip: "precision", aperture: size.x, length: size.z },
+      ),
+    ],
+    shapes: [
+      {
+        id: "body",
+        material: "wood",
+        transform: {
+          position: { x: 0, y: size.y / 2, z: 0 },
+          rotation: AutoMovieCoreQuaternion.identity(),
+        },
+        kind: "box",
+        halfExtents: { x: size.x / 2, y: size.y / 2, z: size.z / 2 },
+      },
+    ],
+  };
+}

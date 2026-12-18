@@ -1,0 +1,5 @@
+# src/primitives/human/authoring/balance/AutoMovieMotionHumanBalance.ts#AutoMovieMotionHumanBalance.keep
+
+## @evidence ../../../../../../src/primitives/human/authoring/balance/AutoMovieMotionHumanBalance.ts#AutoMovieMotionHumanBalance.keep
+
+Motion primitive. It wraps the author's part, weight, ramps and window as a `balanceKeep` part (`IAutoMovieMotionHumanPartBalanceKeep`) without arithmetic. Finding the centre of mass, the shift that brings it over the bearing soles and the refusal when it lies too far off are the compiler's, in `packages/motions/src/internal/motion-compiler/physics/prepareBalanceKeep.ts#prepareBalanceKeep`.

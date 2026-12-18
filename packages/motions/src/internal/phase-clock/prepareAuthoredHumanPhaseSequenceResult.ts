@@ -10,6 +10,7 @@ import type {
 
 import type { IFixedHumanHandover } from "../action-preparation/IFixedHumanHandover";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IHumanOperationScope } from "../motion-compiler/timing/IHumanOperationScope";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IPhaseTiming } from "./IPhaseTiming";
 import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
@@ -26,7 +27,11 @@ import { preparePhaseTiming } from "./preparePhaseTiming";
 import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
 import { readMotionManner } from "./readMotionManner";
 
-/** Prepare the action's named phases together with any timing refusal. */
+/**
+ * Prepare the action's named phases together with any timing refusal.
+ *
+ * @param takeoff The takeoff each timed flight is layered over.
+ */
 export function prepareAuthoredHumanPhaseSequenceResult<
   Name extends string,
   Alias extends string = never,
@@ -34,7 +39,8 @@ export function prepareAuthoredHumanPhaseSequenceResult<
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPhases.ISequence<Name, Alias>,
   admittedManner?: ReturnType<typeof readMotionManner>,
-): IAutoMovieResult<IAutoMovieMotionHumanPhases<Name | "start" | "end" | Alias>, IAutoMovieMotionError, null> {
+  takeoff?: IHumanOperationScope["takeoff"],
+):IAutoMovieResult<IAutoMovieMotionHumanPhases<Name | "start" | "end" | Alias>, IAutoMovieMotionError, null> {
   const names: Set<string> = new Set();
   const lengths: IPhaseTimingAxis[] = [];
   const holds: string[] = [];
@@ -92,7 +98,12 @@ export function prepareAuthoredHumanPhaseSequenceResult<
     ? { success: true, value: placed! }
     : preparePhaseTiming(
     context,
-    lengths,
+    lengths.map(
+      (axis: IPhaseTimingAxis): IPhaseTimingAxis => ({
+        ...axis,
+        scaled: !spans.fixed!.includes(axis.opening),
+      }),
+    ),
     (
       durations: readonly number[],
     ): IAutoMovieResult<IAutoMovieMotionClock, IAutoMovieMotionError, null> => {
@@ -130,6 +141,7 @@ export function prepareAuthoredHumanPhaseSequenceResult<
         ): IPinnedPhaseSpan => ({ opening, index })),
       ],
     }),
+    takeoff,
   );
   if (!timing.success)
     return locatePhaseFailure(context, withContactWarnings(timing, manner));
@@ -160,7 +172,7 @@ export function prepareAuthoredHumanPhaseSequenceResult<
     value: readAuthoredHumanPhases<Name | "start" | "end" | Alias>(
       timing.value.clock,
       {
-        placement: { subject: context.subject, offset: context.offset },
+        context,
         aliases: aliases.value,
         silent,
         uses: timing.value.uses,

@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CAR_BANDS_DATA_J1100 } from "./CAR_BANDS_DATA_J1100";
 
 /**
@@ -8,7 +9,7 @@ import { CAR_BANDS_DATA_J1100 } from "./CAR_BANDS_DATA_J1100";
 export const CAR_BANDS_DATA_CAR: Readonly<
   Record<
     "seatHeight" | "steeringRatio" | "bootSwing",
-    IAutoMovieArchetypeBand
+    IAutoMovieModelBand
   >
 > = {
   seatHeight: AutoMovieArchetypeBand.metres(

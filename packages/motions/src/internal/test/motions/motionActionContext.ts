@@ -30,7 +30,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanPosture } from "../../../index";
+import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
 import { prepareStandPosture } from "../../locomotion/prepareStandPosture";

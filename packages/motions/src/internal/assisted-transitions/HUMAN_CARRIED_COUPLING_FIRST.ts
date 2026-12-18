@@ -1,9 +1,6 @@
 import type { IAutoMovieMotionHumanCarried } from "@automovie/interface";
 
-/**
- * The carry whose other side each second-helper carry is, the inverse of
- * `PAIRED`.
- */
+/** The first helper's carry, by the carry its second helper names. */
 export const HUMAN_CARRIED_COUPLING_FIRST: Readonly<
   Partial<
     Record<

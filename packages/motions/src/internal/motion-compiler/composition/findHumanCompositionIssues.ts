@@ -1,6 +1,6 @@
 import type {
   IAutoMovieMotionHumanComposition,
-  IAutoMovieMotionHumanPart,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import type { IHumanMotionFinding } from "../../human-refusal-diagnostics/IHumanMotionFinding";
@@ -11,48 +11,72 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
 ): IHumanMotionFinding[] {
   const issues: IHumanMotionFinding[] = [];
   const names: Set<string> = new Set(["start", "end"]);
-  if (program.timing.type !== "sequence")
-    checkIndex(program.timing.index, "timing.index");
-  else {
-    const { phases, names: aliases }: typeof program.timing.props = program.timing.props;
-    for (const [i, phase] of phases.entries()) {
-      if (names.has(phase.name))
+  if (program.timing.type === "sequence")
+    checkSequence(program.timing.props, "timing.props", names);
+  else if (program.timing.type !== "agreed") {
+    // An occurrence's own clock has no instant to check before it is bound.
+    if (program.timing.type !== "input")
+      checkIndex(program.timing.index, "timing.index");
+  } else {
+    const { role, roles }: typeof program.timing = program.timing;
+    const own: (typeof roles)[string] | undefined = Object.hasOwn(roles, role)
+      ? roles[role]
+      : undefined;
+    if (own === undefined)
+      issues.push({
+        kind: "parameter",
+        axis: "timing.role",
+        value: role,
+        feasible: { kind: "alternatives", values: Object.keys(roles) },
+        reason: "the act declares no role with this name",
+        fix: "perform one of the act's roles or declare this one",
+      });
+    const order: readonly string[] | undefined = own?.props.phases.map(
+      (phase: { name: string }): string => phase.name,
+    );
+    for (const [name, other] of Object.entries(roles)) {
+      const path: string = `timing.roles.${name}`;
+      checkSequence(
+        other.props,
+        `${path}.props`,
+        // Only the performed role names its phases on the act's clock; two
+        // roles may share one declaration, so the key tells them apart.
+        name === role ? names : new Set(["start", "end"]),
+      );
+      const listed: readonly string[] = other.props.phases.map(
+        (phase: { name: string }): string => phase.name,
+      );
+      if (
+        order !== undefined &&
+        (listed.length !== order.length ||
+          listed.some(
+            (phase: string, i: number): boolean => phase !== order[i],
+          ))
+      )
         issues.push({
           kind: "parameter",
-          axis: `timing.props.phases[${i}].name`,
-          value: phase.name,
-          reason: "the clock already has an instant with this name",
-          fix: "give each phase a distinct name other than start and end",
+          axis: `${path}.props.phases`,
+          value: listed,
+          feasible: { kind: "alternatives", values: [...order] },
+          reason: "every role of an act passes the same phases in one order",
+          fix: "list the act's phases in its order, with length 0 where this role only waits",
         });
-      names.add(phase.name);
-    }
-    if (aliases !== undefined) {
-      const sources: Set<string> = new Set(names);
-      for (const [source, alias] of Object.entries(aliases)) {
-        const axis: string = `timing.props.names.${source}`;
-        if (!sources.has(source))
+      for (const phase of Object.keys(other.blocked ?? {}))
+        if (!listed.includes(phase))
           issues.push({
             kind: "parameter",
-            axis,
-            value: source,
-            reason: "the alias refers to an undeclared instant",
-            fix: "choose a phase, start or end as the alias source",
+            axis: `${path}.blocked.${phase}`,
+            value: phase,
+            feasible: { kind: "alternatives", values: [...listed] },
+            reason: "the role has no phase with this name",
+            fix: "state the gap for one of the role's phases",
           });
-        if (typeof alias !== "string" || names.has(alias))
-          issues.push({
-            kind: "parameter",
-            axis,
-            value: alias,
-            reason: "each added name must identify a distinct instant",
-            fix: "use a fresh name for this alias",
-          });
-        // Record even an invalid source's alias so its uses do not repeat the same failure.
-        if (typeof alias === "string") names.add(alias);
-      }
     }
   }
-  const operands: readonly IAutoMovieMotionHumanPart<Phase | Alias | "start" | "end">[] =
-    [program.base, ...program.parts];
+  const operands: readonly (typeof program.parts)[number][] = [
+    program.base,
+    ...program.parts,
+  ];
   if (program.bindBaseDefaults && (program.base.type !== "input" || program.base.operation !== "stand" ||
       program.onBaseFailure === undefined))
     issues.push({
@@ -78,7 +102,7 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
       : ordinal + (program.stages?.length ?? 0);
     const path: string = ordinal === 0 ? "base" : `parts[${ordinal - 1}]`;
     if (sized && ordinal !== 0 && (ordinal <= prefix!
-      ? part.type === "slot" || (part.type === "prepared" && part.requires?.length) || (part.type === "input" &&
+      ? part.type === "slot" || part.type === "inputs" || (part.type === "prepared" && part.requires?.length) || (part.type === "input" &&
         (part.at || part.requires?.length || part.over?.length || part.stopOnRefusal || part.skipEmpty))
       : part.type === "input" && part.at === "beforeBase"))
       issues.push({
@@ -96,7 +120,12 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
         reason: "a reduced clock has no named phase solver",
         fix: "use a prepared part or a slot, or supply a complete clock",
       });
-    if (part.type === "prepared" || part.type === "input") {
+    if (part.type === "inputs") {
+      checkIndex(part.index, `${path}.index`);
+      if (part.over !== undefined)
+        for (const [i, slot] of part.over.entries())
+          checkSlot(slot, index, `${path}.over[${i}]`);
+    } else if (part.type === "prepared" || part.type === "input") {
       checkIndex(part.index, `${path}.index`);
       if (part.type === "input" && part.at === "beforeBase" && ordinal === 0)
         issues.push({
@@ -141,8 +170,6 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
       const available: number = part.type === "input" && part.at === "beforeBase"
         ? 0
         : index;
-      if (part.type === "input" && part.context !== undefined)
-        checkIndex(part.context, `${path}.context`);
       if (part.requires !== undefined)
         for (const [i, slot] of part.requires.entries())
           checkSlot(slot, available, `${path}.requires[${i}]`);
@@ -151,11 +178,18 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
           checkSlot(slot, available, `${path}.over[${i}]`);
     } else if (part.type === "slot") {
       checkSlot(part.slot, index, `${path}.slot`);
+      if (operands[part.slot - (program.stages?.length ?? 0)]?.type === "inputs" &&
+          part.slot > (program.stages?.length ?? 0))
+        issues.push({
+          kind: "parameter", axis: `${path}.slot`, value: part.slot,
+          reason: "an inputs place holds any number of parts, not one to publish again",
+          fix: "name a single part's slot, or layer the place with over",
+        });
       if (part.requires !== undefined)
         for (const [i, slot] of part.requires.entries())
           checkSlot(slot, index, `${path}.requires[${i}]`);
     } else if (part.type !== "entered" && part.type !== "enteredStanding" && part.type !== "lie" &&
-        program.timing.type === "sequence") {
+        (program.timing.type === "sequence" || program.timing.type === "agreed")) {
       if (part.type === "handSequence") {
         for (const [i, key] of part.props.keys.entries())
           checkName(key.time, `${path}.props.keys[${i}].time`);
@@ -224,6 +258,53 @@ export function findHumanCompositionIssues<Phase extends string, Alias extends s
   }
   if (program.tail !== undefined) checkIndex(program.tail.index, "tail.index");
   return issues;
+
+  /** Collect a sequence's instants while reporting the names it repeats or misses. */
+  function checkSequence(
+    { phases, names: aliases }: IAutoMovieMotionHumanPhases.ISequence<Phase, Alias>,
+    path: string,
+    known: Set<string>,
+  ): void {
+    for (const [i, phase] of phases.entries()) {
+      if (known.has(phase.name))
+        issues.push({
+          kind: "parameter",
+          axis: `${path}.phases[${i}].name`,
+          value: phase.name,
+          reason: "the clock already has an instant with this name",
+          fix: "give each phase a distinct name other than start and end",
+        });
+      known.add(phase.name);
+    }
+    if (aliases === undefined) return;
+    const sources: Set<string> = new Set(known);
+    for (const [source, stated] of Object.entries<
+      Alias | readonly Alias[] | undefined
+    >(aliases)) {
+      if (stated === undefined) continue;
+      const axis: string = `${path}.names.${source}`;
+      if (!sources.has(source))
+        issues.push({
+          kind: "parameter",
+          axis,
+          value: source,
+          reason: "the alias refers to an undeclared instant",
+          fix: "choose a phase, start or end as the alias source",
+        });
+      for (const alias of Array.isArray(stated) ? stated : [stated]) {
+        if (typeof alias !== "string" || known.has(alias))
+          issues.push({
+            kind: "parameter",
+            axis,
+            value: alias,
+            reason: "each added name must be new to the clock",
+            fix: "use a fresh name for this alias",
+          });
+        // Record even an invalid source's alias so its uses do not repeat the same failure.
+        if (typeof alias === "string") known.add(alias);
+      }
+    }
+  }
 
   function checkSlot(slot: number, index: number, axis: string): void {
     if (!Number.isSafeInteger(slot) || slot < 0 || slot >= index)

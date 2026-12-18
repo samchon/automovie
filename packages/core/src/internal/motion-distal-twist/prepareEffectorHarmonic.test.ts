@@ -2,17 +2,16 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IHarmonic } from "./IHarmonic";
+import type { IHarmonic } from "../kinematics/distal-swivel/IHarmonic";
+import { prepareHarmonic } from "../kinematics/distal-swivel/prepareHarmonic";
 import { prepareEffectorHarmonic } from "./prepareEffectorHarmonic";
-import { prepareHarmonic } from "./prepareHarmonic";
 
 describe("prepareEffectorHarmonic", (): void => {
   test("reuses the rest-prepared harmonic once and rotates the local axis only when a placed base is supplied", (): void => {
     let calls = 0;
-    const baseForAxis = prepareHarmonic({ x: 0, y: 0, z: 1 });
     const forAxis = (n: IAutoMovieVector3): IHarmonic => {
       calls += 1;
-      return baseForAxis(n);
+      return prepareHarmonic(n, { x: 0, y: 0, z: 1 });
     };
 
     const quarterZ = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };

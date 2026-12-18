@@ -1,17 +1,10 @@
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
 
-/*
- * The bands and build session shared by the musical instrument producers.
- */
-/**
- * The original units of the instrument dimensions.
- */
+/** Each instrument dimension's unit. */
 export const INSTRUMENT_BUILD_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeInstrument.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeInstrument.Dimension, AutoMovieModelUnit>
 > = {
   height: "m",
   width: "m",
@@ -23,6 +16,11 @@ export const INSTRUMENT_BUILD_UNITS: Readonly<
   dip: "m",
   blackRise: "m",
   scale: "m",
+  guitarNeckReach: "m",
+  guitarFingerboardLength: "m",
+  guitarFingerboardMidWidth: "m",
+  guitarFretStart: "m",
+  guitarFretSpan: "m",
   nut: "m",
   saddle: "m",
   bodyLength: "m",

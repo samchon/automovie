@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeAppliance } from "../../architecture/interior/AutoMovieArchetypeAppliance";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
 import { APPLIANCE_COOKERS } from "./APPLIANCE_COOKERS";
 import { APPLIANCE_FRIDGE } from "./APPLIANCE_FRIDGE";
@@ -8,16 +9,12 @@ import { APPLIANCE_MICROWAVE } from "./APPLIANCE_MICROWAVE";
 import { APPLIANCE_TALL } from "./APPLIANCE_TALL";
 import { APPLIANCE_WASHER } from "./APPLIANCE_WASHER";
 
-/**
- * The band of each free dimension of createAppliance, by kind.
- */
+/** The band of each free dimension, by kind. */
 export const APPLIANCE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeAppliance.Kind,
     Readonly<
-      Partial<
-        Record<AutoMovieArchetypeAppliance.Dimension, IAutoMovieArchetypeBand>
-      >
+      Partial<Record<AutoMovieArchetypeAppliance.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

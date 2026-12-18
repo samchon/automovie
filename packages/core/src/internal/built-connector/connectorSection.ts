@@ -4,6 +4,8 @@ import type {
   IAutoMovieConnectorSectionAt,
 } from "@automovie/interface";
 
+import { prepareSegment } from "../keyframes/keyframeSearch/prepareSegment";
+
 export function connectorSection(
   connector: IAutoMovieBuiltConnector,
   at: number,
@@ -14,9 +16,12 @@ export function connectorSection(
     return connector.width === undefined || connector.clearHeight === undefined
       ? null
       : { width: connector.width, clearHeight: connector.clearHeight };
-  let index: number = 0;
-  while (index + 1 < sections.length && sections[index + 1]!.at <= at)
-    index += 1;
+  // The last section is held past its end, so the search counts one end more.
+  const index: number = prepareSegment(
+    sections.length + 1,
+    (i: number): number => sections[i]!.at,
+    "next",
+  )(at);
   const from: IAutoMovieConnectorSection = sections[index]!;
   const to: IAutoMovieConnectorSection = sections[index + 1] ?? from;
   const span: number = to.at - from.at;

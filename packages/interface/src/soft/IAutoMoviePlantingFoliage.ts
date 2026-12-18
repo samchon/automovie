@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMoviePlantingLeafAttachment } from "./IAutoMoviePlantingLeafAttachment";
 
 /**
  * The leaf rule.
@@ -42,4 +43,10 @@ export interface IAutoMoviePlantingFoliage {
    * @maximum 1
    */
   rollJitter: number;
+
+  /**
+   * Where each blade stands on the twig's surface. Absent, its middle lies on
+   * the twig's centre line and its `+y` along the twig.
+   */
+  attachment?: IAutoMoviePlantingLeafAttachment;
 }

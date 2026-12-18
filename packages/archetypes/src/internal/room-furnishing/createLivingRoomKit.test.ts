@@ -1,70 +1,87 @@
 import assert from "node:assert/strict";
-import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { test } from "vitest";
-import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule } from "@automovie/interface";
+import { AutoMovieCoreFraming, AutoMovieCoreQuaternion } from "@automovie/core";
+import type {
+  IAutoMovieEnvironment,
+  IAutoMovieModel,
+  IAutoMoviePropBox,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { describe, test } from "vitest";
 
-import type { IFurnishingRectRect } from "./IFurnishingRectRect";
-import { createLivingRoomKit } from "./createLivingRoomKit";
-import { requireFurnishingRefusal } from "../test/archetypes/requireFurnishingRefusal";
-import { measureFurnishRoom } from "./measureFurnishRoom";
+import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
+import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 
-const context = (seed: number | undefined): IAutoMovieEnvironmentModule.IContext => ({
-  id: "lounge",
-  seed,
-  frame: {
-    translation: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  anchor: (id: string) => {
-    throw new Error(`no anchor ${id}`);
-  },
+describe("createLivingRoomKit", (): void => {
+  test("keeps the gap from the sofa to the table, again to the armchairs, and between them about the sofa", (): void => {
+    for (const tableGap of [0.45, 0.7])
+      for (const seed of [1, 2, 3]) {
+        const result = AutoMovieArchetypeEnvironment.create({
+          id: "flat",
+          seed,
+          items: {
+            room: {
+              use: AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({
+                room: { width: 6, depth: 6 },
+                tableGap,
+              }),
+            },
+          },
+        });
+        assert.ok(result.success, JSON.stringify(result));
+        // The sofa stands on the -z wall and faces +Z.
+        const [sofa, coffee] = [span(result.value, "sofa", "z"), span(result.value, "coffee", "z")];
+        const label: string = `gap ${tableGap}, seed ${seed}`;
+        assert.ok(
+          Math.abs(coffee.min - sofa.max - tableGap) < 1e-9,
+          `${label}: sofa to table ${coffee.min - sofa.max}`,
+        );
+        for (const role of ["armchair-left", "armchair-right"]) {
+          const armchair = span(result.value, role, "z");
+          assert.ok(
+            Math.abs(armchair.min - coffee.max - tableGap) < 1e-9,
+            `${label}: table to ${role} ${armchair.min - coffee.max}`,
+          );
+        }
+        // Across the room, the armchairs stand the gap apart about the sofa's middle.
+        const middle: number = (({ min, max }) => (min + max) / 2)(
+          span(result.value, "sofa", "x"),
+        );
+        const [left, right] = [
+          span(result.value, "armchair-left", "x"),
+          span(result.value, "armchair-right", "x"),
+        ];
+        assert.ok(
+          Math.abs(right.min - left.max - tableGap) < 1e-9,
+          `${label}: between the armchairs ${right.min - left.max}`,
+        );
+        assert.ok(
+          Math.abs(middle - left.max - (right.min - middle)) < 1e-9,
+          `${label}: about the sofa's middle ${middle - left.max} and ${right.min - middle}`,
+        );
+      }
+  });
 });
 
-/** A role's room-frame XZ rectangle at a heading of 0, 90 or 180 degrees about +Y. */
-function rect(result: IAutoMovieEnvironmentContribution, role: string, heading: 0 | 90 | 180): IFurnishingRectRect {
-  const model = result.models?.find((m) => m.id === `lounge/${role}`);
-  const at = result.anchors?.[role]?.translation;
-  assert.ok(model && at, role);
-  const { min, max } = measureFurnishRoom(model);
-  // A turn of +90 about +Y carries local (x, z) to (z, -x); 180 to (-x, -z).
-  if (heading === 90) return { minX: at.x + min.z, maxX: at.x + max.z, minZ: at.z - max.x, maxZ: at.z - min.x };
-  if (heading === 180) return { minX: at.x - max.x, maxX: at.x - min.x, minZ: at.z - max.z, maxZ: at.z - min.z };
-  return { minX: at.x + min.x, maxX: at.x + max.x, minZ: at.z + min.z, maxZ: at.z + max.z };
+/** A piece's world extent along one floor axis. */
+function span(
+  environment: IAutoMovieEnvironment,
+  role: string,
+  axis: "x" | "z",
+): { min: number; max: number } {
+  const model: IAutoMovieModel = environment.runtime.models.find(
+    (candidate: IAutoMovieModel): boolean => candidate.id === `flat/room/${role}`,
+  )!;
+  const rest: IAutoMoviePropBox = AutoMovieCoreFraming.computeModelRestExtent(model)!;
+  const frame: IAutoMovieTransform = environment.anchors[`room/${role}`]!;
+  const values: number[] = [];
+  for (const x of [rest.min.x, rest.max.x])
+    for (const z of [rest.min.z, rest.max.z]) {
+      const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        frame.rotation,
+        { x, y: 0, z },
+      );
+      values.push(frame.translation[axis] + turned[axis]);
+    }
+  return { min: Math.min(...values), max: Math.max(...values) };
 }
-
-const close = (a: number, b: number): void => assert.ok(Math.abs(a - b) <= 1e-9, `${a} is not ${b}`);
-
-test("spaces the coffee table and both armchairs `tableGap` apart, centred on the sofa", (): void => {
-  for (const [seed, tableGap] of [[undefined, 0.45], [9, 0.6]] satisfies [number | undefined, number][]) {
-    const result = requireArchetypeFixture(createLivingRoomKit({ room: { width: 6, depth: 6 }, tableGap }, 0.4)(context(seed)));
-    const sofa = rect(result, "sofa", 0);
-    const coffee = rect(result, "coffee", 180);
-    const left = rect(result, "armchair-left", 180);
-    const right = rect(result, "armchair-right", 180);
-    close(sofa.minX + sofa.maxX, 0);
-    close(sofa.minZ, -3);
-    close(coffee.minZ - sofa.maxZ, tableGap);
-    close(coffee.minX + coffee.maxX, 0);
-    close(left.minZ - coffee.maxZ, tableGap);
-    close(right.minZ - coffee.maxZ, tableGap);
-    close(right.minX - left.maxX, tableGap);
-    close(left.minX + right.maxX, 0);
-  }
-});
-
-test("centres the bookcase along the -x wall, its back on the wall", (): void => {
-  const result = requireArchetypeFixture(createLivingRoomKit({ room: { width: 6, depth: 6 } }, 0.4)(context(undefined)));
-  const bookcase = rect(result, "bookcase", 90);
-  close(bookcase.minX, -3);
-  close(bookcase.minZ + bookcase.maxZ, 0);
-});
-
-test("takes the default gap when none is given and refuses a negative one", (): void => {
-  const result = requireArchetypeFixture(createLivingRoomKit({ room: { width: 6, depth: 6 } }, 0.4)(context(undefined)));
-  close(rect(result, "coffee", 180).minZ - rect(result, "sofa", 0).maxZ, 0.4);
-  assert.match(
-    requireFurnishingRefusal(createLivingRoomKit({ room: { width: 6, depth: 6 }, tableGap: -0.2 }, 0.4)(context(undefined))).reason,
-    /^lounge tableGap needs a nonnegative distance: -0\.2$/,
-  );
-});

@@ -33,7 +33,7 @@ export namespace AutoMovieCoreSurfaceMaterial {
    * `AutoMovieCoreMaxPatternCells` lattice cells, non-safe-integer derived
    * lattice bounds, or a generated module reaching beyond its cell's declared
    * reach. Quality defects are not thrown; they are returned as `findings`
-   * (sliver, unsupported-piece, module-overlap, joint-deviation, grain-break).
+   * (sliver, module-overlap, joint-deviation, grain-break).
    *
    * @param props.pattern The declaration to lay.
    * @returns The pattern id, every surviving placement, the quantities, and the

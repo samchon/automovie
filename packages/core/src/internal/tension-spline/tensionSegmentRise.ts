@@ -1,3 +1,5 @@
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+
 /** Read segment `k`'s value step, 0 beyond an open profile's ends. */
 export function tensionSegmentRise(
   ys: ArrayLike<number>,
@@ -8,5 +10,5 @@ export function tensionSegmentRise(
 ): number {
   return period === 0 && (k < 0 || k >= segments)
     ? 0
-    : Math.abs(ys[(((k + 1) % n) + n) % n]! - ys[((k % n) + n) % n]!);
+    : Math.abs(ys[positiveModulo(k + 1, n)]! - ys[positiveModulo(k, n)]!);
 }

@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 
 /**
  * A reference's withers height and girth, read in centimetres, as the metre
@@ -8,7 +9,13 @@ export function centimetreQuadrupedMeasures(
   measures: Readonly<{ withers: number; girth: number }>,
 ): { withersHeight: number; girth: number } {
   return {
-    withersHeight: measures.withers * AutoMovieArchetypeUnits.CENTIMETRE,
-    girth: measures.girth * AutoMovieArchetypeUnits.CENTIMETRE,
+    withersHeight: sumArchetypeTerms([
+      AutoMovieArchetypeUnits.CENTIMETRE,
+      measures.withers,
+    ]),
+    girth: sumArchetypeTerms([
+      AutoMovieArchetypeUnits.CENTIMETRE,
+      measures.girth,
+    ]),
   };
 }

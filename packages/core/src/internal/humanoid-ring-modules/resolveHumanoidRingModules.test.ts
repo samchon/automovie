@@ -246,24 +246,37 @@ test("carries the forefoot through the foremost roots of a staggered toe row", (
   for (const point of foot.rings.at(-1)!.points) near(point.x, 0.16);
 });
 
-test("plants the heel and ball together without lowering the ankle or instep", (): void => {
+test("plants the heel and ball together without lowering the ankle or instep, the heel on its own breadth", (): void => {
   const bones: Bone[] = bindBones();
   bones.push(
     {
       ...bone("leftFoot", "leftLowerLeg", [0, 0.09, 0.12], 0.035),
       heel: [-0.04, 0, 0.11],
+      heelMiddle: [-0.04, 0, 0.115],
+      heelBreadth: 0.064,
+      ballMiddle: [0.16, 0, 0.12],
+      ballBreadth: 0.08,
     },
     bone("leftHalluxDistal", "leftHalluxProximal", [0.19, 0.05, 0.11], 0.01, [0.22, 0.03, 0.11]),
   );
   const modules: Module[] = resolveHumanoidRingModules(bones);
   const rear: Module = modules.find((item: Module): boolean => item.bone === "leftSubtalar")!;
   const front: Module = modules.find((item: Module): boolean => item.bone === "leftMidfoot")!;
-  // The 30 mm girth radius and 35 mm half-width define the ball's
-  // original half-depth by equal area. The ankle top stays at 125 mm.
+  // The heel section stands on the heel's own middle, as broad as the heel,
+  // and the forefoot on the ball's middle, as broad as the ball.
+  near(rear.rings[0]!.centre.z, 0.115);
+  near(rear.rings[0]!.breadth, 0.032);
+  for (const ring of front.rings) {
+    near(ring.centre.z, 0.12);
+    near(ring.breadth, 0.04);
+  }
+  // The 30 mm girth radius and 35 mm toe reach define the ball's
+  // original half-depth by equal area. The ankle top stays at 125 mm, and
+  // every section reaches down to the heel's floor.
   const depth: number = 0.03 ** 2 / 0.035;
   for (const ring of [...rear.rings, ...front.rings]) {
     const heights: number[] = ring.points.map((point: IAutoMovieVector3): number => point.y);
-    near(Math.min(...heights), 0.05 - depth);
+    near(Math.min(...heights), 0);
     near(Math.max(...heights), ring === rear.rings[0] ? 0.125 : 0.05 + depth);
   }
 });

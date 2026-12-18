@@ -1,4 +1,5 @@
 import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMovieLoftContract";
+import type { IAutoMovieLoftRelief } from "../../construction/assembly/IAutoMovieLoftRelief";
 import type { IAutoMovieConstructionView } from "../../construction/chart/IAutoMovieConstructionView";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
@@ -36,6 +37,13 @@ export namespace IAutoMovieHumanTrunkTape {
      * remain explicit and the final caller retains that source pair.
      */
     parentsAt?(shoulder: number): NonNullable<IInput["parents"]>;
+
+    /**
+     * The base trunk's relief, whose height the tape also wraps: its station
+     * is the plane's height and its phase the section's polar angle. It must
+     * move points along a level direction, so they stay in the plane.
+     */
+    relief?: IAutoMovieLoftRelief;
 
     /** The tape, mm. */
     tape: number;

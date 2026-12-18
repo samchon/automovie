@@ -1,10 +1,11 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 /**
  * The load on each side. An estimate of the range a film stages, not a rule.
  */
-export const BARBELL_LOAD: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.of(
+export const BARBELL_LOAD: IAutoMovieModelBand = AutoMovieArchetypeBand.of(
   "kg",
   0,
   100,

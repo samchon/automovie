@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { BAR_BANDS } from "../../internal/mounted-fixtures/BAR_BANDS";
 import { BAR_GAP } from "../../internal/mounted-fixtures/BAR_GAP";
 import { BAR_UNITS } from "../../internal/mounted-fixtures/BAR_UNITS";
@@ -71,7 +71,7 @@ export namespace AutoMovieArchetypeBar {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = BAR_UNITS;
 
   /** The walls a grab bar is on: the rear wall and the side wall. */
@@ -112,6 +112,6 @@ export namespace AutoMovieArchetypeBar {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BAR_BANDS;
 }

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
+import { searchSorted } from "../sorted-search/searchSorted";
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 import { orientSolidChart } from "./orientSolidChart";
 import { probeSolidMeshDistance } from "./probeSolidMeshDistance";
@@ -43,7 +44,6 @@ export function probeSolidMeshCorridor(
     : first[1] / 2 + end[1] / 2;
   const stride: number = period ?? 0;
   if (index !== undefined) {
-    const edgeCount: number = index.edgeCount;
     const edgeUMin: Float64Array = index.edgeUMin;
     const edgeUMax: Float64Array = index.edgeUMax;
     const edgeAIds: Int32Array = index.edgeA;
@@ -55,15 +55,12 @@ export function probeSolidMeshCorridor(
     const edgeBY: Float64Array = index.edgeBY;
     const blockSize: number = index.blockSize;
     const blockMaxU: Float64Array = index.blockMaxU;
-    let lo: number = 0;
-    let hi: number = edgeCount;
-    const maxQueryU: number = midU + clearance;
-    while (lo < hi) {
-      const mid: number = (lo + hi) >> 1;
-      if (edgeUMin[mid]! < maxQueryU) lo = mid + 1;
-      else hi = mid;
-    }
-    const upper: number = lo;
+    const upper: number = searchSorted(
+      edgeUMin,
+      midU + clearance,
+      "left",
+      index.edgeCount,
+    );
     const lastBlock: number = Math.floor((upper - 1) / blockSize);
     for (let b: number = lastBlock; b >= 0; --b) {
       if (blockMaxU[b]! <= midU - clearance) continue;

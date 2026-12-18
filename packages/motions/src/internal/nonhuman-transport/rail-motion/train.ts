@@ -11,7 +11,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionRail } from "../../../primitives/entity/vehicle/AutoMovieMotionRail";
+import type { IRailConsist } from "./IRailConsist";
+import type { IRailResult } from "./IRailResult";
+import type { IRailTrain } from "./IRailTrain";
 import { preparePose } from "./preparePose";
 import { tripInstants } from "./tripInstants";
 import { tripRange } from "./tripRange";
@@ -24,8 +26,8 @@ import { tripRange } from "./tripRange";
  *
  */
 export function train<Link extends string>(
-  props: AutoMovieMotionRail.ITrain<Link>,
-): AutoMovieMotionRail.IRailResult<AutoMovieMotionRail.IConsist<Link>> {
+  props: IRailTrain<Link>,
+): IRailResult<IRailConsist<Link>> {
   const { path, run, cars } = props;
   const prepared: ReturnType<typeof AutoMovieCoreMotionProfile.prepare> =
     AutoMovieCoreMotionProfile.prepare({ ...run, type: "jerk-limited" });

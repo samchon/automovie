@@ -108,7 +108,7 @@ export async function bakeHumanSimulationWindow(
         }, Math.max(window.start, span.start), segment.context.entry.posture.root));
   if (mode.kind !== "kinematic")
     for (const { prop: { subject, soft, frame } } of state.props) {
-      const handoff = soft !== undefined && !("lattice" in soft)
+      const handoff = soft !== undefined && "cuffHandoff" in soft
         ? soft.cuffHandoff
         : undefined;
       if (

@@ -1,20 +1,24 @@
-import type { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
-import { BAG_HSE_CLOSE_LOAD } from "./BAG_HSE_CLOSE_LOAD";
+import type { IAutoMovieModelBand } from "@automovie/interface";
 
-/**
- * The greatest load each kind may carry, kilograms: HSE's 16 kg for a load held
- * close below the elbow by a woman (INDG143, Figure 1,
- * https://www.hse.gov.uk/pubns/indg143.pdf) for a carried bag, case or toolbox,
- * and for a suitcase IATA's 32 kg piece limit
- * (https://www.iata.org/en/programs/ops-infra/baggage/passenger-baggage-rules/)
- * less the heaviest empty case of 4.3 kg.
- */
-export const BAG_LOADS: Readonly<Record<AutoMovieArchetypeBag.Kind, number>> = {
-  tote: BAG_HSE_CLOSE_LOAD,
-  backpack: BAG_HSE_CLOSE_LOAD,
-  suitcase: 32 - 4.3,
-  briefcase: BAG_HSE_CLOSE_LOAD,
-  toolbox: BAG_HSE_CLOSE_LOAD,
-  handbag: BAG_HSE_CLOSE_LOAD,
-  duffel: BAG_HSE_CLOSE_LOAD,
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+
+/** What a bag, case or toolbox carried by hand or on the back holds. */
+const CARRIED: IAutoMovieModelBand = AutoMovieArchetypeBand.of(
+  "kg",
+  0,
+  16,
+  "HSE INDG143 Figure 1, 16 kg for a load held close to the body below the elbow by a woman (https://www.hse.gov.uk/pubns/indg143.pdf)",
+);
+
+/** The load each kind of bag carries. */
+export const BAG_LOADS: Readonly<
+  Record<"carried" | "suitcase", IAutoMovieModelBand>
+> = {
+  carried: CARRIED,
+  suitcase: AutoMovieArchetypeBand.of(
+    "kg",
+    0,
+    32 - 4.3,
+    "IATA's 32 kg piece limit (https://www.iata.org/en/programs/ops-infra/baggage/passenger-baggage-rules/) less the heaviest empty case of 4.3 kg",
+  ),
 };

@@ -21,13 +21,35 @@ describe("prepareFilmResponseTargets", (): void => {
     const final: Record<string, THREE.IUniform> = stage.final.uniforms;
     assert.equal(final.tLinear?.value, targets.linear.texture);
     assert.equal(final.tDepth?.value, targets.linear.depthTexture);
-    targets.kernels.forEach((kernel: IFilmKernelTargets, index: number): void => {
+    for (const index of [0, 1, 2])
+      assert.equal(final[`tGlare${index}`]?.value, stage.blank);
+    assert.deepEqual([targets.pyramid, targets.kernels], [[], []]);
+  });
+
+  test("adds the glare targets at the first second that glares and keeps them for the raster", (): void => {
+    const stage: IFilmResponseStage = createFilmResponseStage();
+    const final: Record<string, THREE.IUniform> = stage.final.uniforms;
+    const before: IFilmTargets = prepareFilmResponseTargets(stage, 64, 200, PLAIN);
+    let released: number = 0;
+    before.linear.addEventListener("dispose", (): void => {
+      ++released;
+    });
+    const glaring: IFilmTargets = prepareFilmResponseTargets(stage, 64, 200, {
+      ...PLAIN,
+      glare: { strength: 0.1 },
+    });
+    assert.equal(glaring.linear, before.linear);
+    assert.equal(released, 0);
+    // Deviations of 0.4, 2 and 10 pixels are blurred at levels 0, 0 and 2.
+    assert.deepEqual([glaring.pyramid.length, glaring.kernels.length], [2, 3]);
+    glaring.kernels.forEach((kernel: IFilmKernelTargets, index: number): void => {
       assert.equal(final[`tGlare${index}`]?.value, kernel.output.texture);
     });
-    assert.deepEqual(
-      stage.glareWeights.toArray(),
-      targets.kernels.map((kernel: IFilmKernelTargets): number => kernel.plan.weight),
-    );
+    assert.deepEqual(stage.glareWeights.toArray(), [0.6, 0.3, 0.1]);
+    assert.equal(prepareFilmResponseTargets(stage, 64, 200, PLAIN), glaring);
+    prepareFilmResponseTargets(stage, 64, 100, PLAIN);
+    assert.equal(released, 1);
+    assert.equal(stage.targets?.kernels.length, 0);
   });
 
   test("releases the old targets for another raster", (): void => {

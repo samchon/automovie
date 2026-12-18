@@ -56,17 +56,8 @@ export interface IHumanSkinPreparationSpec {
   /** Optional registered jaw observations in the realized mouth's figure frame. */
   jaw?: IAutoMovieHumanPreparedSkinJaw.IRegistration;
 
-  /** Skinning blend method, as `IPrepareHumanSkinOptions.method`. */
-  method?: "linear" | "dual-quaternion";
-
-  /** Include shape-scaled joint-driven corrective morph targets. */
-  correctives?: boolean;
-
   /** Bake and resolve skin contact. */
   contact?: boolean;
-
-  /** Transfer the MPFB2 body weights onto the driven-helper body rig. */
-  bodyRig?: boolean;
 
   /**
    * Include the F64 material-coordinate chart in the encoded archive.

@@ -8,47 +8,25 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { ladderTreeClimbClimbLadder } from "../../../internal/ladder-tree-climb/ladderTreeClimbClimbLadder";
-import { ladderTreeClimbClimbLadderAccess } from "../../../internal/ladder-tree-climb/ladderTreeClimbClimbLadderAccess";
-import { ladderTreeClimbClimbTree } from "../../../internal/ladder-tree-climb/ladderTreeClimbClimbTree";
-import { ladderTreeClimbDropFromBranch } from "../../../internal/ladder-tree-climb/ladderTreeClimbDropFromBranch";
+import { climbCourse } from "../../../internal/ladder-tree-climb/climbCourse";
+import { hangDrop } from "../../../internal/ladder-tree-climb/hangDrop";
 
-/** Action templates for ladder and tree climbing. */
+/** Climbing ladders and trees with both hands, and dropping from a branch. */
 export namespace AutoMovieMotionHumanLadderTreeClimb {
-  /** A staged descent from an existing branch hang to level ground. */
+  /** A drop from a hang to the ground below. */
   export interface IBranchDrop {
     /** Seconds to keep the entry grips before release. Zero releases on entry. */
     holdSeconds: number;
-
-    /**
-     * Positive seconds from release through the landing hold.
-     *
-     * @exclusiveMinimum 0
-     */
-    dropSeconds: number;
-
-    /** World Y of the body root when standing on the Y = 0 floor, in metres. */
-    landingRootHeight: number;
   }
 
   /**
-   * Release a branch hang and descend to the floor on a vertical wire route.
+   * Let go of a hang and land standing on the ground below.
    *
-   * Enter hanging from the branch with both feet unplanted. The entry grips
-   * end at `release`, the decisive cue. The root descends on the minimum-jerk
-   * clock of {@link AutoMovieMotionHumanBase.fly}. Both feet plant at
-   * `land` and hold through `arrive`. The ending base is standing.
-   * Skill, seed and tempo preserve both authored phase durations.
+   * Enter hanging with both feet clear. Gravity times the fall. `release` opens
+   * it, `land` is the touchdown and `arrive` the recovered stance.
    *
-   * @param context The displayed hang and the authored drop and landing.
-   * @returns The prepared drop with entry grip and landing plant windows.
-   * @throws {Error} `base` on `base` for an entry other
-   *   than hanging. `parameter` on `holdSeconds` or `dropSeconds` outside
-   *   their ranges, on `entry.root.y` at or below the landing root height,
-   *   or on `land` when the landing root is off standing height.
-   * @see https://github.com/samchon/automovie/issues/4440
-   * @see https://doi.org/10.1523/JNEUROSCI.05-07-01688.1985
-   * @mechanics delegated
+   * @param context The displayed hang and the seconds held before release.
+   * @returns The drop.
    */
   export function dropFromBranch(
     context: IAutoMovieMotionHumanActionContext<IBranchDrop>,
@@ -57,7 +35,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return ladderTreeClimbDropFromBranch(context);
+    return hangDrop(context);
   }
 
   /** A fixed ladder route between the floor and an upper landing. */
@@ -71,7 +49,11 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
     /** The fixed upper surface, whose direction agrees with the rung count. */
     landing: IAutoMovieMotionHumanClimbLadder.ILanding;
 
-    /** Authored seconds, at least the duration returned by `Base.measureClimb`. */
+    /**
+     * Seconds for the whole route.
+     *
+     * @exclusiveMinimum 0
+     */
     seconds: number;
   }
 
@@ -80,7 +62,11 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
     IAutoMovieMotionHumanBaseClimbLadder,
     "type" | "landing"
   > {
-    /** Authored seconds, at least the duration returned by `Base.measureClimb`. */
+    /**
+     * Seconds for the whole climb.
+     *
+     * @exclusiveMinimum 0
+     */
     seconds: number;
   }
 
@@ -89,26 +75,23 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
     IAutoMovieMotionHumanBaseClimbBranches,
     "type"
   > {
-    /** Authored seconds, at least the duration returned by `Base.measureClimb`. */
+    /**
+     * Seconds for the whole climb.
+     *
+     * @exclusiveMinimum 0
+     */
     seconds: number;
   }
 
   /**
-   * Climb between the floor and a named landing using both hands.
+   * Climb between the floor and a landing at the ladder's top.
    *
-   * Enter standing and facing the ladder from its departure surface. The
-   * hands take the rungs and the two rails supporting the top transfer. The
-   * feet change supports one at a time. The route emits its stance cues and
-   * `move<n>` contact arrivals, ending on two feet with both hands free.
-   * The authored seconds are fixed across tempo changes.
+   * Enter standing before the ladder or on the landing. The hands take the
+   * rungs, then the two rails at the top edge. The feet change supports one at
+   * a time. The climb ends standing with both hands free.
    *
-   * @param context The standing entry, fixed ladder and landing, and climb clock.
-   * @returns The prepared access with its grip and foot contact windows.
-   * @throws {Error} `parameter` for an invalid rung count,
-   *   direction or phase length, `affordance` for an incompatible ladder,
-   *   landing or entry, or `reach` for an unreachable stance.
-   * @see https://github.com/samchon/automovie/issues/4492
-   * @mechanics delegated
+   * @param context The fixed ladder, the landing, the rungs and the seconds.
+   * @returns The climb with its `move<n>` arrivals.
    */
   export function climbLadderAccess(
     context: IAutoMovieMotionHumanActionContext<ILadderAccess>,
@@ -117,22 +100,15 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return ladderTreeClimbClimbLadderAccess(context);
+    const { ladder, rungs, landing }: ILadderAccess = context.params;
+    return climbCourse(context, { type: "ladder", ladder, rungs, landing });
   }
 
   /**
-   * Move between holds on a fixed ladder using both hands.
+   * Climb a fixed ladder from the floor, or down from its entered holds.
    *
-   * Ascend from the floor or descend from the entered ladder holds. The hand
-   * contacts use the chosen rungs or rails, with rungs as the default. Finish
-   * on the ladder or on the ground, according to the admitted course.
-   *
-   * @param context The entered stance, ladder, grip choice and authored clock.
-   * @returns The prepared course with fixed cue seconds and limb contacts.
-   * @throws {Error} For an incompatible ladder or entry,
-   *   unreachable holds, an invalid rung count, or insufficient seconds.
-   * @see https://github.com/samchon/automovie/issues/4492
-   * @mechanics delegated
+   * @param context The ladder, the rungs, the grips and the seconds.
+   * @returns The climb, which ends on the ladder or the floor.
    */
   export function climbLadder(
     context: IAutoMovieMotionHumanActionContext<ILadderClimb>,
@@ -141,22 +117,17 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return ladderTreeClimbClimbLadder(context);
+    const { ladder, rungs, grips }: ILadderClimb = context.params;
+    return climbCourse(context, { type: "ladder", ladder, rungs, grips });
   }
 
   /**
-   * Climb a fixed tree using both hands and its declared branch supports.
+   * Climb a fixed tree along its branches to one of them, or to the ground.
    *
-   * Start on the ground to climb to a branch. To descend, enter with both
-   * feet on the same branch and select `ground`. The final two plants retain
-   * their supports through the authored end.
+   * Enter standing on the ground, or with both feet on one branch to descend.
    *
-   * @param context The entered stance, tree, destination and authored clock.
-   * @returns The prepared course with fixed cue seconds and limb contacts.
-   * @throws {Error} For an incompatible tree or entry,
-   *   unreachable branch holds, or insufficient seconds.
-   * @see https://github.com/samchon/automovie/issues/4537
-   * @mechanics delegated
+   * @param context The tree, the destination and the seconds.
+   * @returns The climb, which ends on both feet.
    */
   export function climbTree(
     context: IAutoMovieMotionHumanActionContext<ITreeClimb>,
@@ -165,6 +136,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return ladderTreeClimbClimbTree(context);
+    const { tree, to }: ITreeClimb = context.params;
+    return climbCourse(context, { type: "branches", tree, to });
   }
 }

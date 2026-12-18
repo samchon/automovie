@@ -1,27 +1,23 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeStageWorm } from "../../props/equipment/AutoMovieArchetypeStageWorm";
-import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
-import { buildWormFieldImplement } from "./buildWormFieldImplement";
-import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-/** Inert worm display prop with a shaft hold and an end marker. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageWorm } from "../../props/equipment/AutoMovieArchetypeStageWorm";
+import { declareStageWorm } from "./declareStageWorm";
+import { drawLongImplement } from "./drawLongImplement";
+
+/** Draw and compile a field gun's worm. */
 export function createStageWormArchetype(
-  params: Pick<
-    ILongImplementDrawParams,
-    "id" | "length" | "shaftDiameter" | "mass"
-  > = {},
+  params: AutoMovieArchetypeStageWorm.IParams = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeStageWorm.Affordance,
   AutoMovieArchetypeStageWorm.Dimension
 > {
-  const admitted = prepareLongImplementDraw<"worm", AutoMovieArchetypeStageWorm.Affordance>(
-    "worm",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawLongImplement("worm", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  buildWormFieldImplement(builder, d.length, d.shaftDiameter / 2, d.mass);
-  return { success: true, value: builder.build(d.mass) };
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareStageWorm(dimensions.value, params.id),
+  );
 }

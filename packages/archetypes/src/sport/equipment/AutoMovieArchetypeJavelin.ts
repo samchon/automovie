@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { JAVELIN_BANDS } from "../../internal/sport-implements/JAVELIN_BANDS";
 import { JAVELIN_CORD } from "../../internal/sport-implements/JAVELIN_CORD";
 import { JAVELIN_CORD_WIDTH } from "../../internal/sport-implements/JAVELIN_CORD_WIDTH";
@@ -64,12 +64,12 @@ export namespace AutoMovieArchetypeJavelin {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = JAVELIN_UNITS;
 
   /** The band of each free dimension, by category. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = JAVELIN_BANDS;
 
   /**

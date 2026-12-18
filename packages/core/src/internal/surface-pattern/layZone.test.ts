@@ -120,6 +120,40 @@ void test("punches exclusions out of whole and trimmed modules", (): void => {
   const punched = placements.find((placement): boolean => placement.id === "field/t-0-0")!;
   assert.ok(Math.abs(punched.punchedArea - 0.0625) < 1e-12);
   assert.ok(Math.abs(punched.area - 0.1875) < 1e-12);
+  // The corner bite leaves an L of six corners.
+  assert.deepEqual(
+    punched.pieces.map(({ outer, holes }) => [
+      outer.map(({ x, y }) => `${x},${y}`).sort(),
+      holes,
+    ]),
+    [[["0,0", "0,0.5", "0.25,0.25", "0.25,0.5", "0.5,0", "0.5,0.25"], []]],
+  );
+  const whole = placements.find((placement): boolean => placement.id === "field/t-2-0")!;
+  assert.deepEqual(
+    whole.pieces.map(({ outer }) => outer.map(({ x, y }) => `${x},${y}`).sort()),
+    [["1,0", "1,0.5", "1.5,0", "1.5,0.5"]],
+  );
+});
+
+void test("parts a module an exclusion runs across and holes one around it", (): void => {
+  const placements = lay(ZONE, [
+    // A strip far longer than the module, then a drain inside another.
+    rectangle(0.125, -50, 0.25, 50),
+    rectangle(0.625, 0.125, 0.75, 0.25),
+  ]);
+  const parted = placements.find((placement): boolean => placement.id === "field/t-0-0")!;
+  assert.deepEqual(
+    parted.pieces
+      .map(({ outer }) => outer.map(({ x, y }) => `${x},${y}`).sort().join(" "))
+      .sort(),
+    ["0,0 0,0.5 0.125,0 0.125,0.5", "0.25,0 0.25,0.5 0.5,0 0.5,0.5"],
+  );
+  const drained = placements.find((placement): boolean => placement.id === "field/t-1-0")!;
+  assert.equal(drained.pieces.length, 1);
+  assert.deepEqual(
+    drained.pieces[0]!.holes!.map((hole) => hole.map(({ x, y }) => `${x},${y}`).sort()),
+    [["0.625,0.125", "0.625,0.25", "0.75,0.125", "0.75,0.25"]],
+  );
 });
 
 void test("drops a module an exclusion covers entirely", (): void => {

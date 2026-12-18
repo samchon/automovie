@@ -1,32 +1,35 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLectern } from "../../furniture/AutoMovieArchetypeLectern";
-import { LECTERN_SAFCO } from "./LECTERN_SAFCO";
+
+const SAFCO: string =
+  "Safco 8915 lectern specification sheet: 23 x 15 3/4 x 46 in high, the reading surface 23 in wide and 15 3/4 in deep sloping at 15 degrees (https://argo.webstaurantstore.com/documents/specsheets/328saf8915mh_specs.pdf)";
 
 /**
  * Fixed reading width, depth, rear height and slope, with a provisional empty
  * mass interval.
  */
 export const LECTERN_BANDS: Readonly<
-  Record<AutoMovieArchetypeLectern.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeLectern.Dimension, IAutoMovieModelBand>
 > = {
   width: AutoMovieArchetypeBand.metres(
     23 * AutoMovieArchetypeUnits.INCH,
     23 * AutoMovieArchetypeUnits.INCH,
-    LECTERN_SAFCO,
+    SAFCO,
   ),
   depth: AutoMovieArchetypeBand.metres(
     15.75 * AutoMovieArchetypeUnits.INCH,
     15.75 * AutoMovieArchetypeUnits.INCH,
-    LECTERN_SAFCO,
+    SAFCO,
   ),
   height: AutoMovieArchetypeBand.metres(
     46 * AutoMovieArchetypeUnits.INCH,
     46 * AutoMovieArchetypeUnits.INCH,
-    LECTERN_SAFCO,
+    SAFCO,
   ),
-  slope: AutoMovieArchetypeBand.of("degrees", 15, 15, LECTERN_SAFCO),
+  slope: AutoMovieArchetypeBand.of("degrees", 15, 15, SAFCO),
   mass: AutoMovieArchetypeBand.of(
     "kg",
     15,

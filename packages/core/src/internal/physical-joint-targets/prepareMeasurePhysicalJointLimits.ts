@@ -20,13 +20,13 @@ import { prepareReadSwingTwist } from "../kinematics/swing-twist/prepareReadSwin
 import { prepareSwingTwistRadius } from "../kinematics/swing-twist/prepareSwingTwistRadius";
 import { prepareJointChartCompose } from "../physical-joint-chart/prepareJointChartCompose";
 import { prepareJointChartNearest } from "../physical-joint-chart/prepareJointChartNearest";
-import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
 import {
   inverse as inverseQuaternion,
   multiply,
   normalize,
 } from "../rotation/quaternion";
 import { prepareNearestAngleAlias } from "../rotation/rotationOperations";
+import { rotationVectorLog } from "../rotation/rotationVectorLog";
 import type {
   IMeasurePhysicalJointLimitsAxis,
 } from "./IMeasurePhysicalJointLimitsAxis";

@@ -8,8 +8,12 @@ import type {
 import { AutoMovieCoreSolidBlend as Blend } from "../../geometry/solid/AutoMovieCoreSolidBlend";
 import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { powBinary64 } from "../binary64/binary64Operations";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
+import { smootherstep } from "../unit-step/smootherstep";
+import { smootherstepAcceleration } from "../unit-step/smootherstepAcceleration";
+import { smootherstepRate } from "../unit-step/smootherstepRate";
 import type { IRoundSplitBandFork } from "./IRoundSplitBandFork";
 import type { RoundSplitBandForksCoefficients } from "./RoundSplitBandForksCoefficients";
 import { replaceConstructionSurfaceJet } from "./replaceConstructionSurfaceJet";
@@ -57,8 +61,7 @@ export function roundSplitBandForks(
     const dh: number = (3 * (1 - s) ** 2) / length;
     const ddh: number = (-6 * (1 - s)) / (length * length);
     for (const fork of forks) {
-      const x: number =
-        v - fork.clock - turn * Math.round((v - fork.clock) / turn);
+      const x: number = nearestCycle(v - fork.clock, 0, turn);
       const width: number = (u * h * h) / fork.speed;
       if (Math.abs(x) >= width) continue;
       const dw: number = (h * h + 2 * u * h * dh) / fork.speed;
@@ -67,9 +70,9 @@ export function roundSplitBandForks(
       const t: number = x / width;
       const positive: boolean = t > 0 || (t === 0 && fork.rightAtKnot);
       const blend: number[][] = Blend.basis((t + 1) / 2);
-      const w: number = powBinary64(1 - s, 3) * (1 + 3 * s + 6 * s * s);
-      const w1: number = (-30 * s * s * (1 - s) ** 2) / length;
-      const w2: number = (-60 * s * (1 - s) * (1 - 2 * s)) / (length * length);
+      const w: number = smootherstep(1 - s);
+      const w1: number = -smootherstepRate(s) / length;
+      const w2: number = -smootherstepAcceleration(s) / (length * length);
       const carry = (
         [p, u, v, uu, uv, vv]: RoundSplitBandForksCoefficients,
       ): RoundSplitBandForksCoefficients => [
@@ -152,8 +155,7 @@ export function roundSplitBandForks(
       let insideFork: boolean = false;
       for (let i: number = 0; i < forks.length; ++i) {
         const fork = forks[i]!;
-        const x: number =
-          v - fork.clock - turn * Math.round((v - fork.clock) / turn);
+        const x: number = nearestCycle(v - fork.clock, 0, turn);
         const width: number = (u * h * h) / fork.speed;
         if (Math.abs(x) < width) {
           insideFork = true;

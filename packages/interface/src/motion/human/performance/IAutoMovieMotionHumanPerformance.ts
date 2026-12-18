@@ -32,8 +32,10 @@ import type { IAutoMovieMotionHumanProp } from "../templates/interaction/IAutoMo
 import type { IAutoMovieMotionHumanPropFracture } from "../templates/interaction/IAutoMovieMotionHumanPropFracture";
 import type { IAutoMovieMotionHumanSegment } from "../templates/interaction/IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "../templates/interaction/IAutoMovieMotionHumanSharedCarry";
+import type { IAutoMovieMotionHumanStationedPerformer } from "../templates/interaction/IAutoMovieMotionHumanStationedPerformer";
 import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
 import type { IAutoMovieMotionHumanPropFlight } from "../templates/locomotion/IAutoMovieMotionHumanPropFlight";
+import type { IAutoMovieMotionHumanCueTrack } from "./IAutoMovieMotionHumanCueTrack";
 import type { IAutoMovieMotionHumanObject } from "./IAutoMovieMotionHumanObject";
 import type { IAutoMovieMotionHumanPerformanceAim } from "./IAutoMovieMotionHumanPerformanceAim";
 import type { IAutoMovieMotionHumanPreparedContact } from "./IAutoMovieMotionHumanPreparedContact";
@@ -54,8 +56,11 @@ export namespace IAutoMovieMotionHumanPerformance {
     /** The chain seed every draw starts from. */
     seed: string;
 
-    /** The people. */
-    performers: IAutoMovieMotionHumanPerformer[];
+    /** The people, each at a place of their own or in a slot of a formation. */
+    performers: (
+      | IAutoMovieMotionHumanPerformer
+      | IAutoMovieMotionHumanStationedPerformer
+    )[];
 
     /**
      * Align disjoint pairs before fitting initial holds or planning actions.
@@ -99,7 +104,7 @@ export namespace IAutoMovieMotionHumanPerformance {
     /**
      * Additive layers per subject, applied in order over the person's actions:
      * each for the whole film, or scheduled in a window between two instants
-     * (`IAutoMovieMotionHumanLayer.IScheduled`).
+     * (`IAutoMovieMotionHumanLayerScheduled`).
      */
     layers?: Readonly<
       Record<string, readonly IAutoMovieMotionHumanLayer.IInput[]>
@@ -107,13 +112,19 @@ export namespace IAutoMovieMotionHumanPerformance {
 
     /**
      * Tracks of named instants that belong to no action, by track name: a
-     * dialogue's line starts and accents, a score's beats
-     * (`AutoMovieMotionHumanCue` builds both). An action is synced to one
+     * dialogue's line starts and accents, a score's beats. Write the instants,
+     * or declare what they follow with `AutoMovieMotionHumanCue`. An action is
+     * synced to one
      * (`AutoMovieMotionHumanChain.sync`) and cut on one (`until`) as on another
      * action's events; a track's name is used like an anchor, so no action may
      * be anchored under it.
      */
-    cues?: Readonly<Record<string, readonly IAutoMovieScheduleCue[]>>;
+    cues?: Readonly<
+      Record<
+        string,
+        readonly IAutoMovieScheduleCue[] | IAutoMovieMotionHumanCueTrack
+      >
+    >;
 
     /**
      * Forces on the performers: impulses at an instant and forces sustained

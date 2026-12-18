@@ -8,20 +8,19 @@ export interface IHumanScalpHair {
   readonly generation: object;
 
   /**
-   * Number of sampled roots. The regular control includes its single pole.
+   * Number of sampled roots.
    *
    * @type uint32
    * @minimum 1
    */
   readonly guides: number;
 
-  /** Guides of a draped cut. A planar cut has none. */
-  readonly strands?: IHumanHairStrands;
+  /** Guides of the cut, one card each. */
+  readonly strands: IHumanHairStrands;
 
   /**
-   * Emit an independent mesh in figure metres without another surface query.
-   * Use opacity coverage only on cards. Direct triangles trace the same
-   * silhouettes geometrically. Reject a replaced source generation.
+   * Emit independent cutout cards in figure metres without another surface
+   * query. Reject a replaced source generation.
    */
-  readonly create: (representation: "cards" | "direct") => IAutoMovieMesh;
+  readonly create: () => IAutoMovieMesh;
 }

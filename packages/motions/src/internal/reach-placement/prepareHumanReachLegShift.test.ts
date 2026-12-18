@@ -15,7 +15,8 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanFoot, AutoMovieMotionHumanPhases, AutoMovieMotionHumanPosture } from "../../index";
+import { AutoMovieMotionHumanFoot, AutoMovieMotionHumanPosture } from "../../index";
+import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
 import { reachLeg } from "../reach/reachLeg";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -23,26 +24,6 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { refineHumanLegBase } from "./prepare-human-reach-leg-shift/refineHumanLegBase";
 import { prepareAutomaticLegBase } from "./prepareAutomaticLegBase";
-import { projectVirtualShin } from "./projectVirtualShin";
-
-test("a virtual shin mark retains bearing and reserves space without moving a nearer point", async (): Promise<void> => {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const entry: IAutoMovieResolvedBones = body.poseResolution.resolveMap(motionActionContext(body, {}).entry.pose);
-  const hip: IAutoMovieVector3 = entry[AutoMovieCoreBoneIndex.rightUpperLeg]!.worldPosition;
-  const knee: IAutoMovieVector3 = entry[AutoMovieCoreBoneIndex.rightLowerLeg]!.worldPosition;
-  const ankle: IAutoMovieVector3 = entry[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition;
-  const reserve: number = 0.02;
-  const radius: number = Math.hypot(knee.x - hip.x, knee.y - hip.y, knee.z - hip.z)
-    + Math.hypot(ankle.x - knee.x, ankle.y - knee.y, ankle.z - knee.z) / 2 - reserve;
-  const near: IAutoMovieVector3 = { x: 0, y: 0, z: 0.5 };
-  assert.equal(projectVirtualShin(body, "right", 0.5, 0, near, reserve), near);
-  const level: IAutoMovieVector3 = projectVirtualShin(body, "right", 0.5, 0, { x: 3, y: 0, z: 4 }, reserve);
-  assert.ok(vclose(level, { x: radius * 0.6, y: 0, z: radius * 0.8 }, 1e-12));
-  const high: IAutoMovieVector3 = projectVirtualShin(body, "right", 0.5, 0, { x: 3, y: 10, z: 4 }, reserve);
-  assert.ok(Math.abs(Math.hypot(high.x, high.y, high.z) - radius) < 1e-12);
-  assert.ok(Math.abs(high.x * 4 - high.z * 3) < 1e-12);
-  assert.ok(high.y > 0 && high.y < radius / 2);
-});
 
 test("a support residual uses bounded local probes on the hip sphere and rejects a blocked pivot", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -117,8 +98,8 @@ test("a support residual uses bounded local probes on the hip sphere and rejects
 test("automatic placement preserves the turned support rather than its entry ankle", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-  const phases: NonNullable<ReturnType<typeof AutoMovieMotionHumanPhases.of<never>>["value"]> =
-    requireMotionValue(AutoMovieMotionHumanPhases.of(context, { approach: 1, hold: 0.5, release: 1 }));
+  const phases: NonNullable<ReturnType<typeof prepareAuthoredHumanPhase<never>>["value"]> =
+    requireMotionValue(prepareAuthoredHumanPhase(context, { approach: 1, hold: 0.5, release: 1 }));
   const pivot: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanFoot.pivot(context, {
     phases, side: "left", point: "ball", yaw: 15, heel: 10, start: "start", end: "contact", back: "end",
   }));
@@ -205,8 +186,8 @@ test("automatic placement preserves the turned support rather than its entry ank
 test("only an enabled level shift can bring the shin midpoint into reach", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-  const phases: NonNullable<ReturnType<typeof AutoMovieMotionHumanPhases.of<never>>["value"]> =
-    requireMotionValue(AutoMovieMotionHumanPhases.of(context, { approach: 1, hold: 0.5, release: 1 }));
+  const phases: NonNullable<ReturnType<typeof prepareAuthoredHumanPhase<never>>["value"]> =
+    requireMotionValue(prepareAuthoredHumanPhase(context, { approach: 1, hold: 0.5, release: 1 }));
   const hip: IAutoMovieVector3 =
     body.poseResolution.resolveMap(context.entry.pose)[AutoMovieCoreBoneIndex.rightUpperLeg]!.worldPosition;
   const radius: number = body.measure.thigh + body.measure.shank / 2;

@@ -63,6 +63,7 @@ import { prepareSimulateAutoMovieWearableSoftBody as prepareSimulateAutoMovieWea
 import { productionSoftBodyUsesMovingBoundary as productionSoftBodyUsesMovingBoundaryInternal } from "../internal/soft-body-wearable/productionSoftBodyUsesMovingBoundary";
 import { readProductionLiveWearableSoftBodies as readProductionLiveWearableSoftBodiesInternal } from "../internal/soft-body-wearable/readProductionLiveWearableSoftBodies";
 import { selectProductionLiveWearableSoftBodies as selectProductionLiveWearableSoftBodiesInternal } from "../internal/soft-body-wearable/selectProductionLiveWearableSoftBodies";
+import type { IStepHistory } from "../internal/step-history/IStepHistory";
 
 /** Public operations for Auto Movie Engine Soft Body. */
 export namespace AutoMovieCoreSoftBody {
@@ -276,8 +277,10 @@ export namespace AutoMovieCoreSoftBody {
   /**
    * Prepare the resolution of admitted node/bone moving anchors, body capsules
    * and the skin actor's bones from complete absolute primary-motion snapshots,
-   * and the replay of cloth over them. This exported resolver currently has
-   * portable test consumers and no production/viewer live host.
+   * and the replay of cloth over them. A frame object already resolved at its
+   * step is not read again, so pass a new object for a revised frame. This
+   * exported resolver currently has portable test consumers and no
+   * production/viewer live host.
    *
    * @param props The domain, its held state and its place in the budget.
    * @returns The solve at an absolute step, given the frames from zero to it.
@@ -601,23 +604,26 @@ export namespace AutoMovieCoreSoftBody {
   export function prepareSampleSoftBody(
     domain: ISoftBodyDomainOrCloth,
     state: string | null = null,
+    history?: IStepHistory,
   ): (t: number) => IAutoMovieSoftBodyState {
-    return prepareSampleSoftBodyInternal(domain, state);
+    return prepareSampleSoftBodyInternal(domain, state, history);
   }
 
   /**
    * Prepare the replay of one admitted cloth domain without resolved moving
    * samples, read at an absolute fixed-clock step. Body capsules and a skin are
    * refused. Bound anchors use their static or rest targets. Domain admission
-   * is the caller's responsibility. With fixed inputs and no step observer,
-   * forward reads continue the last successful run. Earlier reads and reads
-   * after a failed advance restart at rest.
+   * is the caller's responsibility. Forward reads continue the last successful
+   * run. Earlier reads, and reads after a failed advance, replay from the
+   * nearest state `history` keeps. A declared stride over the history's byte
+   * budget is refused here, before any state is allocated.
    */
   export function prepareSimulateSoftBody(
     domain: ISoftBodyDomainOrCloth,
     state: string | null = null,
+    history?: IStepHistory,
   ): (step: number) => IAutoMovieSoftBodyState {
-    return prepareSimulateSoftBodyInternal(domain, state);
+    return prepareSimulateSoftBodyInternal(domain, state, history);
   }
 
   /**
@@ -641,16 +647,24 @@ export namespace AutoMovieCoreSoftBody {
    * a fixed order: dihedral bends, the distance sweep, tethers, self-contact,
    * then the skin, so a back stop holds at the end of every sweep. A skin needs
    * `boundaries`.
+   *
+   * A later step continues the last read and an earlier one replays from the
+   * nearest state `history` keeps. Every sample object is an input of its step:
+   * a read whose sample at some step is another object than the one that step
+   * was solved from solves again from that step, so do not change a sample in
+   * place. An observed read integrates every step from zero, because the
+   * observer reads them all.
    */
   export function prepareSimulateSoftBodyCore(
     domain: ISoftBodyDomainOrCloth,
     state: string | null,
+    history?: IStepHistory,
   ): (
     step: number,
     boundaries: readonly IAutoMovieSoftBodyBoundarySample[] | null,
     observer?: IAutoMovieSoftBodyObserver | null,
   ) => IAutoMovieSoftBodyState {
-    return prepareSimulateSoftBodyCoreInternal(domain, state);
+    return prepareSimulateSoftBodyCoreInternal(domain, state, history);
   }
 
   /**
@@ -658,19 +672,26 @@ export namespace AutoMovieCoreSoftBody {
    * every absolute step from zero through the target. Static colliders remain
    * active. Each sample holds every authored moving anchor or releases it, and
    * carries each skin bone once when the domain declares a skin; an observer
-   * reads every completed step. This public API currently reaches portable tests
-   * through the wearable resolver; no production/viewer host wires that live
-   * solver.
+   * reads every completed step. A read solves again only from the first step
+   * whose sample is another object than the one it was solved from; see
+   * {@link prepareSimulateSoftBodyCore}. This public API currently reaches
+   * portable tests through the wearable resolver; no production/viewer host
+   * wires that live solver.
    */
   export function prepareSimulateSoftBodyWithBoundaries(
     domain: ISoftBodyDomainOrCloth,
     state: string | null = null,
+    history?: IStepHistory,
   ): (
     step: number,
     boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
     observer?: IAutoMovieSoftBodyObserver | null,
   ) => IAutoMovieSoftBodyState {
-    return prepareSimulateSoftBodyWithBoundariesInternal(domain, state);
+    return prepareSimulateSoftBodyWithBoundariesInternal(
+      domain,
+      state,
+      history,
+    );
   }
 
   /** An independent fixed-step integration of one resolved cloth boundary. */
@@ -681,15 +702,19 @@ export namespace AutoMovieCoreSoftBody {
     /** Read a fresh result for the current step. */
     read(): IAutoMovieSoftBodyState;
 
-    /** Consume the next boundary and optionally save the preceding state. */
+    /** Consume the next boundary. */
     advance(
       boundary: IAutoMovieSoftBodyBoundarySample,
       observer?: IAutoMovieSoftBodyObserver | null,
-      keepPrevious?: boolean,
     ): void;
 
-    /** Restore the preceding state saved by the most recent advance. */
-    rewind(): void;
+    /**
+     * Drop every state from a step whose boundary changed, one or later.
+     *
+     * A run at or past that step returns to the latest kept state before it, or
+     * to the initial boundary. Read `step`, then advance again from there.
+     */
+    invalidate(from: number): void;
   }
 
   /**
@@ -697,9 +722,11 @@ export namespace AutoMovieCoreSoftBody {
    * Each advance consumes only the next boundary. It may hold particles with
    * no authored anchor, which leave at their last held velocity when omitted.
    * Authored moving anchors still need an explicit target or release on every
-   * step. Saving a preceding state copies the particle buffers once and allows
-   * that step to be solved again with a revised boundary. A failure inside the
-   * solve ends that integration. Boundary refusals leave it at its last step.
+   * step. A history keeps earlier states, each one copy of the particle
+   * buffers, so steps can be solved again with a revised boundary; without one,
+   * a run only goes forward and invalidating it returns to step zero. A failure
+   * inside the solve ends that integration. Boundary refusals leave it at its
+   * last step.
    * An observer may read the opposite normal impulse of capsule projection
    * and its angular impulse about the capsule's segment midpoint.
    * The caller still supplies each capsule's resolved position and may use the
@@ -709,13 +736,21 @@ export namespace AutoMovieCoreSoftBody {
    * @param state Named rest state, or null to use the default rest state.
    * @param externalCapsules Ids of independently placed capsules. Every boundary
    *   resolves these ids as well as the domain's authored body-capsule ids.
+   * @param history The states each run keeps, none by default. A declared stride
+   *   over its byte budget is refused when a run begins.
    */
   export function prepareStepSoftBodyWithBoundaries(
     domain: ISoftBodyDomainOrCloth,
     state: string | null = null,
     externalCapsules: readonly string[] = [],
+    history?: IStepHistory,
   ): (initial: IAutoMovieSoftBodyBoundarySample) => ISoftBodyBoundaryIntegration {
-    return prepareSoftBodyBoundaryIntegration(domain, state, externalCapsules);
+    return prepareSoftBodyBoundaryIntegration(
+      domain,
+      state,
+      externalCapsules,
+      history,
+    );
   }
 
   /**
@@ -740,6 +775,7 @@ export namespace AutoMovieCoreSoftBody {
     prepareStepWithBoundaries(
       state?: string | null,
       externalCapsules?: readonly string[],
+      history?: IStepHistory,
     ): (
       initial: IAutoMovieSoftBodyBoundarySample,
     ) => ISoftBodyBoundaryIntegration;

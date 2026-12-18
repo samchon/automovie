@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeVaultingPole } from "../../sport/equipment/AutoMovieArchetypeVaultingPole";
 import { VAULTING_POLE_RULE_SOURCE } from "../track-apparatus/VAULTING_POLE_RULE_SOURCE";
 
@@ -8,7 +9,7 @@ import { VAULTING_POLE_RULE_SOURCE } from "../track-apparatus/VAULTING_POLE_RULE
 export const VAULTING_POLE_BANDS: Readonly<
   Record<
     Exclude<AutoMovieArchetypeVaultingPole.Dimension, "length">,
-    IAutoMovieArchetypeBand
+    IAutoMovieModelBand
   >
 > = {
   diameter: AutoMovieArchetypeBand.metres(

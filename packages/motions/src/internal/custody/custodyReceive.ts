@@ -6,16 +6,14 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { reachPrepareArm } from "../reach/reachPrepareArm";
+import { readHumanPropReferenceConditions } from "../reference-frames/readHumanPropReferenceConditions";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { planGrip } from "../grip/planGrip";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { handoverContact } from "../partner-exchange/handoverContact";
 import { IDENTITY } from "./IDENTITY";
 import { defaulted } from "./defaulted";
 import { frameOf } from "./frameOf";
@@ -29,31 +27,21 @@ import { prepareReceivingStation } from "./prepareReceivingStation";
 export function custodyReceive<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IReceive<Instant>,
-): ReturnType<typeof AutoMovieMotionHumanGrip.on<Instant>> {
+): ReturnType<typeof planGrip<Instant>> {
   const outcome: IAutoMovieMotionHumanCustody.IReceive["outcome"] =
     props.outcome ?? "transfer";
-  const contact: Instant = "contact" as Instant;
-  const located: ReturnType<typeof frameOf> = frameOf(
-    context,
-    props.meeting,
-    context.offset + props.meeting.time,
-  );
+  const contact: Instant = props.time ?? ("contact" as Instant);
+  // Both performers read the contact's second from the timing they agreed on.
+  const at: number = props.phases.time(contact);
+  const located: ReturnType<typeof frameOf> = frameOf(context, props.meeting, at);
   if (!located.success) return located;
-  const timing: ReturnType<typeof handoverContact> = handoverContact(
-    props.phases,
-    contact,
-    props.meeting,
-    context.offset,
-  );
-  if (!timing.success) return timing;
   const frame: IAutoMovieRigidTransform = located.value;
-  const at: number = timing.value;
   if (outcome === "decline")
     return { success: true, value: prepareHumanPart({}) };
   if (outcome === "withdraw" || props.prop === undefined) {
     const short: IAutoMovieMotionHumanDefault.INumbered | undefined =
       outcome === "withdraw" ? defaulted(context, "place.setback") : undefined;
-    const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
+    const reached: ReturnType<typeof reachPrepareArm> = reachPrepareArm(
       context,
       {
         phases: props.phases,
@@ -93,7 +81,7 @@ export function custodyReceive<Instant extends string>(
   }
   if (
     props.site === undefined ||
-    !AutoMovieMotionHumanFrame.affords(context, {
+    !readHumanPropReferenceConditions(context, {
       prop: props.prop,
       sites: [props.site],
       time: at,
@@ -156,7 +144,6 @@ export function custodyReceive<Instant extends string>(
       ...(along === undefined ? {} : { along }),
       ...(props.stages === undefined ? {} : { stages: props.stages }),
     },
-    false,
     false,
     station.value?.others,
   );

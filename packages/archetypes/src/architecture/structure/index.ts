@@ -19,7 +19,6 @@ export * from "./AutoMovieArchetypePayStation";
 export * from "./AutoMovieArchetypeRamp";
 export * from "./AutoMovieArchetypeRopeStanchions";
 export * from "./AutoMovieArchetypeRoundabout";
-export * from "./AutoMovieArchetypeRoundaboutRide";
 export * from "./AutoMovieArchetypeSandbag";
 export * from "./AutoMovieArchetypeSeesaw";
 export * from "./AutoMovieArchetypeSignPost";

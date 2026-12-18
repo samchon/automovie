@@ -1,6 +1,9 @@
 /** The `kind: "rolling"` variant of `Relief`. */
 export interface IAutoMovieTerrainRecipeReliefRolling {
-  /** Bounded seeded waves around a mean height. */
+  /**
+   * Bounded seeded swells around a mean height: one octave of the gradient
+   * noise of `kind: "noise"`.
+   */
   kind: "rolling";
   /** Mean offset in metres from the module origin. The default is zero. */
   height?: number;
@@ -11,7 +14,7 @@ export interface IAutoMovieTerrainRecipeReliefRolling {
    */
   amplitude: number;
   /**
-   * Distance in metres over which a wave repeats, strictly positive.
+   * Wavelength of the swells in metres, strictly positive.
    *
    * @exclusiveMinimum 0
    */

@@ -4,6 +4,8 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieCoreContourLoftCurves64 } from "../../../geometry/loft/AutoMovieCoreContourLoftCurves64";
+import type { IBinaryMinHeap } from "../../priority-queue/IBinaryMinHeap";
+import { createBinaryMinHeap } from "../../priority-queue/createBinaryMinHeap";
 import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { IContourEdgeRowsUse } from "./IContourEdgeRowsUse";
 import type { IContourEdgeUse } from "./IContourEdgeUse";
@@ -318,37 +320,13 @@ export function tessellateContourStrip64(
         );
     }
   }
-  const heap: Path[] = [];
-  function before(a: Path, b: Path): boolean {
-    return a.score < b.score || (a.score === b.score && a.serial < b.serial);
-  }
+  const open: IBinaryMinHeap<Path> = createBinaryMinHeap(
+    (a: Path, b: Path): boolean =>
+      a.score < b.score || (a.score === b.score && a.serial < b.serial),
+  );
   function push(path: Path): void {
-    heap.push(path);
-    let at: number = heap.length - 1;
-    peakQueue = Math.max(peakQueue, heap.length);
-    while (at > 0) {
-      const parent: number = Math.floor((at - 1) / 2);
-      if (!before(heap[at], heap[parent])) break;
-      [heap[at], heap[parent]] = [heap[parent], heap[at]];
-      at = parent;
-    }
-  }
-  function pop(): Path {
-    const first: Path = heap[0],
-      last: Path = heap.pop()!;
-    if (heap.length) {
-      heap[0] = last;
-      let at: number = 0;
-      while (at * 2 + 1 < heap.length) {
-        let child: number = at * 2 + 1;
-        if (child + 1 < heap.length && before(heap[child + 1], heap[child]))
-          child++;
-        if (!before(heap[child], heap[at])) break;
-        [heap[at], heap[child]] = [heap[child], heap[at]];
-        at = child;
-      }
-    }
-    return first;
+    open.push(path);
+    peakQueue = Math.max(peakQueue, open.size());
   }
   const initial: Path | undefined = solve(new Set());
   if (initial === undefined)
@@ -385,8 +363,8 @@ export function tessellateContourStrip64(
   }
   push(initial);
   const visited: Set<string> = new Set([""]);
-  while (heap.length) {
-    const path: Path = pop();
+  while (open.size() > 0) {
+    const path: Path = open.pop();
     conflict = [];
     let failure: Error | undefined;
     try {

@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { FISH_BANDS } from "../../internal/fish-geometry/FISH_BANDS";
 import { FISH_SEGMENTS } from "../../internal/fish-geometry/FISH_SEGMENTS";
 import { FISH_UNITS } from "../../internal/fish-geometry/FISH_UNITS";
@@ -63,11 +63,11 @@ export namespace AutoMovieArchetypeFish {
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = FISH_UNITS;
 
   /** The rainbow trout's length band, with its source. */
   export const BANDS: Readonly<
-    Record<DrawnDimension, IAutoMovieArchetypeBand>
+    Record<DrawnDimension, IAutoMovieModelBand>
   > = FISH_BANDS;
 }

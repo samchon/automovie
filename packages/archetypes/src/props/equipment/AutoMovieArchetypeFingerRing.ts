@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { FINGER_RING_BANDS } from "../../internal/wearable-geometry/FINGER_RING_BANDS";
 import { FINGER_RING_UNITS } from "../../internal/wearable-geometry/FINGER_RING_UNITS";
 import { createFingerRingArchetype } from "../../internal/wearable-geometry/createFingerRingArchetype";
@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypeFingerRing {
 
   /** Units for the circumference, wire diameter and whole ring mass. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = FINGER_RING_UNITS;
 
   /**
@@ -53,6 +53,6 @@ export namespace AutoMovieArchetypeFingerRing {
   }
 
   /** The source bands for inner circumference, wire diameter and gold-band mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     FINGER_RING_BANDS;
 }

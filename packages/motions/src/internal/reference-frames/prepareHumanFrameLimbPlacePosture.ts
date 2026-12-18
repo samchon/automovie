@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanLimbs";
 import { humanFrameLimbPlaceJoints } from "./humanFrameLimbPlaceJoints";
 
@@ -24,11 +24,9 @@ export function prepareHumanFrameLimbPlacePosture(
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
   const flexion: number =
     limb === "leg"
-      ? (AutoMovieMotionHumanDefaults.value(context, { key: "hang.knee" })
-          .value as number)
+      ? defaultsNumber(context, { key: "hang.knee" }).value
       : name === "carry"
-        ? (AutoMovieMotionHumanDefaults.value(context, { key: "carry.elbow" })
-            .value as number)
+        ? defaultsNumber(context, { key: "carry.elbow" }).value
         : 0;
   // A straight hanging arm is abducted just enough that its hand clears the
   // thigh: the wrist's line, half the closed hand's depth (taken as half the

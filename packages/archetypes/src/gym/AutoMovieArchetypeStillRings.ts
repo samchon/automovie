@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { STILL_RINGS_BANDS } from "../internal/suspended-apparatus/STILL_RINGS_BANDS";
 import { STILL_RINGS_UNITS } from "../internal/suspended-apparatus/STILL_RINGS_UNITS";
 import { createStillRingsArchetype } from "../internal/suspended-apparatus/createStillRingsArchetype";
@@ -70,10 +70,10 @@ export namespace AutoMovieArchetypeStillRings {
 
   /** Metres for geometry and kilograms for model mass. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = STILL_RINGS_UNITS;
 
   /** Official dimensional bands and a provisional mass for the coarse frame. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     STILL_RINGS_BANDS;
 }

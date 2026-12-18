@@ -213,40 +213,6 @@ function sailingStudy(
 /** Entity motions that the gallery prepares and the website bakes. */
 export const SCENES_ENTITY: readonly IScene[] = [
   {
-    id: "entity-trouser-bend",
-    title: "A knee bends inside a sewn cut",
-    summary: "A fitting rig bends the left trouser leg while the waistband and right leg stay still.",
-    setting: "entity",
-    cast: [],
-    composition: {
-      version: 3, seed: "trouser-bend", performers: [], mutuals: [],
-      entityMotion: {
-        end: 1, laws: [],
-        cloth: { name: "AutoMovieMotionGarmentPose.prepare", subject: "trousers", bend: 25 },
-      },
-    },
-    takes: [{ label: "Staged take" }],
-    camera: { view: "three-quarter" },
-    needs: [],
-  },
-  {
-    id: "entity-trouser-lift",
-    title: "A supported cut rises",
-    summary: "The supports lift both trouser legs together, preserving the shape of the sewn panels.",
-    setting: "entity",
-    cast: [],
-    composition: {
-      version: 3, seed: "trouser-lift", performers: [], mutuals: [],
-      entityMotion: {
-        end: 1, laws: [],
-        cloth: { name: "AutoMovieMotionGarmentPose.carry", subject: "trousers", lift: 0.3 },
-      },
-    },
-    takes: [{ label: "Staged take" }],
-    camera: { view: "three-quarter" },
-    needs: [],
-  },
-  {
     id: "entity-cloth-capsule",
     title: "Rounded prop lifts a pinned towel",
     summary: "A stock pike's padded tip lifts the center of a towel held at its four corners. The cloth reacts to the rounded contact and slows the prop.",
@@ -405,8 +371,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
       rotor: "mainRotor",
       descent: {
         position: { x: -3, y: 5, z: 0 }, velocity: { x: 2, y: -1, z: 0 },
-        time: 0, ground: 0, heading: 90, pitch: 0, speed: 3,
-        spin: "clockwise", flare: 2, sink: 1,
+        time: 0, heading: 90, pitch: 0, speed: 3, spin: "clockwise",
         keys: [
           { time: 2, position: { x: 1, y: 2, z: 0 }, velocity: { x: 2, y: -2, z: 0 }, pitch: -20, speed: 5 },
           { time: 3, position: { x: 2.5, y: 0.5, z: 0 }, velocity: { x: 1, y: -1, z: 0 }, pitch: -8, speed: 7 },

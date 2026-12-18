@@ -3,16 +3,12 @@ import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
-import type { AutoMovieAffordanceKind } from "../../../model/AutoMovieAffordanceKind";
 import type { IAutoMovieAffordance } from "../../../model/IAutoMovieAffordance";
 import type { IAutoMovieBody } from "../../../model/IAutoMovieBody";
 import type { IAutoMoviePhysicalShape } from "../../../physics/IAutoMoviePhysicalShape";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
-import type { IAutoMovieSoftCollider } from "../../../soft/IAutoMovieSoftCollider";
-import type { IAutoMovieSoftSolver } from "../../../soft/IAutoMovieSoftSolver";
-import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanProp } from "../templates/interaction/IAutoMovieMotionHumanProp";
-import type { IAutoMovieMotionHumanSeated } from "../templates/locomotion/IAutoMovieMotionHumanSeated";
+import type { IAutoMovieMotionHumanSoftCord } from "../templates/interaction/IAutoMovieMotionHumanSoftCord";
 import type { IAutoMovieMotionHumanObjectLegacyPlacement } from "./IAutoMovieMotionHumanObjectLegacyPlacement";
 import type { IAutoMovieMotionHumanObjectPlacementSelection } from "./IAutoMovieMotionHumanObjectPlacementSelection";
 
@@ -28,10 +24,6 @@ import type { IAutoMovieMotionHumanObjectPlacementSelection } from "./IAutoMovie
  * the contact the object names instead of to coordinates written by hand.
  */
 export namespace IAutoMovieMotionHumanObject {
-  /** Place a declared seat and its linked supports in world space. */
-  export type SeatReader = (
-    placement: IPlacement,
-  ) => IAutoMovieMotionHumanSeated.ISeat;
   /** Select the attachment frame for a held or worn prop. */
   export interface IGrip {
     /** Selects a grip socket when `bone` is omitted. */
@@ -55,6 +47,9 @@ export namespace IAutoMovieMotionHumanObject {
 
     /** Its contacts, in its own space. */
     affordances?: readonly IAutoMovieAffordance[] | null;
+
+    /** Its taut lines and their rest lengths; none when absent. */
+    readonly spans?: readonly ISpan[];
 
     /** Endpoints of a declared span at this model's current articulation state. */
     span?: SpanReader;
@@ -98,50 +93,26 @@ export namespace IAutoMovieMotionHumanObject {
     id: string,
   ) => IAutoMovieResult<ISpanEnds, IAutoMovieArchetypeError, null>;
 
-  /** The model's declared span geometry and its current endpoint reader. */
-  export type ISpanModel = IModel &
-    Required<Pick<IModel, "span">> & {
-      /**
-       * Each line's stable id, radius and declared length, null for a rigid
-       * span.
-       */
-      readonly spans: readonly {
-        readonly id: string;
-        readonly radius: number;
-        readonly length: number | null;
-      }[];
-    };
+  /** A line that runs taut between two ends of a model. */
+  export interface ISpan {
+    /** The line's id in the model. */
+    readonly id: string;
 
-  /** A declared span's soft-cord placement and physical discretization. */
-  export interface ICord {
-    /** Unique subject id of the soft cord in the performance. */
-    subject: string;
+    /** Radius, metres. */
+    readonly radius: number;
 
-    /** The existing prop built from the same model, included in the performance. */
-    owner: Pick<IAutoMovieMotionHumanProp, "subject" | "frame" | "motion">;
+    /** Rest length, metres, or null for a rigid span. */
+    readonly length: number | null;
+  }
 
-    /**
-     * Number of cord links, at least two. The soft body has one more particle.
-     *
-     * @minimum 2
-     * @multipleOf 1
-     */
-    links: number;
+  /** A soft cord and the prop it hangs on. */
+  export interface ICord
+    extends Omit<IAutoMovieMotionHumanSoftCord, "type" | "owner" | "span"> {
+    /** The cord's subject, unique in the performance. */
+    readonly subject: string;
 
-    /** Total cord mass in kilograms, distributed along the line. */
-    mass: number;
-
-    /** The fixed-step solver's integration, stiffness and budget settings. */
-    solver: IAutoMovieSoftSolver;
-
-    /** Coulomb friction coefficient used for cord contact. */
-    friction: number;
-
-    /** Whether the cord asks the engine to project self-contact. */
-    selfCollision?: boolean;
-
-    /** Additional collision boundaries, absent for a free-hanging cord. */
-    colliders?: readonly IAutoMovieSoftCollider[];
+    /** The prop whose model declares the span, staged in the same performance. */
+    readonly owner: Pick<IAutoMovieMotionHumanProp, "subject" | "frame">;
   }
 
   /**
@@ -180,69 +151,6 @@ export namespace IAutoMovieMotionHumanObject {
 
     /** Object yaw in degrees about world +Y. */
     yaw: number;
-  }
-
-  /** What a prop is asked to be (`AutoMovieMotionHumanObject.check`). */
-  export interface ICheck {
-    /** The prop's subject. */
-    prop: string;
-
-    /**
-     * What it must be: `ball`, a portable prop of one sphere; `portable`, one a
-     * hand may carry; `fixture`, one no hand carries. Any when absent.
-     */
-    kind?: "ball" | "portable" | "fixture";
-
-    /** The sites it must declare; none when absent. */
-    sites?: readonly string[];
-
-    /** The joint travels it must show at the second; none when absent. */
-    joints?: readonly IJointState[];
-
-    /** The hand that must hold it, or `none`; unchecked when absent. */
-    held?: AutoMovieHumanSide | "none";
-
-    /** The second, since the action's start; 0 when absent. */
-    time?: number;
-  }
-
-  /** A site read from a prop (`AutoMovieMotionHumanObject.site`). */
-  export interface ISite {
-    /** The prop's subject. */
-    prop: string;
-
-    /** The site's affordance id. */
-    site: string;
-
-    /** The kinds the act can use; any when absent. */
-    kinds?: readonly AutoMovieAffordanceKind[];
-
-    /** The template's input that named the site. */
-    axis: string;
-  }
-
-  /** A joint travel a prop must show. */
-  export interface IJointState {
-    /** The articulation's id. */
-    articulation: string;
-
-    /** Its travel, metres or degrees, within the film's tolerance. */
-    travel: number;
-  }
-
-  /** A point read against a prop's surface (`AutoMovieMotionHumanObject.over`). */
-  export interface IOver {
-    /** The prop's subject. */
-    prop: string;
-
-    /** The surface's site. */
-    site: string;
-
-    /** The frame whose origin is read. */
-    target: IAutoMovieMotionFrameTarget;
-
-    /** The second, since the action's start. */
-    time: number;
   }
 
   interface IPlacementOptions {

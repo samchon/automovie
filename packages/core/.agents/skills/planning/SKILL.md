@@ -11,7 +11,7 @@ Core orders results without knowing what they mean. A producer package declares 
 
 Declare a prerequisite for every ordering a result needs, including observable effects and checks that must precede it. An undeclared ordering can change.
 
-Supply only the active branch when alternatives have different dependencies, and bind a newly reached branch with a new plan. Split a node whose outputs depend on different inputs. A node returning two independent outputs can create a false cycle or a false invalidation.
+Supply only the active branch when alternatives have different dependencies, and bind a newly reached branch with a new plan. Split and skip calculations under the root `optimization` skill.
 
 ## Query
 
@@ -19,4 +19,4 @@ Supply only the active branch when alternatives have different dependencies, and
 
 `affected` is an upper bound. The producer decides where propagation stops, because only it can prove a recomputed result unchanged.
 
-Report every malformed reference, then one cycle per strongly connected component with a witness path. Read declarations as data. Never run a getter or callback to discover a dependency.
+Report every malformed reference, then one cycle per strongly connected component with a witness path. Read declarations as data.

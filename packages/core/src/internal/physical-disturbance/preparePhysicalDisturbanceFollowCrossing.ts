@@ -1,6 +1,8 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalDisturbanceFollow } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceFollow";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
 import { preparePlanarPolygonInside } from "../planar-polygon/preparePlanarPolygonInside";
 import { addPhysicalDisturbanceForm } from "./addPhysicalDisturbanceForm";
@@ -54,16 +56,14 @@ export function preparePhysicalDisturbanceFollowCrossing(
   let before: number = start;
   for (let i: number = 1; i <= grid; ++i) {
     const t: number = start + ((end - start) * i) / grid;
-    if (inside(t)) {
-      let low: number = before;
-      let high: number = t;
-      for (let j: number = 0; j < 48; ++j) {
-        const middle: number = (low + high) / 2;
-        if (inside(middle)) high = middle;
-        else low = middle;
-      }
-      return high;
-    }
+    if (inside(t))
+      // A grid step that rounds away leaves no width to scale.
+      return bracketedBisection(
+        (at: number): boolean => !inside(at),
+        before,
+        t,
+        Math.max(Number.MIN_VALUE, (t - before) * powBinary64(2, -47.5)),
+      );
     before = t;
   }
   return end;

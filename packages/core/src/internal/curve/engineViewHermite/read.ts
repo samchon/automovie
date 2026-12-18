@@ -1,6 +1,6 @@
 import type { IAutoMovieViewHermite } from "@automovie/interface";
 
-import { interval } from "./interval";
+import { locateSpan } from "../../sorted-search/locateSpan";
 
 /** Read the value and both parameter derivatives from one source span. */
 export function read(
@@ -26,7 +26,7 @@ export function read(
     const value: number = curve.ys[i]! + (x - curve.xs[i]!) * slope;
     return third ? [value, slope, 0, 0] : [value, slope, 0];
   }
-  const k: number = interval(curve.xs, x);
+  const k: number = locateSpan(curve.xs, x);
   const i: number = x === curve.xs[last]! ? last : k;
   const knot: boolean = x === curve.xs[i]!;
   if (knot && !third) return [curve.ys[i]!, curve.first[i]!, curve.second[i]!];

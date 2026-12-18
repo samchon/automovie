@@ -1,8 +1,49 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCookingPot } from "../../props/household/AutoMovieArchetypeCookingPot";
-import { cookingPotVesselConstruction } from "./cookingPotVesselConstruction";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
-/** Build a floor-supported steel cooking vessel with an open top. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCookingPot } from "../../props/household/AutoMovieArchetypeCookingPot";
+import { VESSEL_COLORS } from "./VESSEL_COLORS";
+import { VESSEL_GRIP } from "./VESSEL_GRIP";
+import { VESSEL_HANDLE } from "./VESSEL_HANDLE";
+import { VESSEL_WALL } from "./VESSEL_WALL";
+import { declareVesselWell } from "./declareVesselWell";
+import { drawVessel } from "./drawVessel";
+
+type Declared = Pick<
+  IAutoMovieModelDeclaration<
+    AutoMovieArchetypeCookingPot.Affordance,
+    AutoMovieArchetypeCookingPot.Dimension
+  >,
+  "parts"
+> &
+  Required<
+    Pick<
+      IAutoMovieModelDeclaration<
+        AutoMovieArchetypeCookingPot.Affordance,
+        AutoMovieArchetypeCookingPot.Dimension
+      >,
+      "sites"
+    >
+  >;
+
+/** A stockpot handle's length and how far it stands off the wall, metres. */
+const BAR: number = 0.1;
+const STAND: number = 0.03;
+const BLACK: string = "#2c2f33";
+const SIDES = [
+  { id: "leftHandle", wall: "wallLeft", edge: "max", out: 1 },
+  { id: "rightHandle", wall: "wallRight", edge: "min", out: -1 },
+] as const;
+const ARMS = [
+  { id: "Front", end: 1 },
+  { id: "Back", end: -1 },
+] as const;
+
+/** An open steel saucepan with a long handle, or a stockpot with two. */
 export function createCookingPotArchetype(
   params: AutoMovieArchetypeCookingPot.IParams,
   seed?: number,
@@ -10,5 +51,125 @@ export function createCookingPotArchetype(
   AutoMovieArchetypeCookingPot.Affordance,
   AutoMovieArchetypeCookingPot.Dimension
 > {
-  return cookingPotVesselConstruction(params.kind, params, seed);
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawVessel(params.kind, params, seed),
+  );
+  if (!dimensions.success) return dimensions;
+  const { diameter, height, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeCookingPot.Dimension, number>
+  >;
+  const well = declareVesselWell(diameter, height, VESSEL_COLORS[params.kind]);
+  const handles: Declared =
+    params.kind === "saucepan" ? SAUCEPAN_HANDLE : STOCKPOT_HANDLES;
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: params.kind,
+    dimensions: dimensions.value,
+    parts: [...well.parts, ...handles.parts],
+    connections: well.connections,
+    sites: [...well.sites, ...handles.sites],
+    physics: { mass, material: "steel" },
+  });
 }
+
+/** One rod straight out from the wall, a grip's width below the rim. */
+const SAUCEPAN_HANDLE: Declared = {
+  parts: [
+    {
+      id: "handle",
+      shape: {
+        type: "strut",
+        radius: VESSEL_GRIP / 2,
+        from: {
+          part: "wallLeft",
+          align: { x: "max", y: "max" },
+          offset: { y: -VESSEL_GRIP },
+        },
+        to: {
+          part: "wallLeft",
+          align: { x: "max", y: "max" },
+          offset: { x: VESSEL_HANDLE, y: -VESSEL_GRIP },
+        },
+      },
+      color: BLACK,
+    },
+  ],
+  sites: [
+    {
+      id: "handle",
+      kind: "handle",
+      symmetry: "none",
+      at: {
+        part: "handle",
+        axes: "model",
+        facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+      },
+      grip: "power",
+      aperture: VESSEL_GRIP,
+      length: VESSEL_HANDLE,
+    },
+  ],
+};
+
+/** Two bars along Z, each held off its wall by two arms. */
+const STOCKPOT_HANDLES: Declared = {
+  parts: SIDES.flatMap((side): IAutoMovieModelElement[] => {
+    const at = {
+      part: side.wall,
+      align: { x: side.edge, y: "max" },
+    } as const;
+    return [
+      {
+        id: side.id,
+        shape: {
+          type: "strut",
+          radius: VESSEL_GRIP / 2,
+          from: {
+            ...at,
+            offset: { x: side.out * STAND, y: -VESSEL_GRIP, z: -BAR / 2 },
+          },
+          to: {
+            ...at,
+            offset: { x: side.out * STAND, y: -VESSEL_GRIP, z: BAR / 2 },
+          },
+        },
+        color: BLACK,
+      },
+      ...ARMS.map((arm): IAutoMovieModelElement => {
+        const z: number = arm.end * (BAR / 2 - VESSEL_GRIP / 2);
+        return {
+          id: `${side.id}${arm.id}`,
+          shape: {
+            type: "strut",
+            radius: VESSEL_GRIP / 2,
+            from: {
+              ...at,
+              offset: { x: (-side.out * VESSEL_WALL) / 2, y: -VESSEL_GRIP, z },
+            },
+            to: {
+              ...at,
+              offset: { x: side.out * STAND, y: -VESSEL_GRIP, z },
+            },
+          },
+          color: BLACK,
+        };
+      }),
+    ];
+  }),
+  sites: SIDES.map(
+    (side) =>
+      ({
+        id: side.id,
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: side.id,
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "hook",
+        aperture: VESSEL_GRIP,
+        length: BAR,
+      }) as const,
+  ),
+};

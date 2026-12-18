@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieDrawnSurfacePoint } from "./IAutoMovieDrawnSurfacePoint";
 
 /** One drawn surface the ray through a picked point crosses. */
 export interface IAutoMovieInspectionPickHit {
@@ -36,6 +37,9 @@ export interface IAutoMovieInspectionPickHit {
 
   /** World point of the hit, metres. */
   point: IAutoMovieVector3;
+
+  /** The hit as a point of its surface, which another frame can place again. */
+  surface: IAutoMovieDrawnSurfacePoint;
 }
 
 /** Named shapes of `IAutoMovieInspectionPickHit`. */

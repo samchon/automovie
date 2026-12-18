@@ -1,0 +1,200 @@
+import assert from "node:assert/strict";
+import type { IAutoMovieDecodedScore } from "@automovie/interface";
+import { describe, test } from "vitest";
+
+import { AutoMovieIngestMidi } from "./AutoMovieIngestMidi";
+import { AutoMovieIngestMusicXml } from "./AutoMovieIngestMusicXml";
+
+describe("AutoMovieIngestMusicXml", () => {
+  test("a dotted-quarter tempo at the same number shortens every later quarter, as a MIDI file of the same music does", () => {
+    const score: IAutoMovieDecodedScore = AutoMovieIngestMusicXml.read(CHANGE);
+    assert.equal(score.format, "musicxml");
+    assert.equal(score.division, 2);
+    assert.deepEqual(score.tempos, [
+      { tick: 0, secondsPerQuarter: 0.5, second: 0 },
+      { tick: 6, secondsPerQuarter: 1 / 3, second: 1.5 },
+    ]);
+    assert.deepEqual(score.meters, [{ tick: 0, numerator: 4, denominator: 4 }]);
+    assert.deepEqual(
+      score.notes.map(({ pitch, onset, duration, fingering, staff, voice, seconds }) => [pitch, onset, duration, fingering, staff, voice, seconds]),
+      [
+        [60, 0, 2, 1, null, null, { start: 0, end: 0.5 }],
+        [64, 0, 2, 3, null, null, { start: 0, end: 0.5 }],
+        [62, 2, 4, 2, null, null, { start: 0.5, end: 1.5 }],
+        [67, 6, 2, 5, null, null, { start: 1.5, end: 1.5 + 1 / 3 }],
+      ],
+    );
+    assert.deepEqual(score.unsupported, []);
+    // Three quarters of 4/4 open the score, so it is a pickup on beats 2 to 4.
+    assert.deepEqual(score.beats, [
+      { tick: 0, second: 0, bar: 0, beat: 2 },
+      { tick: 2, second: 0.5, bar: 0, beat: 3 },
+      { tick: 4, second: 1, bar: 0, beat: 4 },
+      { tick: 6, second: 1.5, bar: 1, beat: 1 },
+    ]);
+
+    // The same music as a MIDI file: 500000 and 333333 microseconds per
+    // quarter note, two ticks per quarter.
+    const midi: IAutoMovieDecodedScore = AutoMovieIngestMidi.read(SAME_MIDI);
+    assert.deepEqual(midi.notes.map(({ pitch, onset }) => [pitch, onset]), score.notes.map(({ pitch, onset }) => [pitch, onset]));
+    // Microseconds round 1/3 s; the onsets agree within one sample at 48 kHz.
+    midi.notes.forEach((note, i): void => {
+      assert.ok(Math.abs(note.seconds!.start - score.notes[i]!.seconds!.start) < 1 / 48_000);
+      assert.ok(Math.abs(note.seconds!.end - score.notes[i]!.seconds!.end) < 1 / 48_000);
+    });
+  });
+
+  test("backup and forward place two staves of one part, a divisions change joins one grid, and a tie sounds as one note", () => {
+    const score: IAutoMovieDecodedScore = AutoMovieIngestMusicXml.read(PIANO);
+    // Divisions 2 and then 3 meet on a grid of 6 ticks per quarter.
+    assert.equal(score.division, 6);
+    assert.deepEqual(score.meters, [{ tick: 0, numerator: 6, denominator: 8 }]);
+    // 3+3/8 beats once per group of three eighths; the short last bar keeps
+    // only its downbeat.
+    assert.deepEqual(score.beats.map(({ tick, bar, beat }) => [tick, bar, beat]), [[0, 0, 1], [9, 0, 2], [18, 1, 1]]);
+    assert.deepEqual(
+      score.notes.map(({ pitch, onset, duration, staff, voice, fingering }) => [pitch, onset, duration, staff, voice, fingering]),
+      [
+        // Right hand: a dotted half C5 tied over the bar to a quarter.
+        [72, 0, 24, 1, "1", 5],
+        // Left hand after <backup>: a quarter rest, then a C3 eighth;
+        // <forward> skips an eighth before G2.
+        [48, 6, 3, 2, "5", 1],
+        [43, 12, 6, 2, "5", null],
+        // Second measure, after a divisions change to 3: a triplet eighth.
+        [74, 24, 2, 1, "1", 4],
+      ],
+    );
+    // The measure's own <sound tempo> is quarter notes per minute.
+    assert.deepEqual(score.tempos, [{ tick: 0, secondsPerQuarter: 60 / 90, second: 0 }]);
+    assert.deepEqual(
+      score.unsupported.map(({ kind, track, tick }) => [kind, track, tick]),
+      [
+        ["missingFingering", 0, 12],
+        ["graceNote", 0, 24],
+        ["repeat", 0, 26],
+      ],
+    );
+  });
+
+  test("a direction's metronome mark wins over its sound tempo, a pickup starts the score, and an empty measure lasts its bar", () => {
+    const score: IAutoMovieDecodedScore = AutoMovieIngestMusicXml.read(PICKUP);
+    // The half note beat at 30 is 1 s per quarter; the sound's 200 is ignored.
+    assert.deepEqual(score.tempos, [{ tick: 0, secondsPerQuarter: 1, second: 0 }]);
+    assert.deepEqual(score.meters, [{ tick: 0, numerator: 3, denominator: 4 }]);
+    // Pickup of one quarter, an empty 3/4 bar, then the downbeat.
+    assert.deepEqual(score.notes.map(({ pitch, onset, seconds }) => [pitch, onset, seconds]), [
+      [67, 0, { start: 0, end: 1 }],
+      [72, 4, { start: 4, end: 7 }],
+    ]);
+    // The fermata adds no time; it is reported for the author to time.
+    assert.deepEqual(score.unsupported.map(({ kind, tick }) => [kind, tick]), [["fermata", 4]]);
+    // The pickup is the third beat of 3/4, and the empty bar beats in full.
+    assert.deepEqual(score.beats.map(({ tick, second, bar, beat }) => [tick, second, bar, beat]), [
+      [0, 0, 0, 3],
+      [1, 1, 1, 1], [2, 2, 1, 2], [3, 3, 1, 3],
+      [4, 4, 2, 1], [5, 5, 2, 2], [6, 6, 2, 3],
+    ]);
+  });
+
+  test("a score without a tempo reads its notes without seconds and reports why", () => {
+    const score: IAutoMovieDecodedScore = AutoMovieIngestMusicXml.read(
+      document(`<measure number="1"><attributes><divisions>1</divisions></attributes>${note("C", 4, 1, "<technical><fingering>1</fingering></technical>")}</measure>`),
+    );
+    assert.equal(score.notes[0]!.seconds, null);
+    assert.deepEqual(score.unsupported.map(({ kind }) => kind), ["missingTempo"]);
+  });
+
+  test("refuses a timewise score, a zero tempo, a duration before divisions or off the grid, and malformed XML", () => {
+    const cases: readonly (readonly [string, RegExp])[] = [
+      [`<?xml version="1.0"?><score-timewise version="4.0"></score-timewise>`, /partwise/],
+      [document(`<measure number="1"><attributes><divisions>1</divisions></attributes><sound tempo="0"/></measure>`), /tempo of 0/],
+      [document(`<measure number="1">${note("C", 4, 1, "")}</measure>`), /before any <divisions>/],
+      [document(`<measure number="1"><attributes><divisions>2</divisions></attributes>${note("C", 4, 0.5, "")}</measure>`), /not a whole number of divisions/],
+      [document(`<measure number="1"><attributes><divisions>0</divisions></attributes></measure>`), /not a positive whole number/],
+      [`<score-partwise><part id="P1"></score-partwise>`, /./],
+    ];
+    for (const [text, message] of cases) assert.throws(() => AutoMovieIngestMusicXml.read(text), message);
+  });
+});
+
+/** A partwise document of one part around the given measures. */
+function document(measures: string): string {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+<part id="P1">${measures}</part></score-partwise>`;
+}
+
+/** A pitched note of a duration in divisions, with its notations. */
+function note(step: string, octave: number, duration: number, notations: string, extra: string = ""): string {
+  return `<note>${extra.includes("<chord/>") ? "<chord/>" : ""}<pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${duration}</duration>${extra.replace("<chord/>", "")}${notations === "" ? "" : `<notations>${notations}</notations>`}</note>`;
+}
+
+/** A finger. */
+function finger(value: number): string {
+  return `<technical><fingering>${value}</fingering></technical>`;
+}
+
+/** A quarter note equals 120, then a dotted quarter does. */
+const CHANGE: string = document(`
+<measure number="1">
+  <attributes><divisions>2</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+  <direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>120</per-minute></metronome></direction-type></direction>
+  ${note("C", 4, 2, finger(1))}
+  ${note("E", 4, 2, finger(3), "<chord/>")}
+  ${note("D", 4, 4, finger(2))}
+</measure>
+<measure number="2">
+  <direction><direction-type><metronome><beat-unit>quarter</beat-unit><beat-unit-dot/><per-minute>120</per-minute></metronome></direction-type></direction>
+  ${note("G", 4, 2, finger(5))}
+</measure>`);
+
+/** `CHANGE` as a format 0 MIDI file. */
+const SAME_MIDI: Uint8Array = new Uint8Array([
+  0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 2,
+  0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, 50,
+  0x00, 0xff, 0x51, 0x03, 0x07, 0xa1, 0x20,
+  0x00, 0x90, 60, 0x40,
+  0x00, 0x90, 64, 0x40,
+  0x02, 0x80, 60, 0x00,
+  0x00, 0x80, 64, 0x00,
+  0x00, 0x90, 62, 0x40,
+  0x04, 0x80, 62, 0x00,
+  0x00, 0xff, 0x51, 0x03, 0x05, 0x16, 0x15,
+  0x00, 0x90, 67, 0x40,
+  0x02, 0x80, 67, 0x00,
+  0x00, 0xff, 0x2f, 0x00,
+]);
+
+/** Two staves of one part with voices, a tie, a grace note and a repeat. */
+const PIANO: string = document(`
+<measure number="1">
+  <attributes><divisions>2</divisions><staves>2</staves><time><beats>3+3</beats><beat-type>8</beat-type></time></attributes>
+  <sound tempo="90"/>
+  ${note("C", 5, 6, `<tied type="start"/>${finger(5)}`, `<tie type="start"/><voice>1</voice><staff>1</staff>`)}
+  <backup><duration>6</duration></backup>
+  <note><rest/><duration>2</duration><voice>5</voice><staff>2</staff></note>
+  ${note("C", 3, 1, finger(1), "<voice>5</voice><staff>2</staff>")}
+  <forward><duration>1</duration><voice>5</voice><staff>2</staff></forward>
+  ${note("G", 2, 2, "", "<voice>5</voice><staff>2</staff>")}
+</measure>
+<measure number="2">
+  <attributes><divisions>3</divisions></attributes>
+  ${note("C", 5, 3, `<tied type="stop"/>`, `<tie type="stop"/><voice>1</voice><staff>1</staff>`)}
+  <note><grace/><pitch><step>E</step><octave>5</octave></pitch><voice>1</voice><staff>1</staff></note>
+  ${note("D", 5, 1, finger(4), "<voice>1</voice><staff>1</staff>")}
+  <barline location="right"><repeat direction="backward"/></barline>
+</measure>`);
+
+/** A pickup quarter, an empty bar, then a dotted-half downbeat. */
+const PICKUP: string = document(`
+<measure number="0" implicit="yes">
+  <attributes><divisions>1</divisions><time><beats>3</beats><beat-type>4</beat-type></time></attributes>
+  <direction><direction-type><metronome><beat-unit>half</beat-unit><per-minute>30</per-minute></metronome></direction-type><sound tempo="200"/></direction>
+  ${note("G", 4, 1, finger(2))}
+</measure>
+<measure number="1"></measure>
+<measure number="2">
+  ${note("C", 5, 3, `<fermata/>${finger(1)}`)}
+</measure>`);

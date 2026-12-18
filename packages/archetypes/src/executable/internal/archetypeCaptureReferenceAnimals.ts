@@ -1,35 +1,29 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
-import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLead";
-import { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLocomotion";
 import { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IQuadrupedProportionsRay } from "../../internal/quadruped-anatomy/IQuadrupedProportionsRay";
 import { buildCamelBody } from "../../internal/quadruped-anatomy/buildCamelBody";
 import { buildDeerBody } from "../../internal/quadruped-anatomy/buildDeerBody";
 import { buildOxBody } from "../../internal/quadruped-anatomy/buildOxBody";
-import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
-import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
 /**
- * Reference species, equipment and authored faster-gait consumers.
+ * The ox, the camel and the deer, bare and with their equipment.
  *
- * @returns Bare and combined-equipment subjects, their walks and explicitly
- *   authored faster rides.
+ * @returns The bare and the equipped panel by their subject names.
  */
 export function archetypeCaptureReferenceAnimals(): Readonly<
   Record<string, ArchetypeCaptureSubjectFactory>
 > {
-  const entries: Record<string, ArchetypeCaptureSubjectFactory> = {
+  return {
     "reference-quadrupeds": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
         ox: ox(),
@@ -43,91 +37,6 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
         "led-deer": equippedDeer(),
       }),
   };
-  for (const [name, bare, equipped, speed] of [
-    ["ox", ox, equippedOx, 0.71],
-    ["camel", camel, equippedCamel, 1.08],
-    ["deer", deer, equippedDeer, 0.78],
-  ] as const) {
-    entries[`ride-${name}-walk`] = (): IArchetypeCaptureSubject =>
-      walk(name, bare(), speed);
-    entries[`ride-equipped-${name}-walk`] = (): IArchetypeCaptureSubject =>
-      walk(name, equipped(), speed);
-  }
-
-  // These speeds demonstrate authoring capability rather than measured timing.
-  entries["ride-camel-pace"] = (): IArchetypeCaptureSubject => {
-    const animal: ReturnType<typeof camel> = camel();
-    return createMovingArchetypeCaptureSubject(
-      "camel",
-      readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
-        animal,
-        {
-          start: { x: 0, z: 0, heading: 0 },
-          legs: [{ kind: "straight", length: 12 }],
-          cruise: 3,
-          startSpeed: 3,
-          endSpeed: 3,
-        },
-        "pace",
-        readArchetypeOperation(AutoMovieArchetypeQuadrupedLocomotion.camel({
-          pace: [{ speed: 3, stride: 1, foreStance: 0.45, hindStance: 0.45 }],
-        })),
-      )),
-      animal,
-    );
-  };
-  for (const [gait, speed] of [
-    ["trot", 2],
-    ["gallop", 4],
-  ] as const)
-    entries[`ride-deer-${gait}`] = (): IArchetypeCaptureSubject => {
-    const animal: ReturnType<typeof deer> = deer();
-    return createMovingArchetypeCaptureSubject(
-        "deer",
-        readArchetypeOperation(AutoMovieArchetypeQuadruped.ride(
-          animal,
-          {
-            start: { x: 0, z: 0, heading: 0 },
-            legs: [{ kind: "straight", length: 12 }],
-            cruise: speed,
-            startSpeed: speed,
-            endSpeed: speed,
-          },
-          gait,
-          readArchetypeOperation(AutoMovieArchetypeQuadrupedLocomotion.deer({
-            trot: [{ speed: 2, stride: 0.6, foreStance: 0.3, hindStance: 0.3 }],
-            gallop: [{ speed: 4, stride: 0.5, foreStance: 0.2, hindStance: 0.2 }],
-          })),
-        )),
-        animal,
-      );
-  };
-  return entries;
-
-  /** Prepare one reference animal walking at its selected speed. */
-  function walk(
-    name: string,
-    animal: AutoMovieArchetype,
-    speed: number,
-  ): IArchetypeCaptureSubject {
-    return createMovingArchetypeCaptureSubject(
-      name,
-      readArchetypeOperation(
-        AutoMovieArchetypeQuadruped.ride(
-          animal,
-          {
-            start: { x: 0, z: 0, heading: 0 },
-            legs: [{ kind: "straight", length: 12 }],
-            cruise: speed,
-            startSpeed: speed,
-            endSpeed: speed,
-          },
-          "walk",
-        ),
-      ),
-      animal,
-    );
-  }
 
   function ox(): Extract<ReturnType<typeof AutoMovieArchetypeOx.create>, IAutoMovieResult.ISuccess<unknown>>["value"] {
     return requireArchetypeFixture(
@@ -148,30 +57,26 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
   }
 
   function equippedOx(): Extract<ReturnType<typeof AutoMovieArchetypeOx.create>, IAutoMovieResult.ISuccess<unknown>>["value"] {
-    const oxRig: AutoMovieArchetypeQuadrupedBody.IRig =
-      AutoMovieArchetypeQuadrupedBody.rig(buildOxBody(), ox().dimensions);
-    const neckLength: number = AutoMovieCoreVector3.length(
-      AutoMovieCoreVector3.subtract(oxRig.poll, oxRig.neck),
-    );
+    const fit: IFit = measure(buildOxBody(), ox().dimensions);
 
-    // Explicit gallery dimensions derived from the rest landmarks, not maker or population data.
-    const beam: number = oxRig.neckRadius / 8;
+    // Explicit gallery dimensions derived from the animal's own, not maker or population data.
+    const beam: number = fit.neckRadius / 8;
     return requireArchetypeFixture(
       AutoMovieArchetypeOx.create(
         {
           ...AutoMovieArchetypeOx.REFERENCE,
-          lead: lead(oxRig),
+          lead: lead(fit),
           equipment: {
-            pack: pack(oxRig),
+            pack: pack(fit),
             yoke: {
-              width: 4 * oxRig.neckRadius,
+              width: 4 * fit.neckRadius,
               radius: beam,
-              neckAt: neckLength / 2,
+              neckAt: fit.neck / 2,
               clearance: beam,
               hook: {
                 radius: beam / 2,
-                opening: oxRig.neckRadius,
-                depth: oxRig.neckRadius / 2,
+                opening: fit.neckRadius,
+                depth: fit.neckRadius / 2,
               },
             },
           },
@@ -182,14 +87,16 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
   }
 
   function equippedCamel(): Extract<ReturnType<typeof AutoMovieArchetypeCamel.create>, IAutoMovieResult.ISuccess<unknown>>["value"] {
-    const camelRig: AutoMovieArchetypeQuadrupedBody.IRig =
-      AutoMovieArchetypeQuadrupedBody.rig(buildCamelBody(), camel().dimensions);
+    const fit: IFit = measure(
+      buildCamelBody("mauritanian-adult-female"),
+      camel().dimensions,
+    );
     return requireArchetypeFixture(
       AutoMovieArchetypeCamel.create(
         {
           ...AutoMovieArchetypeCamel.REFERENCE,
-          lead: lead(camelRig),
-          equipment: { pack: pack(camelRig) },
+          lead: lead(fit),
+          equipment: { pack: pack(fit) },
         },
         73,
       ),
@@ -204,27 +111,59 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
 
         // This number now declares complete authored model kilograms, rather than a measured bare/equipment sum.
         mass: bare.dimensions.mass!,
-        lead: lead(
-          AutoMovieArchetypeQuadrupedBody.rig(buildDeerBody(), bare.dimensions),
-        ),
+        lead: lead(measure(buildDeerBody("boso-adult-male"), bare.dimensions)),
       },
       73,
     ));
   }
 }
 
+/** The animal's own sizes its equipment is cut to, metres. */
+interface IFit {
+  /** Length of the neck. */
+  neck: number;
+
+  /** Radius of the neck. */
+  neckRadius: number;
+
+  /** Length of the trunk between the shoulder and the hip joints. */
+  trunk: number;
+
+  /** Half width of the barrel. */
+  across: number;
+
+  /** Half depth of the barrel. */
+  along: number;
+}
+
+/** The ox, the camel and the deer state their necks by a length and a pitch. */
+function measure(
+  body: AutoMovieArchetypeQuadrupedBody.IBody,
+  dimensions: Readonly<
+    Partial<Record<AutoMovieArchetypeQuadrupedBody.Dimension, number>>
+  >,
+): IFit {
+  const withers: number = dimensions.withersHeight!;
+  const girth: number = dimensions.girth!;
+  return {
+    neck: (body.head.poll as IQuadrupedProportionsRay).length * withers,
+    neckRadius: body.neck.radius * withers,
+    trunk: body.lengths.trunk * withers,
+    across: body.section.across * girth,
+    along: body.section.along * girth,
+  };
+}
+
 /*
  * Authored inspection collar/lead ratios fit the neck; they are not maker
  * dimensions.
  */
-function lead(
-  rig: AutoMovieArchetypeQuadrupedBody.IRig,
-): AutoMovieArchetypeQuadrupedLead.IParams {
+function lead(fit: IFit): AutoMovieArchetypeQuadrupedLead.IParams {
   return {
-    width: AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(rig.poll, rig.neck)) / 8,
-    thickness: rig.neckRadius / 16,
-    leadLength: rig.barrel.halfDepth * 2,
-    leadRadius: rig.neckRadius / 32,
+    width: fit.neck / 8,
+    thickness: fit.neckRadius / 16,
+    leadLength: fit.along * 2,
+    leadRadius: fit.neckRadius / 32,
   };
 }
 
@@ -233,14 +172,12 @@ function lead(
  * footprint: the pads' thickness from the barrel's half-width, their upright
  * width from its half-depth.
  */
-function pack(
-  rig: AutoMovieArchetypeQuadrupedBody.IRig,
-): AutoMovieArchetypeQuadrupedEquipment.IPack {
-  const length: number = (rig.trunk - 2 * rig.neckRadius) / 2;
-  const thickness: number = rig.barrel.halfWidth / 8;
+function pack(fit: IFit): AutoMovieArchetypeQuadrupedEquipment.IPack {
+  const length: number = (fit.trunk - 2 * fit.neckRadius) / 2;
+  const thickness: number = fit.across / 8;
   return {
     length,
-    width: rig.barrel.halfDepth / 2,
+    width: fit.along / 2,
     thickness,
     railRadius: thickness / 4,
     clearance: thickness,

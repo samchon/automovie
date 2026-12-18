@@ -16,7 +16,7 @@ import { AutoMovieMotionHumanSeatedTransitions } from "../../templates/everyday/
 import { AutoMovieMotionHumanStandingTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
-import { everydayConversationCases } from "./everydayConversationCases";
+import type { IPlacedSeat } from "./internal/IPlacedSeat";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { placeSeatedSweepChair } from "./internal/placeSeatedSweepChair";
@@ -37,8 +37,6 @@ import { seatedAnkleCrossVerdicts } from "./internal/seatedAnkleCrossVerdicts";
  *   height.
  * - `everyday-seated-chair`: sit on a chair, cross the right ankle over the
  *   left knee, put it down and bounce the left heel four times.
- * - `everyday-conversation-*`: the conversation gaze rows
- *   (`everydayConversationCases`).
  */
 export function everydayActionCases(
   c: everydayCaseKit.IContext,
@@ -48,7 +46,6 @@ export function everydayActionCases(
   if (wants("stance")) stance(c, out);
   if (wants("kneel")) kneel(c, out);
   if (wants("seated")) seated(c, out);
-  if (wants("conversation")) out.push(...everydayConversationCases(c));
   return out;
 }
 
@@ -298,7 +295,7 @@ function seated(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
     yaw: 0,
     depth: 0.35,
   };
-  const chair: IAutoMovieMotionHumanSit.IParams["seat"] = {
+  const chair: IPlacedSeat = {
     at: { x: 0, y: popliteal, z: behind },
     yaw: 0,
     depth: 0.45,

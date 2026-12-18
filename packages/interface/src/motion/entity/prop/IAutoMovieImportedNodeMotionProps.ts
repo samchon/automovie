@@ -9,11 +9,11 @@ import type { IAutoMovieMotionKeyTolerance } from "../../schedule/IAutoMovieMoti
 /**
  * Complete deterministic lowering input for one imported node-track clip.
  * Conversion keeps authored source key times and admits one common step, linear
- * or cubic-spline interpolation law. Linear quaternion slerp generally differs
- * from clinical-axis interpolation between retained keys; step retains interval
- * values. A cubic-spline clip also gains the keyframes its `tolerance` needs
- * between the source keys. Each mapped node needs a rotation track; only hips
- * translation is representable beside those rotations.
+ * or cubic-spline interpolation law. Step retains interval values. A linear or
+ * cubic-spline clip also gains the keyframes its `tolerance` needs between the
+ * source keys, because clinical angles easing linearly follow neither a slerp
+ * nor a spline. Each mapped node needs a rotation track; only hips translation
+ * is representable beside those rotations.
  */
 export interface IAutoMovieImportedNodeMotionProps {
   /** Selected imported node-track take. */
@@ -43,21 +43,21 @@ export interface IAutoMovieImportedNodeMotionProps {
   >;
 
   /**
-   * Bound on how far a cubic-spline clip's lowered clinical motion may depart
-   * from its source between the source keys; step and linear clips ignore it.
+   * Bound on how far the lowered clinical motion may depart from its source
+   * between the source keys; step clips ignore it.
    *
    * At every reference sample, each mapped bone's local rotation, rest times
-   * articulation, stays within `rotation` degrees of the source's glTF cubic
-   * Hermite value, and the hips translation within `translation` metres.
+   * articulation, stays within `rotation` degrees of the source's glTF slerp or
+   * cubic Hermite value, and the hips translation within `translation` metres.
    * Defaults to `AutoMovieCoreRomTolerance` degrees and 0.1 mm, finer than
    * every clearance and contact verdict, which read millimetres.
    */
   tolerance?: IAutoMovieMotionKeyTolerance;
 
   /**
-   * Reference samples per second that check a cubic-spline clip's bound: every
-   * source key time plus each key interval subdivided at this rate. Defaults to
-   * `120`; step and linear clips ignore it.
+   * Reference samples per second that check the bound: every source key time
+   * plus each key interval subdivided at this rate. Defaults to `120`; step
+   * clips ignore it.
    */
   sampleRate?: number;
 }

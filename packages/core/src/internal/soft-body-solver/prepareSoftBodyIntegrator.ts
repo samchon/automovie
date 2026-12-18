@@ -492,11 +492,6 @@ export function prepareSoftBodyIntegrator(
     let tethered: ISoftBodyTethered | null = external.size === 0
       ? fixedTethers
       : null;
-    // One checkpoint, allocated at the run's first save, is reused by every
-    // later save; `saved` says whether it holds the step before the latest
-    // advance.
-    let checkpoint: ISoftBodyCheckpoint | undefined;
-    let saved: boolean = false;
     const buffers: Pick<
       ISoftBodyCheckpoint,
       "position" | "velocity" | "carried" | "inverseMass" | "free"
@@ -517,19 +512,7 @@ export function prepareSoftBodyIntegrator(
     function advance(
     boundary: IAutoMovieSoftBodyBoundarySample | null,
     observer: IAutoMovieSoftBodyObserver | null,
-    keepPrevious: boolean,
   ): void {
-    // A fixed-step checkpoint holds the integration state, as in MuJoCo's
-    // mj_getState/mj_setState (da8449a12f4c, src/engine/engine_support.c).
-      if (keepPrevious)
-        checkpoint = saveSoftBodyCheckpoint(
-          checkpoint,
-          buffers,
-          external,
-          contacts,
-          tethered,
-        );
-      saved = keepPrevious;
       const index: number = ticks;
     // The step's moving anchors by particle, the first where one repeats.
       const anchors: (IAutoMovieSoftBodyResolvedAnchor | undefined)[] | null =
@@ -841,21 +824,21 @@ export function prepareSoftBodyIntegrator(
     },
     advance,
     read,
-    rewind: (): void => {
-      if (!saved)
-        throw new Error(`soft body "${domainId}" has no previous step saved`);
-      const previous: ISoftBodyCheckpoint = checkpoint!;
-      position.set(previous.position);
-      velocity.set(previous.velocity);
-      carried.set(previous.carried);
-      inverseMass.set(previous.inverseMass);
-      free.set(previous.free);
+    // A checkpoint holds the complete integration state, as in MuJoCo's
+    // mj_getState/mj_setState (da8449a12f4c, src/engine/engine_support.c).
+    save: (into: ISoftBodyCheckpoint | undefined): ISoftBodyCheckpoint =>
+      saveSoftBodyCheckpoint(into, buffers, external, contacts, tethered),
+    load: (state: ISoftBodyCheckpoint, step: number): void => {
+      position.set(state.position);
+      velocity.set(state.velocity);
+      carried.set(state.carried);
+      inverseMass.set(state.inverseMass);
+      free.set(state.free);
       external.clear();
-      for (const particle of previous.external) external.add(particle);
-      contacts = previous.contacts;
-      tethered = previous.tethered;
-      saved = false;
-      --ticks;
+      for (const particle of state.external) external.add(particle);
+      contacts = state.contacts;
+      tethered = state.tethered;
+      ticks = step;
     },
   };
   };

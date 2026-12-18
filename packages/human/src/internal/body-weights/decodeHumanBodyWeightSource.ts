@@ -1,57 +1,36 @@
+import { decodeHumanTableBytes } from "../table-bytes/decodeHumanTableBytes";
+import type { IHumanBodyWeightRows } from "./IHumanBodyWeightRows";
 import type { IHumanBodyWeightSource } from "./IHumanBodyWeightSource";
+import type { IHumanBodyWeightTemplate } from "./IHumanBodyWeightTemplate";
+import { foldHumanBodyWeightRows } from "./foldHumanBodyWeightRows";
 
-/**
- * Decode a base64-encoded body weight source once per immutable source object
- * without per-byte JS callback boxing.
- */
-export function decodeHumanBodyWeightSource(source: IHumanBodyWeightSource): {
-  readonly positions: Float32Array;
-  readonly indices: number[];
-  readonly starts: Uint32Array;
-  readonly slots: Uint8Array;
-  readonly weights: Float32Array;
-} {
-  let cached:
-    | {
-        readonly positions: Float32Array;
-        readonly indices: number[];
-        readonly starts: Uint32Array;
-        readonly slots: Uint8Array;
-        readonly weights: Float32Array;
-      }
-    | undefined = decodedCache.get(source);
+/** Decode a base64-encoded body weight source once per immutable source object. */
+export function decodeHumanBodyWeightSource(
+  source: IHumanBodyWeightSource,
+): IHumanBodyWeightTemplate {
+  const cached: IHumanBodyWeightTemplate | undefined = decodedCache.get(source);
   if (cached !== undefined) return cached;
-  const u16Indices: Uint16Array = new Uint16Array(
-    decodeBase64Bytes(source.indices).buffer,
-  );
-  const indices: number[] = new Array<number>(u16Indices.length);
-  for (let i: number = 0; i < u16Indices.length; ++i)
-    indices[i] = u16Indices[i]!;
-  cached = {
-    positions: new Float32Array(decodeBase64Bytes(source.positions).buffer),
-    indices,
-    starts: new Uint32Array(decodeBase64Bytes(source.starts).buffer),
-    slots: decodeBase64Bytes(source.slots),
-    weights: new Float32Array(decodeBase64Bytes(source.weights).buffer),
+  const joints: IHumanBodyWeightRows = {
+    starts: new Uint32Array(decodeHumanTableBytes(source.starts).buffer),
+    slots: decodeHumanTableBytes(source.slots),
+    weights: new Float32Array(decodeHumanTableBytes(source.weights).buffer),
   };
-  decodedCache.set(source, cached);
-  return cached;
+  const decoded: IHumanBodyWeightTemplate = {
+    positions: new Float32Array(decodeHumanTableBytes(source.positions).buffer),
+    indices: Array.from(
+      new Uint16Array(decodeHumanTableBytes(source.indices).buffer),
+    ),
+    joints,
+    ...foldHumanBodyWeightRows(
+      joints,
+      source.joints.map((joint: IHumanBodyWeightSource.IJoint): number =>
+        source.palette.indexOf(joint.carrier),
+      ),
+    ),
+  };
+  decodedCache.set(source, decoded);
+  return decoded;
 }
 
-const decodedCache: WeakMap<
-  IHumanBodyWeightSource,
-  {
-    readonly positions: Float32Array;
-    readonly indices: number[];
-    readonly starts: Uint32Array;
-    readonly slots: Uint8Array;
-    readonly weights: Float32Array;
-  }
-> = new WeakMap();
-
-function decodeBase64Bytes(encoded: string): Uint8Array<ArrayBuffer> {
-  const raw: string = atob(encoded);
-  const out: Uint8Array<ArrayBuffer> = new Uint8Array(raw.length);
-  for (let i: number = 0; i < raw.length; ++i) out[i] = raw.charCodeAt(i);
-  return out;
-}
+const decodedCache: WeakMap<IHumanBodyWeightSource, IHumanBodyWeightTemplate> =
+  new WeakMap();

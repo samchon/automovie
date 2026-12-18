@@ -48,12 +48,6 @@ export function createMotionScope<P extends Factory.IParameters, Scope extends s
   ): Factory.ISlot<L["type"], Scope> {
     let value: IAutoMovieMotionLaw;
     switch (law.type) {
-      case "pickUpLift":
-        value = { type: "pickUpLift", action: law.action };
-        break;
-      case "pickUp":
-        value = { type: "pickUp", lift: ordinal(law.lift, "law.lift", source) };
-        break;
       case "ackermannDrive":
         value =
           { type: "ackermannDrive", vehicle: law.vehicle, course: law.course };
@@ -83,6 +77,9 @@ export function createMotionScope<P extends Factory.IParameters, Scope extends s
       case "animalDraft":
         value =
           { type: "animalDraft", movement: ordinal(law.movement, "law.movement", source), cart: law.cart };
+        break;
+      case "movement":
+        value = { type: "movement", movement: law.movement };
         break;
       default:
         throw new TypeError(`${name} / ${source} / law.type is unknown.`, {

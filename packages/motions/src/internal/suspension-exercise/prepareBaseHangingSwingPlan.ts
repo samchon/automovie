@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHandFrame } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -52,6 +52,12 @@ export function prepareBaseHangingSwingPlan(
       kind: "base", axis: "base", value: entry.base.kind,
       reason: "the pendulum uses a displayed shape already hanging on stationary grips",
       fix: "enter hanging from the specified grips",
+    }, context.offset, entry.posture.root);
+  if (amplitude === "entered")
+    return refuseHumanMotion({
+      kind: "affordance", axis: "amplitude", value: amplitude,
+      reason: "the pendulum service cannot infer amplitude from entry motion",
+      fix: "give the swing amplitude in degrees",
     }, context.offset, entry.posture.root);
   if (amplitude === "giant")
     return refuseHumanMotion({
@@ -121,7 +127,7 @@ export function prepareBaseHangingSwingPlan(
       readers.set(entity, reader);
     }
     const frame: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
-      AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
+      prepareReferenceFrameAt(context, { target })(0);
     warnings.push(...(frame.warnings ?? []));
     if (!frame.success) return { ...frame, warnings };
     const grip: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareOf(

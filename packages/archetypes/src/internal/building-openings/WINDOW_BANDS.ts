@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeWindow } from "../../architecture/building/AutoMovieArchetypeWindow";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { WINDOW_HANDLE } from "./WINDOW_HANDLE";
 import { WINDOW_SHARED } from "./WINDOW_SHARED";
 
@@ -12,7 +13,7 @@ export const WINDOW_BANDS: Readonly<
   Record<
     AutoMovieArchetypeWindow.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeWindow.Dimension, IAutoMovieArchetypeBand>>
+      Partial<Record<AutoMovieArchetypeWindow.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

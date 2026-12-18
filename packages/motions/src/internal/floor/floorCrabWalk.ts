@@ -1,68 +1,32 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCrabWalk,
-  IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
-import { compileFloorCrabWalk } from "./compileFloorCrabWalk";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { prepareFloorBase } from "./prepareFloorBase";
 
-/**
- * Walk chest-up on the hands and feet to a place on the floor.
- */
+/** Settles chest up onto the hands and feet and walks to the place. */
 export function floorCrabWalk(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrabWalk.IParams>,
-): ReturnType<typeof compileFloorCrabWalk> {
-  const figures: IAutoMovieMotionHumanBase.ICrab = AutoMovieMotionHumanBase.crab();
-  return compileFloorCrabWalk(
-    context,
-    {
-      props: context.params,
-      timing: {
-        settle: {
-          type: "range",
-          range: {
-            key: "crabWalk.settle",
-            novice: figures.SETTLE,
-            elite: figures.SETTLE,
-            unit: "s",
-            source: {
-              type: "provisional",
-              missing: "timing of the shift onto the four support points",
-            },
-            axis: "timing",
-            scatter: [0.12, 0.05],
-          },
+): ReturnType<typeof prepare> {
+  const { clock, operation }: ReturnType<
+    typeof AutoMovieMotionHumanBase.prepareCrabWalk
+  > = AutoMovieMotionHumanBase.prepareCrabWalk(context.params);
+  return prepare(context, {
+    timing: { ...clock, names: { end: "arrived" } },
+    operands: [operation],
+    interrupts: defineHumanCuts({
+      rows: [
+        {
+          target: "getUp",
+          window: { start: "settled", end: 1 },
+          blend: "deliberate",
         },
-        cycle: {
-          key: "crabWalk.cycle",
-          novice: figures.CYCLE,
-          elite: figures.CYCLE,
-          unit: "s",
-          source: {
-            type: "provisional",
-            missing: "stride periods during chest-up crawling",
-          },
-          axis: "timing",
-          scatter: [0.12, 0.05],
-        },
-      },
-    },
-    {
-      get interrupts(): IAutoMovieMotionHumanPreparedCuts {
-        return {
-          getUp: [
-            {
-              window: { start: "settled", end: 1 },
-              kind: "inertialize",
-              entry: 0,
-              blend: AutoMovieMotionHumanCut.blend("deliberate"),
-            },
-          ],
-        };
-      },
-    },
-  );
+      ],
+    }),
+  });
 }
+
+const prepare: ReturnType<typeof prepareFloorBase> = prepareFloorBase("crawl");

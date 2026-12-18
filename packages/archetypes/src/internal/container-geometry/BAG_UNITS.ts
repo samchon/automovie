@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const BAG_UNITS: Readonly<
-  Record<AutoMovieArchetypeBag.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeBag.Dimension, AutoMovieModelUnit>
 > = {
   width: "m",
   height: "m",
@@ -13,4 +14,5 @@ export const BAG_UNITS: Readonly<
   pullHeight: "m",
   handleDiameter: "m",
   mass: "kg",
+  load: "kg",
 };

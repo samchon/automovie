@@ -15,11 +15,11 @@ export namespace AutoMovieArchetypeScissors {
    * midway along it, where a cut advances, and `tip` its point.
    *
    * @param params The optional scene id.
-   * @returns The scissors and their contacts, metres.
+   * @returns The admitted scissors, or findings about them.
    */
   export function create(
     params: AutoMovieArchetypeScissors.IParams | undefined = undefined,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeScissors.Affordance,
     AutoMovieArchetypeScissors.Dimension
   > {

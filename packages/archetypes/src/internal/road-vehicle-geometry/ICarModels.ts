@@ -1,4 +1,5 @@
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 
 /**
@@ -28,7 +29,7 @@ export interface ICarModels {
         AutoMovieArchetypeCar.Model,
         Readonly<
           Partial<
-            Record<AutoMovieArchetypeCar.Dimension, IAutoMovieArchetypeBand>
+            Record<AutoMovieArchetypeCar.Dimension, IAutoMovieModelBand>
           >
         >
       >

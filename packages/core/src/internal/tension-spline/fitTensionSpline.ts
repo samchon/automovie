@@ -1,5 +1,7 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IAutoMovieSpline } from "@automovie/interface";
 
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import { TENSION_BRACKET_SETTLE } from "./TENSION_BRACKET_SETTLE";
 import { TENSION_SEARCH_MOST } from "./TENSION_SEARCH_MOST";
 import { solveTensionSecondDerivatives } from "./solveTensionSecondDerivatives";
@@ -30,12 +32,13 @@ export function fitTensionSpline(
     if (high >= TENSION_SEARCH_MOST) return high;
     high = Math.min(TENSION_SEARCH_MOST, 2 * high);
   }
-  for (let k: number = 0; k < TENSION_BRACKET_SETTLE; ++k) {
-    const middle: number = (low + high) / 2;
-    if (tensionSplineAdmits(xs, ys, n, period, middle, m, scratch))
-      high = middle;
-    else low = middle;
-  }
-  solveTensionSecondDerivatives(xs, ys, n, period, high, m, scratch);
-  return high;
+  const tension: number = bracketedBisection(
+    (trial: number): boolean =>
+      !tensionSplineAdmits(xs, ys, n, period, trial, m, scratch),
+    low,
+    high,
+    (high - low) * powBinary64(2, 0.5 - TENSION_BRACKET_SETTLE),
+  );
+  solveTensionSecondDerivatives(xs, ys, n, period, tension, m, scratch);
+  return tension;
 }

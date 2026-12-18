@@ -14,8 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { handShape } from "../hand/handShape";
+import { reachPrepareArm } from "../reach/reachPrepareArm";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { readGripSocket } from "../grip/readGripSocket";
@@ -25,7 +25,6 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHeldDigitTracks } from "../part-composition/prepareHeldDigitTracks";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { handoverContact } from "../partner-exchange/handoverContact";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { prepareCustodyOffer } from "../prop-custody/prepareCustodyOffer";
 import { defaulted } from "./defaulted";
@@ -54,10 +53,12 @@ export function custodyGive<Instant extends string>(
     }, context.offset);
   const outcome: IAutoMovieMotionHumanCustody.IGive["outcome"] =
     props.outcome ?? "transfer";
-  const contact: Instant = "contact" as Instant;
-  const release: Instant = "release" as Instant;
+  const contact: Instant = props.time ?? ("contact" as Instant);
+  const release: Instant = props.release ?? ("release" as Instant);
+  // Both performers read the contact's second from the timing they agreed on.
+  const at: number = props.phases.time(contact);
   const opens: number = props.phases.time(release);
-  const dwell: number = opens - props.meeting.time;
+  const dwell: number = opens - at;
   const overlap: IAutoMovieMotionHumanDefault.INumbered = defaulted(
     context,
     "handover.overlap",
@@ -80,18 +81,10 @@ export function custodyGive<Instant extends string>(
   const located: ReturnType<typeof frameOf> = frameOf(
     context,
     props.meeting,
-    context.offset + props.meeting.time,
+    at,
   );
   if (!located.success) return located;
-  const timing: ReturnType<typeof handoverContact> = handoverContact(
-    props.phases,
-    contact,
-    props.meeting,
-    context.offset,
-  );
-  if (!timing.success) return timing;
   const frame: IAutoMovieRigidTransform = located.value;
-  const at: number = timing.value;
   const motionEnd: number = props.phases.end;
   if (opens < at || opens >= motionEnd)
     return refuseHumanMotion({
@@ -174,7 +167,7 @@ export function custodyGive<Instant extends string>(
     align: "frame",
     track: "frozen",
   };
-  const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
+  const reached: ReturnType<typeof reachPrepareArm> = reachPrepareArm(context, {
       phases: props.phases,
       side: props.side,
       stages: [
@@ -200,16 +193,16 @@ export function custodyGive<Instant extends string>(
       ...(kept || props.stages !== undefined ? { back: "end" as Instant } : {}),
   });
   if (!reached.success) return reached;
-  const opened: ReturnType<typeof AutoMovieMotionHumanHand.shape> | undefined = kept
+  const opened: ReturnType<typeof handShape> | undefined = kept
     ? undefined
-    : AutoMovieMotionHumanHand.shape(context, {
+    : handShape(context, {
         phases: props.phases,
         side: props.side,
         shape: approach === undefined ? "relaxed" : "flat",
         start: release,
       });
   if (opened?.success === false)
-    return withContactWarnings(opened, located, timing, holding, reached);
+    return withContactWarnings(opened, located, holding, reached);
   const entered: ReturnType<typeof humanHeldHold> = humanHeldHold(
     context,
     held,
@@ -235,7 +228,6 @@ export function custodyGive<Instant extends string>(
   return withContactWarnings(
     { success: true, value },
     located,
-    timing,
     holding,
     reached,
     opened,

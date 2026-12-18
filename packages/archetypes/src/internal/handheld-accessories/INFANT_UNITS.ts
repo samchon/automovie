@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeInfant } from "../../props/equipment/AutoMovieArchetypeInfant";
 
 /** Units of each dimension. */
 export const INFANT_UNITS: Readonly<
-  Record<AutoMovieArchetypeInfant.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeInfant.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   head: "m",

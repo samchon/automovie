@@ -1,6 +1,6 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { KENDO_ARMOUR_BANDS } from "../../internal/sport-implements/KENDO_ARMOUR_BANDS";
 import { KENDO_ARMOUR_PAD } from "../../internal/sport-implements/KENDO_ARMOUR_PAD";
 import { KENDO_ARMOUR_UNITS } from "../../internal/sport-implements/KENDO_ARMOUR_UNITS";
@@ -97,9 +97,8 @@ export namespace AutoMovieArchetypeKendoArmour {
   export type Dimension = "width" | "height" | "depth" | "mass";
 
   /** Each dimension's unit, which its band shares. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = KENDO_ARMOUR_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    KENDO_ARMOUR_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -115,7 +114,7 @@ export namespace AutoMovieArchetypeKendoArmour {
 
   /** The band of each free dimension, by kind; all estimates. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = KENDO_ARMOUR_BANDS;
 
   /** The rule source of the struck regions. */

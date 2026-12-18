@@ -1,19 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeWaterPoloGoal } from "../../sport/field/AutoMovieArchetypeWaterPoloGoal";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { WATER_POLO_GOAL_BANDS } from "./WATER_POLO_GOAL_BANDS";
-import { WATER_POLO_GOAL_FRAME } from "./WATER_POLO_GOAL_FRAME";
 import { WATER_POLO_GOAL_UNITS } from "./WATER_POLO_GOAL_UNITS";
-import type { WaterPoloGoalBuild } from "./WaterPoloGoalBuild";
-import { buildWaterPoloGoalNet } from "./buildWaterPoloGoalNet";
+import { declareWaterPoloGoal } from "./declareWaterPoloGoal";
 
-/** One floating water polo goal for deep water. */
+/** Draw and compile a floating water polo goal. */
 export function createWaterPoloGoalArchetype(
   params: AutoMovieArchetypeWaterPoloGoal.IParams = {},
   seed?: number,
@@ -21,75 +14,15 @@ export function createWaterPoloGoalArchetype(
   AutoMovieArchetypeWaterPoloGoal.Affordance,
   AutoMovieArchetypeWaterPoloGoal.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWaterPoloGoal.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "waterPoloGoal",
-      WATER_POLO_GOAL_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeWaterPoloGoal.Dimension, number> =
-    draw.dimensions(WATER_POLO_GOAL_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: WaterPoloGoalBuild = new AutoMovieArchetypeBuilder({
-    id: params.id,
-    name: "floating water polo goal",
-    material: "composite",
-    acoustic: "metal",
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "waterPoloGoal",
+    units: WATER_POLO_GOAL_UNITS,
+    seed,
+    fixed: params,
+    bands: WATER_POLO_GOAL_BANDS,
   });
-  const half: number = d.width / 2;
-  const post: number = half + d.bar / 2;
-  const top: number = d.height + d.bar / 2;
-  for (const [side, sign] of [
-    ["left", 1],
-    ["right", -1],
-  ] as const) {
-    builder.box(
-      `post-${side}`,
-      AutoMovieCoreVector3.create(d.bar, d.height, d.bar),
-      AutoMovieCoreVector3.create(sign * post, d.height / 2, -d.bar / 2),
-      { color: WATER_POLO_GOAL_FRAME },
-    );
-    builder.box(
-      `float-${side}`,
-      AutoMovieCoreVector3.create(0.14, 0.13, d.depth + d.bar),
-      AutoMovieCoreVector3.create(sign * (post + 0.08), -0.03, -d.depth / 2),
-      { color: WATER_POLO_GOAL_FRAME },
-    );
-    builder.rod(
-      `top-stay-${side}`,
-      0.017,
-      AutoMovieCoreVector3.create(sign * post, top, -d.bar),
-      AutoMovieCoreVector3.create(sign * post, 0.66, -d.depth),
-      { color: WATER_POLO_GOAL_FRAME },
-    );
-    builder.rod(
-      `rear-stay-${side}`,
-      0.017,
-      AutoMovieCoreVector3.create(sign * post, 0.03, -d.depth),
-      AutoMovieCoreVector3.create(sign * post, 0.66, -d.depth),
-      { color: WATER_POLO_GOAL_FRAME },
-    );
-  }
-  builder.box(
-    "crossbar",
-    AutoMovieCoreVector3.create(d.width + 2 * d.bar, d.bar, d.bar),
-    AutoMovieCoreVector3.create(0, top, -d.bar / 2),
-    { color: WATER_POLO_GOAL_FRAME },
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareWaterPoloGoal(dimensions.value, params.id),
   );
-  buildWaterPoloGoalNet(builder, d, half);
-  builder.affordance({
-    id: "mouth",
-    kind: "aperture",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, 0),
-    ),
-    extent: null,
-    width: d.width,
-    height: d.height,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

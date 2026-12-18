@@ -18,11 +18,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEvaluator } from "../../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareAdmitHumanLimbReach } from "../../limb-chain-placement/prepareAdmitHumanLimbReach";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
@@ -203,8 +203,8 @@ export function prepare(
     contacts,
     ends: { kind: "standing" },
   });
-  const sample: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-    AutoMovieMotionHumanEvaluator.prepareRead(context.body, {
+  const sample: ReturnType<typeof evaluatorPrepareRead> =
+    evaluatorPrepareRead(context.body, {
       ...part,
       end,
       interrupts: {},

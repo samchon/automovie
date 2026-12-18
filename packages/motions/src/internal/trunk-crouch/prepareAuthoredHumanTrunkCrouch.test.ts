@@ -23,12 +23,12 @@ import {
 } from "@automovie/core";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareEnteredStandingBase } from "../motion-compiler/composition/prepareEnteredStandingBase";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
+import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
+import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
 import { prepareAuthoredHumanTrunkCrouch } from "./prepareAuthoredHumanTrunkCrouch";
 
 type ICrouchProps = Omit<IAutoMovieMotionHumanTrunk.ICrouch<IAutoMovieMotionHumanPhases.Instant>, "phases" | "start" | "end">;
@@ -36,7 +36,7 @@ type ICrouchProps = Omit<IAutoMovieMotionHumanTrunk.ICrouch<IAutoMovieMotionHuma
 describe("prepareAuthoredHumanTrunkCrouch", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-  const phases: IAutoMovieMotionHumanPhases = requireMotionValue(AutoMovieMotionHumanPhases.of(context, {
+  const phases: IAutoMovieMotionHumanPhases = requireMotionValue(prepareAuthoredHumanPhase(context, {
     approach: 0.6,
     hold: 0.5,
     release: 0.4,
@@ -70,12 +70,12 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
     const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(
       crouch({ depth: 0.1, pitch: 7, rise, fall: 0 }),
     );
-    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-      AutoMovieMotionHumanEvaluator.prepareRead(
+    const read: ReturnType<typeof evaluatorPrepareRead> =
+      evaluatorPrepareRead(
         body,
-        requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        requireMotionValue(prepareHumanAuthoringResult(context, {
           phases,
-          base: AutoMovieMotionHumanBase.enteredStanding(context, { phases }),
+          base: prepareEnteredStandingBase(context, { phases }),
           parts: [part],
         })),
       );
@@ -123,10 +123,10 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
   function lowest(props: ICrouchProps): IAutoMovieResolvedBones {
     const rise: number = phases.time("contact");
     const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(crouch({ ...props, rise, fall: 0 }));
-    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-      AutoMovieMotionHumanEvaluator.prepareRead(body, requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    const read: ReturnType<typeof evaluatorPrepareRead> =
+      evaluatorPrepareRead(body, requireMotionValue(prepareHumanAuthoringResult(context, {
         phases,
-        base: AutoMovieMotionHumanBase.enteredStanding(context, { phases }),
+        base: prepareEnteredStandingBase(context, { phases }),
         parts: [part],
       })));
     return display(read((rise + phases.end) / 2, [], undefined, context.entry.posture)).bones;
@@ -135,8 +135,8 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
   /** How far any displayed sole point has left its standing height, metres. */
   function tipped(bones: IAutoMovieResolvedBones): number {
     return Math.max(...sides.flatMap((side: AutoMovieHumanSide): number[] => {
-      const sockets: ReturnType<typeof AutoMovieMotionHumanFoot.prepareDisplayedSockets> =
-        AutoMovieMotionHumanFoot.prepareDisplayedSockets(body, side);
+      const sockets: ReturnType<typeof prepareHumanFootSockets> =
+        prepareHumanFootSockets(body, side);
       const before: ReturnType<typeof sockets> = sockets(standing);
       return sockets(bones).map((socket, i: number): number => Math.abs(socket.point.y - before[i]!.point.y));
     }));
@@ -148,7 +148,7 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
    * thigh's from straight down under the hip joint.
    */
   function tilt(bones: IAutoMovieResolvedBones, side: AutoMovieHumanSide, joint: "Foot" | "UpperLeg"): number {
-    const [heel, , toe] = AutoMovieMotionHumanFoot.prepareDisplayedSockets(body, side)(standing);
+    const [heel, , toe] = prepareHumanFootSockets(body, side)(standing);
     const forward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({ x: toe!.point.x - heel!.point.x, y: 0, z: toe!.point.z - heel!.point.z });
     const segment: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       bones[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition,
@@ -160,7 +160,7 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
 
   test("refuses a metre depth straight down past the planted ankles' dorsiflexion and holds the flat feet at the deepest it reports", () => {
     // The loaded ankle's range (Konor et al. 2012) bounds a shank over a flat foot.
-    const dorsiflexion: number | null = AutoMovieMotionHumanLimits.limit({ bone: "leftFoot", motion: "flexion" });
+    const dorsiflexion: number | null = prepareHumanRangeLimit("leftFoot")("flexion");
     assert.ok(dorsiflexion !== null);
     const deep: ReturnType<typeof refusal> = refusal({ depth: 0.4, pitch: 0, back: 0 });
     assert.ok(deep !== null && deep.kind === "parameter" && deep.axis === "depth", "a 40 cm upright crouch is refused on depth");
@@ -179,7 +179,7 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
   });
 
   test("moves the hips back by the least retreat that keeps the planted ankles in range when no travel back is stated", () => {
-    const dorsiflexion: number | null = AutoMovieMotionHumanLimits.limit({ bone: "leftFoot", motion: "flexion" });
+    const dorsiflexion: number | null = prepareHumanRangeLimit("leftFoot")("flexion");
     assert.ok(dorsiflexion !== null);
     const straight: ReturnType<typeof refusal> = refusal({ depth: 0.4, pitch: 0, back: 0 });
     assert.ok(straight?.feasible?.kind === "range" && straight.feasible.maximum !== null);
@@ -236,7 +236,7 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
 
   test("stops a crouch whose hips move back where the thighs reach the hips' flexion", () => {
     // The AAOS hip flexion maximum bounds a thigh under a level pelvis.
-    const flexion: number | null = AutoMovieMotionHumanLimits.limit({ bone: "leftUpperLeg", motion: "flexion" });
+    const flexion: number | null = prepareHumanRangeLimit("leftUpperLeg")("flexion");
     assert.ok(flexion !== null);
     const back: number = 0.25;
     const deep: ReturnType<typeof refusal> = refusal({ depth: 0.8, pitch: 0, back });

@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const BOAT_RECIPE_UNITS: Readonly<
-  Record<AutoMovieArchetypeBoat.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeBoat.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   beam: "m",

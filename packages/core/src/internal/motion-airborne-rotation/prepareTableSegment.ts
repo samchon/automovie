@@ -1,6 +1,6 @@
 import type { IAirborneOwnedInstant } from "../airborne-motion/IAirborneOwnedInstant";
 import { prepareAirborneOwnedInstant } from "../airborne-motion/prepareAirborneOwnedInstant";
-import { smoothstep } from "../keyframes/envelopes/smoothstep";
+import { smoothstep } from "../unit-step/smoothstep";
 import { TABLE_WIDTH } from "./TABLE_WIDTH";
 import { symmetricTensor } from "./symmetricTensor";
 

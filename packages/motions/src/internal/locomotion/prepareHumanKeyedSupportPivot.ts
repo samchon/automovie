@@ -18,7 +18,10 @@ import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimb
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import type { IPrepareHumanKeyedSupportKey as IKey } from "./IPrepareHumanKeyedSupportKey";
 
-/** Close the leg around a fixed heel or ball as its fitted orientation changes. */
+/**
+ * Close the leg around a fixed heel, ball or toe as its fitted orientation
+ * changes. Toes that bear rest flat, so the foot turns about their joint.
+ */
 export function prepareHumanKeyedSupportPivot(
   context: IAutoMovieMotionHumanActionContext,
   contact: IHumanKeyedSupportContact,
@@ -30,8 +33,19 @@ export function prepareHumanKeyedSupportPivot(
     ? "left"
     : "right";
   const index: number = AutoMovieCoreBoneIndex[`${side}Foot`];
-  const socket = contact.frame.point;
-  const fixed: IAutoMovieVector3 = contact.fixed!.position;
+  const toes: boolean = contact.frame.bone !== `${side}Foot`;
+  const opening: IAutoMovieResolvedBones | undefined = toes
+    ? bones(pose(keys[0]!))
+    : undefined;
+  const fixed: IAutoMovieVector3 = opening === undefined
+    ? contact.fixed!.position
+    : opening[AutoMovieCoreBoneIndex[`${side}Toes`]]!.worldPosition;
+  const socket: IAutoMovieVector3 = opening === undefined
+    ? contact.frame.point
+    : AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(opening[index]!.worldRotation),
+        AutoMovieCoreVector3.subtract(fixed, opening[index]!.worldPosition),
+      );
   const goal = prepareHumanLegGoalAt(context.body, side);
   const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
     {

@@ -1,26 +1,25 @@
-import type { IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { inverse, multiply } from "../rotation/quaternion";
+import { readRotationVectorExponential } from "../rotation/readRotationVectorExponential";
+import { rotationVectorLog } from "../rotation/rotationVectorLog";
+import { length, scale } from "../vectors/vector3";
 
 export function saturatePhysicalStanceBalance(
   actual: IAutoMovieQuaternion,
   intended: IAutoMovieQuaternion,
   limit: number,
 ): IAutoMovieQuaternion {
-  let turn: IAutoMovieQuaternion = multiply(intended, inverse(actual));
-  if (turn.w < 0) turn = { x: -turn.x, y: -turn.y, z: -turn.z, w: -turn.w };
-  const sine: number = Math.hypot(turn.x, turn.y, turn.z);
-  const angle: number = 2 * Math.atan2(sine, turn.w);
-  if (angle <= limit || sine <= 0) return intended;
-  const half: number = limit / 2;
-  const scale: number = Math.sin(half) / sine;
+  const turn: IAutoMovieVector3 = rotationVectorLog(
+    multiply(intended, inverse(actual)),
+  );
+  const angle: number = length(turn);
+  if (angle <= limit || angle === 0) return intended;
   return multiply(
-    {
-      x: turn.x * scale,
-      y: turn.y * scale,
-      z: turn.z * scale,
-      w: Math.cos(half),
-    },
+    readRotationVectorExponential(scale(turn, limit / angle), limit),
     actual,
   );
 }

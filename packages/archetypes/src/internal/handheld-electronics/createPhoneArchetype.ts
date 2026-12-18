@@ -1,15 +1,11 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypePhone } from "../../props/instrument/AutoMovieArchetypePhone";
-import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
-import { caseBodyHandheldDevice } from "./caseBodyHandheldDevice";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypePhone } from "../../props/instrument/AutoMovieArchetypePhone";
+import { declarePhone } from "./declarePhone";
 import { drawHandheldDevice } from "./drawHandheldDevice";
-import { frontHandheldDevice } from "./frontHandheldDevice";
-import { smallGripsHandheldDevice } from "./smallGripsHandheldDevice";
 
-/** Build the phone upright on its bottom edge, facing model `+Z`. */
+/** An upright smartphone facing model `+Z`. */
 export function createPhoneArchetype(
   params: AutoMovieArchetypePhone.IParams = {},
   seed?: number,
@@ -17,42 +13,9 @@ export function createPhoneArchetype(
   AutoMovieArchetypePhone.Affordance,
   AutoMovieArchetypePhone.Dimension
 > {
-  const admitted = drawHandheldDevice<AutoMovieArchetypePhone.Affordance>(
-    "phone",
-    "smartphone",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawHandheldDevice("phone", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, size } = admitted.value;
-  const {
-    width,
-    height,
-    thickness: depth,
-  }: Record<HandheldDeviceDimension, number> = size;
-  caseBodyHandheldDevice(builder, width, height, depth);
-  for (const affordance of smallGripsHandheldDevice(width, height, depth))
-    builder.affordance(affordance);
-
-  builder.affordance({
-    id: "screen",
-    kind: "surface",
-    direction: "normal",
-    frame: frontHandheldDevice(height / 2, depth),
-    extent: null,
-    width: width * 0.94,
-    depth: height * 0.94,
-  });
-  builder.affordance({
-    id: "lens",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, height * 0.9, -depth / 2),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(-1, 0, 0),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(size.mass) };
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(declarePhone(dimensions.value, params.id));
 }

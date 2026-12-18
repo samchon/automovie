@@ -290,6 +290,82 @@ describe("garmentFabric", () => {
     }
   });
 
+  it("bends an averaged face by the mid-edge shell of libshell", () => {
+    // evouga/libshell 6072d9e4 (MPL-2.0, read for the method),
+    // MidedgeAngleThetaFormulation and StVKMaterial::bendingEnergy, with
+    // the extra edge variables at their initial zero: each entry is the
+    // altitude times the fold angle, and the edge basis carries
+    // [II0+II1, II0; II0, II0+II2].
+    const flat: IAutoMovieVector2[] = Array.from({ length: 6 }, (_, i: number) => ({
+      x: 0.5 + 0.1 * Math.cos(i * Math.PI / 3 + 0.2), y: 0.125 + 0.1 * Math.sin(i * Math.PI / 3 + 0.2),
+    }));
+    const reader = admit(Fabric.prepare({
+      flat, indices: [0, 2, 4, 0, 1, 2, 2, 3, 4, 4, 5, 0],
+      masses: flat.map(() => woven.density * Math.sqrt(3) * 0.01 / 4),
+      panels: flat.map(() => "sample"), particles: flat.map((_, i: number): number => i),
+      seams: [], rims: [],
+    }, patch(warp), woven));
+    assert.deepEqual(reader.averagedFaces, [0]);
+    type Triple = [number, number, number];
+    const minus = (a: Triple, b: Triple): Triple => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const dot = (a: Triple, b: Triple): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const cross = (a: Triple, b: Triple): Triple =>
+      [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const norm = (a: Triple): number => Math.sqrt(dot(a, a));
+    function source(points: readonly Triple[], altitudes: readonly Triple[]): number {
+      const face: Triple[] = [points[0]!, points[2]!, points[4]!];
+      const entries: number[] = [];
+      // The flap opposite each corner of the central face.
+      for (const [i, opposite] of [points[3]!, points[5]!, points[1]!].entries()) {
+        const a: Triple = face[(i + 1) % 3]!;
+        const b: Triple = face[(i + 2) % 3]!;
+        const axis: Triple = minus(b, a);
+        const n0: Triple = cross(minus(a, face[i]!), minus(b, face[i]!));
+        const n1: Triple = cross(minus(b, opposite), minus(a, opposite));
+        const theta: number = 2 * Math.atan2(dot(cross(n0, n1), axis) / norm(axis),
+          dot(n0, n1) + norm(n0) * norm(n1));
+        const [c, d, e]: Triple[] = [altitudes[0]!, altitudes[2]!, altitudes[4]!];
+        const corner: Triple = [c!, d!, e!][i]!;
+        const p: Triple = [c!, d!, e!][(i + 1) % 3]!;
+        const q: Triple = [c!, d!, e!][(i + 2) % 3]!;
+        entries.push(theta * norm(cross(minus(p, corner), minus(q, corner))) / norm(minus(q, p)));
+      }
+      const [x, y, z] = entries as Triple;
+      const u: IAutoMovieVector2 = { x: flat[2]!.x - flat[0]!.x, y: flat[2]!.y - flat[0]!.y };
+      const v: IAutoMovieVector2 = { x: flat[4]!.x - flat[0]!.x, y: flat[4]!.y - flat[0]!.y };
+      const [uu, uv, vv] = [u.x ** 2 + u.y ** 2, u.x * v.x + u.y * v.y, v.x ** 2 + v.y ** 2];
+      const det: number = uu * vv - uv * uv;
+      const form: readonly (readonly [number, number])[] = [[x + y, x], [x, x + z]];
+      const inverse: readonly (readonly [number, number])[] = [[vv / det, -uv / det], [-uv / det, uu / det]];
+      let trace: number = 0;
+      for (const i of [0, 1] as const)
+        for (const j of [0, 1] as const) {
+          let m: number = 0;
+          let n: number = 0;
+          for (const k of [0, 1] as const) {
+            m += inverse[i]![k] * form[k]![j];
+            n += inverse[j]![k] * form[k]![i];
+          }
+          trace += m * n;
+        }
+      return woven.bending / 2 * Math.sqrt(det) / 2 * trace;
+    }
+    const normals = new Array<IAutoMovieVector3>(4).fill(normal);
+    for (const stretch of [1, 1.08]) {
+      const bent: Triple[] = flat.map(({ x, y }) =>
+        [stretch * x, y, 0.4 * (x - 0.5) ** 2 + 0.3 * (x - 0.5) * (y - 0.125)]);
+      const held = admit(reader.measure(bent.map(([x, y, z]) => ({ x, y, z })), normals));
+      const central: number = held.bending - held.boundaryBending;
+      assert.ok(central > 0);
+      assert.ok(nclose(source(bent, flat.map(({ x, y }): Triple => [x, y, 0])) / central, 1, tolerance));
+      // The source takes the altitude on the current face. Within the
+      // admitted 8% extension that changes each entry by at most 8%,
+      // beyond the small slope of the bent face itself.
+      const ratio: number = source(bent, bent) / central;
+      assert.ok(ratio >= 1 && ratio <= 1.01 * stretch ** 2, JSON.stringify({ stretch, ratio }));
+    }
+  });
+
   it("matches a time constant of unloaded recovery and refuses unresolved residuals", () => {
     const reader = admit(Fabric.prepare(strip(1, false), patch(warp), woven));
     for (const steps of [1, 8, 64]) {

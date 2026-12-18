@@ -10,6 +10,11 @@ import type { IHumanFitPairsGap } from "./pairs/IHumanFitPairsGap";
 export interface IHumanBodyFitMeritEvaluation
   extends IAutoMovieMotionHumanSequentialConvex.IEvaluation {
   /**
+   * The violations summed, in their own units.
+   */
+  violation: number;
+
+  /**
    * The reading.
    */
   r: IHumanBodyFitRowsReading;

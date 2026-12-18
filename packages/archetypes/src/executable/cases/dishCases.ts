@@ -1,0 +1,139 @@
+import { AutoMovieArchetypeStationery } from "../../props/equipment/AutoMovieArchetypeStationery";
+import { AutoMovieArchetypeVessel } from "../../props/container/AutoMovieArchetypeVessel";
+import { AutoMovieArchetypeCleaning } from "../../props/household/AutoMovieArchetypeCleaning";
+import { AutoMovieArchetypeFoodPortion } from "../../props/household/AutoMovieArchetypeFoodPortion";
+import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+
+/** The model's lowest point is on the surface it is placed on. */
+const RESTING: IArchetypePromise = {
+  name: "the model rests at height zero",
+  read: {
+    type: "distance",
+    from: { at: {} },
+    to: { parts: null, align: { y: "min" } },
+    along: "y",
+  },
+  equals: 0,
+  within: 1e-9,
+};
+
+/** The model spans one of its own dimensions along one axis. */
+function measures(
+  along: "x" | "y" | "z",
+  dimension: string,
+): IArchetypePromise {
+  return {
+    name: `the model spans its ${dimension} along ${along}`,
+    read: { type: "extent", along },
+    equals: { read: { type: "dimension", id: dimension } },
+    within: 1e-9,
+  };
+}
+
+/** A contact stands at a stated height above the surface. */
+function stands(
+  site: string,
+  height: IArchetypePromise.Bound,
+): IArchetypePromise {
+  return {
+    name: `the ${site} contact stands at its height`,
+    read: { type: "distance", from: { at: {} }, to: { site }, along: "y" },
+    equals: height,
+    within: 1e-9,
+  };
+}
+
+/** A wiping thing: its stated size, its hold at the middle and its underside. */
+function wiper(
+  params: AutoMovieArchetypeCleaning.IParams,
+): IArchetypeCase {
+  return {
+    create: () => AutoMovieArchetypeCleaning.create(params),
+    promises: [
+      RESTING,
+      measures("x", "width"),
+      measures("y", "thickness"),
+      measures("z", "length"),
+      stands("grip", {
+        read: { type: "dimension", id: "thickness" },
+        times: 0.5,
+      }),
+      stands("face", 0),
+    ],
+  };
+}
+
+/** A plated portion: a slab a fork and knife meet on its upper face. */
+function portion(kind: AutoMovieArchetypeFoodPortion.Kind): IArchetypeCase {
+  const height: IArchetypePromise.Bound = {
+    read: { type: "dimension", id: "height" },
+  };
+  return {
+    create: () => AutoMovieArchetypeFoodPortion.create({ kind }),
+    promises: [
+      RESTING,
+      measures("x", "width"),
+      measures("y", "height"),
+      stands("top", height),
+      stands("pick", height),
+      stands("base", 0),
+    ],
+  };
+}
+
+/** An open dish read from a saved recipe: its own size and a floor inside it. */
+function dish(
+  recipe: { kind: "ashtray"; model: "harris" } | { kind: "bowl"; model: "sunnyDay18" },
+  diameter: number,
+): IArchetypeCase {
+  return {
+    create: () => AutoMovieArchetypeVessel.create(recipe),
+    promises: [
+      RESTING,
+      measures("x", "diameter"),
+      measures("y", "height"),
+      {
+        name: "the saved model is the one built",
+        read: { type: "extent", along: "x" },
+        equals: diameter,
+        within: 1e-9,
+      },
+      stands("rim", { read: { type: "dimension", id: "height" } }),
+      stands("inside", AutoMovieArchetypeVessel.WALL),
+    ],
+  };
+}
+
+/** A saved sheet or pen: the producer's model at the size the recipe states. */
+function stationery(
+  params: AutoMovieArchetypeStationery.IParams,
+  promises: readonly IArchetypePromise[],
+): IArchetypeCase {
+  return {
+    create: () => AutoMovieArchetypeStationery.create(params),
+    promises: [RESTING, ...promises],
+  };
+}
+
+/** The facts of wipes, portions, dishes and saved stationery. */
+export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
+  "dish-cleaning-cloth": wiper({ kind: "cloth" }),
+  "dish-cleaning-sponge": wiper({ kind: "sponge", thickness: 0.017 }),
+  "dish-portion-steak": portion("steak"),
+  "dish-portion-piece": portion("piece"),
+  "dish-portion-morsel": portion("morsel"),
+  "dish-vessel-ashtray": dish(
+    { kind: "ashtray", model: "harris" },
+    AutoMovieArchetypeVessel.MODELS.ashtray!.harris.diameter!,
+  ),
+  "dish-vessel-bowl": dish(
+    { kind: "bowl", model: "sunnyDay18" },
+    AutoMovieArchetypeVessel.MODELS.bowl!.sunnyDay18.diameter!,
+  ),
+  "dish-stationery-paper": stationery({ kind: "paper" }, [
+    measures("x", "width"),
+    measures("z", "length"),
+  ]),
+  "dish-stationery-pen": stationery({ kind: "pen" }, [measures("z", "length")]),
+};

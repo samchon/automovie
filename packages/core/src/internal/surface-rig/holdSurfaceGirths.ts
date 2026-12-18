@@ -5,6 +5,7 @@ import type {
 
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { interpolateSpline } from "../mesh-sweep/interpolateSpline";
+import { periodicBSplineWeights } from "../periodic-bspline/periodicBSplineWeights";
 import { GAUSS_LEGENDRE_FIVE } from "./GAUSS_LEGENDRE_FIVE";
 import { HOLD_SURFACE_GIRTHS_MAX_ITERATIONS } from "./HOLD_SURFACE_GIRTHS_MAX_ITERATIONS";
 import { HOLD_SURFACE_GIRTHS_TOLERANCE } from "./HOLD_SURFACE_GIRTHS_TOLERANCE";
@@ -173,15 +174,7 @@ export function holdSurfaceGirths(
   );
 
   const quadrature: [number, number[]][] = GAUSS_LEGENDRE_FIVE.map(
-    ([t, w]): [number, number[]] => [
-      w,
-      [
-        -((1 - t) ** 2) / 2,
-        (3 * t * t - 4 * t) / 2,
-        (-3 * t * t + 2 * t + 1) / 2,
-        (t * t) / 2,
-      ],
-    ],
+    ([t, w]): [number, number[]] => [w, periodicBSplineWeights(t, 1)],
   );
 
   // the limit perimeter along a girth ring: the periodic cubic B-spline of the row-averaged controls

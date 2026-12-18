@@ -1,80 +1,34 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBrace,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { BRACE_HELD } from "./BRACE_HELD";
 import { BRACE_SECONDS } from "./BRACE_SECONDS";
 import { BRACE_SET } from "./BRACE_SET";
-import { prepareBraceStance } from "./prepareBraceStance";
+import { EVERYDAY_BRACE } from "./EVERYDAY_BRACE";
 
-/**
- * Set a lowered, staggered stance with the palms raised toward an expected force.
- */
+/** Set a lowered, staggered stance toward an expected force and hold it. */
 export function everydayBrace(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBrace.IParams>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  return AutoMovieMotionHumanPhases.preparePaced(context, prepare);
-
-  function prepare(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBrace.IParams>,
-    scale: (seconds: number) => number,
-  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-    const { kind, hold = BRACE_SECONDS }: IAutoMovieMotionHumanBrace.IParams = context.params;
-    const opening: number = scale(BRACE_SET);
-    const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"prepare" | "set">> = AutoMovieMotionHumanPhases.sequenceResult(
-      context,
+): ReturnType<typeof EVERYDAY_BRACE> {
+  const { kind, hold, target, balance }: IAutoMovieMotionHumanBrace.IParams =
+    context.params;
+  return EVERYDAY_BRACE(context, {
+    timing: {
+      phases: [
+        { name: "prepare", length: BRACE_SET, fixed: true, event: false },
+        { name: "set", length: { type: "at", time: hold ?? BRACE_SECONDS } },
+      ],
+    },
+    operands: [
       {
-        phases: [
-          { name: "prepare", length: opening, fixed: true, event: false },
-          {
-            name: "set",
-            length: AutoMovieMotionHumanPhases.fit(hold, opening, BRACE_HELD).remaining,
-            fixed: true,
-          },
-        ],
-      },
-    );
-    if (!timed.success) return timed;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "prepare" | "set" | "end"> = timed.value;
-    const prepared: ReturnType<typeof prepareBraceStance> = prepareBraceStance(
-      context,
-      {
-        clocks: [phases],
-        operands: [
-          {
-            type: "brace",
-            props: { time: "set", ...(kind === undefined ? {} : { kind }) },
-            anticipation: context.params,
-          },
-        ],
-        get interrupts(): IAutoMovieMotionHumanPreparedCuts {
-          return {
-            any: [
-              { window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 },
-            ],
-            stand: [
-              {
-                window: { start: 0, end: 1 },
-                kind: "inertialize",
-                entry: 0,
-                blend: AutoMovieMotionHumanCut.blend("deliberate"),
-              },
-            ],
-          };
+        type: "brace",
+        props: { time: "set", ...(kind === undefined ? {} : { kind }) },
+        anticipation: {
+          ...(target === undefined ? {} : { target }),
+          ...(balance === undefined ? {} : { balance }),
         },
       },
-    );
-    const warnings: readonly IAutoMovieMotionError[] = [
-      ...(timed.warnings ?? []),
-      ...(prepared.warnings ?? []),
-    ];
-    return warnings.length === 0 ? prepared : { ...prepared, warnings };
-  }
+    ],
+  });
 }

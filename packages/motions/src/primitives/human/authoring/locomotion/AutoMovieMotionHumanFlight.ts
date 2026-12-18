@@ -2,124 +2,46 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPartFlight,
+  IAutoMovieMotionHumanPartFlightFall,
+  IAutoMovieMotionHumanPartFlightLand,
+  IAutoMovieMotionHumanPartFlightTakeoff,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepare as prepareHumanFlightTetherPrepare } from "../../../../internal/airborne-motion/prepare-human-flight-tether/prepare";
-import { prepareHumanFlightArrest } from "../../../../internal/airborne-motion/prepareHumanFlightArrest";
-import { prepareHumanFlightBouncePart } from "../../../../internal/airborne-motion/prepareHumanFlightBouncePart";
-import { prepareHumanFlightImpact } from "../../../../internal/airborne-motion/prepareHumanFlightImpact";
-import { prepareHumanFlightSwingPart } from "../../../../internal/body-kinematics/prepareHumanFlightSwingPart";
-import { flightArc } from "../../../../internal/flight/flightArc";
-import { flightBounced } from "../../../../internal/flight/flightBounced";
-import { flightFall } from "../../../../internal/flight/flightFall";
-import { flightLandOnMat } from "../../../../internal/flight/flightLandOnMat";
-import { flightMeasureFall } from "../../../../internal/flight/flightMeasureFall";
-import { flightMeasureRotate } from "../../../../internal/flight/flightMeasureRotate";
-import { flightMeasureTether } from "../../../../internal/flight/flightMeasureTether";
-import { flightPrepareDive } from "../../../../internal/flight/flightPrepareDive";
-import { flightPrepareFall } from "../../../../internal/flight/flightPrepareFall";
-import { flightPrepareFeetFirstWaterEntry } from "../../../../internal/flight/flightPrepareFeetFirstWaterEntry";
-import { flightPrepareRotate } from "../../../../internal/flight/flightPrepareRotate";
-import { flightPrepareTakeoff } from "../../../../internal/flight/flightPrepareTakeoff";
-import { flightPrepareWaterEntry } from "../../../../internal/flight/flightPrepareWaterEntry";
-import { flightRotate } from "../../../../internal/flight/flightRotate";
-import { flightSolve } from "../../../../internal/flight/flightSolve";
-import { flightSwung } from "../../../../internal/flight/flightSwung";
-import { flightVelocityFromPush } from "../../../../internal/flight/flightVelocityFromPush";
-import { measureHumanFlightLeap } from "../../../../internal/jump/measureHumanFlightLeap";
-import { prepareHumanFlightLanding } from "../../../../internal/jump/prepareHumanFlightLanding";
-import { prepareHumanFlightLeap } from "../../../../internal/jump/prepareHumanFlightLeap";
-import { prepareHumanFlightRebound } from "../../../../internal/jump/prepareHumanFlightRebound";
-import { prepareHumanFlightTakeoff } from "../../../../internal/jump/prepareHumanFlightTakeoff";
+import { FLIGHT_SHAPES } from "../../../../internal/aerial/FLIGHT_SHAPES";
+import { measureFlightBounce } from "../../../../internal/motion-compiler/flight/bounce/measureFlightBounce";
+import { prepareFlightBounce } from "../../../../internal/motion-compiler/flight/bounce/prepareFlightBounce";
+import { flightVelocityFromPush } from "../../../../internal/motion-compiler/flight/flightVelocityFromPush";
+import { prepareFlightImpact } from "../../../../internal/motion-compiler/flight/impact/prepareFlightImpact";
+import { measureFlightLeap } from "../../../../internal/motion-compiler/flight/leap/measureFlightLeap";
+import { prepareFlightLeap } from "../../../../internal/motion-compiler/flight/leap/prepareFlightLeap";
+import { prepareFlight } from "../../../../internal/motion-compiler/flight/prepareFlight";
+import { prepareFlightArc } from "../../../../internal/motion-compiler/flight/prepareFlightArc";
+import { prepareFlightFall } from "../../../../internal/motion-compiler/flight/prepareFlightFall";
+import { prepareFlightFallPlacement } from "../../../../internal/motion-compiler/flight/prepareFlightFallPlacement";
+import { prepareFlightLand } from "../../../../internal/motion-compiler/flight/prepareFlightLand";
+import { prepareFlightSolve } from "../../../../internal/motion-compiler/flight/prepareFlightSolve";
+import { prepareFlightTakeoff } from "../../../../internal/motion-compiler/flight/prepareFlightTakeoff";
+import { measureFlightTether } from "../../../../internal/motion-compiler/flight/tether/measureFlightTether";
+import { prepareFlightTether } from "../../../../internal/motion-compiler/flight/tether/prepareFlightTether";
 
 /**
- * Moves the body through the air under gravity alone: a jump's rise and
- * fall, a dunk's flight to the rim, a drop from a hang, a dive's entry.
+ * Declares how a body leaves the ground, flies and arrives.
  *
- * Airborne, gravity is the only external force, so the centre of mass rides
- * a parabola fixed by its take-off velocity, `p(t) = p0 + v t - g t² / 2`, and
- * the whole-body angular momentum about it is conserved (Hay 1993, The
- * Biomechanics of Sports Techniques, ch. 2. Yeadon 1990, J Biomech 23:59).
- * `solve` finds the velocity between two points. `arc` places the root on
- * the parabola. `rotate` prepares the body's rotation about its centre of mass
- * through the engine's take-off and airborne rotation solvers.
- * `bounce`, `swing` and `arrest` chain such flights with what launches or
- * stops them: a sprung bed, a rope, a braking line.
+ * Each function returns one operation of a composition. Its instants are those
+ * of the clock it is bound on. Time a phase from the operation itself
+ * (`IAutoMovieMotionHumanOperationLength`), since gravity, a line or a canopy
+ * fixes how long it lasts.
  *
- * Use it for any phase where nothing supports the body. A body carried off
- * its feet by a partner or keyed through a fall it does not fly is
- * `AutoMovieMotionHumanPose.root`'s; a hang on hand holds is
- * `AutoMovieMotionHumanBase.hang`'s, which an arc may end into.
- *
- * Skill and seed change nothing here: a jump's height and a flight's time are
- * the law's, read through `AutoMovieMotionHumanVariation` before they reach
- * `solve`.
+ * Bind one launch to a push and the flight after it, so the body leaves with
+ * the velocity the flight needs. Repeat the push and the flight for a bout on a
+ * trampoline.
  */
 export namespace AutoMovieMotionHumanFlight {
-  /**
-   * Prepare a hands-first crossing of a horizontal water plane.
-   *
-   * The hips fly from the takeoff key. The lower wrist in the entry key
-   * fixes the descending root of that flight's plane equation. Author the
-   * approach to keep both wrists above water before that second and bring
-   * its joint rates to zero at entry. This gives the wrist the hips' rate.
-   *
-   * The descending root comes from AutoMovie's aquatic departure at
-   * `2fe34f097cb399e9fd888cf1e5ec4eeb7f0d7345`, `AquaticDive.departure`.
-   * The position and rate are the uniform-gravity equations in
-   * [OpenStax University Physics Volume 1, §4.3](https://openstax.org/books/university-physics-volume-1/pages/4-3-projectile-motion).
-   *
-   * Preparation binds the support once and reads two joint keys. Each
-   * `hipsAt` sample evaluates a constant-cost parabola. The optional second
-   * preparation stage, `prepareImmersion`, writes the fixed entry shape
-   * from line-up through braking and rest. It checks the displayed markers
-   * at line-up and stop. Each track sample translates the same direct pose.
-   *
-   * @param context The occurrence with both feet planted on the launch support.
-   * @param props The support, water plane, keys and release conditions.
-   * @returns The placed entry, its event and contacts, the airborne hips
-   *   reader and the preparation stage for the terminal display, or a
-   *   finding on the support, keys or crossing. Immersion can return findings
-   *   on the line-up, entry shape or stop.
-   */
-  export function prepareWaterEntry(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IWaterEntry,
-  ): IAutoMovieResult<IAutoMovieMotionHumanFlight.IWaterEntryPrepared, IAutoMovieMotionError, null> {
-    return flightPrepareWaterEntry(context, props);
-  }
-
-  /**
-   * Prepare a feet-first crossing and its dry-to-immersed display.
-   *
-   * The measured heel, sole, ball or toe shares its exact crossing second and
-   * incoming hip velocity with the held shape's braking track. The dry proof
-   * covers the eight foot sockets and the hips, head, wrists and ankles. Those
-   * markers must stay within the patch from entry through the stop.
-   *
-   * Preparation reads the displayed release and entry shape, then places the
-   * dry and wet tracks together on one action clock. Display reads the prepared
-   * ballistic path and shape curves or translates the held shape during braking.
-   *
-   * @param context The occurrence with both feet planted on the launch support.
-   * @param props The support, patch, direct entry shape and launch conditions.
-   * @returns The leading foot contact and its display preparation stage, or
-   *   findings on the release, crossing, line-up, stop or patch.
-   */
-  export function prepareFeetFirstWaterEntry(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IFeetFirstWaterEntry,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanFlight.IPreparedFeetFirstWaterEntry,
-    IAutoMovieMotionError,
-    null
-  > {
-    return flightPrepareFeetFirstWaterEntry(context, props);
-  }
-
   /**
    * The take-off velocity of a ballistic flight from one point to another,
    * given its apex or its time.
@@ -144,7 +66,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ISolve,
   ): IAutoMovieResult<IAutoMovieMotionHumanFlight.ISolved, IAutoMovieMotionError, null> {
-    return flightSolve(context, props);
+    return prepareFlightSolve(context, props);
   }
 
   /**
@@ -163,48 +85,6 @@ export namespace AutoMovieMotionHumanFlight {
     seconds: number,
   ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     return flightVelocityFromPush(flight, seconds);
-  }
-
-  /**
-   * The body's ballistic arc from `start` to `end`: the root moves as the
-   * flying point does, from its place at take-off along
-   * `v τ - g τ² / 2` (τ seconds since `start`), so the root keeps its offset
-   * from that point. Without `velocity`, `v` is the projectile's from where
-   * the body beneath holds the root at `start` to where it holds it at `end`,
-   * so an arc into a hang base's stance, or down onto a landing stance, meets
-   * the base exactly. The joints and limb goals stay as the body beneath
-   * holds them. Use `rotate` to author a turn during flight.
-   *
-   * The part is one root track over `[start, end)`. Its position is the
-   * constant-gravity polynomial, with the flight's rates at both ends.
-   * Attitude keys include the underlying root track boundaries and the known
-   * rotation and weight keys within their active windows. The terminal key
-   * reads the incoming side at `end`. The fit checks angular error at the
-   * quarter, half and three-quarter points of each span. An opaque posture
-   * reader can vary between those checks. With `land`, the part emits `land`
-   * at `end`. An explicit-velocity arc under positive gravity that spans the
-   * whole action without a named landing hands the next action an airborne
-   * entry. Use {@link land} in the next action to absorb the incoming velocity
-   * and open its foot plants.
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, the window, the take-off velocity, the flying
-   *   point, gravity and the landing.
-   * @returns The arc or its admitted portion with findings. A `parameter`
-   *   finding names `to` if it precedes or equals `start` or the finest
-   *   attitude samples exceed the film's angular bound. Negative gravity
-   *   identifies `gravity`. A height miss over a centimetre identifies
-   *   `land` and gives the feasible height. Use the duration from `solve`.
-   */
-  export function arc<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IArc<Instant>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPreparedPart,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPreparedPart | null
-  > {
-    return flightArc<Instant>(context, props);
   }
 
   /**
@@ -235,7 +115,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IBed,
   ): IAutoMovieResult<IAutoMovieMotionHumanFlight.IBounced, IAutoMovieMotionError, null> {
-    return flightBounced(context, props);
+    return measureFlightBounce(context.body.massModel.mass, props);
   }
 
   /**
@@ -272,433 +152,7 @@ export namespace AutoMovieMotionHumanFlight {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPreparedPart | null
   > {
-    return prepareHumanFlightBouncePart(context, props);
-  }
-
-  /**
-   * Time a rope swing before authoring its phases: when the hands let go and
-   * when the feet land.
-   *
-   * Use it to name `swing`'s `release` and `to`. It is pure and places
-   * nothing.
-   *
-   * The body swings as a pendulum of radius `R`, the anchor to the hips at
-   * take-off: `θ(t) = θ0 cos(ω t)` with `ω = sqrt(g / R)`. The release is the
-   * second on the forward half swing whose drag-free flight brings the hips,
-   * at standing height over the landing, nearest the landing's origin. Skill
-   * and seed change nothing.
-   *
-   * Source: the simple pendulum and drag-free projectile motion in closed
-   * form.
-   *
-   * @param context The occurrence's context; its body sets the hips.
-   * @param props The anchor and the landing.
-   * @returns The swing's timing in seconds from take-off or a `reach`
-   *   finding on `landing` when the
-   *   prepared release search finds no touchdown within site tolerance, or
-   *   on `anchor` when the hips start at or above it or on its vertical.
-   */
-  export function swung(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IPendulum,
-  ): IAutoMovieResult<IAutoMovieMotionHumanFlight.ISwung, IAutoMovieMotionError, null> {
-    return flightSwung(context, props);
-  }
-
-  /**
-   * Swing on a rope and let go onto a landing: take off holding the rope,
-   * swing under its anchor, release, fly and land into a stand.
-   *
-   * Name `release` and size `end` with `swung`. At take-off both displayed
-   * palms meet the movable rigid prop's bar site. The prop's root coincides
-   * with the pivot. Land on a level world frame or a fixed prop root or site.
-   *
-   * The prepared angle carries the body and prop together until `release`.
-   * The hips then follow a drag-free projectile and the planted legs absorb
-   * the arrival into a stand. The part publishes hand grips until release,
-   * foot plants from contact and the events `takeoff`, `release`, `touchdown`.
-   *
-   * Source: as `swung`.
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, the instants, the anchor, the rope and the
-   *   landing.
-   * @returns The swing or any admitted motion with a `reach` finding on an
-   *   unsupported rope or missed grip, pivot or landing. A `parameter`
-   *   finding names `release` or `end` if it differs from the measured clock.
-   */
-  export function swing<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.ISwing<Instant>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPreparedPart,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPreparedPart | null
-  > {
-    return prepareHumanFlightSwingPart(context, props);
-  }
-
-  /**
-   * Fall and be caught by a wire or line: a free fall, a braking to rest, a
-   * hold, then a lowering to the floor.
-   *
-   * Animate a virtual performer descending from a raised pose to the world
-   * floor. The root keeps the attitude and horizontal position beneath
-   * `start` and leaves the joints to the surrounding motion.
-   *
-   * The root falls free for `drop` and reaches `v = sqrt(2 g drop)`. It then
-   * brakes uniformly to rest at `stop` above the floor, hangs for `hold`
-   * seconds and is lowered to the floor on a minimum-jerk profile, the feet
-   * landing at `end`.
-   *
-   * The part emits `caught` at the start of braking, `stopped` at rest and
-   * `land` at the end. Both foot plants are declared at `land`.
-   *
-   * Source: uniformly accelerated motion in closed form; the minimum-jerk
-   * profile (Flash and Hogan 1985).
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, the window, the drop, the stop, the braking bound
-   *   and the hold.
-   * @returns The arrested drop or any admitted motion with parameter
-   *   findings. A positive `drop` must leave room above a nonnegative `stop`.
-   *   The finding gives feasible stops or identifies `deceleration` when the
-   *   required braking exceeds its bound. A negative `hold` or an `end`
-   *   that leaves no time to lower the body also yields a finding.
-   */
-  export function arrest<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IArrest<Instant>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPreparedPart,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPreparedPart | null
-  > {
-    return prepareHumanFlightArrest(context, props);
-  }
-
-  /**
-   * Crouch and push off the displayed ground support: a still stance for
-   * both feet, or a still or running last step for one. Each bearing foot
-   * pushes off the level ground its entry support names, the floor or a
-   * raised platform alike, at that support's stated height or on its level
-   * frame.
-   *
-   * The push first lowers the root to the requested knee depth, then raises
-   * it as the bearing foot or feet pivot on their balls and reaches the
-   * requested root rate at `time`. A two-foot push lowers for 413 of every
-   * 672 ms, the measured countermovement's unweighting and braking before its
-   * propulsion (Ferreira et al. 2023, Int J Exerc Sci 16(4):1038, Table 2); a
-   * one-foot push lowers for half its time and carries the entry's linear
-   * velocity from the step into its compression, its root course blending
-   * that rate into the requested one. Each rate can reach 2.5 times the mean
-   * rate of its own travel from the crouch to the release. A stationary push
-   * with a level velocity, a standing broad jump's, leans the legs only as
-   * far as that bound needs: the hips leave ahead of the still feet by the
-   * level speed's least course, the legs at their standing span from the
-   * raised ankles, so the release is lower than upright; a level speed whose
-   * course the legs cannot span refuses.
-   * A one-foot push holds the other leg in its displayed shape, clear of the
-   * ground through the crouch. Arms optionally swing forward. Emits
-   * `takeoff` at `time` and ends `airborne`. Skill and seed leave this unchanged.
-   *
-   * Source: AutoMovie `eb9a001c`, `compose/airborne/jumpPath.ts`,
-   * `jumpPushRocker.ts` and `jumpPushArms.ts`.
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, instants, feet, velocity, depth and arms.
-   * @returns The prepared push or findings. A `base` finding identifies
-   *   `beneath` for a part laid beneath the push, `entry.velocity.linear` for a two-foot push
-   *   whose entry moves the root more than the film's refinement over the push,
-   *   and on `entry.velocity.angular` for either push whose entry turns it more
-   *   than the film's angular refinement there, each with the rate and its bound.
-   *   Other findings identify an unplanted stance, a foot not flat on the level ground support it
-   *   bears on, a loaded opposite foot in a one-foot push, a two-foot push
-   *   whose level speed's course the legs cannot span,
-   *   an unordered cue, or depth, speed or clearance outside the push's range.
-   */
-  export function takeoff<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    return prepareHumanFlightTakeoff(context, props);
-  }
-
-  /**
-   * Prepare a push before the flight duration is known. Compose the flight
-   * over its release pose. Only the hold after release changes duration.
-   * Composition walks the prepared tracks and contacts to place them
-   * on the new clock. Sampling incurs no extra work.
-   *
-   * @param context Actor at the start of the push.
-   * @param props Push with a positive flight interval after release.
-   * @returns The push and its composer, or the takeoff findings.
-   */
-  export function prepareTakeoff<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanFlight.IPreparedTakeoff, IAutoMovieMotionError, null> {
-    return flightPrepareTakeoff(context, props);
-  }
-
-  /**
-   * Absorb a touchdown and settle flat on its bearing feet.
-   *
-   * Read an airborne entry or a keyed incoming root tangent. The displayed
-   * soles must already meet the floor or their fixed world targets at `time`;
-   * on two feet a sole may instead touch with its ball, heel raised as a push
-   * leaves it, and the heel lowers about the ball onto the plane in the first
-   * 0.05 s (provisional) while the knees absorb.
-   * On two feet the root keeps its incoming vertical speed at contact and
-   * stops horizontal travel. On one foot it arrests the displayed incoming
-   * tangent over the compression interval before recovering, with the other
-   * leg held clear in its displayed shape. Only the selected feet plant.
-   * Emits `touchdown` and `stood` and ends `standing`.
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, instants, feet, targets and depth.
-   * @returns The landing part or a finding on its incoming tangent, sole,
-   *   or recovery cue.
-   */
-  export function land<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.ILand<Instant>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    return prepareHumanFlightLanding(context, props);
-  }
-
-  /**
-   * Carry a moving touchdown through a fixed sole and ball pivot to toe-off.
-   *
-   * The displayed incoming pose and world root rate open the contact. The
-   * other leg keeps its displayed angles. Compose a following arc using the
-   * same release velocity. The phase structure follows the one-foot running
-   * stance in Maus et al.'s spring-mass model (2015, PMC4305406).
-   *
-   * @param context The occurrence over its displayed incoming flight.
-   * @param props The contact instants, foot, compression and outgoing velocity.
-   * @returns The support and release part or a finding on the strike,
-   *   support reach, free-leg clearance or requested root rates.
-   */
-  export function supportOneFoot<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IOneFootSupport<Instant>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    return prepareHumanFlightRebound(context, props);
-  }
-
-  /**
-   * Carry the first material arrival onto a finite mat's loaded response.
-   *
-   * The face and displayed exterior define touchdown. A critical spring-damper
-   * mode takes the contact point's normal rate. The received shape and movable
-   * mat layer share the same prepared compression trajectory.
-   *
-   * @param context The occurrence over the prepared incoming flight.
-   * @param props The finite mat site, material response and search window.
-   * @returns The bearing motion and the receiving layer's drive, or findings
-   *   about the arrival, mat layer or available compression.
-   */
-  export function landOnMat<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IMatArrival<Instant>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    return flightLandOnMat<Instant>(context, props);
-  }
-
-  /**
-   * Bind dry shape changes from the displayed release to a hands-first entry.
-   *
-   * The dry part and terminal flight share the measured hip path and the
-   * same held shape at line-up. Compose immersion beginning at that instant.
-   * The release, airborne shape and entry phases follow Walker et al. (2017,
-   * PMID 27762669).
-   *
-   * @param context The supported occurrence over its launch motion.
-   * @param props The release second, water, entry shape and launch conditions.
-   * @returns The water measurement and dry line-up stage, or findings on the
-   *   release, entry, or clearance before line-up.
-   */
-  export function prepareDive(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IDive,
-  ): IAutoMovieResult<IAutoMovieMotionHumanFlight.IPreparedDive, IAutoMovieMotionError, null> {
-    return flightPrepareDive(context, props);
-  }
-
-  /**
-   * Fly with somersaults and twists: leave, close into a shape, open and touch.
-   *
-   * Read the seconds and momentum from `measureRotate`. Use it for saltos,
-   * handsprings, dives and skating jumps. For a flight that does not turn use
-   * `arc`.
-   *
-   * The take-off solver finds the constant world momentum that reaches the
-   * requested somersault and twist with the chosen joint profile. The
-   * ballistic centre of mass and the rotating shape's offset place the root.
-   *
-   * Cases: a salto (1 somersault); a back handspring (-1, then hands on
-   * `AutoMovieMotionHumanBase.support`); a cartwheel flight (`sagittal`); a
-   * figure-skating jump (twists alone); a high jump (`arch`); a platform dive
-   * (`pike`).
-   *
-   * Writes every posture channel over `[start, end)`, emits `closed`, `apex`
-   * and `opened`, and ends `airborne` with no contact claim. Playback reads
-   * the judged orientation, prepared centre offset and timed joint profile.
-   *
-   * Source: Yeadon, Atha and Hales (1990), doi:10.1016/0021-9290(90)90372-A,
-   * through `AutoMovieCoreMotionAirborneTakeoff.prepareSolve`.
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, turns, shape, velocity, instants and landing.
-   * @returns The prepared turn or findings with any usable flight. An
-   *   off-clock cue or unmet turn returns `parameter`. A missed landing
-   *   returns `reach`.
-   */
-  export function rotate<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IRotate<Instant>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPreparedPart,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPreparedPart | null
-  > {
-    return flightRotate<Instant>(context, props);
-  }
-
-  /**
-   * Solve a turning flight and measure its duration in the same pass.
-   * Packaging the solved turn takes constant time and adds no playback work.
-   *
-   * @param context Actor with any push beneath the flight.
-   * @param props Rotation and release instant in action seconds.
-   * @returns The measure and part, or the integrated prefix with findings.
-   */
-  export function prepareRotate(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IMeasureRotate,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanFlight.IPreparedRotate,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPreparedPart | null
-  > {
-    return flightPrepareRotate(context, props);
-  }
-
-  /**
-   * Read a turning flight's seconds, angular momentum and apex for this body.
-   *
-   * Reads the take-off at action second zero, or at the stated `release` over
-   * the parts beneath, and uses the default shape instants, one fifth into
-   * the flight and one fifth before touchdown. Use its duration to time
-   * `rotate` from equivalent take-off geometry: over a take-off part, measure
-   * at that part's release, where `rotate` starts, since the push moves the
-   * hips the flight leaves from.
-   *
-   * @param context The occurrence's context.
-   * @param props The turns, shape, velocity, landing and release.
-   * @returns The measure, or why it cannot be taken: `parameter` on `somersaults`
-   *   or `twists` beyond the flight's time or on a `release` before the
-   *   action, or `reach` on `land` off its path.
-   */
-  export function measureRotate(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IMeasureRotate,
-  ): IAutoMovieMotionHumanFlight.IRotateMeasure {
-    return flightMeasureRotate(context, props);
-  }
-
-  /**
-   * Prepare a fall through air, with optional canopy inflation.
-   *
-   * Start at the root beneath `start`. Add the elapsed seconds from
-   * `measureFall` to `start` for `open` and `end`, using the same exit geometry.
-   * `open` is required with a canopy and omitted otherwise. Read `land` at
-   * `start` as a fixed frame. The root follows gravity and quadratic drag
-   * until it reaches the landing height. Drag area interpolates linearly from
-   * the body's to the canopy's over `canopy.inflation` seconds.
-   *
-   * Whole-body keys shape the rotation and joints from the exit posture.
-   * Key yaw is relative to the exit heading. Lift offsets the displayed root
-   * by the given share of stature without changing the measured path. The
-   * last shape holds through touchdown.
-   *
-   * Emits `opened` at the start of inflation and `inflated` at full inflation
-   * with a canopy, and `touchdown` at `end`. The part ends `airborne` with no
-   * contact window. Compose `land` for ground support. Skill and seed leave
-   * the trajectory unchanged.
-   *
-   * @param context The occurrence's context.
-   * @param props The named instants, exit velocity, drag areas in m², landing
-   *   frame and optional shape keys in strictly increasing order.
-   * @returns The prepared fall or findings with its usable prefix. The
-   *   placement can refuse mismatched cues, out-of-window keys or motion
-   *   that exceeds the film's finest key spacing.
-   */
-  export function fall<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IFall<Instant>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPreparedPart,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPreparedPart | null
-  > {
-    return flightFall<Instant>(context, props);
-  }
-
-  /**
-   * Prepare a fall before timing its opening and touchdown cues.
-   *
-   * Read the displayed root and landing frame once at `start`. Use the
-   * measured seconds for the phase clock, then place the same trajectory
-   * with its posture keys. Placement keeps the prepared exit second and
-   * fits the displayed curve without preparing the drag response again.
-   *
-   * @param context The occurrence's context.
-   * @param props The exit velocity, drag, canopy and landing frame.
-   * @param start The exit second on the action clock. Defaults to zero.
-   * @returns The elapsed measures and the placement command, or findings with
-   *   any usable fall. Placement reports its cue and key findings.
-   */
-  export function prepareFall(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IMeasureFall,
-    start: number = 0,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanFlight.IPreparedFall,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPreparedPart | null
-  > {
-    return flightPrepareFall(context, props, start);
-  }
-
-  /**
-   * Measure opening and touchdown from the exit, in seconds.
-   *
-   * The displayed entry root is the exit. A `land` frame is fixed at action
-   * second zero and must lie on the root path within the site tolerance. With
-   * no frame the landing is the horizontal world plane at `y = 0`. Exit
-   * velocity defaults to zero. Use the measured seconds to time `fall`.
-   *
-   * For body mass `m`, standard gravity `g` and standard air density `ρ`,
-   * the free-fall terminal speed is `sqrt(2 m g / (ρ drag))`. The landing
-   * speed is the magnitude of the velocity at touchdown. `open` equals
-   * touchdown without a canopy. Skill and seed leave the measure unchanged.
-   * The drag area and height trigger follow RocketPy `9bd6ad3`, with the
-   * finite inflation ramp from NASA CPAS (2011), equation 2.
-   *
-   * @param context The occurrence's context.
-   * @param props The drag, canopy and landing.
-   * @returns The measure, or `parameter` for nonpositive drag, height or
-   *   inflation, opening at or above the exit, or insufficient height to
-   *   inflate. A landing at or above the exit or off the path returns `reach`
-   *   on `land`.
-   */
-  export function measureFall(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IMeasureFall,
-  ): IAutoMovieMotionHumanFlight.IFallMeasure {
-    return flightMeasureFall(context, props);
+    return prepareFlightBounce(context, props);
   }
 
   /**
@@ -717,75 +171,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IMeasureTether,
   ): IAutoMovieMotionHumanFlight.ITetherMeasure {
-    return flightMeasureTether(context, props);
-  }
-
-  /**
-   * Animate a velocity-only launch and absorb a simultaneous two-foot landing.
-   *
-   * Carries the entry shape along a non-spinning ballistic arc. The displayed
-   * soles meet the horizontal world plane at `time`. At contact it transfers
-   * to the same compression and rise as `land`. Emits `launched` and `landed`
-   * and ends `standing` with both feet planted.
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, launch, instants, landing part, surface and postures.
-   * @returns The impact or findings for a launch with spin, an impulse,
-   *   a non-foot contact, airborne shape keys, or an infeasible landing.
-   */
-  export function impact<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IImpact<Instant>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPreparedPart,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPreparedPart | null
-  > {
-    return prepareHumanFlightImpact(context, props, arc);
-  }
-
-  /**
-   * Leave a moving support at its own velocity, fly and land standing.
-   *
-   * Add `measureLeap`'s duration to `start` for the touchdown cue. The root
-   * inherits the carrying site's point velocity and adds the push in the
-   * seat frame. The legs unfold into simultaneous footprints on the world
-   * floor, then absorb the landing and rise. Emits `left`, `touchdown` and
-   * `stood`. It ends `standing`.
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, seat, push and instants.
-   * @returns The leap or findings for an unmatched seated support,
-   *   infeasible floor crossing, mismatched touchdown cue or short rise.
-   */
-  export function leap<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.ILeap<Instant>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPreparedPart,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPreparedPart | null
-  > {
-    return prepareHumanFlightLeap(context, props);
-  }
-
-  /**
-   * Read a leap's flight seconds, its release velocity and its landing point.
-   *
-   * Reads the seated support at the named action second and includes the
-   * site's linear velocity and the root's orbital velocity about the site.
-   * The landing point is between the footprints on the world floor.
-   *
-   * @param context The occurrence's context.
-   * @param props The seat, the second it is left and the push.
-   * @returns The measure or a typed refusal for an unmatched seat, a time before
-   *   entry, or a release without a descending floor crossing.
-   */
-  export function measureLeap(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFlight.IMeasureLeap,
-  ): IAutoMovieMotionHumanFlight.ILeapMeasure {
-    return measureHumanFlightLeap(context, props);
+    return measureFlightTether(context, props);
   }
 
   /**
@@ -811,6 +197,524 @@ export namespace AutoMovieMotionHumanFlight {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPreparedPart | null
   > {
-    return prepareHumanFlightTetherPrepare(context, props);
+    return prepareFlightTether(context, props);
+  }
+
+  /**
+   * Animate a velocity-only launch and absorb a simultaneous two-foot landing.
+   *
+   * Carries the entry shape along a non-spinning ballistic arc. The displayed
+   * soles meet the horizontal world plane at `time`. At contact it transfers
+   * to the same compression and rise as `land`. Emits `launched` and `landed`
+   * and ends `standing` with both feet planted.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, launch, instants, landing part, surface and postures.
+   * @returns The impact or findings for a launch with spin, an impulse,
+   *   a non-foot contact, airborne shape keys, or an infeasible landing.
+   */
+  export function impact<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IImpact<Instant>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
+    return prepareFlightImpact(context, props);
+  }
+
+  /**
+   * Leave a moving support at its own velocity, fly and land standing.
+   *
+   * Add `measureLeap`'s duration to `start` for the touchdown cue. The root
+   * inherits the carrying site's point velocity and adds the push in the
+   * seat frame. The legs unfold into simultaneous footprints on the world
+   * floor, then absorb the landing and rise. Emits `left`, `touchdown` and
+   * `stood`. It ends `standing`.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, seat, push and instants.
+   * @returns The leap or findings for an unmatched seated support,
+   *   infeasible floor crossing, mismatched touchdown cue or short rise.
+   */
+  export function leap<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.ILeap<Instant>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
+    return prepareFlightLeap(context, props);
+  }
+
+  /**
+   * Read a leap's flight seconds, its release velocity and its landing point.
+   *
+   * Reads the seated support at the named action second and includes the
+   * site's linear velocity and the root's orbital velocity about the site.
+   * The landing point is between the footprints on the world floor.
+   *
+   * @param context The occurrence's context.
+   * @param props The seat, the second it is left and the push.
+   * @returns The measure or a typed refusal for an unmatched seat, a time before
+   *   entry, or a release without a descending floor crossing.
+   */
+  export function measureLeap(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IMeasureLeap,
+  ): IAutoMovieMotionHumanFlight.ILeapMeasure {
+    return measureFlightLeap(context, props);
+  }
+
+  /**
+   * Push off the bearing feet into a launch.
+   *
+   * Start from a stance, a running step, or the touchdown of an earlier flight.
+   *
+   * @param props The pushing feet, the launch, the depth of the crouch, the
+   *   support's give, the arm swing and the instants.
+   * @returns The push, which emits `takeoff` as the last foot leaves.
+   */
+  export function takeoff<Instant extends string>(
+    props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
+  ): IAutoMovieMotionHumanPartFlightTakeoff<Instant>;
+
+  /**
+   * Prepare a push off the bearing feet on a prepared clock now.
+   *
+   * @param context The occurrence's context.
+   * @param props The clock and the push.
+   * @returns The prepared push, or its findings.
+   */
+  export function takeoff<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IPrepared<IAutoMovieMotionHumanFlight.ITakeoff<Instant>, Instant>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
+
+  /**
+   * Prepare a push off the bearing feet into a take-off velocity now.
+   *
+   * @param context The occurrence's context.
+   * @param props The clock, the push and the centre of mass's velocity as the
+   *   last foot leaves, world metres per second.
+   * @returns The prepared push, or its findings.
+   */
+  export function takeoff<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IVelocityTakeoff<Instant>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
+
+  export function takeoff<Instant extends string>(
+    first: IAutoMovieMotionHumanFlight.ITakeoff<Instant> | IAutoMovieMotionHumanActionContext,
+    props?: IPrepared<IAutoMovieMotionHumanFlight.ITakeoff<Instant>, Instant> | IVelocityTakeoff<Instant>,
+  ):
+    | IAutoMovieMotionHumanPartFlightTakeoff<Instant>
+    | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    if (props === undefined)
+      return {
+        type: "flightTakeoff",
+        props: first as IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
+      };
+    const { phases, ...rest } = props;
+    return prepareFlightTakeoff(
+      first as IAutoMovieMotionHumanActionContext,
+      phases,
+      "velocity" in rest ? declareVelocityTakeoff<Instant>(rest) : rest,
+      "takeoff",
+    );
+  }
+
+  /**
+   * Fly without turning: a jump's rise and fall, a flight to a rim, a dive.
+   *
+   * Leave a swing's seat or a horse with a `carried` launch, and throw a struck
+   * body with an `impulse`. Follow with {@link land} to stand, or with
+   * `AutoMovieMotionHumanWater.immersed` below a water surface.
+   *
+   * @param props The launch, the flying point, gravity, the landing, the shape on
+   *   arrival and the instants.
+   * @returns The flight, which emits `apex`.
+   */
+  export function arc<Instant extends string>(
+    props: Omit<IAutoMovieMotionHumanFlight.IAirborne<Instant>, "turns">,
+  ): IAutoMovieMotionHumanPartFlight<Instant>;
+
+  /**
+   * Prepare a flight without turning on a prepared clock now.
+   *
+   * @param context The occurrence's context.
+   * @param props The clock and the flight.
+   * @returns The prepared flight, or its findings.
+   */
+  export function arc<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IPrepared<Omit<IAutoMovieMotionHumanFlight.IAirborne<Instant>, "turns">, Instant>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  >;
+
+  /**
+   * Prepare a flight without turning from its take-off velocity now.
+   *
+   * The flying point must come down to `land`'s height at `end`; an arc with a
+   * velocity, no `land` and the whole clock ends airborne.
+   *
+   * @param context The occurrence's context.
+   * @param props The clock, the flying point, the velocity, gravity and the
+   *   landing.
+   * @returns The prepared flight, or its findings.
+   */
+  export function arc<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IArc<Instant>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  >;
+
+  export function arc<Instant extends string>(
+    first:
+      | Omit<IAutoMovieMotionHumanFlight.IAirborne<Instant>, "turns">
+      | IAutoMovieMotionHumanActionContext,
+    props?:
+      | IPrepared<Omit<IAutoMovieMotionHumanFlight.IAirborne<Instant>, "turns">, Instant>
+      | IAutoMovieMotionHumanFlight.IArc<Instant>,
+  ):
+    | IAutoMovieMotionHumanPartFlight<Instant>
+    | IAutoMovieResult<
+      IAutoMovieMotionHumanPreparedPart,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanPreparedPart | null
+    > {
+    if (props === undefined)
+      return {
+        type: "flight",
+        props: first as Omit<IAutoMovieMotionHumanFlight.IAirborne<Instant>, "turns">,
+      };
+    if (isArc(props))
+      return prepareFlightArc(first as IAutoMovieMotionHumanActionContext, props);
+    const { phases, ...rest } = props;
+    return prepareFlight(
+      first as IAutoMovieMotionHumanActionContext,
+      phases,
+      rest,
+      undefined,
+      "arc",
+    );
+  }
+
+  /**
+   * Fly with somersaults or twists: leave, close into a shape, open and touch.
+   *
+   * @param props The turns, the held shape, the launch, the landing and the
+   *   instants.
+   * @returns The flight, which emits `closed`, `apex` and `opened`.
+   */
+  export function rotate<Instant extends string>(
+    props: IAutoMovieMotionHumanFlight.IRotate<Instant>,
+  ): IAutoMovieMotionHumanPartFlight<Instant>;
+
+  /**
+   * Prepare a turning flight on a prepared clock now.
+   *
+   * @param context The occurrence's context.
+   * @param props The clock and the turning flight.
+   * @returns The prepared flight, or its findings.
+   */
+  export function rotate<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IPrepared<IAutoMovieMotionHumanFlight.IRotate<Instant>, Instant>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  >;
+
+  /**
+   * Prepare a turning flight from its take-off velocity now.
+   *
+   * @param context The occurrence's context.
+   * @param props The clock, the somersaults, twists and their axis, the shape,
+   *   the velocity and the landing.
+   * @returns The prepared flight, or its findings.
+   */
+  export function rotate<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IVelocityRotate<Instant>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  >;
+
+  export function rotate<Instant extends string>(
+    first: IAutoMovieMotionHumanFlight.IRotate<Instant> | IAutoMovieMotionHumanActionContext,
+    props?: IPrepared<IAutoMovieMotionHumanFlight.IRotate<Instant>, Instant> | IVelocityRotate<Instant>,
+  ):
+    | IAutoMovieMotionHumanPartFlight<Instant>
+    | IAutoMovieResult<
+      IAutoMovieMotionHumanPreparedPart,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanPreparedPart | null
+    > {
+    if (props === undefined)
+      return declareRotate(first as IAutoMovieMotionHumanFlight.IRotate<Instant>);
+    const { phases, ...rest } = props;
+    return prepareFlight(
+      first as IAutoMovieMotionHumanActionContext,
+      phases,
+      declareRotate<Instant>(
+        "velocity" in rest ? declareVelocityRotate<Instant>(rest) : rest,
+      ).props,
+      undefined,
+      "rotate",
+    );
+  }
+
+  /**
+   * Fall until the ground, or until a line stops the body.
+   *
+   * A canopy opens at its height. An elastic cord throws the body back up. An
+   * inelastic line holds it still and lowers it to the floor.
+   *
+   * @param props The exit velocity, the drag, the canopy or line, the landing,
+   *   the postures and the instants.
+   * @returns The fall, which emits `touchdown`, with `opened` and `inflated` for
+   *   a canopy, and `taut` and `lowest` for a line.
+   */
+  export function fall<Instant extends string>(
+    props: IAutoMovieMotionHumanFlight.IFall<Instant>,
+  ): IAutoMovieMotionHumanPartFlightFall<Instant>;
+
+  /**
+   * Prepare a fall on a prepared clock now.
+   *
+   * @param context The occurrence's context.
+   * @param props The clock and the fall.
+   * @returns The prepared fall, or its findings.
+   */
+  export function fall<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IPrepared<IAutoMovieMotionHumanFlight.IFall<Instant>, Instant>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  >;
+
+  export function fall<Instant extends string>(
+    first: IAutoMovieMotionHumanFlight.IFall<Instant> | IAutoMovieMotionHumanActionContext,
+    props?: IPrepared<IAutoMovieMotionHumanFlight.IFall<Instant>, Instant>,
+  ):
+    | IAutoMovieMotionHumanPartFlightFall<Instant>
+    | IAutoMovieResult<
+      IAutoMovieMotionHumanPreparedPart,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanPreparedPart | null
+    > {
+    if (props === undefined)
+      return {
+        type: "flightFall",
+        props: first as IAutoMovieMotionHumanFlight.IFall<Instant>,
+      };
+    const { phases, ...rest } = props;
+    return prepareFlightFall(
+      first as IAutoMovieMotionHumanActionContext,
+      phases,
+      rest,
+      "fall",
+    );
+  }
+
+  /**
+   * Measure opening and touchdown from the exit, in seconds.
+   *
+   * The displayed entry root is the exit. A `land` frame is fixed at action
+   * second zero; with no frame the landing is the ground below the exit. Exit
+   * velocity defaults to zero. Use the measured seconds to time `fall`.
+   *
+   * @param context The occurrence's context.
+   * @param props The drag, canopy and landing.
+   * @returns The measure, or the fall's findings.
+   */
+  export function measureFall(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IMeasureFall,
+  ): IAutoMovieMotionHumanFlight.IFallMeasure {
+    const prepared: ReturnType<typeof prepareFlightFallPlacement> =
+      prepareFlightFallPlacement(context, props, 0);
+    if (!prepared.success) return { ...prepared, value: null };
+    return {
+      success: true,
+      value: prepared.value.measure,
+      ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings }),
+    };
+  }
+
+  /**
+   * Prepare a fall before timing its opening and touchdown cues.
+   *
+   * Read the displayed root and landing frame once at `start`. Use the
+   * measured seconds for the phase clock, then place the same trajectory
+   * with its posture keys; placing it does not prepare the drag response
+   * again.
+   *
+   * @param context The occurrence's context.
+   * @param props The exit velocity, drag, canopy and landing frame.
+   * @param start The exit second on the action clock. Defaults to zero.
+   * @returns The measures and the placement, or the fall's findings.
+   */
+  export function prepareFall(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IMeasureFall,
+    start: number = 0,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanFlight.IPreparedFall,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
+    return prepareFlightFallPlacement(context, props, start);
+  }
+
+  /**
+   * Absorb a touchdown and settle on what bears the body.
+   *
+   * @param props The bearing feet, back or chest, the ground, fixture or mat, the
+   *   depth of the knees and the instants.
+   * @returns The landing, which emits `touchdown`, and `stood` on the feet.
+   */
+  export function land<Instant extends string>(
+    props: IAutoMovieMotionHumanFlight.ILand<Instant>,
+  ): IAutoMovieMotionHumanPartFlightLand<Instant>;
+
+  /**
+   * Prepare a landing on a prepared clock now.
+   *
+   * @param context The occurrence's context.
+   * @param props The clock and the landing.
+   * @returns The prepared landing, or its findings.
+   */
+  export function land<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IPrepared<IAutoMovieMotionHumanFlight.ILand<Instant>, Instant>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
+
+  export function land<Instant extends string>(
+    first: IAutoMovieMotionHumanFlight.ILand<Instant> | IAutoMovieMotionHumanActionContext,
+    props?: IPrepared<IAutoMovieMotionHumanFlight.ILand<Instant>, Instant>,
+  ):
+    | IAutoMovieMotionHumanPartFlightLand<Instant>
+    | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    if (props === undefined)
+      return {
+        type: "flightLand",
+        props: first as IAutoMovieMotionHumanFlight.ILand<Instant>,
+      };
+    const { phases, ...rest } = props;
+    return prepareFlightLand(
+      first as IAutoMovieMotionHumanActionContext,
+      phases,
+      rest,
+      "land",
+    );
+  }
+
+  /** A declaration with the prepared clock its instants name. */
+  export type IPrepared<Props, Instant extends string> = Props & {
+    /** The act's phases, whose instants the declaration names. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+  };
+
+  /** A push on a prepared clock stated by its take-off velocity. */
+  export type IVelocityTakeoff<Instant extends string> = IPrepared<
+    Omit<IAutoMovieMotionHumanFlight.ITakeoff<Instant>, "launch">,
+    Instant
+  > & {
+    /** The centre of mass's velocity as the last foot leaves, world m/s. */
+    velocity: IAutoMovieVector3;
+  };
+
+  /** A turning flight on a prepared clock stated by its take-off velocity. */
+  export type IVelocityRotate<Instant extends string> = Omit<
+    IAutoMovieMotionHumanFlight.IMeasureRotate,
+    "release"
+  > & {
+    /** The act's phases, whose instants the declaration names. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The feet or hands leave. */
+    start: Instant;
+
+    /** The shape is reached; a fifth of the flight in when absent. */
+    closed?: Instant;
+
+    /** The body opens for the landing; a fifth before `end` when absent. */
+    open?: Instant;
+
+    /** The body touches down. */
+    end: Instant;
+  };
+
+  /** The push a velocity-stated take-off declares: it launches into that velocity. */
+  function declareVelocityTakeoff<Instant extends string>(
+    props: Omit<IVelocityTakeoff<Instant>, "phases">,
+  ): IAutoMovieMotionHumanFlight.ITakeoff<Instant> {
+    const { velocity, ...push } = props;
+    return { ...push, launch: velocity };
+  }
+
+  /**
+   * Whether a prepared arc is stated as `IArc`: it names no key that only an
+   * airborne declaration has, so an arc that worked at aae68a6b2c keeps its law.
+   */
+  function isArc<Instant extends string>(
+    props:
+      | IPrepared<Omit<IAutoMovieMotionHumanFlight.IAirborne<Instant>, "turns">, Instant>
+      | IAutoMovieMotionHumanFlight.IArc<Instant>,
+  ): props is IAutoMovieMotionHumanFlight.IArc<Instant> {
+    return AIRBORNE_KEYS.every((key: string): boolean => !(key in props));
+  }
+
+  const AIRBORNE_KEYS: readonly string[] = [
+    "point",
+    "launch",
+    "landing",
+    "landingPlacement",
+    "shape",
+    "lift",
+    "closed",
+    "open",
+    "arrival",
+  ];
+
+  /** The turning flight a velocity-stated rotation declares. */
+  function declareVelocityRotate<Instant extends string>(
+    props: Omit<IVelocityRotate<Instant>, "phases">,
+  ): IAutoMovieMotionHumanFlight.IRotate<Instant> {
+    const { somersaults, twists, axis, velocity, ...rest } = props;
+    return {
+      ...rest,
+      launch: velocity,
+      turns: {
+        somersaults,
+        ...(twists === undefined ? {} : { twists }),
+        ...(axis === undefined ? {} : { axis }),
+      },
+    };
+  }
+
+  function declareRotate<Instant extends string>(
+    props: IAutoMovieMotionHumanFlight.IRotate<Instant>,
+  ): IAutoMovieMotionHumanPartFlight<Instant> {
+    const { shape, ...flight }: IAutoMovieMotionHumanFlight.IRotate<Instant> = props;
+    return {
+      type: "flight",
+      props: shape === "straight" ? flight : { ...flight, shape: FLIGHT_SHAPES[shape] },
+    };
   }
 }

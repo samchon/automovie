@@ -1,23 +1,20 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieArchetypeError,
+  AutoMovieModelUnit,
   IAutoMovieBodyMeasure,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieResult,
+  IAutoMovieModelBand,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import "../core/index";
 import { ARMOUR_BANDS } from "../internal/costume-fittings/ARMOUR_BANDS";
 import { ARMOUR_GLANCE } from "../internal/costume-fittings/ARMOUR_GLANCE";
+import { ARMOUR_KINDS } from "../internal/costume-fittings/ARMOUR_KINDS";
 import { ARMOUR_MODELS } from "../internal/costume-fittings/ARMOUR_MODELS";
 import { ARMOUR_UNITS } from "../internal/costume-fittings/ARMOUR_UNITS";
-import { assembleCostumeArmour as assembleCostumeArmourImplementation } from "../internal/costume-fittings/assembleCostumeArmour";
+import { GAUNTLET_FINGER_BONES } from "../internal/costume-fittings/GAUNTLET_FINGER_BONES";
 import { boneArmourArchetype } from "../internal/costume-fittings/boneArmourArchetype";
-import { createArmourArchetype } from "../internal/seeded-parameters/createArmourArchetype";
+import { createWornArmour } from "../internal/costume-fittings/createWornArmour";
 import { AutoMovieArchetypeCostumeCuirass } from "./AutoMovieArchetypeCostumeCuirass";
 import { AutoMovieArchetypeCostumeGauntlet } from "./AutoMovieArchetypeCostumeGauntlet";
 import { AutoMovieArchetypeCostumeGreave } from "./AutoMovieArchetypeCostumeGreave";
@@ -25,7 +22,7 @@ import { AutoMovieArchetypeCostumeHelmet } from "./AutoMovieArchetypeCostumeHelm
 import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
 import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
 
-/** Creates catalogue armour pieces and binds separate pieces to a wearer. */
+/** Creates catalogue armour pieces, or pieces fitted to a wearer's measures. */
 export namespace AutoMovieArchetypeArmour {
   /**
    * The piece of armour, which selects its shell, its catalogue models and the
@@ -131,180 +128,52 @@ export namespace AutoMovieArchetypeArmour {
     id?: string;
   }
 
-  /** Bones supported by the existing head, chest, hand and limb costume pieces. */
-  export type IAssemblySlot =
-    | "head"
-    | "chest"
-    | "leftHand"
-    | "rightHand"
-    | "leftLowerArm"
-    | "rightLowerArm"
-    | "leftLowerLeg"
-    | "rightLowerLeg";
-
-  /** An armour model whose `wear` socket aligns it to the covered segment. */
-  export type IAssemblyModel = AutoMovieArchetype<Affordance, Dimension>;
+  /** A part of a gauntlet that moves with the wearer's fingers. */
+  export type FingerPart = "fingers" | "fingertips" | "thumb" | "thumb-tip";
 
   /**
-   * The wearer's canonical T-pose rest positions in world metres, its bone
-   * hierarchy and the measurements needed by the selected pieces.
-   */
-  export type IAssemblyWearer = Pick<
-    IAutoMovieMotionHumanBody,
-    "rest" | "bones" | "measure"
-  >;
-
-  /** Scene identity, body and costume pieces to bind without merging models. */
-  export interface IAssemblyParams {
-    /** The performer's scene identity. */
-    subject: string;
-
-    /** The performer's body, read at its rest to find each covered segment. */
-    body: IAssemblyWearer;
-
-    /**
-     * At most one independent and anatomically corresponding model per bone,
-     * each fitted to `body.measure`.
-     */
-    pieces: Readonly<Partial<Record<IAssemblySlot, IAssemblyModel>>>;
-  }
-
-  /**
-   * The record a piece publishes with it (`AutoMovieArchetype.record`): the
-   * body it was fitted to and its shell's height.
-   */
-  export interface IRecord {
-    /** The record's kind. */
-    kind: "armour";
-
-    /**
-     * The body measure the piece was fitted to (`IKindParams.measure`), or
-     * `null` for a catalogue-sized piece.
-     */
-    fitted: Readonly<Partial<IAutoMovieBodyMeasure>> | null;
-
-    /**
-     * The shell's height along its `+Y`, metres, centred on `wear`: a fitted
-     * cuirass's from the waist to the shoulders, a mail shirt's length, an
-     * unfitted piece's record height.
-     */
-    height: number;
-
-    /**
-     * The piece split by the bones it rides when worn, each part its own
-     * model: a gauntlet's cuff and back of the hand on the hand, its fingers
-     * and its thumb on their own bones. Empty for a piece worn whole on one
-     * bone.
-     */
-    segments: readonly ISegment[];
-  }
-
-  /**
-   * A bone a part of a piece rides apart from the piece's own when worn, on
-   * the piece's side: a mitten's fingers, which close together, on the middle
-   * finger's proximal phalanx, its thumb on the thumb's.
+   * A finger bone a part of a gauntlet rides, on the piece's side: the mitten's
+   * fingers, which close together, on the middle finger's proximal phalanx, its
+   * thumb on the thumb's.
    */
   export type SegmentBone = "MiddleProximal" | "ThumbProximal";
-
-  /** A part of a piece that rides its own bone when worn (`IRecord.segments`). */
-  export interface ISegment {
-    /** The bone it rides on the piece's side; `null` for the piece's own bone. */
-    bone: SegmentBone | null;
-
-    /**
-     * Its model: the piece's parts that ride that bone, in the piece's frame,
-     * with the piece's `wear` socket and their share of its mass.
-     */
-    model: AutoMovieArchetype<Affordance, Dimension>;
-  }
-
-  /** A source model and its bone-relative placement for scene composition. */
-  export interface IAssemblyPiece {
-    /** The original source model with its existing id and geometry. */
-    model: IAssemblyModel;
-
-    /** The resolved binding for the performance and renderer. */
-    worn: IAutoMovieMotionHumanProp.IWorn;
-  }
 
   /**
    * Creates a catalogue or fitted armour piece with a single `wear` socket.
    *
-   * Closed wall cells leave face, neck, arm, hem and limb cavities open. Museum
-   * H/W/D and total mass remain the selected record's; fitted body boundaries
-   * retain their exact measure, plate and provisional helmet pad. Unfitted
-   * elliptical walls use the plate band as a minimum normal gauge; their
-   * varying gauge preserves shared inner edges and the record envelope. This
-   * coarse construction does not claim a uniform historical plate gauge. A mail
-   * shirt covers its torso only, leaving arm openings: one rigid shell on the
-   * chest cannot move sleeves with the arms. Fitted mail places its wall
-   * outside the body's breadth/depth. Its wall is the recorded mass's
-   * equivalent volume over that torso under the existing structural-steel
-   * density, not a measurement of wire, weave or historical alloy. A gauntlet's
-   * forearm radius sizes its cuff at its wrist end; its back of the hand,
-   * mitten fingers and thumb are coarse authored envelopes, not a measured
-   * hand, the fingers parting from the back at ANSUR II's palm share of the
-   * hand's length, the thumb on the `+Z` side as a hand lies at rest. The
-   * selected armet23232 retains its missing visor and arm-defense35850
-   * excludes its separate elbow reinforce. Coarse opening fractions distinguish
-   * the kinds without claiming calibrated artifact profiles. Each piece rides
-   * one bone, +Y up the segment, +Z front, except a gauntlet's fingers and
-   * thumb, which ride their own (`IRecord.segments`); wear is its origin. Brim
-   * depth and plate metadata retain their existing contracts.
+   * The face, neck, arm, hem and limb openings stay open. An unfitted piece has
+   * the height, width, depth and mass of its museum record. A fitted one lies
+   * outside the body's measures by its plate, and a helmet also by its
+   * provisional pad, and its drawn height, width and depth are those it was
+   * fitted to. Unfitted elliptical walls keep the plate's thickness as their
+   * least gauge, which claims no uniform historical plate. The share of each
+   * opening tells the kinds apart and is calibrated to no artifact.
+   *
+   * - A mail shirt covers the torso only, since one rigid shell on the chest
+   *   cannot move sleeves with the arms. Its wall is the solid steel sheet of
+   *   its recorded mass, not a measure of wire, weave or historical alloy.
+   * - The back, mitten fingers and thumb of a gauntlet are coarse envelopes, not
+   *   a measured hand. The fingers part from the back at ANSUR II's palm share
+   *   of the hand's length, and the thumb is on the `+Z` side, as a hand lies
+   *   at rest.
+   * - Armet 23232 keeps its missing visor, and arm defense 35850 leaves out its
+   *   separate elbow reinforce.
+   *
+   * Each piece rides one bone (`bone`), `+Y` up the segment and `+Z` to the
+   * front, except the finger parts of a gauntlet (`FINGERS`).
    *
    * @param params The kind, the read piece, the body's measure, and any
    *   dimension the author fixes.
    * @param seed The seed that picks the read piece left free and draws every
    *   dimension left free inside its band; absent, the first piece and the
    *   middle of each band.
-   * @returns The piece and its record, or errors for independently invalid
-   *   catalogue, dimension and fit inputs. A usable input can also refuse
-   *   when its selected shell cannot realize a positive wall and cavity.
+   * @returns The piece, or every finding on its catalogue, dimensions and fit.
    */
   export function create(
     params: AutoMovieArchetypeArmour.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IAdmission<IAssemblyModel> {
-    return createArmourArchetype(params, seed);
-  }
-
-  /**
-   * Binds separate costume models to one performer's canonical bones.
-   *
-   * Each piece remains its own model. Its `wear` socket, the centre of the body
-   * part it covers, is placed on that part's centre on the wearer's T-pose rest
-   * with `+Y` up the segment and `+Z` toward the body's front. The binding is
-   * that placement expressed in the slot bone's rest frame, so the piece rides
-   * the bone through every pose:
-   *
-   * - A forearm or shank piece centres between the slot joint and the next joint
-   *   down the limb (elbow and wrist, knee and ankle), `+Y` toward the upper
-   *   joint;
-   * - A gauntlet centres half the measured hand length from the wrist toward the
-   *   middle finger's base, `+Y` toward the wrist; its fingers and its thumb,
-   *   each its own model (`IRecord.segments`), ride the middle finger's and the
-   *   thumb's proximal bones, so they close with the hand;
-   * - A helmet centres midway between the head joint and the vertex at stature;
-   * - A cuirass or mail shirt hangs from the shoulder height, its centre half its
-   *   shell's height below it, over the chest joint.
-   *
-   * Every piece must be fitted to the wearer: created with `measure` holding
-   * the wearer's own values for the measurements its kind reads, so its shell
-   * neither clips into nor floats off the body.
-   *
-   * @param params The performer id and body, and up to one distinct costume
-   *   model per slot.
-   * @returns The admitted models and their initial worn bindings. A result can
-   *   retain independently fitted pieces when another piece is refused.
-   */
-  export function assembleCostumeArmour(
-    params: AutoMovieArchetypeArmour.IAssemblyParams,
-  ): IAutoMovieResult<
-    readonly AutoMovieArchetypeArmour.IAssemblyPiece[],
-    IAutoMovieArchetypeError,
-    readonly AutoMovieArchetypeArmour.IAssemblyPiece[] | null
-  > {
-    return assembleCostumeArmourImplementation(params);
+  ): AutoMovieArchetype.IConstruction<Affordance, Dimension> {
+    return createWornArmour<Dimension>(ARMOUR_KINDS, params, seed);
   }
 
   /** Resolves the kind-specific public factory when its key is read. */
@@ -384,21 +253,18 @@ export namespace AutoMovieArchetypeArmour {
   } satisfies Readonly<Record<Kind, unknown>>;
 
   /** Lists the kind IDs accepted by `create`, for runtime selection. */
-  export const KINDS: readonly Kind[] = [
-    "openHelmet",
-    "closedHelmet",
-    "brimmedHelmet",
-    "cuirass",
-    "mail",
-    "gauntlet",
-    "vambrace",
-    "greave",
-  ];
+  export const KINDS: readonly Kind[] = ARMOUR_KINDS;
+
+  /**
+   * The finger bone each moving part of a gauntlet rides when worn. The cuff
+   * and the back of the hand ride the hand itself.
+   */
+  export const FINGERS: Readonly<Record<FingerPart, SegmentBone>> =
+    GAUNTLET_FINGER_BONES;
 
   /** Uses metres for lengths and kilograms for mass in bands and records. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ARMOUR_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    ARMOUR_UNITS;
 
   /**
    * Each kind's read pieces whole, the default first, as the Metropolitan
@@ -459,7 +325,7 @@ export namespace AutoMovieArchetypeArmour {
    * provisional for them, and a helmet's padding.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = ARMOUR_BANDS;
 
   /**

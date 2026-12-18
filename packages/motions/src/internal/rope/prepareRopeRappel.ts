@@ -21,11 +21,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { readHumanEntrySupport } from "../action-entry/readHumanEntrySupport";
+import { baseHang } from "../base/baseHang";
+import { defaultsNumber } from "../defaults/defaultsNumber";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
+import { readHumanFrameBar } from "../reference-frames/readHumanFrameBar";
+import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -114,7 +115,7 @@ export function prepareRopeRappel(
   if (!free.success) return free;
   for (const foot of SIDES) {
     const lock: IAutoMovieMotionHumanEntryState.ISupport | null =
-      AutoMovieMotionHumanEntry.support(context, `${foot}Foot`);
+      readHumanEntrySupport(context, `${foot}Foot`);
     if (lock?.support.kind !== "prop" || !onLine(lock.support))
       return refuseHumanMotion({
         kind: "base",
@@ -127,7 +128,7 @@ export function prepareRopeRappel(
 
   const { body, entry } = context;
   const bones: IAutoMovieResolvedBones = preparePoseBones(body)(entry.pose);
-  const grip: IAutoMovieVector3 = AutoMovieMotionHumanObject.prepareGrip(body, { side })(
+  const grip: IAutoMovieVector3 = prepareHumanGripFrame(body, { side })(
     bones,
   ).position;
   const points: readonly [IAutoMovieVector3, IAutoMovieVector3] = [
@@ -144,16 +145,16 @@ export function prepareRopeRappel(
   )
     return ropeLineRefusal("line", site, "the displayed grip or foot lock misses this line", context.offset);
 
-  const beat: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+  const beat: IAutoMovieMotionHumanDefault.INumbered = defaultsNumber(
     context,
     { key: "rope.beat" },
   );
-  const step: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+  const step: IAutoMovieMotionHumanDefault.INumbered = defaultsNumber(
     context,
     { key: "rope.step" },
   );
   const defaultSpeed: IAutoMovieMotionHumanDefault.INumbered | undefined = props.speed === undefined
-    ? AutoMovieMotionHumanDefaults.number(context, { key: "rope.descent" })
+    ? defaultsNumber(context, { key: "rope.descent" })
     : undefined;
   const measured: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "speed",
@@ -169,7 +170,7 @@ export function prepareRopeRappel(
   const held: ReturnType<typeof ropeHoldsOn> = ropeHoldsOn(context, rope, site);
   if (!held.success) return held;
   const holder: IRopeHoldsOn = held.value;
-  const framed: ReturnType<typeof AutoMovieMotionHumanFrame.bar> = AutoMovieMotionHumanFrame.bar(
+  const framed: ReturnType<typeof readHumanFrameBar> = readHumanFrameBar(
     context,
     {
       target: { type: "site", entity: rope, site },
@@ -266,8 +267,8 @@ export function prepareRopeRappel(
       ],
     },
   };
-  const prepared: ReturnType<typeof AutoMovieMotionHumanBase.hang> = withContactWarnings(
-    AutoMovieMotionHumanBase.hang(staged, clock),
+  const prepared: ReturnType<typeof baseHang> = withContactWarnings(
+    baseHang(staged, clock),
     held,
     framed,
     landedLeft,
@@ -332,8 +333,8 @@ export function prepareRopeRappel(
       type: "surface",
       under: { ...from, y: bar.floor },
     } as const;
-    const placed: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-      AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
+    const placed: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+      prepareReferenceFrameAt(context, { target })(0);
     if (!placed.success) return placed;
     const ground: IAutoMovieRigidTransform = placed.value;
     const drop: number = from.y - ground.position.y;

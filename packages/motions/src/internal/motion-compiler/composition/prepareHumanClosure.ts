@@ -7,21 +7,19 @@ import type {
 import { defaultsNumber } from "../../defaults/defaultsNumber";
 import { handClose } from "../../hand/handClose";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { humanOperandPath } from "./humanOperandPath";
 
 /** Consume the aperture only after the reaching posture and its support have been admitted. */
 export function prepareHumanClosure<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   phases: IAutoMovieMotionHumanPhases<Instant>,
   input: IAutoMovieMotionHumanPartHandClose<Instant>,
-  index: number,
-  group?: number,
+  path: string,
 ): ReturnType<typeof handClose<Instant>> {
   const approach: typeof input.approach = input.approach;
   const props: typeof input.props = input.props;
   if (approach !== undefined && props.open !== undefined)
     return refuseHumanMotion({
-      kind: "parameter", axis: `${humanOperandPath(index, group)}.approach`,
+      kind: "parameter", axis: `${path}.approach`,
       value: approach.start, reason: "two opening paths precede the same closure",
       fix: "supply an aperture or an opening preset, never both",
     }, context.offset);

@@ -1,6 +1,7 @@
 import { AutoMovieCoreMotionOrbit } from "@automovie/core";
 
 import type { AutoMovieMotionSpacecraft } from "../../../primitives/entity/aircraft/AutoMovieMotionSpacecraft";
+import type { ISpacecraftResult } from "./ISpacecraftResult";
 import { bindSpacecraftCourse } from "./bindSpacecraftCourse";
 
 /**
@@ -10,7 +11,7 @@ import { bindSpacecraftCourse } from "./bindSpacecraftCourse";
  */
 export function dock<Link extends string>(
   props: AutoMovieMotionSpacecraft.IDock<Link>,
-): AutoMovieMotionSpacecraft.IResult<Link> {
+): ISpacecraftResult<Link> {
   const course: ReturnType<typeof AutoMovieCoreMotionOrbit.dock> =
     AutoMovieCoreMotionOrbit.dock(props.course);
   const { from, start, attitude } = props.course;

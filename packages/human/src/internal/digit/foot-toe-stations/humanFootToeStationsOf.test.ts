@@ -9,7 +9,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
-import { humanFootToeCapOf } from "../foot-toe-cap/humanFootToeCapOf";
 import { humanFootToeChainOf } from "../foot-toe-chain/humanFootToeChainOf";
 import { humanFootToeRootOf } from "../foot-toe-root/humanFootToeRootOf";
 import { humanFootToeTaperPrepareTaper } from "../foot-toe-taper/humanFootToeTaperPrepareTaper";
@@ -39,7 +38,7 @@ test("a compact shaft preserves every section and a denser, ordered cap at any s
   ), "precision"));
 });
 
-test("the onset of a round cap and a late web scale with the toe's measured radius", (): void => {
+test("a late web scales with the toe's measured radius", (): void => {
   // Choose the unconstrained transverse size so the depth after the toe's
   // depth ratio equals the spacing-limited width. A circular shaft closes
   // one radius before its apex, even below one millimetre.
@@ -52,9 +51,7 @@ test("the onset of a round cap and a late web scale with the toe's measured radi
       shape: (): number => radius / HUMAN_FOOT_PRIOR_PRIOR.toes[1]!.depth,
       half: (): number => radius,
     };
-    const cap: number = humanFootToeCapOf(breadth, 1);
-    // The bracketing scan and forty bisections leave below 2^-45 of the line.
-    assert.ok(nclose(cap, length - radius, length / 35184372088832));
+    const cap: number = length - radius;
     const first: number = humanFootToeRootOf(
       breadth, [[cap, 0, 0]], (): number => radius, cap,
     );

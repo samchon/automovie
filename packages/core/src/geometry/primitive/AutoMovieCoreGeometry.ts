@@ -80,6 +80,7 @@ import { admitBicubicAtlas as admitBicubicAtlasImplementation } from "../../inte
 import { realizeBicubicAtlas64 as realizeBicubicAtlas64Implementation } from "../../internal/bicubic-atlas/realizeBicubicAtlas64";
 import { createEllipticLoftAtlas as createEllipticLoftAtlasImplementation } from "../../internal/ellipse-atlas/createEllipticLoftAtlas";
 import { ellipsePerimeterRamanujan1 as ellipsePerimeterRamanujan1Implementation } from "../../internal/ellipse-atlas/ellipsePerimeterRamanujan1";
+import { ellipseSemiAxisRamanujan1 as ellipseSemiAxisRamanujan1Implementation } from "../../internal/ellipse-atlas/ellipseSemiAxisRamanujan1";
 import { featureEdgeDistance as featureEdgeDistanceImplementation } from "../../internal/feature-edges/featureEdgeDistance";
 import { measureFeatureEdges as measureFeatureEdgesImplementation } from "../../internal/feature-edges/measureFeatureEdges";
 import { prepareFeatureEdgeDistance as prepareFeatureEdgeDistanceImplementation } from "../../internal/feature-edges/prepareFeatureEdgeDistance";
@@ -194,6 +195,23 @@ export namespace AutoMovieCoreGeometry {
    */
   export function ellipsePerimeterRamanujan1(a: number, b: number): number {
     return ellipsePerimeterRamanujan1Implementation(a, b);
+  }
+
+  /**
+   * Compute the semi-axis that gives an ellipse a perimeter, the inverse of
+   * {@link ellipsePerimeterRamanujan1}.
+   *
+   * @param length The perimeter.
+   * @param semiAxis The known nonnegative semi-axis, in the same unit.
+   * @returns The other semi-axis, shorter or longer than the known one.
+   * @throws Error for a perimeter shorter than that of the flat ellipse on the
+   *   known semi-axis alone.
+   */
+  export function ellipseSemiAxisRamanujan1(
+    length: number,
+    semiAxis: number,
+  ): number {
+    return ellipseSemiAxisRamanujan1Implementation(length, semiAxis);
   }
 
   /**

@@ -5,6 +5,8 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionFrameRate,
   IAutoMovieRenderSpec,
+  IAutoMovieTrackSeed,
+  IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 
 import type { AutoMovieRenderDrawSession } from "./AutoMovieRenderDrawSession";
@@ -13,7 +15,10 @@ import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivit
 /** Inputs for drawing and encoding one subject's video. */
 export interface IAutoMovieRenderDrawnVideoProps {
   /** The opened draw session. */
-  session: Pick<AutoMovieRenderDrawSession, "subject" | "frame" | "speak">;
+  session: Pick<
+    AutoMovieRenderDrawSession,
+    "subject" | "frame" | "speak" | "flow"
+  >;
   /** Encoding controls; the frame format comes from the subject. */
   spec: Omit<IAutoMovieRenderSpec, "frameFormat">;
   /** Folder for frame files. */
@@ -34,7 +39,7 @@ export interface IAutoMovieRenderDrawnVideoProps {
       "frames" | "diagnostics" | "sound" | "cut" | "controls"
     >,
   ) => Promise<void>;
-  /** Guide passes to draw beside the film. */
+  /** Guide passes, tracks and flow to draw beside the film. */
   controls?: IAutoMovieRenderDrawnVideoProps.IControlOutput;
   /** Draw a transparent layer instead of the opaque film. */
   background?: "scene" | "transparent";
@@ -79,6 +84,23 @@ export namespace IAutoMovieRenderDrawnVideoProps {
      * channel's convention record.
      */
     pose?: AutoMovieInspectionPosePreset;
+    /**
+     * Points to follow through the film, recorded beside the channels. They
+     * need at least one pass.
+     */
+    tracks?: readonly IAutoMovieTrackSeed[];
+    /**
+     * Whole-body keypoints bound to the figures' skins, drawn by the `pose`
+     * pass with `pose` `coco-wholebody`, which they need. How often each was
+     * drawn is recorded beside the channels.
+     */
+    landmarks?: readonly IAutoMovieWholeBodyLandmark[];
+    /**
+     * Write the forward optical flow from each frame to the next beside the
+     * channels, as `IAutoMovieControlRecordFlow` states. It needs at least one
+     * pass.
+     */
+    flow?: boolean;
   }
 
   /** Raster, clock and alpha metadata handed to a streaming encoder at start. */

@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { bendPrepareKnee } from "../bend/bendPrepareKnee";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { formHumanLegGoal } from "../limb-chain-placement/formHumanLegGoal";
@@ -31,8 +31,11 @@ export function prepareHumanLegGoalAt(
     side,
     "mtp",
   )();
-  const knee: ReturnType<typeof AutoMovieMotionHumanBend.prepareKnee> =
-    AutoMovieMotionHumanBend.prepareKnee(body, side);
+  const knee: ReturnType<typeof bendPrepareKnee> = bendPrepareKnee(
+    body,
+    side,
+    0,
+  );
   return (
     posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
     point: IAutoMovieVector3,

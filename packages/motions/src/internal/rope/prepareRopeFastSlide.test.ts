@@ -14,8 +14,8 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 
-import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { prepareRopeFastSlide } from "./prepareRopeFastSlide";
 import { upright } from "./rope-support/upright";
@@ -77,7 +77,7 @@ describe("prepareRopeFastSlide", () => {
     const climbed = compose(climbCtx, requireMotionValue(upright(climbCtx, climbCtx.params)));
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const lockPose = display(
-      AutoMovieMotionHumanEvaluator.prepareRead(body, climbed)(climbed.end, []),
+      evaluatorPrepareRead(body, climbed)(climbed.end, []),
     );
 
     const lineSupport = {
@@ -125,7 +125,7 @@ describe("prepareRopeFastSlide", () => {
       slide.events.map((e) => e.name),
       ["slide", "stopped"],
     );
-    const readSlide = AutoMovieMotionHumanEvaluator.prepareRead(body, slide);
+    const readSlide = evaluatorPrepareRead(body, slide);
     const startRoot = display(readSlide(0, [])).root!;
     const endRoot = display(readSlide(slide.end, [])).root!;
     assert.ok(nclose(startRoot.translation.y - endRoot.translation.y, 0.06, 1e-6));
@@ -170,7 +170,7 @@ describe("prepareRopeFastSlide", () => {
     );
     const climbed = compose(climbCtx, requireMotionValue(upright(climbCtx, climbCtx.params)));
     const lockPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(
-      AutoMovieMotionHumanEvaluator.prepareRead(body, climbed)(climbed.end, []),
+      evaluatorPrepareRead(body, climbed)(climbed.end, []),
     );
     const lineSupport = {
       kind: "prop" as const,

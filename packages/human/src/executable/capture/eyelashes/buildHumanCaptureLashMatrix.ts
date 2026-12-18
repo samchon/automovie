@@ -13,6 +13,7 @@ import type { IHumanCaptureAction } from "../IHumanCaptureAction";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
 import { prepareHumanCaptureCamera } from "../prepareHumanCaptureCamera";
 import { prepareHumanCaptureSamples } from "../prepareHumanCaptureSamples";
+import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import { requireHumanCaptureJoint } from "../requireHumanCaptureJoint";
 import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
 import type { IHumanLashFrame } from "./IHumanLashFrame";
@@ -33,6 +34,7 @@ import { prepareHumanLashMount } from "./prepareHumanLashMount";
  */
 export function buildHumanCaptureLashMatrix(
   input: IHumanVisemeScene,
+  readSource: ReturnType<typeof prepareHumanDrawSource> = prepareHumanDrawSource(),
 ): IHumanCaptureActionScene {
   const { prepared, instance, root, scene, camera }: IHumanVisemeScene = input;
   const eyes: Record<"left" | "right", THREE.Object3D> = {
@@ -55,7 +57,11 @@ export function buildHumanCaptureLashMatrix(
       ...new Set(frames.map((frame: IHumanLashFrame): IHumanCaptureAction => frame.action)),
     ],
   );
-  const mount: IHumanLashMount = prepareHumanLashMount(prepared, instance);
+  const mount: IHumanLashMount = prepareHumanLashMount(
+    prepared,
+    instance,
+    readSource,
+  );
   const measure: ReturnType<typeof prepareHumanLashInspection> = prepareHumanLashInspection(
     prepared,
   );

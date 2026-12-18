@@ -1,46 +1,24 @@
 ---
 name: optimization
-description: Chooses motion methods and reduces preparation and sampling to the work each result needs.
+description: Solves poses, paths and playback inside the motion compiler's services.
 ---
 
 # Motion optimization
 
-## Use the known future
+## Solve and play
 
-A film fixes its targets, contacts and clocks before playback. Settle each event first and [solve backward from it](solving.md). Leave to playback only what depends on the requested time or a live input.
-
-## Remove work in order
-
-Take the earliest step that produces the required result.
-
-1. Skip a result that no requested output, required effect or check uses. [Trace demand](../compiler/execution.md)
-2. Reuse a result whose inputs and conditions are all exactly equal. [Share or retain it](../compiler/reuse.md)
-3. Evaluate a closed form.
-4. Solve only the remaining freedoms at the [decisive poses](solving.md#reduce-the-search) and [fit the path](paths.md) between them.
-5. [Simulate](paths.md#prepare-playback) only what remains.
-
-[Measure the full cost](../verification/SKILL.md#measure-the-whole-performance) at unchanged quality.
-
-## Start from an existing method
-
-Before writing a solver, bound or search, look for one in this SDK, then in open-source code whose license permits the use. Read its implementation and tests as well as its description.
-
-List the conditions the method relies on, such as a fixed topology, a straight path or joints without limits. Check each one against the action. Where one fails, restrict the method to inputs that meet it, or change the method there and test the change. Port the tests of the behavior you keep.
-
-Replace the method only after a counterexample that meets its conditions disproves it. Keep that counterexample as a test.
+| Task | Read |
+| --- | --- |
+| Choose a method, a solver start, a search order, an accuracy or a table | The root `optimization` skill |
+| Solve a pose, reach, contact or meeting at an event, or report a failure | [Solve decisive poses](solving.md) |
+| Fit a curve between poses or certify clearance and contact over an interval | [Fit and verify a path](paths.md) |
+| Prepare holds, blends or a simulated response for playback | [Playback](paths.md#prepare-playback) |
+| Retarget or select recorded motion | [Recorded motion](paths.md#use-recorded-motion) |
+| Measure preparation and sampling | [Measure the cost](../verification/performance.md#measure-the-cost) |
 
 ## Prepare by input
 
-Compute each value once, at the first stage that has all its inputs, and only after a requested output demands it. Classify fields separately. A moving prop can have fixed dimensions and a fixed local grip.
-
-Capture the immutable results and return a function of the remaining inputs. Apply the same split inside helpers.
-
-| Inputs available | Work to finish once |
+| Task | Read |
 | --- | --- |
-| Definition | [Compile dependencies and binding stages](../compiler/declarations.md) |
-| Rig and geometry | Bind joint axes, reach limits and collision shapes |
-| Entry, target and schedule | Solve decisive poses and fit the path |
-| Active interval | Select tracks and prepare invariant terms |
-| Sample time | Evaluate requested channels and their dependencies |
-
-Reuse a segment lookup only within its validity interval. A direct seek must give the same answer without it.
+| Decide which work to finish when the rig, the target, the interval or the sample time is known | [Work by input](../compiler/execution.md#prepare-by-input) |
+| Share or retain a prepared result | [Reuse](../compiler/reuse.md) |

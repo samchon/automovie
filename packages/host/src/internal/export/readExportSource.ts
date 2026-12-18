@@ -1,6 +1,7 @@
 import type {
   IAutoMovieExportModule,
   IAutoMovieExportResource,
+  IAutoMovieExportTimelineModule,
 } from "@automovie/interface";
 import { realpathSync, statSync } from "node:fs";
 import path from "node:path";
@@ -17,7 +18,7 @@ export async function readExportSource(
   root: string,
   module: string,
   signal?: AbortSignal,
-): Promise<IAutoMovieExportModule> {
+): Promise<IAutoMovieExportModule | IAutoMovieExportTimelineModule> {
   signal?.throwIfAborted();
   const directory: string = realpathSync.native(root);
   const candidate: string = path.resolve(directory, module);
@@ -37,16 +38,18 @@ export async function readExportSource(
     !statSync(entry).isFile()
   )
     throw new Error("The export module must be a file inside the production.");
-  const loaded: Partial<IAutoMovieExportModule> =
-    await importProductionModule<Partial<IAutoMovieExportModule>>(
-      directory,
-      entry,
-      undefined,
-      signal,
-    );
-  const { exportSource, exportRequest, resolveExportResource }: typeof loaded = loaded;
+  const loaded: Partial<IAutoMovieExportModule & IAutoMovieExportTimelineModule> =
+    await importProductionModule<
+      Partial<IAutoMovieExportModule & IAutoMovieExportTimelineModule>
+    >(directory, entry, undefined, signal);
+  const { exportSource, exportRequest, resolveExportResource, exportTimeline }: typeof loaded = loaded;
+  if (exportTimeline !== undefined) {
+    if (exportSource !== undefined)
+      throw new Error("Export exportTimeline and exportSource from separate modules.");
+    return { exportTimeline };
+  }
   if (typeof exportSource?.acquire !== "function")
-    throw new Error("The module must export exportSource with an acquire method.");
+    throw new Error("The module must export exportSource with an acquire method or exportTimeline.");
   const source: IAutoMovieExportModule = exportRequest === undefined
     ? { exportSource }
     : { exportSource, exportRequest };

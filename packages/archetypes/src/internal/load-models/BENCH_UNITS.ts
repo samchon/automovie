@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const BENCH_UNITS: Readonly<
-  Record<AutoMovieArchetypeBench.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeBench.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   width: "m",

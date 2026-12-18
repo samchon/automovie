@@ -11,10 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
+import { varyHumanReaction } from "../seeded-variation/varyHumanReaction";
 import { HUMAN_REACH_OPPOSED } from "./HUMAN_REACH_OPPOSED";
 import type { HumanReachEffectorFrame } from "./HumanReachEffectorFrame";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
@@ -47,7 +47,7 @@ export function prepareHumanReachEffectorFrame(
   const reaction: IAutoMovieMotionHumanVariation.IReacted | undefined =
     partner === undefined || !live || goal.delay !== undefined
       ? undefined
-      : AutoMovieMotionHumanVariation.reaction(context, { stimulus: partner });
+      : varyHumanReaction(context, { stimulus: partner });
   if (reaction !== undefined) props.variations.push(...reaction.uses);
   const delay: number =
     partner === undefined || !live ? 0 : (goal.delay ?? reaction?.delay ?? 0);

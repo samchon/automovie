@@ -17,14 +17,14 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionVehicle } from "../../primitives/entity/vehicle/AutoMovieMotionVehicle";
+import type { IVehicleImprint } from "./vehicle-motion/IVehicleImprint";
 import { UP } from "../reference-frames/UP";
 import { finishImprintPreparation } from "./imprint-refusal/finishImprintPreparation";
 import { refuseImprintContact } from "./imprint-refusal/refuseImprintContact";
 
 /** Bind each authored section to the placed tyre at its pressing instant. */
 export function prepareVehicleImprint<Link extends string>(
-  props: AutoMovieMotionVehicle.IImprint<Link>,
+  props: IVehicleImprint<Link>,
 ): ReturnType<typeof AutoMovieCoreGroundImprint.prepare> {
   const { plan, vehicle, ground, material } = props;
   const wheels: Map<Link, number> = new Map(

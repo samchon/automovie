@@ -39,8 +39,8 @@ export namespace IAutoMovieHumanTrunkSolver {
     rawNeck?: () => IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null>;
 
     /**
-     * The thigh tape, mm, for the groin width; absent, the references' median
-     * ratio is used.
+     * The thigh tape, mm, for the groin width; absent, the width follows
+     * the buttock's.
      */
     thigh?: number;
 

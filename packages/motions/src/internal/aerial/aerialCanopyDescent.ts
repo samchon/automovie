@@ -1,29 +1,48 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanPartFlightFall,
 } from "@automovie/interface";
 
+import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import type { AutoMovieMotionHumanAerial } from "../../templates/locomotion/airborne/AutoMovieMotionHumanAerial";
-import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
-import { prepareCanopyDescent } from "./prepareCanopyDescent";
+import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
-/**
- * Stage free-fall, canopy inflation and descent to the touchdown instant.
- */
+/** Falls free from an airborne entry, then under the opened canopy. */
 export function aerialCanopyDescent(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanAerial.ICanopyDescent>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const entry: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
-    context,
-    ["airborne"],
-  );
-  if (!entry.success) return entry;
-  const { canopy, keys }: AutoMovieMotionHumanAerial.ICanopyDescent = context.params;
-  return prepareCanopyDescent(
-    context,
-    { props: context.params, canopy, keys, entry },
-    {},
-  );
+): ReturnType<typeof prepare> {
+  const fall: IAutoMovieMotionHumanPartFlightFall<AutoMovieMotionHumanAerial.CanopyInstant> =
+    AutoMovieMotionHumanFlight.fall({
+      ...context.params,
+      start: "start",
+      open: "deploy",
+      end: "end",
+    });
+  return prepare(context, {
+    timing: {
+      phases: [
+        { name: "fall", length: { type: "operation", operation: fall, end: "opened" } },
+        {
+          name: "deploy",
+          length: { type: "operation", operation: fall, start: "opened", end: "inflated" },
+        },
+        {
+          name: "full",
+          length: { type: "operation", operation: fall, start: "inflated", end: "touchdown" },
+        },
+      ],
+    },
+    operands: [fall],
+  });
 }
+
+const prepare: ReturnType<typeof prepareBuiltinMotion<"fall" | "deploy" | "full">> =
+  prepareBuiltinMotion(() =>
+    AutoMovieMotionCompiler.human<"fall" | "deploy" | "full">({
+      type: "human",
+      timing: { type: "input" },
+      base: { type: "entered", props: { require: { base: "airborne" } } },
+      parts: [{ type: "input", operation: "flightFall", index: 0, over: [0] }],
+      policy: { decisive: "touchdown" },
+    }));

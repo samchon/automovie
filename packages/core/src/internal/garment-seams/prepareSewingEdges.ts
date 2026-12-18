@@ -6,11 +6,21 @@ import type {
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ISewingEdge } from "./ISewingEdge";
+import { pointOfSewingEdge } from "./pointOfSewingEdge";
 import { snapSewingStation } from "./snapSewingStation";
 
+/**
+ * Read a panel's edges with the stations that must become vertices.
+ *
+ * @param spaced Whether the surface sets its own vertices at a spacing.
+ *   GarmentCode d449629979, `pygarment/meshgen/boxmeshgen.py`, `Edge.init_curve`
+ *   and `_get_edge_in_verts`, spreads them evenly by arc length, so no sample of
+ *   a curve stays one.
+ */
 export function prepareSewingEdges(
   panel: IAutoMovieGarmentPanel,
   errors: IAutoMovieGeometryError[],
+  spaced: boolean,
 ): Map<string, ISewingEdge> {
   const edges: Map<string, ISewingEdge> = new Map();
   for (const [index, source] of panel.edges.entries()) {
@@ -46,7 +56,7 @@ export function prepareSewingEdges(
       (d: number): number => d / length,
     );
     const stations: Map<number, number> = new Map();
-    for (const at of fractions) stations.set(at, -1);
+    for (const at of spaced && source.sampled ? [0, 1] : fractions) stations.set(at, -1);
     for (const mark of source.notches ?? []) {
       if (!mark.id || !(mark.at >= 0 && mark.at <= 1)) reject("Invalid notch");
       else stations.set(snapSewingStation(fractions, mark.at), -1);
@@ -70,14 +80,31 @@ export function prepareSewingEdges(
   }
   for (const dart of panel.darts ?? []) {
     const edge: ISewingEdge | undefined = edges.get(dart.edge);
-    if (!edge || !(0 <= dart.from && dart.from < dart.to && dart.to <= 1)) {
-      errors.push(...refuseGeometry("mesh", "Invalid dart interval", {
+    const reject = (reason: string): void => {
+      errors.push(...refuseGeometry("mesh", reason, {
         path: `panels[${panel.id}].darts`, value: dart,
       }).errors);
+    };
+    if (!edge || !(0 <= dart.from && dart.from < dart.to && dart.to <= 1)) {
+      reject("Invalid dart interval");
       continue;
     }
-    edge.stations.set(snapSewingStation(edge.fractions, dart.from), -1);
-    edge.stations.set(snapSewingStation(edge.fractions, dart.to), -1);
+    const from: number = snapSewingStation(edge.fractions, dart.from);
+    const to: number = snapSewingStation(edge.fractions, dart.to);
+    const legs: number[] = [from, to].map((at) => {
+      const p: IAutoMovieVector2 = pointOfSewingEdge(edge, at);
+      return Math.hypot(dart.apex.x - p.x, dart.apex.y - p.y);
+    });
+    // GarmentCode d449629979, EdgeSeqFactory.dart_shape: both legs are equal.
+    if (!(Math.abs(legs[0]! - legs[1]!) <= 8 * Number.EPSILON *
+        (edge.length + legs[0]!) * edge.fractions.length)) {
+      reject("Unequal dart legs");
+      continue;
+    }
+    edge.stations.set(from, -1);
+    edge.stations.set(to, -1);
+    // A dart covers its own piece of a sewn edge.
+    if (edge.source.opening === undefined) edge.claims.push([from, to]);
   }
   return edges;
 }

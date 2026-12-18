@@ -1,18 +1,13 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFireRing } from "../../nature/AutoMovieArchetypeFireRing";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { FIRE_RING_BANDS } from "./FIRE_RING_BANDS";
-import { FIRE_RING_SEGMENTS } from "./FIRE_RING_SEGMENTS";
 import { FIRE_RING_UNITS } from "./FIRE_RING_UNITS";
+import type { IFireRingChoices } from "./IFireRingChoices";
+import { declareFireRing } from "./declareFireRing";
 
-/** A campground fire ring: a steel band standing on the ground round a fire. */
+/** Draw and compile a campground fire ring. */
 export function createFireRingArchetype(
   params: AutoMovieArchetypeFireRing.IParams,
   seed?: number,
@@ -20,76 +15,23 @@ export function createFireRingArchetype(
   AutoMovieArchetypeFireRing.Affordance,
   AutoMovieArchetypeFireRing.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFireRing.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeFireRing.Dimension>(
-      "fireRing",
-      FIRE_RING_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const kind: AutoMovieArchetypeFireRing.Kind = params.kind;
-  if (!Object.hasOwn(FIRE_RING_BANDS, kind))
-    return refuseArchetypeVariant(draw.archetype, "kind", kind, FIRE_RING_BANDS);
-  const d: Record<AutoMovieArchetypeFireRing.Dimension, number> =
-    draw.dimensions(FIRE_RING_BANDS[kind]);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeFireRing.Affordance,
-    AutoMovieArchetypeFireRing.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "steel",
-    id: params.id,
-    name: "fire ring",
-    draw,
-  });
-
-  // Each plate's outer face is tangent to the outside circle, so the ring measures the read diameter across opposite plates.
-  const outside: number = d.diameter / 2;
-  const chord: number =
-    2 * outside * Math.tan(Math.PI / FIRE_RING_SEGMENTS);
-  const middle: number = outside - d.wall / 2;
-  for (let k: number = 0; k < FIRE_RING_SEGMENTS; ++k) {
-    const angle: number =
-      (2 * Math.PI * k) / FIRE_RING_SEGMENTS;
-    builder.box(
-      `plate${k}`,
-      AutoMovieCoreVector3.create(chord, d.height, d.wall),
-      AutoMovieCoreVector3.create(
-        middle * Math.sin(angle),
-        d.height / 2,
-        middle * Math.cos(angle),
-      ),
-      {
-        color: "#3a3a3a",
-        surface: "steel",
-        rotation: {
-          x: 0,
-          y: Math.sin(angle / 2),
-          z: 0,
-          w: Math.cos(angle / 2),
-        },
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeFireRing.Dimension,
+    IFireRingChoices
+  >({
+    family: "fireRing",
+    units: FIRE_RING_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind,
+        options: { campground: { bands: FIRE_RING_BANDS.campground } },
       },
-    );
-  }
-  builder.affordance({
-    id: "rim",
-    kind: "ledge",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, d.height, middle),
-    ),
-    extent: null,
+    },
   });
-  builder.affordance({
-    id: "fire",
-    kind: "socket",
-    direction: "along",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, 0),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareFireRing(dimensions.value, params.id),
+  );
 }

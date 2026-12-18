@@ -8,7 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { aimHumanCustodyAngle } from "../prop-custody/aimHumanCustodyAngle";
 import type { IPlannedAim } from "./IPlannedAim";
@@ -30,8 +31,8 @@ export function prepareAimed(
         value: { velocity: { ...aim.velocity } },
       });
     case "target": {
-      const target: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =
-        AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.target });
+      const target: ReturnType<typeof prepareReferenceFrameAt> =
+        prepareReferenceFrameAt(context, { target: aim.target });
       return (
         t: number,
         point: IAutoMovieVector3,
@@ -53,8 +54,8 @@ export function prepareAimed(
       };
     }
     case "angle": {
-      const aimed: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =
-        AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.target });
+      const aimed: ReturnType<typeof prepareReferenceFrameAt> =
+        prepareReferenceFrameAt(context, { target: aim.target });
       return (
         t: number,
         point: IAutoMovieVector3,
@@ -63,6 +64,14 @@ export function prepareAimed(
         const frame: ReturnType<typeof aimed> = aimed(t);
         if (!frame.success) return frame;
         const target: IAutoMovieVector3 = frame.value.position;
+        if (typeof aim.elevation !== "number")
+          return refuseHumanMotion({
+            kind: "parameter",
+            axis: "aim.elevation",
+            value: aim.elevation,
+            reason: "the launch angle needs a resolved elevation",
+            fix: "give the elevation in degrees",
+          }, context.offset + t);
         const angle: IAutoMovieMotionPropLaunchAimAngle = {
           type: "angle",
           point: target,

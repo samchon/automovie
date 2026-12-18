@@ -11,6 +11,14 @@ const BESIEGERS: SceneBuild.PointTarget = {
 };
 
 /**
+ * An 81.3 g bolt from a reconstructed horn-composite crossbow of 1200 lb,
+ * spanned by a cranequin, metres per second: Medieval Crossbows, "Shooting a
+ * 1200 lb composite crossbow" (2016), https://www.youtube.com/watch?v=G2Rl9DLUfao,
+ * as read off at https://myarmoury.com/talk/viewtopic.php?p=331826.
+ */
+const BOLT_SPEED: number = 69.3;
+
+/**
  * Siege scene: an articulated counterweight trebuchet looses its arm toward a
  * masonry parapet wall while defenders on the wall span crossbows with stirrup
  * and cranequin, load bolts, aim and shoot downrange.
@@ -48,7 +56,7 @@ export const SCENE_SIEGE: IScene = scene(
     person("hal", "f1", 1.6, 0, 0, [
       act("pickUp", { prop: "cb-shoot", handle: "grip", hand: "right", lift: 0 }),
       act("aim", { crossbow: "cb-shoot", hand: "right", target: BESIEGERS, hold: 0.8 }),
-      act("shoot", { crossbow: "cb-shoot", hand: "right", target: BESIEGERS, bolt: "bolt-hal", speed: 50 }),
+      act("shoot", { crossbow: "cb-shoot", hand: "right", target: BESIEGERS, bolt: "bolt-hal", speed: BOLT_SPEED }),
     ]),
   ],
   [

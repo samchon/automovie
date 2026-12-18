@@ -148,8 +148,6 @@ export namespace sceneCoverage {
     "tray-service": [0, 1, 2, 3],
     "waiting-at-a-desk": [0, 1, 2, 3],
     "stage-exit": [0, 1, 2, 3],
-    "entity-trouser-bend": [0],
-    "entity-trouser-lift": [0],
     "entity-cloth-capsule": [0],
     "entity-ocean": [0],
     "entity-water-spray": [0],

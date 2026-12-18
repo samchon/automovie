@@ -3,8 +3,6 @@ import {
   type AutoMovieArchetypeEquine,
   AutoMovieArchetypeCart,
   AutoMovieArchetypeHorse,
-  AutoMovieArchetypeQuadruped,
-  AutoMovieArchetypeQuadrupedEntity,
 } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import {
@@ -14,7 +12,6 @@ import {
   AutoMovieCoreQuaternion,
 } from "@automovie/core";
 import type {
-  AutoMovieQuadrupedLink,
   IAutoMovieActionCall,
   IAutoMovieActionSynthesizer,
   IAutoMovieActorContext,
@@ -46,7 +43,10 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionLegged } from "../../../primitives/legged/quadruped/AutoMovieMotionLegged";
+import { plan } from "../../nonhuman-locomotion/legged-motion/plan";
+import { move as prepareMove } from "../../nonhuman-locomotion/legged-motion/move";
+import { validateLeggedPreparation } from "../../nonhuman-locomotion/validateLeggedPreparation";
+import { EQUINE_GAIT_TABLE } from "../../quadruped-gait/EQUINE_GAIT_TABLE";
 import { finishAnimalDraft } from "../../animal-leading/finishAnimalDraft";
 import { vehicleEntities } from "../../test/motions/vehicleEntities";
 import { requireArchetypeFixture } from "../../test/requireArchetypeFixture";
@@ -65,15 +65,28 @@ import { bindLeggedSupport } from "./bindLeggedSupport";
 import { compileLeggedTransport } from "./compileLeggedTransport";
 import { prepareLeggedTransportBinding } from "./prepareLeggedTransportBinding";
 
+/** Run the direct law independently of the compiled timing reader. */
+function move(
+  props: IAutoMovieMotionLegged.IMove<string, string, string, string>,
+): IAutoMovieMotionLegged.IMoveResult {
+  return validateLeggedPreparation(
+    prepareMove(props),
+    ({ plan, footfalls }): IAutoMovieMotionLeggedMoved => ({ plan, footfalls }),
+    "move",
+    props.entity.id,
+  );
+}
+
 /** A saddled horse at a steady walk, with its hind hip measured in rest pose. */
 function horseWalk(): IAutoMovieMotionLegged.IMove<string, string, string, string> {
   const horse: AutoMovieArchetype<AutoMovieArchetypeEquine.Affordance, AutoMovieArchetypeEquine.Dimension> = requireArchetypeFixture(
     AutoMovieArchetypeHorse.create({ tack: "both" }, 91),
   );
-  const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> = AutoMovieArchetypeQuadrupedEntity.of(horse);
-  const prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink> =
+  const { entity } = horse;
+  assert.ok(entity);
+  const prepared: IAutoMovieEntity.IPrepared<string> =
     AutoMovieCoreEntity.prepare(entity);
-  const rest: IAutoMovieEntity.IPosed<AutoMovieQuadrupedLink> = prepared.pose({
+  const rest: IAutoMovieEntity.IPosed<string> = prepared.pose({
     root: {
       position: { x: 0, y: 0, z: 0 },
       rotation: AutoMovieCoreQuaternion.identity(),
@@ -91,10 +104,10 @@ function horseWalk(): IAutoMovieMotionLegged.IMove<string, string, string, strin
   if (!route.success) assert.fail(route.errors[0]!.reason);
   return {
     entity,
-    table: AutoMovieArchetypeQuadruped.species(horse).table,
+    table: EQUINE_GAIT_TABLE,
     body: {
       withers: horse.dimensions.withersHeight!,
-      hip: rest.links.leftHindFemur.position.y,
+      hip: rest.links.leftHindFemur!.position.y,
       mass: horse.properties.mass,
     },
     trajectory: route.value,
@@ -172,7 +185,7 @@ test("a new support carries the rider without rescheduling the walk", (): void =
   };
   const raised: IAutoMovieMotionLegged.IMoveResult = bindLeggedSupport(bound, higher, initial).result;
   if (!raised.success) assert.fail(raised.errors[0]!.reason);
-  const full: IAutoMovieMotionLegged.IMoveResult = AutoMovieMotionLegged.move({ ...timing, entity, ground });
+  const full: IAutoMovieMotionLegged.IMoveResult = move({ ...timing, entity, ground });
   if (!full.success) assert.fail(full.errors[0]!.reason);
   const moved: (seconds: number) => IAutoMovieRigidTransform = AutoMovieCoreEntity.prepareReader(raised.value.plan).site("seat");
   for (const time of [2, 0, 4, 1, 2]) {
@@ -282,14 +295,18 @@ test("each timing refusal keeps its own address and skips terrain", (): void => 
   const { entity, ...timing }: ReturnType<typeof horseWalk> = horseWalk();
   const invalid: typeof timing = { ...timing, body: { ...timing.body, withers: 0, hip: 0 } };
   const refused: ILeggedTransport<string, string> = compileLeggedTransport(invalid);
-  assert.deepEqual(refused.footfalls(), AutoMovieMotionLegged.plan(invalid));
+  assert.deepEqual(refused.footfalls(), validateLeggedPreparation(
+    plan(invalid),
+    ({ value }) => value,
+    "plan",
+  ));
   const failed: IAutoMovieMotionLegged.IMoveResult = refused.move({
     entity,
     get ground(): never {
       return assert.fail("a timing refusal must precede terrain binding");
     },
   });
-  assert.deepEqual(failed, AutoMovieMotionLegged.move({ ...invalid, entity }));
+  assert.deepEqual(failed, move({ ...invalid, entity }));
   assert.equal(failed.success, false);
   assert.equal(failed.errors[0]!.axis, "body.withers");
   const broken: IAutoMovieEntity = {
@@ -306,7 +323,7 @@ test("each timing refusal keeps its own address and skips terrain", (): void => 
   });
   assert.equal(unavailable.success, false);
   assert.equal(unavailable.errors[0]!.axis, "entity");
-  assert.deepEqual(unavailable, AutoMovieMotionLegged.move({ ...timing, entity: broken }));
+  assert.deepEqual(unavailable, move({ ...timing, entity: broken }));
 });
 
 test("a stepped support fits the original path and stature at every hoof", (): void => {
@@ -329,7 +346,7 @@ test("a stepped support fits the original path and stature at every hoof", (): v
   });
   const ground: IAutoMovieMotionGround = { height: (_x: number, z: number): number => z >= 3 ? 0.1 : 0 };
   const movement: IAutoMovieMotionLegged.IMoveResult = bound.move({ entity, ground });
-  const direct: IAutoMovieMotionLegged.IMoveResult = AutoMovieMotionLegged.move({ ...timing, entity, ground });
+  const direct: IAutoMovieMotionLegged.IMoveResult = move({ ...timing, entity, ground });
   if (!movement.success) assert.fail(movement.errors[0]!.reason);
   if (!direct.success) assert.fail(direct.errors[0]!.reason);
   const rig: IAutoMovieEntity.IPrepared = AutoMovieCoreEntity.prepare(entity);
@@ -611,7 +628,7 @@ test("two windows read only their own reached movement and refit only the edited
   assert.deepEqual(reads, [writes.get(2), writes.get(1)]);
   assert.notEqual(reads[0], reads[1]);
   assert.deepEqual([late.start, late.end, early.start, early.end], [1, 3, 0, 1]);
-  const reference: IAutoMovieMotionLegged.IMoveResult = AutoMovieMotionLegged.move({ entity, ...timing });
+  const reference: IAutoMovieMotionLegged.IMoveResult = move({ entity, ...timing });
   if (!reference.success) assert.fail(reference.errors[0]!.reason);
   assertReplay(late.at(2), reference.value.plan.pose(1).root);
   assertReplay(early.at(0), reference.value.plan.pose(0).root);

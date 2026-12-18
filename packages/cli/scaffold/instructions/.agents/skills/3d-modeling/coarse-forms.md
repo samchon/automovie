@@ -6,7 +6,7 @@ A coarse form can serve the finished picture when the adopted look calls for sim
 
 Preserve the volumes and arrangement that identify the subject in the staged view.
 
-Keep every part that moves separately or participates in an interaction, however small. Define its affordances in the entity.
+Keep every part that moves separately or participates in an interaction, however small. Declare its affordances on the model.
 
 Apply the [form tier](crafting/construction.md#form-tiers) resolution limits to optional visual detail.
 

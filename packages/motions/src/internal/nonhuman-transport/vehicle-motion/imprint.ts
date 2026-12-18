@@ -1,6 +1,6 @@
 import type { AutoMovieCoreGroundImprint } from "@automovie/core";
 
-import type { AutoMovieMotionVehicle } from "../../../primitives/entity/vehicle/AutoMovieMotionVehicle";
+import type { IVehicleImprint } from "./IVehicleImprint";
 import { prepareVehicleImprint } from "../prepareVehicleImprint";
 
 /**
@@ -19,7 +19,7 @@ import { prepareVehicleImprint } from "../prepareVehicleImprint";
  * @see AutoMovieCoreGroundImprint.prepare
  */
 export function imprint<Link extends string>(
-  props: AutoMovieMotionVehicle.IImprint<Link>,
+  props: IVehicleImprint<Link>,
 ): ReturnType<typeof AutoMovieCoreGroundImprint.prepare> {
   return prepareVehicleImprint(props);
 }

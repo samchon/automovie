@@ -1,0 +1,49 @@
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelJoint,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
+
+import type { IModelForm } from "./IModelForm";
+import type { IModelMember } from "./IModelMember";
+import type { IModelBend } from "./bends/IModelBend";
+
+/** What the operations of one model read and write. */
+export interface IModelContext {
+  /** The declared model. */
+  readonly declaration: IAutoMovieModelDeclaration;
+
+  /** The parts, then the lines, by id; a part once left out is gone. */
+  readonly members: Map<string, IModelMember>;
+
+  /** The ids of the bars left out where their anchors meet. */
+  readonly left: Set<string>;
+
+  /**
+   * What an anchor's `contact` names: the joints and sites by id, and of a ball
+   * joint and a site that share one, the site.
+   */
+  readonly contacts: ReadonlyMap<
+    string,
+    IAutoMovieModelJoint | IAutoMovieModelSite
+  >;
+
+  /** The bars that bend, by part. Their hinges are joints of `declaration`. */
+  readonly bends: ReadonlyMap<string, IModelBend>;
+
+  /** Computed forms by the text of their shape, shared with nested models. */
+  readonly forms: Map<string, IModelForm>;
+
+  /**
+   * How far the model's frame rises for each anchor whose hanging part stands on
+   * the floor, metres, by the text of its `stands`.
+   */
+  readonly rises: Map<string, number>;
+
+  /** The factor of the length of each bar in a scaled chain, by part. */
+  readonly scales: Map<string, number>;
+
+  /** The findings so far. */
+  readonly errors: IAutoMovieArchetypeError[];
+}

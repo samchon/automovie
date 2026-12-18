@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { WEAPON_RACK_BANDS } from "../internal/costume-fittings/WEAPON_RACK_BANDS";
 import { WEAPON_RACK_BASE } from "../internal/costume-fittings/WEAPON_RACK_BASE";
 import { WEAPON_RACK_MODELS } from "../internal/costume-fittings/WEAPON_RACK_MODELS";
@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypeWeaponRack {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = WEAPON_RACK_UNITS;
 
   /**
@@ -115,6 +115,6 @@ export namespace AutoMovieArchetypeWeaponRack {
 
   /** The band of the dimension a stand leaves. */
   export const BANDS: Readonly<
-    Partial<Record<Dimension, IAutoMovieArchetypeBand>>
+    Partial<Record<Dimension, IAutoMovieModelBand>>
   > = WEAPON_RACK_BANDS;
 }

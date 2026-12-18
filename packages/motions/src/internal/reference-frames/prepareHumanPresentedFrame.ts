@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
 import { prepareHumanTouchEffectorGoal } from "../touch-placement/prepareHumanTouchEffectorGoal";
 import { humanFrameTurn } from "./humanFrameTurn";
 import { prepareHumanFramePoint } from "./prepareHumanFramePoint";
@@ -41,7 +41,7 @@ export function prepareHumanPresentedFrame(
     body,
     side,
     { surface: "palm", shape: "flat" },
-  )(point, { x: 0, y: 1, z: 0 }, across, AutoMovieMotionHumanBend.prepareHang(body, side)(entry));
+  )(point, { x: 0, y: 1, z: 0 }, across, prepareElbowPreset(body, side)(entry));
   const site = prepareHumanPostureSiteFrame(
     body,
     side === "left" ? "forearmLeft" : "forearmRight",

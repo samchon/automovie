@@ -20,7 +20,9 @@ export function humanFootFrameOf(
     !Number.isFinite(ankle) || ankle <= 0
   )
     throw new Error("A foot needs positive dimensions");
-  const yaw: number = d.yaw ?? HUMAN_FOOT_PRIOR_PRIOR.yaw;
+  // The feet stand parallel in the Neutral-0 position
+  // (`docs/sources/dguv-f4030-neutral-zero.md`).
+  const yaw: number = d.yaw ?? 0;
   const [heel, inside]: readonly [number, number] =
     d.ankleSite ?? HUMAN_FOOT_PRIOR_PRIOR.ankle;
   if (
@@ -33,9 +35,6 @@ export function humanFootFrameOf(
     throw new Error("A foot needs a finite yaw and an ankle inside the plan");
   const c: number = Math.cos(yaw);
   const s: number = Math.sin(yaw);
-  const ring: number = HUMAN_FOOT_PRIOR_PRIOR.ring * ankle;
-  if (!Number.isFinite(ring))
-    throw new Error("Foot ring height must be finite");
 
   // The plan point of the foot's own coordinates, turned out by the yaw
   // about the ankle's centre.
@@ -53,7 +52,6 @@ export function humanFootFrameOf(
     L: length,
     B: breadth,
     H: ankle,
-    ring,
     ankleSite: [heel, inside],
     ...(d.toeProfiles === undefined ? {} : { toeProfiles: d.toeProfiles }),
     at,

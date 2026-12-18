@@ -17,7 +17,6 @@ export namespace AutoMovieArchetypeWashingMachine {
    *   bands.
    * @param seed Resolves unspecified values.
    * @returns The admitted fixture or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeWashingMachine.IParams | undefined = undefined,

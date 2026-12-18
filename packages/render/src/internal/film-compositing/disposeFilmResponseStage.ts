@@ -8,6 +8,7 @@ export function disposeFilmResponseStage(stage: IFilmResponseStage): void {
   releaseFilmResponseTargets(stage);
   disposeFilmSampleSum(stage.sum);
   disposeFilmMediumPass(stage.medium);
+  stage.blank.dispose();
   stage.downsample.dispose();
   stage.blur.dispose();
   stage.final.dispose();

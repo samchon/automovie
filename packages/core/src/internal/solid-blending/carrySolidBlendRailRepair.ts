@@ -13,7 +13,7 @@ import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
 import { carrySolidBlendRailRibbon } from "./carrySolidBlendRailRibbon";
 import { carrySolidBlendRailRibbon1 } from "./carrySolidBlendRailRibbon1";
 import { carrySolidBlendRailSquare } from "./carrySolidBlendRailSquare";
-import { carrySolidBlendRailWeight } from "./carrySolidBlendRailWeight";
+import { smootherstepJet } from "../unit-step/smootherstepJet";
 
 /**
  * A reversed transverse jet cannot be patched locally into the old strip.
@@ -84,7 +84,7 @@ export function carrySolidBlendRailRepair(
     if (!last.success) return last;
     const a: (typeof first)["value"] = first.value;
     const b: (typeof last)["value"] = last.value;
-    const [w, d1]: [number, number, number] = carrySolidBlendRailWeight(s);
+    const [w, d1]: [number, number, number] = smootherstepJet(s);
     const d: number = d1 / span;
     const dx: ReturnType<typeof Vector.sub> = Vector.sub(b.p, a.p);
     const value: ISolidSurfaceJet1 = {
@@ -120,7 +120,7 @@ export function carrySolidBlendRailRepair(
     if (!last.success) return last;
     const a = first.value;
     const b = last.value;
-    const [w, d1, d2] = carrySolidBlendRailWeight(s);
+    const [w, d1, d2] = smootherstepJet(s);
     const d: number = d1 / span;
     const dd: number = d2 / (span * span);
     const dx = Vector.sub(b.p, a.p);

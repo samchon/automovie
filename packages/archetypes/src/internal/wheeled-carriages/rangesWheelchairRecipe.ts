@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeWheelchair } from "../../vehicles/land/AutoMovieArchetypeWheelchair";
 import type { IWheelchairSheetRow } from "../mobility-aid-geometry/IWheelchairSheetRow";
 import { WHEELCHAIR_SHEET_ROWS } from "../mobility-aid-geometry/WHEELCHAIR_SHEET_ROWS";
@@ -19,7 +20,7 @@ export function rangesWheelchairRecipe(
   model: AutoMovieArchetypeWheelchair.Model,
 ): Readonly<
   Partial<
-    Record<AutoMovieArchetypeWheelchair.Dimension, IAutoMovieArchetypeBand>
+    Record<AutoMovieArchetypeWheelchair.Dimension, IAutoMovieModelBand>
   >
 > {
   const r: IWheelchairSheetRow = WHEELCHAIR_SHEET_ROWS[kind].find(

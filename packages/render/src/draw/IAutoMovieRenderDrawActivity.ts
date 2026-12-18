@@ -7,7 +7,7 @@ import type { AutoMovieInspectionShade } from "@automovie/interface";
  * writes, so a `draw-frame` request and its passes can precede the writes of
  * earlier frames, and their acknowledgements can arrive after later requests.
  * Match an acknowledgement to its request by stage and frame, or by seconds
- * and pass for a `draw-pass`. The operation a stopped run waits on is the
+ * and pass for a `draw-pass` and by seconds for a `draw-flow`. The operation a stopped run waits on is the
  * oldest one requested and not acknowledged.
  */
 export type IAutoMovieRenderDrawActivity =
@@ -43,6 +43,7 @@ export namespace IAutoMovieRenderDrawActivity {
       | "prepare-render"
       | "draw-frame"
       | "draw-pass"
+      | "draw-flow"
       | "write-frame"
       | "encode"
       | "audit"

@@ -73,33 +73,6 @@ export namespace AutoMovieCoreRenderMeasureTypes {
     filterDraws: number;
   }
 
-  /** Draw calls and triangles of some passes. */
-  export interface IFilmStagePass {
-    /** Draw calls. */
-    draws: number;
-
-    /** Triangles. */
-    triangles: number;
-  }
-
-  /** One stage's allocations and passes. */
-  export interface IFilmStageRow {
-    /** The `render-pass:film-*` owner. */
-    owner: string;
-
-    /** The setting that makes the stage allocate and draw. */
-    source: string;
-
-    /** Texture allocations. */
-    targets: number;
-
-    /** Their bytes at the raster; zero, and never written, without one. */
-    bytes: number;
-
-    /** The further draw calls and triangles of one frame. */
-    passes: IFilmStagePass;
-  }
-
   /** What the film stage adds to the frame's totals. */
   export interface IFilmStageResult {
     /** Texture allocations, or null when no settings give the raster. */

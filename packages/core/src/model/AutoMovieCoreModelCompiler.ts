@@ -1,0 +1,127 @@
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieCompiledModel,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
+  IAutoMovieModelFigures,
+  IAutoMovieModelLaw,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { IModelCompilation } from "../internal/model-compiler/IModelCompilation";
+import { compileModelDeclaration } from "../internal/model-compiler/compileModelDeclaration";
+import { deriveModelDimension } from "../internal/model-compiler/deriveModelDimension";
+import { drawModel } from "../internal/model-compiler/drawModel";
+import { spreadModelFigures } from "../internal/model-compiler/spreadModelFigures";
+
+/** Computes models from what their families declare. */
+export namespace AutoMovieCoreModelCompiler {
+  /**
+   * Decide a variant's dimensions and choices.
+   *
+   * Every choice and dimension has its own random stream under the seed, so a
+   * fixed value changes no other, except those a constraint couples to it. All
+   * findings are collected.
+   *
+   * @template Dimension The family's dimensions.
+   * @template Choices The option names of each axis, by axis.
+   * @param draw What the family lets vary, the author's values and the seed.
+   * @returns The decided dimensions, or every refused input.
+   * @throws {Error} If a band's unit differs from the dimension's declared one.
+   */
+  export function draw<
+    Dimension extends string,
+    Choices extends object = Record<string, string>,
+  >(
+    draw: IAutoMovieModelDraw<Dimension, Choices>,
+  ): IAutoMovieResult<
+    IAutoMovieModelDimensions<Dimension, Choices>,
+    IAutoMovieArchetypeError,
+    null
+  > {
+    // Names are data here: the draw returns the names it was given.
+    return drawModel(
+      draw as unknown as IAutoMovieModelDraw,
+    ) as unknown as IAutoMovieResult<
+      IAutoMovieModelDimensions<Dimension, Choices>,
+      IAutoMovieArchetypeError,
+      null
+    >;
+  }
+
+  /**
+   * Take the band a model borrows from the read models of its kind.
+   *
+   * @template Dimension The family's dimensions.
+   * @param figures The read models and which of their figures count.
+   * @returns The band from the least figure to the greatest.
+   * @throws {Error} If no model gives the dimension, a figure or a stated end is
+   *   not finite, or a stated end leaves a figure out.
+   */
+  export function band<Dimension extends string>(
+    figures: IAutoMovieModelFigures<Dimension>,
+  ): IAutoMovieModelBand {
+    return spreadModelFigures(figures);
+  }
+
+  /**
+   * Compute a dimension that follows from others, where no draw decides them: a
+   * tyre's diameter from the size on its side wall.
+   *
+   * @template Dimension The dimensions the law reads.
+   * @param law How it follows from them.
+   * @param values Their values, in the units the law takes.
+   * @returns The dimension, in the law's unit.
+   * @throws {Error} If a dimension the law reads is not given, or the law has no
+   *   finite value there.
+   */
+  export function derive<Dimension extends string>(
+    law: IAutoMovieModelLaw<Dimension>,
+    values: Readonly<Record<Dimension, number>>,
+  ): number {
+    return deriveModelDimension(law, values);
+  }
+
+  /**
+   * Build a declared model at rest.
+   *
+   * Every part, connection, joint, site, line and mass is computed here from the
+   * declared data, each once and equal shapes together.
+   *
+   * @template Id The model's joint and site ids.
+   * @template Dimension The family's dimensions.
+   * @param declaration What the family states about the model.
+   * @returns The model, or every finding of the stage that refused it: the ids
+   *   and names, the placed parts, or what is computed from them.
+   */
+  export function compile<
+    Id extends string = string,
+    Dimension extends string = string,
+  >(
+    declaration: IAutoMovieModelDeclaration<Id, Dimension>,
+  ): IAutoMovieResult<
+    IAutoMovieCompiledModel<Id, Dimension>,
+    IAutoMovieArchetypeError,
+    null
+  > {
+    const compiled: IAutoMovieResult<
+      IModelCompilation,
+      IAutoMovieArchetypeError,
+      null
+    > = compileModelDeclaration(
+      declaration as unknown as IAutoMovieModelDeclaration,
+    );
+    // Names are data here: the model carries the names it was given.
+    return compiled.success
+      ? {
+          success: true,
+          value: compiled.value.model as unknown as IAutoMovieCompiledModel<
+            Id,
+            Dimension
+          >,
+        }
+      : compiled;
+  }
+}

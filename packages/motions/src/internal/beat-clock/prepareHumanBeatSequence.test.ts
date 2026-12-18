@@ -68,6 +68,33 @@ test("pins each lift a lead share of its interval before its beat, despite the a
   assert.equal(prepared.phases.end, 2.5);
 });
 
+test("refuses more beats than the track gives and keeps the sequence over those it gives", () => {
+  const short = prepareHumanBeatSequence(context, {
+    source: SOURCE,
+    bpm: 120,
+    count: 5,
+    lead: 0.5,
+  });
+  assert.equal(short.success, false);
+  assert.equal(readMotionFinding(short).kind, "parameter");
+  // The drum gives four pulses, so four windows are kept on the same seconds.
+  const kept = short.value;
+  assert.ok(kept !== null);
+  assert.deepEqual(kept.windows.map(({ time }) => time), ["beat1", "beat2", "beat3", "beat4"]);
+  assert.deepEqual(
+    kept.windows.map(({ time }) => kept.phases.time(time)),
+    [0.5, 1, 1.75, 2.5],
+  );
+  const silent = prepareHumanBeatSequence(context, {
+    source: { ...SOURCE, event: "absent" },
+    bpm: 120,
+    count: 2,
+    lead: 0.5,
+  });
+  assert.equal(silent.value, null);
+  assert.equal(readMotionFinding(silent).kind, "participant");
+});
+
 test("holds a lone beat for one nominal period and refuses a lead outside [0, 1]", () => {
   const tempo = requireMotionValue(prepareHumanBeatSequence(context, { bpm: 120, count: 1, lead: 0.5 }));
   // At 120 bpm the default source's first beat lies one period, 0.5 s, in.

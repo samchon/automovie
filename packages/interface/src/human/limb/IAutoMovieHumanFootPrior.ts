@@ -5,74 +5,53 @@
 export namespace IAutoMovieHumanFootPrior {
   /** One toe. */
   export interface IToe {
-    /** Chain name; `{side}` stands for the side. */
-    name: string;
-
-    /** Tip `[a, u]`. Reference median, awaiting a published value. */
+    /** Tip `[a, u]`. */
     tip: readonly [number, number];
 
-    /**
-     * Across place of the toe's line at its metatarsal head, `u`. Reference
-     * median.
-     */
+    /** Across place of its metatarsophalangeal joint, `u`. */
     head: number;
 
-    /** Height of its metatarsal head's centre, foot lengths. Reference median. */
+    /** Height of the foot's middle at that joint, foot lengths. */
     height: number;
 
-    /** Breadth of the toe, foot breadths. Reference median. */
+    /**
+     * The toe's middle halfway along its distal phalanx, `[a, u, height]`, the
+     * height in foot lengths: the toe's line runs through it.
+     */
+    pad: readonly [number, number, number];
+
+    /** Breadth of the toe at its last joint, foot breadths. */
     breadth: number;
 
-    /** Depth over breadth. Reference median. */
+    /** Depth over breadth, at the distal pulp. */
     depth: number;
 
-    /** The distal pulp's breadth over the shaft's. Reference median. */
+    /** The distal pulp's breadth over the shaft's. */
     pulp: number;
 
     /**
      * Phalanx joints along the line from the head to the tip, shares of its
-     * length. Convention.
+     * length.
      */
     joints: readonly number[];
-
-    /** Control points of a section. */
-    order: number;
-
-    /**
-     * Sections of the toe's chain: the count of the reference's bone-normal
-     * sections of this digit, 2 mm apart over its whole length. A toe keeps at
-     * least that many whatever its length; a shorter toe has them closer.
-     */
-    sections: number;
   }
 
   /** The prior. */
   export interface IPrior {
-    /**
-     * The foot axis turned out from forward, radians. Reference median (8.2 to
-     * 11.1 deg).
-     */
-    yaw: number;
-
     /**
      * Dimensions when none are given: ANSUR II women's and men's ratios and
      * lines, mixed by the masculine-feminine control.
      */
     expected: IPriorExpected;
 
-    /**
-     * Height of the ankle ring, the leg's start, per lateral malleolus height.
-     *
-     * Fitted, with no published or measured basis. The leg
-     * (`AutoMovieHumanLegConstruction`) reads this ring as its lowest section.
-     */
-    ring: number;
+    /** The ankle's joint centre, `[a, u]`. */
+    ankle: readonly [number, number];
 
     /**
-     * The ankle centre, `[a, u]`: the column's centre at the ankle ring.
-     * Reference median.
+     * The middle of the heel's breadth, `u`: where the heel is broadest behind
+     * the malleoli.
      */
-    ankle: readonly [number, number];
+    heel: number;
 
     /** First metatarsal head, `a`: ANSUR II ball-of-foot length (0.739, 0.741). */
     first: number;
@@ -85,69 +64,19 @@ export namespace IAutoMovieHumanFootPrior {
      */
     cascade: readonly number[];
 
-    /**
-     * Clefts between neighbouring toes, `[a, u]`, hallux side first. Reference
-     * median.
-     */
-    clefts: readonly (readonly [number, number])[];
-
     /** The toes, hallux first. */
     toes: readonly IToe[];
 
-    /**
-     * The malleoli as relief windows on the ankle's column, with prominence and
-     * radius in mm. Centre height is in lateral malleolus heights: the lateral
-     * one is 1 by definition, and the medial one stands higher (Gray).
-     * Convention, awaiting a relief fit on the references: the cuts read no
-     * isolated prominence on the borders' extremes beyond 1 to 4 mm.
-     */
+    /** The malleoli beside the ankle centre, at its height. */
     malleoli: IPriorMalleoli;
-
-    /** Dorsal share of a toe's depth. Convention. */
-    toeDorsal: number;
   }
 
   /** The malleoli object of {@link IPrior}. */
   export interface IPriorMalleoli {
-    /**
-     * Lateral-malleolus relief window; its height defines the reference
-     * malleolus datum.
-     */
-    lateral: IPriorMalleoliLateral;
-    /** Medial-malleolus relief window, positioned above the lateral datum. */
-    medial: IPriorMalleoliMedial;
-  }
-
-  /** Medial-malleolus relief window. */
-  export interface IPriorMalleoliMedial {
-    /**
-     * Malleolus centre height divided by the lateral-malleolus height; the
-     * lateral centre is 1 by definition.
-     */
-    height: number;
-    /**
-     * Malleolus outward relief prominence, millimetres; the retained prior
-     * treats this as a construction convention.
-     */
-    prominence: number;
-    /** Malleolus relief-window radius, millimetres. */
-    radius: number;
-  }
-
-  /** Lateral-malleolus relief window, which defines the height datum. */
-  export interface IPriorMalleoliLateral {
-    /**
-     * Malleolus centre height divided by the lateral-malleolus height; the
-     * lateral centre is 1 by definition.
-     */
-    height: number;
-    /**
-     * Malleolus outward relief prominence, millimetres; the retained prior
-     * treats this as a construction convention.
-     */
-    prominence: number;
-    /** Malleolus relief-window radius, millimetres. */
-    radius: number;
+    /** Lateral malleolus, `[a, u]`. */
+    lateral: readonly [number, number];
+    /** Medial malleolus, `[a, u]`. */
+    medial: readonly [number, number];
   }
 
   /** The expected object of {@link IPrior}. */

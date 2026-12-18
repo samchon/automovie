@@ -1,4 +1,5 @@
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_PAD_THICKNESS } from "./ARMOUR_PAD_THICKNESS";
 import { ARMOUR_PLATE_THICKNESS } from "./ARMOUR_PLATE_THICKNESS";
@@ -13,7 +14,7 @@ export const ARMOUR_BANDS: Readonly<
     AutoMovieArchetypeArmour.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeArmour.Dimension, IAutoMovieArchetypeBand>
+        Record<AutoMovieArchetypeArmour.Dimension, IAutoMovieModelBand>
       >
     >
   >

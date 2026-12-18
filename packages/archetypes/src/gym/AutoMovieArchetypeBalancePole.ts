@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BALANCE_POLE_BANDS } from "../internal/balance-apparatus/BALANCE_POLE_BANDS";
 import { BALANCE_POLE_UNITS } from "../internal/balance-apparatus/BALANCE_POLE_UNITS";
 import { createBalancePole } from "../internal/balance-apparatus/createBalancePole";
@@ -43,7 +43,7 @@ export namespace AutoMovieArchetypeBalancePole {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = BALANCE_POLE_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -53,6 +53,6 @@ export namespace AutoMovieArchetypeBalancePole {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     BALANCE_POLE_BANDS;
 }

@@ -1,6 +1,9 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { KAYAK_BANDS } from "../../internal/watercraft-geometry/KAYAK_BANDS";
 import { KAYAK_UNITS } from "../../internal/watercraft-geometry/KAYAK_UNITS";
 import { createKayakArchetype } from "../../internal/watercraft-geometry/createKayakArchetype";
@@ -59,10 +62,9 @@ export namespace AutoMovieArchetypeKayak {
     id?: string;
   }
   /** Units of the fixed hull, cockpit and mass figures. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = KAYAK_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    KAYAK_UNITS;
   /** Fixed Pungo 120 envelope, cockpit opening and bare hull mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     KAYAK_BANDS;
 }

@@ -267,12 +267,18 @@ describe("motion trails", (): void => {
       task: unknown,
       request: IAutoMovieRenderDrawPageRequest.IDraw,
     ): Promise<IAutoMovieDrawResult>;
+    function evaluate(
+      task: unknown,
+      request: IAutoMovieRenderDrawPageRequest.IFlow,
+    ): Promise<never>;
     async function evaluate(
       _task: unknown,
       request: IAutoMovieRenderDrawPageRequest,
     ): Promise<IAutoMovieDrawDescription | IAutoMovieDrawResult | void> {
       if (request.kind === "describe") return { subject, renderer: "fixture" };
       if (request.kind === "speak") return;
+      // A capture measures no flow.
+      if (request.kind === "flow") throw new Error("measured flow while capturing");
       const filmTime: number = request.call.seconds;
       times.push(filmTime);
       return structuredClone({

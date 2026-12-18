@@ -52,10 +52,12 @@ export function prepareSewingRun(
     const previous: IAutoMovieGarmentSpan | undefined = spans[i - 1];
     const prior: ISewingEdge | undefined = edges[i - 1];
     if (previous && prior) {
-      const adjacent: boolean = previous.panel === span.panel &&
+      // Edges of two panels meet where another seam joins their corners. The
+      // sewn surface refuses corners that no seam joins.
+      const adjacent: boolean = (previous.panel !== span.panel ||
         (prior.index +
           (forward ? 1 : -1) +
-          edge.count) % edge.count === edge.index &&
+          edge.count) % edge.count === edge.index) &&
         previous.to === (forward ? 1 : 0) && from === (forward ? 0 : 1);
       if (forward !== (previous.to > previous.from) ||
           (!adjacent && !(prior === edge && previous.to === span.from)))

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionContactFreedom } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanContactFreedom } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanContactFreedom";
 import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
+import type { IHumanContactFreedomTurnAxis } from "./IHumanContactFreedomTurnAxis";
 
 /**
  * The free axis a fit turns the asked rotation about to find a turn its arm
@@ -12,7 +12,7 @@ import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
  */
 export function humanContactFreedomAxis(
   freedom: IAutoMovieMotionContactFreedom | undefined,
-): AutoMovieMotionHumanContactFreedom.ITurnAxis | undefined {
+): IHumanContactFreedomTurnAxis | undefined {
   if (freedom === undefined) return undefined;
   switch (freedom.type) {
     case "fixed":

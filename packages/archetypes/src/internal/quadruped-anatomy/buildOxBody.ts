@@ -3,6 +3,8 @@ import { OX_BODY_CONSTRUCTION } from "./OX_BODY_CONSTRUCTION";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 import { OX_LIMB_SEGMENTS } from "./OX_LIMB_SEGMENTS";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
+import { ratioQuadrupedMeasure } from "./ratioQuadrupedMeasure";
+import { scaleQuadrupedMeasure } from "./scaleQuadrupedMeasure";
 
 /**
  * A coarse ox control body anchored to the Kathani working-bullock means.
@@ -18,43 +20,47 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
  * femur row runs from tuber ilium to tuber femoris, not an osteometric femur.
  * Their normalization by the FH withers mean is a construction transfer to an
  * ox, not measured Kathani anatomy or a paired individual scaling law. All
- * other directions and radii are named construction estimates below.
- * @param withersHeight The admitted instance height in metres, used for lateral
- * inset scaling; all proportions remain anchored to the published reference
- * means.
- * @returns Fresh coarse control data, without segment mass shares or foot
- * material.
- * @throws {RangeError} For a nonpositive instance height.
+ * other directions and radii are the construction estimates of
+ * `OX_BODY_CONSTRUCTION`.
  */
-export function buildOxBody(
-  withersHeight: number = OX_BODY_MEASURES.withers,
-): AutoMovieArchetypeQuadrupedBody.IBody {
-  const transfer: number = OX_BODY_MEASURES.withers / OX_LIMB_SEGMENTS.withers;
+export function buildOxBody(): AutoMovieArchetypeQuadrupedBody.IBody {
+  const transfer: number = ratioQuadrupedMeasure(
+    OX_BODY_MEASURES.withers,
+    OX_LIMB_SEGMENTS.withers,
+  );
+  const carried = (length: number): number =>
+    scaleQuadrupedMeasure(length, transfer);
+  const distal: number = scaleQuadrupedMeasure(
+    OX_BODY_CONSTRUCTION.distalLength,
+    OX_BODY_MEASURES.withers,
+  );
   return buildQuadrupedBodyProfile({
     measures: {
       withers: OX_BODY_MEASURES.withers,
       girth: OX_BODY_MEASURES.girth,
       body: OX_BODY_MEASURES.body,
-      neck: OX_LIMB_SEGMENTS.neck * transfer,
-      neckRadius: OX_BODY_MEASURES.headWidth * OX_BODY_CONSTRUCTION.neckRadius,
+      neck: carried(OX_LIMB_SEGMENTS.neck),
+      neckRadius: scaleQuadrupedMeasure(
+        OX_BODY_MEASURES.headWidth,
+        OX_BODY_CONSTRUCTION.neckRadius,
+      ),
       head: OX_BODY_MEASURES.head,
       headDiameter: OX_BODY_MEASURES.headWidth,
       tail: OX_BODY_MEASURES.tail,
     },
     fore: [
-      OX_LIMB_SEGMENTS.fore[0] * transfer,
-      OX_LIMB_SEGMENTS.fore[1] * transfer,
-      OX_LIMB_SEGMENTS.fore[2] * transfer,
-      OX_BODY_CONSTRUCTION.distalLength * OX_BODY_MEASURES.withers,
+      carried(OX_LIMB_SEGMENTS.fore[0]),
+      carried(OX_LIMB_SEGMENTS.fore[1]),
+      carried(OX_LIMB_SEGMENTS.fore[2]),
+      distal,
     ],
     hind: [
-      OX_LIMB_SEGMENTS.hind[0] * transfer,
-      OX_LIMB_SEGMENTS.hind[1] * transfer,
-      OX_LIMB_SEGMENTS.hind[2] * transfer,
-      OX_BODY_CONSTRUCTION.distalLength * OX_BODY_MEASURES.withers,
+      carried(OX_LIMB_SEGMENTS.hind[0]),
+      carried(OX_LIMB_SEGMENTS.hind[1]),
+      carried(OX_LIMB_SEGMENTS.hind[2]),
+      distal,
     ],
     construction: OX_BODY_CONSTRUCTION,
-    withersHeight,
     colors: { coat: "#aaa398", tail: "#272320" },
   });
 }

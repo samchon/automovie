@@ -7,11 +7,11 @@ import { humanTrunkGroinWidth } from "../../../internal/trunk/trunk-groin-width/
  *
  * The ring stands where the two thighs part, so its girth is two thighs' tops:
  * the ring's girth over twice the thigh tape's girth (ISO 8559-1 5.3.6, the
- * largest horizontal girth just under the crotch) is a ratio the leg reports
- * from the four references. When the person's thigh tape and that ratio are
+ * largest horizontal girth just under the crotch) is a ratio the leg may
+ * report. When the person's thigh tape and that ratio are
  * given, the half width is solved on the ring's own hull so the ring's girth
- * is `2 * ratio * thigh`; otherwise it is the buttock's half width times the
- * references' median ratio, `AutoMovieHumanTrunkShapes.CROTCH_WIDTH`.
+ * is `2 * ratio * thigh`; otherwise it is the buttock's half width times
+ * `AutoMovieHumanTrunkShapes.CROTCH_WIDTH`.
  */
 export namespace AutoMovieHumanTrunkGroinWidth {
   /**

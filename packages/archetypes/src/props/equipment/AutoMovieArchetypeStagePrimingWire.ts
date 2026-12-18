@@ -1,21 +1,18 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IHandToolDrawParams } from "../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { createStagePrimingWireArchetype } from "../../internal/hand-tool-geometry/createStagePrimingWireArchetype";
 
-/** Public operations for Auto Movie Archetype Stage Priming Wire. */
+/** An inert priming wire of a field gun. */
 export namespace AutoMovieArchetypeStagePrimingWire {
   /**
-   * Inert priming-wire display prop with a ring pinch and a tip locator.
+   * A straight wire with a ring to pinch and a point.
    *
-   * @param params The optional scene ID and any fixed free dimension in metres
-   *   or kilograms.
-   * @param seed The seed for the recorded recipe. Without a seed, the draw uses
-   *   the original defaults.
+   * @param params The optional scene id and any fixed dimension in metres or
+   *   kilograms.
+   * @param seed Draws the rest; absent, every band gives its midpoint.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
-    params: Pick<IHandToolDrawParams, "id" | "length" | "mass"> | undefined = undefined,
+    params?: AutoMovieArchetypeStagePrimingWire.IParams,
     seed?: number,
   ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeStagePrimingWire.Affordance,
@@ -36,9 +33,12 @@ export namespace AutoMovieArchetypeStagePrimingWire {
    */
   export type Affordance = "face" | "grip";
 
-  /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
-   */
+  /** The overall `length` in metres and the `mass` in kilograms. */
   export type Dimension = "length" | "mass";
+
+  /** The scene id and the dimensions to fix. */
+  export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Scene-unique model id. */
+    id?: string;
+  }
 }

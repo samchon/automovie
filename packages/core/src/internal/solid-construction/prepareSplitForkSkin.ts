@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidVector as V } from "../../geometry/solid/AutoMovieCoreSolidVector";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { IPrepareSplitForkSkinFork } from "./IPrepareSplitForkSkinFork";
@@ -71,7 +72,7 @@ export function prepareSplitForkSkin(
         for (const chart of forks) {
           const radial: PrepareSplitForkSkinField = prepareSplitForkSkinPlaneWindow(chart, stock, radius);
           if (radial[0] === 0) continue;
-          const clock: number = v - PREPARE_SPLIT_FORK_SKIN_TURN * Math.floor(v / PREPARE_SPLIT_FORK_SKIN_TURN);
+          const clock: number = positiveModulo(v, PREPARE_SPLIT_FORK_SKIN_TURN);
           const phase: number | undefined =
             u === 0 && clock <= Math.PI
               ? arc[0] + ((arc[1] - arc[0]) * clock) / Math.PI

@@ -8,7 +8,8 @@ import { admitFollows } from "./admitFollows";
 
 /**
  * Admit a model's articulation references: every `parts` id names a part of
- * the model, sits on an articulation kind and is claimed once; every `rides`
+ * the model, sits on an articulation kind and is claimed once; every cavity's
+ * `gate` names an articulation; every `rides`
  * and every `follows` chain is independently acyclic; and each coupling names
  * another articulation, gives one finite ratio or a table spanning its
  * leader's range, stays within its follower's range, and is one-to-one when
@@ -78,6 +79,17 @@ export function validateAffordanceArticulation(
 
     if (affordance.follows !== undefined)
       admitFollows(affordance, byId, `${ap}.follows`, collector);
+
+    if (affordance.gate !== undefined) {
+      const gate: IAutoMovieAffordance | undefined = byId.get(affordance.gate);
+      if (gate === undefined || !ARTICULATION_KINDS.includes(gate.kind))
+        collector.push(
+          "type",
+          `${ap}.gate`,
+          `gate "${affordance.gate}" does not resolve to an articulation of the model`,
+          affordance.gate,
+        );
+    }
 
     // A carrier is another affordance that travels, reached without a cycle.
     if (affordance.rides === undefined) return;

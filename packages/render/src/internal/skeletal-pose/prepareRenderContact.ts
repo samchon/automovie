@@ -7,10 +7,10 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHelperPose,
   IAutoMovieImplicitRegion,
-  IAutoMovieJointAxes,
   IAutoMovieMesh,
   IAutoMovieMeshContact,
   IAutoMovieMeshMorphTarget,
+  IAutoMovieMeshSkinCorrectives,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -27,12 +27,15 @@ import type { IContactMesh } from "./IContactMesh";
 import type { IContactRestUpdate } from "./IContactRestUpdate";
 import type { IContactShapePatch } from "./IContactShapePatch";
 import type { IContactTargetTable } from "./IContactTargetTable";
+import type { ICorrectedCopies } from "./ICorrectedCopies";
+import type { ICorrectedRestSurface } from "./ICorrectedRestSurface";
 import type { IPreparedRenderContact } from "./IPreparedRenderContact";
 import type { ITransportedRegionIndexResult } from "./ITransportedRegionIndexResult";
 import type { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { createContactGeometry } from "./createContactGeometry";
 import { createTransportedRegionIndex } from "./createTransportedRegionIndex";
 import { hasContactRegionOverlap } from "./hasContactRegionOverlap";
+import { prepareCorrectedRestSurface } from "./prepareCorrectedRestSurface";
 import { updateContactTargetTable } from "./updateContactTargetTable";
 
 const EMPTY_INT32: Int32Array = new Int32Array(0);
@@ -62,6 +65,8 @@ export function prepareRenderContact(
     buffers?.indices !== undefined ? buffers.indices : source.indices;
   const hasStrain: boolean = source.skin?.strain !== undefined;
   const contact: IAutoMovieMeshContact | undefined = source.contact;
+  const correctives: IAutoMovieMeshSkinCorrectives | undefined =
+    source.skin?.correctives;
   const vertexCount: number = sourcePositions.length / 3;
 
   // The projector subtracts the morph contribution before the shader adds
@@ -117,8 +122,12 @@ export function prepareRenderContact(
   // at prepare time, while deferring heavy HRBF grid sampling (`prepareRegionIndex`)
   // and per-region skinner setup (`prepareMeshContact`) until the first frame
   // that actually requires strain or encounters an overlapping contact pair.
-  if (contact === undefined && !hasStrain)
-    throw new Error("Mesh contact needs a mesh with contact or strain.");
+  if (contact === undefined && !hasStrain && correctives === undefined)
+    throw new Error(
+      "Mesh contact needs a mesh with contact, strain or correctives.",
+    );
+  if (hasStrain && correctives !== undefined)
+    throw new Error("A skin takes either strain or correctives.");
   if (source.skin === null)
     throw new Error("Mesh contact needs a skinned mesh.");
   if (contact !== undefined) {
@@ -278,7 +287,6 @@ export function prepareRenderContact(
         contactSource,
         rest,
         skeleton.helpers,
-        undefined,
         index === undefined ? undefined : { index },
       );
     }
@@ -306,6 +314,33 @@ export function prepareRenderContact(
       piece[at] = part;
     }
   });
+  const bindCorrected: ReturnType<typeof prepareCorrectedRestSurface> | undefined =
+    correctives === undefined
+      ? undefined
+      : prepareCorrectedRestSurface(
+          correctives.moved,
+          sourceIndices,
+          vertexCount,
+        );
+  // A mesh without normals draws the ones its whole geometry was shaded with.
+  let drawnNormals: ArrayLike<number> | undefined;
+  function readDrawnNormals(): ArrayLike<number> {
+    if (drawnNormals !== undefined) return drawnNormals;
+    const out: Float32Array = new Float32Array(3 * vertexCount);
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const at: number = first[v]!;
+      if (at === -1) continue;
+      const normal: THREE.BufferAttribute = geometries[
+        piece[at]!
+      ]!.getAttribute("normal") as THREE.BufferAttribute;
+      const local: number = at - starts[piece[at]!]!;
+      out[3 * v] = normal.getX(local);
+      out[3 * v + 1] = normal.getY(local);
+      out[3 * v + 2] = normal.getZ(local);
+    }
+    drawnNormals = out;
+    return out;
+  }
   return bind;
 
   function bind(
@@ -343,7 +378,27 @@ export function prepareRenderContact(
       }
       if (local.length !== 0) slots.push([weights, local, full]);
     }
+    // A model without an owner list draws the mesh's own buffers, which the
+    // rest shape is read back from.
+    if (owned === undefined)
+      for (const { geometry } of meshes)
+        for (const [name, values] of [
+          ["position", sourcePositions],
+          ["normal", sourceNormals],
+        ] as const) {
+          const attribute: THREE.BufferAttribute = geometry.getAttribute(
+            name,
+          ) as THREE.BufferAttribute;
+          if (attribute.array === values)
+            geometry.setAttribute(name, attribute.clone());
+        }
     let previous: Int32Array = EMPTY_INT32;
+    let correct:
+      | ReturnType<typeof AutoMovieCoreSkinning.prepareSkinCorrectives>
+      | undefined;
+    let corrected: ICorrectedRestSurface | undefined;
+    let displaced: boolean = false;
+    let correctedCopies: ICorrectedCopies[] | undefined;
     let shaded: Int32Array | undefined;
     let normals: Float64Array | undefined =
       hasStrain && sourceNormals !== null
@@ -403,20 +458,114 @@ export function prepareRenderContact(
     function clearPreviousCorrections(): void {
       if (previous.length === 0 && shaded === undefined) return;
       if (previous.length !== 0) {
-        write(previous, "position", restPositions);
+        write(previous, "position", corrected?.positions ?? restPositions);
         previous = EMPTY_INT32;
       }
       if (shaded !== undefined && restNormals !== null) {
         write(shaded, "normal", restNormals);
         shaded = undefined;
       }
+      flush();
+    }
+
+    function flush(): void {
       for (const buffer of dirty) buffer.needsUpdate = true;
       dirty.clear();
     }
 
-    function instantiate(
-      axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-    ): ReturnType<IContactBinding> {
+    /**
+     * Displace the drawn rest shape by the skin's corrective network, whose
+     * displacements vanish at the rest pose, and return them for the contact
+     * projection that starts from the same surface.
+     */
+    function applyCorrectives(
+      resolved: readonly IAutoMovieResolvedBone[],
+    ): Float64Array | undefined {
+      if (correctives === undefined || bindCorrected === undefined)
+        return undefined;
+      const resting: boolean = sameResolvedBones(currentRest, resolved);
+      if (resting && !displaced) return undefined;
+      corrected ??= bindCorrected(
+        restPositions,
+        restNormals ?? readDrawnNormals(),
+      );
+      correct ??= AutoMovieCoreSkinning.prepareSkinCorrectives(
+        correctives,
+        currentRest,
+        vertexCount,
+      );
+      const offsets: Float64Array | null = resting ? null : correct(resolved);
+      corrected.move(offsets);
+      displaced = !resting;
+      if (previous.length !== 0) {
+        write(previous, "position", corrected.positions);
+        previous = EMPTY_INT32;
+      }
+      writeCorrected(corrected);
+      flush();
+      return offsets ?? undefined;
+    }
+
+    /** Write every copy of the vertices the correctives can change. */
+    function writeCorrected(surface: ICorrectedRestSurface): void {
+      correctedCopies ??= geometries.map(
+        (_: THREE.BufferGeometry, region: number): ICorrectedCopies => {
+          const local: number[] = [];
+          const vertices: number[] = [];
+          for (const v of surface.vertices)
+            for (let at: number = first[v]!; at !== -1; at = next[at]!)
+              if (piece[at] === region) {
+                local.push(at - starts[region]!);
+                vertices.push(v);
+              }
+          return {
+            local: Int32Array.from(local),
+            vertices: Int32Array.from(vertices),
+            low: local.reduce((a: number, b: number) => Math.min(a, b), Infinity),
+            high: local.reduce((a: number, b: number) => Math.max(a, b), -1),
+          };
+        },
+      );
+      correctedCopies.forEach(
+        ({ local, vertices, low, high }: ICorrectedCopies, region: number) => {
+          if (local.length === 0) return;
+          const geometry: THREE.BufferGeometry = ownGeometry(region);
+          for (const [name, values] of [
+            ["position", surface.positions],
+            ["normal", surface.normals],
+          ] as const) {
+            const attribute: THREE.BufferAttribute = geometry.getAttribute(
+              name,
+            ) as THREE.BufferAttribute;
+            for (let i: number = 0; i < local.length; ++i) {
+              const at: number = 3 * vertices[i]!;
+              attribute.setXYZ(
+                local[i]!,
+                values[at]!,
+                values[at + 1]!,
+                values[at + 2]!,
+              );
+            }
+            mark(attribute, low, high);
+          }
+        },
+      );
+    }
+
+    /** One piece's geometry, detached from its template before the first write. */
+    function ownGeometry(region: number): THREE.BufferGeometry {
+      const mesh: PosedSkinnedMesh = meshes[region]!;
+      if (owned !== undefined && mesh.geometry === geometries[region]) {
+        mesh.geometry = createContactGeometry(
+          mesh.geometry,
+          normals !== undefined || correctives !== undefined,
+        );
+        owned.push(mesh.geometry);
+      }
+      return mesh.geometry;
+    }
+
+    function instantiate(): ReturnType<IContactBinding> {
       let activeProject:
         | AutoMovieCoreImplicitSkinning.IProjectMeshContact
         | undefined = undefined;
@@ -441,6 +590,16 @@ export function prepareRenderContact(
             joints: [],
           });
           dirtyRest = false;
+        }
+
+        const offsets: Float64Array | undefined = applyCorrectives(resolved);
+        if (!hasStrain && contact === undefined) {
+          onContact?.(
+            onContact === undefined ? 0 : performance.now() - start,
+            0,
+            0,
+          );
+          return;
         }
 
         // At effective rest (all resolved bone transforms identical to
@@ -561,15 +720,14 @@ export function prepareRenderContact(
               updatedContactSource,
               currentRest,
               currentSkeleton.helpers,
-              undefined,
               indexForProjector === undefined
                 ? undefined
                 : { index: indexForProjector },
             );
-          activeProject = nextFactory.instantiate(axes);
+          activeProject = nextFactory.instantiate();
           dirtyProjector = false;
         } else if (activeProject === undefined) {
-          activeProject = ensureTemplateFactory().instantiate(axes);
+          activeProject = ensureTemplateFactory().instantiate();
         }
 
         // Strain acts on the driven skin. Contact and normal reconstruction
@@ -591,17 +749,18 @@ export function prepareRenderContact(
           pose.helpers,
           normals,
           expressions.length === 0 ? undefined : resolvedWeights,
+          offsets,
         );
         if (previous.length !== 0 || vertices.length !== 0) {
-          write(previous, "position", restPositions);
+          const base: ArrayLike<number> = corrected?.positions ?? restPositions;
+          write(previous, "position", base);
           if (shaded && restNormals !== null)
             write(shaded, "normal", restNormals);
-          write(vertices, "position", restPositions, positions);
+          write(vertices, "position", base, positions);
           if (normalVertices) write(normalVertices, "normal", normals!);
           shaded = normalVertices;
           previous = vertices;
-          for (const buffer of dirty) buffer.needsUpdate = true;
-          dirty.clear();
+          flush();
         }
         onContact?.(
           onContact === undefined ? 0 : performance.now() - start,
@@ -638,6 +797,8 @@ export function prepareRenderContact(
         // positions and normals, clearing any active contact offsets in place.
         previous = EMPTY_INT32;
         shaded = undefined;
+        corrected?.reset(restPositions, restNormals ?? readDrawnNormals());
+        displaced = false;
         positionsEdited = true;
         dirtyRegionBounds = true;
         dirtyRestSeparation = true;
@@ -661,6 +822,7 @@ export function prepareRenderContact(
       }
       if (patch.skeleton !== undefined) {
         currentSkeleton = patch.skeleton;
+        correct = undefined;
         dirtyRest = true;
         dirtyRegionBounds = true;
         dirtyProjector = true;
@@ -677,16 +839,9 @@ export function prepareRenderContact(
         const v: number = vertices[i]!;
         for (let at: number = first[v]!; at !== -1; at = next[at]!) {
           const region: number = piece[at]!;
-          const mesh: PosedSkinnedMesh = meshes[region]!;
-          if (owned !== undefined && mesh.geometry === geometries[region]) {
-            mesh.geometry = createContactGeometry(
-              mesh.geometry,
-              normals !== undefined,
-            );
-            owned.push(mesh.geometry);
-          }
-          const attribute: THREE.BufferAttribute =
-            mesh.geometry.getAttribute(name) as THREE.BufferAttribute;
+          const attribute: THREE.BufferAttribute = ownGeometry(
+            region,
+          ).getAttribute(name) as THREE.BufferAttribute;
           const local: number = at - starts[region]!;
           attribute.setXYZ(
             local,
@@ -694,19 +849,24 @@ export function prepareRenderContact(
             values[3 * v + 1]! + (delta?.[3 * i + 1] ?? 0),
             values[3 * v + 2]! + (delta?.[3 * i + 2] ?? 0),
           );
-          mark(attribute, local);
+          mark(attribute, local, local);
         }
       }
     }
 
-    function mark(attribute: THREE.BufferAttribute, local: number): void {
+    /** Queue the upload of a span of vertices, both ends included. */
+    function mark(
+      attribute: THREE.BufferAttribute,
+      low: number,
+      high: number,
+    ): void {
       dirty.add(attribute);
       // Keep changes pending across poses when the piece has been culled,
       // preserve any pending full-buffer upload (e.g. from `writeRestShapeGeometry`),
       // and coalesce near-adjacent contact sites into separate compact ranges so
       // two distant sites never force an upload of the untouched span between them.
-      const start: number = 3 * local;
-      const end: number = start + 3;
+      const start: number = 3 * low;
+      const end: number = 3 * high + 3;
       const totalFloats: number = attribute.count * attribute.itemSize;
       const ranges: THREE.BufferAttribute["updateRanges"] =
         attribute.updateRanges;
@@ -762,7 +922,7 @@ export function prepareRenderContact(
         }
       }
       if (ranges.length < MAX_CONTACT_RANGES) {
-        attribute.addUpdateRange(start, 3);
+        attribute.addUpdateRange(start, end - start);
         return;
       }
       let bestIndex: number = 0;

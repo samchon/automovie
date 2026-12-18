@@ -24,10 +24,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { readHumanEntrySupport } from "../action-entry/readHumanEntrySupport";
+import { defaultsNumber } from "../defaults/defaultsNumber";
+import { readHumanFrameBar } from "../reference-frames/readHumanFrameBar";
+import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -118,7 +118,7 @@ export function prepareBaseRopeCourse(
           acceleration: { x: 0, y: 0, z: 0 },
         }),
       };
-  const placed: IAutoMovieMotionHumanFrame.IPlaceResult = AutoMovieMotionHumanFrame.bar(
+  const placed: IAutoMovieMotionHumanFrame.IPlaceResult = readHumanFrameBar(
     context,
     { target: route.line, time: 0 },
   );
@@ -154,11 +154,11 @@ export function prepareBaseRopeCourse(
   const held: IOn = preparedHold.value;
   const posed: IAutoMovieResolvedBones = preparePoseBones(body)(entry.pose);
   const arm: number = body.measure.upperArm + body.measure.forearm;
-  const step: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+  const step: IAutoMovieMotionHumanDefault.INumbered = defaultsNumber(
     context,
     { key: "rope.step" },
   );
-  const beat: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+  const beat: IAutoMovieMotionHumanDefault.INumbered = defaultsNumber(
     context,
     { key: "rope.beat" },
   );
@@ -180,7 +180,7 @@ export function prepareBaseRopeCourse(
     } else {
       if (!entered(side, onLine))
         return withContactWarnings(refuseEntryHold(`${side}Hand`), placed, preparedHold);
-      const grip: IAutoMovieVector3 = AutoMovieMotionHumanObject.prepareGrip(body, { side })(
+      const grip: IAutoMovieVector3 = prepareHumanGripFrame(body, { side })(
         posed,
       ).position;
       if (
@@ -210,11 +210,11 @@ export function prepareBaseRopeCourse(
   const defaults: IAutoMovieMotionHumanDefault.IUse[] = [step.use, beat.use];
   const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = { ...ground };
   if (standing) {
-    const lock: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+    const lock: IAutoMovieMotionHumanDefault.INumbered = defaultsNumber(
       context,
       { key: "rope.lock" },
     );
-    const split: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+    const split: IAutoMovieMotionHumanDefault.INumbered = defaultsNumber(
       context,
       { key: "rope.split" },
     );
@@ -231,7 +231,7 @@ export function prepareBaseRopeCourse(
   } else {
     for (const part of ["leftFoot", "rightFoot"] as const) {
       const contact: IAutoMovieMotionHumanEntryState.ISupport | null =
-        AutoMovieMotionHumanEntry.support(context, part);
+        readHumanEntrySupport(context, part);
       if (contact?.support.kind !== "prop" || !onLine(contact.support))
         return withContactWarnings(refuseEntryHold(part), placed, preparedHold);
     }
@@ -350,7 +350,7 @@ export function prepareBaseRopeCourse(
         reader.prop.hasArticulations === false)));
   if (!through)
     return withContactWarnings(ropeCourseRefusal(action, "affordance", "route.line", route.line, "the line must remain stationary over the entire climb", "keep this bar fixed until the course ends"), placed, preparedHold, timed);
-  const clearance: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+  const clearance: IAutoMovieMotionHumanDefault.INumbered = defaultsNumber(
     context,
     { key: "hang.clearance" },
   );

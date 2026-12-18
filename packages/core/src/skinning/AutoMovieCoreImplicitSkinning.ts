@@ -1,9 +1,7 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
   IAutoMovieImplicitRegion,
-  IAutoMovieJointAxes,
   IAutoMovieMesh,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -132,7 +130,6 @@ export namespace AutoMovieCoreImplicitSkinning {
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
     helpers?: readonly IAutoMovieHelperBone[],
-    jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
     options?: {
       /** Shared mesh index reused across preparations over one mesh. */
       index?: IRegionIndex;
@@ -144,7 +141,7 @@ export namespace AutoMovieCoreImplicitSkinning {
       skipTargets?: boolean;
     },
   ): IMeshContact {
-    return prepareMeshContactOwner(mesh, rest, helpers, jointAxes, options);
+    return prepareMeshContactOwner(mesh, rest, helpers, options);
   }
 
   /**
@@ -195,16 +192,12 @@ export namespace AutoMovieCoreImplicitSkinning {
     return partitionImplicitRange(count, maxRanges, minGrain);
   }
 
-  /** Bind a mutable projection workspace to one instance's joint axes. */
+  /** Bind a mutable projection workspace to one instance. */
   export interface IMeshContact {
-    instantiate(
-      axes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-    ): IProjectMeshContact;
+    instantiate(): IProjectMeshContact;
 
     /** Bind a full posed-surface reader for CPU clients. */
-    instantiatePositions(
-      axes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-    ): IMeshPlacement;
+    instantiatePositions(): IMeshPlacement;
   }
 
   /**
@@ -247,6 +240,10 @@ export namespace AutoMovieCoreImplicitSkinning {
    * On a strain mesh with authored normals, pass a source-sized normal
    * buffer for corrected base directions. Only the entries listed in
    * normalVertices are valid, at three times the source vertex index.
+   *
+   * A draw that already evaluated the skin's `correctives` at this pose passes
+   * their offsets as `corrected`, so the network runs once. The displacement
+   * then starts from the corrected rest surface either way.
    */
   export interface IProjectMeshContact {
     (
@@ -255,6 +252,7 @@ export namespace AutoMovieCoreImplicitSkinning {
       helperPoses?: readonly IAutoMovieHelperPose[],
       normals?: Float64Array,
       readResolved?: () => readonly (number | undefined)[],
+      corrected?: Float64Array,
     ): IDisplacement;
   }
 

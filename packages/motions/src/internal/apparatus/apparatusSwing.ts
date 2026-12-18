@@ -1,51 +1,55 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPartSwing,
-  IAutoMovieMotionHumanPhases,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
-import { prepareSwing } from "./prepareSwing";
+import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
-/**
- * Swing beneath stationary horizontal grips and keep holding them.
- */
+/** Swings beneath fixed grips and keeps them. */
 export function apparatusSwing(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.ISwing>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const { seconds, amplitude, grips }: AutoMovieMotionHumanApparatus.ISwing = context.params;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"swing">> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [{ name: "swing", length: seconds, fixed: true, event: false }],
-    });
-  if (!clock.success) return clock;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "swing" | "end"> = clock.value;
-  const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = prepareSwing(context, {
-    clocks: [phases],
+): ReturnType<typeof prepare> {
+  const { grips, amplitude }: AutoMovieMotionHumanApparatus.ISwing = context.params;
+  return prepare(context, {
     operands: [
-      {
-        type: "swing",
-        get props(): IAutoMovieMotionHumanPartSwing<"start" | "swing" | "end">["props"] {
-          return {
-            start: "start",
-            end: "end",
-            amplitude,
-            holds: grips.map(
-              ({ side, target }): IAutoMovieMotionHumanBase.IHold => ({
-                effector: { type: "hand", side },
-                target,
-                kind: "grip",
-              }),
-            ),
-          };
-        },
-      } satisfies IAutoMovieMotionHumanPartSwing<"start" | "swing" | "end">,
+      AutoMovieMotionHumanBase.swing({
+        start: "start",
+        end: "end",
+        amplitude,
+        holds: grips.map(({ side, target }) => ({
+          effector: { type: "hand", side },
+          target,
+          kind: "grip",
+        })),
+      }),
     ],
   });
-  return clock.warnings === undefined
-    ? result
-    : { ...result, warnings: [...clock.warnings, ...(result.warnings ?? [])] };
 }
+
+const prepare: ReturnType<typeof prepareBuiltinMotion<"swing">> =
+  prepareBuiltinMotion(() =>
+    AutoMovieMotionCompiler.human<"swing">({
+      type: "human",
+      timing: {
+        type: "sequence",
+        props: {
+          phases: [
+            { name: "swing", length: { type: "parameter", name: "seconds" }, fixed: true, event: false },
+          ],
+        },
+      },
+      base: { type: "input", operation: "swing", index: 0 },
+      parts: [],
+      policy: {
+        interrupts: {
+          any: [
+            {
+              window: { start: 1, end: 1 },
+              kind: "inertialize",
+              entry: 0,
+              keep: ["grip"],
+            },
+          ],
+        },
+      },
+    }));

@@ -64,9 +64,29 @@ export namespace IAutoMovieMotionHumanCue {
    * A dialogue track: for each line `lineStart`, its `accent`s and
    * `phraseEnd`s, and `lineEnd`, in film order across the lines, so `{ event:
    * "accent", index: 3 }` is the fourth stressed syllable of the scene and `{
-   * event: "lineEnd", index: 0 }` the end of the first line. One spoken line.
+   * event: "lineEnd", index: 0 }` the end of the first line. Those scene-wide
+   * ordinals shift when an earlier line gains or loses a cue.
+   *
+   * A line with an `id` also publishes its own instants under that id, so a
+   * reference stays on its line through edits elsewhere: `${id}/lineStart`,
+   * `${id}/accent` (occurrence `k` is the line's own `k`-th stress),
+   * `${id}/phraseEnd`, `${id}/lineEnd`, and `${id}/mark/${name}` for each
+   * mark. One spoken line.
    */
   export interface ILine {
+    /**
+     * The line's id, the same as `IAutoMovieProductionDialogueLine.id`; unique
+     * on the track and without `/`. No line-local instants when absent.
+     */
+    id?: string;
+
+    /**
+     * Named points in the line, as SSML 1.1 `<mark>` names them (section
+     * 3.3.2), from the speech receipt or the author; names are unique within
+     * the line. None when absent.
+     */
+    marks?: readonly IAutoMovieMotionHumanCue.IMark[];
+
     /** Film second the line starts. */
     start: number;
 
@@ -78,6 +98,15 @@ export namespace IAutoMovieMotionHumanCue {
 
     /** Film seconds its phrases end inside the line, in order; none when absent. */
     phrases?: readonly number[];
+  }
+
+  /** One named point of a line. */
+  export interface IMark {
+    /** The mark's name, unique within its line. */
+    name: string;
+
+    /** Film second of the mark, within its line. */
+    time: number;
   }
 
   /**

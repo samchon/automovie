@@ -15,7 +15,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { readHumanObjectArticulateSite } from "../../object-articulation/readHumanObjectArticulateSite";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { readHumanObjectArticulation } from "../../object-articulation/readHumanObjectArticulation";
@@ -68,7 +68,7 @@ export function preparePlate(
   )
     return plateRefusal("articulation", articulation, "use a released pedal drive or the released hinge or slider carrying the plate", context.offset);
   const project: IAutoMovieMotionHumanProp["articulateSite"] =
-    AutoMovieMotionHumanObject.articulateSite(prop);
+    readHumanObjectArticulateSite(prop);
   const articulate: IAutoMovieMotionHumanProp["articulate"] = prop.articulate;
   if (project === undefined && articulate === undefined)
     return plateRefusal("articulation", articulation, "provide the prop's articulation reader", context.offset);

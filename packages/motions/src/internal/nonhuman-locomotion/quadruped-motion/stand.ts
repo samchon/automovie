@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionLegged } from "@automovie/interface";
 
-import { AutoMovieMotionLegged } from "../../../primitives/legged/quadruped/AutoMovieMotionLegged";
+import { prepareQuadrupedPose } from "./prepareQuadrupedPose";
 import type { AutoMovieMotionQuadruped } from "../../../primitives/legged/quadruped/AutoMovieMotionQuadruped";
 
 /** Rise from the haunches to a square stand. */
@@ -12,7 +12,7 @@ export function stand<
   props: AutoMovieMotionQuadruped.ITransition<Gait, Effector, Link>,
 ): IAutoMovieMotionLegged.IPoseResult<Link> {
   const { entity, table, body, ground, start, end, seatedTurns } = props;
-  return AutoMovieMotionLegged.pose<Gait, Effector, Link>({
+  return prepareQuadrupedPose<Gait, Effector, Link>({
     entity,
     table,
     body,

@@ -1,21 +1,23 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
-import { AutoMovieArchetypeRadio } from "../../props/instrument/AutoMovieArchetypeRadio";
-import { fullFaceHandheldDevice } from "./fullFaceHandheldDevice";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-/** Build a radio slab resting on its bottom edge, facing model `+Z`. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRadio } from "../../props/instrument/AutoMovieArchetypeRadio";
+import { declareFacedDevice } from "./declareFacedDevice";
+import { drawHandheldDevice } from "./drawHandheldDevice";
+
+/** An upright two-way radio with its `speaker` facing model `+Z`. */
 export function createRadioArchetype(
-  params: Omit<AutoMovieArchetypeRadio.IParams, "model"> & Pick<AutoMovieArchetypeDevice.IParams, "model"> = {},
+  params: AutoMovieArchetypeRadio.IParams = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeRadio.Affordance,
   AutoMovieArchetypeRadio.Dimension
 > {
-  return fullFaceHandheldDevice(
-    "walkieTalkie",
-    "walkie-talkie",
-    params,
-    seed,
-    "speaker",
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawHandheldDevice("walkieTalkie", params, seed),
+  );
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareFacedDevice(dimensions.value, params.id, "walkie-talkie", "speaker"),
   );
 }

@@ -38,9 +38,7 @@ import type { IAutoMovieMotionHumanCarried } from "./IAutoMovieMotionHumanCarrie
  * - **helpUp**: helping someone up from the floor, both performing `support`, the
  *   helped hand gripping the helper's palm until the feet bear alone.
  *
- * Arm wrestling is an arm wrestle with the author's winner; the
- * loser's trunk turn the winner's torque gives is not planned. A tug of war has
- * no law.
+ * A tug of war has no law.
  */
 export namespace IAutoMovieMotionHumanCoupled {
   /** The shared parameters of a carry. */

@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const HANDGUN_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeHandgun.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeHandgun.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   height: "m",
@@ -16,8 +14,6 @@ export const HANDGUN_UNITS: Readonly<
   triggerTravel: "m",
   gripDepth: "m",
   barrel: "m",
-  muzzleVelocity: "m/s",
-  lockTime: "s",
   ball: "m",
   mass: "kg",
 };

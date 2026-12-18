@@ -1,3 +1,5 @@
+import { searchSorted } from "../sorted-search/searchSorted";
+
 /**
  * Prepare piecewise-linear interpolation over strictly increasing abscissae,
  * holding the first and last ordinates outside them.
@@ -10,8 +12,7 @@ export function prepareInterpolateCoupling(
   return (x: number): number => {
     if (x <= xs[0]!) return ys[0]!;
     if (x >= xs[last]!) return ys[last]!;
-    let i: number = 1;
-    while (xs[i]! < x) i++;
+    const i: number = searchSorted(xs, x, "left");
     const u: number = (x - xs[i - 1]!) / (xs[i]! - xs[i - 1]!);
     return ys[i - 1]! + (ys[i]! - ys[i - 1]!) * u;
   };

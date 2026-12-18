@@ -1,0 +1,7 @@
+# src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.separatingZip
+
+## @evidence ../../../../../../src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.separatingZip
+
+This Motion primitive declares joining or parting a separating zipper with one hand on the pin and one on the pull. It returns an `IAutoMovieMotionHumanPartHandSeparatingZip`, the operand `handSeparatingZip` with its props, and calls no function.
+
+`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` calls `packages/motions/src/internal/fastening/prepareHumanSeparatingZip.ts#prepareHumanSeparatingZip`. The compiler orders the two strokes, requires both hands free, admits the guide and the entry state of the sliders, then runs `prepareHumanHandFasten` once for each end and publishes the stroke cues.

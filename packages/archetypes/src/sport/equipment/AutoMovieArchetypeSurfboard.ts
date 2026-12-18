@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SURFBOARD_BANDS } from "../../internal/wearable-geometry/SURFBOARD_BANDS";
 import { SURFBOARD_MODELS } from "../../internal/wearable-geometry/SURFBOARD_MODELS";
 import { SURFBOARD_UNITS } from "../../internal/wearable-geometry/SURFBOARD_UNITS";
@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeSurfboard {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SURFBOARD_UNITS;
 
   /**
@@ -98,6 +98,6 @@ export namespace AutoMovieArchetypeSurfboard {
   }
 
   /** The band of the free dimension. */
-  export const BANDS: Readonly<Record<"mass", IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<"mass", IAutoMovieModelBand>> =
     SURFBOARD_BANDS;
 }

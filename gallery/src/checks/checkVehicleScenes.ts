@@ -21,10 +21,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanFoot,
   type AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanSignature,
   AutoMovieMotionHumanVerdicts,
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
@@ -320,7 +320,7 @@ function checkRide(
           ? undefined
           : {
               rest,
-              sockets: AutoMovieMotionHumanFoot.prepareDisplayedSockets(
+              sockets: AutoMovieMotionHumanSignature.prepareFootSockets(
                 actor.body,
                 side,
               ),
@@ -334,6 +334,14 @@ function checkRide(
   const seatSocketSlot: number = AutoMovieCoreBoneIndex[socket.bone];
   const resolveSeat =
     AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
+  const { rest, measure } = actor.body;
+  // The seat bears on whichever hangs lower, the ischia or the thighs' backs.
+  const lift: number = Math.max(
+    0,
+    rest[seatSocketSlot]!.y +
+      socket.point.y -
+      (rest[AutoMovieCoreBoneIndex.leftUpperLeg]!.y - measure.thighRadius),
+  );
   for (const share of RIDE_SHARES) {
     const at: number = ride.offset + share * ride.motion.end;
     const bones: IAutoMovieResolvedBones =
@@ -345,11 +353,6 @@ function checkRide(
       AutoMovieCoreQuaternion.inverse(support.pose.rotation),
       AutoMovieCoreVector3.subtract(seatPoint, support.pose.translation),
     );
-    const lift: number = AutoMovieMotionHumanBase.seatPoint(actor.body, {
-      at: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      depth: support.site.depth,
-    }).y;
     assert(
       Math.abs(onSeat.y - lift) <= AutoMovieMotionHumanFoot.BEARING,
       label + " seat height",

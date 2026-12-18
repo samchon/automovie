@@ -1,15 +1,13 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSaloonDoor } from "../../architecture/building/AutoMovieArchetypeSaloonDoor";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /**
  * Metres for the selected opening and leaf dimensions, and kilograms for
  * mass.
  */
 export const SALOON_DOOR_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeSaloonDoor.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeSaloonDoor.Dimension, AutoMovieModelUnit>
 > = {
   opening: "m",
   height: "m",

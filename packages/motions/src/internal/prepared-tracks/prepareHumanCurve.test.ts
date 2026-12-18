@@ -4,7 +4,6 @@ import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieVector3 } from "@aut
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { prepareMachineSlider } from "../workout-planning/machine/prepareMachineSlider";
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
@@ -13,6 +12,7 @@ import type { IHumanKeyReader } from "./IHumanKeyReader";
 import type { IHumanKeyTrack } from "./IHumanKeyTrack";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
+import { prepareHumanStopScalarCurve } from "./prepareHumanStopScalarCurve";
 
 test("reads each admitted key once and preserves the velocity change at impact", () => {
   const channel: IHumanKeyTrack = {
@@ -111,10 +111,10 @@ test("the same short rotation survives quaternion sign changes and reverse reads
 });
 
 test("a returning slider remains inside both mechanical stops through the last instant", (): void => {
-  const curve: IAutoMovieMotionHumanPreparedCurve = prepareMachineSlider([
+  const curve: IAutoMovieMotionHumanPreparedCurve = prepareHumanStopScalarCurve(
     { time: 0, type: "stop", value: 0.3 },
     { time: 0.8, type: "stop", value: 0 },
-  ]);
+  );
   const read: (t: number) => number = prepareReadPreparedScalar(curve);
   for (const t of [0.8, 0, 0.8 - Number.EPSILON, 0.4, 0.8, 0.2]) {
     const travel: number = read(t);

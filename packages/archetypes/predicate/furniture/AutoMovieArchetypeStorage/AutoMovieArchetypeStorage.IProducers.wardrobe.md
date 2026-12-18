@@ -1,0 +1,5 @@
+# src/furniture/AutoMovieArchetypeStorage.ts#AutoMovieArchetypeStorage.IProducers.wardrobe
+
+## @evidence ../../../src/furniture/AutoMovieArchetypeStorage.ts#AutoMovieArchetypeStorage.IProducers.wardrobe
+
+The storage family declares `PRODUCERS.wardrobe` as `IProducers["wardrobe"]`. It returns `AutoMovieArchetypeHingedCabinet.create` without invoking it or fixing the cabinet kind. The getter has no helper calls or values for the model compiler to derive.

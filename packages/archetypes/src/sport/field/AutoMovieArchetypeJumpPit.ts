@@ -1,7 +1,7 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { JUMP_PIT_RULES_SOURCE } from "../../internal/track-apparatus/JUMP_PIT_RULES_SOURCE";
 import { createJumpPitArchetype } from "../../internal/track-apparatus/createJumpPitArchetype";
 
@@ -71,7 +71,7 @@ export namespace AutoMovieArchetypeJumpPit {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = {
     boardLength: "m",
     boardWidth: "m",
@@ -88,7 +88,7 @@ export namespace AutoMovieArchetypeJumpPit {
   }
 
   /** The band of each figure. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> = {
     boardLength: AutoMovieArchetypeBand.metres(
       1.21,
       1.22,

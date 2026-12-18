@@ -6,23 +6,24 @@ import type { IHumanHairFlow } from "./IHumanHairFlow";
 
 /**
  * Launch direction of one draped guide: the comb away from the parting, the
- * crown's whorl, the skin normal and the fall, at least 0.20 outward.
+ * crown's whorl, the skin normal, the spikes and the fall, at least 0.20
+ * outward.
  *
  * Ported from the initial tangent of `generate_procedural_groom`
  * (src/charbaby/hair/procedural_corpus.py at 047e164d, MIT, Copyright (c) 2026
- * charbaby contributors) with its spikes, bangs and layers at zero and the
- * whorl at the middle of its author's ranges, turning the more frequent way.
- * The author's axes point to the wearer's left, backward and up.
+ * charbaby contributors) with its bangs and layers at zero and the whorl at the
+ * middle of its author's ranges, turning the more frequent way. The author's
+ * axes point to the wearer's left, backward and up.
  *
  * @param cranium Head whose half widths normalize the root.
- * @param flow Styled parting and sweep.
+ * @param flow Styled parting, sweep and spikes.
  * @param position Root on the skin, figure metres.
  * @param normal Unit outward skin normal at the root.
  * @returns Unit direction in the figure frame.
  */
 export function launchHumanHair(
   cranium: Pick<IHumanHairCranium, "breadth" | "centre" | "depth" | "height">,
-  flow: IHumanHairFlow,
+  flow: Pick<IHumanHairFlow, "part" | "spike" | "sweep">,
   position: AutoMovieVector3Tuple,
   normal: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
@@ -48,13 +49,17 @@ export function launchHumanHair(
     : Math.tanh((-z - part * cranium.breadth) / 0.014);
   const front: number = clamp((0.025 + x) / cranium.depth);
   const crown: number = clamp((sz - 0.35) / 0.6);
+  const { spike, sweep }: typeof flow = flow;
   const left: number = -normal[2];
   const back: number = -normal[0];
   const up: number = normal[1];
   const raw: AutoMovieVector3Tuple = [
-    0.75 * flow.sweep * side * front + whorl * (0.7 * du - 0.3 * dv) / away + 0.45 * left,
-    0.3 * front + whorl * (0.7 * dv + 0.3 * du) / away + 0.4 * back,
-    0.4 * up - 0.55 * (1 - 0.6 * crown),
+    0.75 * sweep * side * front + whorl * (0.7 * du - 0.3 * dv) / away +
+    (0.45 + 0.35 * spike) * left,
+    0.3 * front + whorl * (0.7 * dv + 0.3 * du) / away +
+    (0.4 + 0.3 * spike) * back,
+    spike * (0.75 * clamp(sz + 0.25) + 0.25 * up) +
+    (1 - spike) * (0.4 * up - 0.55 * (1 - 0.6 * crown)),
   ];
   const outward: number = raw[0] * left + raw[1] * back + raw[2] * up;
   const lift: number = Math.max(0, 0.2 - outward);

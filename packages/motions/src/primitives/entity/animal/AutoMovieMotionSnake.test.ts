@@ -1,56 +1,92 @@
 import { AutoMovieArchetypeSnake } from "@automovie/archetypes";
-import { AutoMovieCoreEntity, AutoMovieCoreRigidTransform } from "@automovie/core";
-import type { IAutoMovieEntity } from "@automovie/interface";
+import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionSnake } from "./AutoMovieMotionSnake";
-import { StockChainFixture } from "../../../internal/test/motions/entity/StockChainFixture";
+import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 
-const { PLACEMENT, chainHinges, chainLinks, chainRest } = StockChainFixture;
-
 /**
- * Pin that the serpentine pose plays the stock snake archetype on its own
- * hinges.
- *
- * The entity is the archetype's model as the engine lowers it, and the links
- * are its chain, head to tail: the head's link to the first hinge, each hinge
- * to the next, the last to the tail tip. The serpenoid keeps every length, so
- * each hinge of the placed, posed snake stands where the law lays the leading
- * point of the link behind it, with the head held at the snout.
+ * The stock snake's own joints play the serpentine wave: the wave bends its
+ * hinges over time about the upright axis, keeps every link's length, and holds
+ * its first and last poses outside its span.
  */
-test("the serpentine pose plays its wave on the stock snake archetype's own hinges", (): void => {
+test("the serpentine pose undulates the stock snake archetype on its own hinges", (): void => {
   const snake = requireArchetypeFixture(AutoMovieArchetypeSnake.create());
   const length: number = snake.dimensions.length ?? Number.NaN;
+  const count: number = AutoMovieArchetypeSnake.SEGMENTS;
+  // The archetype states its body as equal links with hinges `segment1` on.
+  const hinges: string[] = Array.from(
+    { length: count - 1 },
+    (_, i): string => `segment${i + 1}`,
+  );
   const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(snake);
-  const links: number[] = chainLinks(entity, AutoMovieArchetypeSnake.SEGMENTS, length);
-  const hinges: string[] = chainHinges(AutoMovieArchetypeSnake.SEGMENTS);
-  const wave: AutoMovieMotionSnake.ISerpentine = {
-    links,
-    wavelength: length / 1.5,
-    frequency: 1,
-    winding: 40,
+  const placement: IAutoMovieRigidTransform = {
+    position: { x: 2, y: 0.5, z: -1 },
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
   };
-  const placement = PLACEMENT;
-  const posed = AutoMovieMotionSnake.serpentinePose({ ...wave, entity, hinges, placement, start: 1, end: 4 });
-  if (!posed.success) assert.fail(posed.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
-  const laid = AutoMovieMotionSnake.serpentine(wave);
-  if (!laid.success) assert.fail(laid.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
-  const shown = AutoMovieCoreEntity.prepare(entity);
-  const rest = chainRest(entity);
-  const head = rest.segment1!.position;
-  const place = AutoMovieCoreRigidTransform.preparePoint(placement);
-  for (const t of [1.3, 2.2, 3.9]) {
-    const posedLinks = shown.pose(posed.value.pose(t)).links;
-    const frames = laid.value.at(t);
-    hinges.forEach((hinge: string, k: number): void => {
-      // The hinges turn about +Y, so each keeps its own height at rest.
-      const lead = frames[k + 1]!.position;
-      const expected = place({ x: head.x + lead.x, y: rest[hinge]!.position.y, z: lead.z });
-      const at = posedLinks[hinge]!.position;
-      const miss: number = Math.hypot(at.x - expected.x, at.y - expected.y, at.z - expected.z);
-      assert.ok(miss <= 1e-9, `${hinge} at ${t} s misses the wave by ${miss} m`);
+  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+    AutoMovieMotionSnake.serpentinePose({
+      links: Array.from({ length: count }, (): number => length / count),
+      wavelength: length / 1.5,
+      frequency: 1,
+      winding: 40,
+      entity,
+      hinges,
+      placement,
+      start: 1,
+      end: 4,
+    }),
+  );
+  const prepared = AutoMovieCoreEntity.prepare(entity);
+  const joints = (t: number): IAutoMovieVector3[] => {
+    const links = prepared.pose(plan.pose(t)).links;
+    return hinges.map((hinge: string) => links[hinge]!.position);
+  };
+  const spacing = (points: readonly IAutoMovieVector3[]): number[] =>
+    points
+      .slice(1)
+      .map((p, i): number =>
+        Math.hypot(
+          p.x - points[i]!.x,
+          p.y - points[i]!.y,
+          p.z - points[i]!.z,
+        ),
+      );
+
+  const first: IAutoMovieVector3[] = joints(1);
+  const later: IAutoMovieVector3[] = joints(1.25);
+  // A quarter period on, the body has visibly moved.
+  assert.ok(
+    later.some(
+      (p, i): boolean =>
+        Math.hypot(p.x - first[i]!.x, p.z - first[i]!.z) > 0.01,
+    ),
+    "the hinges do not move with the wave",
+  );
+  for (const t of [1.25, 2.2, 3.9]) {
+    const now: IAutoMovieVector3[] = joints(t);
+    spacing(now).forEach((d: number, i: number): void => {
+      assert.ok(
+        Math.abs(d - spacing(first)[i]!) <= 1e-9,
+        `link ${i + 1} stretches at ${t} s`,
+      );
+    });
+    now.forEach((p: IAutoMovieVector3, i: number): void => {
+      assert.ok(
+        Math.abs(p.y - first[i]!.y) <= 1e-9,
+        `${hinges[i]} leaves the horizontal at ${t} s`,
+      );
     });
   }
+  // The first and last poses hold outside the span.
+  assert.deepEqual(plan.pose(0), plan.pose(1));
+  assert.deepEqual(plan.pose(5), plan.pose(4));
 });

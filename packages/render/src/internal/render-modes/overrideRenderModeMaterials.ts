@@ -5,6 +5,9 @@ import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAuto
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
+import type { ILeafFlutter } from "../leaf-flutter/ILeafFlutter";
+import { applyLeafFlutterMaterial } from "../leaf-flutter/applyLeafFlutterMaterial";
+import { readBoundLeafFlutter } from "../leaf-flutter/readBoundLeafFlutter";
 import { applyGuideCoverage } from "../material-textures/applyGuideCoverage";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
@@ -30,7 +33,7 @@ import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
  * the override inherits it: a guide pass that kept the rest pose while the
  * beauty pass marched would describe a film nobody is going to see. A
  * dual-quaternion skin's override takes the same skinning patch for the same
- * reason.
+ * reason, and leaves turning in the wind take their turn.
  *
  * `keep`, when given, names meshes the pass draws with their own materials,
  * such as the surface graphics the `graphics` pass shows as beauty draws them;
@@ -71,12 +74,14 @@ export function overrideRenderModeMaterials(
       const dual: boolean = readDualQuaternionSkinning(mesh);
       const eight: boolean = readEightSlotSkinning(mesh);
       const sparse: boolean = readSparseMorphMesh(mesh);
+      const leaves: ILeafFlutter | null = readBoundLeafFlutter(mesh);
       function slot(source: THREE.Material): THREE.Material {
         const material: THREE.Material = make(source);
         overrides.add(material);
         if (mode !== "beauty" && mode !== "albedo")
           applyGuideCoverage(source, material);
         if (cycle !== null) applyFormationCycleMaterial(material, cycle);
+        if (leaves !== null) applyLeafFlutterMaterial(material, leaves);
         if (eight) applyEightSlotSkinning(material, dual);
         else if (dual) applyDualQuaternionSkinning(material);
         if (sparse) applySparseMorphMaterial(material);

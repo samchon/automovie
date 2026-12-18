@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeBeerTap } from "../../architecture/interior/AutoMovieArchetypeBeerTap";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-/** Each dimension's unit, which its band and any model's figure for it share. */
+import type { AutoMovieArchetypeBeerTap } from "../../architecture/interior/AutoMovieArchetypeBeerTap";
+
+/** Each dimension's unit, which its band shares. */
 export const BEER_TAP_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeBeerTap.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeBeerTap.Dimension, AutoMovieModelUnit>
 > = {
   mass: "kg",
 };

@@ -26,7 +26,22 @@ export async function precheckCamera(
     Number.MAX_SAFE_INTEGER;
   if (rate <= 0 || triangleBudget <= 0)
     throw new RangeError("Camera sampling rate and triangle budget must be positive");
+  const occlusions: readonly AutoMovieRenderInspectionCamera.IPrecheckOcclusion[] =
+    props.occlusions ?? [];
+  for (const { subject, from, to, reason } of occlusions)
+    if (
+      subject.trim() === "" ||
+      reason.trim() === "" ||
+      !Number.isFinite(from) ||
+      !Number.isFinite(to) ||
+      from < 0 ||
+      to < from
+    )
+      throw new RangeError(
+        `Intended occlusion of "${subject}" needs a subject, a reason and an interval from zero with its end at or after its start`,
+      );
   const observations: AutoMovieRenderInspectionCamera.IPrecheckObservation[] = [];
+  const intended: AutoMovieRenderInspectionCamera.IPrecheckIntended[] = [];
   const errors: IAutoMovieCameraError[] = [];
   const warnings: IAutoMovieCameraError[] = [];
   // Separately installed copies have distinct stock methods and constructors.
@@ -107,9 +122,27 @@ export async function precheckCamera(
             const sampled: number = blocked + clear + (uncertain ?? 0);
             const share: number = blocked / sampled;
             const allowed: number = requirement.maxOcclusionRatio ?? 0.5;
+            // An occlusion the film means, over this target, time and blocker,
+            // is reported as intended.
+            const meant: AutoMovieRenderInspectionCamera.IPrecheckOcclusion | undefined =
+              share > allowed
+                ? occlusions.find(
+                    (occlusion: AutoMovieRenderInspectionCamera.IPrecheckOcclusion): boolean =>
+                      occlusion.subject === subject &&
+                      occlusion.from <= filmTime &&
+                      filmTime <= occlusion.to &&
+                      (occlusion.blocker === undefined || occlusion.blocker === blockerPath),
+                  )
+                : undefined;
+            if (meant !== undefined)
+              intended.push({
+                shot: shot.id, subject, filmTime, occludedShare: share,
+                ...(blockerPath === undefined ? {} : { blocker: blockerPath }),
+                reason: meant.reason,
+              });
             // A sparse witness is actionable, and exact delivery pixels remain
             // the authority for the authored visibility limit.
-            if (share > allowed)
+            else if (share > allowed)
               shotErrors.push({
                 domain: "camera", kind: "occlusion", severity: "error",
                 shot: shot.id, path: subject, value: share, expected: `At most ${allowed} blocked`,
@@ -198,6 +231,7 @@ export async function precheckCamera(
   }
   const value: AutoMovieRenderInspectionCamera.IPrecheckReport = {
     observations,
+    intended,
   };
   return errors.length === 0
     ? { success: true, value, warnings }

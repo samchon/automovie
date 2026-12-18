@@ -14,5 +14,6 @@ export function simulateFluidDomain(
   domain: IAutoMovieFluidDomain,
   step: number,
 ): IAutoMovieFluidState {
-  return prepareFluidDomainReplay(domain)(step);
+  // One read has no earlier state to return to.
+  return prepareFluidDomainReplay(domain, { bytes: 0 })(step);
 }

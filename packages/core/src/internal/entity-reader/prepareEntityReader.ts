@@ -129,7 +129,7 @@ export function prepareEntityReader<Link extends string>(
     segment: (
       link: string,
       share: number,
-      face: IAutoMovieMotionFrameTargetSegment["face"],
+      face: IAutoMovieMotionFrameTargetSegment.Face | undefined,
     ): ((t: number) => IAutoMovieRigidTransform) => {
       const at: number = placed.places.get(link as Link) ?? -1;
       const reading: ILinkReading | undefined = links[at];

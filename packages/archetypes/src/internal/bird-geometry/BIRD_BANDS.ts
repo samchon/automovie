@@ -1,13 +1,14 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBird } from "../../animals/wildlife/AutoMovieArchetypeBird";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 /**
  * The rock pigeon's (Columba livia) length, wingspan and mass for both sexes,
  * as the Cornell Lab of Ornithology lists them.
  */
 export const BIRD_BANDS: Readonly<
-  Record<AutoMovieArchetypeBird.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeBird.Dimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     0.3,

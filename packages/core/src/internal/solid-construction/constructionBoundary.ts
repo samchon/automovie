@@ -2,6 +2,7 @@ import type {
   IAutoMovieFamily,
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
+  IAutoMovieLoftRelief,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -22,10 +23,18 @@ export function constructionBoundary(
   partEnd: "bottom" | "top",
   sign: 1 | -1,
 ): IAutoMovieResult<null, IAutoMovieGeometryError> {
-  for (const chain of [host, part]) {
+  for (const [chain, end] of [[host, hostEnd], [part, partEnd]] as const) {
     const rows = constructionBoundaryRows(chain);
     if (!rows.success) return rows;
-    if ((chain.reliefs?.length ?? 0) !== 0)
+    // A relief is zero outside its station window, so one whose window
+    // leaves the end station out leaves the native end and its jets alone.
+    const station: number = constructionBoundaryEnd(chain, end).y;
+    if (
+      (chain.reliefs ?? []).some(
+        (relief: IAutoMovieLoftRelief): boolean =>
+          relief.stations.start <= station && station <= relief.stations.end,
+      )
+    )
       return refuseGeometry("construction", "Different section orders require native ends without relief fields.");
   }
   if (

@@ -1,7 +1,9 @@
 import type {
   IAutoMovieConstructionPolyline,
+  IAutoMovieGeometryError,
   IAutoMovieModel,
   IAutoMovieRenderSoftPropFrame,
+  IAutoMovieResult,
   IAutoMovieScene,
 } from "@automovie/interface";
 import type * as THREE from "three";
@@ -166,36 +168,26 @@ export namespace AutoMovieRenderSceneLayout {
   }
 
   /**
-   * Project one derived plant and its arrangement into GPU-instanced batches.
+   * Draw one grown plant at every place of its arrangement.
    *
-   * A nonempty bed with branches and leaves uses two instanced batches: one for
-   * every branch of every member and one for every leaf. A leafless bed has
-   * only the branch batch, and an empty bed's branch batch is hidden. Deriving
-   * one prototype structure and placements avoids duplicating a scene subtree
-   * per plant; actual draw submission remains the renderer's decision.
+   * Each level of detail is two instanced meshes, the plant's whole wood with
+   * its tapers and joined limbs and its leaves, and each member is one matrix:
+   * its placement's full transform. A member scaled `(1.2, 0.9, 1.2)` is drawn
+   * with that same scale of each axis. Call `update` with the camera to choose
+   * the level and `edit` to draw changed inputs without rebuilding what stayed.
    *
-   * Every instance matrix is the placement's full transform composed with the
-   * branch or leaf's own translation, unit quaternion and per-axis scale on
-   * both sides, composed as `Matrix4`. Nothing is reduced to a yaw or to one
-   * uniform number: a member scaled `(1.2, 0.9, 1.2)` is drawn with that same
-   * per-axis scale.
+   * What holds no triangle or no member is hidden and bounded at a point.
    *
-   * A structure that has not emerged, or a bed whose every slot was refused, is
-   * a hidden batch bounded at a point rather than an empty one bounded by
-   * nothing: a bounding sphere computed over zero instances has a radius of
-   * `-Infinity`, and a camera would cull against it.
-   *
-   * A branch is a unit cylinder scaled to `(r, length, r)` with `r` the mean of
-   * its two radii and rotated from `+y` onto its own axis. The taper a segment
-   * carries in the derived structure is therefore averaged, which is the stated
-   * cost of drawing every branch in one instanced batch; the derived record
-   * keeps both radii for anything that needs them. A leaf is a unit plane
-   * scaled by its per-axis size, which is exactly the prototype the derivation
-   * emitted.
+   * @returns The planting object, which the caller mounts and disposes, or the
+   *   finding at the level or limb refused.
    */
   export function buildPlantingObject(
     props: IAutoMovieRenderBuildPlantingObjectProps,
-  ): IAutoMovieRenderPlantingObject {
+  ): IAutoMovieResult<
+    IAutoMovieRenderPlantingObject,
+    IAutoMovieGeometryError,
+    null
+  > {
     return buildScenePlantingObject(props);
   }
 

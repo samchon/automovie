@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStillRings } from "../../gym/AutoMovieArchetypeStillRings";
 
 /** Metres for the still rings' geometry and kilograms for the model's mass. */
 export const STILL_RINGS_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeStillRings.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeStillRings.Dimension, AutoMovieModelUnit>
 > = {
   opening: "m",
   diameter: "m",

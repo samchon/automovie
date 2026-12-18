@@ -33,4 +33,9 @@ export interface IAutoMovieMotionHumanReachTraceStage<
   start: Instant;
   /** The instant it ends. */
   end: Instant;
+  /**
+   * The instant the trace passes each point of the path, in order; the trace's
+   * own timing when absent.
+   */
+  times?: readonly Instant[];
 }

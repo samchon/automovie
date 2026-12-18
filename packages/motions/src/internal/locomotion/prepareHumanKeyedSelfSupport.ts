@@ -10,6 +10,7 @@ import type {
 
 import { HUMAN_LIMB_ORDER_OWNERS } from "../limb-chain-placement/HUMAN_LIMB_ORDER_OWNERS";
 import { humanLimbOrderOwner } from "../limb-chain-placement/humanLimbOrderOwner";
+import { bindSelfSupport } from "../motion-compiler/support/bindSelfSupport";
 import { ZERO } from "../reference-frames/ZERO";
 import type { IHumanKeyedSelfSupport } from "./IHumanKeyedSelfSupport";
 import { prepareHumanKeyedSupportContactParameter as parameter } from "./prepareHumanKeyedSupportContactParameter";
@@ -22,8 +23,20 @@ export function prepareHumanKeyedSelfSupport<Instant extends string>(
   declared: IAutoMovieMotionHumanBase.ISelfSupportContact<Instant>,
   index: number,
 ): IAutoMovieResult<IHumanKeyedSelfSupport, IAutoMovieMotionError, null> {
-  const { effector, on } = declared;
+  const { effector } = declared;
   const axis = `selfContacts[${index}]`;
+  const bound: ReturnType<typeof bindSelfSupport> | undefined =
+    "type" in declared.on
+      ? bindSelfSupport(context, `${axis}.on`, declared.on)
+      : undefined;
+  if (bound?.success === false) return bound;
+  // A wrist origin lies on no surface, so only its place is taken.
+  const on: Exclude<typeof declared.on, { type: string }> =
+    bound === undefined
+      ? (declared.on as Exclude<typeof declared.on, { type: string }>)
+      : "point" in effector && effector.point === "wrist"
+        ? { bone: bound.value.bone, point: bound.value.point }
+        : bound.value;
   const start = phases.time(declared.start);
   const end = phases.time(declared.end);
   if (start < 0 || end < start || end > phases.end)

@@ -4,6 +4,8 @@ import type { AutoMovieRenderInspectionMaterial } from "../../scene/inspection/A
 import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
 import { matchInspectionIdentity } from "../inspection-identity/matchInspectionIdentity";
+import { applyLeafFlutterMaterial } from "../leaf-flutter/applyLeafFlutterMaterial";
+import { readBoundLeafFlutter } from "../leaf-flutter/readBoundLeafFlutter";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
 import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
@@ -16,7 +18,8 @@ import type { IColorInspectionObjectsImplementationSwap } from "./IColorInspecti
  * Shade each mesh a request colour pattern matches and return the call that
  * gives each mesh its own material back. The last matching entry wins. Beauty
  * uses an unlit colour; clay uses the colour lit as clay. Both preserve
- * skinning, morphing, formation cycles and dual-quaternion skin. Other shades
+ * skinning, morphing, formation cycles, dual-quaternion skin and leaves turning
+ * in the wind. Other shades
  * encode quantities, so a colour match throws rather than hiding that data.
  */
 export function colorInspectionObjects(
@@ -61,6 +64,9 @@ export function colorInspectionObjects(
           material,
           cycle,
         );
+      const leaves: ReturnType<typeof readBoundLeafFlutter> =
+        readBoundLeafFlutter(mesh);
+      if (leaves !== null) applyLeafFlutterMaterial(material, leaves);
       const dual: boolean = readDualQuaternionSkinning(mesh);
       if (readEightSlotSkinning(mesh)) applyEightSlotSkinning(material, dual);
       else if (dual) applyDualQuaternionSkinning(material);

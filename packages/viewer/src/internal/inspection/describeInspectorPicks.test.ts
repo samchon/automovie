@@ -63,6 +63,7 @@ describe("describeInspectorPicks", (): void => {
           opaque: false,
           depth: 2.3456,
           point: { x: -0.0000001, y: 1.2344, z: -2 },
+          surface: { path: "actor/sleeve", topology: "sha256:sleeve", corner: 3, barycentric: [0.25, 0.25, 0.5] },
         },
         {
           path: "",
@@ -73,6 +74,7 @@ describe("describeInspectorPicks", (): void => {
           opaque: true,
           depth: 5,
           point: { x: 0, y: 1, z: -5 },
+          surface: { path: "", topology: "sha256:wall", corner: 0, barycentric: [1, 0, 0] },
         },
       ],
       skipped: [],

@@ -1,5 +1,5 @@
 import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
-import { smoothstep } from "./smoothstep";
+import { smoothstep } from "../../unit-step/smoothstep";
 
 /**
  * Prepare cubic smoothstep with its input clamped to [0, 1].

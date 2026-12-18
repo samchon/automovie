@@ -32,6 +32,7 @@ import {
 
 import { AutoMovieCoreBuiltEnvironment } from "../../architecture/AutoMovieCoreBuiltEnvironment";
 import { AutoMovieCoreBuiltEnvironmentWorkflow } from "../../architecture/AutoMovieCoreBuiltEnvironmentWorkflow";
+import { outlineAffordance } from "../../internal/affordance-marks/outlineAffordance";
 import type { Environments } from "../../internal/prop-staging/Environments";
 import type { GeometryEntry } from "../../internal/prop-staging/GeometryEntry";
 import type { IPlanPoint } from "../../internal/prop-staging/IPlanPoint";
@@ -445,9 +446,9 @@ export namespace AutoMovieCoreProp {
    *
    * A `surface` target resolves to the cited built environment's support patch:
    * its own footprint, holes included, and its own height rule. A
-   * `prop-affordance` target resolves to the host prop's `stack-top` extent
-   * carried through the affordance frame and the host's full staged transform
-   * ({@link setPieceMatrix}), hulled into one convex ring, with a plane height
+   * `prop-affordance` target resolves to the host prop's `stack-top` extent or
+   * `cavity` floor carried through the affordance frame and the host's full
+   * staged transform ({@link setPieceMatrix}), hulled into one convex ring, with a plane height
    * rule through the transformed top.
    *
    * Nothing is guessed. A citation that does not resolve, a host that is not
@@ -508,8 +509,13 @@ export namespace AutoMovieCoreProp {
       );
     if (spec === undefined || piece === undefined || affordance === undefined)
       return null;
-    if (affordance.kind !== "stack-top" || affordance.extent === null)
-      return null;
+    const extent: readonly IAutoMovieVector3[] | null =
+      affordance.kind === "cavity"
+        ? (outlineAffordance(affordance)?.corners ?? null)
+        : affordance.kind === "stack-top"
+          ? affordance.extent
+          : null;
+    if (extent === null) return null;
     const matrix: number[] = AutoMovieCoreMatrix4.multiply(
       AutoMovieCoreStaging.setPieceMatrix(piece),
       AutoMovieCoreMatrix4.compose(
@@ -524,7 +530,7 @@ export namespace AutoMovieCoreProp {
       polygon: {
         outer: AutoMovieCoreSpace.footprintRing(
           AutoMovieCoreMath.prepareConvexHull2D()(
-            affordance.extent.map(
+            extent.map(
               (corner: IAutoMovieVector3): IAutoMovieVector3 =>
                 AutoMovieCoreMatrix4.transformPoint(matrix, {
                   x: corner.x,
@@ -606,8 +612,8 @@ export namespace AutoMovieCoreProp {
    *
    * A relation must cite a target kind its relation kind accepts, a target that
    * resolves, and, for a prop affordance, a different, uniquely declared prop
-   * whose affordance has the kind the relation needs: `stack-top` to rest on,
-   * `socket` to attach, `hook` to hang. A prop occupies at most one space and
+   * whose affordance has the kind the relation needs: `stack-top` or `cavity` to
+   * rest on, `socket` to attach, `hook` to hang. A prop occupies at most one space and
    * fills at most one opening, every building relation stays in the occupied
    * space's environment, a supporting prop stays there too, and contact
    * relations may not form a cycle. Footprints and clearances need finite,

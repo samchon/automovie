@@ -6,46 +6,54 @@ import { test } from "vitest";
 import type { IHumanHairMaterials } from "./IHumanHairMaterials";
 import { prepareHumanHairMaterials } from "./prepareHumanHairMaterials";
 
-test("one straight-alpha atlas serves the eight single colours and gray mixes its own strokes", (): void => {
+test("one white card and one normal image serve the eight single colours and gray paints its own strands", (): void => {
   const owner: IHumanHairMaterials = prepareHumanHairMaterials();
   assert.equal(owner.materialCount, 0);
+  assert.equal(owner.shaft("brown").map, null);
+  assert.equal(owner.shaft("brown").normalMap, null);
   assert.equal(owner.coverageBuilds, 0);
-  assert.equal(owner.get("brown", false).map, null);
-  assert.equal(owner.coverageBuilds, 0);
-  const first: THREE.MeshPhysicalMaterial = owner.get("black", true);
-  const atlas: THREE.Texture | null = first.map;
-  assert.ok(atlas instanceof THREE.DataTexture);
-  const version: number = atlas.version;
-  assert.equal(atlas.colorSpace, THREE.SRGBColorSpace);
-  assert.equal(atlas.flipY, false);
-  assert.equal(atlas.minFilter, THREE.LinearFilter);
-  assert.equal(atlas.magFilter, THREE.LinearFilter);
-  assert.equal(atlas.generateMipmaps, false);
-  assert.equal(atlas.premultiplyAlpha, false);
+  const first: THREE.MeshPhysicalMaterial = owner.card("black");
+  const { map: strands, normalMap: relief }: THREE.MeshPhysicalMaterial = first;
+  assert.ok(strands instanceof THREE.DataTexture && relief instanceof THREE.DataTexture);
+  assert.equal(strands.colorSpace, THREE.SRGBColorSpace);
+  assert.equal(relief.colorSpace, THREE.NoColorSpace);
+  for (const image of [strands, relief]) {
+    assert.equal(image.flipY, false);
+    // A distant card covers fewer pixels than texels.
+    assert.equal(image.minFilter, THREE.LinearMipmapLinearFilter);
+    assert.equal(image.magFilter, THREE.LinearFilter);
+    assert.equal(image.premultiplyAlpha, false);
+  }
+  // The cutout carries its own levels, so thin strands do not fade with
+  // distance. The relief has no cutoff to keep.
+  assert.equal(strands.generateMipmaps, false);
+  assert.ok(strands.mipmaps.length > 1);
+  assert.equal(relief.generateMipmaps, true);
+  const versions: number[] = [strands.version, relief.version];
   let retired: number = 0;
   let released: number = 0;
-  atlas.addEventListener("dispose", (): void => { ++released; });
+  strands.addEventListener("dispose", (): void => { ++released; });
+  relief.addEventListener("dispose", (): void => { ++released; });
   const observed: Set<number> = new Set();
   const colors: AutoMovieHumanHairColor[] = [
     "black", "darkBrown", "brown", "lightBrown", "blond", "auburn", "red", "white",
   ];
   try {
     for (const color of colors) {
-      const card: THREE.MeshPhysicalMaterial = owner.get(color, true);
-      const ribbon: THREE.MeshPhysicalMaterial = owner.get(color, false);
+      const card: THREE.MeshPhysicalMaterial = owner.card(color);
+      const shaft: THREE.MeshPhysicalMaterial = owner.shaft(color);
       card.addEventListener("dispose", (): void => { ++retired; });
-      ribbon.addEventListener("dispose", (): void => { ++retired; });
-      assert.equal(card.map, atlas);
+      shaft.addEventListener("dispose", (): void => { ++retired; });
+      assert.equal(card.map, strands);
+      assert.equal(card.normalMap, relief);
       assert.equal(card.transparent, false);
-      assert.equal(card.alphaTest, 0.5);
+      assert.ok(card.alphaTest > 0);
       assert.equal(card.depthWrite, true);
       assert.equal(card.side, THREE.DoubleSide);
-      assert.equal(ribbon.alphaTest, 0);
-      assert.equal(ribbon.map, null);
-      assert.equal(card.anisotropyRotation, Math.PI / 2);
-      assert.ok(card.anisotropy > 0);
-      assert.equal(card.anisotropy, ribbon.anisotropy);
-      assert.ok(card.color.equals(ribbon.color));
+      assert.equal(shaft.alphaTest, 0);
+      assert.equal(shaft.map, null);
+      assert.equal(card.roughness, shaft.roughness);
+      assert.ok(card.color.equals(shaft.color));
       observed.add(card.color.getHex(THREE.SRGBColorSpace));
     }
     assert.equal(observed.size, colors.length);
@@ -56,78 +64,63 @@ test("one straight-alpha atlas serves the eight single colours and gray mixes it
       ["black", 17], ["darkBrown", 30.14], ["brown", 33.92], ["lightBrown", 38.48],
       ["blond", 47.79], ["red", 39.58], ["white", 74.62],
     ] as const) {
-      const { r, g, b }: THREE.Color = owner.get(color, true).color;
+      const { r, g, b }: THREE.Color = owner.card(color).color;
       const y: number = 0.2126 * r + 0.7152 * g + 0.0722 * b;
       const f: number = (l + 16) / 116;
       assert.ok(Math.abs(y - f * f * f) < 0.0032);
     }
-    assert.equal(first, owner.get("black", true));
+    assert.equal(first, owner.card("black"));
     assert.equal(owner.coverageBuilds, 1);
     assert.equal(owner.materialCount, 2 * colors.length);
-    assert.equal(owner.textureBytes, atlas.image.width * atlas.image.height * 4);
-    assert.equal(atlas.version, version);
+    const bytes: number = strands.image.width * strands.image.height * 4;
+    assert.equal(owner.textureBytes, 2 * bytes);
+    assert.deepEqual([strands.version, relief.version], versions);
 
-    const gray: THREE.MeshPhysicalMaterial = owner.get("gray", true);
-    const strands: THREE.MeshPhysicalMaterial = owner.get("gray", false);
-    const mixed: THREE.Texture | null = gray.map;
-    assert.ok(mixed instanceof THREE.DataTexture && mixed !== atlas);
-    for (const material of [gray, strands]) {
-      assert.equal(material.map, mixed);
-      assert.equal(material.color.getHex(), 0xffffff);
-      material.addEventListener("dispose", (): void => { ++retired; });
-    }
-    mixed.addEventListener("dispose", (): void => { ++released; });
-    // Opaque ribbons ignore the atlas's coverage. Their strokes cut themselves.
-    assert.equal(strands.alphaTest, 0);
-    assert.equal(strands.transparent, false);
-    assert.equal(gray.alphaTest, 0.5);
-    // The two stroke colours average in linear light to the swatch that brow
-    // paint keeps, within half a display byte of it.
-    const pixels: ArrayLike<number> = mixed.image.data!;
-    const swatch: number[] = [0x93, 0x8d, 0x84];
-    for (let k: number = 0; k < 3; ++k) {
-      const pair: number[] = [...new Set(Array.from(
-        { length: pixels.length / 4 }, (_: unknown, i: number): number => pixels[4 * i + k]!,
-      ))];
-      assert.equal(pair.length, 2);
-      const mean: THREE.Color = new THREE.Color(0, 0, 0);
-      for (const value of pair)
-        mean.r += new THREE.Color().setRGB(value / 255, 0, 0, THREE.SRGBColorSpace).r / 2;
-      assert.ok(Math.abs(255 * mean.convertLinearToSRGB().r - swatch[k]!) <= 0.5 + 1e-3);
-    }
-    // One lash cannot hold a mixture. It keeps the swatch, and any other colour
-    // borrows its ribbon.
+    // A mixture's strands hold its colours, so nothing tints them.
+    const gray: THREE.MeshPhysicalMaterial = owner.card("gray");
+    assert.ok(gray.map instanceof THREE.DataTexture && gray.map !== strands);
+    assert.equal(gray.normalMap, relief);
+    assert.equal(gray.color.getHex(), 0xffffff);
+    assert.equal(gray.alphaTest, first.alphaTest);
+    gray.addEventListener("dispose", (): void => { ++retired; });
+    gray.map.addEventListener("dispose", (): void => { ++released; });
+    // Another person's gray paints another share over the same relief.
+    assert.equal(owner.card("gray", 0), gray);
+    const other: THREE.MeshPhysicalMaterial = owner.card("gray", 7);
+    assert.ok(other.map !== null && other.map !== gray.map);
+    assert.equal(other.normalMap, relief);
+    assert.equal(owner.card("red", 7), owner.card("red"));
+    // One lash cannot hold a mixture, so it takes a colour of its own.
     const shaft: THREE.MeshPhysicalMaterial = owner.shaft("gray");
     assert.equal(shaft.map, null);
-    assert.equal(shaft.color.getHex(THREE.SRGBColorSpace), 0x938d84);
+    assert.notEqual(shaft.color.getHex(), 0xffffff);
     assert.equal(owner.shaft("gray"), shaft);
-    assert.equal(owner.shaft("red"), owner.get("red", false));
     shaft.addEventListener("dispose", (): void => { ++retired; });
-    // A single colour after gray still shares the white atlas.
-    owner.get("gray", false);
-    assert.equal(owner.get("blond", true).map, atlas);
-    assert.equal(owner.coverageBuilds, 2);
-    assert.equal(owner.textureBytes, 2 * atlas.image.width * atlas.image.height * 4);
+    // A single colour after gray still shares the white card.
+    assert.equal(owner.card("blond").map, strands);
+    assert.equal(owner.coverageBuilds, 3);
+    assert.equal(owner.textureBytes, 4 * bytes);
   } finally {
     owner.dispose();
     owner.dispose();
   }
-  assert.equal(retired, 19);
-  assert.equal(released, 2);
+  assert.equal(retired, 2 * colors.length + 2);
+  assert.equal(released, 3);
   assert.equal(owner.materialCount, 0);
   assert.equal(owner.textureBytes, 0);
-  assert.throws((): THREE.Material => owner.get("black", true), /disposed/u);
+  assert.throws((): THREE.Material => owner.card("black"), /disposed/u);
+  assert.throws((): THREE.Material => owner.shaft("black"), /disposed/u);
 });
 
 test("a throwing surface listener cannot strand the remaining hair resources", (): void => {
   const owner: IHumanHairMaterials = prepareHumanHairMaterials();
   const events: string[] = [];
-  owner.get("brown", true).addEventListener("dispose", (): never => {
+  owner.card("brown").addEventListener("dispose", (): never => {
     throw new Error("host cleanup");
   });
-  owner.get("red", false).addEventListener("dispose", (): void => { events.push("ribbon"); });
-  owner.get("gray", true).map!.addEventListener("dispose", (): void => { events.push("atlas"); });
+  owner.shaft("red").addEventListener("dispose", (): void => { events.push("shaft"); });
+  owner.card("gray").map!.addEventListener("dispose", (): void => { events.push("image"); });
   assert.throws((): void => owner.dispose(), AggregateError);
   owner.dispose();
-  assert.deepEqual(events, ["ribbon", "atlas"]);
+  assert.deepEqual(events, ["shaft", "image"]);
 });

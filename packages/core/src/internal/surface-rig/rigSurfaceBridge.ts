@@ -4,7 +4,9 @@ import type {
   IAutoMovieSurfaceSample,
 } from "@automovie/interface";
 
-import { powBinary64 } from "../binary64/binary64Operations";
+import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { locateSpan } from "../sorted-search/locateSpan";
 
 /** Bind an in-place cubic-Hermite bridge interior writer. */
 export function rigSurfaceBridge(
@@ -18,18 +20,8 @@ export function rigSurfaceBridge(
   const arcB: Float64Array = new Float64Array(n + 1);
   // Hermite weights h00, h10, h01, h11 of each interior row
   const basis: Float64Array = new Float64Array(4 * rows);
-  for (let j: number = 1; j < rows; ++j) {
-    const t: number = j / rows;
-    basis.set(
-      [
-        2 * powBinary64(t, 3) - 3 * t ** 2 + 1,
-        powBinary64(t, 3) - 2 * t ** 2 + t,
-        -2 * powBinary64(t, 3) + 3 * t ** 2,
-        powBinary64(t, 3) - t ** 2,
-      ],
-      4 * j,
-    );
-  }
+  for (let j: number = 1; j < rows; ++j)
+    basis.set(cubicHermiteBasis(j / rows, 0), 4 * j);
   // directions at the two loop points, a chord's ends and a base vector in turn
   const scratch: Float64Array = new Float64Array(15);
 
@@ -60,9 +52,8 @@ export function rigSurfaceBridge(
     at: number,
   ): void {
     const total: number = arc[n]!;
-    const d: number = ((distance % total) + total) % total;
-    let k: number = 0;
-    while (k < n - 1 && arc[k + 1]! <= d) ++k;
+    const d: number = positiveModulo(distance, total);
+    const k: number = locateSpan(arc, d);
     const span: number = arc[k + 1]! - arc[k]!;
     const w: number = span > 0 ? (d - arc[k]!) / span : 0;
     const a: number = 3 * index[k]!;

@@ -1,8 +1,10 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { BAG_HANDLE } from "../../internal/container-geometry/BAG_HANDLE";
-import { BAG_KINDS } from "../../internal/container-geometry/BAG_KINDS";
 import { BAG_MODELS } from "../../internal/container-geometry/BAG_MODELS";
 import { BAG_PULLS } from "../../internal/container-geometry/BAG_PULLS";
 import { BAG_UNITS } from "../../internal/container-geometry/BAG_UNITS";
@@ -10,7 +12,7 @@ import { BAG_WALL } from "../../internal/container-geometry/BAG_WALL";
 import { createBagArchetype } from "../../internal/container-geometry/createBagArchetype";
 import { BAG_BANDS } from "../../internal/handheld-accessories/BAG_BANDS";
 
-/** Public operations for Auto Movie Archetype Bag. */
+/** A bag, case or toolbox carried by hand, on a shoulder or on the back. */
 export namespace AutoMovieArchetypeBag {
   /**
    * A carried bag: a tote open at the top with handles and a shoulder strap,
@@ -71,7 +73,15 @@ export namespace AutoMovieArchetypeBag {
     | "duffel";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = BAG_KINDS;
+  export const KINDS: readonly Kind[] = [
+    "tote",
+    "backpack",
+    "suitcase",
+    "briefcase",
+    "toolbox",
+    "handbag",
+    "duffel",
+  ];
 
   /**
    * The Revised NIOSH Lifting Equation's optimal handle's length and clearance,
@@ -123,6 +133,7 @@ export namespace AutoMovieArchetypeBag {
    *   handbag's handle bar, or a tote's or a backpack's handle and strap
    *   webbing.
    * - `mass`: the empty bag, kilograms.
+   * - `load`: what the bag holds, kilograms.
    */
   export type Dimension =
     | "width"
@@ -132,12 +143,12 @@ export namespace AutoMovieArchetypeBag {
     | "strapDrop"
     | "pullHeight"
     | "handleDiameter"
-    | "mass";
+    | "mass"
+    | "load";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BAG_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    BAG_UNITS;
 
   /**
    * The parameters: the kind, the load, and any free dimension fixed to a value
@@ -199,7 +210,7 @@ export namespace AutoMovieArchetypeBag {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BAG_BANDS;
 
   /** A carry handle's least length and clearance, the shape of `HANDLE`. */

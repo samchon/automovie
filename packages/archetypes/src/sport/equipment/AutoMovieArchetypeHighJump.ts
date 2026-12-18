@@ -1,7 +1,7 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HIGH_JUMP_BAR_SOURCE } from "../../internal/track-apparatus/HIGH_JUMP_BAR_SOURCE";
 import { HIGH_JUMP_BOX_SOURCE } from "../../internal/track-apparatus/HIGH_JUMP_BOX_SOURCE";
 import { HIGH_JUMP_RULES_SOURCE } from "../../internal/track-apparatus/HIGH_JUMP_RULES_SOURCE";
@@ -116,7 +116,7 @@ export namespace AutoMovieArchetypeHighJump {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = {
     height: "m",
     length: "m",
@@ -133,7 +133,7 @@ export namespace AutoMovieArchetypeHighJump {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = {
     highJump: {
       height: AutoMovieArchetypeBand.metres(

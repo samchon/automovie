@@ -7,13 +7,10 @@ import { HUMAN_HAND_VECTOR_TWO_PI } from "../../../internal/hand/hand-vector/HUM
 import { humanHandVectorAcross } from "../../../internal/hand/hand-vector/humanHandVectorAcross";
 import { humanHandVectorHull } from "../../../internal/hand/hand-vector/humanHandVectorHull";
 import { humanHandVectorMean } from "../../../internal/hand/hand-vector/humanHandVectorMean";
-import { humanHandVectorSoftMax } from "../../../internal/hand/hand-vector/humanHandVectorSoftMax";
 
 /**
- * The small vector and curve mathematics the hand's pieces share: three-vectors
- * as plain arrays, smooth steps, a rounded maximum and the taut-tape perimeter
- * of a planar point set. Every piece of the hand imports it, so no piece keeps
- * a private copy.
+ * The small vector mathematics the hand's pieces share: three-vectors as plain
+ * arrays and the taut-tape perimeter of a planar point set.
  */
 export namespace AutoMovieHumanHandVector {
   /** A whole turn, radians. */
@@ -30,15 +27,6 @@ export namespace AutoMovieHumanHandVector {
   /** Mean of one coordinate of a ring of points. */
   export function mean(ring: AutoMovieVector3Tuple[], c: number): number {
     return humanHandVectorMean(ring, c);
-  }
-
-  /**
-   * Maximum of two radii with one tangent: exact where they differ by more
-   * than `k`, and rounded within `k` of each other by a quarter of the
-   * overlap's square over `k` (Quilez's polynomial smooth maximum).
-   */
-  export function softMax(a: number, b: number, k: number): number {
-    return humanHandVectorSoftMax(a, b, k);
   }
 
   /**

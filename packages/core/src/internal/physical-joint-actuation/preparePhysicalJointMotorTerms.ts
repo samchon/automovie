@@ -1,11 +1,11 @@
 import type {
   IAutoMoviePhysicalJointMotorCommand,
-  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareComponent } from "../physical-joint-targets/prepareComponent";
 import { inverse, multiply } from "../rotation/quaternion";
+import { rotationVectorLog } from "../rotation/rotationVectorLog";
 import type {
   IPhysicalJointMotorAxisTerms,
 } from "./IPhysicalJointMotorAxisTerms";
@@ -60,21 +60,9 @@ export function preparePhysicalJointMotorTerms(
    * is a demand forecast |d (speed - velocity)| > cap at the command's velocity,
    * before the substeps run.
    */
-    const delta: IAutoMovieQuaternion = multiply(
-      input.target,
-      inverse(input.current),
+    const error: IAutoMovieVector3 = rotationVectorLog(
+      multiply(input.target, inverse(input.current)),
     );
-    const norm: number = Math.hypot(delta.x, delta.y, delta.z);
-    const sign: number = delta.w < 0 ? -1 : 1;
-    const scale: number =
-    norm < 1e-12
-      ? 2 * sign
-      : (2 * Math.atan2(norm, Math.abs(delta.w)) * sign) / norm;
-    const error: IAutoMovieVector3 = {
-      x: delta.x * scale,
-      y: delta.y * scale,
-      z: delta.z * scale,
-    };
 
     const withPosture: boolean = includePosture &&
       input.feedForward !== undefined;

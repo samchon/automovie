@@ -1,9 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCostumeGauntlet } from "../../weapons/AutoMovieArchetypeCostumeGauntlet";
-import { buildCostumeConstruction } from "./buildCostumeConstruction";
-import { limbArmourCells } from "./limbArmourCells";
+import { createWornArmour } from "./createWornArmour";
 
-/** Worn gauntlet costume. */
+/** Draw and compile a worn gauntlet. */
 export function createCostumeGauntletArchetype(
   params: AutoMovieArchetypeCostumeGauntlet.IParams = {},
   seed?: number,
@@ -11,5 +10,5 @@ export function createCostumeGauntletArchetype(
   AutoMovieArchetypeCostumeGauntlet.Affordance,
   AutoMovieArchetypeCostumeGauntlet.Dimension
 > {
-  return buildCostumeConstruction("gauntlet", params, seed, limbArmourCells);
+  return createWornArmour(["gauntlet"], params, seed);
 }

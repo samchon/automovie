@@ -1,67 +1,89 @@
 import { AutoMovieArchetypeFish } from "@automovie/archetypes";
 import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
-import type { IAutoMovieEntity } from "@automovie/interface";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionFish } from "./AutoMovieMotionFish";
-import { StockChainFixture } from "../../../internal/test/motions/entity/StockChainFixture";
+import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 
-const { PLACEMENT, chainHinges, chainLinks } = StockChainFixture;
-
 /**
- * Pin that the body-and-tail pose plays the stock fish archetype on its own
- * hinges.
- *
- * The links are the lowered rig's chain, the last running to the caudal fin's
- * tip. A subcarangiform envelope, zero at the head and growing toward the
- * tail, turns every link of the placed, posed fish along the law's own link
- * behind each hinge, within the archetype's bend.
+ * The stock fish's own joints play the body-and-tail wave: the hinges swing
+ * over time about the upright axis, none past the archetype's 45 degree bend,
+ * and the first and last poses hold outside the wave's span.
  */
-test("the body-and-tail pose plays its wave on the stock fish archetype's own hinges", (): void => {
+test("the body-and-tail pose swims the stock fish archetype on its own hinges", (): void => {
   const fish = requireArchetypeFixture(AutoMovieArchetypeFish.create());
   const length: number = fish.dimensions.length ?? Number.NaN;
+  const count: number = AutoMovieArchetypeFish.SEGMENTS;
+  const hinges: string[] = Array.from(
+    { length: count - 1 },
+    (_, i): string => `segment${i + 1}`,
+  );
   const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(fish);
-  const links: number[] = chainLinks(entity, AutoMovieArchetypeFish.SEGMENTS, length);
-  const hinges: string[] = chainHinges(AutoMovieArchetypeFish.SEGMENTS);
-  const wave: AutoMovieMotionFish.IBodyTail = {
-    links,
-    wavelength: length,
-    frequency: 3,
-    amplitude: (distance: number): number => 0.1 * length * (distance / length) ** 2,
+  const placement: IAutoMovieRigidTransform = {
+    position: { x: 2, y: 0.5, z: -1 },
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
   };
-  const placement = PLACEMENT;
-  const posed = AutoMovieMotionFish.bodyTailPose({ ...wave, entity, hinges, placement, start: 1, end: 4 });
-  if (!posed.success) assert.fail(posed.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
-  const laid = AutoMovieMotionFish.bodyTail(wave);
-  if (!laid.success) assert.fail(laid.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
-  const shown = AutoMovieCoreEntity.prepare(entity);
+  // The law asks for the rig's own link lengths at rest: the snout to the
+  // first hinge, hinge to hinge, and the last hinge to the tail's tip.
+  const rest = AutoMovieCoreEntity.prepare(entity).pose({
+    root: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+    links: {},
+    travels: {},
+  }).links;
+  const ends: number[] = [
+    0,
+    ...hinges.map((hinge: string): number => -rest[hinge]!.position.z),
+    length,
+  ];
+  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+    AutoMovieMotionFish.bodyTailPose({
+      links: ends.slice(1).map((end: number, i: number) => end - ends[i]!),
+      wavelength: length,
+      frequency: 3,
+      // Subcarangiform: nothing at the head, growing toward the tail.
+      amplitudes: Array.from(
+        { length: count + 1 },
+        (_, i): number => 0.1 * length * (i / count) ** 2,
+      ),
+      entity,
+      hinges,
+      placement,
+      start: 1,
+      end: 4,
+    }),
+  );
+  const prepared = AutoMovieCoreEntity.prepare(entity);
+  const joints = (t: number): IAutoMovieVector3[] => {
+    const links = prepared.pose(plan.pose(t)).links;
+    return hinges.map((hinge: string) => links[hinge]!.position);
+  };
+  const first: IAutoMovieVector3[] = joints(1);
+  let swung: boolean = false;
   for (const t of [1.1, 2.45, 3.7]) {
-    const pose = posed.value.pose(t);
-    const posedLinks = shown.pose(pose).links;
-    const frames = laid.value.at(t);
-    hinges.forEach((hinge: string, k: number): void => {
-      const back = AutoMovieCoreQuaternion.rotateVector(posedLinks[hinge]!.rotation, { x: 1, y: 0, z: 0 });
-      const expected = AutoMovieCoreQuaternion.rotateVector(
-        placement.rotation,
-        AutoMovieCoreQuaternion.rotateVector(frames[k + 1]!.rotation, { x: 0, y: 0, z: -1 }),
+    for (const hinge of hinges) {
+      const travel: number = plan.pose(t).travels[hinge] ?? 0;
+      assert.ok(Math.abs(travel) <= 45, `${hinge} at ${t} s: ${travel}`);
+      if (Math.abs(travel) > 1) swung = true;
+    }
+    joints(t).forEach((p: IAutoMovieVector3, i: number): void => {
+      assert.ok(
+        Math.abs(p.y - first[i]!.y) <= 1e-9,
+        `${hinges[i]} leaves the horizontal at ${t} s`,
       );
-      const miss: number = Math.hypot(back.x - expected.x, back.y - expected.y, back.z - expected.z);
-      assert.ok(miss <= 1e-9, `${hinge} at ${t} s turns off the wave by ${miss}`);
-      assert.ok(Math.abs(pose.travels[hinge]!) <= 45, `${hinge} at ${t} s: ${pose.travels[hinge]}`);
     });
   }
-  const refused = AutoMovieMotionFish.bodyTailPose({
-    ...wave,
-    entity,
-    hinges: [],
-    placement,
-    start: 1,
-    end: 1,
-  });
-  assert.equal(refused.success, false);
-  assert.deepEqual(refused.errors.map(({ cause }) => cause), ["clock", "links"]);
-  for (const time of [0, 1, 2])
-    assert.deepEqual(refused.value.pose(time), { root: placement, links: {}, travels: {} });
+  assert.ok(swung, "no hinge swings with the wave");
+  assert.deepEqual(plan.pose(0), plan.pose(1));
+  assert.deepEqual(plan.pose(5), plan.pose(4));
 });

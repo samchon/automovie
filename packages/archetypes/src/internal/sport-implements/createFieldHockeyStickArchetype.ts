@@ -1,13 +1,11 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFieldHockeyStick } from "../../sport/equipment/AutoMovieArchetypeFieldHockeyStick";
-import { FIELD_HOCKEY_STICK_TOE } from "./FIELD_HOCKEY_STICK_TOE";
-import { contactsStickBuild } from "./contactsStickBuild";
-import { drawStickBuild } from "./drawStickBuild";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFieldHockeyStick } from "../../sport/equipment/AutoMovieArchetypeFieldHockeyStick";
+import { declareFieldHockeyStick } from "./declareFieldHockeyStick";
+import { drawStick } from "./drawStick";
 
-/** A field hockey stick with a flat head face and round shaft grip. */
+/** Draw and compile a field hockey stick. */
 export function createFieldHockeyStickArchetype(
   params: AutoMovieArchetypeFieldHockeyStick.IParams = {},
   seed?: number,
@@ -15,70 +13,11 @@ export function createFieldHockeyStickArchetype(
   AutoMovieArchetypeFieldHockeyStick.Affordance,
   AutoMovieArchetypeFieldHockeyStick.Dimension
 > {
-  const admitted = drawStickBuild<AutoMovieArchetypeFieldHockeyStick.Affordance>(
-    "fieldHockey",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawStick("fieldHockey", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length!;
-  const head: number = d.head!;
-  const width: number = d.width!;
-
-  const color: string = "#2b5797";
-  const toeDepth: number = width / 2;
-  builder.box(
-    "head",
-    AutoMovieCoreVector3.create(FIELD_HOCKEY_STICK_TOE, toeDepth, width),
-    AutoMovieCoreVector3.create(FIELD_HOCKEY_STICK_TOE / 4, toeDepth / 2, 0),
-    {
-      color,
-    },
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareFieldHockeyStick(dimensions.value, params.id),
   );
-  builder.box(
-    "toe",
-    AutoMovieCoreVector3.create(toeDepth, head / 2, width),
-    AutoMovieCoreVector3.create(
-      (3 * FIELD_HOCKEY_STICK_TOE) / 4 - toeDepth / 2,
-      head / 4,
-      0,
-    ),
-    {
-      color,
-    },
-  );
-  builder.rod(
-    "heel",
-    width / 2,
-    AutoMovieCoreVector3.create(0, toeDepth, 0),
-    AutoMovieCoreVector3.create(0, head, 0),
-    {
-      color,
-    },
-  );
-  builder.rod(
-    "shaft",
-    width / 2,
-    AutoMovieCoreVector3.create(0, head, 0),
-    AutoMovieCoreVector3.create(0, length, 0),
-    {
-      color,
-    },
-  );
-  const face: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    FIELD_HOCKEY_STICK_TOE / 4,
-    toeDepth / 2,
-    width / 2,
-  );
-  contactsStickBuild(
-    builder,
-    length,
-    head,
-    face,
-    FIELD_HOCKEY_STICK_TOE,
-    "round",
-    width,
-  );
-  return { success: true, value: builder.build(d.mass!) };
 }

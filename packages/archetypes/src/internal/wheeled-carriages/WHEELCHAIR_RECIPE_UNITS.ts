@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeWheelchair } from "../../vehicles/land/AutoMovieArchetypeWheelchair";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const WHEELCHAIR_RECIPE_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeWheelchair.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeWheelchair.Dimension, AutoMovieModelUnit>
 > = {
   seatWidth: "m",
   seatDepth: "m",

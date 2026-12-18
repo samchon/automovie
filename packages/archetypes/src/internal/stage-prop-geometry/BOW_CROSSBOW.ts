@@ -21,8 +21,8 @@ import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow"
  * the stirrup's iron. The cranequin's axle direction and the stirrup's height
  * are not read: the axle is taken across the stock and the stirrup ahead of
  * the fore-end at the stock's top, provisional. The sporting crossbow's draw
- * weight is not read, so the crossbow has no `draw` and `launchSpeed` refuses
- * it: Payne-Gallwey states only his siege crossbow's 1,200 lb (p. 14), a
+ * weight is not read, so the crossbow has no `draw`:
+ * Payne-Gallwey states only his siege crossbow's 1,200 lb (p. 14), a
  * crossbow of another class; searched for #3481 without a figure: his
  * sporting types, measured reproductions of sporting and hunting crossbows
  * (makers list munition crossbows only), and German museum and research

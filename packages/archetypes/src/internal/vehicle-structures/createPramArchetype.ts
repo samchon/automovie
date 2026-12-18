@@ -1,12 +1,13 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypePram } from "../../vehicles/land/AutoMovieArchetypePram";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { PRAM_BANDS } from "./PRAM_BANDS";
 import { PRAM_CLEARANCE } from "./PRAM_CLEARANCE";
 import { PRAM_DEPTH } from "./PRAM_DEPTH";
@@ -15,16 +16,9 @@ import { PRAM_GRIP } from "./PRAM_GRIP";
 import { PRAM_REACH } from "./PRAM_REACH";
 import { PRAM_UNITS } from "./PRAM_UNITS";
 import { PRAM_WHEEL } from "./PRAM_WHEEL";
+import { UPRIGHT } from "./UPRIGHT";
 
-/**
- * A pram (a baby carriage): a bassinet on a four-wheeled chassis, pushed by a
- * bar at its back.
- *
- * @param params Any free dimension fixed to a value inside its band.
- * @param seed Draws within each free dimension's band. Omit for midpoints.
- * @returns The pram.
- * @throws {IAutoMovieArchetypeError} For a fixed dimension outside its band.
- */
+/** A bassinet on a four-wheeled chassis, pushed by a bar at its back. */
 export function createPramArchetype(
   params: AutoMovieArchetypePram.IParams = {},
   seed?: number,
@@ -32,100 +26,153 @@ export function createPramArchetype(
   AutoMovieArchetypePram.Affordance,
   AutoMovieArchetypePram.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePram.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypePram.Dimension>(
-      "pram",
-      PRAM_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypePram.Dimension, number> =
-    draw.dimensions(PRAM_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypePram.Affordance,
-    AutoMovieArchetypePram.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "metal",
-    id: params.id,
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "pram",
+    units: PRAM_UNITS,
+    seed,
+    fixed: params,
+    bands: PRAM_BANDS,
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(declarePram(dimensions.value, params.id));
+}
+
+function declarePram(
+  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypePram.Dimension>,
+  id: string | undefined,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypePram.Affordance,
+  AutoMovieArchetypePram.Dimension
+> {
+  const { length, width, handleHeight, mass } = dimensions.values as Readonly<
+    Record<AutoMovieArchetypePram.Dimension, number>
+  >;
+  // Both axles stand under the bassinet's ends; the push bar reaches behind.
+  const bed: number = sumArchetypeTerms([1, length], [-PRAM_REACH]);
+  const barLength: number = sumArchetypeTerms([1, width], [-0.1]);
+  const ahead: number = sumArchetypeTerms([0.5, bed]);
+  const behind: number = sumArchetypeTerms([-0.5, bed], [-PRAM_REACH]);
+  return {
+    id,
     name: "pram",
-    draw,
-  });
-  const wheel: number = PRAM_WHEEL.rear;
-  const hx: number = d.width / 2;
-  const hz: number = (d.length - PRAM_REACH) / 2;
-  for (const [id, x, z, radius] of [
-    ["frontLeftWheel", hx, hz, PRAM_WHEEL.front],
-    ["frontRightWheel", -hx, hz, PRAM_WHEEL.front],
-    ["backLeftWheel", hx, -hz, PRAM_WHEEL.rear],
-    ["backRightWheel", -hx, -hz, PRAM_WHEEL.rear],
-  ] as const)
-    builder.rod(
-      id,
-      radius,
-      AutoMovieCoreVector3.create(x - 0.015, radius, z),
-      AutoMovieCoreVector3.create(x + 0.015, radius, z),
+    dimensions,
+    parts: [
+      ...(
+        [
+          ["frontLeftWheel", 1, 1, PRAM_WHEEL.front],
+          ["frontRightWheel", -1, 1, PRAM_WHEEL.front],
+          ["backLeftWheel", 1, -1, PRAM_WHEEL.rear],
+          ["backRightWheel", -1, -1, PRAM_WHEEL.rear],
+        ] as const
+      ).map(
+        ([wheel, side, end, radius]): IAutoMovieModelElement => {
+          const z: number = sumArchetypeTerms([end, ahead]);
+          return {
+            id: wheel,
+            shape: {
+              type: "strut",
+              radius,
+              from: {
+                part: null,
+                offset: {
+                  x: sumArchetypeTerms([side / 2, width], [-0.015]),
+                  y: radius,
+                  z,
+                },
+              },
+              to: {
+                part: null,
+                offset: {
+                  x: sumArchetypeTerms([side / 2, width], [0.015]),
+                  y: radius,
+                  z,
+                },
+              },
+            },
+            color: "#1d1f22",
+          };
+        },
+      ),
       {
-        color: "#1d1f22",
+        id: "bassinet",
+        shape: {
+          type: "box",
+          width: sumArchetypeTerms([1, width], [-0.06]),
+          height: PRAM_DEPTH,
+          depth: bed,
+        },
+        color: "#3a4a6b",
       },
-    );
-  const floor: number = 2 * wheel + PRAM_CLEARANCE;
-  builder.box(
-    "bassinet",
-    AutoMovieCoreVector3.create(d.width - 0.06, PRAM_DEPTH, 2 * hz),
-    AutoMovieCoreVector3.create(0, floor + PRAM_DEPTH / 2, 0),
-    {
-      color: "#3a4a6b",
-    },
-  );
-  // The push rods from the bassinet's back up and back to the bar.
-  const back: number = -hz - PRAM_REACH;
-  for (const [id, x] of [
-    ["leftPushRod", hx - 0.05],
-    ["rightPushRod", -hx + 0.05],
-  ] as const)
-    builder.rod(
-      id,
-      PRAM_GRIP / 2,
-      AutoMovieCoreVector3.create(x, floor + PRAM_DEPTH, -hz),
-      AutoMovieCoreVector3.create(x, d.handleHeight, back),
+      ...(
+        [
+          ["leftPushRod", "max", 1],
+          ["rightPushRod", "min", -1],
+        ] as const
+      ).map(
+        ([rod, edge, side]): IAutoMovieModelElement => ({
+          id: rod,
+          shape: {
+            type: "strut",
+            radius: PRAM_GRIP / 2,
+            from: {
+              part: "bassinet",
+              align: { x: edge, y: "max", z: "min" },
+              offset: { x: -side * 0.02 },
+            },
+            to: {
+              part: null,
+              offset: {
+                x: sumArchetypeTerms([side / 2, barLength]),
+                y: handleHeight,
+                z: behind,
+              },
+            },
+          },
+          color: "#8a8d91",
+        }),
+      ),
       {
-        color: "#8a8d91",
+        id: "bar",
+        shape: {
+          type: "strut",
+          radius: PRAM_GRIP / 2,
+          from: { part: "rightPushRod", align: { y: "max" } },
+          to: { part: "leftPushRod", align: { y: "max" } },
+        },
+        color: "#2c2f33",
       },
-    );
-  builder.rod(
-    "bar",
-    PRAM_GRIP / 2,
-    AutoMovieCoreVector3.create(-hx + 0.05, d.handleHeight, back),
-    AutoMovieCoreVector3.create(hx - 0.05, d.handleHeight, back),
-    {
-      color: "#2c2f33",
-    },
-  );
-  builder.affordance({
-    id: "handle",
-    kind: "bar",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, d.handleHeight, back),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: PRAM_GRIP,
-    length: d.width - 0.1,
-  });
-  builder.affordance({
-    id: "bassinet",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, floor + PRAM_FLOOR, 0),
-    ),
-    extent: null,
-    width: d.width - 0.1,
-    depth: 2 * hz - 0.04,
-  });
-  return { success: true, value: builder.build(d.mass) };
+    ],
+    connections: [
+      {
+        parent: {
+          part: null,
+          offset: { y: 2 * PRAM_WHEEL.rear + PRAM_CLEARANCE },
+        },
+        child: { part: "bassinet", align: { y: "min" } },
+      },
+    ],
+    sites: [
+      {
+        id: "handle",
+        kind: "bar",
+        symmetry: "round",
+        at: { part: "bar", ...UPRIGHT },
+        grip: "power",
+        aperture: PRAM_GRIP,
+        length: barLength,
+      },
+      {
+        id: "bassinet",
+        kind: "surface",
+        at: {
+          part: "bassinet",
+          align: { y: "min" },
+          offset: { y: PRAM_FLOOR },
+        },
+        width: barLength,
+        depth: sumArchetypeTerms([1, bed], [-0.04]),
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "metal" },
+  };
 }

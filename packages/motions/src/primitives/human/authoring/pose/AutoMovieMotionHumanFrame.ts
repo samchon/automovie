@@ -3,10 +3,9 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetSegment,
+  IAutoMovieMotionFrameTargetSurfacePatch,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
   IAutoMovieResult,
@@ -14,20 +13,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { frameAffordanceDistance } from "../../../../internal/frame/frameAffordanceDistance";
-import { frameBinding } from "../../../../internal/frame/frameBinding";
-import { frameFormation } from "../../../../internal/frame/frameFormation";
-import { framePrepareSample } from "../../../../internal/frame/framePrepareSample";
-import { prepareHumanHandContactVerification } from "../../../../internal/gesture-vocabulary/phrases/prepareHumanHandContactVerification";
+import { declareHumanTargetFrame } from "../../../../internal/reference-frames/declareHumanTargetFrame";
 import { humanFrameHeading } from "../../../../internal/reference-frames/humanFrameHeading";
 import { measureHumanReferenceDistance } from "../../../../internal/reference-frames/measureHumanReferenceDistance";
+import { prepareExternalHumanFrame } from "../../../../internal/reference-frames/prepareExternalHumanFrame";
 import { prepareHumanOnTop } from "../../../../internal/reference-frames/prepareHumanOnTop";
 import { prepareHumanReferenceBodyHit } from "../../../../internal/reference-frames/prepareHumanReferenceBodyHit";
 import { prepareHumanReferenceDistance } from "../../../../internal/reference-frames/prepareHumanReferenceDistance";
 import { prepareHumanReferenceFace } from "../../../../internal/reference-frames/prepareHumanReferenceFace";
 import { prepareHumanReferenceFloor } from "../../../../internal/reference-frames/prepareHumanReferenceFloor";
 import { prepareHumanReferenceLevel } from "../../../../internal/reference-frames/prepareHumanReferenceLevel";
-import { prepareHumanReferenceUnderFace } from "../../../../internal/reference-frames/prepareHumanReferenceUnderFace";
 import { prepareReferenceBoardBindings } from "../../../../internal/reference-frames/prepareReferenceBoardBindings";
 import { prepareReferenceBoardEdge } from "../../../../internal/reference-frames/prepareReferenceBoardEdge";
 import { prepareReferenceFrameAt } from "../../../../internal/reference-frames/prepareReferenceFrameAt";
@@ -40,76 +35,100 @@ import { readHumanPropReferenceConditions } from "../../../../internal/reference
 import { resolveHumanReferenceTarget } from "../../../../internal/reference-frames/resolveHumanReferenceTarget";
 import { resolveRelativeHumanReferencePoint } from "../../../../internal/reference-frames/resolveRelativeHumanReferencePoint";
 import { scaleHumanReferenceArmOffset } from "../../../../internal/reference-frames/scaleHumanReferenceArmOffset";
-import { prepareHumanSurfacePatchTarget } from "../../../../internal/seeded-variation/prepareHumanSurfacePatchTarget";
 
 /**
- * Reads the frames an action is directed at, by what carries them, at a second
- * of the action: the world, an entity's root, a site or a rig link of any
- * entity, an offset from another frame, another frame's reflection in a mirror,
- * a default place in the performer's proportions, the surface under a point, a
- * prop a hand holds, or a point of a prop a body wears.
+ * States where an action is directed, as a frame that follows what carries it,
+ * and reads such frames at a second of an action.
  *
- * A frame target is a reference, so a frame read at a later second has moved
- * with what it names. The acting performer's own body is read on its posture so
- * far: the reader the caller passes (`before`), else the carrier's for an
- * overlay, else its entry posture held still. Another performer and a prop are
- * read as the placed performance shows them. A place, a surface and a held prop
- * are first resolved to a frame any entity reader can answer
- * (`IAutoMovieMotionFrameTarget.IEntity`), and every read then goes through the
- * engine's one frame evaluator (`AutoMovieCoreMotionFrame`), so a human law
- * and a non-human one read the same frame the same way.
- *
- * Use it to know where something is before a command aims at it: a goal's
- * position for `AutoMovieMotionHumanReach`, a gaze point for
- * `AutoMovieMotionHumanLook`, a landing for `AutoMovieMotionHumanWarp`. The
- * commands themselves take frame targets and read them here, so a law reads a
- * frame directly only to derive a value from it, such as a distance or a
- * height.
- *
- * The example reads where a mug's handle is half a second into the action, and
- * a point 10 cm above it.
+ * Most actions name an `IAutoMovieMotionFrameTarget` directly. Use the
+ * declared forms for a target that a scene gives, or a place beside it on the
+ * same surface. The readers taking an action's context answer where a frame
+ * is now, through the compiler's frame services, for a law that derives a
+ * value from it, such as a distance or a height.
  *
  * @example
- *   const handle = AutoMovieMotionHumanFrame.prepareAt(context, {
- *     target: { type: "site", entity: "mug", site: "handle" },
- *   })(0.5);
- *   const above = AutoMovieMotionHumanFrame.prepareAt(context, {
- *     target: {
- *       type: "offset",
- *       of: { type: "site", entity: "mug", site: "handle" },
- *       transform: {
- *         position: { x: 0, y: 0.1, z: 0 },
- *         rotation: { x: 0, y: 0, z: 0, w: 1 },
- *       },
- *       axes: "world",
- *     },
- *   })(0.5);
+ *   // A point 2 cm up the surface from what the scene points at.
+ *   const beside = AutoMovieMotionHumanFrame.surfacePatch({
+ *     of: AutoMovieMotionHumanFrame.of({ target: params.target }),
+ *     placement: { type: "offset", up: 0.02, out: 0 },
+ *   });
  */
 export namespace AutoMovieMotionHumanFrame {
   /**
-   * Read a signed distance in metres along an affordance's declared length.
+   * State a scene's target as a frame: a person's region, a prop's site or a
+   * point.
+   *
+   * @param props The target, and whether a point faces as the performer does.
+   * @returns The frame.
    */
-  export function affordanceDistance(
-    context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
-    subject: string,
-    site: string,
-    share: number,
-  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
-    return frameAffordanceDistance(context, subject, site, share);
+  export function of(
+    props: IAutoMovieMotionHumanFrame.IOf,
+  ): IAutoMovieMotionFrameTarget;
+
+  /**
+   * Convert a screenplay target to a frame target in an action's context.
+   *
+   * Another person's region becomes that performer's site, the performer's own
+   * region its own site, a prop its affordance site or, with no point, its
+   * root, and a point a level world frame there.
+   *
+   * @param context The action's context, whose entry heading `entry` reads.
+   * @param props The screenplay target and the facing.
+   * @returns The frame target, or a parameter failure for a target that names
+   *   nothing.
+   */
+  export function of(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFrame.IOf,
+  ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null>;
+
+  export function of(
+    first: IAutoMovieMotionHumanActionContext | IAutoMovieMotionHumanFrame.IOf,
+    props?: IAutoMovieMotionHumanFrame.IOf,
+  ):
+    | IAutoMovieMotionFrameTarget
+    | IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
+    if (props !== undefined)
+      return resolveHumanReferenceTarget(
+        first as IAutoMovieMotionHumanActionContext,
+        props,
+      );
+    const declared: IAutoMovieMotionHumanFrame.IOf =
+      first as IAutoMovieMotionHumanFrame.IOf;
+    const target: IAutoMovieMotionFrameTarget = declareHumanTargetFrame(
+      declared.target,
+    );
+    return declared.facing === undefined
+      ? target
+      : { type: "between", a: target, b: target, axes: "root" };
   }
 
   /**
-   * Verify a displayed hand and a moving target meet on the named cue.
+   * State a place in a surface's plane: an offset from its centre, or the point
+   * of a disc nearest another frame. It keeps the surface's attitude.
+   *
+   * @param props The surface and the place on it.
+   * @returns The frame.
    */
-  export function verifyHandContact(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFrame.IHandContact,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanHandContactVerification(context, props);
+  export function surfacePatch(
+    props: Omit<
+      Extract<IAutoMovieMotionFrameTarget, { type: "surfacePatch" }>,
+      "type"
+    >,
+  ): IAutoMovieMotionFrameTargetSurfacePatch<
+    IAutoMovieMotionFrameTarget,
+    IAutoMovieMotionFrameTargetSurfacePatch.IHumanCentre
+  > {
+    return { type: "surfacePatch", ...props };
   }
 
   /**
    * Convert a body-relative distance to metres using the entered performer.
+   *
+   * @param context The action's context.
+   * @param measure The body length the share is of.
+   * @param share The share of it.
+   * @returns Metres.
    */
   export function distance(
     context: IAutoMovieMotionHumanActionContext,
@@ -121,6 +140,12 @@ export namespace AutoMovieMotionHumanFrame {
 
   /**
    * Scale an arm-relative landmark, with its X pointing out on each side.
+   *
+   * @param context The action's context.
+   * @param side The arm.
+   * @param share The landmark as shares of the arm.
+   * @param radius A radius to keep the landmark outside of.
+   * @returns The landmark, metres.
    */
   export function armOffset(
     context: IAutoMovieMotionHumanActionContext,
@@ -133,6 +158,10 @@ export namespace AutoMovieMotionHumanFrame {
 
   /**
    * Resolve a screenplay point as a moving offset from the performer's root.
+   *
+   * @param context The action's context.
+   * @param target The screenplay point.
+   * @returns The frame target.
    */
   export function relativePoint(
     context: IAutoMovieMotionHumanActionContext,
@@ -143,9 +172,11 @@ export namespace AutoMovieMotionHumanFrame {
 
   /**
    * Test all requested conditions on a prop at an action-local second.
-   * A ball is a portable single sphere held by the performer. Articulation
-   * bounds include the film refinement in the travel's own unit.
    * Missing props, sites and articulations answer false.
+   *
+   * @param context The action's context.
+   * @param props The prop and its conditions.
+   * @returns Whether every condition holds.
    */
   export function affords(
     context: IAutoMovieMotionHumanActionContext,
@@ -155,40 +186,12 @@ export namespace AutoMovieMotionHumanFrame {
   }
 
   /**
-   * Place an origin in a frame's tangent plane, keeping the surface rotation.
-   * A draw fixes its two coordinates from one series when the target is
-   * authored. A nearest placement projects the other frame's live origin
-   * onto the plane and clamps it to the disc.
-   *
-   * @param context The occurrence's seeded series.
-   * @param props The centre, placement and radius refusal axis.
-   * @returns A target that follows the surface at its read second.
-   *   A negative radius returns a parameter failure.
-   */
-  export function surfacePatch(
-    context: Pick<IAutoMovieMotionHumanActionContext, "series">,
-    props: IAutoMovieMotionHumanFrame.ISurfacePatch,
-  ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
-    return prepareHumanSurfacePatchTarget(context, props);
-  }
-
-  /**
    * A horizontal frame on the floor: an origin and a heading, with readers that
    * turn points between the frame and the world.
    *
-   * Use it where a law lays out its own geometry around a performer or a place
-   * on the floor: footholds a stride apart, a rung a reach ahead, a board's
-   * deck under the feet. For where a performer, a prop or a site is at a
-   * second of the action, read `prepareAt` instead.
-   *
    * Local coordinates follow the canonical body: `x` toward the frame's left,
    * `y` up and `z` forward, metres. A heading of 0° faces world +Z and 90°
-   * faces world +X, a right-handed turn about +Y, so the frame's forward is
-   * world `(sin yaw, 0, cos yaw)` and its left `(cos yaw, 0, -sin yaw)`. The
-   * origin and heading are copied, so a later change to the caller's vector
-   * moves nothing. No refusal; skill and seed change nothing here.
-   *
-   * Modeled on Drake `RigidTransform` (`multiply`, `inverse`) restricted to a yaw about +Y.
+   * faces world +X.
    *
    * @param origin The frame's origin, world metres.
    * @param yaw The heading, degrees about world +Y.
@@ -203,14 +206,8 @@ export namespace AutoMovieMotionHumanFrame {
 
   /**
    * The heading a world rotation faces on the floor: its forward axis (+Z)
-   * projected on the floor, as `floor` measures a heading.
-   *
-   * Use it to read a performer's, a foot's or a prop's heading from its
-   * rotation, such as the heading a law lays its next floor frame along. A
-   * rotation facing straight up or down has no defined heading and reads 0°.
-   * No refusal; skill and seed change nothing here.
-   *
-   * Modeled on Unity `Quaternion.eulerAngles`'s yaw.
+   * projected on the floor, as `floor` measures a heading. A rotation facing
+   * straight up or down reads 0°.
    *
    * @param rotation A world rotation.
    * @returns Degrees about world +Y, in (-180, 180].
@@ -220,49 +217,11 @@ export namespace AutoMovieMotionHumanFrame {
   }
 
   /**
-   * Lay out places for a group on the floor: a line, a column, a circle, an
-   * arc or a grid of `count` places around a centre, each place's +Z its
-   * facing.
-   *
-   * Use the places as the performers' starting frames or step targets for an
-   * ensemble. Inputs: `spacing`, metres between neighbours; `heading`, degrees
-   * about +Y of the formation's front; `radius`, metres, for a circle or an
-   * arc, from the spacing when absent; `span`, degrees an arc covers, 180 when
-   * absent; `columns`, a grid's width; `facing`, where each place faces,
-   * `heading` for a line, a column or a grid and `center` for a circle or an
-   * arc when absent.
-   *
-   * A line runs across the front, centred; a column runs front to back, the
-   * first place in front; a grid fills rows of `columns` front to back; a
-   * circle spaces its places evenly round the centre, the first ahead; an arc
-   * spaces them evenly over `span` degrees centred ahead. A circle's radius
-   * defaults to the one whose arc between neighbours is `spacing`, as an
-   * arc's does. Skill and seed change nothing here.
-   *
-   * Modeled on evenly spaced slots, as Unity `Grid` lays cells and a circle divides 360 degrees.
-   *
-   * @param props The shape, count, centre, spacing and facing.
-   * @returns The places, world metres, in order.
-   *   An invalid count or spacing returns a parameter finding for each invalid field.
-   */
-  export function formation(
-    props: IAutoMovieMotionHumanFrame.IFormation,
-  ): IAutoMovieResult<IAutoMovieRigidTransform[], IAutoMovieMotionError, null> {
-    return frameFormation(props);
-  }
-
-  /**
    * Read the distance between two targets' origins at a second, metres.
-   *
-   * Use it to size a law's own geometry, such as how far a mouthpiece is from
-   * the mouth or which of two sites lies farther from the hand. Both targets
-   * are read as `prepareAt` reads them. Skill and seed change nothing here.
-   *
-   * Modeled on Unity `Vector3.Distance` between two frames' origins.
    *
    * @param context The action's context.
    * @param props The two targets.
-   * @returns The distance in metres or the findings from unavailable targets at `t`.
+   * @returns The reader, at `t` seconds of the action.
    */
   export function prepareDistance(
     context: IAutoMovieMotionHumanActionContext,
@@ -273,16 +232,11 @@ export namespace AutoMovieMotionHumanFrame {
 
   /**
    * Read whether a target's +Y points straight up at a second, within the
-   * film's angle refinement (`AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE`,
-   * 0.5°): a surface level enough to rest a thing on or strike flat.
-   *
-   * Modeled on Unity `Vector3.Angle` between the frame's up and the world's.
-   *
-   * Skill and seed change nothing here.
+   * film's angle refinement.
    *
    * @param context The action's context.
    * @param props The target.
-   * @returns The level test or the findings from an unavailable target at `t`.
+   * @returns The reader, at `t` seconds of the action.
    */
   export function prepareLevel(
     context: IAutoMovieMotionHumanActionContext,
@@ -292,61 +246,14 @@ export namespace AutoMovieMotionHumanFrame {
   }
 
   /**
-   * Read which face of a link points lowest at a second: of `front`, `back`,
-   * `left` and `right`, the one whose surface normal points most nearly down,
-   * such as the underside of a partner's forearm a palm cups.
-   *
-   * Pass the result as a segment target's `face`. Ties go in that order.
-   *
-   * Modeled on Godot `SkeletonModifier3D` reading a bone's faces in its pose.
-   *
-   * Skill and seed change nothing here.
-   *
-   * @param context The action's context.
-   * @param props The link and the share along it.
-   * @returns The reader, at `t` seconds of the action: the lowest face.
-   *   A missing performer returns a participant failure.
-   */
-  export function prepareUnder(
-    context: IAutoMovieMotionHumanActionContext,
-    props: Pick<
-      IAutoMovieMotionHumanFrame.IUnderProps,
-      "link" | "share" | "entity"
-    >,
-  ): (
-    t: number,
-  ) => IAutoMovieResult<
-    NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>,
-    IAutoMovieMotionError,
-    null
-  > {
-    return prepareHumanReferenceUnderFace(context, props);
-  }
-
-  /**
    * Read a prop's surface where a body bears on it: the surface's frame, its
    * +Y out of the material, and its finite outline in that frame, at a second
    * of the action.
    *
-   * Use it to lay a law's geometry on a surface's own extent, such as the
-   * stride a slope's deck leaves or where a seat's front edge lies; a surface
-   * keeps its outline while its frame follows the prop's displayed
-   * articulation. For a point a part touches, plant or place it with the
-   * commands that own the contact instead. Inputs: `prop`, the prop's subject;
-   * `site`, the surface's affordance id. The outline is the affordance's own outline, else the
-   * convex hull of its extent, else the rectangle of its width and depth
-   * (centred, or running back from a seat's front edge), scaled by the site's
-   * frame. Skill and seed change nothing here.
-   *
-   * Modeled on Godot `CollisionShape3D` reading a shape's outline in its node's frame.
-   *
    * @param context The action's context.
    * @param props The prop and its surface.
    * @returns The reader, at `t` seconds of the action: the surface, or null
-   *   where the prop has no such surface or the surface states no extent (a
-   *   point-only site). A refused articulation returns the site's findings
-   *   and no face for a contact.
-   *   A missing prop returns an affordance failure.
+   *   where the prop has no such surface.
    */
   export function prepareFace(
     context: IAutoMovieMotionHumanActionContext,
@@ -360,32 +267,9 @@ export namespace AutoMovieMotionHumanFrame {
   /**
    * A frame target's world frame, read at a second of the action.
    *
-   * Use it wherever a command aims at, lands on or holds to something: a goal's
-   * target, a warp's landing, a look's point. For the frame's motion as well (a
-   * give riding a moving body, a release's velocity), use `prepareSample`; for a goal
-   * held in another moving frame, `prepareRelative`. The second is seconds since the
-   * action's start; `delay` reads another performer that many seconds earlier
-   * (a reaction time), the acting performer never. Skill and seed change
-   * nothing here. The frames follow the engine's rigid-transform composition
-   * (`AutoMovieCoreMotionFrame`); a reflection is the Householder reflection
-   * made proper.
-   *
    * @param context The action's context.
    * @param props The target and the reaction delay.
    * @returns The reader, at `t` seconds of the action: the frame, world metres.
-   *   The reader returns `affordance` (axis `target.prop`) for
-   *   a held prop no hand of the performer holds at its entry, `parameter`
-   *   (axis `target.side`) for a place on the body (`carry`, `hang`, `clasp`,
-   *   `behindHead`, `chinOnFists`, `aboveKnee`, `presented`, `shoulder`) with
-   *   no side and (axis
-   *   `target.limb`) for a leg at any of them but `hang`, `participant` (axis
-   *   `target.prop`) for a worn prop nobody wears at the second, and
-   *   `affordance` (axis `target.site`) for a worn prop's site it lacks.
-   *   A share outside [0, 1], a nonpositive ring radius, a coincident aim or a
-   *   roll guide parallel to the aim within the angle refinement also refuses.
-   *   A lap with no horizontal direction from hips to knees refuses with `base`.
-   *   A sample also fails when the target names an entity, a link or a site the
-   *   performance does not have.
    */
   export function prepareAt(
     context: IAutoMovieMotionHumanActionContext,
@@ -400,21 +284,9 @@ export namespace AutoMovieMotionHumanFrame {
    * A frame target's world frame, with its velocity, angular velocity and
    * acceleration, read at a second of the action.
    *
-   * The acting performer's root on a carrier uses the carrier's supplied frame
-   * and rates at the requested action second. Fixed world-axis offsets and
-   * fixed world mirrors carry those rates through the engine's composition.
-   * The engine takes central differences at its plan step for timed target
-   * values or where rates are unavailable, with second-order error for smooth
-   * motion. Use this for a command that moves with its frame, such as a grip
-   * released at speed. For the frame alone, `prepareAt` is cheaper. Skill and
-   * seed change nothing here.
-   *
    * @param context The action's context.
    * @param props The target and the reaction delay.
-   * @returns The reader, at `t` seconds of the action: world metres, metres per
-   *   second, radians per second and metres per second squared, with the
-   *   findings reported by the sampled frames.
-   *   Failed observations retain their findings as in {@link prepareAt}.
+   * @returns The reader, at `t` seconds of the action.
    */
   export function prepareSample(
     context: IAutoMovieMotionHumanActionContext,
@@ -422,24 +294,16 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     t: number,
   ) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null> {
-    return framePrepareSample(context, props);
+    return prepareExternalHumanFrame(context, props.target, props.delay).sample;
   }
 
   /**
-   * A frame target expressed in another target's frame, read at a second: for a law
-   * that must hold a path in a moving frame, such as a stroke in the shoulder's
-   * frame while the root travels.
-   *
-   * Use it to state a goal in another frame; for a moving frame's rate, use
-   * `prepareSample`, and for a fixed offset from a frame, an `offset` target read by
-   * `prepareAt`. Both targets are read at the same second on the same posture so far.
-   * Skill and seed change nothing here.
+   * A frame target expressed in another target's frame, read at a second.
    *
    * @param context The action's context.
    * @param props The target and the frame it is expressed in.
    * @returns The reader, at `t` seconds of the action: the target's frame
    *   relative to `in`, metres.
-   *   Failed observations retain their findings as in {@link prepareAt}.
    */
   export function prepareRelative(
     context: IAutoMovieMotionHumanActionContext,
@@ -452,31 +316,11 @@ export namespace AutoMovieMotionHumanFrame {
 
   /**
    * Where a ray first meets a body's skin, read at a second of the action, as a
-   * frame: its origin the hit point, its +Y the skin's outward normal there,
-   * its +Z the ray's direction made square to that normal (the way a hand
-   * arriving along the ray would lie), and +X completing a right-handed frame.
-   *
-   * Use it to lay a hand, a cheek or a held thing on a body's surface where no
-   * named region sits: a palm resting on the trunk beside the navel, a hand
-   * flat on a partner's back. For a named region, use a `site` target; for a
-   * point along a limb, a `segment` target. The ray reads the acting
-   * performer's own posture so far, or another performer as `prepareAt` reads them (a
-   * reaction `delay` earlier; a modifier sees their stages before its own).
-   * `links` limits it to those links' colliders, so a hand reaching the trunk
-   * does not stop on an arm in the way. The colliders are the body's own
-   * profile shapes, met by sphere tracing on their signed distance (Hart
-   * 1996), to a hundredth of a millimetre. Skill and seed
-   * change nothing here.
+   * frame: its origin the hit point and its +Y the skin's outward normal.
    *
    * @param context The action's context.
-   * @param props The performer, the ray's length (`distance`, 1 m when
-   *   absent), the links and the delay.
+   * @param props The performer, the ray's length, the links and the delay.
    * @returns The reader, of a ray and its second: the frame, world metres.
-   *   Returns a `parameter` finding (axis `direction`) for a
-   *   zero direction or (axis `distance`) a length that is not positive, and
-   *   `reach` (axis `direction`) when the ray passes the body within its length
-   *   (fix: aim the ray at the body from outside it, or lengthen it).
-   *   A missing performer returns a participant failure.
    */
   export function prepareHit(
     context: IAutoMovieMotionHumanActionContext,
@@ -491,37 +335,11 @@ export namespace AutoMovieMotionHumanFrame {
   }
 
   /**
-   * Convert a screenplay target (`IAutoMovieMotionTarget`) to a frame target.
-   *
-   * Another person's region becomes that performer's site, the performer's own
-   * region its own site, a prop its affordance site or, with no point, its
-   * root, and a point a level world frame there. Choose world axes, the
-   * entry heading or an inward palm direction halfway from the reaching
-   * shoulder's bearing to the opposite shoulder's direction.
-   *
-   * Use it only to carry a screenplay's target (`IAutoMovieMotionTarget`) into
-   * the commands; a law writing its own target names the frame target directly.
-   * Skill and seed change nothing here.
-   *
-   * @param context The action's context, whose entry heading `entry` reads.
-   * @param props The screenplay target and the facing.
-   * @returns The frame target.
-   *   A target that names nothing returns a parameter failure.
-   */
-  export function of(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFrame.IOf,
-  ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
-    return resolveHumanReferenceTarget(context, props);
-  }
-
-  /**
    * Read the near and far sill frames of an opening.
    *
-   * The frames sit at the opening's height where its centreline meets the
-   * obstacle footprint. Their +Z points through the opening away from entry.
-   * A missing obstacle returns a participant failure. A missing, ambiguous
-   * or misplaced opening returns an affordance failure.
+   * @param context The action's context.
+   * @param props The obstacle and its opening.
+   * @returns The sills, or a participant or affordance failure.
    */
   export function doorway(
     context: IAutoMovieMotionHumanActionContext,
@@ -533,12 +351,9 @@ export namespace AutoMovieMotionHumanFrame {
   /**
    * Test whether a world point is on the prop's named top at an action second.
    *
-   * The surface defaults to `surface`. Its +Y must meet the film angle
-   * refinement from world up. The point must meet the position refinement
-   * from the plane and lie within the declared footprint, including its edge.
-   * A missing prop or surface answers false. An unstated width or depth is
-   * unbounded when the surface supplies no outline or extent. A refused
-   * articulation retains the test on the displayed top when available.
+   * @param context The action's context.
+   * @param props The prop and its surface.
+   * @returns The test, of a point and its second.
    */
   export function prepareOnTop(
     context: IAutoMovieMotionHumanActionContext,
@@ -549,23 +364,26 @@ export namespace AutoMovieMotionHumanFrame {
     return prepareHumanOnTop(context, props);
   }
 
-  /** Read the board's displayed sole frames at one action-local second. */
+  /**
+   * Read the board's displayed sole frames at one action-local second.
+   *
+   * @param context The action's context.
+   * @param props The board and the second.
+   * @returns The sole frames, or a participant or affordance failure.
+   */
   export function binding(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IBindingProps,
   ): IAutoMovieMotionHumanFrame.IBindingResult {
-    return frameBinding(context, props);
+    return prepareReferenceBoardBindings(context, props)(props.time);
   }
 
   /**
    * Prepare the board's sole frames for reads at action-local seconds.
    *
-   * At entry, assign `frontBinding` and `rearBinding` to the feet by the
-   * smaller total squared horizontal distance from their ankles. Ties put
-   * the left foot in front. The chosen sites follow the board.
-   * A missing board returns a participant failure. A missing binding site
-   * returns an affordance failure. Use `prepareBoardEdge` for snow contact;
-   * stock boards leave the corresponding bite angle undefined.
+   * @param context The action's context.
+   * @param props The board.
+   * @returns The reader, at `t` seconds of the action.
    */
   export function prepareBinding(
     context: IAutoMovieMotionHumanActionContext,
@@ -577,10 +395,9 @@ export namespace AutoMovieMotionHumanFrame {
   /**
    * Test whether the chosen board edge is lower and within 2 cm of the snow.
    *
-   * The query takes an action-local second and the world snow elevation.
-   * Missing edge sites or a missing board answer false. This is the board
-   * ride's edge test from `sceneWinter.ts` at
-   * eb9a001caed3a263b994c92a27c0cd49d8ac988f.
+   * @param context The action's context.
+   * @param props The board and its edge.
+   * @returns The test, of a second and the snow's elevation.
    */
   export function prepareBoardEdge(
     context: IAutoMovieMotionHumanActionContext,
@@ -594,14 +411,9 @@ export namespace AutoMovieMotionHumanFrame {
   /**
    * Read a grip frame on a prop's named bar at an action-local second.
    *
-   * Name the bar with a site target. Its declared length runs along the site's
-   * +X. The result's +Z follows the bar from low to high, or along the site's
-   * +X on a level bar. Its +Y faces the entry root square to the bar, using the
-   * site's +Y if the root lies on the axis.
-   * An omitted height uses the midpoint. Heights within the film's position
-   * refinement of an end snap to it. On a level bar they use its midpoint.
-   * A missing bar returns an affordance failure. A height beyond its ends
-   * returns a reach failure with the available world heights in metres.
+   * @param context The action's context.
+   * @param props The bar and the height.
+   * @returns The grip frame, or an affordance or reach failure.
    */
   export function bar(
     context: IAutoMovieMotionHumanActionContext,
@@ -613,14 +425,9 @@ export namespace AutoMovieMotionHumanFrame {
   /**
    * Read a point on the wall's finite `face` in front of the displayed toe.
    *
-   * Height is relative to the requested foot's entry plant, or the other
-   * foot's plant if the requested foot is free. The entry root supplies the
-   * height reference when both feet are free. The along offset follows the wall
-   * in the entry heading's direction, or along world up crossed with the
-   * outward normal for a head-on approach. Both inputs are in metres.
-   * The resulting +Y points out of the face and +Z points up it.
-   * A missing wall or face returns a participant or affordance failure.
-   * A point outside the face returns a reach failure on `height`.
+   * @param context The action's context.
+   * @param props The wall, the foot, the height and the offset along it.
+   * @returns The point's frame, or a participant, affordance or reach failure.
    */
   export function wall(
     context: IAutoMovieMotionHumanActionContext,
@@ -632,12 +439,9 @@ export namespace AutoMovieMotionHumanFrame {
   /**
    * Read a level heel placement along the entry heading.
    *
-   * With no landing prop, the heel lies on the world floor beyond the solid's
-   * far extent. For a gap, each prop must have one fixed, level rectangular top
-   * square to the heading. The heel is placed beyond the far deck's near edge,
-   * with room left for the foot and a margin to either side.
-   * Clearance defaults to 0.1 m. The result gives a failure for missing props,
-   * unusable crossing geometry or insufficient landing room.
+   * @param context The action's context.
+   * @param props The obstacle, the landing and the clearance.
+   * @returns The heel's frame, or a failure for missing props or room.
    */
   export function beyond(
     context: IAutoMovieMotionHumanActionContext,

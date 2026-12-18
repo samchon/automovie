@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { TREE_BANDS } from "../internal/vegetation-geometry/TREE_BANDS";
 import { TREE_BRANCH_BANDS } from "../internal/vegetation-geometry/TREE_BRANCH_BANDS";
 import { TREE_BREAST_HEIGHT } from "../internal/vegetation-geometry/TREE_BREAST_HEIGHT";
@@ -11,8 +11,6 @@ import { TREE_MAX_BRANCHES } from "../internal/vegetation-geometry/TREE_MAX_BRAN
 import { TREE_RUPTURE } from "../internal/vegetation-geometry/TREE_RUPTURE";
 import { TREE_SEAT_OUT } from "../internal/vegetation-geometry/TREE_SEAT_OUT";
 import { TREE_UNITS } from "../internal/vegetation-geometry/TREE_UNITS";
-import { branchCountTreeArchetype } from "../internal/vegetation-geometry/branchCountTreeArchetype";
-import { cantileverTreeArchetype } from "../internal/vegetation-geometry/cantileverTreeArchetype";
 import { createTreeArchetype } from "../internal/vegetation-geometry/createTreeArchetype";
 
 /** Constructs the tree archetype from its recipe. */
@@ -34,13 +32,12 @@ export namespace AutoMovieArchetypeTree {
    * where the wood is. It stands rooted in soil, which no measured pair covers,
    * so its body carries no friction.
    *
-   * Asked for `branches`, it also draws that many lower branches, horizontal
-   * rods from the trunk turned `DIVERGENCE` apart and `branchGap` apart in
-   * height from `branchHeight`, published as `branch<k>` bars and `seat<k>`
-   * astride seats with the load each bears before its root ruptures
-   * (`cantilever` on the wood's `RUPTURE`), and the trunk as the `bole` bar.
-   * Their mass share comes from the crown's by their wood volume against the
-   * trunk's. Without branches the tree is drawn exactly as before.
+   * Asked for `branches`, it also has that many lower branches, level rods from
+   * the trunk turned `DIVERGENCE` apart and `branchGap` apart in height from
+   * `branchHeight`, published as `branch<k>` bars and `seat<k>` astride seats
+   * with the load each bears before its root ruptures at the wood's `RUPTURE`,
+   * and the trunk as the `bole` bar. Their mass share comes from the crown's by
+   * their wood volume against the trunk's.
    *
    * @param params The kind, the branch count and any dimension the author
    *   fixes.
@@ -146,12 +143,12 @@ export namespace AutoMovieArchetypeTree {
     | "branchDiameter"
     | "branchLength";
 
-  /** Every free dimension. */
-  export type Dimension = TreeDimension | BranchDimension;
+  /** Every dimension; `branches` is the count of lower branches. */
+  export type Dimension = TreeDimension | BranchDimension | "branches";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = TREE_UNITS;
 
   /**
@@ -168,7 +165,7 @@ export namespace AutoMovieArchetypeTree {
     /**
      * How many lower branches to draw below the crown, a whole number from 0 to
      * `MAX_BRANCHES`; none when absent, and a branch dimension fixed then is
-     * not read.
+     * refused.
      *
      * @minimum 0
      * @maximum 6
@@ -179,19 +176,6 @@ export namespace AutoMovieArchetypeTree {
 
   /** The most lower branches a tree draws. */
   export const MAX_BRANCHES: number = TREE_MAX_BRANCHES;
-
-  /**
-   * The admitted branch count.
-   *
-   * @param value The count asked for.
-   * @returns Zero when absent, or the whole number from zero through
-   *   `MAX_BRANCHES`. Other inputs return a finding on `branches`.
-   */
-  export function branchCount(
-    value: number | undefined,
-  ): AutoMovieArchetype.IAdmission<number> {
-    return branchCountTreeArchetype(value);
-  }
 
   /**
    * The turn about the trunk from each branch to the next, degrees: the golden
@@ -214,34 +198,16 @@ export namespace AutoMovieArchetypeTree {
   export const RUPTURE: Readonly<Record<Kind, number>> = TREE_RUPTURE;
 
   /**
-   * The load a round cantilever bears at a distance from its root before its
-   * root ruptures: the bending stress `32 F x / (pi d^3)` at the root set to
-   * the modulus of rupture.
-   *
-   * @param rupture The modulus of rupture, pascals.
-   * @param diameter The branch's diameter, metres.
-   * @param distance The load's distance from the trunk face, metres.
-   * @returns The load, newtons.
-   */
-  export function cantilever(
-    rupture: number,
-    diameter: number,
-    distance: number,
-  ): number {
-    return cantileverTreeArchetype(rupture, diameter, distance);
-  }
-
-  /**
    * Each branch dimension's band, provisional: no forestry source states a
    * climbable tree's lower limbs, so the bands stage one, the lowest branch
    * from a standing reach to beyond a jump's.
    */
   export const BRANCH_BANDS: Readonly<
-    Record<BranchDimension, IAutoMovieArchetypeBand>
+    Record<BranchDimension, IAutoMovieModelBand>
   > = TREE_BRANCH_BANDS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<TreeDimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<TreeDimension, IAutoMovieModelBand>>>
   > = TREE_BANDS;
 }

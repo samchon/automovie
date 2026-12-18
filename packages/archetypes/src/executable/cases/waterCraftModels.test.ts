@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeWheelchair } from "../../vehicles/land/AutoMovieArchetypeWheelchair";
+import { AutoMovieArchetypeDinghy } from "../../vehicles/water/AutoMovieArchetypeDinghy";
+import { AutoMovieArchetypeDoubleScull } from "../../vehicles/water/AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypeKayak } from "../../vehicles/water/AutoMovieArchetypeKayak";
+import { AutoMovieArchetypeKayakPaddle } from "../../vehicles/water/AutoMovieArchetypeKayakPaddle";
+import { AutoMovieArchetypeScenicShip } from "../../vehicles/water/AutoMovieArchetypeScenicShip";
+
+const near = (
+  actual: number,
+  expected: number,
+  label: string,
+  within: number = 1e-9,
+): void =>
+  assert.ok(
+    Math.abs(actual - expected) <= within,
+    `${label}: ${actual} is not ${expected}`,
+  );
+
+describe("hulls of one published size", (): void => {
+  test("keep the Pungo 120's, the dinghy's and the double scull's figures for any seed", (): void => {
+    for (const seed of [undefined, 1, 7]) {
+      const kayak = requireArchetypeFixture(
+        AutoMovieArchetypeKayak.create({}, seed),
+      );
+      near(kayak.dimensions.length!, 3.66, "kayak length", 1e-12);
+      near(kayak.dimensions.beam!, 0.74, "kayak beam", 1e-12);
+      near(kayak.dimensions.cockpitWidth!, 0.56, "cockpit", 1e-12);
+      assert.deepEqual(
+        kayak.affordances.map(({ id }) => id),
+        ["seat", "leftFoot", "rightFoot"],
+      );
+      const dinghy = requireArchetypeFixture(
+        AutoMovieArchetypeDinghy.create({}, seed),
+      );
+      assert.equal(dinghy.dimensions.length, 3.64);
+      assert.equal(dinghy.dimensions.beam, 1.42);
+      near(
+        dinghy.affordance("rudder").frame.translation.z,
+        -1.82,
+        "rudder",
+        1e-12,
+      );
+      const scull = requireArchetypeFixture(
+        AutoMovieArchetypeDoubleScull.create({}, seed),
+      );
+      assert.equal(scull.dimensions.length, 9.4);
+      assert.equal(scull.dimensions.oarLength, 2.9);
+    }
+  });
+});
+
+describe("a kayak paddle", (): void => {
+  test("turns its tips away from the shaft and its thumbs toward the middle", (): void => {
+    const paddle = requireArchetypeFixture(
+      AutoMovieArchetypeKayakPaddle.create({ length: 2.4 }, 1),
+    );
+    for (const [side, sign] of [
+      ["left", 1],
+      ["right", -1],
+    ] as const) {
+      const tip = paddle.affordance(`${side}Tip`);
+      near(tip.frame.translation.x, sign * 1.2, `${side} tip`, 1e-12);
+      near(AutoMovieArchetypeFrame.axis(tip.frame, "y").x, sign, `${side} out`);
+      const grip = paddle.affordance(`${side}Grip`);
+      near(
+        AutoMovieArchetypeFrame.axis(grip.frame, "x").x,
+        -sign,
+        `${side} thumb`,
+      );
+    }
+    for (const seed of [1, 2, 3]) {
+      const length: number = requireArchetypeFixture(
+        AutoMovieArchetypeKayakPaddle.create({}, seed),
+      ).dimensions.length!;
+      assert.ok(length >= 2.2 && length <= 2.6, `${length}`);
+    }
+  });
+});
+
+describe("a scenic ship", (): void => {
+  test("seats four rowers a side only when oared", (): void => {
+    for (const [kind, count] of [
+      ["oared", 8],
+      ["wheelhouse", 0],
+    ] as const) {
+      const ship = requireArchetypeFixture(
+        AutoMovieArchetypeScenicShip.create({ kind }, 1),
+      );
+      assert.equal(
+        ship.affordances.filter(({ id }) => id.startsWith("rower-")).length,
+        count,
+        kind,
+      );
+    }
+  });
+});
+
+describe("a wheelchair", (): void => {
+  const chair = requireArchetypeFixture(
+    AutoMovieArchetypeWheelchair.create({ model: "ergo3-410-7" }, 1),
+  );
+
+  test("builds its read row whole, feet on the footplates and arms at the seat's sides", (): void => {
+    near(chair.dimensions.seatWidth!, 0.41, "seat width");
+    near(chair.dimensions.width!, 0.595, "width");
+    near(chair.dimensions.mass!, 14, "mass");
+    near(chair.affordance("seat").width!, 0.41, "seat site");
+    assert.deepEqual(chair.affordance("seat").footrests, {
+      left: "leftFootplate",
+      right: "rightFootplate",
+    });
+    for (const [id, sign] of [
+      ["leftArm", 1],
+      ["rightArm", -1],
+    ] as const) {
+      const arm = chair.affordance(id).frame.translation;
+      near(arm.x, sign * 0.205, `${id} x`);
+      near(arm.z, 0.435 / 2, `${id} z`);
+    }
+    near(chair.affordance("leftSpin").frame.translation.y, 12 * 0.0254, "axle");
+  });
+
+  test("gives a handrim only to a self-propelled chair", (): void => {
+    assert.ok(chair.affordances.some(({ id }) => id === "leftRim"));
+    const transport = requireArchetypeFixture(
+      AutoMovieArchetypeWheelchair.create({ kind: "transport" }, 1),
+    );
+    assert.ok(transport.affordances.every(({ id }) => !id.endsWith("Rim")));
+  });
+});

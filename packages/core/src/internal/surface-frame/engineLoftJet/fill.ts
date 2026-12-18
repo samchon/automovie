@@ -1,4 +1,5 @@
 import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
+import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { IControls } from "./IControls";
 import type { ILift } from "./ILift";
 import type { IStation } from "./IStation";
@@ -7,7 +8,7 @@ import type { IStation } from "./IStation";
 export function fill(station: IStation, n: number, t: number): void {
   const controls: IControls | null = station.controls;
   if (station.filled === undefined || controls === null) return;
-  const u: number = ((((t / (2 * Math.PI)) % 1) + 1) % 1) * n;
+  const u: number = positiveModulo(t / (2 * Math.PI), 1) * n;
   const i: number = Math.min(n - 1, Math.floor(u));
   const orderCount: number = controls.weights.length;
   for (let offset: number = -1; offset <= 2; offset++) {

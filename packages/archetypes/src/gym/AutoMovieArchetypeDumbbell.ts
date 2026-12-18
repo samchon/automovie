@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { DUMBBELL_BANDS } from "../internal/load-models/DUMBBELL_BANDS";
 import { DUMBBELL_KINDS } from "../internal/load-models/DUMBBELL_KINDS";
 import { DUMBBELL_SQUAT } from "../internal/load-models/DUMBBELL_SQUAT";
@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeDumbbell {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = DUMBBELL_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -74,6 +74,6 @@ export namespace AutoMovieArchetypeDumbbell {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = DUMBBELL_BANDS;
 }

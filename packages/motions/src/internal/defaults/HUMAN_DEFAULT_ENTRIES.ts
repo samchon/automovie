@@ -314,24 +314,6 @@ export const HUMAN_DEFAULT_ENTRIES: Readonly<
       "",
       provisional("the rolling resistance coefficient of a pushed cart or stroller on a level floor"),
     ),
-    entry(
-      "carry.boxWidth",
-      0.8,
-      "",
-      provisional("a box carried in both hands, its width as a share of the shoulders' width, standing for the load's own size"),
-    ),
-    entry(
-      "carry.boxReach",
-      1 / 3,
-      "",
-      provisional("how far before the hips a box carried in both hands is held, in arm lengths"),
-    ),
-    entry(
-      "carry.hipAhead",
-      0.2,
-      "",
-      provisional("how far before the hip joint a child carried on the hip sits, in arm lengths"),
-    ),
     entry("cover.hold", 0.33, "s", {
       type: "cited",
       citation:
@@ -681,6 +663,12 @@ export const HUMAN_DEFAULT_ENTRIES: Readonly<
       provisional("how far a keyboard's key goes down under a press"),
     ),
     entry(
+      "press.button",
+      0.005,
+      "m",
+      provisional("how far a push button without a declared travel goes in"),
+    ),
+    entry(
       "press.string",
       0.002,
       "m",
@@ -748,14 +736,6 @@ export const HUMAN_DEFAULT_ENTRIES: Readonly<
       "s",
       provisional(
         "the whole duration of a yawn and the stretch it comes with (Provine 1986, Ethology 72:109; unverified)",
-      ),
-    ),
-    entry(
-      "selfAction.yawnRise",
-      0.25,
-      "",
-      provisional(
-        "the share of a yawn's stretch its arms take to rise overhead, and again to come down",
       ),
     ),
     entry(

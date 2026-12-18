@@ -1,8 +1,8 @@
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
+import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { second } from "./second";
 import { width } from "./width";
-import { wrap } from "./wrap";
 
 /**
  * Read a tensor-product net and its partials up to second order.
@@ -19,7 +19,7 @@ export function field(
   const s1: number = relief.stations.end;
   if (s <= s0 || s >= s1) return [0, 0, 0, 0, 0, 0];
   const span: number = width(relief);
-  const offset: number = wrap(t - relief.phases.start);
+  const offset: number = positiveModulo(t - relief.phases.start, 2 * Math.PI);
   if (offset >= span) return [0, 0, 0, 0, 0, 0];
   const su: number = (relief.rows - 3) / (s1 - s0);
   const sv: number = (relief.columns - 3) / span;

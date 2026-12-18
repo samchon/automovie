@@ -31,10 +31,59 @@ import type { IAutoMovieMotionHumanRacket } from "../templates/activity/IAutoMov
  */
 export namespace IAutoMovieMotionHumanBaseball {
   /** Parameters. */
-  export interface IParams {
-    /** The position. */
-    kind: IAutoMovieMotionHumanBaseball.Kind;
+  export type IParams = ICatcherCrouch | IGroundBall | IBattingStance;
 
+  /** A catcher's crouch. */
+  export interface ICatcherCrouch extends IBase {
+    /** The position. */
+    kind: "catcherCrouch";
+
+    /**
+     * Where the glove's palm is presented: its centre from the standing pelvis
+     * along the performer's root frame as the action begins (`+Z` ahead, `+Y`
+     * up, `+X` to the performer's left), metres, held there in the world while
+     * the squat lowers the body. The origin is where the pelvis stands over the
+     * rig origin at rest, so `{ x: 0.1, y: -0.3, z: 0.55 }` sets a target a
+     * little below the standing hip, ahead of the knees. No measured study
+     * places a catcher's target, so the author does.
+     */
+    glove: IAutoMovieVector3;
+  }
+
+  /** The fielding of a ground ball. */
+  export interface IGroundBall extends IBase {
+    /** The position. */
+    kind: "groundBall";
+
+    /** The anchored ball fielded at `ready`; none when absent. */
+    grounder?: IGrounder;
+  }
+
+  /** A batting stance. */
+  export type IBattingStance = IBase & {
+    /** The position. */
+    kind: "battingStance";
+  } & (
+      | {
+          /** The foot, trunk and bat targets. */
+          address: IAutoMovieMotionHumanRacket.IStance &
+            IAutoMovieMotionHumanRacket.IHeldAddress;
+
+          /** The held bat. */
+          bat: string;
+        }
+      | {
+          /** The foot, trunk and hand targets. */
+          address: IAutoMovieMotionHumanRacket.IStance &
+            IAutoMovieMotionHumanRacket.IRehearsedAddress;
+
+          /** A rehearsal has no bat. */
+          bat?: undefined;
+        }
+    );
+
+  /** What every position accepts. */
+  export interface IBase {
     /**
      * Seconds the position is held, at least 0: the author's, since no source
      * times a fielder's wait for the pitch or the ball.
@@ -52,27 +101,6 @@ export namespace IAutoMovieMotionHumanBaseball {
      * @minimum 0
      */
     relax?: number;
-
-    /**
-     * Where the catcher presents the glove's palm: its centre from the
-     * standing pelvis along the performer's root frame as the action begins
-     * (`+Z` ahead, `+Y` up, `+X` to the performer's left), metres, held there
-     * in the world while the squat lowers the body. The origin is where the
-     * pelvis stands over the rig origin at rest, so `{ x: 0.1, y: -0.3, z:
-     * 0.55 }` sets a target a little below the standing hip, ahead of the
-     * knees. No measured study places a catcher's target, so the author
-     * does. Required for `catcherCrouch`; `groundBall` ignores it.
-     */
-    glove?: IAutoMovieVector3;
-
-    /** The anchored ball fielded at `ready` when playing `groundBall`. */
-    grounder?: IGrounder;
-
-    /** The held bat for a batting stance. Omit to rehearse without one. */
-    bat?: string;
-
-    /** The foot, trunk and hand or bat targets for `battingStance`. */
-    address?: IAutoMovieMotionHumanRacket.IAddress;
 
     /** How it is performed. */
     manner?: IAutoMovieMotionManner;

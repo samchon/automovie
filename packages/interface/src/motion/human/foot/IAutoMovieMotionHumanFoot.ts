@@ -4,7 +4,6 @@ import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSi
 import type { IAutoMovieMotionContactFreedom } from "../../contact/IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type {
   IAutoMovieMotionHumanFootPivotOffset,
@@ -37,8 +36,17 @@ import type {
  * positive lifting them; `heading` is the foot's yaw about +Y in degrees (0 faces +Z).
  */
 export namespace IAutoMovieMotionHumanFoot {
-  /** One step in an entry-relative floor pattern. */
-  export type IPatternStep = readonly [lead: boolean, lateral: number, forward: number];
+  /**
+   * One step in an entry-relative floor pattern: whether the lead side steps,
+   * its lateral and forward offsets in shoulder widths, and whether the foot
+   * rolls over its ball before it steps (false when absent).
+   */
+  export type IPatternStep = readonly [
+    lead: boolean,
+    lateral: number,
+    forward: number,
+    forefoot?: boolean,
+  ];
 
   /** A footprint pattern repeated through supplied footfall windows. */
   export interface IPattern<Instant extends string> {
@@ -68,11 +76,14 @@ export namespace IAutoMovieMotionHumanFoot {
   }
 
   /**
-   * A foot planted on a surface frame over a window, bearing on a point.
+   * A foot planted over a window, bearing on a point.
    *
    * Use `fall: 0` to keep contact through the last sample. A foot already
    * bearing on the live site at entry turns about that point during the
    * opening ramp. A displaced foot approaches the site over the same ramp.
+   *
+   * Give `turns` to rock or pivot the foot about the bearing point, and `press`
+   * to push a plate it stands on.
    *
    * @template Instant The instants the phases name.
    */
@@ -83,8 +94,11 @@ export namespace IAutoMovieMotionHumanFoot {
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The foot. */
     side: AutoMovieHumanSide;
-    /** The surface frame it plants on, +Y its outward normal. */
-    target: IAutoMovieMotionFrameTarget;
+    /**
+     * The surface frame it plants on, +Y its outward normal; the place and the
+     * support it stands on as the action is entered when absent.
+     */
+    target?: IAutoMovieMotionFrameTarget;
     /** The point that bears; the sole when absent. */
     point?: "ball" | "heel" | "sole" | "toe";
     /**
@@ -98,6 +112,54 @@ export namespace IAutoMovieMotionHumanFoot {
     start: Instant;
     /** The instant it releases. */
     end: Instant;
+    /**
+     * The foot's attitude about the bearing point at instants, in time order,
+     * from the attitude it plants in; unturned when absent.
+     */
+    turns?: readonly ITurn<Instant>[];
+    /** The plate the foot pushes, and when; it only stands when absent. */
+    press?: IPress;
+  }
+
+  /**
+   * A planted foot turned about its bearing point at an instant.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ITurn<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The instant. */
+    time: Instant;
+    /**
+     * Degrees the free end stands off the surface: the heel over a bearing ball,
+     * or the toes over a bearing heel; flat when absent.
+     */
+    rise?: number;
+    /**
+     * Degrees about the surface normal, positive turning the toes away from the
+     * body's midline; straight when absent.
+     */
+    yaw?: number;
+  }
+
+  /** The strokes of a planted foot on a plate that moves under it. */
+  export interface IPress {
+    /** The plate's own travel, or the independent hinge or slider it rides. */
+    articulation: string;
+
+    /** The point held still throughout the strokes; the heel when absent. */
+    pivot?: "heel" | "ankle";
+
+    /**
+     * The strokes, in time order.
+     *
+     * @minItems 1
+     */
+    strokes: readonly IPedalPress[];
+
+    /** The transfer from the entry plant and back; the foot starts on the plate when absent. */
+    staging?: IPedalStaging;
   }
 
   /** Preserve an existing floor plant from the action's start until release. */
@@ -132,10 +194,10 @@ export namespace IAutoMovieMotionHumanFoot {
     /** The instant the rock starts. */
     start: Instant;
     /**
-     * The instant the rock reaches `angle` (a rise onto the toes arriving with a
-     * reach); the window's middle second when absent.
+     * The instant the rock reaches `angle`, such as a reach the body rises onto
+     * its toes for.
      */
-    peak?: Instant;
+    peak: Instant;
     /**
      * The last instant the rock holds `angle` before coming down; `peak` (no hold)
      * when absent.
@@ -206,26 +268,6 @@ export namespace IAutoMovieMotionHumanFoot {
     point: IAutoMovieVector3;
   }
 
-  /**
-   * Where the ankle goes, and how far the toes extend, when a planted foot reaches a
-   * rotation other than the one asked for: the foot turns about its contact, which
-   * stays where the goal put it, and the toes take back the pitch the foot lost, so
-   * they stay on the floor. When the shank leans past the ankle's dorsal range, this is
-   * the heel-off of the terminal stance rocker (Perry and Burnfield): the heel rises
-   * about the ball and the toes dorsiflex at the metatarsophalangeal joints. The ankle
-   * point and the toes' added flexion, degrees, positive lifting them.
-   */
-  export interface IHeelOffResult {
-    /**
-     * Ankle position in world metres after lifting the heel about the toe support.
-     */
-    ankle: IAutoMovieVector3;
-    /**
-     * ADDED toe-joint flexion in clinical degrees, positive lifting the toes; added to
-     * existing flexion to keep the sole contact.
-     */
-    toes: number;
-  }
   /**
    * A point of a foot's sole: the `heel`, the `ball`, the `toe`, the middle of heel and
    * ball (`sole`), or the toes' joint (`mtp`), the forefoot rocker's axis.
@@ -299,82 +341,11 @@ export namespace IAutoMovieMotionHumanFoot {
     /** The foot stops. */
     end: Instant;
 
-    /** The travel, metres, in the root's frame at `from`. */
+    /** The travel along the support, metres, in the root's frame at `start`. */
     along: IAutoMovieVector3;
 
     /** The sole part that bears; `sole` when absent. */
     part?: "sole" | "ball" | "heel";
-  }
-
-  /**
-   * Which foot and posture `sockets` reads.
-   */
-  export interface ISocketsProps {
-    /** The foot. */
-    side: AutoMovieHumanSide;
-
-    /** The posture to read; the action's entry pose when absent. */
-    posture?: IAutoMovieMotionHumanPosture;
-  }
-
-  /**
-   * Which sole point `point` reads, on which placed foot.
-   */
-  export interface IPointProps {
-    /** The foot. */
-    side: AutoMovieHumanSide;
-
-    /** The sole point. */
-    point: Point;
-
-    /** The foot's placement: its ankle and its world rotation from rest. */
-    foot: IPlacement;
-
-    /** The toes' flexion, degrees, positive lifting them; 0 when absent. */
-    toes?: number;
-  }
-
-  /**
-   * A foot placed about a sole point.
-   */
-  export interface IPlacementProps {
-    /** The foot. */
-    side: AutoMovieHumanSide;
-
-    /** The sole point kept on `at`, or an ankle-local offset. */
-    pivot: IPivotPoint;
-
-    /** Where the pivot lies, world metres. */
-    at: IAutoMovieVector3;
-
-    /** The foot's heading, degrees about +Y. */
-    heading: number;
-
-    /** The foot's pitch, degrees, positive toes up. */
-    pitch: number;
-
-    /** The toes' flexion, degrees, positive lifting them; 0 when absent. */
-    toes?: number;
-
-    /**
-     * The roll about the foot's forward axis, degrees, positive lifting its outer
-     * border; 0 when absent.
-     */
-    roll?: number;
-  }
-
-  /**
-   * A foot's heading, pitch and roll, degrees.
-   */
-  export interface IAttitude {
-    /** Degrees about +Y; 0 faces world +Z. */
-    heading: number;
-
-    /** Degrees, positive toes up. */
-    pitch: number;
-
-    /** Degrees about the forward axis, positive lifting the outer border. */
-    roll: number;
   }
 
   /**

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import type { HumanSlot } from "./HumanSlot";
 import { prepareHumanGroupContext } from "./prepareHumanGroupContext";
 import { prepareHumanOperand } from "./prepareHumanOperand";
 
@@ -18,7 +19,7 @@ export function appendHumanGroup<Instant extends string>(
   each: IAutoMovieMotionHumanEach,
   inputs: readonly IAutoMovieMotionHumanOperand<Instant>[] | undefined,
   base?: IAutoMovieMotionHumanAuthoring.IPartOutcome,
-  prior: readonly (IAutoMovieMotionHumanAuthoring.IPartOutcome | undefined)[] = outcomes,
+  prior: readonly HumanSlot[] = outcomes,
 ): void {
   const length: number | undefined = inputs?.length;
   if (length === 0) return;

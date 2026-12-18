@@ -17,6 +17,7 @@ function surface(side: THREE.Side): IInspectionSurface {
     object: new THREE.Mesh(),
     path: "floor",
     node: "floor",
+    ranges: [{ start: 0, end: 6, material }],
     positions,
     vertices: [0, 1, 2, 3, 4, 5],
     materials: [material, material],

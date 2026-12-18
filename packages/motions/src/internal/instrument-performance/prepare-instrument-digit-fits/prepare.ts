@@ -22,12 +22,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../../defaults/defaultsNumber";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareFrameRead } from "../../hand-placement/human-hand/prepareFrameRead";
 import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import { certifyHumanHandSequence } from "../../pose-clearance/certifyHumanHandSequence";
+import { certifyHumanDigits } from "../../motion-compiler/certificate/certifyHumanDigits";
 import type { Goals } from "./Goals";
 import type { IDigitMiss } from "./IDigitMiss";
 import type { IInstrumentDigit } from "./IInstrumentDigit";
@@ -39,10 +39,10 @@ export function prepare(
   side: AutoMovieHumanSide,
   digits: readonly IInstrumentDigit[],
 ): IInstrumentDigitFits {
-  const point = AutoMovieMotionHumanDefaults.number(context, {
+  const point = defaultsNumber(context, {
     key: "contact.point",
   });
-  const touch = AutoMovieMotionHumanDefaults.number(context, {
+  const touch = defaultsNumber(context, {
     key: "contact.touch",
   });
   const sensors = digits.map(({ digit, surface }: IInstrumentDigit) => {
@@ -155,12 +155,11 @@ export function prepare(
     },
     certify(
       tracks: readonly IAutoMovieMotionHumanPreparedJoint[],
-      poses: readonly IAutoMoviePose[],
       start: number,
       end: number,
-    ): ReturnType<typeof certifyHumanHandSequence> {
+    ): ReturnType<typeof certifyHumanDigits> {
       return unique.length > 1
-        ? certifyHumanHandSequence(context, unique, tracks, poses, start, end, touch.value)
+        ? certifyHumanDigits(context, unique, tracks, start, end, touch.value)
         : { success: true, value: undefined };
     },
   };

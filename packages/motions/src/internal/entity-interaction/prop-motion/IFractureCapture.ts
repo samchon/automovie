@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionProp } from "../../../primitives/entity/prop/AutoMovieMotionProp";
+import type { IFracturePlacement } from "./IFracturePlacement";
 
 /** The captured shard frame and its scope on the film clock. */
-export interface IFractureCapture extends AutoMovieMotionProp.IFracturePlacement {
+export interface IFractureCapture extends IFracturePlacement {
   readonly instant: Readonly<IAutoMovieMotionEntityPlan.IInstant>;
   readonly scope: IAutoMovieMotionInterval;
 }

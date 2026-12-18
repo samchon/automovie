@@ -13,7 +13,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedRoot,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanEvaluator } from "../../index";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -31,25 +31,25 @@ const KEYS: IHumanAimTrackKeys = {
   end: 2,
   input: "partner",
   bones: ["neck", "head"],
-  weights: [0.4, 1],
+  weights: [1, 0.4],
   axis: { x: 0, y: 0, z: 1 },
 };
 
-test("pairs each bone with its weight, the aimed bone last at full weight", () => {
+test("pairs each bone with its weight, the chain's root at full weight", () => {
   const aim: IAutoMovieMotionHumanPreparedAim = checkedAim(KEYS);
   assert.equal(aim.type, "aim");
   assert.equal(aim.input, "partner");
   assert.deepEqual(aim.chain, [
-    { bone: "neck", weight: 0.4 },
-    { bone: "head", weight: 1 },
+    { bone: "neck", weight: 1 },
+    { bone: "head", weight: 0.4 },
   ]);
   assert.deepEqual(aim.axis, { x: 0, y: 0, z: 1 });
   assert.equal("point" in aim, false);
   assert.deepEqual(checkedAim({ ...KEYS, point: { x: 0, y: 0.1, z: 0 } }).point, { x: 0, y: 0.1, z: 0 });
 });
 
-test("refuses weights that miss a bone, end short of 1 or leave [0, 1]", () => {
-  for (const weights of [[1], [0.4, 0.8], [-0.1, 1], [1.2, 1]])
+test("refuses weights that miss a bone, leave the root short of 1 or leave [0, 1]", () => {
+  for (const weights of [[1], [0.8, 0.4], [1, -0.1], [1, 1.2]])
   {
     const result: ReturnType<typeof prepareHumanAimTrack> =
       prepareHumanAimTrack({ ...KEYS, weights }, { subject: "reader", offset: 7 });
@@ -60,7 +60,7 @@ test("refuses weights that miss a bone, end short of 1 or leave [0, 1]", () => {
     assert.equal(result.errors[0]!.location?.filmTime, 7);
   }
   // The ends of the range are admitted.
-  assert.equal(checkedAim({ ...KEYS, weights: [0, 1] }).chain[0]!.weight, 0);
+  assert.equal(checkedAim({ ...KEYS, weights: [1, 0] }).chain[1]!.weight, 0);
 });
 
 /**
@@ -108,7 +108,7 @@ describe("prepared track demand", () => {
         end: 1,
         input: "aim",
         bones: ["spine", "head"],
-        weights: [0.5, 1],
+        weights: [1, 0.5],
         axis: { x: 0, y: 0, z: 1 },
       }),
       source: 0,
@@ -131,8 +131,8 @@ describe("prepared track demand", () => {
         { name: "look", target: { type: "world", transform: target.transform } },
       ],
     };
-    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-    const withoutNeck = AutoMovieMotionHumanEvaluator.prepareRead(body, {
+    const read = evaluatorPrepareRead(body, motion);
+    const withoutNeck = evaluatorPrepareRead(body, {
       ...motion,
       tracks: [aim, later],
     });
@@ -166,7 +166,7 @@ describe("prepared track demand", () => {
         rotation: [{ type: "stop", time: start, value: rotation }],
       });
     }
-    const place = AutoMovieMotionHumanEvaluator.prepareRead(
+    const place = evaluatorPrepareRead(
       body,
       preparedMotion.of([
         root(0.5, 1, 2, 4),

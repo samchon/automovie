@@ -8,16 +8,13 @@ import type {
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapeHull,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareConvexHull2D } from "../convex-hull/hullQueries";
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { measureHumanoidNeutralBounds } from "../kinematics/rest-geometry/measureHumanoidNeutralBounds";
 import { preparePhysicalShapeBounds } from "../physical-bounds/preparePhysicalShapeBounds";
-import { physicalShapeCore } from "../physical-shape-reads/physicalShapeCore";
 import {
   multiply,
   prepareAxisAngle,
@@ -215,117 +212,12 @@ export function measureHumanoidBody(
       },
     };
   }
-  // A foot is narrowest square to its own long axis, across the metatarsal
-  // heads, whatever toe-out its rest gives it; the body's lateral axis would
-  // add the turned foot's length to its breadth. The narrowest horizontal
-  // strip of a convex set lies flush with an edge of its plan hull, so each
-  // edge normal of the colliders' plan points is a candidate, and each
-  // candidate's breadth is read from the colliders' exact turned bounds.
-  const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    prepareConvexHull2D();
+  // The rest feet stand parallel and straight ahead (Neutral-0), so a foot's
+  // breadth lies across the body's lateral axis, square to the forward axis
+  // its length is read along, as a Brannock device aligned to the foot's long
+  // axis reads it (ANSUR II foot breadth).
   function breadth(side: "left" | "right"): number {
-    const parts: IAutoMoviePhysicalSegment[] = [
-      segment(bone(side, "Foot")),
-      ...(find(bone(side, "Toes")) === undefined
-        ? []
-        : [segment(bone(side, "Toes"))]),
-    ];
-    const points: IAutoMovieVector3[] = parts.flatMap(
-      (part: IAutoMoviePhysicalSegment): IAutoMovieVector3[] =>
-        part.shapes.flatMap(
-          (shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] =>
-            physicalShapeCore(shape).map(
-              (local: IAutoMovieVector3): IAutoMovieVector3 =>
-                add(
-                  part.neutral.position,
-                  rotateVector(
-                    part.neutral.rotation,
-                    add(
-                      shape.transform.position,
-                      rotateVector(shape.transform.rotation, local),
-                    ),
-                  ),
-                ),
-            ),
-        ),
-    );
-    const hull: IAutoMovieVector3[] = hullOf(points);
-    const allHulls: boolean = parts.every(
-      (part: IAutoMoviePhysicalSegment): boolean =>
-        part.shapes.every(
-          (shape: IAutoMoviePhysicalShape): boolean => shape.kind === "hull",
-        ),
-    );
-    let least: number = foot(side).max.x - foot(side).min.x;
-    if (allHulls) {
-      // For pure convex-hull feet, rotating by `turnUp(atan2(-along, across))`
-      // maps the horizontal unit edge normal `(across, -along) / len` onto +X,
-      // so the turned X-extrema of all foot points equal the linear projection
-      // extrema over the already-computed 2D convex hull `hull`.
-      const hLen: number = hull.length;
-      for (let index: number = 0; index < hLen; ++index) {
-        const point: IAutoMovieVector3 = hull[index]!;
-        const next: IAutoMovieVector3 = hull[index + 1 < hLen ? index + 1 : 0]!;
-        const along: number = next.x - point.x;
-        const across: number = next.z - point.z;
-        if (along === 0 && across === 0) continue;
-        const len: number = Math.hypot(along, across);
-        const ux: number = across / len;
-        const uz: number = -along / len;
-        let min: number = Infinity;
-        let max: number = -Infinity;
-        for (let hi: number = 0; hi < hLen; ++hi) {
-          const hp: IAutoMovieVector3 = hull[hi]!;
-          const proj: number = ux * hp.x + uz * hp.z;
-          if (proj < min) min = proj;
-          if (proj > max) max = proj;
-        }
-        const span: number = max - min;
-        if (span < least) least = span;
-      }
-      return least;
-    }
-    // Each collider's exact bounds, prepared once; the turn is each edge's.
-    const colliders: readonly {
-      part: IAutoMoviePhysicalSegment;
-      bounds: (
-        pose: IAutoMovieRigidTransform,
-      ) => IAutoMoviePhysicalShapeBounds.IResult;
-    }[] = parts.flatMap((part: IAutoMoviePhysicalSegment) =>
-      part.shapes.map((shape: IAutoMoviePhysicalShape) => ({
-        part,
-        bounds:
-          preparePhysicalShapeBounds(shape),
-      })),
-    );
-    hull.forEach((point: IAutoMovieVector3, index: number): void => {
-      const next: IAutoMovieVector3 = hull[(index + 1) % hull.length]!;
-      const along: number = next.x - point.x;
-      const across: number = next.z - point.z;
-      if (along === 0 && across === 0) return;
-      // Turn the edge's normal onto +X about +Y.
-      const turn: IAutoMovieQuaternion = turnUp(
-        (Math.atan2(-along, across) * 180) / Math.PI,
-      );
-      let min: number = Infinity;
-      let max: number = -Infinity;
-      for (const { part, bounds: boundsOf } of colliders) {
-        const turned: IAutoMoviePhysicalShapeBounds.IResult = boundsOf({
-          position: rotateVector(
-            turn,
-            part.neutral.position,
-          ),
-          rotation: multiply(
-            turn,
-            part.neutral.rotation,
-          ),
-        });
-        min = Math.min(min, turned.min.x);
-        max = Math.max(max, turned.max.x);
-      }
-      least = Math.min(least, max - min);
-    });
-    return least;
+    return foot(side).max.x - foot(side).min.x;
   }
   // The hand's breadth from its own colliders across the knuckle line (the
   // index knuckle's offset from the little finger's, square to the wrist-to-

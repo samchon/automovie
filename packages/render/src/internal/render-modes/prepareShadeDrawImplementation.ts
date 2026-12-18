@@ -1,3 +1,5 @@
+import type { IAutoMovieWholeBodyLandmarkState } from "@automovie/interface";
+
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IPoseCoco18Scratch } from "./IPoseCoco18Scratch";
 import type { IRelativeDepthScratch } from "./IRelativeDepthScratch";
@@ -10,8 +12,9 @@ import { drawRelativeDepthPass } from "./drawRelativeDepthPass";
 
 /**
  * The shade-draw dispatcher the inspection hosts draw through: `relative`
- * depth through its float-target normalization pipeline, `coco18` pose
- * through its keypoint rasterizer, every other shade a plain render of the
+ * depth through its float-target normalization pipeline, `coco18` and
+ * `coco-wholebody` pose through the keypoint rasterizer, the latter with the
+ * frame's placed landmarks, every other shade a plain render of the
  * shaded scene. A host that cannot drive render targets — no real WebGL
  * renderer — always takes the plain render.
  */
@@ -37,18 +40,22 @@ export function prepareShadeDrawImplementation(): AutoMovieRenderInspection.IPre
         );
       else if (
         props.shade === "pose" &&
-        props.pose === "coco18" &&
+        (props.pose === "coco18" || props.pose === "coco-wholebody") &&
         props.webgl
-      )
-        drawPoseCoco18Pass(
+      ) {
+        const landmarks: readonly AutoMovieRenderInspection.IPlacedLandmark[] =
+          props.pose === "coco-wholebody" ? (props.landmarks ?? []) : [];
+        const states: IAutoMovieWholeBodyLandmarkState[] = drawPoseCoco18Pass(
           pose,
           props.renderer,
           props.scene,
           props.camera,
           props.width,
           props.height,
+          landmarks,
         );
-      else props.renderer.render(props.scene, props.camera);
+        if (landmarks.length !== 0) props.onLandmarks?.(states);
+      } else props.renderer.render(props.scene, props.camera);
     },
     dispose(): void {
       if (disposed) return;

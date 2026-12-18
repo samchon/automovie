@@ -1,7 +1,6 @@
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
-import type { IAutoMovieMotionHumanHeldUse } from "../templates/interaction/IAutoMovieMotionHumanHeldUse";
 import type { IAutoMovieMotionHumanHandToFaceHold } from "./IAutoMovieMotionHumanHandToFaceHold";
 import type { IAutoMovieMotionHumanHandToFaceRows } from "./IAutoMovieMotionHumanHandToFaceRows";
 import type { IAutoMovieMotionHumanHandToFaceTask } from "./IAutoMovieMotionHumanHandToFaceTask";
@@ -28,19 +27,17 @@ import type { IAutoMovieMotionHumanHandToFaceTask } from "./IAutoMovieMotionHuma
  * the head's flexion and 15 degrees of the eyes (provisional). Tool lengths,
  * the head's shares and the sip's extension are provisional.
  *
- * Events: the phrase instants, with `atMouth` (or `atEar`, `atFace`, `atSheet`)
- * at `ready` and `taskEnd` at `strokeEnd`. The back transport may be cut into a
- * put-down or standing from `relax`.
+ * Events: `strokeStart` at the arrival, which is also `atMouth` (or `atEar`,
+ * `atFace`, `atSheet`); `strokeEnd` after the strokes, which is also `taskEnd`;
+ * and `relax` as the hand leaves. With `other`, the arrival is `ready`, the
+ * other hand arrives at `strokeStart` and leaves at `release`. The back
+ * transport may be cut into a put-down or standing from `relax`.
  *
  * With `prop`, the task is performed with the prop the hand already holds (a
  * glass a `pickUp` took): the prop's own point, a vessel's `lip` or a phone's
  * `screen`, replaces the implied tool, the fingers keep their
  * grip, and the hand holds the prop through the task and after it. A prop that
- * is not in the hand is refused. With the `grasp` the prop was taken up by for
- * its use, the hand holds it at the face as that grasp presents it there, so
- * the task asks the wrist only what the grip was chosen for; with `other` as
- * well, the other hand takes the prop's other handle where the first carries
- * it, as a camera is held in both hands.
+ * is not in the hand is refused.
  */
 export namespace IAutoMovieMotionHumanHandToFace {
   /** A table name or a tagged task. */
@@ -113,22 +110,12 @@ export namespace IAutoMovieMotionHumanHandToFace {
     point?: string;
 
     /**
-     * With `prop`, the grasp it was taken up by for its use
-     * (`IAutoMovieMotionHumanHeldUse.IGrasp`): the hand holds the prop at the
-     * face as that grasp presents it at the row's region, the prop's point as
-     * the use's working point, and moves only the point. The prop's point faces
-     * into the region when absent.
-     */
-    grasp?: IAutoMovieMotionHumanHeldUse.IGrasp;
-
-    /**
-     * With `grasp`, the prop's handle the other hand takes (a camera's far
-     * end): that hand is laid on it where the holding hand carries the prop, in
-     * place of the row's other region. The row's other hand when absent.
+     * The handle of `prop` the other hand takes once the prop is at the face,
+     * such as a camera's far end; that hand stays free when absent.
      */
     other?: string;
 
-    /** With a kept grasp, aim a second prop affordance beyond the face. */
+    /** A second site of `prop` to point beyond the face; no aim when absent. */
     aim?: IAim;
 
     /** How it is performed. */

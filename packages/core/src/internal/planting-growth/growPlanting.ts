@@ -7,6 +7,7 @@ import type {
   IAutoMoviePlantingStructure,
 } from "@automovie/interface";
 
+import { deriveSeed } from "../counter-random/deriveSeed";
 import { mixSeed } from "../numeric-seeds/seedMixing/mixSeed";
 import { plantingCanopyBounds } from "../planting-bounds/plantingCanopyBounds";
 import { preparePlantingContainsPoint } from "../planting-pruning/preparePlantingContainsPoint";
@@ -19,11 +20,18 @@ import type { IGrowPlantingTip } from "./IGrowPlantingTip";
 import { bearLeaves } from "./bearLeaves";
 import { childAxis } from "./childAxis";
 import { jitter } from "./jitter";
+import { taperAt } from "./taperAt";
 import { unitOr } from "./unitOr";
 
 /**
  * Derive recipe-local depth-first branches and leaves at one normalized
  * growth stage, pruning emitted branches and throwing on declared cap overflow.
+ *
+ * Each child draws from the stream of its own id under its parent, so adding,
+ * dropping or reordering a sibling leaves it as it was. A child's radius may
+ * follow its parent's taper at the fork. Both come from ProcThreeTree (68fe2ed,
+ * `src/grow.js`, whose branch streams hash the branch's identity and whose
+ * `childOriginCap` reads the parent's radius at the attachment).
  */
 export function growPlanting(
   domain: IAutoMoviePlantingDomain,
@@ -46,6 +54,12 @@ export function growPlanting(
   }
 
   const trunkKey: number = mixSeed(domain.seed, SALT_TRUNK);
+  const forkRadiusRatio: number | undefined = structure.forkRadiusRatio;
+  // The leading 52 bits of each child id's hash, which a number holds exactly.
+  const childKeys: number[] = structure.children.map(
+    (child: IAutoMoviePlantingChild): number =>
+      Number.parseInt(deriveSeed("planting-child", child.id).slice(0, 13), 16),
+  );
   // The branches not yet grown, the next one last: each recipe-local branch is
   // emitted with its leaf occurrences and then its surviving children, in
   // authored depth-first order, refusing declared cap overflow before
@@ -108,6 +122,8 @@ export function growPlanting(
       base: props.base,
       axis: props.axis,
       length: grown,
+      radiusStart: props.radiusStart,
+      radiusEnd,
       room: domain.budget.maxLeaves - leaves.length,
     }))
       leaves.push(leaf);
@@ -120,10 +136,7 @@ export function growPlanting(
       ): IGrowPlantingEmitProps[] => {
         const emergence: number = child.offset * length;
         if (emergence > grown) return [];
-        const key: number = mixSeed(
-          index + 1,
-          props.key,
-        );
+        const key: number = mixSeed(childKeys[index]!, props.key);
         return [
           {
             id: `${props.id}/${child.id}`,
@@ -140,7 +153,11 @@ export function growPlanting(
               props.fullLength *
               structure.lengthRatio *
               jitter(domain.seed, key, SALT_LENGTH, structure.lengthJitter),
-            radiusStart: radiusEnd,
+            radiusStart:
+              forkRadiusRatio === undefined || grown === 0
+                ? radiusEnd
+                : forkRadiusRatio *
+                  taperAt(props.radiusStart, radiusEnd, emergence / grown),
           },
         ];
       },

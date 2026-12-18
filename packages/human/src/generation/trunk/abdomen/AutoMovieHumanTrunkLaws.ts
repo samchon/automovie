@@ -10,8 +10,8 @@ import { humanTrunkLawsOf } from "../../../internal/trunk/trunk-laws/humanTrunkL
  * The trunk's laws bound for a person (#3047), in calibration millimetres:
  * the back median's forward place relative to cervicale's back point from
  * the trunk outline table between the crotch and cervicale
- * (`AutoMovieHumanReferenceOutlines.TRUNK`, per stature, estimated from the
- * private reference set) and on cervicale's tangent above it
+ * (`AutoMovieHumanReferenceOutlines.TRUNK`, per stature, read on MakeHuman's
+ * average bodies) and on cervicale's tangent above it
  * (`AutoMovieHumanBackProfile`). The rasterstereography survey behind the
  * back profile publishes the curve's angles and the C7 to PSIS length, not
  * the line's forward places; the profile's places come from two circular

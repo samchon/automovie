@@ -3,21 +3,19 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTouch } from "../../templates/interaction/touch/AutoMovieMotionHumanTouch";
+import { playHighFive } from "../partner-contact/playHighFive";
 
 /**
- * A pinky promise, one role of it: the hands meet at chest height as fists do
- * (first pass; the hooked little fingers are not shaped). The fists meet as a
- * fist bump does (`highFive.REBOUND`, 0.1 s); the hooked fingers are not
- * shaped; a promise between friends.
+ * A pinky promise, one role of it: the hands meet as fists do, and the little
+ * fingers are not hooked; a promise between friends.
  */
 export function humanSocialPinkyPromise(
   context: IAutoMovieMotionHumanActionContext<
     IAutoMovieMotionHumanLexiconParams["social"]["pinkyPromise"]
   >,
-): ReturnType<typeof AutoMovieMotionHumanTouch.highFive> {
-  return AutoMovieMotionHumanTouch.highFive({
-    ...context,
-    params: { ...context.params, kind: "fist" },
-  });
+): ReturnType<typeof playHighFive> {
+  return playHighFive(
+    { ...context, params: { ...context.params, kind: "fist" } },
+    "pinkyPromise",
+  );
 }

@@ -1,4 +1,5 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeLectern } from "../../furniture/AutoMovieArchetypeLectern";
 
 /**
@@ -6,7 +7,7 @@ import type { AutoMovieArchetypeLectern } from "../../furniture/AutoMovieArchety
  * body mass.
  */
 export const LECTERN_UNITS: Readonly<
-  Record<AutoMovieArchetypeLectern.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeLectern.Dimension, AutoMovieModelUnit>
 > = {
   width: "m",
   depth: "m",

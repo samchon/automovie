@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { findMeetingPlace } from "../motion-compiler/coupled/findMeetingPlace";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import { prepareHumanReachTrajectoryBlend } from "../reach-placement/prepareHumanReachTrajectoryBlend";
@@ -27,7 +28,6 @@ import type { IHumanStrokeTraceTimed } from "./IHumanStrokeTraceTimed";
 import type { IStrokeRead } from "./IStrokeRead";
 import { entry } from "./entry";
 import { handed } from "./handed";
-import { humanStrokeMeetingFrame } from "./humanStrokeMeetingFrame";
 import { humanStrokeNeeded } from "./humanStrokeNeeded";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
 import { humanStrokeTraceLoop } from "./humanStrokeTraceLoop";
@@ -469,19 +469,16 @@ export function prepareStrokeRead(
       // shares (`shared`), so the partners' hands stay together.
       const effector: ReturnType<typeof strokePoint> = strokePoint(true);
       if (!effector.success) return effector;
-      const frame: ReturnType<typeof humanStrokeMeetingFrame> = humanStrokeMeetingFrame(
+      const frame: ReturnType<typeof findMeetingPlace> = findMeetingPlace(
         context,
-        stroke,
+        stroke.meeting,
+        "stroke.meeting",
         props.start,
       );
       if (!frame.success) return frame;
-      if (frame.warnings !== undefined) warnings.push(...frame.warnings);
       const contact: ReturnType<typeof goal> = goal({
         effector: effector.value,
-        target: {
-          type: "world",
-          transform: frame.value,
-        },
+        target: frame.value,
       });
       if (!contact.success) return contact;
       return still(prepareStrokeGoal((
@@ -502,6 +499,15 @@ export function prepareStrokeRead(
         }) };
       }));
     }
+    case "orbit":
+      return refuseHumanMotion({
+        performer: context.subject,
+        kind: "parameter",
+        axis: "stroke",
+        value: stroke,
+        reason: "the arm stroke reader cannot resolve an orbit",
+        fix: "state the path as a trace",
+      }, context.offset + props.start);
     case "joint":
       return refuseHumanMotion({
         performer: context.subject,

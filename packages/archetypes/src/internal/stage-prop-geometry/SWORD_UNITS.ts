@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const SWORD_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeSword.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeSword.Dimension, AutoMovieModelUnit>
 > = {
   bladeLength: "m",
   bladeWidth: "m",

@@ -19,7 +19,7 @@ export function readHumanSelfContactRegions(input: {
     IAutoMovieMeshSkin,
     "joints" | "rollHelpers" | "boneIndices" | "weights" | "influences"
   >;
-  helpers?: readonly Pick<IAutoMovieHelperBone, "bone" | "parent" | "twistSwing">[];
+  helpers?: readonly Pick<IAutoMovieHelperBone, "bone" | "parent">[];
   owners: readonly string[];
   coordinates: ArrayLike<number>;
   lining: ReadonlySet<string>;
@@ -44,13 +44,9 @@ export function readHumanSelfContactRegions(input: {
       ],
     ),
   );
-  // Skeleton helpers are parent-first. A twist-swing corrective helper rides
-  // the parent bone by half of its source bone's swing and carries the source's
-  // skin; other helpers belong to their carrying body bone.
-  for (const helper of input.helpers ?? []) {
-    const carrier: string = helper.twistSwing?.source ?? helper.parent;
-    rolled.set(helper.bone, rolled.get(carrier) ?? carrier);
-  }
+  // Skeleton helpers are parent-first and belong to their carrying body bone.
+  for (const helper of input.helpers ?? [])
+    rolled.set(helper.bone, rolled.get(helper.parent) ?? helper.parent);
   const jointRegions: number[] = input.skin.joints.map(
     (joint: string): number => number(rolled.get(joint) ?? joint),
   );

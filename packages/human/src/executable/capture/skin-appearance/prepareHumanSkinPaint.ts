@@ -24,9 +24,8 @@ import type { IHumanSkinSurface } from "./IHumanSkinSurface";
  *
  * The template's arrays may be views of the prepared skin, so they are never
  * written. This layer replaces them with its own copies and rewrites those in
- * place. A brow painter created afterwards therefore reads the painted skin
- * as its original. Do not share this template or change its skin material
- * until disposal restores the original arrays, colours and reflection.
+ * place. Do not share this template or change its skin material until disposal
+ * restores the original arrays, colours and reflection.
  */
 export function prepareHumanSkinPaint(
   instance: IAutoMovieRenderModelInstance,

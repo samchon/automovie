@@ -1,16 +1,13 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { STAGE_BLADE_CARRIER_KINDS } from "../stage-prop-geometry/STAGE_BLADE_CARRIER_KINDS";
-import { buildStageCarrierConstruction } from "../stage-prop-geometry/buildStageCarrierConstruction";
-import { facingWearerStageCarrierConstruction } from "../stage-prop-geometry/facingWearerStageCarrierConstruction";
-import { HOLSTER_THROAT } from "./HOLSTER_THROAT";
-import { HOLSTER_THROAT_LIP } from "./HOLSTER_THROAT_LIP";
+import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
+import { HOLSTER_BLADES } from "../wearable-geometry/HOLSTER_BLADES";
+import { HOLSTER_OPTIONS } from "../wearable-geometry/HOLSTER_OPTIONS";
+import { declareBladeCarrier } from "./declareBladeCarrier";
 
-/** Worn blade carrier silhouette. */
+/** Draw and compile a scabbard or a sheath made to one blade. */
 export function createStageBladeCarrierArchetype(
   params: AutoMovieArchetypeStageBladeCarrier.IParams,
   seed?: number,
@@ -18,47 +15,56 @@ export function createStageBladeCarrierArchetype(
   AutoMovieArchetypeStageBladeCarrier.Affordance,
   AutoMovieArchetypeStageBladeCarrier.Dimension
 > {
-  const kind: AutoMovieArchetypeStageBladeCarrier.Kind = params.kind;
-  if (!STAGE_BLADE_CARRIER_KINDS.includes(kind))
-    return refuseArchetypeVariant("stageBladeCarrier", "kind", kind, STAGE_BLADE_CARRIER_KINDS);
-  return buildStageCarrierConstruction(kind, params, seed, (builder, d) => {
-    const length: number = d.length!;
-    const thick: number = d.thickness! + HOLSTER_THROAT_LIP;
-    builder.box(
-      "body",
-      AutoMovieCoreVector3.create(
-        d.thickness!,
-        length - HOLSTER_THROAT,
-        d.width!,
-      ),
-      AutoMovieCoreVector3.create(0, (length - HOLSTER_THROAT) / 2, 0),
-      { color: "#4a3426" },
+  const { scabbard, sheath } = HOLSTER_BLADES;
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeStageBladeCarrier.Dimension>(
+      {
+        family: "holster",
+        units: { length: "m", width: "m", thickness: "m", mass: "kg" },
+        seed,
+        fixed: params,
+        choices: {
+          // First, so the chosen blade's bands replace the kind's own.
+          carrier: { value: params.kind, options: HOLSTER_OPTIONS },
+          kind: {
+            value: params.kind,
+            options: {
+              scabbard: {
+                bands: HOLSTER_BANDS.scabbard,
+                choices: {
+                  blade: {
+                    value: params.blade,
+                    options: {
+                      crecy: { bands: scabbard.crecy },
+                      regent: { bands: scabbard.regent },
+                      knight: { bands: scabbard.knight },
+                      poitiers: { bands: scabbard.poitiers },
+                      sabre: { bands: scabbard.sabre },
+                      katana: { bands: scabbard.katana },
+                      rapier: { bands: scabbard.rapier },
+                    },
+                  },
+                },
+              },
+              sheath: {
+                bands: HOLSTER_BANDS.sheath,
+                choices: {
+                  blade: {
+                    value: params.blade,
+                    options: {
+                      dagger: { bands: sheath.dagger },
+                      knife: { bands: sheath.knife },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
     );
-    builder.box(
-      "throat",
-      AutoMovieCoreVector3.create(
-        thick,
-        HOLSTER_THROAT,
-        d.width! + HOLSTER_THROAT_LIP,
-      ),
-      AutoMovieCoreVector3.create(0, length - HOLSTER_THROAT / 2, 0),
-      { color: "#8a8d91" },
-    );
-    builder.affordance({
-      id: "mouth",
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(0, length, 0),
-      ),
-      extent: null,
-    });
-    builder.affordance({
-      id: "belt",
-      kind: "hook",
-      frame: facingWearerStageCarrierConstruction(
-        AutoMovieCoreVector3.create(-thick / 2, length - HOLSTER_THROAT / 2, 0),
-      ),
-      extent: null,
-    });
-  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareBladeCarrier(dimensions.value, params.kind, params.id),
+  );
 }

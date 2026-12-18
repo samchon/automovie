@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_HAIR_CARD } from "../hair-material/HUMAN_HAIR_CARD";
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import type { IHumanScalpSample } from "../hair-surface/IHumanScalpSample";
 import type { IHumanScalpSurface } from "../hair-surface/IHumanScalpSurface";
@@ -16,7 +17,9 @@ import type { IHumanHairHelix } from "./IHumanHairHelix";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import type { IHumanScalpHair } from "./IHumanScalpHair";
 import { curlHumanHair } from "./curlHumanHair";
+import { emitHumanHairCards } from "./emitHumanHairCards";
 import { prepareHumanDrapedHair } from "./prepareHumanDrapedHair";
+import { prepareHumanHeadHair } from "./prepareHumanHeadHair";
 
 /** Curve diameters that define the classes, centimetres: Richena et al. 2025, figure S2. */
 const LIMITS: readonly (readonly [AutoMovieHumanHairCurl, number, number])[] = [
@@ -69,7 +72,7 @@ function drape(hair: Partial<IAutoMovieHumanScalpHair>, radius: number = 0.1): I
 
 /** Guides as arrays of points. */
 function guides(hair: IHumanScalpHair): AutoMovieVector3Tuple[][] {
-  const { points, starts }: IHumanHairStrands = hair.strands!;
+  const { points, starts }: IHumanHairStrands = hair.strands;
   return Array.from({ length: hair.guides }, (_: unknown, i: number): AutoMovieVector3Tuple[] =>
     Array.from({ length: starts[i + 1]! - starts[i]! }, (__: unknown, k: number): AutoMovieVector3Tuple => {
       const at: number = 3 * (starts[i]! + k);
@@ -84,6 +87,18 @@ function extent(guide: readonly AutoMovieVector3Tuple[]): number {
   return sum;
 }
 
+/** Guide points where the hair turns back on itself, which any-hair cuts no card through. */
+function folds(hair: IHumanScalpHair): number {
+  let count: number = 0;
+  for (const guide of guides(hair))
+    for (let k: number = 1; k + 1 < guide.length; ++k) {
+      const [last, next]: AutoMovieVector3Tuple[] = [k - 1, k].map((i: number): AutoMovieVector3Tuple =>
+        guide[i]!.map((value: number, axis: number): number => guide[i + 1]![axis]! - value) as AutoMovieVector3Tuple);
+      if (dot(last!, next!) <= 0.02 * Math.hypot(...last!) * Math.hypot(...next!)) ++count;
+    }
+  return count;
+}
+
 test("each sourced helix matches a circle inside its own class's measured limits", (): void => {
   const free: IHumanHairCranium = {
     ...sphere(0.1).cranium, radius: (): null => null, obstruct: (): null => null,
@@ -93,7 +108,7 @@ test("each sourced helix matches a circle inside its own class's measured limits
     const helix: IHumanHairHelix = HUMAN_HAIR_HELICES[curl]!;
     const axis: number[] = [];
     for (let k: number = 0; k <= 48; ++k) axis.push(0, -helix.pitch * k / 8, 0);
-    const wound: number[] = curlHumanHair(free, axis, helix, 0.7, null);
+    const wound: number[] = curlHumanHair(free, axis, helix, 0.7, 6 * helix.pitch);
     // The curl reaches full amplitude after the first quarter.
     for (let k: number = 16; k + 2 <= 48; ++k) {
       const [a, b, c]: AutoMovieVector3Tuple[] = [k, k + 1, k + 2].map(
@@ -111,6 +126,7 @@ test("each sourced helix matches a circle inside its own class's measured limits
 });
 
 test("draped guides keep their roots and straightened length and stay outside two head sizes", (): void => {
+  const folded: number[] = [];
   for (const radius of [0.085, 0.1])
     for (const curl of ["I", "II", "III", "IV"] as const) {
       const hair: IHumanScalpHair = drape({ curl, length: 100 }, radius);
@@ -123,14 +139,45 @@ test("draped guides keep their roots and straightened length and stay outside tw
         assert.ok(nclose(extent(guide), 0.1, 1e-12));
         for (const point of guide) assert.ok(Math.hypot(...point) >= radius - 1e-9);
       });
+      folded.push(folds(hair));
     }
+  assert.deepEqual(folded, [0, 0, 0, 0, 0, 0, 0, 0]);
 });
 
-test("a long short cut tapers to a third while its longest hair keeps the authored length", (): void => {
-  const lengths: number[] = guides(drape({ style: "short" })).map(extent);
-  assert.ok(nclose(Math.max(...lengths), 0.06, 1e-12));
-  assert.ok(Math.min(...lengths) >= 0.02 - 1e-12);
-  assert.ok(Math.min(...lengths) < 0.4 * 0.06);
+test("a short cut is longest at the crown, shorter at the sides and shortest at the back", (): void => {
+  for (const length of [18, 60]) {
+    const cut: AutoMovieVector3Tuple[][] = guides(drape({ style: "short", length }));
+    /** Lengths of the hair whose root passes, as shares of the authored one. */
+    function shares(inside: (root: AutoMovieVector3Tuple) => boolean): number[] {
+      return cut.filter(([root]: AutoMovieVector3Tuple[]): boolean => inside(root!))
+        .map((guide: AutoMovieVector3Tuple[]): number => 1000 * extent(guide) / length);
+    }
+    const crown: number[] = shares((root: AutoMovieVector3Tuple): boolean => root[1] >= 0.095);
+    const sides: number[] = shares(
+      (root: AutoMovieVector3Tuple): boolean => root[1] <= 0.035 && root[0] >= -0.015);
+    const back: number[] = shares(
+      (root: AutoMovieVector3Tuple): boolean => root[1] <= 0.035 && root[0] <= -0.085);
+    assert.ok(crown.length > 0 && sides.length > 0 && back.length > 0);
+    assert.ok(nclose(Math.max(...crown), 1, 1e-9));
+    // Each region is uniform where its weight has run out.
+    for (const region of [sides, back])
+      assert.ok(nclose(Math.max(...region), Math.min(...region), 1e-9));
+    assert.ok(back[0]! < sides[0]! && sides[0]! < 1);
+    // Every other root lies between the two ends.
+    const all: number[] = shares((): boolean => true);
+    assert.ok(Math.min(...all) >= back[0]! - 1e-9 && Math.max(...all) <= 1 + 1e-9);
+  }
+});
+
+test("a buzzed crop stands on the scalp and a longer one falls", (): void => {
+  /** Mean rise of the tips over the skin as a share of the hair's length. */
+  function stand(length: number): number {
+    const cut: AutoMovieVector3Tuple[][] = guides(drape({ length }));
+    return cut.reduce((sum: number, guide: AutoMovieVector3Tuple[]): number =>
+      sum + Math.hypot(...guide.at(-1)!) - 0.1, 0) / cut.length / (length / 1000);
+  }
+  assert.ok(stand(18) > 0.5);
+  assert.ok(stand(60) < 0.5);
 });
 
 test("a bob hangs every guide to one level below the vertex", (): void => {
@@ -145,6 +192,13 @@ test("a bob hangs every guide to one level below the vertex", (): void => {
     // The parting sends each side of the crown to its own side.
     for (const guide of strands)
       if (Math.abs(guide[0]![2]) > 0.3 * radius) assert.ok(guide.at(-1)![2] * guide[0]![2] > 0);
+    // Nothing hangs over the face: within 45 degrees of the front no hair sinks
+    // more than its first step below the hairline, which lies on the equator.
+    for (const guide of strands) {
+      const step: number = extent(guide.slice(0, 2));
+      for (const [x, y, z] of guide)
+        if (x > Math.abs(z)) assert.ok(y > -step);
+    }
   }
 });
 
@@ -155,27 +209,145 @@ test("cuts that reach the shoulders or miss their hairline are refused", (): voi
   assert.throws((): IHumanScalpHair => drape({ curl: "VI" }), /no helix/u);
 });
 
-test("a cut replays exactly and its two representations follow the same guides", (): void => {
+test("a cut replays exactly and its cards run along its guides inside their image", (): void => {
   const hair: IHumanScalpHair = drape({ curl: "III", length: 80 });
   assert.deepEqual(hair.strands, drape({ curl: "III", length: 80 }).strands);
-  const card: IAutoMovieMesh = hair.create("cards");
-  const direct: IAutoMovieMesh = hair.create("direct");
-  const { points }: IHumanHairStrands = hair.strands!;
+  const card: IAutoMovieMesh = hair.create();
+  const uvs: number[] = card.uvs!;
+  const { points, starts }: IHumanHairStrands = hair.strands;
   assert.equal(card.positions.length, 2 * points.length);
-  assert.equal(direct.positions.length, 24 * points.length);
-  for (let i: number = 0; i < points.length / 3; ++i) {
-    let width: number = 0;
-    for (let k: number = 0; k < 3; ++k) {
-      const left: number = card.positions[6 * i + k]!;
-      const right: number = card.positions[6 * i + 3 + k]!;
-      assert.ok(nclose((left + right) / 2, points[3 * i + k]!, 1e-12));
-      width += (right - left) * (right - left);
+  for (let guide: number = 0; guide < hair.guides; ++guide) {
+    const widths: number[] = [];
+    for (let i: number = starts[guide]!; i < starts[guide + 1]!; ++i) {
+      let width: number = 0;
+      for (let k: number = 0; k < 3; ++k) {
+        const left: number = card.positions[6 * i + k]!;
+        const right: number = card.positions[6 * i + 3 + k]!;
+        assert.ok(nclose((left + right) / 2, points[3 * i + k]!, 1e-12));
+        width += (right - left) * (right - left);
+      }
+      widths.push(Math.sqrt(width));
+      // Both corners share a row, rows run from root to tip, and no sample
+      // leaves the painted tile for its transparent border.
+      assert.equal(uvs[4 * i + 1], uvs[4 * i + 3]);
+      if (i > starts[guide]!) assert.ok(uvs[4 * i + 1]! > uvs[4 * i - 3]!);
+      for (const corner of [0, 2]) {
+        const u: number = uvs[4 * i + corner]! * HUMAN_HAIR_CARD.width;
+        const v: number = uvs[4 * i + 1]! * HUMAN_HAIR_CARD.height;
+        assert.ok(u > HUMAN_HAIR_CARD.gutter && u < HUMAN_HAIR_CARD.width - HUMAN_HAIR_CARD.gutter);
+        assert.ok(v > HUMAN_HAIR_CARD.gutter && v < HUMAN_HAIR_CARD.height - HUMAN_HAIR_CARD.gutter);
+      }
     }
-    assert.ok(nclose(Math.sqrt(width), 0.018, 1e-12));
+    // A card opens from its root to its full width and closes toward its tip.
+    const widest: number = Math.max(...widths);
+    assert.ok(nclose(widest, 0.018, 1e-12));
+    assert.ok(widths[0]! < widest && widths.at(-1)! < widths[0]!);
   }
-  // Every ribbon faces away from the head, so its front is the lit side. A
-  // guide pointing straight outward within a thousandth keeps its last side.
-  for (let i: number = 0; i < card.positions.length; i += 3)
-    assert.ok(card.normals![i]! * card.positions[i]! + card.normals![i + 1]! * card.positions[i + 1]! +
-      card.normals![i + 2]! * card.positions[i + 2]! > -0.001);
+  for (let i: number = 0; i < card.normals!.length; i += 3)
+    assert.ok(nclose(Math.hypot(...card.normals!.slice(i, i + 3)), 1, 1e-12));
+});
+
+test("a card keeps the outer side of its root along the hair without twisting", (): void => {
+  const turns: number = 64;
+  /** A quarter circle about the origin in the plane of two unit axes. */
+  function arc(from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple): number[] {
+    return Array.from({ length: turns + 1 }, (_: unknown, k: number): number[] => {
+      const angle: number = Math.PI / 2 * k / turns;
+      return from.map((value: number, axis: number): number =>
+        0.1 * (Math.cos(angle) * value + Math.sin(angle) * to[axis]!));
+    }).flat();
+  }
+  const mesh: IAutoMovieMesh = emitHumanHairCards({
+    points: Float64Array.from([...arc([0, 1, 0], [1, 0, 0]), ...arc([0, 1, 0], [0, 0, 1])]),
+    starts: Uint32Array.of(0, turns + 1, 2 * (turns + 1)),
+    normals: Float64Array.of(0, 1, 0, 0, 1, 0),
+  }, 0.018);
+  // A great circle carries its normal without a turn about itself, so the card
+  // faces straight out at every point and shows its front on the outside.
+  for (let i: number = 0; i < mesh.positions.length; i += 6) {
+    const middle: AutoMovieVector3Tuple = [0, 1, 2].map((k: number): number =>
+      (mesh.positions[i + k]! + mesh.positions[i + 3 + k]!) / 0.2) as AutoMovieVector3Tuple;
+    const normal: AutoMovieVector3Tuple = [mesh.normals![i]!, mesh.normals![i + 1]!, mesh.normals![i + 2]!];
+    // The first and last chords stand half a step off the circle's tangent.
+    assert.ok(dot(normal, middle) >= Math.cos(Math.PI / 4 / turns) - 1e-12);
+  }
+  const { positions, indices }: IAutoMovieMesh = mesh;
+  for (let i: number = 0; i < indices!.length; i += 3) {
+    const [a, b, c]: AutoMovieVector3Tuple[] = [0, 1, 2].map((k: number): AutoMovieVector3Tuple =>
+      positions.slice(3 * indices![i + k]!, 3 * indices![i + k]! + 3) as AutoMovieVector3Tuple);
+    const ab: AutoMovieVector3Tuple = [b![0] - a![0], b![1] - a![1], b![2] - a![2]];
+    const ac: AutoMovieVector3Tuple = [c![0] - a![0], c![1] - a![1], c![2] - a![2]];
+    const face: AutoMovieVector3Tuple = [
+      ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0],
+    ];
+    assert.ok(dot(face, a!) > 0);
+  }
+  // A guide that leaves along its own normal has no side to carry.
+  assert.throws((): IAutoMovieMesh => emitHumanHairCards({
+    points: Float64Array.of(0, 0.1, 0, 0, 0.11, 0), starts: Uint32Array.of(0, 2), normals: Float64Array.of(0, 1, 0),
+  }, 0.018), /no direction or side/u);
+});
+
+test("a guide that doubles back carries no card and leaves its neighbours' cards whole", (): void => {
+  // The last turn has a cosine of 0.04, just wider than a fold.
+  const bent: number[] = [0, 0.1, 0, 0.01, 0.1, 0, 0.02, 0.1, 0, 0.0204, 0.11, 0];
+  // The last step of this one runs back along the one before it.
+  const folded: number[] = [0, 0.1, 0, 0.01, 0.1, 0, 0.02, 0.1, 0, 0.011, 0.104, 0];
+  function emit(...guides: number[][]): IAutoMovieMesh {
+    return emitHumanHairCards({
+      points: Float64Array.from(guides.flat()),
+      starts: Uint32Array.from(guides.reduce((sum: number[], guide: number[]): number[] =>
+        [...sum, sum.at(-1)! + guide.length / 3], [0])),
+      normals: Float64Array.from(guides.flatMap((): number[] => [0, 1, 0])),
+    }, 0.018);
+  }
+  assert.deepEqual(emit(bent, folded, bent), emit(bent, bent));
+  assert.equal(emit(folded).positions.length, 0);
+});
+
+test("a cut samples each root once and refuses a replaced head", (): void => {
+  const { cranium, surface }: ReturnType<typeof sphere> = sphere(0.1);
+  let reads: number = 0;
+  let generation: object = {};
+  const live: IHumanScalpSurface = {
+    get generation(): object { return generation; },
+    sample(azimuth: number, fraction: number): IHumanScalpSample {
+      ++reads;
+      return surface.sample(azimuth, fraction);
+    },
+  };
+  function cut(): IHumanScalpHair {
+    return prepareHumanDrapedHair(live, cranium, { style: "crop", length: 18, curl: "I" }, {
+      count: 200, sectors: 32, width: 0.018, boundary: (): number => Math.PI / 2,
+    });
+  }
+  const hair: IHumanScalpHair = cut();
+  const first: IAutoMovieMesh = hair.create();
+  first.positions.fill(NaN);
+  assert.ok(hair.create().positions.every(Number.isFinite));
+  assert.equal(reads, 200);
+  generation = {};
+  assert.throws((): IAutoMovieMesh => hair.create(), /Stale/u);
+  const { sample }: IHumanScalpSurface = live;
+  Object.assign(live, { sample(azimuth: number, fraction: number): IHumanScalpSample {
+    generation = {};
+    return sample(azimuth, fraction);
+  } });
+  assert.throws(cut, /Stale/u);
+});
+
+test("shaving and refused fields never read the head", (): void => {
+  const skin: Parameters<typeof prepareHumanHeadHair>[0] = new Proxy({} as Parameters<typeof prepareHumanHeadHair>[0], {
+    get(): never { throw new Error("The head was read."); },
+  });
+  const crop: IAutoMovieHumanScalpHair = {
+    style: "crop", length: 18, curl: "I", hairline: "round", color: "brown",
+  };
+  assert.equal(prepareHumanHeadHair(skin, { ...crop, length: 0, style: "bob" }), null);
+  for (const edit of [
+    { length: -1 }, { length: NaN }, { length: 1500.5 }, { curl: "V" }, { curl: "VIII" },
+    { hairline: "rectangular" }, { hairline: "triangular" },
+  ] satisfies Partial<IAutoMovieHumanScalpHair>[])
+    assert.throws((): unknown => prepareHumanHeadHair(skin, { ...crop, ...edit }), RangeError);
+  assert.throws((): unknown => prepareHumanHeadHair(skin, crop), /The head was read/u);
 });

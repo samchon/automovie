@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeRowingMachine } from "../../gym/AutoMovieArchetypeRowingMachine";
 import { ROWING_MACHINE_CONCEPT2_SOURCE } from "./ROWING_MACHINE_CONCEPT2_SOURCE";
 
@@ -8,7 +9,7 @@ import { ROWING_MACHINE_CONCEPT2_SOURCE } from "./ROWING_MACHINE_CONCEPT2_SOURCE
 export const ROWING_MACHINE_BANDS: Readonly<
   Record<
     Exclude<AutoMovieArchetypeRowingMachine.Dimension, "seatHeight" | "mass">,
-    IAutoMovieArchetypeBand
+    IAutoMovieModelBand
   >
 > = {
   length: AutoMovieArchetypeBand.metres(

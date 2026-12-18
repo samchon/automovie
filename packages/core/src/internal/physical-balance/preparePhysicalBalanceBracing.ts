@@ -3,6 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { segmentShare } from "../segment-geometry/segmentShare";
+
 export function preparePhysicalBalanceBracing(
   fixed: Pick<
     IAutoMoviePhysicalBalanceBracing.IInput,
@@ -46,17 +48,10 @@ export function preparePhysicalBalanceBracing(
         ]!;
         const dx: number = b.x - a.x;
         const dz: number = b.z - a.z;
-        const denominator: number = dx * dx + dz * dz;
-        const u: number =
-        denominator === 0
-          ? 0
-          : Math.max(
-              0,
-              Math.min(
-                1,
-                ((capture.x - a.x) * dx + (capture.z - a.z) * dz) / denominator,
-              ),
-            );
+        const u: number = segmentShare(
+          (capture.x - a.x) * dx + (capture.z - a.z) * dz,
+          dx * dx + dz * dz,
+        );
         const x: number = a.x + dx * u - capture.x;
         const z: number = a.z + dz * u - capture.z;
         const length: number = Math.hypot(x, z);

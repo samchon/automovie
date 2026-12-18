@@ -1,24 +1,26 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCoupled,
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
-import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
-import { supportAssistStep } from "../locomotion/supportAssistStep";
+import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
 
 /**
- * Help someone up from the floor: both perform `support`. The helper, from
- * the squat, grips the helped person's wrist where it lies; the helped person
- * rises through sitting and squatting to standing with that hand gripping the
- * helper's palm, which bears on the helper while the hand holds and lets go
- * once the feet bear alone.
- *
- * The helped person rises through sitting and squatting to standing; no
- * timing of its own, the support planner's `support.SECONDS`, 1 s a stance
- * (provisional).
+ * Seconds of each of the four stances: a quarter of a trained young adult's
+ * 2.6 s from supine to standing (Ulbrich et al. 2000).
  */
+const STANCE_SECONDS: number = 0.65;
+
+/** Both feet on the floor. */
+const FEET: readonly IAutoMovieMotionHumanSupport.IContact[] = [
+  { part: "leftFoot", kind: "bear" },
+  { part: "rightFoot", kind: "bear" },
+];
+
+/** Cast a helper in a squat and a helped person who rises by the helper's hand. */
 export function humanCoupledHelpUp(): IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanCoupled.IHelpUp,
   IAutoMovieMotionHumanSupport.AssistRole
@@ -31,65 +33,54 @@ export function humanCoupledHelpUp(): IAutoMovieMotionHumanMutual<
       params: IAutoMovieMotionHumanCoupled.IHelpUp,
       cast: Readonly<Record<IAutoMovieMotionHumanSupport.AssistRole, string>>,
     ): IAutoMovieMotionHumanMutual.IAct => {
-      const side: AutoMovieHumanSide = params?.hand ?? "right";
-      const part: IAutoMovieMotionHumanSupport.Part = `${side}Hand`;
-      const feet = (): IAutoMovieMotionHumanSupport.IContact[] => [
-        { part: "leftFoot", kind: "bear" },
-        { part: "rightFoot", kind: "bear" },
-      ];
-      const partner: string = role === "helper" ? cast.helped : cast.helper;
-      const grip = (): IAutoMovieMotionHumanSupport.IContact => ({
-        part,
+      const hand: AutoMovieHumanSide = params?.hand ?? "right";
+      const helped: boolean = role === "helped";
+      const partner: string = helped ? cast.helper : cast.helped;
+      const grip: IAutoMovieMotionHumanSupport.IContact = {
+        part: `${hand}Hand`,
         kind: "grip",
         target: {
           kind: "person",
           subject: partner,
-          region: side === "left" ? "palmLeft" : "palmRight",
+          region: hand === "left" ? "palmLeft" : "palmRight",
         },
-      });
-      const seconds: number = supportAssistStep();
-      const paramsOf: IAutoMovieMotionHumanSupport.IParams = {
-        assist: { role, partner, hand: side },
-        stances: [
-          {
-            contacts:
-              role === "helped"
-                ? [{ part: "back", kind: "bear" }, grip()]
-                : [...feet(), grip()],
-            ...(role === "helped"
-              ? {}
-              : { prefer: structuredClone(GET_UP_POSES.squat) }),
-            duration: seconds,
-            event: "take",
-          },
-          {
-            contacts:
-              role === "helped"
-                ? [{ part: "seat", kind: "bear" }, ...feet(), grip()]
-                : [...feet(), grip()],
-            prefer: structuredClone(
-              role === "helped" ? GET_UP_POSES.sit : GET_UP_POSES.squat,
-            ),
-            duration: seconds,
-            event: "seat",
-          },
-          {
-            contacts: [...feet(), grip()],
-            prefer: structuredClone(GET_UP_POSES.squat),
-            duration: seconds,
-            event: "lift",
-          },
-          {
-            contacts: feet(),
-            prefer: structuredClone(GET_UP_POSES.stood),
-            duration: seconds,
-            event: "standing",
-          },
-        ],
       };
       return {
         name: "support",
-        params: paramsOf,
+        params: {
+          assist: { role, partner, hand },
+          stances: [
+            {
+              contacts: helped
+                ? [{ part: "back", kind: "bear" }, grip]
+                : [...FEET, grip],
+              ...(helped ? {} : { prefer: GET_UP_POSES.squat }),
+              duration: STANCE_SECONDS,
+              event: "take",
+            },
+            {
+              contacts: helped
+                ? [{ part: "seat", kind: "bear" }, ...FEET, grip]
+                : [...FEET, grip],
+              prefer: helped ? GET_UP_POSES.sit : GET_UP_POSES.squat,
+              duration: STANCE_SECONDS,
+              event: "seat",
+            },
+            {
+              contacts: [...FEET, grip],
+              prefer: GET_UP_POSES.squat,
+              duration: STANCE_SECONDS,
+              event: "lift",
+            },
+            {
+              contacts: FEET,
+              prefer: GET_UP_POSES.stood,
+              duration: STANCE_SECONDS,
+              event: "standing",
+            },
+          ],
+          ends: { kind: "standing" },
+        } satisfies IAutoMovieMotionHumanBase.ISupportStances,
       };
     },
   };

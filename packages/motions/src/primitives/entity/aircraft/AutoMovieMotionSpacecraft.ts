@@ -1,26 +1,14 @@
-import {
-  AutoMovieCoreMotionAttitude,
-  AutoMovieCoreMotionOrbit,
-  type AutoMovieCoreMotionProfile,
-  type IAutoMovieCoreKernelError,
-} from "@automovie/core";
 import type {
   IAutoMovieEntity,
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieResult,
+  IAutoMovieMotionBodyState,
+  IAutoMovieMotionCourseAscent,
+  IAutoMovieMotionCourseOrbit,
+  IAutoMovieMotionMovementEntity,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  dock as dockImplementation,
-  land as landImplementation,
-  launch as launchImplementation,
-  orbitFromState as orbitFromStateImplementation,
-  orbit as orbitImplementation,
-  slew as slewImplementation,
-} from "../../../internal/nonhuman-transport/spacecraft";
-
-/** Spacecraft action templates for launches, orbital shots, landings and docking. */
+/** Spacecraft launches, orbital coasts, landings, turns and docking. */
 export namespace AutoMovieMotionSpacecraft {
   /** A spacecraft model and its scene's central-body orbit. */
   export interface IOrbit<Link extends string> {
@@ -28,25 +16,20 @@ export namespace AutoMovieMotionSpacecraft {
     entity: IAutoMovieEntity<Link>;
 
     /** Elements about the world origin at the authored film second. */
-    course: AutoMovieCoreMotionOrbit.IOrbit;
+    course: Pick<IAutoMovieMotionCourseOrbit, "epoch" | "mu"> & {
+      /** Classical orbital elements. */
+      elements: IAutoMovieMotionCourseOrbit.IElements;
+    };
   }
 
   /** An orbital coast described by the craft's state at entry. */
-  export interface IStateOrbit<
-    Link extends string,
-  > extends Omit<IOrbit<Link>, "course"> {
-    /** The film second when the entry state holds. */
-    epoch: number;
+  export interface IStateOrbit<Link extends string>
+    extends Pick<IAutoMovieMotionCourseOrbit, "epoch" | "mu"> {
+    /** The model with its rig origin at the position described by the orbit. */
+    entity: IAutoMovieEntity<Link>;
 
-    /**
-     * The central body's positive gravitational parameter, in m³/s².
-     *
-     * @exclusiveMinimum 0
-     */
-    mu: number;
-
-    /** World position from the central body and velocity at `epoch`, with nonzero angular momentum. */
-    state: AutoMovieCoreMotionOrbit.IState;
+    /** World position from the central body and velocity at `epoch`. */
+    state: IAutoMovieMotionBodyState;
   }
 
   /** A spacecraft model and its staged ascent from a world pad. */
@@ -55,7 +38,41 @@ export namespace AutoMovieMotionSpacecraft {
     entity: IAutoMovieEntity<Link>;
 
     /** The launch pad, film clock, stages and pitch-over. */
-    course: AutoMovieCoreMotionOrbit.IAscent;
+    course: Omit<IAutoMovieMotionCourseAscent, "type">;
+  }
+
+  /** A powered descent that reaches its pad at an authored touchdown. */
+  export interface IDescent {
+    /** The craft at the burn's start, in world coordinates. */
+    from: IAutoMovieMotionBodyState;
+
+    /** The burn's film second. */
+    start: number;
+
+    /** The touchdown point, world metres. */
+    pad: IAutoMovieVector3;
+
+    /** The touchdown's film second, after `start`. */
+    touchdown: number;
+
+    /**
+     * The descent speed at touchdown, metres per second.
+     *
+     * @minimum 0
+     */
+    sink: number;
+
+    /** Least thrust acceleration, metres per second squared. */
+    minimum: number;
+
+    /** Greatest thrust acceleration, metres per second squared. */
+    maximum: number;
+
+    /** Greatest tilt from vertical, degrees. */
+    tilt: number;
+
+    /** Gravity, metres per second squared. */
+    gravity: number;
   }
 
   /** A spacecraft model and its powered landing onto a world pad. */
@@ -64,7 +81,28 @@ export namespace AutoMovieMotionSpacecraft {
     entity: IAutoMovieEntity<Link>;
 
     /** The entry state, burn limits and authored touchdown. */
-    course: AutoMovieCoreMotionOrbit.ILanding;
+    course: IDescent;
+  }
+
+  /** The endpoint attitudes and angular drive limits of a turn in place. */
+  export interface ITurn {
+    /** The attitude turned from. */
+    from: IAutoMovieQuaternion;
+
+    /** The attitude turned to, the shorter way round. */
+    to: IAutoMovieQuaternion;
+
+    /** The film second the turn begins. */
+    start: number;
+
+    /** Greatest turning speed, degrees per second. */
+    rate: number;
+
+    /** Greatest change of turning speed, degrees per second squared. */
+    acceleration: number;
+
+    /** Greatest jerk, degrees per second cubed. */
+    jerk: number;
   }
 
   /** A spacecraft turning in place between two authored attitudes. */
@@ -76,7 +114,40 @@ export namespace AutoMovieMotionSpacecraft {
     position: IAutoMovieVector3;
 
     /** The film start, endpoint orientations and angular drive limits. */
-    turn: AutoMovieCoreMotionAttitude.ISlew;
+    turn: ITurn;
+  }
+
+  /** An approach to a port in the target's frame, +Y radial and +Z prograde. */
+  export interface IApproach {
+    /** The circular target orbit's angular rate, radians per second. */
+    rate: number;
+
+    /** The chaser before departure, in the target's frame. */
+    from: IAutoMovieMotionBodyState;
+
+    /** The docking port, target-frame metres. */
+    port: IAutoMovieVector3;
+
+    /** The port's outward unit direction. */
+    axis: IAutoMovieVector3;
+
+    /** Metres from the port the straight approach begins. */
+    corridor: number;
+
+    /** The closing speed at contact, metres per second. */
+    contact: number;
+
+    /** The film second it starts. */
+    start: number;
+
+    /** The film second it reaches the corridor. */
+    corridorTime: number;
+
+    /** The film second of contact. */
+    end: number;
+
+    /** The chaser's attitude at the start; docked attitude when absent. */
+    attitude?: IAutoMovieQuaternion;
   }
 
   /** An approaching model and the target station's local docking course. */
@@ -85,116 +156,117 @@ export namespace AutoMovieMotionSpacecraft {
     entity: IAutoMovieEntity<Link>;
 
     /** The port and approach in the target-local orbital frame. */
-    course: AutoMovieCoreMotionOrbit.IDocking;
+    course: IApproach;
   }
 
-  /** The displayed root plan or the available entry with the original course findings. */
-  export type IResult<Link extends string> = IAutoMovieResult<IAutoMovieMotionEntityPlan<Link> | null, IError>;
-
-  /** The course constraint diagnosed by the orbit or transfer kernel. */
-  export type IError = IAutoMovieCoreKernelError<AutoMovieCoreMotionOrbit.RefusalKind>;
-
-  /**
-   * Stage a craft coasting in a central-body orbit.
-   *
-   * Place the central body at the world origin. Model the craft with +Z
-   * forward and +Y normal to the orbital plane. Reads before the epoch hold
-   * the first frame. Use `periapsis1` and `apoapsis1`, where present, to cue
-   * the shot from the same clock as the visible craft.
-   *
-   * @param props The craft and the authored orbit.
-   * @returns The entity plan or the orbit kernel's refusal.
-   * @see AutoMovieCoreMotionOrbit.prepare
-   */
+  /** Coast in a central-body orbit. */
   export function orbit<Link extends string>(
     props: IOrbit<Link>,
-  ): IResult<Link> {
-    return orbitImplementation<Link>(props);
+  ): IAutoMovieMotionMovementEntity {
+    const { elements, epoch, mu } = props.course;
+    return {
+      type: "entity",
+      entity: props.entity,
+      course: { type: "orbit", entry: elements, epoch, mu },
+    };
   }
 
-  /**
-   * Stage an orbital coast from an authored position and velocity.
-   *
-   * Use it to begin a shot at the state after a separately staged burn.
-   * The coast begins at `epoch`, with the apsis cues of the resulting orbit.
-   *
-   * @param props The craft, central-body gravity and orbital entry state.
-   * @returns The coast or the element conversion or orbit refusal.
-   * @see AutoMovieCoreMotionOrbit.prepareElements
-   */
+  /** Coast in the orbit an authored position and velocity enter. */
   export function orbitFromState<Link extends string>(
     props: IStateOrbit<Link>,
-  ): IResult<Link> {
-    return orbitFromStateImplementation<Link>(props);
+  ): IAutoMovieMotionMovementEntity {
+    const { entity, state, epoch, mu } = props;
+    return {
+      type: "entity",
+      entity,
+      course: { type: "orbit", entry: state, epoch, mu },
+    };
   }
 
-  /**
-   * Stage a launch and gravity turn from a level pad.
-   *
-   * The rig starts at the pad, with local +Y along thrust. Ignition, pitch,
-   * burnouts and separations retain their film seconds. The exact cutoff
-   * retains its outgoing rate for the next shot. Rig joints stay at rest.
-   *
-   * @param props The craft and authored ascent.
-   * @returns The ascent plan, or the held pad pose and the ascent kernel's findings.
-   * @see AutoMovieCoreMotionOrbit.ascend
-   */
+  /** Launch from a level pad, pitch over and follow a gravity turn. */
   export function launch<Link extends string>(
     props: ILaunch<Link>,
-  ): IResult<Link> {
-    return launchImplementation<Link>(props);
+  ): IAutoMovieMotionMovementEntity {
+    return {
+      type: "entity",
+      entity: props.entity,
+      course: { type: "ascent", ...props.course },
+    };
   }
 
-  /**
-   * Stage a powered descent to an authored landing pad.
-   *
-   * The rig's origin reaches the pad at `touchdown`, with local +Y along
-   * thrust. The plan publishes `ignition` and `touchdown` on the film clock
-   * and holds the endpoint pose after touchdown. Rig joints remain at rest.
-   *
-   * @param props The craft, descent and landing pad.
-   * @returns The entity plan or the kernel's time, clearance or burn refusal.
-   * @see AutoMovieCoreMotionOrbit.land
-   */
+  /** Brake a powered descent onto its pad at the authored touchdown. */
   export function land<Link extends string>(
     props: ILanding<Link>,
-  ): IResult<Link> {
-    return landImplementation<Link>(props);
+  ): IAutoMovieMotionMovementEntity {
+    const { from, start, pad, touchdown, sink, gravity, ...limits } = props.course;
+    return {
+      type: "entity",
+      entity: props.entity,
+      course: {
+        type: "states",
+        states: [
+          { time: start, ...from },
+          { time: touchdown, position: pad, velocity: { x: 0, y: -sink, z: 0 } },
+        ],
+        pull: { type: "uniform", gravity },
+        limits,
+      },
+    };
   }
 
-  /**
-   * Turn a spacecraft in place between two attitudes at rest.
-   *
-   * The root's position and rig joints stay fixed. `slewStart` and
-   * `slewEnd` mark the engine's bounded turn on the film clock.
-   *
-   * @param props The craft, fixed world position and authored turn.
-   * @returns The entity plan with its angular rate and endpoint holds, or the finding on the drive limits.
-   * @see AutoMovieCoreMotionAttitude.prepareSlew
-   */
+  /** Turn in place between two attitudes, at rest at both. */
   export function slew<Link extends string>(
     props: ISlew<Link>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionEntityPlan<Link>,
-    IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal>,
-    null
-  > {
-    return slewImplementation<Link>(props);
+  ): IAutoMovieMotionMovementEntity {
+    const { from, to, start, ...limits } = props.turn;
+    return {
+      type: "entity",
+      entity: props.entity,
+      course: {
+        type: "states",
+        start,
+        states: [
+          { time: 0, position: props.position, rotation: from },
+          { position: props.position, rotation: to },
+        ],
+        limits,
+      },
+    };
   }
 
   /**
-   * Stage a local docking approach to a station's port.
-   *
-   * Set the scene axes to the target's co-moving frame, with +Y radial
-   * and +Z prograde. The plan publishes `corridor` and `contact` on the
-   * film clock and holds its final pose after contact. Stage clearance
-   * on the approach before corridor entry.
-   *
-   * @param props The approaching craft and the authored docking course.
-   * @returns The approach, or the available entry and docking kernel's findings.
-   * @see AutoMovieCoreMotionOrbit.dock
+   * Bring a craft to a port's corridor and close straight along it to
+   * contact, in the target's orbital frame.
    */
-  export function dock<Link extends string>(props: IDock<Link>): IResult<Link> {
-    return dockImplementation<Link>(props);
+  export function dock<Link extends string>(
+    props: IDock<Link>,
+  ): IAutoMovieMotionMovementEntity {
+    const { rate, from, port, axis, corridor, contact, start, corridorTime, end, attitude } =
+      props.course;
+    return {
+      type: "entity",
+      entity: props.entity,
+      course: {
+        type: "states",
+        states: [
+          {
+            time: start,
+            ...from,
+            ...(attitude === undefined ? {} : { rotation: attitude }),
+          },
+          {
+            time: corridorTime,
+            position: port,
+            approach: { axis, distance: corridor, speed: contact },
+          },
+          {
+            time: end,
+            position: port,
+            approach: { axis, distance: 0, speed: contact },
+          },
+        ],
+        pull: { type: "orbital", rate },
+      },
+    };
   }
 }

@@ -3,6 +3,7 @@ import {
   type IAutoMovieEvaluateHermiteGregory64,
 } from "@automovie/interface";
 
+import { cubicHermiteBasis } from "../../interpolation/interpolation/cubicHermiteBasis";
 import { add as add64 } from "../engineCurveMath64/add";
 import { scale as scale64 } from "../engineCurveMath64/scale";
 import { sub as sub64 } from "../engineCurveMath64/sub";
@@ -36,8 +37,9 @@ export function evaluateHermiteGregory64(
     edges[side]!(0),
     edges[side]!(1),
   ]);
-  const hu: number[][] = basis(u),
-    hv: number[][] = basis(v);
+  // The Hermite endpoint bases and their first derivatives.
+  const hu: number[][] = [cubicHermiteBasis(u, 0), cubicHermiteBasis(u, 1)],
+    hv: number[][] = [cubicHermiteBasis(v, 0), cubicHermiteBasis(v, 1)];
   const result: IAutoMovieEvaluateHermiteGregory64.IResult = {
     point: [0, 0, 0],
     du: [0, 0, 0],
@@ -101,15 +103,6 @@ export function evaluateHermiteGregory64(
     }
   return result;
 
-  /** Read the Hermite endpoint bases and their first derivatives at t. */
-  function basis(t: number): number[][] {
-    const t2: number = t * t,
-      t3: number = t2 * t;
-    return [
-      [2 * t3 - 3 * t2 + 1, t3 - 2 * t2 + t, -2 * t3 + 3 * t2, t3 - t2],
-      [6 * t2 - 6 * t, 3 * t2 - 4 * t + 1, -6 * t2 + 6 * t, 3 * t2 - 2 * t],
-    ];
-  }
   /** Accumulate one vector contribution and its product derivatives. */
   function add(
     p: AutoMovieVector3Tuple,

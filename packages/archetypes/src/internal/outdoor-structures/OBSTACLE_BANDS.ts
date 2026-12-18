@@ -1,7 +1,8 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeObstacle } from "../../architecture/structure/AutoMovieArchetypeObstacle";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { OBSTACLE_CROWD } from "./OBSTACLE_CROWD";
 import { OBSTACLE_JERSEY } from "./OBSTACLE_JERSEY";
 import { OBSTACLE_LAVI } from "./OBSTACLE_LAVI";
@@ -16,7 +17,7 @@ export const OBSTACLE_BANDS: Readonly<
     AutoMovieArchetypeObstacle.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeObstacle.Dimension, IAutoMovieArchetypeBand>
+        Record<AutoMovieArchetypeObstacle.Dimension, IAutoMovieModelBand>
       >
     >
   >

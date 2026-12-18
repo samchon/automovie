@@ -8,8 +8,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
+import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { PHASE_END_HINT } from "../phase-clock/PHASE_END_HINT";
@@ -31,7 +31,7 @@ export function placeWalk<Instant extends string>(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError> {
   const end: number = window.phases.time(window.end);
   const arrival: number = start + plan.end;
-  const entered: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+  const entered: IAutoMovieMotionHumanPreparedPart = prepareEnteredBase(
     context,
     { phases: window.phases },
   );

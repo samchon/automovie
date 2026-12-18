@@ -1,15 +1,19 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeHandSaw } from "../../props/tool/AutoMovieArchetypeHandSaw";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHandSaw } from "../../props/tool/AutoMovieArchetypeHandSaw";
 import { HAND_TOOL_DRAW_BLADE_DEPTH } from "./HAND_TOOL_DRAW_BLADE_DEPTH";
 import { HAND_TOOL_DRAW_GRIP } from "./HAND_TOOL_DRAW_GRIP";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
-import { prepareHandToolDraw } from "./prepareHandToolDraw";
+import { drawHandTool } from "./drawHandTool";
 
-/** Build a hand saw with its blade running along model `+Y`. */
+/**
+ * A hand saw, its blade along `+Y` with the teeth toward `+Z`.
+ *
+ * The grip runs across the heel, square to the line from the grip to the middle
+ * of the tooth line (the hang), so the fist thrusts along that line. Two cheeks
+ * join it to the blade's root.
+ */
 export function createHandSawArchetype(
   params: Pick<
     IHandToolDrawParams,
@@ -20,102 +24,137 @@ export function createHandSawArchetype(
   AutoMovieArchetypeHandSaw.Affordance,
   AutoMovieArchetypeHandSaw.Dimension
 > {
-  const admitted = prepareHandToolDraw<"saw", AutoMovieArchetypeHandSaw.Affordance>(
-    "saw",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawHandTool("saw", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length;
-  const radius: number = d.gripDiameter / 2;
-
-  const handle: number = length - d.blade;
-  // A saw's grip runs across its heel, square to the line from the grip to
-  // the tooth line's middle (the hang), so the fist thrusts along that line.
-  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    0,
-    handle / 2,
-    0,
+  if (!dimensions.success) return dimensions;
+  const values = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeHandSaw.Dimension, number>
+  >;
+  const { length, blade, gripDiameter, mass } = values;
+  const wood: string = "#8a5a35";
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { gripDiameter: 1 } }] },
+    values,
   );
-  const toTeeth: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    AutoMovieCoreVector3.create(
-      0,
-      handle + d.blade / 2,
-      HAND_TOOL_DRAW_BLADE_DEPTH / 2,
-    ),
-    centre,
+  // Each cheek is half as thick as the handle, and leaves it its own radius
+  // inside the handle's end.
+  const cheek: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.25, powers: { gripDiameter: 1 } }] },
+    values,
   );
-  const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-    AutoMovieCoreVector3.create(0, -toTeeth.z, toTeeth.y),
+  const inset: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: HAND_TOOL_DRAW_GRIP / 2 },
+        { factor: -0.5, powers: { gripDiameter: 1 } },
+      ],
+    },
+    values,
   );
-  builder.rod(
-    "handle",
-    radius,
-    AutoMovieCoreVector3.subtract(
-      centre,
-      AutoMovieCoreVector3.scale(across, HAND_TOOL_DRAW_GRIP / 2),
-    ),
-    AutoMovieCoreVector3.add(
-      centre,
-      AutoMovieCoreVector3.scale(across, HAND_TOOL_DRAW_GRIP / 2),
-    ),
-    { color: "#8a5a35" },
+  // The handle sits halfway along the run below the blade, turned toward the
+  // middle of the tooth line.
+  const heel: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 0.5, powers: { length: 1 } },
+        { factor: -0.5, powers: { blade: 1 } },
+      ],
+    },
+    values,
   );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      centre,
-      AutoMovieCoreVector3.create(1, 0, 0),
-      AutoMovieCoreVector3.scale(across, -1),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: 2 * radius,
-    length: HAND_TOOL_DRAW_GRIP,
+  const reach: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { length: 1 } }] },
+    values,
+  );
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "saw",
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "handle",
+        shape: { type: "cylinder", radius, height: HAND_TOOL_DRAW_GRIP },
+        color: wood,
+      },
+      {
+        id: "blade",
+        shape: {
+          type: "box",
+          width: 0.001,
+          height: blade,
+          depth: HAND_TOOL_DRAW_BLADE_DEPTH,
+        },
+        color: "#b9bcc0",
+        density: 11,
+      },
+      ...([
+        { id: "heelFront", side: 1 },
+        { id: "heelBack", side: -1 },
+      ] as const).map(({ id, side }) => ({
+        id,
+        shape: {
+          type: "strut" as const,
+          radius: cheek,
+          from: {
+            part: "handle",
+            offset: {
+              y: AutoMovieCoreModelCompiler.derive(
+                { terms: [{ factor: side, powers: { inset: 1 } }] },
+                { inset },
+              ),
+            },
+          },
+          to: {
+            part: "blade",
+            align: { y: "min" as const },
+            offset: { y: cheek, z: (side * HAND_TOOL_DRAW_BLADE_DEPTH) / 3 },
+          },
+        },
+        color: wood,
+      })),
+    ],
+    connections: [
+      {
+        parent: { part: null, offset: { y: length } },
+        child: { part: "blade", align: { y: "max" } },
+      },
+      {
+        parent: {
+          part: null,
+          offset: { y: heel },
+          facing: {
+            out: { x: 0, y: -HAND_TOOL_DRAW_BLADE_DEPTH / 2, z: reach },
+          },
+        },
+        child: { part: "handle" },
+      },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: "handle",
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
+        },
+        grip: "power",
+        aperture: gripDiameter,
+        length: HAND_TOOL_DRAW_GRIP,
+      },
+      {
+        id: "face",
+        kind: "ledge",
+        direction: "normal",
+        at: {
+          part: "blade",
+          align: { z: "max" },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
+        },
+        length: blade,
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "metal" },
   });
-
-  builder.box(
-    "blade",
-    AutoMovieCoreVector3.create(0.001, d.blade, HAND_TOOL_DRAW_BLADE_DEPTH),
-    AutoMovieCoreVector3.create(0, handle + d.blade / 2, 0),
-    { color: "#b9bcc0", density: 11 },
-  );
-  // The heel cheeks close the rigid loop between the grip and the blade root.
-  const heelRadius: number = radius / 2;
-  const heelReach: number = HAND_TOOL_DRAW_GRIP / 2 - radius;
-  for (const [part, side] of [
-    ["heelFront", 1],
-    ["heelBack", -1],
-  ] as const)
-    builder.rod(
-      part,
-      heelRadius,
-      AutoMovieCoreVector3.addScaled(centre, across, side * heelReach),
-      AutoMovieCoreVector3.create(
-        0,
-        handle + heelRadius,
-        (side * HAND_TOOL_DRAW_BLADE_DEPTH) / 3,
-      ),
-      { color: "#8a5a35" },
-    );
-  builder.affordance({
-    id: "face",
-    kind: "ledge",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(
-        0,
-        handle + d.blade / 2,
-        HAND_TOOL_DRAW_BLADE_DEPTH / 2,
-      ),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    length: d.blade,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

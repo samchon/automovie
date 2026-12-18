@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CUE_BANDS } from "../../internal/sport-implements/CUE_BANDS";
 import { CUE_BUTTS } from "../../internal/sport-implements/CUE_BUTTS";
 import { CUE_SHAFTS } from "../../internal/sport-implements/CUE_SHAFTS";
@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeCue {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = CUE_UNITS;
 
   /** Viking's butt diameters. */
@@ -106,6 +106,6 @@ export namespace AutoMovieArchetypeCue {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "butt" | "tip">, IAutoMovieArchetypeBand>
+    Record<Exclude<Dimension, "butt" | "tip">, IAutoMovieModelBand>
   > = CUE_BANDS;
 }

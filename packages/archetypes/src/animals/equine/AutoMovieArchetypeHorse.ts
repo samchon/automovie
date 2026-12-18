@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HORSE_BANDS } from "../../internal/equine-animation-data/HORSE_BANDS";
 import { createHorseArchetype } from "../../internal/equine-animation-data/createHorseArchetype";
 import { HORSE_BACK } from "../../internal/quadruped-anatomy/HORSE_BACK";
@@ -15,7 +16,7 @@ import type { IQuadrupedProportionsStance } from "../../internal/quadruped-anato
 import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
-/** Public operations for Auto Movie Archetype Horse. */
+/** The horse and its tack, with the proportions every other equid starts from. */
 export namespace AutoMovieArchetypeHorse {
   /**
    * A horse with its tack: a coarse body of one bar per bone, under a riding
@@ -28,9 +29,7 @@ export namespace AutoMovieArchetypeHorse {
    * `BODY`: its parts are its bones, named by
    * `AutoMovieArchetypeQuadrupedBody.Bone`, a trunk, the hindquarters behind
    * it, a neck, a head and a tail, and four bones down each limb. Each bone is
-   * a bar from joint to joint, so the horse is posed by moving joints;
-   * `AutoMovieArchetypeEquine.rig` gives the joints at rest and
-   * `AutoMovieArchetypeHorseRide.ride` poses the limbs through a gait. Bone
+   * a bar from joint to joint, so the horse is posed by moving joints. Bone
    * lengths are fixed fractions of the height at the withers and each bone's
    * share of the body's mass is the measured one. The trunk runs Kubo's
    * shoulder to hip; the hindquarters carry the body on from the hip joint to
@@ -44,9 +43,7 @@ export namespace AutoMovieArchetypeHorse {
    * harness (`tack` `harness`) the horse wears a breast collar, a driving
    * saddle with its tugs, terrets, girth and backstrap, a breeching and a
    * bridle with blinkers; its one contact is the `hitch` between the tugs,
-   * which a cart's `coupling` is held on. The traces and the driving lines run
-   * between the horse and the vehicle, so the towing ride lays them
-   * (`AutoMovieArchetypeCart.lines`). A postilion's horse (`tack` `both`) wears
+   * which a cart's `coupling` is held on. A postilion's horse (`tack` `both`) wears
    * the harness under the riding saddle and offers both's contacts. Under a
    * pack saddle (`tack` `pack`) the horse wears FM 25-7's Phillips cargo saddle
    * sized to it, with its cinch, breast collar, croup piece and breeching; its
@@ -67,8 +64,7 @@ export namespace AutoMovieArchetypeHorse {
    * the cohort's mean proportion and its mass follows the
    * girth-squared-times-length law anchored on that cohort's mean
    * (`AutoMovieArchetypeEquine.mass`). An explicit Icelandic horse uses its own
-   * sourced profile and enables the two alternate gaits. The seat and reins are
-   * selected from their read sizes.
+   * sourced profile. The seat and reins are selected from their read sizes.
    *
    * @param params The tack, the seat and reins by their read sizes, and any
    *   free dimension the author fixes.
@@ -93,9 +89,8 @@ export namespace AutoMovieArchetypeHorse {
    */
   export interface IParams extends AutoMovieArchetypeEquine.IParams {
     /**
-     * Explicit horse cohort. Icelandic admits tölt and flying pace; an ambling
-     * breed (`AutoMovieArchetypeEquineGaitedProfile`) admits its own gait. The
-     * ordinary warmblood profile is used when absent.
+     * The horse cohort, which sets the height band and the names, and for the
+     * Icelandic horse its girth and mass too; the warmblood when absent.
      */
     breed?: AutoMovieArchetypeEquine.Breed;
   }
@@ -168,8 +163,8 @@ export namespace AutoMovieArchetypeHorse {
    * radius up and back from the hindquarters' rounded end's centre, the limb
    * bones' radii 0.055 of the withers height for the humerus and the femur,
    * 0.035 for the radius and the tibia, and 0.022 for the cannon and the
-   * pastern alike, and each limb 0.08 m inside the barrel's side. The feet are
-   * hooves, shod.
+   * pastern alike. The barrel's oval and the limbs' distance from the median
+   * plane are measured. The feet are hooves, shod.
    */
   export const BODY: AutoMovieArchetypeQuadrupedBody.IBody = HORSE_BODY;
 
@@ -177,7 +172,7 @@ export namespace AutoMovieArchetypeHorse {
   export const BANDS: Readonly<
     Record<
       Exclude<AutoMovieArchetypeEquine.Free, "croupClearance">,
-      IAutoMovieArchetypeBand
+      IAutoMovieModelBand
     >
   > = HORSE_BANDS;
 

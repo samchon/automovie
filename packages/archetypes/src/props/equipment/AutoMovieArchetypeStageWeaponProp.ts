@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createStageWeaponPropArchetype } from "../../internal/seeded-parameters/createStageWeaponPropArchetype";
+import { createStageWeaponPropArchetype } from "../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
 import { AutoMovieArchetypeStageHammerProp } from "../tool/AutoMovieArchetypeStageHammerProp";
 import { AutoMovieArchetypeStageLinkedProp } from "./AutoMovieArchetypeStageLinkedProp";
 import { AutoMovieArchetypeStageMaceProp } from "./AutoMovieArchetypeStageMaceProp";

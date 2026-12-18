@@ -62,7 +62,7 @@ export function checkSkinReadback(): number[] {
           skin: {
             method,
             ...(influences === 8 ? { influences: 8 } : {}),
-            joints: ["hips", "leftUpperArmBack"],
+            joints: ["hips", "leftUpperArmTwist1"],
             boneIndices,
             weights,
           },
@@ -123,7 +123,7 @@ export function checkSkinReadback(): number[] {
             bones: [{ bone: "hips", parent: null, rest, constraint: null }],
             helpers: [
               {
-                bone: "leftUpperArmBack",
+                bone: "leftUpperArmTwist1",
                 parent: "hips",
                 rest: {
                   ...rest,
@@ -157,7 +157,7 @@ export function checkSkinReadback(): number[] {
             },
             helpers: [
               {
-                bone: "leftUpperArmBack",
+                bone: "leftUpperArmTwist1",
                 flexion: null,
                 abduction: null,
                 twist: null,
@@ -171,7 +171,7 @@ export function checkSkinReadback(): number[] {
             turns.push({
               ...scaled,
               helpers: [{
-                bone: "leftUpperArmBack",
+                bone: "leftUpperArmTwist1",
                 flexion: 10,
                 abduction: 15,
                 twist: 20,

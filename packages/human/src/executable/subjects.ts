@@ -1,5 +1,6 @@
 import type {
   IAutoMovieConstructionRealization,
+  IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinPreparationStage,
   IAutoMovieMark,
@@ -13,6 +14,8 @@ import * as THREE from "three";
 import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
 import type { IHumanContactSource } from "../internal/self-contact/IHumanContactSource";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
+import { F_AVERAGE_PARAMETERS } from "./F_AVERAGE_PARAMETERS";
+import { M_AVERAGE_PARAMETERS } from "./M_AVERAGE_PARAMETERS";
 import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
 import { AutoMovieHumanCaptureFigure } from "./capture/AutoMovieHumanCaptureFigure";
 import { AutoMovieHumanCaptureSubject } from "./capture/AutoMovieHumanCaptureSubject";
@@ -23,7 +26,7 @@ import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
 import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
-import { createHumanDressedSubject } from "./createHumanDressedSubject";
+import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject";
 import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
 
 /*
@@ -57,7 +60,12 @@ import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
  * marking each pose's crossing triangles and reporting its region pairs.
  * `f1@contact-matrix-before` draws the same poses without skin contact.
  * `f1@viseme-matrix` draws each viseme and a spoken phrase (#5092).
- * `f1@hair-matrix` compares scalp coverage, tints and brow paint on the same head.
+ * `f1@hair-matrix` compares scalp coverage, tints and brows on the same head.
+ *
+ * `f-average` and `m-average` are generated from parameters alone and draw
+ * their delivered skin in `dressed`, `hair-matrix` and `lash-matrix`.
+ * `lash-matrix` measures each drawn lash on the posed lids through blinking,
+ * gaze and a turned head.
  */
 export function subjects(props?: unknown): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
@@ -76,15 +84,32 @@ export function subjects(props?: unknown): Readonly<
     );
     if (!admission.success)
       throw new Error("Invalid capture parameters.", { cause: admission.errors });
-    return {
-      "human@dressed": createHumanDressedSubject(admission.value.parameters),
-    };
+    return commission("human", admission.value.parameters);
   }
+  return {
+    ...Object.fromEntries(
+      AutoMovieHumanCaptureSubjects.list().map(
+        (name: string): [string, IAutoMovieRenderDrawSubject] => [
+          name,
+          { create: (): Promise<IAutoMovieRenderDrawScene> => build(name) },
+        ],
+      ),
+    ),
+    ...commission("f-average", F_AVERAGE_PARAMETERS),
+    ...commission("m-average", M_AVERAGE_PARAMETERS),
+  };
+}
+
+/** The matrices a figure generated from parameters alone can be drawn in. */
+function commission(
+  person: string,
+  parameters: Readonly<IAutoMovieHumanParameters>,
+): Record<string, IAutoMovieRenderDrawSubject> {
   return Object.fromEntries(
-    AutoMovieHumanCaptureSubjects.list().map(
-      (name: string): [string, IAutoMovieRenderDrawSubject] => [
-        name,
-        { create: (): Promise<IAutoMovieRenderDrawScene> => build(name) },
+    (["dressed", "hair-matrix", "lash-matrix"] as const).map(
+      (pose): [string, IAutoMovieRenderDrawSubject] => [
+        `${person}@${pose}`,
+        createHumanCommissionedSubject(person, pose, parameters),
       ],
     ),
   );

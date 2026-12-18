@@ -7,7 +7,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import type { IHangBracedHold } from "../locomotion/IHangBracedHold";
 import { UP } from "../reference-frames/UP";
 import type { HangHoldAnchor } from "./HangHoldAnchor";
@@ -35,7 +35,7 @@ export function bracedHangHold(
       ? hangStagedAt(staged, anchor.entity!, name!)
       : undefined;
   const reading: ReturnType<IHangStaged["frame"]> = (
-    place?.frame ?? AutoMovieMotionHumanFrame.prepareAt(context, { target })
+    place?.frame ?? prepareReferenceFrameAt(context, { target })
   )(0);
   if (!reading.success) return reading;
   const frame: IAutoMovieRigidTransform = reading.value;

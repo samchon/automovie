@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -110,12 +110,12 @@ describe("createFoodArchetype", (): void => {
         const end = requireArchetypeFixture(createFoodArchetype({ kind }, seed));
         const bite = end.affordance("bite");
         near(bite.frame.translation.x, archetypeExtent(end, "x").low, `${kind}@${seed} bite`);
-        near(AutoMovieArchetypeFrame.axis(bite.frame, "y").x, -1, `${kind}@${seed} bite out`, 1e-12);
+        near(AutoMovieCoreTransform.axis(bite.frame, "y").x, -1, `${kind}@${seed} bite out`, 1e-12);
       }
       const apple = requireArchetypeFixture(createFoodArchetype({ kind: "apple" }, seed));
       const side = apple.affordance("bite");
       near(side.frame.translation.z, archetypeExtent(apple, "z").high, `apple@${seed} bite`);
-      near(AutoMovieArchetypeFrame.axis(side.frame, "y").z, 1, `apple@${seed} bite out`, 1e-12);
+      near(AutoMovieCoreTransform.axis(side.frame, "y").z, 1, `apple@${seed} bite out`, 1e-12);
     }
   });
 
@@ -126,7 +126,7 @@ describe("createFoodArchetype", (): void => {
       const knuckle = archetypeExtent(drumstick, "x", ["knuckle"]);
       near(knuckle.high, archetypeExtent(drumstick, "x").high, `${seed} knuckle at +X`);
       assert.ok(grip.frame.translation.x >= knuckle.low && grip.frame.translation.x <= knuckle.high, `${seed} grip on the knuckle`);
-      near(AutoMovieArchetypeFrame.axis(grip.frame, "x").x, 1, `${seed} grip along X`, 1e-12);
+      near(AutoMovieCoreTransform.axis(grip.frame, "x").x, 1, `${seed} grip along X`, 1e-12);
       near(grip.aperture!, archetypeExtent(drumstick, "y", ["knuckle"]).size, `${seed} grip width`);
     }
   });
@@ -147,7 +147,7 @@ describe("createFoodArchetype", (): void => {
       assert.ok(tear.frame.translation.x >= torn.low && tear.frame.translation.x <= torn.high, `${seed} tear`);
       const travel: number = tear.travel!;
       assert.ok(travel > 0);
-      near(AutoMovieArchetypeFrame.axis(tear.frame, "x").x, 1, `${seed} tear along +X`, 1e-12);
+      near(AutoMovieCoreTransform.axis(tear.frame, "x").x, 1, `${seed} tear along +X`, 1e-12);
       const opened = requireArchetypeFixture(loaf.articulate({ tear: travel }));
       near(archetypeExtent(opened, "x", ["torn"]).low, travel, `${seed} torn away`);
       near(archetypeExtent(opened, "x", ["half"]).low, half.low, `${seed} kept low`);

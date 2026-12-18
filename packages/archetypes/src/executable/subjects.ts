@@ -17,46 +17,34 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeMarks } from "../core/AutoMovieArchetypeMarks";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeCaptureCatalog } from "./internal/archetypeCaptureCatalog";
-import { archetypeQuadrupedMarks } from "./internal/archetypeQuadrupedMarks";
 import type { ArchetypeCaptureSubjectFactory } from "./internal/capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArchetypeCaptureSubject";
-import { inspectArchetypeContacts } from "./internal/inspectArchetypeContacts";
+import { environmentCaptureSubjects } from "./internal/environmentCaptureSubjects";
 
 /**
  * The archetypes as the subjects a draw-only page offers, for `automovie
  * capture --module src/executable/subjects.ts` and the inspector: every subject
- * of `archetypeCaptureCatalog`, by its name.
+ * of `archetypeCaptureCatalog` and the compiled places of
+ * `environmentCaptureSubjects`, by name.
  *
- * Each subject holds one or several archetypes, each built by `render`'s
- * `buildModel` with its parts named by their ids under an object named after
- * the member inside the group `set`, several set along a diagonal 0.15 of the
+ * Each subject of the catalog holds one or several archetypes, each built by
+ * `render`'s `buildModel` with its parts named by their ids under an object named
+ * after the member inside the group `set`, several set along a diagonal 0.15 of the
  * largest member's diagonal apart so that a front and a side view each show
  * every member apart, on a light background under an ambient light and one key
  * light, over a floor grid named `ground` whose cell is the length of 1, 2.5 or
  * 5 times a power of ten metres nearest an eighth of that diagonal, so a bee's
  * cells are millimetres and an aircraft's metres. Its affordances are marks of
  * the kinds `affordance/<kind>` from `AutoMovieArchetypeMarks`, so `--marks
- * affordance/*` draws every contact frame and extent over the model. A still
- * archetype lasts one frame; a ridden one lasts its ride, and seeking rebuilds
- * the model at that second under its root's placement. The delivery camera
- * stands three-quarters to the front; the instrument's named views, fitted to
- * what is drawn, are how it is read. The props are not read.
- *
- * Placed inspection of furniture and vehicles measures declared table and
- * car assembly relations. Collider findings describe the physical proxy.
- * A near-boundary residual retains its sign and is reported as a candidate.
- *
- * Quadrupeds with a neutral reference also expose native `rig/*` marks: bar
- * axes and joints, independently carried parent attachments, lowest
- * primitive-height rulers and sole supports. Rest consumers additionally supply
- * their same-sample terminal goals and goal-error segments. `surface=false`
- * draws these marks alone; `xray=true` explicitly shows them through surfaces.
- * These are model-space observations anchored to the same current member object
- * that drawing uses, including its ride/layout transform.
+ * affordance/*` draws every contact frame and extent over the model. Every
+ * subject is a still of one frame. The delivery camera stands three-quarters to
+ * the front; the instrument's named views, fitted to what is drawn, are how it
+ * is read. The props are not read.
  *
  * ```powershell
  * pnpm capture --subject seats --views "three-quarter@focus=set/seat-office;right@ortho@focus=set/seat-office" --marks "affordance/*"
@@ -65,25 +53,28 @@ import { inspectArchetypeContacts } from "./internal/inspectArchetypeContacts";
 export function subjects(): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
 > {
-  return Object.fromEntries(
-    Object.entries(archetypeCaptureCatalog()).map(
-      ([name, create]: [string, ArchetypeCaptureSubjectFactory]): [
-        string,
-        IAutoMovieRenderDrawSubject,
-      ] => [
-        name,
-        {
-          create: async (): Promise<IAutoMovieRenderDrawScene> => build(
-            name,
-            create(),
-            ENTITY_INSPECTION_SUBJECTS.has(name)
-              ? await AutoMovieCorePhysicalGeometry.prepare()
-              : undefined,
-          ),
-        },
-      ],
+  return {
+    ...environmentCaptureSubjects(),
+    ...Object.fromEntries(
+      Object.entries(archetypeCaptureCatalog()).map(
+        ([name, create]: [string, ArchetypeCaptureSubjectFactory]): [
+          string,
+          IAutoMovieRenderDrawSubject,
+        ] => [
+          name,
+          {
+            create: async (): Promise<IAutoMovieRenderDrawScene> => build(
+              name,
+              create(),
+              ENTITY_INSPECTION_SUBJECTS.has(name)
+                ? await AutoMovieCorePhysicalGeometry.prepare()
+                : undefined,
+            ),
+          },
+        ],
+      ),
     ),
-  );
+  };
 }
 
 /** The stock rest and articulation pairs whose acceptance includes collision. */
@@ -127,7 +118,7 @@ const GAP: number = 0.15;
 const MARGIN: number = 0.05;
 
 /*
- * Frames per second of a moving subject's clock.
+ * Frames per second of the one frame a still lasts.
  */
 const FPS: number = 30;
 
@@ -151,16 +142,12 @@ function build(
   const set: THREE.Group = new THREE.Group();
   set.name = "set";
   scene.add(set);
-  const contacts: ReturnType<typeof inspectArchetypeContacts> | undefined =
-    name === "furniture" || name === "vehicles"
-      ? inspectArchetypeContacts(name)
-      : undefined;
 
-  // Each member's bounds at its first second, and the largest diagonal, which scales the gap, the margin and the grid.
+  // Each member's bounds, and the largest diagonal, which scales the gap, the margin and the grid.
   const boxes: THREE.Box3[] = entry.members.map(
     (member: IArchetypeCaptureMember): THREE.Box3 => {
       const probe: IAutoMovieRenderModelObject =
-        AutoMovieRenderSceneLayout.buildModel(member.at(0).archetype);
+        AutoMovieRenderSceneLayout.buildModel(member.archetype);
       const box: THREE.Box3 = new THREE.Box3().setFromObject(probe.object);
       release(probe);
       return box;
@@ -199,94 +186,53 @@ function build(
     depth += box.max.z - box.min.z + GAP * scale;
   }
 
-  // A still retains its bound parts. A timed subject can move the root and rebuild its parts.
-  const diagnostics: ReturnType<typeof archetypeQuadrupedMarks>[] =
-    entry.members.map(
-      (
-        member: IArchetypeCaptureMember,
-      ): ReturnType<typeof archetypeQuadrupedMarks> =>
-        archetypeQuadrupedMarks(member.reference),
-    );
-  let current: IAutoMovieRenderModelObject[] = [];
-  let marks: IAutoMovieMark[] = [];
-  function place(seconds: number): THREE.Object3D[] {
-    if (entry.duration === undefined && current.length > 0)
-      return current.map(
-        (built: IAutoMovieRenderModelObject): THREE.Object3D => built.object,
-      );
-    for (const built of current) release(built);
-    current = [];
-    marks = [];
-    try {
-      entry.members.forEach(
-        (member: IArchetypeCaptureMember, index: number): void => {
-          const posed: ReturnType<IArchetypeCaptureMember["at"]> =
-            member.at(seconds);
-          const placement: IAutoMovieTransform = {
-            translation: {
-              x: (posed.placement?.translation.x ?? 0) + offsets[index]!.x,
-              y: posed.placement?.translation.y ?? 0,
-              z: (posed.placement?.translation.z ?? 0) + offsets[index]!.z,
-            },
-            rotation: posed.placement?.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
-            scale: { x: 1, y: 1, z: 1 },
-          };
-          const observed: readonly IAutoMovieMark[] = [
-            ...diagnostics[index]!(
-              posed.archetype,
-              `set/${member.name}`,
-              posed.goals,
-            ),
-            ...AutoMovieArchetypeMarks.of(
-              `set/${member.name}`,
-              posed.archetype.affordances,
-              placement,
-              arrows[index]!,
-            ),
-          ];
-          const built: IAutoMovieRenderModelObject =
-            geometry === undefined
-              ? AutoMovieRenderSceneLayout.buildModel(posed.archetype)
-              : buildArticulatedMember(posed.archetype);
-          built.object.name = member.name;
-          built.object.position.set(
-            placement.translation.x,
-            placement.translation.y,
-            placement.translation.z,
-          );
-          built.object.quaternion.set(
-            placement.rotation.x,
-            placement.rotation.y,
-            placement.rotation.z,
-            placement.rotation.w,
-          );
-          built.object.updateMatrixWorld(true);
-          set.add(built.object);
-          set.updateMatrixWorld(true);
-          current.push(built);
-          contacts?.bind(built.object, posed.archetype);
-          marks.push(...observed);
+  const current: IAutoMovieRenderModelObject[] = [];
+  const marks: IAutoMovieMark[] = [];
+  entry.members.forEach(
+    (member: IArchetypeCaptureMember, index: number): void => {
+      const placement: IAutoMovieTransform = {
+        translation: {
+          x: (member.placement?.translation.x ?? 0) + offsets[index]!.x,
+          y: member.placement?.translation.y ?? 0,
+          z: (member.placement?.translation.z ?? 0) + offsets[index]!.z,
         },
+        rotation: member.placement?.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      };
+      const built: IAutoMovieRenderModelObject =
+        geometry === undefined
+          ? AutoMovieRenderSceneLayout.buildModel(member.archetype)
+          : buildArticulatedMember(member.archetype);
+      built.object.name = member.name;
+      built.object.position.set(
+        placement.translation.x,
+        placement.translation.y,
+        placement.translation.z,
       );
-    } catch (error) {
-      for (const built of current) release(built);
-      current = [];
-      marks = [];
-      throw error;
-    }
-    return current.map(
-      (built: IAutoMovieRenderModelObject): THREE.Object3D => built.object,
-    );
-  }
+      built.object.quaternion.set(
+        placement.rotation.x,
+        placement.rotation.y,
+        placement.rotation.z,
+        placement.rotation.w,
+      );
+      built.object.updateMatrixWorld(true);
+      set.add(built.object);
+      set.updateMatrixWorld(true);
+      current.push(built);
+      marks.push(
+        ...AutoMovieArchetypeMarks.of(
+          `set/${member.name}`,
+          member.archetype.affordances,
+          placement,
+          arrows[index]!,
+        ),
+      );
+    },
+  );
 
-  // The floor under everything drawn at any second, and the delivery camera framing it.
-  const duration: number = entry.duration ?? 1 / FPS;
+  // The floor under everything drawn, and the delivery camera framing it.
   const extent: THREE.Box3 = new THREE.Box3();
-  const samples: number = entry.duration === undefined ? 1 : 24;
-  for (let k: number = 0; k < samples; k++)
-    for (const object of place((duration * k) / Math.max(1, samples - 1)))
-      extent.expandByObject(object);
-  place(0);
+  for (const built of current) extent.expandByObject(built.object);
   extent.expandByPoint(new THREE.Vector3(extent.min.x, 0, extent.min.z));
   extent.expandByScalar(MARGIN * scale);
   const cell: number = roundLength(scale / GRID_CELLS);
@@ -331,26 +277,11 @@ function build(
   return {
     scene,
     camera,
-    durationSeconds: duration,
+    durationSeconds: 1 / FPS,
     fps: FPS,
     width: RASTER,
     height: RASTER,
-    instants: entry.instants?.map(({ time, label }) => ({
-      seconds: time,
-      label,
-    })),
     marks: (): readonly IAutoMovieMark[] => marks,
-    ...(contacts === undefined ? {} : {
-      inspectPlaced: (
-        sample: IAutoMovieRenderDrawScene.IPlacedSample,
-      ): IAutoMovieInspectionDiagnostics =>
-        contacts.read(sample.time, sample.mode === "capture"
-          ? JSON.stringify([
-              ambient.color.toArray(), ambient.intensity, key.color.toArray(), key.intensity,
-              key.position.toArray(), key.target.position.toArray(),
-            ])
-          : undefined),
-    }),
     ...(geometry === undefined ? {} : {
       inspectPlaced: (
         sample: IAutoMovieRenderDrawScene.IPlacedSample,
@@ -373,9 +304,7 @@ function build(
         }),
       }),
     }),
-    seek: async (seconds: number): Promise<void> => {
-      place(seconds);
-    },
+    seek: async (): Promise<void> => {},
     dispose: (): void => {
       for (const built of current) release(built);
       grid.geometry.dispose();
@@ -386,9 +315,9 @@ function build(
 
 /** Draw a fixed member with its collision assembly bound before posing. */
 function buildArticulatedMember(
-  posed: ReturnType<IArchetypeCaptureMember["at"]>["archetype"],
+  posed: AutoMovieArchetype,
 ): IAutoMovieRenderModelObject {
-  const neutral: typeof posed = requireArchetypeFixture(posed.articulate({}));
+  const neutral: AutoMovieArchetype = requireArchetypeFixture(posed.articulate({}));
   if (
     posed.parts.length !== neutral.parts.length ||
     posed.parts.some(

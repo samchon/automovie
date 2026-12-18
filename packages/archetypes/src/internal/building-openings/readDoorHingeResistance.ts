@@ -2,14 +2,11 @@ import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieHingeResistance,
-  IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /** Read the load of a door's leaf and its carried hardware about the pin. */
 export function readDoorHingeResistance(
@@ -40,28 +37,9 @@ export function readDoorHingeResistance(
         location: { subject: door.id },
       }],
     };
-  const moving: Set<string> = new Set(hinge.parts);
-  for (const site of door.affordances) {
-    if (site.rides === hinge.id)
-      for (const id of site.parts ?? []) moving.add(id);
-  }
-  const parts: IAutoMovieModelPart[] = door.parts.filter(
-    (part: IAutoMovieModelPart): boolean => moving.has(part.id),
-  );
-  const masses: Readonly<Record<string, number>> = door.masses;
-  let mass: number = 0;
-  for (const part of parts) {
-    if (!Object.hasOwn(masses, part.id))
-      return refuseArchetypeOperation({
-        kind: "parameter",
-        archetype: "door",
-        axis: "mass",
-        value: part.id,
-        reason: `Moving part "${part.id}" has no declared mass.`,
-        fix: "Build the door with a mass for every moving part.",
-      });
-    mass += masses[part.id]!;
-  }
+  const inertia: AutoMovieArchetype.IAdmission<number> =
+    door.jointMoment("hinge");
+  if (!inertia.success) return inertia;
   const point: IAutoMovieVector3 = hinge.frame.translation;
   const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     hinge.frame.rotation,
@@ -77,11 +55,7 @@ export function readDoorHingeResistance(
   return {
     success: true,
     value: {
-      inertia: AutoMovieArchetypeMass.about(
-        AutoMovieArchetypeMass.of(parts, mass, undefined, masses),
-        point,
-        axis,
-      ),
+      inertia: inertia.value,
       frictionTorque: door.dimensions.force! * arm,
     },
   };

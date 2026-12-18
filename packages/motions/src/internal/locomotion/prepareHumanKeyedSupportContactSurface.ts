@@ -85,6 +85,7 @@ export function prepareHumanKeyedSupportContactSurface(
       );
     case "held":
     case "worn":
+    case "implied":
       return parameter(
         context,
         `${axis}.effector`,

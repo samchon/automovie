@@ -1,6 +1,7 @@
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
 import { DEG2RAD } from "../rotation/quaternion";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 
 export function sinusoidRoots(f: IAutoMovieSwivelArcs.ISinusoid): number[] {
   const radius: number = Math.hypot(f.b, f.c);
@@ -9,10 +10,7 @@ export function sinusoidRoots(f: IAutoMovieSwivelArcs.ISinusoid): number[] {
     Math.atan2(f.c, f.b) / DEG2RAD;
   const half: number =
     Math.acos(-f.a / radius) / DEG2RAD;
-  function turn(angle: number): number {
-    return angle - 360 * Math.floor(angle / 360);
-  }
   return half === 0 || half === 180
-    ? [turn(centre + half)]
-    : [turn(centre - half), turn(centre + half)];
+    ? [positiveModulo(centre + half, 360)]
+    : [positiveModulo(centre - half, 360), positiveModulo(centre + half, 360)];
 }

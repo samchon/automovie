@@ -1,0 +1,336 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+  IAutoMovieModelElement,
+  IAutoMovieModelLaw,
+  IAutoMovieModelRepeat,
+} from "@automovie/interface";
+
+import { AutoMovieArchetypeStartingGate } from "../../sport/field/AutoMovieArchetypeStartingGate";
+
+type Contact = AutoMovieArchetypeStartingGate.Affordance;
+
+/**
+ * Two beams over a row of partitions, each partition between a front and a rear
+ * post. Between two partitions hang two front leaves, which open together, and
+ * one rear door.
+ */
+export function declareStartingGate(
+  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeStartingGate.Dimension>,
+  id: string | undefined,
+): IAutoMovieModelDeclaration<
+  Contact,
+  AutoMovieArchetypeStartingGate.Dimension
+> {
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeStartingGate.Dimension, number>
+  >;
+  const {
+    stalls,
+    depth,
+    height,
+    doorHeight,
+    doorFoot,
+    partition,
+    leafThickness,
+  } = values;
+  const pitch: number = AutoMovieArchetypeStartingGate.PITCH;
+  const travel: number = AutoMovieArchetypeStartingGate.SWING;
+  /** A sum of drawn figures and constants. */
+  const sum = (
+    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeStartingGate.Dimension>[]
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  // A stall's clear width is its pitch less one partition.
+  const clear: number = sum(
+    { factor: pitch },
+    { factor: -1, powers: { partition: 1 } },
+  );
+  const leafWidth: number = sum(
+    { factor: pitch / 2 },
+    { factor: -0.5, powers: { partition: 1 } },
+  );
+  const beam: number = sum(
+    { factor: pitch, powers: { stalls: 1 } },
+    { factor: 1, powers: { partition: 1 } },
+  );
+  const spread: number = sum(
+    { factor: pitch, powers: { stalls: 1 } },
+    { factor: -pitch },
+  );
+  const fewer: number = sum(
+    { factor: 1, powers: { stalls: 1 } },
+    { factor: -1 },
+  );
+  const more: number = sum(
+    { factor: 1, powers: { stalls: 1 } },
+    { factor: 1 },
+  );
+  const middle: number = sum({ factor: -0.5, powers: { depth: 1 } });
+  const rear: number = sum({ factor: -1, powers: { depth: 1 } });
+  const post: number = sum({ factor: 0.5, powers: { partition: 1 } });
+  // A leaf's width to the left of the middle it hangs beside.
+  const inward: number = sum(
+    { factor: -pitch / 2 },
+    { factor: 0.5, powers: { partition: 1 } },
+  );
+  const total: number = sum({ factor: 1, powers: { mass: 1, stalls: 1 } });
+  const white: string = "#d8d8d8";
+  const red: string = "#c8102e";
+  const frontLeafShape = {
+    type: "box",
+    width: leafWidth,
+    height: doorHeight,
+    depth: leafThickness,
+  } as const;
+  const ends = [
+    { end: "front", z: 0 },
+    { end: "rear", z: rear },
+  ] as const;
+  // The front leaves of a stall hang from its two partitions: the left one is
+  // number 2k and the right one 2k + 1.
+  const leaves = [
+    { part: "leafLeft", hinge: "min", x: inward },
+    { part: "leafRight", hinge: "max", x: leafWidth },
+  ] as const;
+  const row = {
+    type: "line",
+    along: "x",
+    align: "center",
+  } as const;
+  const repeatedLeaves = leaves.filter(
+    ({ part }) => part !== "leafLeft" || stalls > 1,
+  );
+  const leftDoorRepeat: IAutoMovieModelRepeat | undefined =
+    stalls > 1
+      ? {
+          parts: ["leafLeft"],
+          course: row,
+          at: { part: null, offset: { x: pitch / 2 } },
+          count: fewer,
+          spacing: pitch,
+          first: 2,
+          step: 2,
+          separator: "",
+          joints: [
+            {
+              id: "door",
+              kind: "hinge",
+              at: {
+                part: "leafLeft",
+                align: { x: "min" },
+                facing: {
+                  out: { x: 0, y: -1, z: 0 },
+                  along: { x: 1, y: 0, z: 0 },
+                },
+              },
+              carries: ["leafLeft"],
+              rides: null,
+              travel,
+              follows: { type: "ratio", id: "door0", ratio: 1 },
+            },
+          ],
+        }
+      : undefined;
+  const firstLeftAt: IAutoMovieModelAnchor = {
+    part: null,
+    ...(stalls > 1
+      ? {
+          spread: {
+            index: 0,
+            count: stalls,
+            course: {
+              type: "line",
+              along: "x",
+              align: "center",
+              length: spread,
+            },
+          },
+        }
+      : {}),
+    offset: { x: inward, y: doorFoot },
+  };
+  return {
+    id,
+    name: `starting gate of ${stalls} stalls`,
+    dimensions,
+    derived: { pitch },
+    parts: [
+      ...ends.map(
+        ({ end }): IAutoMovieModelElement => ({
+          id: `beam-${end}`,
+          color: white,
+          shape: {
+            type: "box",
+            width: beam,
+            height: partition,
+            depth: partition,
+          },
+        }),
+      ),
+      {
+        id: "partition",
+        color: "#2f6b3a",
+        shape: {
+          type: "box",
+          width: partition,
+          height: doorHeight,
+          depth,
+        },
+      },
+      ...ends.map(
+        ({ end, z }): IAutoMovieModelElement => ({
+          id: `post-${end}`,
+          color: white,
+          shape: {
+            type: "strut",
+            radius: post,
+            from: { part: null, offset: { z } },
+            to: { part: null, offset: { y: height, z } },
+          },
+        }),
+      ),
+      ...repeatedLeaves.map(
+        ({ part }): IAutoMovieModelElement => ({
+          id: part,
+          color: red,
+          shape: frontLeafShape,
+        }),
+      ),
+      { id: "leafLeft0", color: red, shape: frontLeafShape },
+      {
+        id: "rear-leaf",
+        color: red,
+        shape: {
+          type: "box",
+          width: clear,
+          height: doorHeight,
+          depth: leafThickness,
+        },
+      },
+    ],
+    // One partition and its two posts at every stall's side, the row centred.
+    repeats: [
+      {
+        parts: ["partition", "post-front", "post-rear"],
+        course: { type: "line", along: "x", align: "center" },
+        count: more,
+        spacing: pitch,
+        first: 0,
+      },
+      // The leading left leaf is explicit; the rest follow the shared motion.
+      ...(leftDoorRepeat === undefined ? [] : [leftDoorRepeat]),
+      {
+        parts: ["leafRight"],
+        course: row,
+        count: stalls,
+        spacing: pitch,
+        first: 1,
+        step: 2,
+        separator: "",
+        joints: [
+          {
+            id: "door",
+            kind: "hinge",
+            at: {
+              part: "leafRight",
+              align: { x: "max" },
+              facing: {
+                out: { x: 0, y: 1, z: 0 },
+                along: { x: -1, y: 0, z: 0 },
+              },
+            },
+            carries: ["leafRight"],
+            rides: null,
+            travel,
+            follows: { type: "ratio", id: "door0", ratio: 1 },
+          },
+        ],
+      },
+      {
+        parts: ["rear-leaf"],
+        course: row,
+        count: stalls,
+        spacing: pitch,
+        first: 0,
+        separator: "",
+        joints: [
+          {
+            id: "rear",
+            kind: "hinge",
+            at: {
+              part: "rear-leaf",
+              align: { x: "max" },
+              facing: {
+                out: { x: 0, y: -1, z: 0 },
+                along: { x: -1, y: 0, z: 0 },
+              },
+            },
+            carries: ["rear-leaf"],
+            rides: null,
+            travel,
+          },
+        ],
+        sites: [
+          {
+            id: "stall",
+            kind: "surface",
+            at: { part: null, offset: { z: middle } },
+            width: clear,
+            depth,
+          },
+        ],
+      },
+    ],
+    connections: [
+      ...ends.map(
+        ({ end, z }): IAutoMovieModelConnection => ({
+          parent: { part: null, offset: { y: height, z } },
+          child: { part: `beam-${end}`, align: { y: "max" } },
+        }),
+      ),
+      {
+        parent: { part: null, offset: { y: doorFoot } },
+        child: { part: "partition", align: { y: "min", z: "max" } },
+      },
+      // A leaf hangs a half clearance to the side of its stall's middle, a
+      // rear door in the middle.
+      ...repeatedLeaves.map(
+        ({ part, hinge, x }): IAutoMovieModelConnection => ({
+          parent: { part: null, offset: { x, y: doorFoot } },
+          child: { part, align: { x: hinge, y: "min" } },
+        }),
+      ),
+      {
+        parent: firstLeftAt,
+        child: { part: "leafLeft0", align: { x: "min", y: "min" } },
+      },
+      {
+        parent: { part: null, offset: { y: doorFoot, z: rear } },
+        child: { part: "rear-leaf", align: { y: "min" } },
+      },
+    ],
+    // A positive travel turns a front leaf out toward +Z and a rear door back
+    // toward -Z.
+    joints: [
+      {
+        id: "door0",
+        kind: "hinge",
+        at: {
+          part: "leafLeft0",
+          align: { x: "min" },
+          facing: {
+            out: { x: 0, y: -1, z: 0 },
+            along: { x: 1, y: 0, z: 0 },
+          },
+        },
+        carries: ["leafLeft0"],
+        rides: null,
+        travel,
+      },
+    ],
+    physics: { mass: total, material: "steel" },
+  };
+}

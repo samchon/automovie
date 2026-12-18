@@ -1,29 +1,24 @@
 import type {
-  IAutoMovieVector3,
+  AutoMovieModelMaterial,
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
-import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HORSE_BANDS } from "../../internal/equine-animation-data/HORSE_BANDS";
-import { EQUINE_HARNESS_ESTIMATES } from "../../internal/equine-equipment/EQUINE_HARNESS_ESTIMATES";
-import { linesCartArchetype } from "../../internal/equine-equipment/linesCartArchetype";
 import { createCartArchetype } from "../../internal/seeded-parameters/createCartArchetype";
-import type { ArchetypeTowingSupport } from "../../internal/towing-geometry/ArchetypeTowingSupport";
 import { towedCartArchetype } from "../../internal/towing-geometry/towedCartArchetype";
-import { towingCartArchetype } from "../../internal/towing-geometry/towingCartArchetype";
+import { CART_HARNESS_LINES } from "../../internal/wheeled-carriages/CART_HARNESS_LINES";
+import { CART_LINE_LENGTH } from "../../internal/wheeled-carriages/CART_LINE_LENGTH";
 import type { ICartCarriage } from "../../internal/wheeled-carriages/ICartCarriage";
-import type { ICartDimensionRange } from "../../internal/wheeled-carriages/ICartDimensionRange";
+import type { ICartHarnessLine } from "../../internal/wheeled-carriages/ICartHarnessLine";
 import type { ICartLimber } from "../../internal/wheeled-carriages/ICartLimber";
 import type { ICartModels } from "../../internal/wheeled-carriages/ICartModels";
 import type { ICartRest } from "../../internal/wheeled-carriages/ICartRest";
 import type { ICartWagon } from "../../internal/wheeled-carriages/ICartWagon";
-import { spreadCartFigures } from "../../internal/wheeled-carriages/spreadCartFigures";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
 import { AutoMovieArchetypeHorseCart } from "./AutoMovieArchetypeHorseCart";
@@ -33,7 +28,7 @@ import { AutoMovieArchetypeShoppingTrolley } from "./AutoMovieArchetypeShoppingT
 import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
 import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
 
-/** Constructs the cart archetype from its recipe. */
+/** Wheeled load carriers, pushed by hand or drawn. */
 export namespace AutoMovieArchetypeCart {
   /**
    * A wheeled load carrier, pushed by hand or drawn: a shopping trolley, a
@@ -49,21 +44,16 @@ export namespace AutoMovieArchetypeCart {
    * the horse's tugs, a rickshaw's shafts at the runner's hands, a chariot's, a
    * limber's, a wagon's or a carriage's pole at its end. A wagon's and a
    * carriage's front axle turns on `frontAxle` about its pivot, `wheelbase`
-   * ahead of the rear axle, carrying the pole. `AutoMovieArchetypeRide.along`
-   * moves a pushed kind along a trajectory, and `AutoMovieArchetypeRide.towed`
-   * draws a drawn kind by its `coupling` behind a leader's hitch, a
-   * four-wheeler with `front` set to its pivot and `frontAxle`; each road wheel
-   * spins on a `knob` the ride turns by the distance covered. A cart drawn by a
-   * horse in harness takes its traces and driving lines from `lines`, which the
-   * towing ride lays between the two at every second.
+   * ahead of the rear axle, carrying the pole. Each road wheel
+   * spins on a `knob`. {@link towed} gives a drawn kind's running gear.
    *
    * @param params The kind, its read model and options, and any dimension the
    *   author fixes.
    * @param seed The seed that picks the model and its options and draws every
    *   dimension left free inside its band; absent, the first model and option,
    *   and each dimension the middle of its band.
-   * @returns The carrier or independent findings for the catalogue choices and
-   *   authored dimensions of its kind.
+   * @returns The carrier with its contact sites, or a finding for each refused
+   *   value.
    */
   export function create(
     params: AutoMovieArchetypeCart.IParams,
@@ -75,7 +65,7 @@ export namespace AutoMovieArchetypeCart {
     return createCartArchetype(params, seed);
   }
 
-  /** The canonical factories for saved kinds, read after the catalogue loads. */
+  /** Each kind's own family function. */
   export const PRODUCERS = {
     get trolley(): (
       params?: AutoMovieArchetypeShoppingTrolley.IParams,
@@ -236,10 +226,10 @@ export namespace AutoMovieArchetypeCart {
   };
 
   /**
-   * What each kind rests on and on what ground, for its body's friction
-   * (`AutoMovieArchetypeFriction`): a wheelbarrow's pneumatic tyre on concrete,
-   * a wagon's iron tyres on stone. The other kinds' tyres no source read names,
-   * so their bodies carry no friction until one does: the trolley's castor
+   * What each kind's tyres are made of and on what ground they rest: a
+   * wheelbarrow's pneumatic tyre on concrete, a wagon's iron tyres on stone.
+   * No source read names the other kinds' tyres, so they state none and their
+   * friction is unknown: the trolley's castor
    * treads, the cart's and the carriage's tyres (rubber or iron), the
    * rickshaw's (the Hong Kong rules of 1882 give its tyre's width only), the
    * chariot's (rawhide or wood) and the limber's.
@@ -393,15 +383,9 @@ export namespace AutoMovieArchetypeCart {
     ranges: {
       multiUse: {
         withersHeight: AutoMovieArchetypeBand.metres(
-          Math.max(
-            HORSE_BANDS.withersHeight.minimum,
-            58 * AutoMovieArchetypeUnits.INCH,
-          ),
-          Math.min(
-            HORSE_BANDS.withersHeight.maximum,
-            67 * AutoMovieArchetypeUnits.INCH,
-          ),
-          `the multi-use cart's 14.2 to 16.3 hh horses, 58 to 67 in at four inches to the hand (https://www.gypsyhorses.com/sales/cart.htm) inside the horse's own band (${HORSE_BANDS.withersHeight.source})`,
+          58 * AutoMovieArchetypeUnits.INCH,
+          67 * AutoMovieArchetypeUnits.INCH,
+          "the multi-use cart's 14.2 to 16.3 hh horses, 58 to 67 in at four inches to the hand (https://www.gypsyhorses.com/sales/cart.htm)",
         ),
       },
     },
@@ -414,14 +398,12 @@ export namespace AutoMovieArchetypeCart {
   export const GRIP: number = 0.13;
   /**
    * How far a cart's single tree stands ahead of its axle, metres, an estimate
-   * no source gives. It sets how far the coupling stands ahead of the axle, so
-   * a towing ride reads it.
+   * no source gives. It sets how far the coupling stands ahead of the axle.
    */
   export const SINGLE_TREE: number = 0.9;
   /**
-   * The rest shape of a cart's driving lines, metres: `elbow`, the height above
-   * the seat that each line's held run is laid toward, the mean elbow rest
-   * height of ANSUR II's women and men. It shapes the lines at rest only.
+   * Where driving lines are held above a seat, metres: `elbow`, the mean elbow
+   * rest height of ANSUR II's women and men.
    */
   export const REST: Readonly<ICartRest> = {
     elbow: (0.2324 + 0.245) / 2,
@@ -430,14 +412,18 @@ export namespace AutoMovieArchetypeCart {
    * A single horse's driving lines' length from the bit, metres: the 14 ft of
    * stock horse lines.
    */
-  export const LINES: number = 14 * AutoMovieArchetypeUnits.FOOT;
+  export const LINES: number = CART_LINE_LENGTH;
   /** A single horse's driving line's width, metres: 3/4 in leather reins. */
   export const LINE: number = (3 / 4) * AutoMovieArchetypeUnits.INCH;
   /**
-   * A trace's radius, metres: the harness's own strap, a construction estimate
-   * that no act reads.
+   * The traces and driving lines between a horse in harness and the cart it
+   * draws, each through the named sites of the horse and then of the cart. A
+   * trace pulls the single tree from the breast collar's point of draft. A
+   * driving line passes from the bit through the ring on the breastplate's neck
+   * strap and the saddle's terret to the cart's line grip (Harness Stuff).
    */
-  export const TRACE: number = EQUINE_HARNESS_ESTIMATES.strap;
+  export const HARNESS_LINES: readonly Readonly<ICartHarnessLine>[] =
+    CART_HARNESS_LINES;
   /**
    * A rickshaw seat's height above the ground, metres, an estimate no source
    * gives.
@@ -458,10 +444,7 @@ export namespace AutoMovieArchetypeCart {
    * seat to the footboard's front, from the same rules.
    */
   export const RICKSHAW_FOOTBOARD: number = 23 * AutoMovieArchetypeUnits.INCH;
-  /**
-   * A shaft's radius, metres: a construction estimate no act reads beyond the
-   * grip's aperture.
-   */
+  /** A shaft's radius, metres: a construction estimate. */
   export const SHAFT_RADIUS: number = 0.025;
   /**
    * A rickshaw shaft's held run at its tip, metres: a hand's breadth, a
@@ -469,15 +452,14 @@ export namespace AutoMovieArchetypeCart {
    */
   export const RICKSHAW_HOLD: number = 0.12;
   /**
-   * A box driver's hands, metres: `apart` between the two rein hand stations
-   * and `ahead` of the box's front edge; a construction estimate no source
-   * gives.
+   * A carriage's two line grips, metres: `apart` from each other and `ahead` of
+   * the box's front edge; a construction estimate no source gives.
    */
   export const BOX_HANDS: Readonly<Record<"apart" | "ahead", number>> = {
     apart: 0.2,
     ahead: 0.3,
   };
-  /** A wagon body's boards, metres: a construction estimate no act reads. */
+  /** A wagon body's boards' thickness, metres: a construction estimate. */
   export const BOARD: number = 0.025;
 
   /**
@@ -536,13 +518,13 @@ export namespace AutoMovieArchetypeCart {
    *   wheelbarrow's handgrips on `+X` and `-X`.
    * - `load`: the floor of a trolley's basket or a wheelbarrow's tray.
    * - `coupling`: where a drawn kind is drawn from: the middle between a cart's
-   *   shafts at the horse's tugs or a rickshaw's at the runner's hands, or a
-   *   chariot's or limber's pole end.
+   *   shafts at the horse's tugs or a rickshaw's at the runner's hands, or the
+   *   end of a chariot's, limber's, wagon's or carriage's pole.
    * - `leftShaft`, `rightShaft`: a rickshaw's shafts where the runner's hands
    *   hold them, on `+X` and `-X`.
-   * - `seat`: a cart's or rickshaw's seat, or a limber chest's lid the gunners
-   *   ride on, facing forward.
-   * - `footboard`: where a seated driver's or passenger's feet rest.
+   * - `seat`: a cart's, rickshaw's or carriage's inside seat, or a limber
+   *   chest's lid the gunners ride on, facing forward.
+   * - `footboard`: where the feet rest ahead of a cart's or rickshaw's seat.
    * - `floor`: a chariot's floor, where its crew stands.
    * - `rim`: the top of a chariot's front siding, held by its crew.
    * - `chest`: a limber chest's lid on its hinge at its rear edge; a positive
@@ -560,17 +542,12 @@ export namespace AutoMovieArchetypeCart {
    *   four-wheeled kind's road wheels' roll, the front pair riding
    *   `frontAxle`.
    * - `bed`: a wagon body's floor, inside.
-   * - `box`: a carriage driver's seat on the box at its front, facing forward.
-   * - `leftLine`, `rightLine`: a cart's driving lines' held runs, each line's
-   *   length behind its terret, each frame at the run's middle, the run
-   *   pointing forward to the horse's terret; the driver's hands hold anywhere
-   *   along it.
-   * - `leftLineGrip`, `rightLineGrip`: the modeled driver's hand stations: a
-   *   cart's between the terrets and the ends of the lines, a carriage's ahead
-   *   of the box, where a team's reins are held.
-   * - `leftLineEnd`, `rightLineEnd`: the ends behind the modeled hand stations,
-   *   at the full line length measured from the terrets after subtracting the
-   *   run forward of them.
+   * - `box`: a carriage's box seat at its front, facing forward.
+   * - `leftLineGrip`, `rightLineGrip`: where the driving lines are held: a
+   *   cart's behind the terrets, `+X` forward along the line, a carriage's
+   *   ahead of the box, for a team's reins.
+   * - `leftTrace`, `rightTrace`: the ends of a cart's single tree, where the
+   *   horse's traces are hooked.
    * - `leftDoor`, `rightDoor`: a carriage's doors' hinges at their front edges; a
    *   positive travel swings a door outward. `leftAperture`, `rightAperture`:
    *   the openings behind them, passed through into the carriage.
@@ -603,12 +580,10 @@ export namespace AutoMovieArchetypeCart {
     | "rightDoor"
     | "leftAperture"
     | "rightAperture"
-    | "leftLine"
-    | "rightLine"
     | "leftLineGrip"
     | "rightLineGrip"
-    | "leftLineEnd"
-    | "rightLineEnd";
+    | "leftTrace"
+    | "rightTrace";
 
   /** Every affordance id, for a caller that reads an id at run time. */
   export const AFFORDANCES: readonly Affordance[] = [
@@ -639,12 +614,10 @@ export namespace AutoMovieArchetypeCart {
     "rightDoor",
     "leftAperture",
     "rightAperture",
-    "leftLine",
-    "rightLine",
     "leftLineGrip",
     "rightLineGrip",
-    "leftLineEnd",
-    "rightLineEnd",
+    "leftTrace",
+    "rightTrace",
   ];
 
   /**
@@ -668,7 +641,8 @@ export namespace AutoMovieArchetypeCart {
    * - `track`: between a drawn kind's wheels, centre to centre.
    * - `shaftLength`: a cart's shafts from the tip to the single tree.
    * - `clearance`: a cart's single tree behind the horse's point of buttock,
-   *   which sets the shafts' length where they are not read.
+   *   which sets the shafts' length where they are not read; beside read shafts
+   *   it follows from their length and the horse, and cannot be fixed.
    * - `seatHeight`: a cart's seat above the ground.
    * - `gripHeight`: a rickshaw's shafts above the ground where the standing
    *   runner's hands hold them, the hanging wrist's height.
@@ -707,9 +681,7 @@ export namespace AutoMovieArchetypeCart {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
     length: "m",
     width: "m",
     handleHeight: "m",
@@ -744,7 +716,8 @@ export namespace AutoMovieArchetypeCart {
 
     /**
      * Which read model of the kind; drawn from the seed when absent, a cart's
-     * among those made for a fixed withers height.
+     * among those made for a fixed withers height and, with a clearance fixed,
+     * those without read shafts.
      */
     model?: Model;
 
@@ -802,15 +775,6 @@ export namespace AutoMovieArchetypeCart {
       "the wrist centre's height above the floor, ANSUR II stylion height less 1.5 mm: women's mean 793 mm, men's 846 mm (packages/human/docs/anatomy/skeleton.md, after the ANSUR II working databases)",
   };
 
-  const chariotRail: ICartDimensionRange = spreadCartFigures(
-    MODELS.figures.chariot,
-    "railHeight",
-  );
-  const carriageWheelbase: ICartDimensionRange = spreadCartFigures(
-    MODELS.figures.carriage,
-    "wheelbase",
-  );
-
   /**
    * The band of each free dimension of a cart, by kind, with the source it was
    * read at, a read model's own figures being `MODELS`'s and not bands. A
@@ -819,7 +783,7 @@ export namespace AutoMovieArchetypeCart {
    * horse, so the cart fits the horse `AutoMovieArchetypeHorse` builds.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = {
     trolley: {
       length: AutoMovieArchetypeBand.metres(1.15, 1.15, SOURCES.trolley, true),
@@ -875,11 +839,11 @@ export namespace AutoMovieArchetypeCart {
       mass: AutoMovieArchetypeBand.of("kg", 18.6, 18.6, SOURCES.barrow),
     },
     cart: {
-      track: AutoMovieArchetypeBand.metres(
-        1.37,
-        spreadCartFigures(MODELS.figures.cart, "track").maximum,
+      track: AutoMovieArchetypeBand.across(
+        MODELS.figures.cart,
+        "track",
         `${SOURCES.intro}; ${SOURCES.multi}: the read tracks, borrowed by the gig, whose page gives none and whose track no law gives from its wheels (searched: the Carriage Foundation's record)`,
-        true,
+        { least: 1.37 },
       ),
       clearance: AutoMovieArchetypeBand.metres(
         8 * AutoMovieArchetypeUnits.INCH,
@@ -902,11 +866,11 @@ export namespace AutoMovieArchetypeCart {
       ),
     },
     rickshaw: {
-      wheelDiameter: AutoMovieArchetypeBand.metres(
-        42 * AutoMovieArchetypeUnits.INCH,
-        spreadCartFigures(MODELS.figures.rickshaw, "wheelDiameter").maximum,
+      wheelDiameter: AutoMovieArchetypeBand.across(
+        MODELS.figures.rickshaw,
+        "wheelDiameter",
         `${SOURCES.rickshaw}: the 1882 rule's and the Edo rickshaw's wheels, borrowed by the records that give none`,
-        true,
+        { least: 42 * AutoMovieArchetypeUnits.INCH },
       ),
       gripHeight: AutoMovieArchetypeBand.metres(0.793, 0.846, SOURCES.wrist),
       mass: AutoMovieArchetypeBand.of(
@@ -918,17 +882,30 @@ export namespace AutoMovieArchetypeCart {
       ),
     },
     chariot: {
-      wheelDiameter: AutoMovieArchetypeBand.metres(0.9, 0.97, SOURCES.chariot),
+      wheelDiameter: AutoMovieArchetypeBand.across(
+        MODELS.figures.chariot,
+        "wheelDiameter",
+        SOURCES.chariot,
+        { most: 0.97 },
+      ),
       track: AutoMovieArchetypeBand.metres(1.57, 1.8, SOURCES.chariot),
       floorWidth: AutoMovieArchetypeBand.metres(0.92, 1.11, SOURCES.chariot),
-      floorDepth: AutoMovieArchetypeBand.metres(0.39, 0.54, SOURCES.chariot),
-      railHeight: AutoMovieArchetypeBand.metres(
-        chariotRail.minimum,
-        chariotRail.maximum,
-        `${SOURCES.chariot}: Carter's greatest heights of the body, taken from the floor, borrowed by the chariots whose rows give none`,
-        true,
+      floorDepth: AutoMovieArchetypeBand.across(
+        MODELS.figures.chariot,
+        "floorDepth",
+        SOURCES.chariot,
+        { most: 0.54 },
       ),
-      poleLength: AutoMovieArchetypeBand.metres(2.43, 2.6, SOURCES.chariot),
+      railHeight: AutoMovieArchetypeBand.across(
+        MODELS.figures.chariot,
+        "railHeight",
+        `${SOURCES.chariot}: Carter's greatest heights of the body, taken from the floor, borrowed by the chariots whose rows give none`,
+      ),
+      poleLength: AutoMovieArchetypeBand.across(
+        MODELS.figures.chariot,
+        "poleLength",
+        SOURCES.chariot,
+      ),
       withersHeight: HORSE_BANDS.withersHeight,
       mass: AutoMovieArchetypeBand.of(
         "kg",
@@ -1014,11 +991,10 @@ export namespace AutoMovieArchetypeCart {
       ),
     },
     carriage: {
-      wheelbase: AutoMovieArchetypeBand.metres(
-        carriageWheelbase.minimum,
-        carriageWheelbase.maximum,
+      wheelbase: AutoMovieArchetypeBand.across(
+        MODELS.figures.carriage,
+        "wheelbase",
         `${SOURCES.brougham}: the two read wheelbases, borrowed by the Peters brougham, whose record gives none`,
-        true,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
@@ -1031,39 +1007,13 @@ export namespace AutoMovieArchetypeCart {
   };
 
   /**
-   * The cart's declared wheel and pivot support, for the support options of
-   * `AutoMovieArchetypeRide.towed`.
+   * The drawn cart's running gear as `AutoMovieMotionVehicle.tow` reads it:
+   * its coupling, its axle and wheels, and a four-wheeled kind's front axle,
+   * which turns on `frontAxle` within that site's travel and carries the pole
+   * on `drawbarPitch`.
    *
-   * @param cart A model from `create`, in its neutral steering and drawbar
-   *   pose.
-   * @returns Independent model-space metre support: one freely pitching wheel
-   *   axle, or grounded front/rear axles with the declared drawbar hinge.
-   *   Unavailable wheel contacts and misaligned axles are reported together.
-   */
-  export function towing(
-    cart: AutoMovieArchetype<Affordance, Dimension>,
-  ): AutoMovieArchetype.IAdmission<ArchetypeTowingSupport<Affordance>> {
-    return towingCartArchetype(cart);
-  }
-
-  /**
-   * The cart's towed sheet, which `AutoMovieMotionVehicle.tow` trails behind
-   * the horse, team or vehicle that draws it.
-   *
-   * A two-wheeled kind pitches about its one axle; a four-wheeled kind turns
-   * its front axle on `frontAxle` within that affordance's travel as its lock,
-   * and takes up the hitch's height on `drawbarPitch`. Each wheel's radius is
-   * its centre's height above the floor the cart stands on.
-   *
-   * @example
-   *   const cart = AutoMovieArchetypeCart.create({ kind: "cart" });
-   *   const sheet = AutoMovieArchetypeCart.towed(cart);
-   *   // AutoMovieMotionVehicle.tow({ entity, vehicle: sheet, leader, site, from, to })
-   *
-   * @param cart A drawn kind from `create`, in its neutral steering and drawbar
-   *   pose.
-   * @returns The towed sheet.
-   *   A missing coupling or unusable wheel geometry leaves no sheet.
+   * @param cart A drawn kind from `create`.
+   * @returns The towed sheet, or the missing coupling of a pushed kind.
    */
   export function towed(
     cart: AutoMovieArchetype<Affordance, Dimension>,
@@ -1071,45 +1021,12 @@ export namespace AutoMovieArchetypeCart {
     return towedCartArchetype(cart);
   }
 
-  /**
-   * The traces and the driving lines between a cart and the horse in harness
-   * that draws it, for `AutoMovieArchetypeRide.towed`'s `lines`: a trace from
-   * each point of draft at the breast collar's end to its end of the cart's
-   * single tree, and a driving line from each bit ring through the neck strap's
-   * ring and the saddle's terret to the driver's held run (Harness Stuff: the
-   * reins pass from the bit through the rings on the breastplate's neck strap,
-   * then the saddle's terrets, to the driver).
-   *
-   * @param cart A `cart` kind, built for the horse that draws it.
-   * @param held Optional reader of the driver's displayed palm on each side at
-   *   a film second; each driving line's held run then ends at that palm
-   *   instead of its fixed material end.
-   * @returns The four lines, the traces first, left before right.
-   * The failure reports these input findings. When the cart is not a horse's
-   *   two-wheeled cart.
-   */
-  export function lines(
-    cart: AutoMovieArchetype<Affordance, Dimension>,
-    held?: Held,
-  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeRide.ILine[]> {
-    return linesCartArchetype(cart, held);
-  }
-
-  /** A driver's hand side. */
-  export type Side = "left" | "right";
-
-  /**
-   * A reader of the driver's displayed palm on a side at a film second, world
-   * metres, which a driving line's held run ends at.
-   */
-  export type Held = (side: Side, seconds: number) => IAutoMovieVector3;
-
   /** What one kind's tyres are and what ground they rest on, a `RESTS` entry. */
   export interface IRestsEntry {
     /** The tyre material the kind rests on; absent when no source names it. */
-    rests?: AutoMovieArchetypeFriction.Material;
+    rests?: AutoMovieModelMaterial;
 
-    /** The ground it rests on; the default ground when absent. */
-    ground?: AutoMovieArchetypeFriction.Material;
+    /** The ground it rests on; concrete when absent. */
+    ground?: AutoMovieModelMaterial;
   }
 }

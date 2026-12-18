@@ -1,23 +1,23 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieVector3,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
+  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBarrel } from "../../furniture/AutoMovieArchetypeBarrel";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BARREL_BANDS } from "./BARREL_BANDS";
 import { BARREL_DRUMS } from "./BARREL_DRUMS";
-import { BARREL_NAMES as NAMES } from "./BARREL_NAMES";
-import { BARREL_SIDES as SIDES } from "./BARREL_SIDES";
 import { BARREL_UNITS } from "./BARREL_UNITS";
 
-/** Build an upright empty barrel with its axis along model `+Y`. */
+interface IChoices {
+  kind: AutoMovieArchetypeBarrel.Kind;
+  model?: AutoMovieArchetypeBarrel.Drum;
+}
+
+/** An upright empty barrel with its axis along model `+Y`. */
 export function createBarrelArchetype(
   params: AutoMovieArchetypeBarrel.IParams,
   seed?: number,
@@ -25,85 +25,110 @@ export function createBarrelArchetype(
   AutoMovieArchetypeBarrel.Affordance,
   AutoMovieArchetypeBarrel.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBarrel.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBarrel.Dimension>(
-      "barrel",
-      BARREL_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const kind: AutoMovieArchetypeBarrel.Kind = params.kind;
-  if (!Object.hasOwn(BARREL_BANDS, kind))
-    return refuseArchetypeVariant(draw.archetype, "kind", kind, BARREL_BANDS);
-  const drum: Readonly<
-    Partial<Record<AutoMovieArchetypeBarrel.Dimension, number>>
-  > = draw.model<AutoMovieArchetypeBarrel.Drum>(
-    "model",
-    params.model,
-    BARREL_DRUMS[kind],
-  ).figures;
-  const d: Partial<Record<AutoMovieArchetypeBarrel.Dimension, number>> = {
-    ...draw.dimensions(
-      BARREL_BANDS[kind],
-      BARREL_BANDS,
-    ),
-    ...drum,
-  };
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const radius: number = d.diameter! / 2;
-  const height: number = d.height!;
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeBarrel.Affordance,
-    AutoMovieArchetypeBarrel.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "steel",
-    id: params.id,
-    name: NAMES[kind],
-    draw,
-  });
-  builder.rod(
-    kind,
-    radius,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, height, 0),
-    { color: kind === "keg" ? "#b9bec4" : "#4a6b8a", surface: "steel" },
+  const dimensions = AutoMovieCoreModelCompiler.draw(drawBarrel(params, seed));
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareBarrel(dimensions.value, params.id),
   );
-  for (const [id, sign] of [
-    ["left", 1],
-    ["right", -1],
-  ] as const)
-    builder.affordance({
-      id,
-      kind: "handle",
-      symmetry: "none",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(sign * radius, height, 0),
-        AutoMovieCoreVector3.create(sign, 0, 0),
-        AutoMovieCoreVector3.create(0, 0, 1),
+}
+
+function drawBarrel(
+  params: AutoMovieArchetypeBarrel.IParams,
+  seed: number | undefined,
+): IAutoMovieModelDraw<AutoMovieArchetypeBarrel.Dimension, IChoices> {
+  return {
+    family: "barrel",
+    units: BARREL_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind,
+        options: {
+          steelDrum: {
+            bands: BARREL_BANDS.steelDrum,
+            choices: {
+              model: {
+                value: params.model,
+                options: {
+                  DWG20459: { figures: BARREL_DRUMS.steelDrum!.DWG20459 },
+                  DWG20443: { figures: BARREL_DRUMS.steelDrum!.DWG20443 },
+                },
+              },
+            },
+          },
+          keg: {
+            bands: BARREL_BANDS.keg,
+            choices: { model: { value: params.model, options: {} } },
+          },
+        },
+      },
+    },
+  };
+}
+
+function declareBarrel(
+  dimensions: IAutoMovieModelDimensions<
+    AutoMovieArchetypeBarrel.Dimension,
+    IChoices
+  >,
+  id: string | undefined,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeBarrel.Affordance,
+  AutoMovieArchetypeBarrel.Dimension
+> {
+  const { diameter, height, mass } = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeBarrel.Dimension, number>
+  >;
+  const kind: AutoMovieArchetypeBarrel.Kind = dimensions.choices.kind;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
+    { diameter },
+  );
+  return {
+    id,
+    name: kind === "keg" ? "keg" : "steel drum",
+    dimensions,
+    parts: [
+      {
+        id: kind,
+        shape: { type: "cylinder", radius, height },
+        color: kind === "keg" ? "#b9bec4" : "#4a6b8a",
+        surface: "steel",
+      },
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: kind, align: { y: "min" } } },
+    ],
+    sites: [
+      ...(
+        [
+          ["left", "max", 1],
+          ["right", "min", -1],
+        ] as const
+      ).map(
+        ([
+          side,
+          end,
+          out,
+        ]): IAutoMovieModelSite<AutoMovieArchetypeBarrel.Affordance> => ({
+          id: side,
+          kind: "handle",
+          symmetry: "none",
+          at: {
+            part: kind,
+            align: { x: end, y: "max" },
+            facing: { out: { x: out, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+          },
+          grip: "two-hand",
+        }),
       ),
-      extent: null,
-      grip: "two-hand",
-    });
-  const outline: IAutoMovieVector3[] = [];
-  for (let k: number = 0; k < SIDES; k++) {
-    const angle: number = (2 * Math.PI * k) / SIDES;
-    outline.push(
-      AutoMovieCoreVector3.create(
-        radius * Math.cos(angle),
-        0,
-        radius * Math.sin(angle),
-      ),
-    );
-  }
-  builder.affordance({
-    id: "top",
-    kind: "stack-top",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, height, 0),
-    ),
-    extent: outline,
-  });
-  return { success: true, value: builder.build(d.mass!, { rests: "steel" }) };
+      {
+        id: "top",
+        kind: "stack-top",
+        at: { part: kind, align: { y: "max" } },
+      },
+    ],
+    physics: { mass, material: "steel", rests: "steel" },
+  };
 }

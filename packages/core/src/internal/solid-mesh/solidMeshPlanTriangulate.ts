@@ -163,7 +163,7 @@ export function solidMeshPlanTriangulate(
   // Membership is read once per constraint-bounded region (regionSolidMesh): every triangle with a represented strict centroid
   // is sampled and must be kept, and a triangle too thin for one, which an exact split may make, takes its region's sampled reading.
   function runRegionCheck(): IAutoMovieSolidMeshPlan.IResult {
-    const regions: number[] = regionSolidMesh(legal, split);
+    const regions: readonly number[] = regionSolidMesh(legal, split);
     const covers: Readonly<AutoMovieVector2Tuple>[][] = legal.map(
       (
         triangle: IAutoMovieSolidMeshPlan.ITriangle,

@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createCookingPotArchetype } from "../../internal/container-geometry/createCookingPotArchetype";
-import { COOKING_POT_KINDS } from "../../internal/tableware-geometry/COOKING_POT_KINDS";
 import { type AutoMovieArchetypeVessel } from "../container/AutoMovieArchetypeVessel";
 
 /** Constructs an open steel saucepan or stockpot with usable handles. */
@@ -17,7 +16,6 @@ export namespace AutoMovieArchetypeCookingPot {
    * @param seed Numeric seed for omitted mass. Seedless masses are 1.1
    *   kilograms for the saucepan and 2.4 for the stockpot.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeCookingPot.IParams,
@@ -67,5 +65,5 @@ export namespace AutoMovieArchetypeCookingPot {
   }
 
   /** The two cooking-pot shapes in saucepan then stockpot order. */
-  export const KINDS: readonly IParams["kind"][] = COOKING_POT_KINDS;
+  export const KINDS: readonly Kind[] = ["saucepan", "stockpot"];
 }

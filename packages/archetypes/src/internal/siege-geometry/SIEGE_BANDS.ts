@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
 import { SIEGE_BEAM } from "./SIEGE_BEAM";
 import { SIEGE_HANSEN_SOURCE } from "./SIEGE_HANSEN_SOURCE";
@@ -18,7 +19,7 @@ export const SIEGE_BANDS: Readonly<
     AutoMovieArchetypeSiegeEngine.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeSiegeEngine.Dimension, IAutoMovieArchetypeBand>
+        Record<AutoMovieArchetypeSiegeEngine.Dimension, IAutoMovieModelBand>
       >
     >
   >

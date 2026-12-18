@@ -1,0 +1,5 @@
+# src/templates/interaction/handling/AutoMovieMotionHumanPropActs.ts#AutoMovieMotionHumanPropActs.pushPull
+
+## @evidence ../../../../../src/templates/interaction/handling/AutoMovieMotionHumanPropActs.ts#AutoMovieMotionHumanPropActs.pushPull
+
+Motion template. `pushPull` returns a prepared-action result from `packages/motions/src/internal/push-pull/prepareHumanLoadPress.ts#prepareHumanLoadPress` when the load stays put, or from `packages/motions/src/internal/push-pull/prepareHumanLoadTravel.ts#prepareHumanLoadTravel` when it moves. Both declare a `custodyPush` with the force of `packages/motions/src/internal/push-pull/LOAD_NEWTONS.ts#LOAD_NEWTONS` (Lett and McGill 2006); lean, pace and contacts are compiled.

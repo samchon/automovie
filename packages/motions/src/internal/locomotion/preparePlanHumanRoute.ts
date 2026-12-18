@@ -1,12 +1,12 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareRoutedHumanTravel as prepareRouted } from "../gait-admission/prepareRoutedHumanTravel";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import type { IHumanRouteMeasure } from "./IHumanRouteMeasure";
 import type { IPlannedHumanRouteLeg } from "./IPlannedHumanRouteLeg";
 
 /**
@@ -17,7 +17,7 @@ import type { IPlannedHumanRouteLeg } from "./IPlannedHumanRouteLeg";
  */
 export function preparePlanHumanRoute(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanBase.IRouteMeasure,
+  props: IHumanRouteMeasure,
 ): (
   t: number,
   on: (first: number) => number,
@@ -43,8 +43,7 @@ export function preparePlanHumanRoute(
     ...props,
     target: props.pass,
   });
-  const { via: _via, pass: _pass, ...rest }: IAutoMovieMotionHumanBase.IRouteMeasure =
-    props;
+  const { via: _via, pass: _pass, ...rest }: IHumanRouteMeasure = props;
   return (t, on) => {
     const first: ReturnType<typeof toPass> = toPass(t);
     if (!first.success)
@@ -52,7 +51,7 @@ export function preparePlanHumanRoute(
         ...first,
         value: first.value === null ? null : [{ plan: first.value, complete: false }],
       };
-    const onward: IAutoMovieMotionHumanBase.IRouteMeasure = {
+    const onward: IHumanRouteMeasure = {
       ...rest,
       stance: first.value.posture(first.value.end),
     };

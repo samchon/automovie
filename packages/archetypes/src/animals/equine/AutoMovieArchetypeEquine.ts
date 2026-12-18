@@ -1,19 +1,12 @@
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { massEquineArchetype } from "../../internal/equine-body-placement/massEquineArchetype";
-import { equidEquineArchetype } from "../../internal/equine-equipment/equidEquineArchetype";
+import { EQUINE_SADDLE_BEHIND } from "../../internal/equine-equipment/EQUINE_SADDLE_BEHIND";
+import { createEquidArchetype } from "../../internal/equine-equipment/createEquidArchetype";
 import { HORSE_JENSEN_MEANS } from "../../internal/quadruped-anatomy/HORSE_JENSEN_MEANS";
-import { rigEquineArchetype } from "../../internal/quadruped-anatomy/rigEquineArchetype";
-import { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedGait } from "../domestic/AutoMovieArchetypeQuadrupedGait";
-import type { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
+import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 
 /**
  * The equid model `AutoMovieArchetypeHorse`, `AutoMovieArchetypePony`,
@@ -23,10 +16,9 @@ import type { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetype
  * driven and packed the same way.
  *
  * - Build: an equid is the shared quadruped body
- *   (`AutoMovieArchetypeQuadrupedBody`) laid from a profile (`IProfile`): its
- *   name under each tack, its bands, any read figures, its girth law and its
- *   proportions. `equid` builds the model from a profile and `rig` gives its
- *   joints at rest.
+ *   (`AutoMovieArchetypeQuadrupedBody`) drawn by a profile (`IProfile`): its
+ *   name under each tack, its bands, any read figures, its girth's ratio to
+ *   its height and its proportions. `equid` builds the model from a profile.
  * - Breed: a horse cohort whose profile replaces the warmblood one (`Breed`); a
  *   pony's breeds are `AutoMovieArchetypePony.Breed`, read figures rather than
  *   a profile change.
@@ -35,8 +27,6 @@ import type { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetype
  * - Dimensions: the withers height scales every bone; the girth follows the
  *   height by the profile and the mass follows both by `mass`, unless a model
  *   was weighed whole.
- * - Gait: the measured equine gait table is `AutoMovieArchetypeEquineGait`,
- *   scaled to the equid's height by `AutoMovieArchetypeQuadrupedGait.scale`.
  *
  * The model faces `+Z` with its left on `+X`, stands square on level ground
  * with the middle of its trunk over the origin, and measures in metres and
@@ -104,16 +94,40 @@ export namespace AutoMovieArchetypeEquine {
 
   /**
    * The horse cohorts with their own profile: the warmblood default, the
-   * Icelandic horse and the ambling breeds
-   * (`AutoMovieArchetypeEquineGaitedProfile`).
+   * Icelandic horse, and the ambling breeds: the Tennessee Walking Horse
+   * (`walking`), the racking horse, the Missouri Fox Trotter, the Peruvian
+   * Paso and the Paso Fino.
    */
   export type Breed =
     | "warmblood"
     | "icelandic"
-    | AutoMovieArchetypeEquineGaitedProfile.Breed;
+    | "walking"
+    | "racking"
+    | "foxTrotter"
+    | "peruvian"
+    | "pasoFino";
 
   /**
-   * The contact ids:
+   * The joint and contact ids.
+   *
+   * Under every tack:
+   *
+   * - `AutoMovieArchetypeQuadrupedBody.Bone`: each bone's joint on the bone that
+   *   carries it.
+   * - `groomLeft`, `groomRight`: each side of the barrel to brush, `+X`
+   *   backward along the coat.
+   * - `poll`: the top of the head a headstall crosses; `headgear`: the head's
+   *   socket a halter's seat is laid on, `+Y` along the head.
+   * - `saddle`: the top of the back, where a saddle's middle lies, `+Y` out of
+   *   the back.
+   * - `udder`: the mare's udder a foal suckles at, 0.3 of the trunk from its rear
+   *   and 0.15 m below the barrel's underside, `+Y` up.
+   * - `leftForeHoof`, `rightForeHoof`, `leftHindHoof`, `rightHindHoof`: each foot
+   *   to hold up, gripped round the pastern.
+   * - `aimNeck`, `aimHead`, `aimShoulder`, `aimBarrel`, `aimHindquarters`: the
+   *   regions another equid aims a bite, a strike or a kick at.
+   *
+   * Under the tack that has them:
    *
    * - `seat`: the saddle's seat, facing forward.
    * - `pommel`, `cantle`: the front and the back of the saddle, gripped when
@@ -140,6 +154,10 @@ export namespace AutoMovieArchetypeEquine {
    *   equid's left, running up to the halter.
    * - `hitch`: in harness, the middle between the tugs at the driving saddle,
    *   where a cart's shafts are held and its `coupling` is drawn from.
+   * - `leftDraft`, `rightDraft`: in harness, where a trace leaves the breast
+   *   collar; `leftBit`, `rightBit`, `leftRing`, `rightRing`, `leftTerret`,
+   *   `rightTerret`: the bit, the collar's ring and the saddle's terret each
+   *   driving line runs from and through.
    * - `leftLoad`, `rightLoad`: under a pack saddle, the middle of each side's
    *   pad, facing out, where a load rests.
    * - `tie`: under a pack saddle, the pads' back on the spine, where a following
@@ -162,6 +180,30 @@ export namespace AutoMovieArchetypeEquine {
    * the pack saddle's.
    */
   export type Affordance =
+    | AutoMovieArchetypeQuadrupedBody.Bone
+    | "groomLeft"
+    | "groomRight"
+    | "poll"
+    | "headgear"
+    | "saddle"
+    | "leftForeHoof"
+    | "rightForeHoof"
+    | "leftHindHoof"
+    | "rightHindHoof"
+    | "aimNeck"
+    | "aimHead"
+    | "aimShoulder"
+    | "aimBarrel"
+    | "aimHindquarters"
+    | "udder"
+    | "leftDraft"
+    | "rightDraft"
+    | "leftBit"
+    | "rightBit"
+    | "leftRing"
+    | "rightRing"
+    | "leftTerret"
+    | "rightTerret"
     | "seat"
     | "pommel"
     | "cantle"
@@ -201,8 +243,8 @@ export namespace AutoMovieArchetypeEquine {
    * - `mass`: body mass, kilograms: the read mass of a model weighed whole, else
    *   `mass` of the height and the girth.
    * - `girth`: the heart girth's circumference, the perimeter of the barrel's
-   *   oval section the rider's legs lie round: the profile's, following the
-   *   height (`IProfile.girth`).
+   *   oval section the rider's legs lie round: the profile's ratio of the
+   *   height (`IProfile.girth`), or its read figure.
    * - `seatSize`: the saddle's seat from the pommel's nail to the cantle, one of
    *   `SEATS`.
    * - `stirrupDrop`: a stirrup's tread below the saddle's seat.
@@ -225,12 +267,20 @@ export namespace AutoMovieArchetypeEquine {
     | "reinWidth"
     | "tempo"
     | "breechingDrop"
-    | "croupClearance";
+    | "croupClearance"
+    | Bone;
+
+  /**
+   * The bone lengths a profile may state as a dimension, as fractions of the
+   * height at the withers, where its source does not measure what the body's
+   * slot holds: the fore digit, the hind cannon with its tarsus, the hind digit
+   * and the trunk's span from shoulder to hip. A profile without them keeps its
+   * body's own lengths.
+   */
+  export type Bone = "foreDigit" | "hindCannon" | "hindDigit" | "trunkSpan";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
     withersHeight: "m",
     mass: "kg",
     girth: "m",
@@ -241,6 +291,10 @@ export namespace AutoMovieArchetypeEquine {
     tempo: "",
     breechingDrop: "m",
     croupClearance: "m",
+    foreDigit: "",
+    hindCannon: "",
+    hindDigit: "",
+    trunkSpan: "",
   };
 
   /**
@@ -250,7 +304,7 @@ export namespace AutoMovieArchetypeEquine {
   export type Derived = "girth" | "mass" | "seatSize" | "reinWidth";
 
   /** The dimensions drawn from a band. */
-  export type Free = Exclude<Dimension, Derived>;
+  export type Free = Exclude<Dimension, Derived | Bone>;
 
   /**
    * The parameters every equid producer takes: the tack, the seat and the reins
@@ -275,51 +329,13 @@ export namespace AutoMovieArchetypeEquine {
    * source read gives it. A harness's tugs hang on the saddle pad there, so a
    * cart's shafts are held there too.
    */
-  export const SADDLE: number = 0.45;
+  export const SADDLE: number = EQUINE_SADDLE_BEHIND;
 
   /**
-   * The equid's joints and landmarks at rest, in the model's space: the shared
-   * quadruped's (`AutoMovieArchetypeQuadrupedBody.IRig`) and the two places a
-   * harness is laid by.
-   */
-  export interface IRig extends AutoMovieArchetypeQuadrupedBody.IRig {
-    /**
-     * The point of draft on the `+X` side: where the breast collar meets the
-     * barrel's side at the point of shoulder's height, just behind the elbow,
-     * as the IVC Carriage measuring chart takes the breast collar from the
-     * centre of the chest to just behind the elbow; the `-X` side's is its
-     * mirror.
-     */
-    draft: IAutoMovieVector3;
-
-    /**
-     * The middle between the tugs, on the trunk's axis under the saddle's
-     * middle: a harness's `hitch`, where a cart's shafts are held.
-     */
-    hitch: IAutoMovieVector3;
-  }
-
-  /**
-   * The equid's joints and landmarks at rest.
-   *
-   * @param dimensions The equid's dimensions, as
-   *   `AutoMovieArchetype.dimensions` gives them.
-   * @param body The body's proportions; the horse's
-   *   (`AutoMovieArchetypeHorse.BODY`) when absent.
-   * @returns The rest rig.
-   */
-  export function rig(
-    dimensions: Readonly<Partial<Record<Dimension, number>>>,
-    body: AutoMovieArchetypeQuadrupedBody.IBody | undefined = undefined,
-  ): IRig {
-    return rigEquineArchetype(dimensions, body);
-  }
-
-  /**
-   * An equid of a profile with its tack: the shared quadruped body from the
+   * An equid of a profile with its tack: the shared quadruped body in the
    * profile's proportions, under the chosen tack as
    * `AutoMovieArchetypeHorse.create` describes it. A saddle's read weight is
-   * added on top of the equid's drawn mass, and every tack part whose weight no
+   * added on top of the equid's own mass, and every tack part whose weight no
    * maker states is massless.
    *
    * @param profile The equid's name, bands and body.
@@ -333,23 +349,22 @@ export namespace AutoMovieArchetypeEquine {
     params: IParams,
     seed?: number,
   ): AutoMovieArchetype.IConstruction<Affordance, Dimension> {
-    const errors: IAutoMovieArchetypeError[] = [];
-    const draw: AutoMovieArchetypeDrawSession<Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        profile.archetype,
-        UNITS,
-        seed,
-        params,
-        errors,
-      );
-    return equidEquineArchetype(profile, params, draw, errors);
+    return createEquidArchetype(
+      {
+        archetype: profile.archetype,
+        axis: "breed",
+        profiles: { [profile.archetype]: profile },
+      },
+      params,
+      seed,
+    );
   }
 
   /** An equid's build: what `equid` builds one from. */
   export interface IProfile {
     /**
-     * The producer's name, which refusals carry and the ride finds the species
-     * by.
+     * The producer's name, which refusals carry and the species is found by; a
+     * foal's is the horse's.
      */
     archetype: string;
 
@@ -357,7 +372,13 @@ export namespace AutoMovieArchetypeEquine {
     names: Names;
 
     /** The band of each free dimension the read figures do not give. */
-    bands: Readonly<Partial<Record<Free, IAutoMovieArchetypeBand>>>;
+    bands: Readonly<Partial<Record<Free, IAutoMovieModelBand>>>;
+
+    /**
+     * The band of each bone length the profile's source does not measure, which
+     * replaces the body's own length for that slot; each is provisional.
+     */
+    bones?: Readonly<Partial<Record<Bone, IAutoMovieModelBand>>>;
 
     /**
      * A read model's figures, such as a pony breed's height at the withers and
@@ -367,10 +388,10 @@ export namespace AutoMovieArchetypeEquine {
     figures?: Readonly<Partial<Record<Dimension, number>>>;
 
     /**
-     * The heart girth at a height at the withers, both in metres: the profile's
-     * girth law.
+     * The heart girth over the height at the withers; absent where `figures`
+     * give the girth itself.
      */
-    girth: (withers: number) => number;
+    girth?: number;
 
     /**
      * The read mass of a model weighed whole, kilograms; absent, the mass
@@ -380,9 +401,6 @@ export namespace AutoMovieArchetypeEquine {
 
     /** The body's proportions. */
     body: AutoMovieArchetypeQuadrupedBody.IBody;
-
-    /** The gaits the equid rides, published with it as its species'. */
-    table: AutoMovieArchetypeQuadrupedGait.ITable;
   }
 
   /** A measured cohort's mean size. */

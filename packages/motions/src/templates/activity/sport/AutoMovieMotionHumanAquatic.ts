@@ -1,30 +1,25 @@
 import type {
-  IAutoMovieConstraintError,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAquaticCrew,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSwim,
   IAutoMovieResult,
-  IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
 import { aquaticDoubleScull } from "../../../internal/aquatic/aquaticDoubleScull";
-import { aquaticFloating } from "../../../internal/aquatic/aquaticFloating";
-import { aquaticTreadWater } from "../../../internal/aquatic/aquaticTreadWater";
-import { prepareSurfaceSwim } from "../../../internal/surface-swim/prepareSurfaceSwim";
-import { prepareSurfaceSwimInPlace } from "../../../internal/surface-swim/prepareSurfaceSwimInPlace";
+import { aquaticSwim } from "../../../internal/aquatic/aquaticSwim";
 
-/** Aquatic action templates on a declared water plane. */
+/** Actions on a level water plane. */
 export namespace AutoMovieMotionHumanAquatic {
   /**
-   * Travel in a surface stroke on a declared water plane.
+   * Swim, tread, float or falter at the surface.
    *
-   * The selected stroke supplies propulsion and its cycle events. The
-   * swimmer remains immersed for a following surface action.
+   * Enter immersed. The swimmer ends immersed, and another `swim` action can
+   * take over from `relax`.
    *
-   * @param context The swimmer, stroke, water and requested travel.
-   * @returns The prepared swimming action and its cycles.
+   * @param context The swimmer, the stroke, the water and the cycles.
+   * @returns The swim with its `cycle<n>` events.
    */
   export function swim(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwim.IParams>,
@@ -33,41 +28,45 @@ export namespace AutoMovieMotionHumanAquatic {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareSurfaceSwim(context);
+    const { kind, water, count, turn, manner }:
+      IAutoMovieMotionHumanSwim.IParams = context.params;
+    return aquaticSwim(context, { stroke: kind, water, cycles: count, turn }, manner);
   }
 
-  /** Contacts and common cues for one stroke of a placed double scull. */
-  export interface IDoubleScull {
-    /** The bow and stroke stations bound to the same hull stroke. */
-    stroke: IAutoMovieMotionHumanAquaticCrew.IPrepared;
+  /** Two rowers on one placed hull, and the stroke the crew is cued from. */
+  export interface IDoubleScullProps<
+    Instant extends string = string,
+  > extends IAutoMovieMotionHumanAquaticCrew.IProps<Instant> {
+    /** Zero-based stroke of the hull's drive. */
+    readonly stroke: number;
+  }
 
-    /** The catch, extraction and following catch in film seconds. */
-    cues: readonly IAutoMovieScheduleCue[];
+  /** The crew's operations and the cues both rowers share. */
+  export interface IDoubleScull<Instant extends string = string> {
+    /** The operations of the bow and stroke rowers. */
+    readonly crew: IAutoMovieMotionHumanAquaticCrew.IStations<
+      IAutoMovieMotionHumanAquaticCrew.IRower<Instant>
+    >;
+
+    /** The stroke's `catch` and `extraction` and the `nextCatch`. */
+    readonly cues: readonly IAutoMovieMotionHumanAquaticCrew.ICue[];
   }
 
   /**
-   * Stage the contact timing for two rowers on one placed hull stroke.
+   * Row a double scull with two rowers on one hull stroke.
    *
-   * Use a constant-speed stroke from an oared vehicle plan. Both stations
-   * retain their seat, stretcher, grip and blade identities. Cue the crew
-   * from the same `catch`, `extraction` and `nextCatch` track, with the drive
-   * ending at extraction and the recovery ending at the following catch.
+   * The hull's drive moves the seats and the oars, and both rowers follow
+   * their own stations on it. The drive phase ends at the extraction and the
+   * recovery at the next catch (Cuijpers et al.,
+   * https://doi.org/10.1111/sms.12800).
    *
-   * @param props The placed hull stroke, two stations and level waterline.
-   * @returns The shared film cues and both stations' contact frames, or the
-   *   findings preventing a complete stroke.
-   * @see AutoMovieMotionHumanAquaticCrew.prepareScull
-   * @see https://doi.org/10.1111/sms.12800 Cuijpers et al., catch and finish landmarks.
-   * @mechanics delegated
+   * @param props The hull, the two stations, the rowed interval and the stroke.
+   * @returns Each rower's operations and the shared cues.
    */
-  export function doubleScull<Link extends string>(
-    props: IAutoMovieMotionHumanAquaticCrew.IProps<Link>,
-  ): IAutoMovieResult<
-    IDoubleScull,
-    IAutoMovieMotionError | IAutoMovieConstraintError,
-    null
-  > {
-    return aquaticDoubleScull<Link>(props);
+  export function doubleScull<Instant extends string>(
+    props: IDoubleScullProps<Instant>,
+  ): IDoubleScull<Instant> {
+    return aquaticDoubleScull(props);
   }
 
   /** Surface techniques available for an in-place bout. */
@@ -93,23 +92,13 @@ export namespace AutoMovieMotionHumanAquatic {
   }
 
   /**
-   * Perform a surface stroke, float or falter at the swimmer's entry location.
+   * Swim a stroke, float or falter at the swimmer's entry location.
    *
-   * Enter immersed with both hands free. The base sets trim at the water plane
-   * and supplies the stroke's cues on the action clock. The crawl varies its
-   * left-arm entry with sequencing skill. Cadences are provisional staging
-   * values, scaled once by the occurrence's tempo.
+   * Enter immersed with both hands free. A `falter` dips and reaches a breath
+   * within one cycle. Another `swim` action can take over from `relax`.
    *
-   * `falter` dips and reaches a breath within one cycle. A `swim` action can
-   * cut in at `relax` for recovery or a change of stroke. The finish remains
-   * immersed, with no rigid support contacts.
-   *
-   * @param context The swimmer and the selected technique, water and cycles.
-   * @returns The prepared bout on the `swim` family clock or findings
-   *   for a nonimmersed entry, a busy hand,
-   *   an undeclared water surface or an inadmissible cycle count.
-   * @see https://doi.org/10.1055/s-2000-8855 Chollet, Chalies and Chatard (2000), front-crawl arm coordination.
-   * @mechanics delegated
+   * @param context The swimmer, the technique, the water and the cycles.
+   * @returns The bout, which ends immersed.
    */
   export function surfaceInPlace(
     context: IAutoMovieMotionHumanActionContext<ISurfaceInPlace>,
@@ -118,16 +107,15 @@ export namespace AutoMovieMotionHumanAquatic {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareSurfaceSwimInPlace(context);
+    const { kind, ...bout }: ISurfaceInPlace = context.params;
+    return aquaticSwim(context, { ...bout, stroke: kind });
   }
 
   /**
    * Tread water upright at the entry location.
    *
-   * @param context The immersed swimmer, water plane and optional cycle count.
-   * @returns The treading row of {@link surfaceInPlace} with `cycleN` cues
-   *   or its preparation findings.
-   * @mechanics delegated
+   * @param context The immersed swimmer, the water and the cycles.
+   * @returns The treading bout.
    */
   export function treadWater(
     context: IAutoMovieMotionHumanActionContext<Omit<ISurfaceInPlace, "kind">>,
@@ -136,15 +124,14 @@ export namespace AutoMovieMotionHumanAquatic {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return aquaticTreadWater(context);
+    return aquaticSwim(context, { ...context.params, stroke: "treadWater" });
   }
 
   /**
    * Float on the back at the entry location.
    *
-   * @param context The immersed swimmer, water plane and optional cycle count.
-   * @returns The back-float row of {@link surfaceInPlace} or its findings.
-   * @mechanics delegated
+   * @param context The immersed swimmer, the water and the cycles.
+   * @returns The floating bout.
    */
   export function floating(
     context: IAutoMovieMotionHumanActionContext<Omit<ISurfaceInPlace, "kind">>,
@@ -153,6 +140,6 @@ export namespace AutoMovieMotionHumanAquatic {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return aquaticFloating(context);
+    return aquaticSwim(context, { ...context.params, stroke: "float" });
   }
 }

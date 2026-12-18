@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SWIM_FIN_BANDS } from "../../internal/wearable-geometry/SWIM_FIN_BANDS";
 import { SWIM_FIN_UNITS } from "../../internal/wearable-geometry/SWIM_FIN_UNITS";
 import { createSwimFinArchetype } from "../../internal/wearable-geometry/createSwimFinArchetype";
@@ -46,10 +46,10 @@ export namespace AutoMovieArchetypeSwimFin {
 
   /** Units used for the blade's two lengths and the mass of one fin. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SWIM_FIN_UNITS;
 
   /** Staging bands for one fin's blade lengths and mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     SWIM_FIN_BANDS;
 }

@@ -1,10 +1,12 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeStagePouch } from "../../weapons/AutoMovieArchetypeStagePouch";
-import { buildStageCarrierConstruction } from "../stage-prop-geometry/buildStageCarrierConstruction";
-import { facingWearerStageCarrierConstruction } from "../stage-prop-geometry/facingWearerStageCarrierConstruction";
-import { layCartridgeBox } from "./layCartridgeBox";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-/** Worn stage pouch. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStagePouch } from "../../weapons/AutoMovieArchetypeStagePouch";
+import { HOLSTER_SLOTS } from "../costume-fittings/HOLSTER_SLOTS";
+import { declareCartridgeBox } from "../costume-fittings/declareCartridgeBox";
+import { HOLSTER_OPTIONS } from "../wearable-geometry/HOLSTER_OPTIONS";
+
+/** Draw and compile a soldier's cartridge box. */
 export function createStagePouchArchetype(
   params: AutoMovieArchetypeStagePouch.IParams = {},
   seed?: number,
@@ -12,12 +14,23 @@ export function createStagePouchArchetype(
   AutoMovieArchetypeStagePouch.Affordance,
   AutoMovieArchetypeStagePouch.Dimension
 > {
-  return buildStageCarrierConstruction(
-    "pouch",
-    params,
-    seed,
-    (builder, d, slots) => {
-      layCartridgeBox(builder, d, slots, facingWearerStageCarrierConstruction);
-    },
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeStagePouch.Dimension>({
+      family: "holster",
+      units: {
+        length: "m",
+        thickness: "m",
+        depth: "m",
+        width: "m",
+        slots: "",
+        mass: "kg",
+      },
+      seed,
+      fixed: { ...params, slots: params.slots ?? HOLSTER_SLOTS.pouch!.slots },
+      choices: { kind: { value: "pouch", options: HOLSTER_OPTIONS } },
+    });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareCartridgeBox(dimensions.value, params.id),
   );
 }

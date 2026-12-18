@@ -8,11 +8,14 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieInspectionDiagnostics as Diagnostics,
   IAutoMovieInspectionLegendEntry,
+  IAutoMovieMark,
   IAutoMovieMotionError,
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderInspection } from "../../index";
 import { AutoMovieRenderInspectionOverlay } from "../../scene/inspection/AutoMovieRenderInspectionOverlay";
+import { InspectionScene } from "../test/render/InspectionScene";
 import { createInspectionDiagnosticOverlay } from "./createInspectionDiagnosticOverlay";
 
 describe("createInspectionDiagnosticOverlay", (): void => {
@@ -233,6 +236,103 @@ describe("createInspectionDiagnosticOverlay", (): void => {
     } finally {
       overlay.dispose();
     }
+  });
+
+  /**
+   * A plan's contact marks and the findings in one picture.
+   *
+   * Scenarios:
+   *
+   * 1. Supplied contact marks nobody asks for add nothing to the scene or the
+   *    legend.
+   * 2. Asked for, they are drawn with a finding in one picture, and the two
+   *    legends list the contacts and the error.
+   * 3. Every object of the finding, its fill included, draws after the marks even
+   *    when the marks are seen through surfaces.
+   * 4. The marks and the finding each release what they made once.
+   */
+  test("draws planned contacts only when asked, under the findings", (): void => {
+    const scene: THREE.Scene = InspectionScene.scene();
+    const contacts: IAutoMovieMark[] = [
+      InspectionScene.mark("a/contact/leftFoot", "plan/contact/foot", 0x0072b2, {
+        type: "points",
+        points: [0, 0, 0],
+      }),
+      InspectionScene.mark("a/contact/rightHand", "plan/contact/body", 0x56b4e9, {
+        type: "points",
+        points: [0, 1, 0],
+      }),
+    ];
+    const silent = AutoMovieRenderInspection.apply({
+      scene,
+      request: InspectionScene.ask({ xray: true }),
+      marks: contacts,
+    });
+    assert.deepEqual(silent.legend, []);
+    assert.deepEqual(InspectionScene.dots(scene), []);
+    assert.deepEqual(InspectionScene.strokes(scene), []);
+    silent.restore();
+
+    const handle = AutoMovieRenderInspection.apply({
+      scene,
+      request: InspectionScene.ask({ marks: ["plan/**"], xray: true }),
+      marks: contacts,
+    });
+    const dots: THREE.Points[] = InspectionScene.dots(scene);
+    const orders: number[] = dots.map(({ renderOrder }): number => renderOrder);
+    assert.ok(orders.length > 0);
+    const overlay = createInspectionDiagnosticOverlay();
+    const refusal: IAutoMovieMotionError = {
+      domain: "motion", kind: "reach", severity: "error",
+      path: "a.rightHand", performer: "a", act: "handshake", instance: 0,
+      axis: "hand", value: 1, expected: "A reachable hand",
+      reason: "The hand falls short", fix: "Stand closer", feasible: null,
+      location: { subject: "a", filmTime: 1, point: { x: 0, y: 1, z: 0 } },
+    };
+    const released: THREE.BufferGeometry[] = [];
+    const watched: THREE.BufferGeometry[] = [];
+    function watch(geometry: THREE.BufferGeometry): void {
+      watched.push(geometry);
+      geometry.addEventListener("dispose", (): void => {
+        released.push(geometry);
+      });
+    }
+    const errors: IAutoMovieInspectionLegendEntry[] = overlay.render({
+      scene,
+      validation: { success: false, value: null, errors: [refusal] },
+      filmTime: 1,
+      width: 640,
+      height: 360,
+      stroke: 2,
+      render: (): void => {
+        // The contacts stay in the picture the finding is drawn in.
+        assert.deepEqual(InspectionScene.dots(scene), dots);
+        const drawn: THREE.Mesh[] = [];
+        scene.children.at(-1)!.traverse((object: THREE.Object3D): void => {
+          if (object instanceof THREE.Mesh) drawn.push(object);
+        });
+        // The outline and the fill.
+        assert.equal(drawn.length, 2);
+        for (const mesh of drawn) {
+          assert.ok(mesh.renderOrder > Math.max(...orders));
+          watch(mesh.geometry);
+        }
+      },
+    });
+    assert.deepEqual([...handle.legend, ...errors], [
+      { label: "plan/contact/foot", color: 0x0072b2, count: 1 },
+      { label: "plan/contact/body", color: 0x56b4e9, count: 1 },
+      { label: "production error", color: 0xff0000, count: 1 },
+    ]);
+
+    for (const { geometry } of dots) watch(geometry);
+    for (const _ of [0, 1]) {
+      overlay.dispose();
+      handle.restore();
+    }
+    assert.equal(released.length, watched.length);
+    assert.deepEqual(new Set(released), new Set(watched));
+    assert.deepEqual(InspectionScene.dots(scene), []);
   });
 
   test("detaches the overlay when the render throws and disposes idempotently", (): void => {

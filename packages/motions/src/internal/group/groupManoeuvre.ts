@@ -1,31 +1,56 @@
 import type {
   IAutoMovieMotionHumanEnsemble,
+  IAutoMovieMotionHumanFormationMember,
   IAutoMovieMotionHumanManoeuvre,
 } from "@automovie/interface";
 
-import { count as humanFormationCount } from "../ensemble/human-formation/count";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { plan as humanManoeuvrePlan } from "../locomotion/human-manoeuvre/plan";
+import { HUMAN_MANOEUVRES } from "../ensemble/HUMAN_MANOEUVRES";
+import { declareGroupFrames } from "./declareGroupFrames";
+import { declareGroupWalker } from "./declareGroupWalker";
 
 /**
- * Plan each member's move from one formation to another.
+ * Move a group from one formation to another by a drill's rule.
+ *
+ * Blocks or ranks that step off in turn do so one step apart at 120 a minute
+ * (provisional: the drill books give the order, not the interval). On a wheel
+ * the outward member steps 33 inches for the ordinary 30 (Rules and Regulations
+ * for the Formations and Movements of the Militia of Lower-Canada, c. 1814, after
+ * Dundas 1792). A steered re-form takes three times the longest way's walking
+ * time (provisional: room to go round).
  */
 export function groupManoeuvre(
-  ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
+  ensemble: IAutoMovieMotionHumanEnsemble.IInput,
   props: IAutoMovieMotionHumanManoeuvre,
-): IAutoMovieMotionHumanManoeuvre.IResult {
-  const count: number = ensemble.members.length;
-  for (const axis of ["from", "to"] as const) {
-    const slots: number = humanFormationCount(props[axis]);
-    if (slots !== count)
-      return refuseHumanMotion({
-        kind: "parameter",
-        axis,
-        value: slots,
-        feasible: { kind: "range", minimum: count, maximum: count, unit: "slots" },
-        reason: "each member needs one slot in both formations",
-        fix: "give a slot for each member",
-      }, props.time);
-  }
-  return humanManoeuvrePlan(ensemble, props);
+): readonly IAutoMovieMotionHumanManoeuvre.IPart[] {
+  const {
+    from,
+    to,
+    time,
+    gait = "march",
+    pivot = "left",
+  }: IAutoMovieMotionHumanManoeuvre = props;
+  const rule: IAutoMovieMotionHumanManoeuvre.IRule =
+    typeof props.rule === "string" ? HUMAN_MANOEUVRES[props.rule] : props.rule;
+  return declareGroupFrames(ensemble, {
+    type: "reforming",
+    members: declareGroupWalker(ensemble),
+    from,
+    to,
+    rule,
+    gait,
+    start: time,
+    interval: 0.5,
+    wheel: { pivot, outward: 33, ordinary: 30 },
+    room: 3,
+    seed: ensemble.seed,
+  }).map(
+    (
+      frame: IAutoMovieMotionHumanFormationMember,
+      member: number,
+    ): IAutoMovieMotionHumanManoeuvre.IPart => ({
+      member,
+      frame,
+      ...(rule.arrive === undefined ? {} : { arrive: rule.arrive }),
+    }),
+  );
 }

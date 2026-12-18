@@ -13,7 +13,7 @@ Read each applicable skill before starting.
 
 ## Kernels
 
-Parameterize every motion kernel by entity links, effectors and typed data, never by an action. Stage kernels so only live inputs remain at sample time. Check [the motion exports](src/motion/index.ts) before porting a kernel, and extend the existing owner first. [Pose by time](../motions/.agents/skills/optimization/SKILL.md#prepare-by-input) · [Algorithms](../../.agents/skills/development/convention.md#algorithms) · [Public SDK](../../.agents/skills/development/convention.md#public-sdk)
+Parameterize every motion kernel by entity links, effectors and typed data, never by an action. Stage kernels so only live inputs remain at sample time. Before adding a kernel, check [the motion exports](src/motion/index.ts) for an existing one, so each kernel keeps one owner. [Pose by time](../motions/.agents/skills/optimization/SKILL.md#prepare-by-input) · [Algorithms](../../.agents/skills/development/convention.md#algorithms) · [Public SDK](../../.agents/skills/development/convention.md#public-sdk)
 
 ## Determinism
 

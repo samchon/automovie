@@ -1,28 +1,22 @@
 import type {
-  IAutoMovieVehicle,
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
   IAutoMovieVehicleHull,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { createBoatArchetype } from "../../internal/seeded-parameters/createBoatArchetype";
-import { BOAT_RECIPE_BANDS } from "../../internal/watercraft-geometry/BOAT_RECIPE_BANDS";
+import { BOAT_BANDS } from "../../internal/watercraft-geometry/BOAT_BANDS";
 import { BOAT_RECIPE_CANOE } from "../../internal/watercraft-geometry/BOAT_RECIPE_CANOE";
 import { BOAT_RECIPE_DRAFT } from "../../internal/watercraft-geometry/BOAT_RECIPE_DRAFT";
 import { BOAT_RECIPE_ESTIMATES } from "../../internal/watercraft-geometry/BOAT_RECIPE_ESTIMATES";
 import { BOAT_RECIPE_LAUNCH } from "../../internal/watercraft-geometry/BOAT_RECIPE_LAUNCH";
 import { BOAT_RECIPE_LOCK } from "../../internal/watercraft-geometry/BOAT_RECIPE_LOCK";
 import { BOAT_RECIPE_RAIL } from "../../internal/watercraft-geometry/BOAT_RECIPE_RAIL";
-import { BOAT_RECIPE_RATES } from "../../internal/watercraft-geometry/BOAT_RECIPE_RATES";
 import { BOAT_RECIPE_ROWBOAT } from "../../internal/watercraft-geometry/BOAT_RECIPE_ROWBOAT";
-import { BOAT_RECIPE_STROKE } from "../../internal/watercraft-geometry/BOAT_RECIPE_STROKE";
 import { BOAT_RECIPE_THWART } from "../../internal/watercraft-geometry/BOAT_RECIPE_THWART";
 import { BOAT_RECIPE_TRANSOM } from "../../internal/watercraft-geometry/BOAT_RECIPE_TRANSOM";
 import { BOAT_RECIPE_UNITS } from "../../internal/watercraft-geometry/BOAT_RECIPE_UNITS";
-import { BOAT_SLIP } from "../../internal/watercraft-geometry/BOAT_SLIP";
-import { driveBoatRecipe } from "../../internal/watercraft-geometry/driveBoatRecipe";
-import { rateBoatRecipe } from "../../internal/watercraft-geometry/rateBoatRecipe";
+import { createBoatArchetype } from "../../internal/watercraft-geometry/createBoatArchetype";
 import { vehicleBoatArchetype } from "../../internal/watercraft-geometry/vehicleBoatArchetype";
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
@@ -37,9 +31,9 @@ export namespace AutoMovieArchetypeBoat {
    * local `+Z`. Canoe thwarts face forward. Rowing thwarts face aft, and the
    * rowboat's `sternSeat` faces forward. The `floor`, `gunwale`, `bow`, and
    * `stern` mark surfaces and edges for standing and boarding. A rowboat has
-   * two built-in oars with lock, lift, and hand sites. {@link vehicle} gives the
-   * hull and oars that a vehicle law (`AutoMovieMotionVehicle.drive`) floats
-   * and rows along a trajectory.
+   * two built-in oars with lock, lift, hand, and blade sites. {@link vehicle}
+   * gives the hull and oars that `AutoMovieMotionRowing.pull` rows along a
+   * trajectory.
    *
    * @param params Saved boat kind, scene ID, and the applicable catalogue
    *   choices and fixed dimensions. A `launch` uses its dedicated hull.
@@ -217,6 +211,8 @@ export namespace AutoMovieArchetypeBoat {
    *   oarlock; a positive travel raises the blade out of the water from its
    *   working depth.
    * - `leftHandle`, `rightHandle`: each oar's handle, riding its oar.
+   * - `leftBladeTip`, `rightBladeTip`: each blade's outer end, a surface as deep
+   *   as the blade whose `+Y` points out along the oar, riding its oar.
    */
   export type Affordance =
     | "thwart0"
@@ -234,7 +230,9 @@ export namespace AutoMovieArchetypeBoat {
     | "leftOar"
     | "rightOar"
     | "leftHandle"
-    | "rightHandle";
+    | "rightHandle"
+    | "leftBladeTip"
+    | "rightBladeTip";
 
   /** Every affordance id, for a caller that reads an id at run time. */
   export const AFFORDANCES: readonly Affordance[] = [
@@ -254,6 +252,8 @@ export namespace AutoMovieArchetypeBoat {
     "rightOar",
     "leftHandle",
     "rightHandle",
+    "leftBladeTip",
+    "rightBladeTip",
   ];
 
   /**
@@ -280,9 +280,8 @@ export namespace AutoMovieArchetypeBoat {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BOAT_RECIPE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    BOAT_RECIPE_UNITS;
 
   /**
    * The read hulls, each picked whole:
@@ -336,23 +335,17 @@ export namespace AutoMovieArchetypeBoat {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = BOAT_RECIPE_BANDS;
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+  > = BOAT_BANDS;
+
   /**
    * The boat's hull and oars as a vehicle law reads them
-   * (`AutoMovieMotionVehicle.drive` over the boat's entity, floated on a
-   * surface such as `AutoMovieArchetypeSea.surface`).
+   * (`AutoMovieMotionVehicle.drive` over the boat's entity).
    *
    * The hull floats on its reference waterline: its support points are the
    * waterline's ends on the centre line and its beam at midships, at the
-   * origin's height. A rowboat's oars sweep on their oarlocks and lift on their
-   * oars through World Rowing's cycle (2015 media guide glossary, p. 12,
-   * https://d2cx26qpfwuhvu.cloudfront.net/worldrowing/wp-content/uploads/2020/12/04181521/GlossaryofRowingTerms_Neutral.pdf):
-   * the boat covers `STROKE` metres a stroke, the oars sweep `BoatOars.ARC`,
-   * the blade enters over `SLIP.catch` and leaves over `SLIP.finish`, lifts to
-   * the water at its drawn touch and clear of it on the recovery, and the drive
-   * takes Kleshnev's share of the cycle (`drive`). Its pinned oars do not
-   * feather. A canoe and a launch have no oars.
+   * origin's height. A rowboat has one rower on a fixed seat whose two pinned
+   * oars do not feather. A canoe and a launch have no oars.
    *
    * @param boat The boat.
    * @returns The boat's vehicle sheet.
@@ -361,57 +354,6 @@ export namespace AutoMovieArchetypeBoat {
     boat: AutoMovieArchetype<Affordance, Dimension>,
   ): IAutoMovieVehicleHull<Affordance> {
     return vehicleBoatArchetype(boat);
-  }
-
-  /**
-   * The sweep the blade travels entering the water after the catch and leaving
-   * it before the finish, degrees: 7.7 and 14.1, the men's single sculls' catch
-   * and finish slips below 196 N and 98 N of gate force (Holt et al. 2020,
-   * Frontiers in Sports and Active Living 2:589013, Table 1), the source of
-   * `BoatOars.ARC`. Those are sliding-seat boats; a fixed thwart's slips no
-   * source read gives, so on a rowboat this is a provisional value.
-   */
-  export const SLIP: Readonly<IAutoMovieVehicle.ISlip> = BOAT_SLIP;
-
-  /**
-   * The distance the boat covers each stroke, metres, a provisional value: no
-   * source read gives a fixed-seat rowboat's; the source to read is a measured
-   * distance per stroke of one, or one boat's speed and stroke rate measured
-   * together. Searched for #3497 without a figure: fixed-seat distance per
-   * stroke for skiffs, gigs and whalers; Cornish pilot gig stroke rate and
-   * speed; Whitehall strokes a minute and knots (only guesses and marketing);
-   * Navy whaleboat and cutter pulling drill; Agius et al. 2023, The Kinematics
-   * of Fixed-Seat Rowing (Bioengineering 10(7):774), which measures the body
-   * only; USNI Proceedings June 1890, Navy Boats, which gives no speed under
-   * oars.
-   */
-  export const STROKE: number = BOAT_RECIPE_STROKE;
-
-  /**
-   * The stroke rate's range inside which Kleshnev measured the drive's share,
-   * strokes a minute (ISBS 1996, p. 321).
-   */
-  export const RATES: readonly [number, number] = BOAT_RECIPE_RATES;
-
-  /**
-   * The stroke rate at a speed.
-   *
-   * @param speed The boat's speed, metres per second.
-   * @returns Strokes a minute.
-   */
-  export function rate(speed: number): number {
-    return rateBoatRecipe(speed);
-  }
-
-  /**
-   * The drive's share of the stroke cycle at a stroke rate: Kleshnev's rhythm,
-   * 0.84 r + 25.1 percent, the rate held inside the measured range.
-   *
-   * @param strokes The stroke rate, strokes a minute.
-   * @returns The share, 0 to 1.
-   */
-  export function drive(strokes: number): number {
-    return driveBoatRecipe(strokes);
   }
 
   /** The bottom board's estimated size, `bottom` of `ESTIMATES`. */

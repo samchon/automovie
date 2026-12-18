@@ -1,60 +1,81 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanPartFlight,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { ROPE_LANDING_CUTS } from "./ROPE_LANDING_CUTS";
-import { prepareRopeSwing } from "./prepareRopeSwing";
+import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
-/**
- * Swing from both entered rope grips, let go and land.
- */
+type Phase = "swing" | "release" | "land";
+
+/** Swings from the rope's anchor, lets go, flies with the swing's velocity and lands. */
 export function apparatusRopeSwing(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.IRopeSwing>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const { release, seconds, ...rope }: AutoMovieMotionHumanApparatus.IRopeSwing = context.params;
-  const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<
-    "start" | "swing" | "release" | "end" | "relax"
-  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
-    context,
-    {
+): ReturnType<typeof prepare> {
+  const { anchor, landing, rope, release, seconds }: AutoMovieMotionHumanApparatus.IRopeSwing =
+    context.params;
+  const flight: IAutoMovieMotionHumanPartFlight<"release" | "land"> =
+    AutoMovieMotionHumanFlight.arc({
+      start: "release",
+      end: "land",
+      launch: { type: "carried" },
+      land: landing,
+      landing: "feet",
+    });
+  return prepare(context, {
+    timing: {
       phases: [
         { name: "swing", length: release, fixed: true, event: false },
-        {
-          name: "release",
-          length: { type: "at", time: seconds },
-          event: false,
-        },
+        { name: "release", length: { type: "operation", operation: flight } },
+        { name: "land", length: { type: "at", time: seconds }, event: false },
       ],
       names: { end: "relax" },
     },
-  );
-  if (!timing.success) return timing;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "swing" | "release" | "end" | "relax"
-  > = timing.value;
-  return withContactWarnings(
-    prepareRopeSwing(context, {
-      clocks: [phases],
-      interrupts: ROPE_LANDING_CUTS,
-      operands: [
-        {
-          type: "flightSwing",
-          props: {
-            ...rope,
-            start: "start",
-            release: "release",
-            end: "end",
-          },
-        },
-      ],
-    }),
-    timing,
-  );
+    operands: [
+      AutoMovieMotionHumanBase.swing({
+        pivot: anchor,
+        holds: (["left", "right"] as const).map((side) => ({
+          effector: { type: "hand", side },
+          target: rope,
+          kind: "grip",
+        })),
+        amplitude: "entered",
+        start: "start",
+        end: "release",
+        release: true,
+      }),
+      flight,
+      AutoMovieMotionHumanFlight.land<"land" | "end">({ time: "land", end: "end", feet: "both" }),
+    ],
+  });
 }
+
+const prepare: ReturnType<typeof prepareBuiltinMotion<Phase, "relax">> =
+  prepareBuiltinMotion(() =>
+    AutoMovieMotionCompiler.human<Phase, "relax">({
+      type: "human",
+      timing: { type: "input" },
+      base: { type: "input", operation: "swing", index: 0 },
+      parts: [
+        { type: "input", operation: "flight", index: 1, over: [0] },
+        { type: "input", operation: "flightLand", index: 2, over: [0, 1] },
+      ],
+      policy: {
+        family: "ropeSwing",
+        decisive: "release",
+        interrupts: defineHumanCuts({
+          rows: [
+            {
+              target: "stand",
+              window: "fromRelax",
+              keep: ["stanceFoot"],
+              blend: "smooth",
+            },
+          ],
+        }),
+      },
+    }));

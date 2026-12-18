@@ -75,7 +75,7 @@ export function playHumanWheelService(
   ): AutoMovieMotionHumanChain {
     if (stations === undefined) return from;
     return from
-      .play({ name: "getUp", template: AutoMovieMotionHumanFloor.getUp, params: {} })
+      .play({ name: "getUp", template: AutoMovieMotionHumanFloor.getUp, params: { from: "low" } })
       .play({
         name: "walk",
         template: AutoMovieMotionHumanGait.walk,

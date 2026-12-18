@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -26,7 +26,7 @@ import { prepareAimed } from "./prepareAimed";
  */
 export function prepareReleased<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  heldFrame: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>,
+  heldFrame: ReturnType<typeof prepareReferenceFrameAt>,
   aim: IAutoMovieMotionHumanCustody.IAim<Instant>,
   restitution: number | undefined,
 ): (
@@ -76,7 +76,7 @@ export function prepareReleased<Instant extends string>(
   const surface: typeof heldFrame | undefined =
     aim.surface === undefined
       ? undefined
-      : AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.surface });
+      : prepareReferenceFrameAt(context, { target: aim.surface });
   return (
     release: IReleased,
   ): IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> => {
@@ -84,7 +84,7 @@ export function prepareReleased<Instant extends string>(
     if (!returned.success) return returned;
     const hand: IAutoMovieVector3 = returned.value.position;
     const ground: ReturnType<typeof heldFrame> = (
-      surface ?? AutoMovieMotionHumanFrame.prepareAt(context, {
+      surface ?? prepareReferenceFrameAt(context, {
         target: { type: "surface", under: release.point },
       })
     )(release.time);

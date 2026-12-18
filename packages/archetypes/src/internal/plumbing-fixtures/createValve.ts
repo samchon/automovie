@@ -1,38 +1,24 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import type { AutoMovieArchetypeValve } from "../../architecture/structure/AutoMovieArchetypeValve";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import type { IValveModel } from "./IValveModel";
 import { VALVE_BANDS } from "./VALVE_BANDS";
-import { VALVE_ESTIMATES as ESTIMATES } from "./VALVE_ESTIMATES";
 import { VALVE_MODELS } from "./VALVE_MODELS";
 import { VALVE_UNITS } from "./VALVE_UNITS";
 
+const IRON: string = "#4d5357";
+
 /**
- * A gate valve on a pipe, opened and closed by its handwheel.
- *
- * The pipe runs along `X` lying on the floor, its axis a bore's radius up over
- * the origin; the valve's bonnet and stem rise along `+Y` to the handwheel,
- * which lies level at the valve's height open above the pipe's axis. It is one
- * of the maker's two valves read, whole: the model given, or one drawn from the
- * seed. `wheel` is the handwheel, a wheel turned about `+Y`; it states no
- * travel, since no source read gives its turns from open to closed.
- *
- * It rests on its iron pipe: steel on concrete (`AutoMovieArchetypeFriction`).
- *
- * @param params The model and any dimension the author fixes.
- * @param seed The seed that draws the model when it is not given and every
- *   dimension left free inside its band; absent, the first model and the
- *   middle of each band.
- * @returns The valve.
- * @throws {IAutoMovieArchetypeError} For a model the sheet does not list, or a
- *   fixed dimension outside its band.
+ * Estimates no source read gives: the pipe stub's length either side of the
+ * valve as a share of its height, the handwheel rim's thickness in metres, and
+ * the bonnet's diameter as a share of the bore.
  */
+const RUN: number = 0.5;
+const RIM: number = 0.02;
+const BONNET: number = 1.4;
+
+/** A gate valve on a pipe, opened and closed by its handwheel. */
 export function createValve(
   params: AutoMovieArchetypeValve.IParams = {},
   seed?: number,
@@ -40,99 +26,125 @@ export function createValve(
   AutoMovieArchetypeValve.Affordance,
   AutoMovieArchetypeValve.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeValve.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeValve.Dimension>(
-      "valve",
-      VALVE_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const model: IValveModel = draw.model<AutoMovieArchetypeValve.Model>(
-    "model",
-    params.model,
-    VALVE_MODELS,
-  );
-  const d: Record<AutoMovieArchetypeValve.Dimension, number> = {
-    ...draw.dimensions(VALVE_BANDS),
-    bore: model.figures.bore!,
-    height: model.figures.height!,
-    wheel: model.figures.wheel!,
-  };
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeValve.Dimension,
+    { model: AutoMovieArchetypeValve.Model }
+  >({
+    family: "valve",
+    units: VALVE_UNITS,
+    seed,
+    fixed: params,
+    bands: VALVE_BANDS,
+    choices: {
+      model: {
+        value: params.model,
+        options: {
+          "4in": { figures: VALVE_MODELS["4in"] },
+          "6in": { figures: VALVE_MODELS["6in"] },
+        },
+      },
+    },
+  });
+  if (!dimensions.success) return dimensions;
+  const { bore, height, wheel, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeValve.Dimension, number>
+  >;
+  // A measure of the valve as a law of its model's figures.
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive({ terms }, { bore, height, wheel });
+  // The pipe's axis, a bore's radius up, and the handwheel's level.
+  const axis: number = law([{ factor: 0.5, powers: { bore: 1 } }]);
+  const top: number = law([
+    { factor: 0.5, powers: { bore: 1 } },
+    { factor: 1, powers: { height: 1 } },
+  ]);
+  const middle: number = law([
+    { factor: 0.25, powers: { bore: 1 } },
+    { factor: 0.5, powers: { height: 1 } },
+  ]);
+  const left: number = law([{ factor: -RUN, powers: { height: 1 } }]);
+  const right: number = law([{ factor: RUN, powers: { height: 1 } }]);
+  const bonnet: number = law([{ factor: 0.5 * BONNET, powers: { bore: 1 } }]);
+  const radius: number = law([{ factor: 0.5, powers: { wheel: 1 } }]);
+
+  /** A corner of the handwheel's rim, at a bearing from the front. */
+  const corner = (bearing: number): IAutoMovieModelAnchor => ({
+    part: null,
+    offset: { y: top },
+    turn: { y: bearing },
+    reach: { x: radius },
+  });
+  return AutoMovieArchetype.compile<
     AutoMovieArchetypeValve.Affordance,
     AutoMovieArchetypeValve.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "steel",
+  >({
     id: params.id,
-    name: `gate valve ${model.name}`,
-    draw,
-  });
-  const bore: number = d.bore;
-  const axis: number = bore / 2;
-  const height: number = axis + d.height;
-  const radius: number = d.wheel / 2;
-  const iron: string = "#4d5357";
-  const run: number = ESTIMATES.run * d.height;
-  builder.rod(
-    "pipe",
-    bore / 2,
-    AutoMovieCoreVector3.create(-run, axis, 0),
-    AutoMovieCoreVector3.create(run, axis, 0),
-    {
-      color: iron,
-      surface: "steel",
-    },
-  );
-  builder.rod(
-    "bonnet",
-    (ESTIMATES.body * bore) / 2,
-    AutoMovieCoreVector3.create(0, axis, 0),
-    AutoMovieCoreVector3.create(0, height / 2, 0),
-    {
-      color: iron,
-    },
-  );
-  builder.rod(
-    "stem",
-    ESTIMATES.rim / 2,
-    AutoMovieCoreVector3.create(0, height / 2, 0),
-    AutoMovieCoreVector3.create(0, height, 0),
-    {
-      color: "#b9bec4",
-    },
-  );
-  const side: number = radius * Math.SQRT1_2;
-  const corners: readonly (readonly [number, number])[] = [
-    [side, side],
-    [-side, side],
-    [-side, -side],
-    [side, -side],
-  ];
-  for (let k: number = 0; k < 4; k++) {
-    const [ax, az]: readonly [number, number] = corners[k]!;
-    const [bx, bz]: readonly [number, number] = corners[(k + 1) % 4]!;
-    builder.rod(
-      `rim-${k + 1}`,
-      ESTIMATES.rim / 2,
-      AutoMovieCoreVector3.create(ax, height, az),
-      AutoMovieCoreVector3.create(bx, height, bz),
+    name: `gate valve ${dimensions.value.choices.model}`,
+    dimensions: dimensions.value,
+    parts: [
       {
+        id: "pipe",
+        shape: {
+          type: "strut",
+          radius: axis,
+          from: { part: null, offset: { x: left, y: axis } },
+          to: { part: null, offset: { x: right, y: axis } },
+        },
+        color: IRON,
+        surface: "steel",
+      },
+      {
+        id: "bonnet",
+        shape: {
+          type: "strut",
+          radius: bonnet,
+          from: { part: null, offset: { y: axis } },
+          to: { part: null, offset: { y: middle } },
+        },
+        color: IRON,
+      },
+      {
+        id: "stem",
+        shape: {
+          type: "strut",
+          radius: RIM / 2,
+          from: { part: null, offset: { y: middle } },
+          to: { part: null, offset: { y: top } },
+        },
+        color: "#b9bec4",
+      },
+      {
+        id: "rim",
+        shape: {
+          type: "strut",
+          radius: RIM / 2,
+          from: corner(45),
+          to: corner(-45),
+        },
         color: "#c8102e",
       },
-    );
-  }
-  builder.affordance({
-    id: "wheel",
-    kind: "wheel",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, height, 0),
-    ),
-    extent: null,
-    grip: "power",
-    radius,
+    ],
+    // The rim is four sides of a square a quarter turn apart.
+    repeats: [
+      {
+        parts: ["rim"],
+        course: { type: "circle" },
+        count: 4,
+        first: 1,
+      },
+    ],
+    joints: [
+      {
+        id: "wheel",
+        kind: "wheel",
+        at: { part: null, offset: { y: top } },
+        carries: [],
+        grip: "power",
+        radius,
+      },
+    ],
+    physics: { mass, material: "steel", rests: "steel" },
   });
-  return { success: true, value: builder.build(d.mass, { rests: "steel" }) };
 }

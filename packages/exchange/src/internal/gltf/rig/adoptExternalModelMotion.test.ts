@@ -6,6 +6,7 @@ import type {
   IAutoMovieExternalMotionAdoptionReceipt,
   IAutoMovieExternalMotionInspection,
   IAutoMovieExternalMotionRetargetDecision,
+  IAutoMovieExternalMotionSource,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -226,6 +227,23 @@ describe("adoptExternalModelMotion", (): void => {
     assert.equal(copy.drivers![0]!.poses[1]!.helpers[0]!.flexion, 5);
   });
 
+  test("folds a turned static node into the keys as it does into the rest", (): void => {
+    const { props, motion, rig, take }: IAdoptionFixture = fixture();
+    // Half a turn about +Z is exact in binary. It points the chest's 2 m down.
+    const half: IAutoMovieTransform["rotation"] = { x: 0, y: 0, z: 1, w: 0 };
+    motion.nodes[1]!.transform.rotation = half;
+    rig.bones[1]!.rest = {
+      translation: { x: 0, y: -1, z: 0 },
+      rotation: half,
+      scale: { x: 1, y: 1, z: 1 },
+    };
+    const receipt: IAutoMovieExternalMotionAdoptionReceipt = adoptExternalModelMotion(props);
+    // The file writes the chest's own rest, so each key must equal the folded rest.
+    assert.ok([0, 0, 1, 0, 0, 0, 1, 0].every((value: number, i: number): boolean => value === receipt.take.tracks[1]!.values[i]));
+    assert.deepEqual(receipt.take.tracks[0]!.values, take.tracks[0]!.values);
+    assert.deepEqual(take.tracks[1]!.values, [0, 0, 0, 1, 0, 0, 0, 1]);
+  });
+
   test("requires the complete resident byte count", (): void => {
     const { props }: IAdoptionFixture = fixture();
     for (const incorrect of [0, 40, 42.5]) {
@@ -253,6 +271,25 @@ describe("adoptExternalModelMotion", (): void => {
       );
     }
     assert.equal(receipt.source.digest, digest);
+  });
+
+  test("owns the record of an offline conversion and refuses a blank converter", (): void => {
+    const { props }: IAdoptionFixture = fixture();
+    const conversion: IAutoMovieExternalMotionSource.IConversion = {
+      original: { path: "walk.fbx", digest: `sha256:${"cd".repeat(32)}`, byteLength: 7 },
+      converter: { name: "blender", version: "4.5.1" },
+      stack: "Take 001",
+      interval: { start: 0, end: 1 },
+      metersPerUnit: 0.01,
+      losses: [],
+    };
+    props.source.conversion = conversion;
+    const receipt: IAutoMovieExternalMotionAdoptionReceipt = adoptExternalModelMotion(props);
+    assert.deepEqual(receipt.source, props.source);
+    conversion.losses.push("cameras");
+    assert.deepEqual(receipt.source.conversion!.losses, []);
+    conversion.converter.name = " ";
+    assert.throws((): ReturnType<typeof adoptExternalModelMotion> => adoptExternalModelMotion(props), /converter name must be non-blank/u);
   });
 });
 

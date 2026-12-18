@@ -96,14 +96,15 @@ export function traceMotionOutput(
       }
       break;
     case "frame":
+    case "agenda":
     case "ackermannDrive":
     case "animalDraft":
     case "emit":
     case "flightImpact":
     case "human":
-    case "pickUpLift":
     case "leggedFootfalls":
     case "leggedMove":
+    case "movement":
     case "scalar":
       return output;
   }

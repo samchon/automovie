@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeFishingRod {
   }
 
   /* The contacts and dimensions of {@link AutoMovieArchetypeFishingRod}. */
-  /** The original producer parameters. */
+  /** The fishing rod's scene id, shaft diameter and model. */
   export interface IParams {
     /** The fishing rod identifier, unique within its scene. */
     id?: string;

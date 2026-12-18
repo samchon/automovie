@@ -1,6 +1,8 @@
 # Placement
 
-Prepare local shape, pivots and site frames once per set of dimensions. Leave a function of travel and placement. Evaluate it from rest for the requested parts, their ancestors and any coupled drivers.
+These rules govern the services that place a model at given joint values.
+
+Prepare local shape, pivots and site frames once per set of dimensions. Evaluate travel from rest for the requested parts, their ancestors and the joints coupled to them.
 
 ## Place a part
 

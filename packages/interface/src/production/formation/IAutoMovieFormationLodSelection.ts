@@ -6,9 +6,14 @@ import type { IAutoMovieCompiledFormationLod } from "./IAutoMovieCompiledFormati
  * `lod` is an element of the input's tier array, not a copy, so comparing it by
  * identity against the input tiers is valid.
  */
-export interface IAutoMovieFormationLodSelection {
-  /** Selected compiled tier, the same object as one element of the input `lod`. */
-  lod: IAutoMovieCompiledFormationLod;
+export interface IAutoMovieFormationLodSelection<
+  Lod extends Pick<
+    IAutoMovieCompiledFormationLod,
+    "tier" | "maxDistance"
+  > = IAutoMovieCompiledFormationLod,
+> {
+  /** Selected tier, the same object as one element of the input `lod`. */
+  lod: Lod;
 
   /**
    * Camera distance in meters scaled by `24 / max(1, projectedPixels)`: larger

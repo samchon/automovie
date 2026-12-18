@@ -137,6 +137,8 @@ function prepareGlide<Instant extends string>(
       fix: "enter the glide on its two bearing contacts",
     }, context.offset, root.position);
 
+  if (on.type === "body")
+    return parameter(context, "on.type", on.type, "choose a deck, runner or edge glide");
   return on.type === "deck" ? deck(on) : runners(on);
 
   function deck(deck: Extract<typeof on, { type: "deck" }>): GlideResult {
@@ -268,7 +270,7 @@ function prepareGlide<Instant extends string>(
     );
   }
 
-  function runners(route: Exclude<typeof on, { type: "deck" }>): GlideResult {
+  function runners(route: Extract<typeof on, { type: "runner" | "edge" }>): GlideResult {
     const from: number = phases.time(route.start);
     const to: number = phases.time(route.end);
     if (from < 0 || to <= from || to > phases.end)
@@ -585,7 +587,7 @@ function prepareGlide<Instant extends string>(
   }
 
   function prepareStrokes(
-    route: Exclude<typeof on, { type: "deck" }>,
+    route: Extract<typeof on, { type: "runner" | "edge" }>,
     from: number,
     to: number,
     single: AutoMovieHumanSide | undefined,

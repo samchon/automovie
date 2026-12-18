@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeValve } from "../../architecture/structure/AutoMovieArchetypeValve";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-/** Each dimension's unit, which its band and any model's figure for it share. */
+import type { AutoMovieArchetypeValve } from "../../architecture/structure/AutoMovieArchetypeValve";
+
+/** Each dimension's unit, which its band and its model's figure share. */
 export const VALVE_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeValve.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeValve.Dimension, AutoMovieModelUnit>
 > = {
   bore: "m",
   height: "m",

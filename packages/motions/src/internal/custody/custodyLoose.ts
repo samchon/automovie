@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -63,9 +63,20 @@ export function custodyLoose<Instant extends string>(
       });
     return { success: true, value: point.point };
   }
-  const to: ReturnType<typeof local> = local("to", props.to);
+  const line: IAutoMovieMotionHumanCustody.ILooseLine = props.line === undefined
+    ? { type: "own", from: props.from, to: props.to }
+    : props.line;
+  if (line.type !== "own" || props.side === undefined)
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis: props.side === undefined ? "side" : "line",
+      value: props.side === undefined ? props.side : line,
+      reason: "a hand release needs the opening hand and two points on the prop",
+      fix: "name the hand and the prop's own line",
+    }, context.offset + release);
+  const to: ReturnType<typeof local> = local("to", line.to);
   if (!to.success) return to;
-  const from: ReturnType<typeof local> = local("from", props.from);
+  const from: ReturnType<typeof local> = local("from", line.from);
   if (!from.success) return from;
   const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     AutoMovieCoreVector3.subtract(to.value, from.value),
@@ -74,15 +85,11 @@ export function custodyLoose<Instant extends string>(
     context.offset + release,
   );
   // The releasing hand's velocity on the body the parts beneath carry.
-  const hand: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample>> = AutoMovieMotionHumanFrame.prepareSample(
-    context,
-    {
-      target: {
-        type: "link",
-        link: props.side === "left" ? "leftHand" : "rightHand",
-      },
-    },
-  )(release);
+  const hand: ReturnType<ReturnType<typeof prepareExternalHumanFrame>["sample"]> =
+    prepareExternalHumanFrame(context, {
+      type: "link",
+      link: props.side === "left" ? "leftHand" : "rightHand",
+    }).sample(release);
   if (!hand.success) return hand;
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     launches: [

@@ -1,0 +1,5 @@
+# src/vehicles/water/AutoMovieArchetypeRowboat.ts#AutoMovieArchetypeRowboat.create
+
+## @evidence ../../../../src/vehicles/water/AutoMovieArchetypeRowboat.ts#AutoMovieArchetypeRowboat.create
+
+The fixed-seat rowboat is the boat factory with its kind already chosen. This member adds `kind: "rowboat"` to the caller's parameters and calls `packages/archetypes/src/internal/watercraft-geometry/createBoatArchetype.ts#createBoatArchetype`; it computes nothing of its own. Under that kind the compiler picks one read hull whole with its figures and draws the free values from the rowboat bands. The declaration then includes both oars through `packages/archetypes/src/internal/watercraft-geometry/declareBoatOars.ts#declareBoatOars`, the three seats and the stern transom, and `AutoMovieArchetype.compile` builds it all. For a rowboat the sums are the oarlock-set seat height, the transom and seat widths, the far lock a beam across and the oar's reach to each side; `packages/archetypes/src/internal/model-assembly/sumArchetypeTerms.ts#sumArchetypeTerms` states each as a law and `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.derive` evaluates it.

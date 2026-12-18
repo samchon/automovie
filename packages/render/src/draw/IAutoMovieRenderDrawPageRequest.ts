@@ -1,6 +1,7 @@
 import type {
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
+  IAutoMovieDrawFlowCall,
 } from "@automovie/interface";
 
 import type { AutoMovieRenderDrawGlobals } from "./AutoMovieRenderDrawGlobals";
@@ -14,9 +15,10 @@ import type { AutoMovieRenderDrawGlobals } from "./AutoMovieRenderDrawGlobals";
 export type IAutoMovieRenderDrawPageRequest =
   | IAutoMovieRenderDrawPageRequest.IDescribe
   | IAutoMovieRenderDrawPageRequest.ISpeak
-  | IAutoMovieRenderDrawPageRequest.IDraw;
+  | IAutoMovieRenderDrawPageRequest.IDraw
+  | IAutoMovieRenderDrawPageRequest.IFlow;
 
-/** The describe, speak and draw requests. */
+/** The describe, speak, draw and flow requests. */
 export namespace IAutoMovieRenderDrawPageRequest {
   /** Describe the page's subject and renderer. */
   export interface IDescribe {
@@ -53,6 +55,24 @@ export namespace IAutoMovieRenderDrawPageRequest {
     /**
      * Optional loopback binary upload URL for raw top-down RGBA pixels. When
      * supplied and supported by the page, avoids Base64-over-CDP transfer.
+     */
+    endpoint?: string;
+  }
+
+  /** Measure one forward flow. */
+  export interface IFlow {
+    /** The request's kind. */
+    kind: "flow";
+
+    /** The draw function's global name. */
+    name: AutoMovieRenderDrawGlobals.INames["draw"];
+
+    /** The flow to measure. */
+    call: IAutoMovieDrawFlowCall;
+
+    /**
+     * Optional loopback binary upload URL for the flow's bytes, used in
+     * place of Base64 over the driver.
      */
     endpoint?: string;
   }

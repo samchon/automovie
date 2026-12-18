@@ -1,0 +1,90 @@
+import { AutoMovieArchetypeBox } from "@automovie/archetypes";
+import type { IAutoMovieMotionHumanProp, IAutoMovieVector3 } from "@automovie/interface";
+
+import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+
+/**
+ * A held prop is set down at a mark and let go: the grip is closed until the
+ * prop is placed, the fingers have opened by the release, and the hand holds
+ * nothing after it.
+ */
+export function handlingFeatures(): readonly IMotionFeatureCase[] {
+  return (["right", "left"] as const).map(
+    (hand): IMotionFeatureCase => ({
+      name: `handling-put-down-${hand}`,
+      performers: [{ subject: "a", body: "m-average" }],
+      props: [carton()],
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 0.3 },
+        })
+        .play({
+          name: "pickUp",
+          template: AutoMovieMotionHumanHandling.pickUp,
+          params: { prop: "load", handle: hand, hand },
+        })
+        .play({
+          name: "putDown",
+          template: AutoMovieMotionHumanHandling.putDown,
+          params: { prop: "load", hand, to: MARK },
+        }).node,
+      promises: [
+        {
+          type: "order",
+          instants: [
+            { type: "event", subject: "a", event: "gripClosed", action: "pickUp" },
+            { type: "event", subject: "a", event: "placed", action: "putDown" },
+            { type: "event", subject: "a", event: "release", action: "putDown" },
+          ],
+        },
+        {
+          type: "contact",
+          part: hand === "right" ? "rightHand" : "leftHand",
+          kind: "grip",
+          with: "load",
+          open: true,
+          during: {
+            type: "between",
+            from: { type: "event", subject: "a", event: "gripClosed", action: "pickUp" },
+            to: { type: "event", subject: "a", event: "placed", action: "putDown" },
+          },
+        },
+        {
+          type: "contact",
+          part: hand === "right" ? "rightHand" : "leftHand",
+          kind: "grip",
+          with: "load",
+          open: false,
+          during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+        },
+      ],
+    }),
+  );
+}
+
+/** An empty carton with two side handles, on a table before the person. */
+function carton(): IAutoMovieMotionHumanProp {
+  const bands = AutoMovieArchetypeBox.BANDS;
+  return AutoMovieMotionHumanObject.prop(
+    "load",
+    requireArchetypeFixture(
+      AutoMovieArchetypeBox.create({
+        sideHandles: true,
+        width: bands.width.minimum,
+        height: bands.height.minimum,
+        depth: bands.depth.minimum,
+      }),
+    ),
+    { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
+  );
+}
+
+/** A table-top point at hip height, within a step's reach beside the carton. */
+const MARK: IAutoMovieVector3 = { x: 0.2, y: 0.8, z: 0.45 };

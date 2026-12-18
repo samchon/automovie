@@ -1,4 +1,7 @@
-import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
+import {
+  AutoMovieCoreLoftSectionNative,
+  AutoMovieCoreMath,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -100,13 +103,49 @@ export function humanBreastConnectionCreate(
   for (let count: number = 32; count <= 1024; count *= 2) {
     let lower: number = -Infinity;
     let upper: number = wall[0];
+    function include(contact: IHumanBreastConnectionContact): void {
+      lower = Math.max(lower, contact.chord.back.x);
+      upper = Math.min(upper, contact.chord.front.x);
+    }
+    const step: number = (2 * Math.PI) / count;
+    const grid: IHumanBreastConnectionContact[] = [];
     for (let k: number = 0; k < count; k++) {
       const contact: IAutoMovieResult<IHumanBreastConnectionContact, IAutoMovieGeometryError, null> = read(
-        (2 * Math.PI * k) / count,
+        k * step,
       );
       if (!contact.success) return contact;
-      lower = Math.max(lower, contact.value.chord.back.x);
-      upper = Math.min(upper, contact.value.chord.front.x);
+      grid.push(contact.value);
+      include(contact.value);
+    }
+    // The union can switch owner at a sharp extremum, where the grid alone
+    // converges slowly: as the gluteal connection does, bracket each local
+    // limit on the periodic grid and refine it without derivatives (Brent).
+    for (const edge of ["back", "front"] as const) {
+      const sign: number = edge === "back" ? -1 : 1;
+      for (let k: number = 0; k < count; k++) {
+        const x: number = sign * grid[k]!.chord[edge].x;
+        const a: number = sign * grid[(k + count - 1) % count]!.chord[edge].x;
+        const b: number = sign * grid[(k + 1) % count]!.chord[edge].x;
+        if (x > a || x > b || (x === a && x === b)) continue;
+        let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | undefined;
+        AutoMovieCoreMath.bracketedMinimum(
+          (phi: number): number => {
+            if (failure !== undefined) return Infinity;
+            const contact: IAutoMovieResult<IHumanBreastConnectionContact, IAutoMovieGeometryError, null> =
+              read(phi);
+            if (!contact.success) {
+              failure = contact;
+              return Infinity;
+            }
+            include(contact.value);
+            return sign * contact.value.chord[edge].x;
+          },
+          (k - 1) * step,
+          (k + 1) * step,
+          Math.sqrt(Number.EPSILON),
+        );
+        if (failure !== undefined) return failure;
+      }
     }
     if (
       Math.abs(lower) === Infinity ||

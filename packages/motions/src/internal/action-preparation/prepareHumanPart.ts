@@ -13,6 +13,7 @@ export function prepareHumanPart(
     inputs: props.inputs ?? [],
     events: props.events ?? [],
     contacts: props.contacts ?? [],
+    ...(props.bears === undefined ? {} : { bears: props.bears }),
     claims: props.claims ?? [],
     defaults: props.defaults ?? [],
     variations: props.variations ?? [],

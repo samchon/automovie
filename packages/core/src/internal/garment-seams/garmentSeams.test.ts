@@ -118,7 +118,8 @@ describe("garmentSeams", () => {
       assert.ok(nclose(mesh.flat[seam.a[hip]!]!.x, 1.25, 1e-14));
       assert.ok(nclose(mesh.flat[seam.b[hip]!]!.x, 0.25, 1e-14));
       assert.ok(nclose(mesh.masses.reduce((a, b) => a + b),
-        (2 + 1 / (8 * n * n)) / 4, 1e-13));
+        // The front's dart cuts out 0.2 × 0.3 / 2.
+        (1.97 + 1 / (8 * n * n)) / 4, 1e-13));
       assert.deepEqual(seam.a.map((j) => mesh.particles[j]), seam.b.map((j) => mesh.particles[j]));
     }
   });
@@ -174,11 +175,11 @@ describe("garmentSeams", () => {
     assert.match(refused.errors[0]!.reason, /nonmanifold|Collapsed/);
   });
 
-  it("pairs opposite half-edges, preserving both charts, dart area and open cycles through refinement", () => {
+  it("pairs opposite half-edges, preserving both charts and open cycles through refinement", () => {
     for (const n of [1, 3, 16]) {
       const mesh: IAutoMovieGarmentTopology = compile(pattern(n), [curve, side]);
-      // The convex and concave bulges cancel. The uncut fold is part of the two square metres.
-      assert.ok(nclose(mesh.masses.reduce((a: number, b: number): number => a + b), 0.5, 1e-13));
+      // The convex and concave bulges cancel. Two square metres less the dart's wedge of 0.03 remain.
+      assert.ok(nclose(mesh.masses.reduce((a: number, b: number): number => a + b), 0.25 * 1.97, 1e-13));
       assert.equal(mesh.rims.length, 2);
       assert.deepEqual(mesh.rims.map((rim) => [...new Set(rim.names)]).sort(), [["hem"], ["waist"]]);
       const stitch = mesh.seams[0]!;
@@ -204,10 +205,98 @@ describe("garmentSeams", () => {
         }
       }
       const tip: number = mesh.flat.findIndex((p) => p.x === 0.5 && p.y === 0.7);
-      for (const x of [0.4, 0.6]) {
-        const leg: number = mesh.flat.findIndex((p) => p.y === 1 && nclose(p.x, x));
-        assert.ok(directed.has(`${tip}:${leg}`) && directed.has(`${leg}:${tip}`));
+      const [right, left] = [0.6, 0.4].map((x) =>
+        mesh.flat.findIndex((p) => p.y === 1 && nclose(p.x, x))) as [number, number];
+      assert.equal(mesh.particles[right], mesh.particles[left]);
+      // Each leg bounds the cloth on its own side of the cut.
+      assert.ok(directed.has(`${right}:${tip}`) && directed.has(`${tip}:${left}`));
+      assert.ok(!directed.has(`${tip}:${right}`) && !directed.has(`${left}:${tip}`));
+    }
+  });
+
+  it("sews each dart closed and brings every outline vertex within a spacing", () => {
+    for (const spacing of [0.3, 0.1, 0.04]) {
+      const result = AutoMovieCoreGarmentSeams.compile(pattern(1), [curve, side], 0.25, spacing);
+      assert.ok(result.success, JSON.stringify(result));
+      const mesh: IAutoMovieGarmentTopology = result.value;
+      // GarmentCode meshes no cloth between the legs, so the wedge has no mass.
+      assert.ok(nclose(mesh.masses.reduce((a, b) => a + b), 0.25 * 1.97, 1e-13));
+      const faces: Map<string, number> = new Map();
+      for (let i: number = 0; i < mesh.indices.length; ++i) {
+        const a: number = mesh.particles[mesh.indices[i]!]!;
+        const b: number = mesh.particles[mesh.indices[i % 3 === 2 ? i - 2 : i + 1]!]!;
+        const key: string = `${Math.min(a, b)}:${Math.max(a, b)}`;
+        faces.set(key, (faces.get(key) ?? 0) + 1);
       }
+      const distance = (a: number, b: number): number => Math.hypot(
+        mesh.flat[a]!.x - mesh.flat[b]!.x, mesh.flat[a]!.y - mesh.flat[b]!.y,
+      );
+      const dart = mesh.seams.find(({ id }) => id === "front.top.dart0")!;
+      for (const seam of mesh.seams)
+        for (let i: number = 1; i < seam.a.length; ++i) {
+          assert.ok(distance(seam.a[i - 1]!, seam.a[i]!) <= spacing * (1 + 1e-12));
+          assert.ok(distance(seam.b[i - 1]!, seam.b[i]!) <= spacing * (1 + 1e-12));
+          const [a, b] = [seam.a[i - 1]!, seam.a[i]!].map((v) => mesh.particles[v]!) as [number, number];
+          assert.equal(faces.get(`${Math.min(a, b)}:${Math.max(a, b)}`), 2);
+        }
+      assert.deepEqual(mesh.flat[dart.a.at(-1)!], { x: 0.5, y: 0.7 });
+      // Two widths of a metre less the dart's mouth.
+      const waist = mesh.rims.find(({ names }) => names[0] === "waist")!;
+      const rim: Set<number> = new Set(waist.particles);
+      let length: number = 0;
+      for (let i: number = 0; i < mesh.indices.length; ++i) {
+        const u: number = mesh.indices[i]!;
+        const v: number = mesh.indices[i % 3 === 2 ? i - 2 : i + 1]!;
+        const [a, b] = [mesh.particles[u]!, mesh.particles[v]!] as const;
+        if (rim.has(a) && rim.has(b) &&
+            faces.get(`${Math.min(a, b)}:${Math.max(a, b)}`) === 1)
+          length += distance(u, v);
+      }
+      assert.ok(nclose(length, 1.8, 1e-12));
+    }
+  });
+
+  it("spreads the vertices of sampled sides evenly and keeps corners", () => {
+    // The sides were sampled at different heights.
+    const tube = (sampled: boolean): IAutoMovieGarmentPattern => ({ panels: [{
+      id: "tube", grain: point(0, 1), edges: [
+        edge("hem", [point(0, 0), point(1, 0)], "hem"),
+        { ...edge("right", [point(1, 0), point(1, 0.5), point(1, 1)]), sampled },
+        edge("top", [point(1, 1), point(0, 1)], "top"),
+        { ...edge("left", [point(0, 1), point(0, 0.505), point(0, 0)]), sampled },
+      ],
+    }] });
+    const close: IAutoMovieGarmentSeam = {
+      id: "close", a: [span("tube", "right", 0, 1)], b: [span("tube", "left", 1, 0)],
+    };
+    for (const [sampled, right, left] of [
+      [true, [0, 1 / 3, 2 / 3, 1], [0, 1 / 3, 2 / 3, 1]],
+      // Corners 5 mm apart on the metre are one.
+      [false, [0, 0.25, 0.5, 0.75, 1], [0, 0.2525, 0.505, 0.7525, 1]],
+    ] as const) {
+      const result = AutoMovieCoreGarmentSeams.compile(tube(sampled), [close], 0.25, 0.34);
+      assert.ok(result.success, JSON.stringify(result));
+      const { flat, seams: [seam] } = result.value;
+      for (const [side, heights] of [[seam!.a, right], [seam!.b, left]] as const) {
+        assert.equal(side.length, heights.length);
+        for (const [i, v] of side.entries()) assert.ok(nclose(flat[v]!.y, heights[i]!, 1e-14));
+      }
+    }
+  });
+
+  it("refuses a dart that cannot be sewn closed", () => {
+    const [front, back] = pattern(1).panels as [IAutoMovieGarmentPanel, IAutoMovieGarmentPanel];
+    for (const [darts, reason] of [
+      [[{ edge: "top", from: 0.4, to: 0.6, apex: point(0.45, 0.7) }], /Unequal dart legs/],
+      [[{ edge: "top", from: 0.3, to: 0.6, apex: point(0.55, 0.7) },
+        { edge: "top", from: 0.5, to: 0.8, apex: point(0.35, 0.7) }], /Overlapping dart mouths/],
+      [[{ edge: "side", from: 0.4, to: 0.6, apex: point(0.3, 0.5) }], /Duplicate seam ownership/],
+    ] as const) {
+      const result = AutoMovieCoreGarmentSeams.compile(
+        { panels: [{ ...front, darts }, back] }, [curve, side],
+      );
+      assert.ok(!result.success);
+      assert.match(result.errors[0]!.reason, reason);
     }
   });
 
@@ -216,7 +305,8 @@ describe("garmentSeams", () => {
     const loose: IAutoMovieGarmentPanel = { ...panel, edges: panel.edges.map((e) => ({ ...e, opening: "free" })) };
     const mesh = compile({ panels: [loose, { ...loose, id: "copy" }] }, []);
     assert.equal(mesh.rims.length, 2);
-    assert.equal(mesh.masses.length, mesh.flat.length);
+    // Only each panel's own dart joins two of its vertices.
+    assert.equal(mesh.masses.length, mesh.flat.length - 2);
   });
 
   it("requires explicit signed ease and preserves each rest length", () => {
@@ -227,10 +317,12 @@ describe("garmentSeams", () => {
         ? { ...e, points: [point(1, 0), point(1.375, 0.5), point(1, 1)] } : e),
     }] };
     assert.ok(!AutoMovieCoreGarmentSeams.compile(changed, [curve, side]).success);
-    const mesh = compile(changed, [curve, { ...side, ease: -0.25 }]);
-    const stitch = mesh.seams[1]!;
-    assert.ok(nclose(mesh.flat[stitch.b[1]!]!.x, 1.375));
-    assert.ok(nclose(mesh.flat[stitch.a[1]!]!.y, 0.5));
+    for (const ease of [-0.25, "spread"] as const) {
+      const mesh = compile(changed, [curve, { ...side, ease }]);
+      const stitch = mesh.seams[1]!;
+      assert.ok(nclose(mesh.flat[stitch.b[1]!]!.x, 1.375));
+      assert.ok(nclose(mesh.flat[stitch.a[1]!]!.y, 0.5));
+    }
   });
 
   it("refuses crossed notches, gaps, same winding, and duplicate ownership", () => {

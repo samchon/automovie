@@ -1,23 +1,20 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
   AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
-  IAutoMovieMotionHumanBody,
+  IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanToolWork,
   IAutoMovieMotionHumanUseTool,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { useTool } from "../../internal/tool-use/useTool";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanToolUse } from "../../templates/interaction/handling/AutoMovieMotionHumanToolUse";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -33,11 +30,9 @@ import { toolUtensilCases } from "./toolUtensilCases";
  * on a screw in a wall at chest height; then the utensil rows
  * (`toolUtensilCases`).
  *
- * Every case reports foot slip at most 5 mm and no range-of-motion overshoot,
- * and that at every `contact<n>` the tool's working point, read from the
- * displayed grip socket and hand through the tool's offset in the hand, lies
- * within 10 mm of the work point (the issue's tip-meets-work bound, at decision
- * 11's declared accuracy).
+ * Every case reports foot slip at most 5 mm and no range-of-motion overshoot.
+ * A tool that meets a point reports that its displayed face lies within 10 mm
+ * of it at every `contact<n>`.
  * Parameter bodies: The sweep bodies; `m-average` when absent.
  * Parameter only: Whether to build a case with this name, or every case when
  * absent.
@@ -101,54 +96,25 @@ export function* toolCases(
                   },
                 },
               })
-              .play({ name: "useTool", template: useTool, params }).node,
+              .play(AutoMovieMotionHumanToolUse.useToolPlaying(params)).node,
             props,
           ),
         );
       // A refused case is already recorded in its place.
       if (attempted === null) continue;
       const performance: IAutoMovieMotionHumanPerformance.IView = attempted;
-      const used: IAutoMovieMotionHumanSegment | undefined = performance
-        .segments("a")
-        .find(
-          (s: IAutoMovieMotionHumanSegment): boolean => s.name === "useTool",
-        );
-      if (used === undefined)
-        throw new Error("The tool's performance has no useTool segment");
-      const tooled: IAutoMovieMotionHumanUseTool.IOffer | undefined =
-        used.motion.offers;
-      if (tooled === undefined)
-        throw new Error("The tool's motion offers no tool");
-      const at: IAutoMovieVector3 = tooled.tool.on;
-      const offset: IAutoMovieVector3 = tooled.tool.offset;
-      const bonesOf: ReturnType<typeof performance.bones> =
-        performance.bones("a");
-      const frame: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripRight"] =
-        who.body.surfaces.sockets.gripRight;
-      const gripAt: ReturnType<
-        typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-      > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-        frame,
-      );
+      const face: IAutoMovieVector3 | undefined = props[0]!.affordances?.find(
+        (affordance: IAutoMovieAffordance): boolean => affordance.id === "face",
+      )?.frame.translation;
+      if (face === undefined) throw new Error("The tool has no face");
+      const held: ReturnType<typeof performance.prop> = performance.prop("tool");
       function tip(t: number): IAutoMovieVector3 {
-        const bones = bonesOf(t);
-        const grip: IAutoMovieVector3 = gripAt(
-          bones[AutoMovieCoreBoneIndex[frame.bone]]!,
-        ).point;
-        return AutoMovieCoreVector3.add(
-          grip,
-          AutoMovieCoreQuaternion.rotateVector(
-            bones[AutoMovieCoreBoneIndex.rightHand]!.worldRotation,
-            offset,
-          ),
-        );
+        return AutoMovieCoreRigidTransform.preparePoint(held(t))(face!);
       }
       let worst: IToolCasesWorst = { value: 0, where: "none" };
       for (let k: number = 1; k <= 4; k++) {
         const t: number = FamilyCaseKit.event(performance, `contact${k}`);
-        const gap: number = AutoMovieCoreVector3.length(
-          AutoMovieCoreVector3.subtract(tip(t), at),
-        );
+        const gap: number = AutoMovieCoreVector3.distance(tip(t), point);
         if (gap > worst.value)
           worst = { value: gap, where: `contact${k} at ${t.toFixed(2)} s` };
       }
@@ -162,14 +128,19 @@ export function* toolCases(
         ]),
         performers: [FamilyCaseKit.figure(performance, who.man)],
         trails: [{ color: 0xd08020, points: trail }],
-        targets: [{ at, radius: 0.015, color: 0xd04040 }],
+        targets: [{ at: point, radius: 0.015, color: 0xd04040 }],
         verdicts: [
           ...everydayVerdicts.standard(performance, "a", who.body),
-          {
-            name: "working point on the work at every contact",
-            passed: worst.value <= 0.01,
-            detail: `${(worst.value * 1000).toFixed(1)} mm (limit 10.0 mm), worst ${worst.where}`,
-          },
+          // A spoon circles in its vessel and meets no point.
+          ...(tool === "stir"
+            ? []
+            : [
+                {
+                  name: "working point on the work at every contact",
+                  passed: worst.value <= 0.01,
+                  detail: `${(worst.value * 1000).toFixed(1)} mm (limit 10.0 mm), worst ${worst.where}`,
+                },
+              ]),
         ],
       });
     }

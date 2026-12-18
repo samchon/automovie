@@ -1,5 +1,6 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { HAND_TOOL_DRAW_BANDS } from "../../internal/hand-tool-geometry/HAND_TOOL_DRAW_BANDS";
 import { HAND_TOOL_DRAW_BLADE_DEPTH } from "../../internal/hand-tool-geometry/HAND_TOOL_DRAW_BLADE_DEPTH";
 import { HAND_TOOL_DRAW_BOWL } from "../../internal/hand-tool-geometry/HAND_TOOL_DRAW_BOWL";
@@ -62,22 +63,27 @@ export namespace AutoMovieArchetypeTool {
    */
   export type Kind = HandToolDrawKind;
 
-  /** The original kinds for the saved tool recipe. */
+  /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = HAND_TOOL_DRAW_KINDS;
 
-  /** The original knife_thickness for the saved tool recipe. */
+  /** A table knife's thickness as a share of its blade width: an estimate. */
   export const KNIFE_THICKNESS: number = HAND_TOOL_DRAW_KNIFE_THICKNESS;
 
-  /** The original tines for the saved tool recipe. */
+  /** A fork's tines plate, metres across `X` and along `Y`: an estimate. */
   export const TINES: Readonly<IHandToolDrawTines> = HAND_TOOL_DRAW_TINES;
 
-  /** The original blade_depth for the saved tool recipe. */
+  /** A hand saw's blade depth from back to tooth edge, metres: an estimate. */
   export const BLADE_DEPTH: number = HAND_TOOL_DRAW_BLADE_DEPTH;
 
-  /** The original grip for the saved tool recipe. */
+  /**
+   * The longest run a hand grips, metres: the 120 mm CCOHS recommends for a
+   * tool handle
+   * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
+   * A shorter handle is gripped over its own length.
+   */
   export const GRIP: number = HAND_TOOL_DRAW_GRIP;
 
-  /** The original bowl for the saved tool recipe. */
+  /** A spoon bowl's disc radius, metres: an estimate. */
   export const BOWL: number = HAND_TOOL_DRAW_BOWL;
 
   /**
@@ -86,36 +92,36 @@ export namespace AutoMovieArchetypeTool {
    *
    * - `grip`: where the hand holds the tool: a power grip near a hammer's butt,
    *   across a saw's heel or round a screwdriver's handle, or a precision grip
-   *   on a spoon's, fork's, ladle's or knife's handle.
+   *   on a spoon's, fork's, ladle's or knife's handle or a priming wire's ring.
    * - `face`: the working face: a hammer's head, a saw's teeth, a knife's edge, a
-   *   spoon's or ladle's bowl, or the tip of a screwdriver's shank or a fork's
-   *   tines.
+   *   spoon's or ladle's bowl, or the tip of a screwdriver's shank, a fork's
+   *   tines or a priming wire's stem.
    */
   export type Affordance = HandToolDrawAffordance;
 
-  /** The original dimension for the saved tool recipe. */
+  /** The dimensions the tools draw or derive, across every kind. */
   export type Dimension = HandToolDrawDimension;
 
-  /** The original units for the saved tool recipe. */
+  /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = HAND_TOOL_DRAW_UNITS;
 
-  /** The original iparams for the saved tool recipe. */
+  /** The parameters of a saved tool recipe: the kind and its choices. */
   export type IParams = IHandToolDrawParams;
 
-  /** The original figures for the saved tool recipe. */
+  /** A model's read figures, by dimension. */
   export type Figures = HandToolDrawFigures;
 
-  /** The original model for the saved tool recipe. */
+  /** The name of a model read for some kind. */
   export type Model = HandToolDrawModel;
 
-  /** The original models for the saved tool recipe. */
+  /** The figures of each read model, by kind. */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<Record<IHandToolDrawKindModels[K], Figures>>;
   }> = HAND_TOOL_DRAW_MODELS;
 
-  /** The original bands for the saved tool recipe. */
+  /** The band of each free dimension, by kind. */
   export const BANDS: HandToolDrawBands = HAND_TOOL_DRAW_BANDS;
 
   /** The named producer selected by each saved kind. */

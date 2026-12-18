@@ -22,6 +22,7 @@ import type {
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import { humanEyelidPrepareSmoothstep } from "../head/eyelid/humanEyelidPrepareSmoothstep";
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
+import { HUMAN_LID_KEYS } from "./HUMAN_LID_KEYS";
 import { HUMAN_LID_OUTER } from "./HUMAN_LID_OUTER";
 import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
 import type { IHumanGlobeRadiusBound } from "./IHumanGlobeRadiusBound";
@@ -701,9 +702,9 @@ export function prepareHumanLidTargets(
     const squintPose: IAutoMoviePose = poseAt([squint], 1);
     const blinkLower: number = angle(blinkPose, side.lower);
     for (const [channel, bone, levels, start] of [
-      [blink, side.upper, BLINK_KEYS, 0],
-      [`eyeWide${suffix}`, side.upper, EYE_KEYS, 0],
-      [squint, side.lower, EYE_KEYS, blinkLower],
+      [blink, side.upper, HUMAN_LID_KEYS.blink, 0],
+      [`eyeWide${suffix}`, side.upper, HUMAN_LID_KEYS.eye, 0],
+      [squint, side.lower, HUMAN_LID_KEYS.eye, blinkLower],
     ] as const) {
       const poses: IAutoMoviePose[] = levels.map(
         (level: number): IAutoMoviePose =>
@@ -754,7 +755,7 @@ export function prepareHumanLidTargets(
     ] as const) {
       const field: Map<number, AutoMovieVector3Tuple> =
         name === "Down" ? downField : carried(`eyeLook${name}${suffix}`);
-      const angles: number[] = EYE_KEYS.map((k: number): number => full * k);
+      const angles: number[] = HUMAN_LID_KEYS.eye.map((k: number): number => full * k);
       for (let n: number = 0; n < angles.length; ++n) {
         const turn: number = angles[n]!;
         const placed: IAutoMoviePose = name === "Down" && turn === full
@@ -772,7 +773,7 @@ export function prepareHumanLidTargets(
           placed,
           { bone: side.eye, axis, curve: hat(angles, n) },
           field,
-          EYE_KEYS[n]!,
+          HUMAN_LID_KEYS.eye[n]!,
         );
       }
     }
@@ -934,12 +935,6 @@ function multiply(
 function conjugate(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
   return { x: -q.x, y: -q.y, z: -q.z, w: q.w };
 }
-
-/** Own: equal steps of the blink control from the open eye to full contact. */
-const BLINK_KEYS: readonly number[] = [0.25, 0.5, 0.75, 1];
-
-/** Own: the gaze keys, fractions of the full turn. */
-const EYE_KEYS: readonly number[] = [0.5, 1];
 
 /**
  * Own: the lid's thickness over the globe, in globe radii, within which a

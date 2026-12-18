@@ -25,6 +25,7 @@ import { AutoMovieCoreSolidBody } from "../../geometry/solid/AutoMovieCoreSolidB
 import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import type { IConstructionSplitBoundary } from "../solid-construction/IConstructionSplitBoundary";
 import { createConstructionSplitBoundary } from "../solid-construction/createConstructionSplitBoundary";
@@ -558,9 +559,7 @@ export function constructionSplitRealizeFan(
     ): IAutoMovieResult<string, IAutoMovieGeometryError, null> {
       const at: IArc | undefined = arcs.find(
         (x: IArc): boolean =>
-          Math.abs(
-            ((((x.from - phi) % turn) + turn + Math.PI) % turn) - Math.PI,
-          ) < 1e-12,
+          Math.abs(nearestCycle(x.from - phi, 0, turn)) < 1e-12,
       );
       return at === undefined
         ? refuseGeometry("construction", "the fork does not start a fan arc", {

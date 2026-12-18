@@ -7,8 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanCymbalStrike } from "../../../internal/percussion-strokes/prepareHumanCymbalStrike";
-import { prepareHumanSideDrumStrike } from "../../../internal/percussion-strokes/prepareHumanSideDrumStrike";
+import { strikeHumanStick } from "../../../internal/percussion-strokes/strikeHumanStick";
 
 /** Single strokes on staged percussion instruments. */
 export namespace AutoMovieMotionHumanPercussion {
@@ -20,10 +19,7 @@ export namespace AutoMovieMotionHumanPercussion {
    * The stick rebounds to entry in the same grip.
    *
    * @param context The cymbal and stick subjects and the holding hand.
-   * @returns The full stroke, decisive at `contact1`, or findings.
-   *   Returns `affordance` on `stick` for missing
-   *   custody or stick sites, or on `cymbal` for a missing fixture or level
-   *   edge. The arm reach also refuses an infeasible stroke.
+   * @returns The prepared action or the compiler's findings.
    * @see https://zenodo.org/records/21360429
    * @mechanics delegated
    */
@@ -34,7 +30,13 @@ export namespace AutoMovieMotionHumanPercussion {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanCymbalStrike(context);
+    const { cymbal, hand, stick }: IAutoMovieMotionHumanCymbalStrike =
+      context.params;
+    return strikeHumanStick(context, {
+      hand,
+      stick,
+      surface: { type: "site", entity: cymbal, site: "edge" },
+    });
   }
 
   /**
@@ -45,11 +47,7 @@ export namespace AutoMovieMotionHumanPercussion {
    * `recover` and returns to entry in the same grip.
    *
    * @param context The drum and stick subjects and the holding hand.
-   * @returns The prepared `ready`, `contact1` and `recover` keys, decisive at
-   *   `contact1`, or findings.
-   *   Returns `affordance` on `stick` for missing
-   *   custody or stick sites, or on `drum` for a missing fixture or level
-   *   head. The arm reach also refuses an infeasible stroke.
+   * @returns The prepared action or the compiler's findings.
    * @see https://ae.vicfirth.com/wp-content/uploads/FA-Drumset-Lessons-1-2.pdf
    * @mechanics delegated
    */
@@ -60,6 +58,12 @@ export namespace AutoMovieMotionHumanPercussion {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanSideDrumStrike(context);
+    const { drum, hand, stick }: IAutoMovieMotionHumanSideDrumStrike =
+      context.params;
+    return strikeHumanStick(context, {
+      hand,
+      stick,
+      surface: { type: "site", entity: drum, site: "head" },
+    });
   }
 }

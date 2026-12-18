@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionHumanQuantity } from "../authoring/IAutoMovieMotionHumanQuantity";
+
 /**
  * A crouch's depth as the knee's flexion at its lowest pose.
  *
@@ -20,7 +22,7 @@ export interface IAutoMovieMotionHumanTrunkKnee {
    *
    * @exclusiveMinimum 0
    */
-  degrees: number;
+  degrees: number | IAutoMovieMotionHumanQuantity;
 
   /**
    * `flat` keeps the heels down; `up` lifts them about the toes' joint by

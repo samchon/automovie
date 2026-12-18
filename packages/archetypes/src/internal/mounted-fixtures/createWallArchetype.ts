@@ -1,27 +1,13 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import type { AutoMovieArchetypeWall } from "../../architecture/building/AutoMovieArchetypeWall";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import type { IWallBreaking } from "./IWallBreaking";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { WALL_BANDS } from "./WALL_BANDS";
-import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";
 import { WALL_UNITS } from "./WALL_UNITS";
-import { admitWallBreachArchetype } from "./admitWallBreachArchetype";
-import { layWallMasonryArchetype } from "./layWallMasonryArchetype";
+import { declareWall } from "./declareWall";
 
-/**
- * A piece of wall: a full-height wall to lean on, or a low wall to sit on,
- * vault or mantle; with a breach and its calibration, coursed in masonry whose
- * breached blocks break off.
- */
+/** Draw and compile a full-height wall or a low one. */
 export function createWallArchetype(
   params: AutoMovieArchetypeWall.IParams,
   seed?: number,
@@ -29,122 +15,51 @@ export function createWallArchetype(
   AutoMovieArchetypeWall.Affordance,
   AutoMovieArchetypeWall.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWall.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWall.Dimension>(
-      "wall",
-      WALL_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const kind: AutoMovieArchetypeWall.Kind = params.kind;
-  if (!Object.hasOwn(WALL_BANDS, kind)) {
-    const variant = refuseArchetypeVariant(
-      draw.archetype,
-      "kind",
-      kind,
-      WALL_BANDS,
-    );
-    admitWallBreachArchetype(params, undefined, undefined, errors);
-    return {
-      ...variant,
-      errors: [
-        ...variant.errors,
-        ...refusedArchetypeConstruction(errors).errors,
-      ],
-    };
-  }
-  const d: Record<AutoMovieArchetypeWall.Dimension, number> = draw.dimensions(
-    WALL_BANDS[kind],
-    WALL_BANDS,
-  );
-  const {
-    height,
-    length,
-    thickness,
-  }: Record<AutoMovieArchetypeWall.Dimension, number> = d;
-  const breaking: IWallBreaking | null = admitWallBreachArchetype(
-    params,
-    length,
-    height,
-    errors,
-  );
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeWall.Affordance,
-    AutoMovieArchetypeWall.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "concrete",
-    id: params.id,
-    name: kind === "full" ? "wall" : "low wall",
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeWall.Dimension,
+    { kind: AutoMovieArchetypeWall.Kind }
+  >({
+    family: "wall",
+    units: WALL_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind,
+        options: {
+          full: { bands: WALL_BANDS.full },
+          low: { bands: WALL_BANDS.low },
+        },
+      },
+    },
   });
-  const color: string = "#d8d2c4";
-  // A breaking wall is coursed in masonry, each breached block a fragment; a whole one is one slab.
-  const sets: AutoMovieArchetypeFracture.ISet[] =
-    breaking === null
-      ? []
-      : layWallMasonryArchetype(
-          builder,
-          { length, height, thickness },
-          breaking.breach,
-          color,
-        );
-  if (breaking === null)
-    builder.box(
-      "wall",
-      AutoMovieCoreVector3.create(length, height, thickness),
-      AutoMovieCoreVector3.create(0, height / 2, 0),
-      { color },
-    );
-  else if (sets.length === 0)
-    return refusedArchetypeConstruction([createArchetypeError({
+  if (!dimensions.success) return dimensions;
+  if (params.breach !== undefined && params.fractureEnergy === undefined)
+    return refuseArchetypeOperation({
       kind: "parameter",
       archetype: "wall",
-      axis: "breach",
-      value: breaking.breach,
-      feasible: null,
+      axis: "fractureEnergy",
+      value: null,
       reason:
-        "no masonry block's centre lies inside the breach, so nothing would break off",
-      fix: `widen or heighten the breach to hold a block's centre; blocks are ${WALL_MASONRY_MODULE.length} by ${WALL_MASONRY_MODULE.height} m in half bond from the floor`,
-    })]);
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, height / 2, thickness / 2),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    width: length,
-    depth: height,
-  });
-  builder.affordance({
-    id: "top",
-    kind: "ledge",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, height, thickness / 2),
-    ),
-    extent: null,
-    length,
-  });
-  if (kind === "low")
-    builder.affordance({
-      id: "seat",
-      kind: "seat",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(0, height, thickness / 2),
-      ),
-      extent: null,
-      width: length,
-      depth: thickness,
+        "a breach breaks only at a calibrated energy, and no source fixes one for a wall",
+      fix: "author the scene's fracture calibration as fractureEnergy, or leave the breach out",
     });
-  if (breaking === null) return { success: true, value: builder.build(d.mass) };
-  builder.fracture(sets);
+  const built = AutoMovieArchetype.compile(
+    declareWall(dimensions.value, params),
+  );
+  if (built.success) return built;
+  // The compiler names what it refuses by the declaration's fields; an author
+  // fixes it at the wall's own parameters.
+  const names: Readonly<Record<string, string>> =
+    params.breach === undefined
+      ? { "outcome.fracture": "breach" }
+      : { "outcome.fracture": "fractureEnergy", wall: "breach" };
   return {
-    success: true,
-    value: builder.build(d.mass, { outcome: { fracture: breaking.fracture } }),
+    ...built,
+    errors: built.errors.map((error) =>
+      "axis" in error && Object.hasOwn(names, error.axis)
+        ? { ...error, axis: names[error.axis]! }
+        : error,
+    ),
   };
 }

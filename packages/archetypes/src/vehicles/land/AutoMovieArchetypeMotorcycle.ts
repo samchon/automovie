@@ -1,8 +1,10 @@
-import type { IAutoMovieVehicleTwoWheel } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieVehicleTwoWheel,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { MOTORCYCLE_BANDS } from "../../internal/vehicle-structures/MOTORCYCLE_BANDS";
 import { MOTORCYCLE_FORK } from "../../internal/vehicle-structures/MOTORCYCLE_FORK";
 import { MOTORCYCLE_LEAN } from "../../internal/vehicle-structures/MOTORCYCLE_LEAN";
@@ -105,9 +107,8 @@ export namespace AutoMovieArchetypeMotorcycle {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = MOTORCYCLE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    MOTORCYCLE_UNITS;
 
   /**
    * The parameters: the kind, its read model, and any free dimension fixed to a
@@ -170,7 +171,7 @@ export namespace AutoMovieArchetypeMotorcycle {
    * are the read model's (`MODELS`).
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = MOTORCYCLE_BANDS;
 
   /**
@@ -190,8 +191,8 @@ export namespace AutoMovieArchetypeMotorcycle {
    * The machine's running gear as a vehicle law reads it
    * (`AutoMovieMotionVehicle.drive` over the machine's entity): a single-track
    * vehicle leaning into its turns up to `LEAN`, its root centred between the
-   * axles. Its wheels are drawn, not articulated, so the sheet names none, and
-   * its caster is the drawn fork's rake from vertical, steering nothing.
+   * axles. Its wheels and its fork are drawn, not articulated, so the sheet
+   * names no wheel and states no caster, which only a turning fork has.
    *
    * @param machine The motorcycle or scooter.
    * @returns The machine's vehicle sheet.

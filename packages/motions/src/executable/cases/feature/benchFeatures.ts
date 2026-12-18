@@ -1,0 +1,170 @@
+import {
+  AutoMovieArchetypeBarbell,
+  AutoMovieArchetypeBench,
+} from "@automovie/archetypes";
+import {
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
+import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+
+import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanMat } from "../../../templates/activity/exercise/AutoMovieMotionHumanMat";
+import { toolCaseContact } from "../internal/toolCaseContact";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+/**
+ * A hip thrust rests the upper back on the bench, lifts the hips in every
+ * repetition with both feet planted and ends standing.
+ */
+export function benchFeatures(): readonly IMotionFeatureCase[] {
+  return [
+    {
+      name: "bench-hip-thrust",
+      performers: [{ subject: "a", body: "m-average" }],
+      props: [bench()],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "thrusts",
+        template: AutoMovieMotionHumanMat.hipThrust,
+        params: {
+          on: { kind: "prop", subject: "bench", point: "edge" },
+          count: 2,
+          enter: 2,
+          rise: 1,
+          lower: 1,
+          recover: 2,
+          loweredAngle: 30,
+        },
+      }).node,
+      promises: [
+        {
+          type: "order",
+          instants: ["benchOn", "thrust1", "thrust2", "stood"],
+        },
+        {
+          type: "travel",
+          point: { type: "joint", bone: "hips" },
+          from: "benchOn",
+          to: "thrust1",
+          measure: "height",
+          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
+        ...(["back", "leftFoot", "rightFoot"] as const).map(
+          (part): IMotionFeaturePromise => ({
+            type: "contact",
+            part,
+            open: true,
+            during: { type: "at", instants: ["thrust1", "thrust2"] },
+          }),
+        ),
+        { type: "end", base: "standing" },
+      ],
+    },
+    benchPressCase(),
+  ];
+}
+
+/** The lifter lies back with the bar, lowers it to the chest and presses it. */
+function benchPressCase(): IMotionFeatureCase {
+  const bar: IMotionFeaturePoint = {
+    type: "site",
+    prop: "bar",
+    site: "gripLeft",
+  };
+  const at = (z: number, y: number) => ({
+    position: { x: 0, y, z },
+    rotation: AutoMovieCoreQuaternion.identity(),
+  });
+  return {
+    name: "bench-press",
+    performers: [{ subject: "a", body: "m-average" }],
+    props: [
+      AutoMovieMotionHumanObject.prop(
+        "bench",
+        requireArchetypeFixture(AutoMovieArchetypeBench.create({})),
+        { at: { x: 0, y: 0, z: -0.65 }, yaw: 0, fixed: true },
+      ),
+      {
+        ...AutoMovieMotionHumanObject.prop(
+          "bar",
+          requireArchetypeFixture(AutoMovieArchetypeBarbell.create({ kind: "mens" })),
+          { at: { x: 0, y: 0.9, z: 0.2 }, yaw: 0 },
+        ),
+        held: { subject: "a", side: "right", site: "gripRight" },
+      },
+    ],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "press",
+      template: AutoMovieMotionHumanMat.benchPress,
+      params: {
+        count: 1,
+        on: { kind: "prop", subject: "bench", point: "surface" },
+        prop: "bar",
+        lead: "right",
+        supportGrip: "gripLeft",
+        frame: { type: "world", transform: at(0, 0) },
+        chest: at(-0.6, 0.7),
+        lockout: at(-0.6, 1),
+        enter: 3,
+        lower: 1.5,
+        hold: 0.5,
+        press: 1,
+      },
+    }).node,
+    promises: [
+      { type: "order", instants: ["lower1", "chest1", "press1", "locked"] },
+      {
+        type: "travel",
+        point: bar,
+        from: "lower1",
+        to: "chest1",
+        measure: "height",
+        maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+      },
+      {
+        type: "travel",
+        point: bar,
+        from: "chest1",
+        to: "locked",
+        measure: "height",
+        minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+      },
+      ...(["leftHand", "rightHand", "back", "leftFoot", "rightFoot"] as const).map(
+        (part): IMotionFeaturePromise => ({
+          type: "contact",
+          part,
+          open: true,
+          during: { type: "at", instants: ["chest1", "locked"] },
+        }),
+      ),
+    ],
+  };
+}
+
+/** A bench whose level edge stands behind the lifter, 0.42 m up. */
+function bench(): IAutoMovieMotionHumanProp {
+  return {
+    subject: "bench",
+    frame: {
+      position: { x: 0, y: 0.42, z: -0.45 },
+      rotation: AutoMovieCoreQuaternion.identity(),
+    },
+    points: {
+      edge: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
+    },
+    shapes: [],
+    affordances: [
+      toolCaseContact(
+        "edge",
+        "ledge",
+        { x: 0, y: 0, z: 0 },
+        { x: 0, y: 1, z: 0 },
+        { x: 1, y: 0, z: 0 },
+      ),
+    ],
+  };
+}

@@ -3,9 +3,8 @@ import type { IAutoMovieMesh } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IHumanScalpSample } from "../hair-surface/IHumanScalpSample";
+import { emitHumanHairCards } from "./emitHumanHairCards";
 import { orderHumanHairGuides } from "./orderHumanHairGuides";
-import { prepareHumanScalpHair } from "./prepareHumanScalpHair";
 import { readHumanHairDetail } from "./readHumanHairDetail";
 import { widenHumanHair } from "./widenHumanHair";
 
@@ -35,35 +34,22 @@ test("every leading share of the shuffled guides covers crown and hairline alike
   assert.equal(outer(Array.from({ length: 800 }, (_: unknown, i: number): number => i)), 0);
 });
 
-test("widening doubles a guide's width about a centre line that does not move", (): void => {
-  const mesh: Record<"cards" | "direct", IAutoMovieMesh> = { cards: card("cards"), direct: card("direct") };
-  const { positions: plain }: IAutoMovieMesh = mesh.cards;
-  for (const representation of ["cards", "direct"] as const) {
-    const { positions, uvs }: IAutoMovieMesh = mesh[representation];
-    const delta: Float32Array = widenHumanHair(mesh[representation]);
-    const corners: number = representation === "cards" ? 4 : 36;
-    for (let i: number = 0; i < positions.length / 3; ++i) {
-      const origin: number = 12 * Math.floor(i / corners);
-      for (let k: number = 0; k < 3; ++k) {
-        const across: number = plain[origin + 3 + k]! - plain[origin + k]!;
-        // A float32 displacement of millimetres rounds below a nanometre.
-        assert.ok(nclose(delta[3 * i + k]!, (uvs![2 * i]! - 0.5) * across, 1e-9));
-      }
-    }
+test("widening doubles a card's width about a guide that does not move", (): void => {
+  const points: number[] = [
+    0.1, 0, 0, 0.104, -0.01, 0.002, 0.103, -0.02, 0.005,
+    0, 0.1, 0, 0.01, 0.103, 0.001, 0.02, 0.1, 0.003, 0.03, 0.094, 0.004,
+  ];
+  const { positions, indices, uvs }: IAutoMovieMesh = emitHumanHairCards(
+    {
+      points: Float64Array.from(points), starts: Uint32Array.of(0, 3, 7),
+      normals: Float64Array.of(1, 0, 0, 0, 1, 0),
+    }, 0.018,
+  );
+  const delta: Float32Array = widenHumanHair({ positions, indices, uvs });
+  assert.equal(delta.length, 2 * points.length);
+  for (let i: number = 0; i < positions.length; ++i) {
+    // A float32 displacement of millimetres rounds below a nanometre.
+    const guide: number = points[3 * Math.floor(i / 6) + i % 3]!;
+    assert.ok(nclose(delta[i]!, positions[i]! - guide, 1e-9));
   }
 });
-
-function card(representation: "cards" | "direct"): IAutoMovieMesh {
-  return prepareHumanScalpHair({
-    generation: {},
-    sample(azimuth: number, fraction: number): IHumanScalpSample {
-      const [c, s]: [number, number] = [Math.cos(fraction * Math.PI / 2), Math.sin(fraction * Math.PI / 2)];
-      const [x, z]: [number, number] = [Math.cos(azimuth), Math.sin(azimuth)];
-      return {
-        position: [0.1 * c * x, 0.1 * s, 0.1 * c * z], normal: [c * x, s, c * z], tangent: [-s * x, c, -s * z],
-      };
-    },
-  }, { style: "crop", length: 18, curl: "I", hairline: "round", color: "brown" }, {
-    rings: 2, sectors: 8, width: 0.012, rise: 0.4,
-  })!.create(representation);
-}

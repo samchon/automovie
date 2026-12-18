@@ -13,7 +13,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
  */
 export function admitHumanTrunkCrouchKnee(
   props: IAutoMovieMotionHumanTrunk.ICrouch<string>,
-  knee: IAutoMovieMotionHumanTrunkKnee,
+  knee: IAutoMovieMotionHumanTrunkKnee & { degrees: number },
   filmTime?: number,
 ): IAutoMovieResult<null, IAutoMovieMotionError, null> {
   if (knee.degrees <= 0)

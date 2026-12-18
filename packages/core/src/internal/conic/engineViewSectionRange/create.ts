@@ -1,8 +1,10 @@
+import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieSource,
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
+import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
 import { ELLIPSE } from "../engineViewSection/ELLIPSE";
 import { fault } from "../engineViewSectionConic/fault";
 import { TOLERANCE } from "./TOLERANCE";
@@ -35,15 +37,13 @@ export function create(
     ),
   );
   function edge(inside: number, outside: number): number {
-    let a: number = inside;
-    let b: number = outside;
-    for (let i: number = 0; i < steps; i++) {
-      const m: number = (a + b) / 2;
-      if (m === a || m === b) break;
-      if (at(m) !== null) a = m;
-      else b = m;
-    }
-    return a;
+    return bracketedBisection(
+      (r: number): boolean => at(r) !== null,
+      inside,
+      outside,
+      Math.abs(outside - inside) * powBinary64(2, 0.5 - steps),
+      "lower",
+    );
   }
   const lo: number = edge(ELLIPSE, 0);
   const hi: number = edge(ELLIPSE, 1);

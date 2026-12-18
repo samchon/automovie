@@ -14,4 +14,12 @@ export interface IAutoMovieMotionHumanEffectorHeld {
    * goal's freedom; the target's whole frame applies when absent.
    */
   axis?: IAutoMovieMotionHumanEffector.IAxis;
+  /**
+   * Where on `axis` the point lies, 0 at `from` and 1 at `to` (the strong or the
+   * weak of a blade, the barrel of a bat); `site` decides when absent.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  along?: number;
 }

@@ -6,6 +6,7 @@ import type {
 import { dimension } from "./dimension";
 import { positiveSpacing } from "./positiveSpacing";
 import { representableAxis } from "./representableAxis";
+import { validateGradedRule } from "./validateGradedRule";
 
 /**
  * Record unsupported numeric values in a surface height rule.
@@ -13,7 +14,8 @@ import { representableAxis } from "./representableAxis";
  * Constant and plane coefficients must be finite. A heightfield uses finite
  * origins, positive finite spacings and at least two knots per axis. Counts
  * must be safe integers. Each axis must advance through distinct finite
- * coordinates, and the row-major sample array must be dense and finite.
+ * coordinates, and the row-major sample array must be dense and finite. A graded
+ * rule needs convex beds that leave one another's heights alone.
  */
 export function validateSurfaceHeightRule(
   rule: IAutoMovieHeightRule,
@@ -21,6 +23,10 @@ export function validateSurfaceHeightRule(
   collector: IAutoMovieViolationAppendSink,
 ): void {
   if (rule.kind === "constant" || rule.kind === "plane") return;
+  if (rule.kind === "graded") {
+    validateGradedRule(rule, path, collector);
+    return;
+  }
 
   const xSpacing: boolean = positiveSpacing(
     rule.spacingX,

@@ -1,3 +1,5 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import { measureCubicOvalPerimeter } from "./measureCubicOvalPerimeter";
 
 /**
@@ -10,12 +12,12 @@ export function solveCubicOvalDiameter(
 ): number {
   if (fixedDiameter <= 0 || circumference <= 2 * fixedDiameter)
     throw new Error("Incompatible cubic oval circumference and fixed diameter");
-  let lo: number = 0,
-    hi: number = circumference / 2;
-  for (let i: number = 0; i < 64; i++) {
-    const mid: number = (lo + hi) / 2;
-    if (measureCubicOvalPerimeter(mid, fixedDiameter) < circumference) lo = mid;
-    else hi = mid;
-  }
-  return (lo + hi) / 2;
+  return bracketedBisection(
+    (diameter: number): boolean =>
+      measureCubicOvalPerimeter(diameter, fixedDiameter) < circumference,
+    0,
+    circumference / 2,
+    circumference * powBinary64(2, -64.5),
+    "middle",
+  );
 }

@@ -1,0 +1,33 @@
+import type { IAutoMovieProfilePoint } from "../../geometry/primitive/IAutoMovieProfilePoint";
+import type { IAutoMovieMotionSpatialPath } from "../../motion/command/movement/IAutoMovieMotionSpatialPath";
+
+/**
+ * A drawn rail: one section carried along the path that a motion runs on, in the
+ * part's frame. It has no mass and no collider.
+ *
+ * Its stations are stated by distance in metres, so the place of a car on the
+ * rail and the car's motion are read on one path.
+ */
+export interface IAutoMovieModelShapeTrack {
+  /** Discriminator. */
+  type: "track";
+
+  /** The path, its banking as `tilt`. */
+  path: IAutoMovieMotionSpatialPath;
+
+  /**
+   * The section's outline in order round it, metres, in the path's frame: `x`
+   * along its `+X` and `y` along its `+Y`, seen against the direction of travel.
+   *
+   * @minItems 3
+   */
+  section: readonly IAutoMovieProfilePoint[];
+
+  /**
+   * Straight lengths of equal run from each point of the path to the next.
+   *
+   * @type uint32
+   * @minimum 1
+   */
+  segments: number;
+}

@@ -1,17 +1,15 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { TABLE_ALTAR_PEDESTAL } from "../internal/table-geometry/TABLE_ALTAR_PEDESTAL";
 import { TABLE_BANDS } from "../internal/table-geometry/TABLE_BANDS";
 import { TABLE_COUNTER_OVERHANG } from "../internal/table-geometry/TABLE_COUNTER_OVERHANG";
-import { TABLE_KINDS } from "../internal/table-geometry/TABLE_KINDS";
 import { TABLE_LEG_INSET } from "../internal/table-geometry/TABLE_LEG_INSET";
 import { TABLE_LEG_RADIUS } from "../internal/table-geometry/TABLE_LEG_RADIUS";
 import { TABLE_PUPIL_TOP } from "../internal/table-geometry/TABLE_PUPIL_TOP";
 import { TABLE_SIZES } from "../internal/table-geometry/TABLE_SIZES";
 import { TABLE_UNITS } from "../internal/table-geometry/TABLE_UNITS";
 import { createTableArchetype } from "../internal/table-geometry/createTableArchetype";
-import { prepareTableArchetype } from "../internal/table-geometry/prepareTableArchetype";
 
 /** Creates tables and counters with named work surfaces and edges. */
 export namespace AutoMovieArchetypeTable {
@@ -46,37 +44,6 @@ export namespace AutoMovieArchetypeTable {
   }
 
   /**
-   * Prepare one table for repeated edits and selected reads. Independent tables
-   * use separate readers. Edits read kind, size, height, length, depth, mass
-   * and ID in that order, including inherited fields. Use `create` for a
-   * complete table in one call. A model request builds a fresh publication.
-   *
-   * @example
-   *   const reader = AutoMovieArchetypeTable.prepare();
-   *   const edit = reader.edit({ kind: "dining", height: 0.74 }, 42);
-   *   const front = edit.read({ type: "site", id: "front", u: 0.25 });
-   *   const mass = edit.read({ type: "totalMass" });
-   *
-   * @returns A reader with no accepted edit yet.
-   */
-  export function prepare(): IReader {
-    return prepareTableArchetype();
-  }
-
-  /** Results available from this producer. */
-  export type IOutputs = AutoMovieArchetype.IOutputs<Affordance, Dimension>;
-
-  /** Select a typed result by its discriminant. */
-  export type IRequest<K extends keyof IOutputs = keyof IOutputs> =
-    AutoMovieArchetype.IRequest<Affordance, K>;
-
-  /** Immutable parameters for subsequent reads. */
-  export type IView = AutoMovieArchetype.IView<Affordance, Dimension>;
-
-  /** One instance's accepted edit. */
-  export type IReader = AutoMovieArchetype.IReader<IParams, Affordance, Dimension>;
-
-  /**
    * The kinds of table, each selecting its support geometry and dimension
    * choices:
    *
@@ -102,7 +69,17 @@ export namespace AutoMovieArchetypeTable {
     | "altar";
 
   /** Lists the kinds accepted by the factory at runtime. */
-  export const KINDS: readonly Kind[] = TABLE_KINDS;
+  export const KINDS: readonly Kind[] = [
+    "dining",
+    "desk",
+    "counter",
+    "coffee",
+    "bar",
+    "serviceCounter",
+    "workbench",
+    "pupilDesk",
+    "altar",
+  ];
 
   /**
    * The read size names each kind selects from in `SIZES`, `never` for a kind
@@ -221,9 +198,8 @@ export namespace AutoMovieArchetypeTable {
   export type Dimension = "height" | "length" | "depth" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = TABLE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    TABLE_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -258,13 +234,13 @@ export namespace AutoMovieArchetypeTable {
   export const BANDS: Readonly<
     Record<
       Exclude<Kind, "serviceCounter" | "pupilDesk">,
-      Readonly<Record<Dimension, IAutoMovieArchetypeBand>>
+      Readonly<Record<Dimension, IAutoMovieModelBand>>
     > & {
       serviceCounter: Readonly<
-        Record<Exclude<Dimension, "length">, IAutoMovieArchetypeBand>
+        Record<Exclude<Dimension, "length">, IAutoMovieModelBand>
       >;
       pupilDesk: Readonly<
-        Record<Exclude<Dimension, "height">, IAutoMovieArchetypeBand>
+        Record<Exclude<Dimension, "height">, IAutoMovieModelBand>
       >;
     }
   > = TABLE_BANDS;

@@ -160,26 +160,17 @@ export function motionSignature(
         effect: command.count.type === "slot",
         result: command.carry === undefined ? "output" : "scalar",
       };
+    case "agenda":
+      return {
+        operands: [],
+        inputs: [[command.routes, "agendaRoutes", "routes", "prepare"]],
+        effect: false,
+        result: "output",
+        outcome: true,
+      };
     case "solve": {
       const law: typeof command.law = command.law;
       switch (law.type) {
-        case "pickUpLift":
-          return {
-            operands: [],
-            inputs: [[law.action, "pickUp", "law.action", "live"]],
-            effect: false,
-            result: "pickUpLift",
-            outcome: true,
-          };
-        case "pickUp":
-          return {
-            operands: [[law.lift, "law.lift"]],
-            operandKind: "pickUpLift",
-            inputs: [],
-            effect: false,
-            result: "output",
-            outcome: true,
-          };
         case "ackermannDrive":
           return {
             outcome: true,
@@ -221,6 +212,14 @@ export function motionSignature(
             operands: [[law.movement, "law.movement"]],
             operandKind: "leggedMove",
             inputs: [[law.cart, "draftCart", "law.cart", "prepare"]],
+            effect: false,
+            result: "output",
+            outcome: true,
+          };
+        case "movement":
+          return {
+            operands: [],
+            inputs: [[law.movement, "movement", "law.movement", "prepare"]],
             effect: false,
             result: "output",
             outcome: true,

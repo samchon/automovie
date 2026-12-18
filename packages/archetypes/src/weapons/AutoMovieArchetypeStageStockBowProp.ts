@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createStageStockBowPropArchetype } from "../internal/stage-prop-geometry/createStageStockBowPropArchetype";
+import { createBowArchetype } from "../internal/archery-geometry/createBowArchetype";
 import { type AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
 
 /** Public operations for Auto Movie Archetype Stage Stock Bow Prop. */
@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeStageStockBowProp {
     AutoMovieArchetypeStageStockBowProp.Affordance,
     AutoMovieArchetypeStageStockBowProp.Dimension
   > {
-    return createStageStockBowPropArchetype(params, seed);
+    return createBowArchetype({ ...params, kind: "crossbow" }, seed);
   }
 
   /**

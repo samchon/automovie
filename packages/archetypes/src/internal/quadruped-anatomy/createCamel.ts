@@ -1,31 +1,33 @@
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelOption } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { prepareQuadrupedEquipmentArchetype } from "../quadruped-equipment/prepareQuadrupedEquipmentArchetype";
-import type { CreateCohortQuadrupedAddition } from "../quadruped-placement/CreateCohortQuadrupedAddition";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { admitQuadrupedEquipmentFit } from "../quadruped-equipment/admitQuadrupedEquipmentFit";
+import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
-import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";
-import { CAMEL_COHORTS_DEFAULT } from "./CAMEL_COHORTS_DEFAULT";
+import { CREATE_COHORT_QUADRUPED_TEMPO } from "../quadruped-placement/CREATE_COHORT_QUADRUPED_TEMPO";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { CAMEL_BODY_CONSTRUCTION } from "./CAMEL_BODY_CONSTRUCTION";
 import { CAMEL_COHORTS_DRAW } from "./CAMEL_COHORTS_DRAW";
 import { CAMEL_COHORTS_MEASURES } from "./CAMEL_COHORTS_MEASURES";
 import { CAMEL_COHORTS_NAMES } from "./CAMEL_COHORTS_NAMES";
 import { CAMEL_CONSTRUCTION } from "./CAMEL_CONSTRUCTION";
 import type { CamelCohortsName } from "./CamelCohortsName";
-import type { ICamelCohortsMeasures } from "./ICamelCohortsMeasures";
+import { QUADRUPED_UNITS } from "./QUADRUPED_UNITS";
+import { admitQuadrupedInputs } from "./admitQuadrupedInputs";
+import { bandQuadrupedCollar } from "./bandQuadrupedCollar";
 import { buildCamelBody } from "./buildCamelBody";
+import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
+import { declareQuadrupedLead } from "./declareQuadrupedLead";
+import { nameQuadrupedCollarWidth } from "./nameQuadrupedCollarWidth";
 
 /**
- * A coarse single-hump dromedary reference with an explicitly authored pack or
- * lead.
- * @param params Positive authored whole-model kilograms, optional fixed
- * reference, timing coordinate and equipment.
- * @param seed Without a fixed cohort, selects one whole Maur1-Maur5 mean;
- * seedless construction retains the pooled mean.
- * @returns The hump-bearing model or independent construction findings.
+ * Draw one dromedary reference and compile it with its hump and optional tack.
+ *
+ * A seed draws among the five morphotypes; without one the pooled mean stands.
  */
 export function createCamel(
   params: AutoMovieArchetypeCamel.IParams,
@@ -34,54 +36,121 @@ export function createCamel(
   CreateCohortQuadrupedAffordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
-  return createCohortQuadruped<CamelCohortsName>({
-    kind: "camel",
-    name: (): string => "Mauritanian dromedary prototype",
-    names: CAMEL_COHORTS_NAMES,
-    choices: CAMEL_COHORTS_DRAW,
-    reference: CAMEL_COHORTS_DEFAULT,
-    cohort: params.cohort,
-    references: CAMEL_COHORTS_MEASURES,
-    body: (cohort: CamelCohortsName): AutoMovieArchetypeQuadrupedBody.IBody =>
-      buildCamelBody(undefined, cohort),
-    params,
+  const { lead, equipment } = params;
+  const errors = admitQuadrupedInputs("camel", {
+    mass: params.mass,
+    tempo: params.tempo,
+    lead,
+    equipment,
+  });
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
+  const names: readonly CamelCohortsName[] =
+    params.cohort === undefined && seed !== undefined
+      ? CAMEL_COHORTS_DRAW
+      : CAMEL_COHORTS_NAMES;
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeQuadrupedBody.Dimension,
+    { cohort: CamelCohortsName }
+  >({
+    family: "camel",
+    units: QUADRUPED_UNITS,
     seed,
-    prepare: (
-      rig: AutoMovieArchetypeQuadrupedBody.IRig,
-      cohort: CamelCohortsName,
-      errors: IAutoMovieArchetypeError[],
-    ): CreateCohortQuadrupedAddition => {
-      const m: Readonly<ICamelCohortsMeasures> = CAMEL_COHORTS_MEASURES[cohort];
-      const hump: AutoMovieArchetypeQuadrupedEquipment.ISphere = {
-        id: "hump",
-        radius: m.withers * CAMEL_CONSTRUCTION.humpRadius,
-        centre: {
-          x: 0,
-          y: rig.back,
-          z: -rig.trunk * CAMEL_CONSTRUCTION.humpBehind,
-        },
-      };
-      const equipment:
-        | ReturnType<typeof prepareQuadrupedEquipmentArchetype>
-        | undefined =
-        params.equipment === undefined
-          ? undefined
-          : prepareQuadrupedEquipmentArchetype(
-              rig,
-              params.equipment,
-              "camel",
-              [hump],
-            );
-      if (equipment?.success === false) errors.push(...equipment.errors);
-      return (
-        builder: AutoMovieArchetypeBuilder<
-          CreateCohortQuadrupedAffordance,
-          AutoMovieArchetypeQuadrupedBody.Dimension
+    fixed: { collarWidth: lead?.width, tempo: params.tempo },
+    choices: {
+      cohort: {
+        value: params.cohort,
+        options: Object.fromEntries(
+          names.map((name: CamelCohortsName) => [
+            name,
+            {
+              figures: {
+                withersHeight: CAMEL_COHORTS_MEASURES[name].withers,
+                girth: CAMEL_COHORTS_MEASURES[name].girth,
+              },
+              ...bandQuadrupedCollar(
+                CREATE_COHORT_QUADRUPED_TEMPO,
+                lead,
+                CAMEL_COHORTS_MEASURES[name].neck,
+              ),
+            },
+          ]),
+        ) as Record<
+          CamelCohortsName,
+          IAutoMovieModelOption<AutoMovieArchetypeQuadrupedBody.Dimension>
         >,
-      ): void => {
-        builder.ball(hump.id, hump.radius, hump.centre, { color: "#ae8b59" });
-        equipment?.value?.emit(builder);
-      };
+      },
     },
   });
+  if (!dimensions.success)
+    return {
+      ...dimensions,
+      errors: nameQuadrupedCollarWidth(dimensions.errors, "lead"),
+    };
+  const cohort: CamelCohortsName = dimensions.value.choices.cohort;
+  const { withers, girth } = CAMEL_COHORTS_MEASURES[cohort];
+  const body: AutoMovieArchetypeQuadrupedBody.IBody = buildCamelBody(cohort);
+  if (equipment !== undefined) {
+    const unfit = admitQuadrupedEquipmentFit("camel", equipment, {
+      body,
+      withers,
+      girth,
+      neck: CAMEL_COHORTS_MEASURES[cohort].neck,
+      pitch: CAMEL_BODY_CONSTRUCTION.neckPitch,
+    });
+    if (unfit.length > 0) return refusedArchetypeConstruction(unfit);
+  }
+  const hump: number = sumArchetypeTerms([
+    CAMEL_CONSTRUCTION.humpRadius,
+    withers,
+  ]);
+  const station = {
+    y: sumArchetypeTerms([1, body.back, withers]),
+    z: sumArchetypeTerms([
+      -CAMEL_CONSTRUCTION.humpBehind,
+      body.lengths.trunk,
+      withers,
+    ]),
+  };
+  const neck: number = sumArchetypeTerms([1, body.neck.radius, withers]);
+  return AutoMovieArchetype.compile(
+    declareQuadrupedAnimal<CreateCohortQuadrupedAffordance>({
+      id: params.id,
+      name: "Mauritanian dromedary prototype",
+      dimensions: dimensions.value,
+      mass: params.mass,
+      body,
+      foot: "paw",
+      fragments: [
+        {
+          parts: [
+            {
+              id: "hump",
+              color: "#ae8b59",
+              shape: { type: "sphere", radius: hump },
+            },
+          ],
+          connections: [
+            {
+              parent: { part: null, offset: station },
+              child: { part: "hump" },
+            },
+          ],
+        },
+        ...(lead === undefined
+          ? []
+          : [declareQuadrupedLead(lead, neck)]),
+        ...(equipment === undefined
+          ? []
+          : [
+              declareQuadrupedEquipment({
+                params: equipment,
+                body,
+                withers,
+                girth,
+                hump: "hump",
+              }),
+            ]),
+      ],
+    }),
+  );
 }

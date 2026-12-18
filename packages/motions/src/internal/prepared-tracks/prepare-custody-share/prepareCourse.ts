@@ -16,12 +16,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 import { uprightHumanPropFrame } from "../../partner-exchange/uprightHumanPropFrame";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
 import { prepareCustodyFixtureFrame } from "../../prop-custody/prepareCustodyFixtureFrame";
-import { isFixedWorldFrameTarget } from "../../reference-frames/isFixedWorldFrameTarget";
+import { isHumanWorldFrameTree } from "../../reference-frames/isHumanWorldFrameTree";
 import { prepareLiveHumanFrame } from "../../reference-frames/prepareLiveHumanFrame";
 import { prepareHumanPropTrack } from "../prepareHumanPropTrack";
 import type { IShareCourse } from "./IShareCourse";
@@ -38,7 +38,7 @@ export function prepareCourse<Instant extends string>(
   const end: number = Math.max(
     ...holders.map((holder: IShareHolder): number => holder.end),
   );
-  const frame: IAutoMovieMotionFrameTarget | undefined = isFixedWorldFrameTarget(
+  const frame: IAutoMovieMotionFrameTarget | undefined = isHumanWorldFrameTree(
     props.frame,
   )
     ? props.frame
@@ -49,10 +49,10 @@ export function prepareCourse<Instant extends string>(
       : undefined;
   // Godot 8bcb7986 (core/math/transform_3d.cpp) composes a local transform
   // by its parent before passing the composed origin and basis on.
-  const opened: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> | undefined =
+  const opened: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> | undefined =
     frame === undefined
       ? undefined
-      : AutoMovieMotionHumanFrame.prepareAt(context, { target: frame })(0);
+      : prepareReferenceFrameAt(context, { target: frame })(0);
   if (opened?.success === false) return opened;
   const fixed: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> | undefined =
     opened === undefined

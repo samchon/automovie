@@ -8,26 +8,34 @@ import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
-import type { IHumanBrowBinding } from "./IHumanBrowBinding";
-import type { IHumanBrowField } from "./IHumanBrowField";
+import type { IHumanBrowLine } from "./IHumanBrowLine";
 import type { IHumanBrowProfile } from "./IHumanBrowProfile";
-import type { IHumanBrowRidge } from "./IHumanBrowRidge";
+import type { IHumanBrowSet } from "./IHumanBrowSet";
 import type { IHumanBrowSkin } from "./IHumanBrowSkin";
+import type { IHumanBrowStrips } from "./IHumanBrowStrips";
 import type { IHumanBrowSurface } from "./IHumanBrowSurface";
-import { deriveHumanBrowRidge } from "./deriveHumanBrowRidge";
-import { prepareHumanBrowField } from "./prepareHumanBrowField";
+import { fitHumanBrowLine } from "./fitHumanBrowLine";
+import { prepareHumanBrowStrips } from "./prepareHumanBrowStrips";
 
 /**
- * Bind authored paint to one immutable prepared skin. No added geometry
- * or alterations to the orbital surface. Retain only the last active
- * field and mask per side. Renderer and posed readers use body vertex IDs.
+ * Grow authored brows on one immutable prepared skin.
+ *
+ * Each brow is a set of hair cards that the corners of its eye place, and the
+ * skin itself is left alone. The reader keeps each side's last strips, so an edit of one
+ * side rebuilds only that side, and a colour or density edit rebuilds none.
+ *
+ * @param skin Immutable prepared skin.
+ * @param profile Counters to raise as work is done.
+ * @returns A reader of authored pairs, left first. Zero density leaves a side
+ *   out. It throws a RangeError outside the authored ranges, and an Error on a
+ *   head whose eye corners or forehead cannot carry one.
  */
 export function prepareHumanBrowAppearance(
   skin: IHumanBrowSkin,
   profile?: IHumanBrowProfile,
 ): (
   pair?: IAutoMovieHumanAppearance["browPair"],
-) => readonly IHumanBrowBinding[] {
+) => readonly IHumanBrowSet[] {
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
   let surface: IHumanBrowSurface | undefined;
@@ -36,29 +44,38 @@ export function prepareHumanBrowAppearance(
   const right: ReturnType<typeof prepare> = prepare("right");
   return (
     pair?: IAutoMovieHumanAppearance["browPair"],
-  ): readonly IHumanBrowBinding[] => {
+  ): readonly IHumanBrowSet[] => {
     if (pair === undefined) return [];
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale brow skin generation");
-    const first: IHumanBrowBinding | undefined = left(pair.left);
-    const second: IHumanBrowBinding | undefined = right(pair.right);
-    if (first === undefined) return second === undefined ? [] : [second];
-    return second === undefined ? [first] : [first, second];
+    return [left(pair.left), right(pair.right)].filter(
+      (set: IHumanBrowSet | undefined): set is IHumanBrowSet => set !== undefined,
+    );
   };
+
+  function read(): IHumanBrowSurface {
+    const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+      bodyMesh,
+    );
+    const positions: ArrayLike<number> = buffers?.positions ?? bodyMesh.positions;
+    const indices: ArrayLike<number> | null = buffers?.indices ?? bodyMesh.indices;
+    if (!indices || indices.length % 3 !== 0 || positions.length % 3 !== 0 ||
+        positions.length !== skin.coordinates.length)
+      throw new Error("Brow attachment needs an indexed skin with aligned charts");
+    return { positions, indices, coordinates: skin.coordinates, owners: skin.owners };
+  }
 
   function prepare(
     side: "left" | "right",
   ): (
     appearance: IAutoMovieHumanBrowAppearance,
-  ) => IHumanBrowBinding | undefined {
-    let ridge: IHumanBrowRidge | undefined;
-    let field: IHumanBrowField | undefined;
-    let binding: IHumanBrowBinding | undefined;
-    let width: number | undefined;
-    let opacity: number | undefined;
+  ) => IHumanBrowSet | undefined {
+    let line: IHumanBrowLine | undefined;
+    let strips: { readonly thickness: number; readonly value: IHumanBrowStrips } | undefined;
+    let last: IHumanBrowSet | undefined;
     return (
       appearance: IAutoMovieHumanBrowAppearance,
-    ): IHumanBrowBinding | undefined => {
+    ): IHumanBrowSet | undefined => {
       const thickness: number = appearance.thickness ?? 1;
       const density: number = appearance.density ?? 0.85;
       if (!(thickness >= 0.3 && thickness <= 2))
@@ -66,52 +83,28 @@ export function prepareHumanBrowAppearance(
       if (!(density >= 0 && density <= 1))
         throw new RangeError(side + " brow density outside the appearance contract");
       if (density === 0) return undefined;
-      if (surface === undefined) {
-        const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-          skin.bodyMesh,
-        );
-        const positions: ArrayLike<number> = buffers?.positions ??
-          skin.bodyMesh.positions;
-        const indices: ArrayLike<number> | null = buffers?.indices ??
-          skin.bodyMesh.indices;
-        if (!indices || indices.length % 3 !== 0 || positions.length % 3 !== 0 ||
-            positions.length !== skin.coordinates.length)
-          throw new Error("Brow attachment needs an indexed skin with aligned charts");
-        surface =
-          { positions, indices, coordinates: skin.coordinates, owners: skin.owners };
-      }
+      surface ??= read();
       if (boundaries === undefined) {
         boundaries = deriveHumanLidMargins(surface, skin.lidMargins);
         if (profile) ++profile.margins;
       }
-      if (ridge === undefined) {
-        ridge = deriveHumanBrowRidge(skin, surface, boundaries, side);
-        if (profile) ++profile.ridges;
+      if (line === undefined) {
+        line = fitHumanBrowLine(skin, surface, boundaries, side);
+        if (profile) ++profile.lines;
       }
-      if (field === undefined || width !== thickness) {
-        field = prepareHumanBrowField(skin, surface, side, ridge, thickness);
-        width = thickness;
-        binding = undefined;
-        if (profile) ++profile.fields;
-      }
-      if (binding === undefined || density !== opacity) {
-        const coverage: Float32Array = Float32Array.from(
-          field.envelope,
-          (value: number): number => value * density,
-        );
-        binding = {
-          bodyMesh,
-          side,
-          color: appearance.color,
-          vertices: field.vertices,
-          coverage,
-          direction: field.direction,
+      if (strips?.thickness !== thickness) {
+        strips = {
+          thickness,
+          value: prepareHumanBrowStrips(
+            surface, bodyMesh.targets ?? [], line, side, thickness,
+          ),
         };
-        opacity = density;
-        if (profile) ++profile.masks;
-      } else if (binding.color !== appearance.color)
-        binding = { ...binding, color: appearance.color };
-      return binding;
+        last = undefined;
+        if (profile) ++profile.strips;
+      }
+      if (last === undefined || last.color !== appearance.color || last.density !== density)
+        last = { ...strips.value, side, color: appearance.color, density };
+      return last;
     };
   }
 }

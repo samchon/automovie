@@ -99,7 +99,7 @@ function check(
         Object.hasOwn(context.body.surfaces.regions, site),
     ),
     weapons !== 0 && Array.isArray(modifiers) ? admitHumanWeaponModifiers(parts, modifiers) : undefined,
-    bases < 2 ? undefined : admitHumanBases(parts.slice(1)),
+    bases < 2 ? undefined : admitHumanBases(parts.slice(1), end),
     tools < 2 ? undefined : admitHumanTools(parts),
     flights === 0 ? undefined : admitHumanFlights(parts[0], parts.slice(1)),
     limits < 2 ? undefined : admitHumanLimits(parts),

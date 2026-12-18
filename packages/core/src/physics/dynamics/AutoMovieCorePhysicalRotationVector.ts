@@ -3,10 +3,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { rotationVectorDerivative } from "../../internal/physical-rotation-vector/rotationVectorDerivative";
-import { rotationVectorExp } from "../../internal/physical-rotation-vector/rotationVectorExp";
-import { rotationVectorLog } from "../../internal/physical-rotation-vector/rotationVectorLog";
-import { rotationVectorVelocity } from "../../internal/physical-rotation-vector/rotationVectorVelocity";
+import { rotationVectorDerivative } from "../../internal/rotation/rotationVectorDerivative";
+import { rotationVectorExp } from "../../internal/rotation/rotationVectorExp";
+import { rotationVectorLog } from "../../internal/rotation/rotationVectorLog";
+import { rotationVectorVelocity } from "../../internal/rotation/rotationVectorVelocity";
 
 /**
  * SO(3) exponential coordinates and their left Jacobian.

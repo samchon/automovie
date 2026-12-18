@@ -10,4 +10,11 @@ export interface IPhaseTimingAxis {
 
   /** The length. */
   length: IAutoMovieMotionHumanPhases.Length;
+
+  /**
+   * Whether the clock's manner scales the phase after it is measured, so its
+   * length is measured at the performer's own tempo. Measured at the
+   * occurrence's tempo when absent.
+   */
+  scaled?: boolean;
 }

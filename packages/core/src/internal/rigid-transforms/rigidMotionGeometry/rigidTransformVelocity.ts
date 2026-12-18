@@ -10,6 +10,7 @@ import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import { inverse } from "../../rotation/quaternion/inverse";
 import { multiply } from "../../rotation/quaternion/multiply";
 import { normalize } from "../../rotation/quaternion/normalize";
+import { rotationVectorLog } from "../../rotation/rotationVectorLog";
 import { AutoMovieCoreViolationCollector } from "../../validation-diagnostics/AutoMovieCoreViolationCollector";
 import { subtract } from "../../vectors/vector3/subtract";
 
@@ -55,14 +56,7 @@ export function rigidTransformVelocity(
     throw new RangeError(
       "Rigid velocity cannot choose an exact half-turn branch",
     );
-  const sign: number = relative.w < 0 ? -1 : 1;
-  const imaginary: IAutoMovieVector3 = {
-    x: relative.x * sign,
-    y: relative.y * sign,
-    z: relative.z * sign,
-  };
-  const sine: number = Math.hypot(imaginary.x, imaginary.y, imaginary.z);
-  const angle: number = 2 * Math.atan2(sine, relative.w * sign);
+  const turn: IAutoMovieVector3 = rotationVectorLog(relative);
   const displacement: IAutoMovieVector3 = subtract(
     current.translation,
     previous.translation,
@@ -74,14 +68,11 @@ export function rigidTransformVelocity(
     y: displacement.y / elapsedSeconds,
     z: displacement.z / elapsedSeconds,
   };
-  const angular: IAutoMovieVector3 =
-    sine === 0
-      ? { x: 0, y: 0, z: 0 }
-      : {
-          x: ((imaginary.x / sine) * angle) / elapsedSeconds,
-          y: ((imaginary.y / sine) * angle) / elapsedSeconds,
-          z: ((imaginary.z / sine) * angle) / elapsedSeconds,
-        };
+  const angular: IAutoMovieVector3 = {
+    x: turn.x / elapsedSeconds,
+    y: turn.y / elapsedSeconds,
+    z: turn.z / elapsedSeconds,
+  };
   // The displacement and the quotients by a subnormal interval can overflow.
   if (
     overflowsBinary64(linear.x) ||

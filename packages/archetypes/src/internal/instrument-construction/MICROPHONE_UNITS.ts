@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
 
 /** Each microphone dimension's unit. */
 export const MICROPHONE_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeMicrophone.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeMicrophone.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   head: "m",

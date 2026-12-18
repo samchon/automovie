@@ -2,7 +2,6 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanLayer,
-  IAutoMovieMotionHumanLayerWholeFilm,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSegment,
@@ -13,6 +12,7 @@ import { findHumanAnchor } from "../action-placement";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import type { IFilmLayer } from "../motion-compiler/film/layers/IFilmLayer";
 import { readHumanLayerAction } from "../performance-cues/readHumanLayerAction";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
@@ -24,20 +24,23 @@ import { readHumanPerformanceInstant } from "./readHumanPerformanceInstant";
 /**
  * Place a layer and refuse overlap with held channels. A whole-film track
  * reaching the film end remains visible at the terminal sample.
+ *
+ * @param self The performance, its actions placed.
+ * @param person The person the layer lies over.
+ * @param layer The layer.
+ * @param timing Its window; the whole film when absent.
+ * @returns The placed layer, or the findings that kept it out.
  */
 export function prepareHumanLayerWindow(
   self: IHumanPerformanceState,
   person: IAutoMovieMotionHumanSegment.IPerson,
-  scheduled:
-    | IAutoMovieMotionHumanLayer.IScheduled
-    | IAutoMovieMotionHumanLayerWholeFilm,
+  layer: IFilmLayer,
+  timing?: IAutoMovieMotionHumanLayer.IWindowTiming,
 ): IAutoMovieResult<IAutoMovieMotionHumanSegment.ILayered, IAutoMovieMotionError, null> {
-  const wholeFilm: boolean = scheduled.type === "wholeFilm";
-  const from = readHumanPerformanceInstant(self, scheduled.start ?? 0);
-  const to = readHumanPerformanceInstant(
-    self,
-    scheduled.end ?? self.schedule.end,
-  );
+  const from: ReturnType<typeof readHumanPerformanceInstant> =
+    readHumanPerformanceInstant(self, timing?.start ?? 0);
+  const to: ReturnType<typeof readHumanPerformanceInstant> =
+    readHumanPerformanceInstant(self, timing?.end ?? self.schedule.end);
   const subject: string = person.performer.subject;
   const errors: IAutoMovieMotionError[] = [];
   for (const boundary of [from, to])
@@ -52,12 +55,6 @@ export function prepareHumanLayerWindow(
     return { success: false, value: null, errors };
   const start: number = from.value;
   const end: number = to.value;
-  const layer: IAutoMovieMotionHumanLayer =
-    scheduled.type === "factory"
-      ? scheduled.factory({ start: start, end: end })
-      : typeof scheduled.layer === "function"
-        ? scheduled.layer({ start: start, end: end })
-        : scheduled.layer;
   function located(
     refusal: IHumanMotionAbortProps,
   ): IAutoMovieMotionError {
@@ -79,7 +76,7 @@ export function prepareHumanLayerWindow(
       fix: "end the layer after it starts",
     })] };
   const fade: number = Math.min(
-    scheduled.fade ?? (wholeFilm ? 0 : HUMAN_SEGMENT_CLOCK_FADE),
+    timing === undefined ? 0 : (timing.fade ?? HUMAN_SEGMENT_CLOCK_FADE),
     (end - start) / 2,
   );
   for (const segment of person.segments) {
@@ -102,7 +99,7 @@ export function prepareHumanLayerWindow(
                   : [];
       const taken: AutoMovieMotionHumanChannel[] = held.filter(
         (c: AutoMovieMotionHumanChannel): boolean =>
-          layer.channels?.includes(c) === true,
+          layer.channels.includes(c),
       );
       const since: number = Math.max(
         start,
@@ -124,18 +121,18 @@ export function prepareHumanLayerWindow(
         }));
     }
   }
-  if (scheduled.anchor !== undefined) {
-    if (findHumanAnchor(self, scheduled.anchor) !== undefined)
+  if (timing?.anchor !== undefined) {
+    if (findHumanAnchor(self, timing.anchor) !== undefined)
       errors.push(located({
         kind: "parameter",
         axis: "layers",
-        value: scheduled.anchor,
-        reason: `the layer anchor ${scheduled.anchor} is also the anchor of an action, so an instant of that name would be ambiguous`,
+        value: timing.anchor,
+        reason: `the layer anchor ${timing.anchor} is also the anchor of an action, so an instant of that name would be ambiguous`,
         fix: "give the layer a name no action is anchored under",
       }));
     if (errors.length === 0)
-      findHumanLayer(self, scheduled.anchor)!.cues =
-        createHumanLayerInstants(start, end, scheduled.fade);
+      findHumanLayer(self, timing.anchor)!.cues =
+        createHumanLayerInstants(start, end, timing.fade);
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
   const part: IAutoMovieMotionHumanPreparedPart = layer.prepare(
@@ -160,14 +157,17 @@ export function prepareHumanLayerWindow(
     { start: start, end: end },
   );
   if (part.tracks.length === 0)
-    return { success: true, value: { layer, start, end, fade, part } };
+    return {
+      success: true,
+      value: { name: layer.name, start, end, fade, part },
+    };
   const mask: ReturnType<typeof prepareHumanRamp> = prepareHumanRamp(
     start,
     end,
     fade,
   );
   return { success: true, value: {
-    layer,
+    name: layer.name,
     start: start,
     end: end,
     fade,
@@ -184,7 +184,7 @@ export function prepareHumanLayerWindow(
             ...track,
             start: first,
             end:
-              wholeFilm && first < end && track.end >= end
+              timing === undefined && first < end && track.end >= end
                 ? Infinity
                 : Math.min(track.end, end),
             mask,

@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionVehicleDrive,
 } from "@automovie/interface";
 
-import { AutoMovieMotionVehicle } from "../../primitives/entity/vehicle/AutoMovieMotionVehicle";
+import { tow } from "../nonhuman-transport/vehicle-motion/tow";
 import type { VehicleDriveRefusal } from "../nonhuman-transport/VehicleDriveRefusal";
 import { refuseVehicleDrive } from "../nonhuman-transport/refuseVehicleDrive";
 
@@ -50,7 +50,7 @@ export function finishAnimalDraft<
   if (!moved.success) return moved;
   const animal: IAutoMovieMotionLeggedMoved<Gait, Effector, Animal> = moved.value;
   const { plan }: typeof animal = animal;
-  const cart: IAutoMovieMotionVehicleDrive.IResult<Cart> = AutoMovieMotionVehicle.tow(
+  const cart: IAutoMovieMotionVehicleDrive.IResult<Cart> = tow(
     {
       ...props.cart,
       leader: prepare?.(plan) ?? AutoMovieCoreEntity.prepareReader(plan),

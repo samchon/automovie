@@ -151,7 +151,6 @@ export function fitHumanCaptureCheek(
     },
     prepared.restBones,
     skeleton.helpers,
-    jointAxes,
   )(posed, new Float64Array(points.length));
   const point: THREE.Vector3 = new THREE.Vector3();
   const back: THREE.Vector3 = new THREE.Vector3();

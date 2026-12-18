@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSkateboard } from "../../sport/equipment/AutoMovieArchetypeSkateboard";
 import { SKATEBOARD_POWELL_SOURCE } from "../wearable-geometry/SKATEBOARD_POWELL_SOURCE";
 import { SKATEBOARD_TRUCK_SOURCE } from "../wearable-geometry/SKATEBOARD_TRUCK_SOURCE";
@@ -9,7 +10,7 @@ import { SKATEBOARD_WHEEL_SOURCE } from "../wearable-geometry/SKATEBOARD_WHEEL_S
 
 /** The band of each free skateboard dimension. */
 export const SKATEBOARD_BANDS: Readonly<
-  Record<AutoMovieArchetypeSkateboard.Free, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeSkateboard.Free, IAutoMovieModelBand>
 > = {
   thickness: AutoMovieArchetypeBand.metres(
     (7 / 16) * AutoMovieArchetypeUnits.INCH,

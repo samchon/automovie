@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { prepareElbowStrain } from "../../motion-compiler/reach/elbow/prepareElbowStrain";
 import { prepareWardrobeGripGoal } from "./prepareWardrobeGripGoal";
 
 /**
@@ -36,12 +36,7 @@ export function prepareWardrobeArmGrip(
     side,
     site,
   );
-  const solve: AutoMovieMotionHumanBend.PresetReader =
-    AutoMovieMotionHumanBend.prepareSolve({
-      body,
-      side,
-      fallback: "hang",
-    });
+  const solve = prepareElbowStrain({ body, side, fallback: "hang" });
   return (
     posture: IAutoMovieMotionHumanPosture,
     target: IAutoMovieRigidTransform,
@@ -50,8 +45,7 @@ export function prepareWardrobeArmGrip(
       target.position,
       AutoMovieCoreQuaternion.rotateVector(target.rotation, site),
     );
-    const bend: IAutoMovieVector3 = solve({
-      posture,
+    const bend: IAutoMovieVector3 = solve({ posture })({
       point,
       rotation: target.rotation,
     }).value;

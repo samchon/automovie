@@ -1,12 +1,11 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeFishingRod } from "../../props/tool/AutoMovieArchetypeFishingRod";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFishingRod } from "../../props/tool/AutoMovieArchetypeFishingRod";
 import { LONG_IMPLEMENT_DRAW_ROD_GRIP } from "./LONG_IMPLEMENT_DRAW_ROD_GRIP";
-import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
+import { drawLongImplement } from "./drawLongImplement";
 
-/** Fishing rod standing on its butt, with a lower grip and an axial tip. */
+/** A fishing rod standing on its butt, gripped there and casting from its tip. */
 export function createFishingRodArchetype(
   params: AutoMovieArchetypeFishingRod.IParams = {},
   seed?: number,
@@ -14,46 +13,56 @@ export function createFishingRodArchetype(
   AutoMovieArchetypeFishingRod.Affordance,
   AutoMovieArchetypeFishingRod.Dimension
 > {
-  const admitted = prepareLongImplementDraw<"fishingRod", AutoMovieArchetypeFishingRod.Affordance>(
-    "fishingRod",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawLongImplement("fishingRod", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length!;
-  const radius: number = d.shaftDiameter / 2;
-  builder.rod(
-    "rod",
-    radius,
-    AutoMovieCoreVector3.create(0, 0, 0),
-    AutoMovieCoreVector3.create(0, length, 0),
-    {
-      color: "#2c2f33",
-    },
+  if (!dimensions.success) return dimensions;
+  const values = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeFishingRod.Dimension, number>
+  >;
+  const { length, shaftDiameter, mass } = values;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { shaftDiameter: 1 } }] },
+    values,
   );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, LONG_IMPLEMENT_DRAW_ROD_GRIP / 2, 0),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: 2 * radius,
-    length: LONG_IMPLEMENT_DRAW_ROD_GRIP,
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "fishingRod",
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "rod",
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: null },
+          to: { part: null, offset: { y: length } },
+        },
+        color: "#2c2f33",
+      },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "rod",
+          align: { y: "min" },
+          offset: { y: LONG_IMPLEMENT_DRAW_ROD_GRIP / 2 },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
+        },
+        grip: "power",
+        aperture: shaftDiameter,
+        length: LONG_IMPLEMENT_DRAW_ROD_GRIP,
+      },
+      {
+        id: "tip",
+        kind: "surface",
+        direction: "along",
+        at: { part: "rod", align: { y: "max" } },
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "wood" },
   });
-  builder.affordance({
-    id: "tip",
-    kind: "surface",
-    direction: "along",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, length, 0),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass!) };
 }

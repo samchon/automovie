@@ -1,7 +1,8 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeMirror } from "../../architecture/interior/AutoMovieArchetypeMirror";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { MIRROR_ADA } from "./MIRROR_ADA";
 import { MIRROR_BOBRICK } from "./MIRROR_BOBRICK";
 import { MIRROR_IKORNNES } from "./MIRROR_IKORNNES";
@@ -11,7 +12,7 @@ export const MIRROR_BANDS: Readonly<
   Record<
     AutoMovieArchetypeMirror.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeMirror.Dimension, IAutoMovieArchetypeBand>>
+      Partial<Record<AutoMovieArchetypeMirror.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

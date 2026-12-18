@@ -37,32 +37,80 @@
  * `side` is not moved.
  */
 export namespace IAutoMovieMotionHumanRest {
-  /** Parameters. */
-  export interface IParams {
-    /** The left hand's place; `side` when absent. */
-    left?: IAutoMovieMotionHumanRest.Place;
+  /**
+   * Parameters: each hand at a place of its own, both hands at one place they
+   * hold together, or a chin on a fist whose elbow the other palm supports.
+   */
+  export type IParams =
+    | ISeparate
+    | IPaired<"crossed">
+    | IPaired<"claspedFront">
+    | IPaired<"claspedBehind">
+    | IPaired<"behindHead">
+    | ILeftSupport
+    | IRightSupport;
 
-    /** The right hand's place; `side` when absent. */
-    right?: IAutoMovieMotionHumanRest.Place;
-
+  /** What every rest states. */
+  export interface IHold {
     /**
      * How long the hands stay at their places once they arrive, seconds,
-     * positive; 2 when absent.
+     * positive; 2 when absent. Crossed hands close round the arms within it.
      *
      * @exclusiveMinimum 0
      */
     hold?: number;
   }
 
-  /** A rest place. */
-  export type Place =
-    | "side"
-    | "pocket"
-    | "hip"
+  /** Each hand at a place it holds alone. */
+  export interface ISeparate extends IHold {
+    /** The left hand's place; `side` when absent. */
+    left?: SinglePlace;
+
+    /** The right hand's place; `side` when absent. */
+    right?: SinglePlace;
+  }
+
+  /**
+   * A place that holds both hands, named for both.
+   *
+   * @template At The place.
+   */
+  export interface IPaired<At extends PairedPlace> extends IHold {
+    /** The left hand's place. */
+    left: At;
+
+    /** The right hand's place. */
+    right: At;
+  }
+
+  /** The chin on the right fist, its elbow on the left palm. */
+  export interface ILeftSupport extends IHold {
+    /** The left palm is under the right elbow. */
+    left: "elbowSupport";
+
+    /** The right fist is under the chin. */
+    right: "chinRest";
+  }
+
+  /** The chin on the left fist, its elbow on the right palm. */
+  export interface IRightSupport extends IHold {
+    /** The left fist is under the chin. */
+    left: "chinRest";
+
+    /** The right palm is under the left elbow. */
+    right: "elbowSupport";
+  }
+
+  /** A place one hand holds alone. */
+  export type SinglePlace = "side" | "pocket" | "hip" | "chinRest";
+
+  /** A place both hands hold together. */
+  export type PairedPlace =
     | "crossed"
     | "claspedFront"
     | "claspedBehind"
-    | "behindHead"
-    | "chinRest"
-    | "elbowSupport";
+    | "behindHead";
+
+  /** A rest place. */
+  export type Place = SinglePlace | PairedPlace | "elbowSupport";
 }

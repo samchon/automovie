@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import type { IFilmLayer } from "../../motion-compiler/film/layers/IFilmLayer";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { IPreparedLimbGoal } from "../../prepared-track-sampling/IPreparedLimbGoal";
 import { prepareReadPosedLimb } from "../../prepared-track-sampling/prepareReadPosedLimb";
@@ -43,7 +44,7 @@ export function layer(
   start: number,
   target: IAutoMovieMotionFrameTarget,
   external: IAutoMovieRigidTransform | undefined,
-): IAutoMovieMotionHumanLayer {
+): IFilmLayer {
   const name: string = `bond:${wear.prop}`;
   return {
     name,

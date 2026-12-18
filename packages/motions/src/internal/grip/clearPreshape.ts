@@ -25,7 +25,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { prepareHumanGripClearance } from "../body-kinematics/prepareHumanGripClearance";
 import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../grasp/HUMAN_GRIP_CANDIDATES_CONTACT";
 import { HUMAN_GRIP_CLOSING } from "../grasp/HUMAN_GRIP_CLOSING";
@@ -105,10 +105,10 @@ export function clearPreshape(
   const closing: IAutoMovieRigidTransform | undefined = reader?.frame(
     context.offset + end,
   );
-  const held: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> | undefined =
+  const held: ReturnType<typeof prepareReferenceFrameAt> | undefined =
     input === undefined
       ? undefined
-      : AutoMovieMotionHumanFrame.prepareAt(context, { target: input.target });
+      : prepareReferenceFrameAt(context, { target: input.target });
   const delay: number = input?.delay ?? 0;
   // Each collider's frame in the part's frame at the closing instant and its
   // shape's bounds reader: the same at every second.

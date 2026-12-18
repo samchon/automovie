@@ -1,5 +1,4 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { STANDING_LAMP_KINDS } from "../../internal/practical-lighting/STANDING_LAMP_KINDS";
 import { createStandingLampArchetype } from "../../internal/practical-lighting/createStandingLampArchetype";
 import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 
@@ -16,7 +15,6 @@ export namespace AutoMovieArchetypeStandingLamp {
    * @param seed Numeric seed for omitted values. Seedless overall heights are
    *   0.41 metres for table and 1.53 metres for floor.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeStandingLamp.IParams,
@@ -64,5 +62,5 @@ export namespace AutoMovieArchetypeStandingLamp {
   }
 
   /** The two accepted standing forms in table-then-floor order. */
-  export const KINDS: readonly IParams["kind"][] = STANDING_LAMP_KINDS;
+  export const KINDS: readonly Kind[] = ["tableLamp", "floorLamp"];
 }

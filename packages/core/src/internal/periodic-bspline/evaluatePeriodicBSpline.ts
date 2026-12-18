@@ -1,3 +1,5 @@
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+
 /**
  * Evaluate a closed uniform periodic cubic B-spline of `count` control points
  * `[x_0 .. x_{N-1}, z_0 .. z_{N-1}]` and its phase derivative at phase `t`.
@@ -7,7 +9,7 @@ export function evaluatePeriodicBSpline(
   count: number,
   t: number,
 ): [number, number, number, number] {
-  const u: number = ((((t / (2 * Math.PI)) % 1) + 1) % 1) * count;
+  const u: number = positiveModulo(t / (2 * Math.PI), 1) * count;
   const i: number = Math.min(count - 1, Math.floor(u));
   const f: number = u - i;
   const g: number = 1 - f;

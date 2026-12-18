@@ -1,11 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-/**
- * Units used by the dimension draw.
- */
+import type { AutoMovieArchetypeScenicContainer } from "../../props/container/AutoMovieArchetypeScenicContainer";
+
+/** Each scenic container dimension's unit. */
 export const SCENIC_CONTAINER_UNITS: Readonly<
-  Record<CreateScenicContainerDimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeScenicContainer.Dimension, AutoMovieModelUnit>
 > = {
   width: "m",
   depth: "m",

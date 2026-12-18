@@ -1,4 +1,4 @@
-import { quadraticRoots } from "./quadraticRoots";
+import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
 
 /**
  * The least `t` in (0, span] where `a t^2 + b t + c` reaches zero while

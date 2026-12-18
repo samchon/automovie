@@ -1,8 +1,9 @@
-import "@automovie/core";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CANOE_PADDLE_BANDS } from "../../internal/watercraft-geometry/CANOE_PADDLE_BANDS";
 import { CANOE_PADDLE_UNITS } from "../../internal/watercraft-geometry/CANOE_PADDLE_UNITS";
 import { createCanoePaddleArchetype } from "../../internal/watercraft-geometry/createCanoePaddleArchetype";
@@ -45,10 +46,9 @@ export namespace AutoMovieArchetypeCanoePaddle {
     id?: string;
   }
   /** Units for the paddle envelope, blade size and mass. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = CANOE_PADDLE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    CANOE_PADDLE_UNITS;
   /** Fixed 56-inch model envelope, blade dimensions and product mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     CANOE_PADDLE_BANDS;
 }

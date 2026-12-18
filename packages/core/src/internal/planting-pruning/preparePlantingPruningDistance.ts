@@ -3,6 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
+
 /**
  * Prepare the forward distance where an inside-base unit-axis segment leaves
  * an authored box or sphere, or null when the exit is not before its end.
@@ -39,7 +41,9 @@ export function preparePlantingPruningDistance(
     const oz = base.z - center.z;
     const b = ox * axis.x + oy * axis.y + oz * axis.z;
     const c = ox * ox + oy * oy + oz * oz - squared;
-    const exit = -b + Math.sqrt(b * b - c);
+    const roots: readonly number[] = quadraticRoots(1, 2 * b, c);
+    if (roots.length === 0) return null;
+    const exit: number = Math.max(...roots);
     return exit < length ? exit : null;
   };
 }

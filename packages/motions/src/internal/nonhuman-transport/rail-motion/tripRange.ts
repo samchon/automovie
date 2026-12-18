@@ -1,10 +1,10 @@
 import type { IAutoMovieCoreKernelError } from "@automovie/core";
 
-import type { AutoMovieMotionRail } from "../../../primitives/entity/vehicle/AutoMovieMotionRail";
+import type { IRailTrip } from "./IRailTrip";
 
 /** Admit both limits of the monotone trip on open track. */
 export function tripRange(
-  { path, run }: AutoMovieMotionRail.ITrip,
+  { path, run }: IRailTrip,
   minimum: number,
 ): IAutoMovieCoreKernelError<"head"> | null {
   if (path.closed) return null;

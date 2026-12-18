@@ -17,7 +17,7 @@ import type { IMotionCaptureCase } from "./IMotionCaptureCase";
  * that ignores it is correct too. A failed or empty unfiltered factory yields
  * a refused case and the next named factory still runs. The iteration throws
  * after the last name when a filter matched nothing.
- * Parameter names: Factory names, such as `walk` or `handling-handover`.
+ * Parameter names: Factory names, such as `walk` or `handling-grasp`.
  * Parameter only: Pattern a case's name must match, or null for every case.
  * Returns: The cases, built on demand; iterate once.
  */

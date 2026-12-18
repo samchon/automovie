@@ -22,9 +22,8 @@ import type {
 
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { defaultsValue } from "../defaults/defaultsValue";
 import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -40,6 +39,8 @@ import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { INeed } from "../step/INeed";
 import { measureStepStance } from "../step/measureStepStance";
 import { humanTracePlace } from "../trace-placement/humanTracePlace";
+import { prepareAuthoredHumanTrunkTurn } from "../trunk-authoring/prepareAuthoredHumanTrunkTurn";
+import { prepareHumanTrunkWithinReach } from "../trunk-clearance/prepareHumanTrunkWithinReach";
 import type { IHumanTrunkCrouchRoom } from "../trunk-crouch/IHumanTrunkCrouchRoom";
 import { prepareHumanTrunkCrouchRoom } from "../trunk-crouch/prepareHumanTrunkCrouchRoom";
 import { prepareHumanTrunkPoseFooting } from "../trunk-pose/prepareHumanTrunkPoseFooting";
@@ -152,7 +153,7 @@ export function recourse(
   const stated: boolean = props.recourse !== undefined;
   const valued: IAutoMovieMotionHumanDefault.IValued | undefined = stated
     ? undefined
-    : AutoMovieMotionHumanDefaults.value(context, { key: "reach.recourse" });
+    : defaultsValue(context, { key: "reach.recourse" });
   const ladder: readonly IAutoMovieMotionHumanDefault.Recourse[] =
     props.recourse ??
     (Array.isArray(valued?.value)
@@ -1003,11 +1004,11 @@ export function recourse(
   if ("success" in climb) return withContactWarnings(climb, { warnings });
   const parts: IAutoMovieMotionHumanPreparedPart[] = [];
   function place(
-    result: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>,
+    result: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null>,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
     warnings.push(...(result.warnings ?? []));
     if (!result.success)
-      return { ...result, ...(warnings.length === 0 ? {} : { warnings }) };
+      return { ...result, value: null, ...(warnings.length === 0 ? {} : { warnings }) };
     parts.push(result.value);
     return undefined;
   }
@@ -1016,7 +1017,7 @@ export function recourse(
   else if (lower !== undefined) parts.push(lower.candidate.complete());
   if (turn !== undefined) {
     const refusal: ReturnType<typeof place> = place(
-      AutoMovieMotionHumanTrunk.turn(context, {
+      prepareAuthoredHumanTrunkTurn(context, {
         phases: props.phases,
         start: turn.from,
         end: uprightName,
@@ -1058,7 +1059,7 @@ export function recourse(
   }
   if (climb.leans.length !== 0) {
     const refusal: ReturnType<typeof place> = place(
-      AutoMovieMotionHumanTrunk.within(withParts(context, parts), {
+      prepareHumanTrunkWithinReach(withParts(context, parts), {
         leans: climb.leans,
       }),
     );

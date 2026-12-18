@@ -4,18 +4,23 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanVariation,
-  IAutoMovieMotionPhasesAt,
-  IAutoMovieMotionPhasesCycleSpan,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IHumanOperationScope } from "../motion-compiler/timing/IHumanOperationScope";
+import type { AnchoredPhaseLength } from "./AnchoredPhaseLength";
+import type { IPhaseBeatTimes } from "./IPhaseBeatTimes";
 import type { IPhaseTiming } from "./IPhaseTiming";
 import type { IPhaseTimingAnchor } from "./IPhaseTimingAnchor";
 import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
 import type { IPhaseTimingLayout } from "./IPhaseTimingLayout";
 import type { IPhaseTimingMeasured } from "./IPhaseTimingMeasured";
+import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
+import { isAnchoredPhaseLength } from "./isAnchoredPhaseLength";
 import { measurePhaseLength } from "./measurePhaseLength";
 import { placePinnedPhaseDurations } from "./placePinnedPhaseDurations";
+import { prepareMotionMannerSpanFactor } from "./prepareMotionMannerSpanFactor";
+import { preparePhaseBeatTimes } from "./preparePhaseBeatTimes";
 import { preparePhaseOpenings } from "./preparePhaseOpenings";
 import { preparePhaseTimingAnchor } from "./preparePhaseTimingAnchor";
 
@@ -32,6 +37,7 @@ import { preparePhaseTimingAnchor } from "./preparePhaseTimingAnchor";
  * @param lengths Each phase's length and axis, in order.
  * @param build The clock of the phases' seconds.
  * @param layout The spans and manner pins are placed against.
+ * @param takeoff The takeoff each timed flight is layered over.
  * @returns The clock and the variation reads its phases made.
  */
 export function preparePhaseTiming(
@@ -41,21 +47,43 @@ export function preparePhaseTiming(
     durations: readonly number[],
   ) => IAutoMovieResult<IAutoMovieMotionClock, IAutoMovieMotionError, null>,
   layout: () => IPhaseTimingLayout,
+  takeoff?: IHumanOperationScope["takeoff"],
 ): IAutoMovieResult<IPhaseTiming, IAutoMovieMotionError, null> {
   const warnings: IAutoMovieMotionError[] = [];
+  // A timed operation reads the openings of the phases measured before it.
+  const scope = (
+    measured: readonly number[],
+  ): IHumanOperationScope | undefined =>
+    takeoff === undefined
+      ? undefined
+      : {
+          takeoff,
+          opened: (instant: string): number | undefined => {
+            if (instant === MOTION_CLOCK_START) return 0;
+            const index: number = lengths.findIndex(
+              ({ opening }: IPhaseTimingAxis): boolean => opening === instant,
+            );
+            if (index < 0 || index > measured.length) return undefined;
+            let second: number = 0;
+            for (let i: number = 0; i < index; ++i) second += measured[i]!;
+            return second;
+          },
+        };
+  // The manner multiplies a scaled phase by the tempo, so it is measured
+  // without it. Every other phase is measured at the tempo it plays at.
+  const untimed: IAutoMovieMotionHumanActionContext =
+    (context.tempo ?? 1) === 1 ? context : { ...context, tempo: 1 };
   // An occurrence with no time-relative lengths needs no trial openings.
   type Independent = IPhaseTimingAxis & {
-    length: Exclude<IAutoMovieMotionHumanPhases.Length, IAutoMovieMotionPhasesCycleSpan | IAutoMovieMotionPhasesAt>;
+    length: Exclude<IAutoMovieMotionHumanPhases.Length, AnchoredPhaseLength>;
   };
   if (lengths.every((item: IPhaseTimingAxis): item is Independent =>
-    typeof item.length !== "object" ||
-    item.length === null ||
-    (item.length.type !== "at" && item.length.type !== "cycle"),
+    !isAnchoredPhaseLength(item.length),
   )) {
     const durations: number[] = [];
     const uses: IAutoMovieMotionHumanVariation.IUse[] = [];
     let drawn: Map<string, number> | undefined;
-    for (const { length, axis } of lengths) {
+    for (const { length, axis, scaled } of lengths) {
       let repeat: number = 0;
       if (
         typeof length === "object" &&
@@ -67,7 +95,13 @@ export function preparePhaseTiming(
         drawn.set(length.range.key, repeat + 1);
       }
       const measured: ReturnType<typeof measurePhaseLength> =
-        measurePhaseLength(context, axis, length, repeat);
+        measurePhaseLength(
+          scaled ? untimed : context,
+          axis,
+          length,
+          repeat,
+          scope(durations),
+        );
       warnings.push(...(measured.warnings ?? []));
       if (!measured.success) return { ...measured, ...notices() };
       durations.push(measured.value.duration);
@@ -81,9 +115,15 @@ export function preparePhaseTiming(
   }
   // Each phase's anchor, none for a phase of its own length.
   const anchors: (IPhaseTimingAnchor | undefined)[] = [];
-  for (const axis of lengths) {
+  const beats: IPhaseBeatTimes = preparePhaseBeatTimes(context);
+  for (const [i, axis] of lengths.entries()) {
     const anchor: ReturnType<typeof preparePhaseTimingAnchor> =
-      preparePhaseTimingAnchor(context, axis);
+      preparePhaseTimingAnchor(context, axis, beats, (): number => {
+        const next: IPhaseTimingAxis | undefined = lengths[i + 1];
+        if (next === undefined) return 1;
+        const { modifiers, manner }: IPhaseTimingLayout = layout();
+        return prepareMotionMannerSpanFactor(modifiers, manner)(next.opening);
+      });
     warnings.push(...(anchor.warnings ?? []));
     if (!anchor.success) return { ...anchor, ...notices() };
     anchors.push(anchor.value);
@@ -127,16 +167,17 @@ export function preparePhaseTiming(
       );
       warnings.push(...(measured.warnings ?? []));
       if (!measured.success) return { ...measured, ...notices() };
-      first.push({ duration: measured.value, uses: [] });
+      first.push({ duration: measured.value, uses: anchor.uses ?? [] });
     } else {
       const measured: ReturnType<typeof measurePhaseLength> = measurePhaseLength(
-            context,
+            axis.scaled ? untimed : context,
             axis.axis,
             axis.length as Exclude<
               IAutoMovieMotionHumanPhases.Length,
-              IAutoMovieMotionPhasesCycleSpan | IAutoMovieMotionPhasesAt
+              AnchoredPhaseLength
             >,
             repeats[i],
+            scope(first.map(({ duration }: IPhaseTimingMeasured): number => duration)),
           );
       warnings.push(...(measured.warnings ?? []));
       if (!measured.success) return { ...measured, ...notices() };

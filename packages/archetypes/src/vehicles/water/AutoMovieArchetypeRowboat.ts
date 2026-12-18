@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createRowboatArchetype } from "../../internal/watercraft-geometry/createRowboatArchetype";
-import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
+import { createBoatArchetype } from "../../internal/watercraft-geometry/createBoatArchetype";
+import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 
 /** Public operations for Auto Movie Archetype Rowboat. */
 export namespace AutoMovieArchetypeRowboat {
@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeRowboat {
     AutoMovieArchetypeRowboat.Affordance,
     AutoMovieArchetypeRowboat.Dimension
   > {
-    return createRowboatArchetype(params, seed);
+    return createBoatArchetype({ ...params, kind: "rowboat" }, seed);
   }
 
   /**
@@ -33,16 +33,14 @@ export namespace AutoMovieArchetypeRowboat {
   export type Model = "thamesSkiff" | "whitehallSkiff" | "whitehall17";
 
   /**
-   * The boat construction's dimension set, which the rowing ride reads. This
-   * producer records beam, bladeLength, bladeWidth, depth, draft, length,
-   * mass.
+   * The boats' shared dimensions. A rowboat records its beam, depth, draft,
+   * length and mass, and its oars' `bladeLength` and `bladeWidth`.
    */
   export type Dimension = AutoMovieArchetypeBoat.Dimension;
 
   /**
    * The boats' shared affordance ids, documented on
-   * `AutoMovieArchetypeBoat.Affordance`, which the rowing ride reads. This
-   * producer builds `bow`, `stern`, `floor`, `gunwale`, `thwart0`, `thwart1`,
+   * `AutoMovieArchetypeBoat.Affordance`. This producer builds `bow`, `stern`, `floor`, `gunwale`, `thwart0`, `thwart1`,
    * `sternSeat`, and each side's `leftOarlock`, `leftOar` and `leftHandle` and
    * `rightOarlock`, `rightOar` and `rightHandle`.
    */

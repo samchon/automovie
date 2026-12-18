@@ -1,3 +1,4 @@
+import { quadraticRoots } from "../../polynomial-roots/quadraticRoots";
 import {
   makeMotionKeyFraction,
   roundMotionKeyFraction,
@@ -18,11 +19,7 @@ export function estimateClosedFormRoots(p: readonly bigint[]): number[] {
   const linear: number = roundMotionKeyFraction(
     makeMotionKeyFraction(p[1]!, leading),
   );
-  if (p.length === 3) {
-    const half: number = linear / 2;
-    const root: number = Math.sqrt(half * half - constant);
-    return [-half + root, -half - root];
-  }
+  if (p.length === 3) return quadraticRoots(1, linear, constant);
   const quadratic: number = roundMotionKeyFraction(
     makeMotionKeyFraction(p[2]!, leading),
   );

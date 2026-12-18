@@ -38,7 +38,6 @@ export function reduceHullSegmentSimplex(
       vertices[1]!,
       vertices[2]!,
       out,
-      work,
     );
     return true;
   }
@@ -70,7 +69,7 @@ export function reduceHullSegmentSimplex(
       (ow.x - pw.x) * nx + (ow.y - pw.y) * ny + (ow.z - pw.z) * nz;
     if (-(pw.x * nx + pw.y * ny + pw.z * nz) * side >= 0 && side !== 0)
       continue;
-    nearestHullSegmentTriangle(p, q, r, face, work);
+    nearestHullSegmentTriangle(p, q, r, face);
     const u: IAutoMovieVector3 = combineHullSegmentSimplex(face, work.measure);
     const distance: number = u.x * u.x + u.y * u.y + u.z * u.z;
     if (distance < least) {

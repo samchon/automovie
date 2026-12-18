@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
+import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
 import {
   inverse as inverseQuaternion,
   multiply,
@@ -62,14 +63,13 @@ export function prepareHumanoidSurfaceRayExit(
       const op: IAutoMovieVector3 = subtract(oc, scale(axis, dot(oc, axis)));
       const qa: number = dot(dp, dp);
       if (qa > 1e-12) {
-        const qb: number = dot(op, dp);
-        const disc: number =
-          qb * qb -
-          qa *
-            (dot(op, op) -
-              shape.radius * shape.radius);
-        if (disc >= 0) {
-          const t: number = (-qb + Math.sqrt(disc)) / qa;
+        const roots: readonly number[] = quadraticRoots(
+          qa,
+          2 * dot(op, dp),
+          dot(op, op) - shape.radius * shape.radius,
+        );
+        if (roots.length > 0) {
+          const t: number = Math.max(...roots);
           const along: number = dot(add(oc, scale(d, t)), axis);
           if (along >= 0 && along <= 2 * shape.halfLength)
             far = Math.max(far, t);

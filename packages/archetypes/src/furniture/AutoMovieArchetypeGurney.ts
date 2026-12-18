@@ -12,7 +12,6 @@ export namespace AutoMovieArchetypeGurney {
    * @param seed Numeric seed for omitted dimensions. Without it the litter is
    *   0.6955 metres and the mattress top is 0.8355 metres high.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeGurney.IParams | undefined = undefined,

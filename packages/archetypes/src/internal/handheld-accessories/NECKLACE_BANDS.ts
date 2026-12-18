@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeNecklace } from "../../props/equipment/AutoMovieArchetypeNecklace";
 import { NECKLACE_BREADTH_SOURCE } from "../wearable-geometry/NECKLACE_BREADTH_SOURCE";
 import { NECKLACE_CHAIN_MASS_SOURCE } from "../wearable-geometry/NECKLACE_CHAIN_MASS_SOURCE";
@@ -12,7 +13,7 @@ import { NECKLACE_RIBBON_SOURCE } from "../wearable-geometry/NECKLACE_RIBBON_SOU
 export const NECKLACE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeNecklace.Kind,
-    Readonly<Record<AutoMovieArchetypeNecklace.Dimension, IAutoMovieArchetypeBand>>
+    Readonly<Record<AutoMovieArchetypeNecklace.Dimension, IAutoMovieModelBand>>
   >
 > = {
   chain: {

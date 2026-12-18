@@ -1,21 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeWoodenDummy } from "../../gym/AutoMovieArchetypeWoodenDummy";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { WOODEN_DUMMY_BANDS } from "./WOODEN_DUMMY_BANDS";
-import { WOODEN_DUMMY_MIDDLE_TO_LEG } from "./WOODEN_DUMMY_MIDDLE_TO_LEG";
 import { WOODEN_DUMMY_UNITS } from "./WOODEN_DUMMY_UNITS";
-import { WOODEN_DUMMY_UPPER_TO_MIDDLE } from "./WOODEN_DUMMY_UPPER_TO_MIDDLE";
+import { declareWoodenDummy } from "./declareWoodenDummy";
 
-/**
- * A wing chun wooden dummy: an upright trunk with two upper arms, a middle arm
- * below them and one leg angled down to the floor, all toward `+Z`.
- */
+/** Draw and compile a wing chun wooden dummy. */
 export function createWoodenDummyArchetype(
   params: AutoMovieArchetypeWoodenDummy.IParams = {},
   seed?: number,
@@ -23,148 +14,15 @@ export function createWoodenDummyArchetype(
   AutoMovieArchetypeWoodenDummy.Affordance,
   AutoMovieArchetypeWoodenDummy.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWoodenDummy.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWoodenDummy.Dimension>(
-      "woodenDummy",
-      WOODEN_DUMMY_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeWoodenDummy.Dimension, number> =
-    draw.dimensions(WOODEN_DUMMY_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeWoodenDummy.Affordance,
-    AutoMovieArchetypeWoodenDummy.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "wood",
-    id: params.id,
-    name: "wooden dummy",
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "woodenDummy",
+    units: WOODEN_DUMMY_UNITS,
+    seed,
+    fixed: params,
+    bands: WOODEN_DUMMY_BANDS,
   });
-  const radius: number = d.diameter / 2;
-  const arm: number = 0.025;
-  const upper: number = d.shoulder;
-  const middle: number =
-    upper - WOODEN_DUMMY_UPPER_TO_MIDDLE;
-  const knee: number = middle - WOODEN_DUMMY_MIDDLE_TO_LEG;
-  const top: number = Math.max(upper + 0.15, knee + d.height);
-  const bottom: number = top - d.height;
-  const color: string = "#7a4a26";
-  builder.rod(
-    "trunk",
-    radius,
-    AutoMovieCoreVector3.create(0, bottom, 0),
-    AutoMovieCoreVector3.create(0, top, 0),
-    { color },
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareWoodenDummy(dimensions.value, params.id),
   );
-  const reach: number = radius + d.arm;
-  for (const [name, x] of [
-    ["armLeft", 0.06],
-    ["armRight", -0.06],
-  ] as const)
-    builder.rod(
-      name,
-      arm,
-      AutoMovieCoreVector3.create(x, upper, 0),
-      AutoMovieCoreVector3.create(x * 2, upper, reach),
-      { color },
-    );
-  builder.rod(
-    "armMiddle",
-    arm,
-    AutoMovieCoreVector3.create(0, middle, 0),
-    AutoMovieCoreVector3.create(0, middle, reach),
-    {
-      color,
-    },
-  );
-  // The leg leaves the trunk level, then bends down to the floor.
-  const legEnd: number = radius + d.leg;
-  builder.rod(
-    "legUpper",
-    arm * 1.4,
-    AutoMovieCoreVector3.create(0, knee, 0),
-    AutoMovieCoreVector3.create(0, knee, 0.55 * legEnd),
-    {
-      color,
-    },
-  );
-  // The lower leg runs from the bend toward the floor point and stops short
-  // along that line by r dz / dy, so its flat end's rim, not its axis, meets
-  // the floor.
-  const bend: ReturnType<typeof AutoMovieCoreVector3.create> =
-    AutoMovieCoreVector3.create(0, knee, 0.55 * legEnd);
-  const floor: ReturnType<typeof AutoMovieCoreVector3.create> =
-    AutoMovieCoreVector3.create(0, 0, legEnd);
-  const shin: ReturnType<typeof AutoMovieCoreVector3.create> =
-    AutoMovieCoreVector3.subtract(floor, bend);
-  builder.rod(
-    "legLower",
-    arm * 1.4,
-    bend,
-    AutoMovieCoreVector3.subtract(
-      floor,
-      AutoMovieCoreVector3.scale(
-        shin,
-        (arm * 1.4 * shin.z) / knee / AutoMovieCoreVector3.length(shin),
-      ),
-    ),
-    {
-      color,
-    },
-  );
-
-  function face(
-    id: AutoMovieArchetypeWoodenDummy.Affordance,
-    point: ReturnType<typeof AutoMovieCoreVector3.create>,
-    normal: ReturnType<typeof AutoMovieCoreVector3.create>,
-    width: number,
-  ): void {
-    builder.affordance({
-      id,
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.facing(
-        point,
-        normal,
-        AutoMovieCoreVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width,
-      depth: width,
-    });
-  }
-  face(
-    "trunk",
-    AutoMovieCoreVector3.create(0, (upper + middle) / 2, radius),
-    AutoMovieCoreVector3.create(0, 0, 1),
-    d.diameter,
-  );
-  face(
-    "armLeft",
-    AutoMovieCoreVector3.create(0.12, upper + arm, reach - 0.05),
-    AutoMovieCoreVector3.create(0, 1, 0),
-    2 * arm,
-  );
-  face(
-    "armRight",
-    AutoMovieCoreVector3.create(-0.12, upper + arm, reach - 0.05),
-    AutoMovieCoreVector3.create(0, 1, 0),
-    2 * arm,
-  );
-  face(
-    "armMiddle",
-    AutoMovieCoreVector3.create(0, middle + arm, reach - 0.05),
-    AutoMovieCoreVector3.create(0, 1, 0),
-    2 * arm,
-  );
-  face(
-    "leg",
-    AutoMovieCoreVector3.create(0, knee, 0.55 * legEnd + 1.4 * arm),
-    AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.create(0, 0.4, 1)),
-    2.8 * arm,
-  );
-  return { success: true, value: builder.build(d.mass) };
 }

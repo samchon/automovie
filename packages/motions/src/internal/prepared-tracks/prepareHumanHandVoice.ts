@@ -35,8 +35,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
@@ -205,7 +205,7 @@ export function prepareHumanHandVoice<Instant extends string>(
   }
   const stringTravel = instrument.type !== "fretted"
     ? undefined
-    : AutoMovieMotionHumanDefaults.number(context, { key: "press.string" });
+    : defaultsNumber(context, { key: "press.string" });
   const keyRest: Readonly<Record<string, number>> | undefined =
     instrument.type === "keys" ? prop.state?.(context.offset) : undefined;
   const strokes: IStroke[] = [];
@@ -516,6 +516,7 @@ function fitHand(
   const limb = side === "left" ? "leftArm" : "rightArm";
   const wrist = side === "left" ? "leftHand" : "rightHand";
   const elbow = side === "left" ? "leftLowerArm" : "rightLowerArm";
+  const orient: ReturnType<typeof prepareRotation> = prepareRotation(side);
   const shoulder = side === "left" ? "leftUpperArm" : "rightUpperArm";
   const frameBones = preparePoseBones(
     body,
@@ -526,7 +527,7 @@ function fitHand(
   );
   const warnings: IAutoMovieMotionError[] = [];
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body, entry.pose);
-  const hover = AutoMovieMotionHumanDefaults.number(context, {
+  const hover = defaultsNumber(context, {
     key: "press.hover",
   });
   const times: number[] = [...new Set([
@@ -608,19 +609,24 @@ function fitHand(
       const center: IAutoMovieVector3 = mean(
         close.map((item: IGoal): IAutoMovieVector3 => item.point),
       );
-      const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanHand.pressFacing(
-        {
-          side,
-          point: center,
-          // Across a lap the pelvis lies below the strings. Let each hand
-          // approach along the soundboard from its own shoulder, keeping the
-          // finger pad and the supported instrument at their material sites.
-          from: binding.type === "mounted"
-            ? bones[AutoMovieCoreBoneIndex[shoulder]]!.worldPosition
-            : posture.root,
-          normal: close[0]!.normal,
-        },
+      // A hand over a mounted instrument approaches from its shoulder.
+      // Project that approach onto the contact plane to aim the fingers.
+      const from: IAutoMovieVector3 = binding.type === "mounted"
+        ? bones[AutoMovieCoreBoneIndex[shoulder]]!.worldPosition
+        : posture.root;
+      const normal: IAutoMovieVector3 = close[0]!.normal;
+      const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(center, from);
+      const along: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+        toward,
+        normal,
+        -AutoMovieCoreVector3.dot(toward, normal),
       );
+      const rotation: IAutoMovieQuaternion = orient({
+        fingers: AutoMovieCoreVector3.length(along) > 0
+          ? along
+          : { x: 0, y: 0, z: 1 },
+        palm: AutoMovieCoreVector3.scale(normal, -1),
+      });
       const wrists: IAutoMovieVector3[] = close.map(
         ({ stroke, point }: IGoal): IAutoMovieVector3 =>
           AutoMovieCoreVector3.subtract(
@@ -846,7 +852,6 @@ function fitHand(
   );
   const certified: ReturnType<typeof verify.certify> = verify.certify(
     tracks,
-    poses,
     start,
     end,
   );

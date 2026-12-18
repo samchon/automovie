@@ -1,14 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
 
-/**
- * Gives the unit for each dimension in the bands, catalogue figures and provenance.
- */
+/** Metres for extents and drawer travel, degrees for a door's swing. */
 export const STORAGE_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeStorage.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeStorage.Dimension, AutoMovieModelUnit>
 > = {
   width: "m",
   height: "m",

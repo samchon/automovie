@@ -12,6 +12,12 @@ export interface IAutoMovieGarmentEdge {
    */
   readonly points: readonly IAutoMovieVector2[];
   /**
+   * True when the inner points only sample one line or curve. A surface sewn at
+   * a spacing then sets its own vertices along the polyline. Inner points are
+   * corners otherwise, and each stays a vertex.
+   */
+  readonly sampled?: boolean;
+  /**
    * Outward cut offset in metres.
    *
    * @minimum 0

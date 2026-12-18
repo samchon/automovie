@@ -1,0 +1,61 @@
+import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
+import type { IAutoMovieModelBand } from "./IAutoMovieModelBand";
+import type { IAutoMovieModelChoice } from "./IAutoMovieModelChoice";
+import type { IAutoMovieModelConstraint } from "./IAutoMovieModelConstraint";
+import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
+
+/**
+ * The dimensions and discrete choices that decide a variant.
+ *
+ * One draw admits the author's values, selects every choice, draws the rest and
+ * reports all findings at once. Every dimension and axis has its own random
+ * stream, so fixing one keeps the others, except those a constraint couples to
+ * it.
+ *
+ * @template Dimension The family's dimensions.
+ * @template Choices The option names of each axis, by axis; an axis that exists
+ *   only under an option is optional.
+ */
+export interface IAutoMovieModelDraw<
+  Dimension extends string = string,
+  Choices extends object = Record<string, string>,
+> {
+  /** The family's name, such as `barbell`, which refusals carry. */
+  family: string;
+
+  /** Unit of every dimension the family has, in any variant. */
+  units: Readonly<Record<Dimension, AutoMovieModelUnit>>;
+
+  /** Seed of the drawn values; absent, every band gives its midpoint. */
+  seed?: number | undefined;
+
+  /**
+   * The author's values. A family's whole parameter record fits here; only the
+   * declared dimensions are read.
+   */
+  fixed?: Readonly<Partial<Record<Dimension, number | undefined>>>;
+
+  /** Ranges every variant shares. */
+  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
+
+  /** The discrete choices by axis, such as `kind` or `size`. */
+  choices?: {
+    readonly [Axis in keyof Choices]: IAutoMovieModelChoice<
+      Dimension,
+      NonNullable<Choices[Axis]> & string
+    >;
+  };
+
+  /**
+   * Dimensions that follow from the others once those are decided. A band or a
+   * figure of the same dimension wins over its law, and an author value for a
+   * dimension its law decides is refused.
+   */
+  laws?: Readonly<Partial<Record<Dimension, IAutoMovieModelLaw<Dimension>>>>;
+
+  /**
+   * Rows that couple dimensions; a row with an absent dimension, or one a law
+   * decides, is skipped.
+   */
+  constraints?: readonly IAutoMovieModelConstraint<Dimension>[];
+}

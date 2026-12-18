@@ -18,7 +18,6 @@ export namespace AutoMovieArchetypeLantern {
    * @param seed Numeric seed for omitted values. Omit it for a 0.3048 metre
    *   body and 0.4064 metre raised-bail height.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeLantern.IParams | undefined = undefined,

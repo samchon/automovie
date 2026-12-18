@@ -8,9 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanDefaults,
-} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsValue } from "../defaults/defaultsValue";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   prepareHumanTrunkPoseTip,
@@ -78,7 +76,7 @@ export function prepareHumanReachMeasuredPoint(
   const reach: number = extent.value;
   const shoulder: IAutoMovieVector3 = check(posture, stood).root;
   const leaned: IAutoMovieMotionHumanDefault.IValued | undefined = arm && allowLean
-    ? AutoMovieMotionHumanDefaults.value(context, { key: "reach.lean" })
+    ? defaultsValue(context, { key: "reach.lean" })
     : undefined;
   const uses: readonly IAutoMovieMotionHumanDefault.IUse[] =
     leaned === undefined ? read : [...read, leaned.use];

@@ -72,6 +72,10 @@ export namespace PlaygroundAddress {
         `The address carries a composition of version ${String(version)}; this page reads versions ${READS.join(" and ")}`,
       );
     const composition: IPlaygroundComposition = value as IPlaygroundComposition;
+    if (rigged(composition.entityMotion))
+      throw new Error(
+        "The address carries trousers on a rig, which this page no longer plays; name the trousers in garments with the performer who wears them",
+      );
     const objects: IPlaygroundComposition.IObject[] | undefined = readObjects(
       composition.objects,
     );
@@ -87,6 +91,8 @@ export namespace PlaygroundAddress {
           record(mutual.cast) &&
           record(mutual.params),
       ) ||
+      (composition.garments !== undefined &&
+        !(Array.isArray(composition.garments) && composition.garments.every(garment))) ||
       (composition.entityMotion !== undefined &&
         !entityMotion(composition.entityMotion)) ||
       (composition.water !== undefined &&
@@ -121,14 +127,20 @@ export namespace PlaygroundAddress {
         value.water.every((law: unknown): boolean =>
           record(law) && token(law.name) && token(law.subject) && record(law.params),
         ))) && (value.cloth === undefined || (record(value.cloth) &&
-          token(value.cloth.subject) && (
-            (value.cloth.name === "AutoMovieMotionGarmentPose.prepare" && numeric(value.cloth.bend)) ||
-            (value.cloth.name === "AutoMovieMotionGarmentPose.carry" && numeric(value.cloth.lift)) ||
-            (value.cloth.name === "AutoMovieMotionCloth.capsuleExchange" &&
-              token(value.cloth.capsule) && record(value.cloth.velocity) &&
-              numeric(value.cloth.velocity.x) && numeric(value.cloth.velocity.y) &&
-              numeric(value.cloth.velocity.z))
-          )));
+          token(value.cloth.subject) &&
+          value.cloth.name === "AutoMovieMotionCloth.capsuleExchange" &&
+          token(value.cloth.capsule) && vector(value.cloth.velocity)));
+  }
+
+  /** Whether a value names a garment the page cuts and the performer it is cut for. */
+  function garment(value: unknown): boolean {
+    return record(value) && token(value.subject) && value.kind === "trousers" && token(value.wearer);
+  }
+
+  /** Whether a study bends or lifts trousers on a rig, with nobody wearing them. */
+  function rigged(value: unknown): boolean {
+    return record(value) && record(value.cloth) && typeof value.cloth.name === "string" &&
+      value.cloth.name.startsWith("AutoMovieMotionGarmentPose.");
   }
 
   /** Canonicalize cuts without changing a saved composition's other data. */
@@ -262,7 +274,7 @@ export namespace PlaygroundAddress {
     if (value === undefined) return undefined;
     if (!Array.isArray(value))
       throw new Error("The address carries a composition that cannot be read");
-    const objects: unknown[] = value.map(migrateObjectSeed);
+    const objects: unknown[] = value.map(migrateObjectSeed).map(migrateWornSlot);
     if (!objects.every(object))
       throw new Error("The address carries a composition that cannot be read");
     return objects;
@@ -273,6 +285,20 @@ export namespace PlaygroundAddress {
     if (!record(value) || (!token(value.seed) && value.seed !== ""))
       return value;
     return { ...value, seed: Number(value.seed) };
+  }
+
+  /**
+   * Keep the side of a saved costume piece, which named the body part its kind
+   * already covers.
+   */
+  function migrateWornSlot(value: unknown): unknown {
+    if (!record(value) || !record(value.worn)) return value;
+    const { slot, ...worn } = value.worn;
+    if (slot === "head" || slot === "chest") return { ...value, worn };
+    const side: string | undefined = typeof slot === "string"
+      ? /^(left|right)(?:Hand|LowerArm|LowerLeg)$/u.exec(slot)?.[1]
+      : undefined;
+    return side === undefined ? value : { ...value, worn: { ...worn, side } };
   }
 
   /**
@@ -377,12 +403,17 @@ export namespace PlaygroundAddress {
     );
   }
 
-  /** A site's tagged form; a region name is the region shorthand. */
+  /**
+   * A site's tagged form. A region name is the region shorthand, and a saved
+   * address may still hold a bone and point without the tag.
+   */
   function taggedSite(
-    at: IAutoMovieHumanForceSite.Input,
+    at:
+      | IAutoMovieHumanForceSite.Input
+      | Omit<Extract<IAutoMovieHumanForceSite, { type: "bone" }>, "type">,
   ): IAutoMovieHumanForceSite {
     if (typeof at === "string") return { type: "region", region: at };
-    if (at.type !== undefined) return at;
+    if ("type" in at) return at;
     return { type: "bone", bone: at.bone, point: at.point };
   }
 
@@ -484,8 +515,6 @@ export namespace PlaygroundAddress {
       (value.trajectory === undefined || trajectory(value.trajectory)) &&
       (value.tow === undefined || (record(value.tow) && value.trajectory === undefined &&
         token(value.tow.leader) && token(value.tow.site))) &&
-      (value.aidWalk === undefined ||
-        (record(value.aidWalk) && token(value.aidWalk.subject))) &&
       (value.joints === undefined ||
         (value.trajectory !== undefined &&
           record(value.joints) &&
@@ -498,11 +527,14 @@ export namespace PlaygroundAddress {
               ),
           ))) &&
       (value.worn === undefined ||
-        // A piece fitted to its wearer names the slot it covers; the fitting
-        // refuses a slot its kind does not cover.
+        // A piece fitted to its wearer names at most the side it covers; its
+        // kind names the bone.
         (record(value.worn) &&
           typeof value.worn.subject === "string" &&
-          typeof value.worn.slot === "string" &&
+          value.worn.slot === undefined &&
+          (value.worn.side === undefined ||
+            value.worn.side === "left" ||
+            value.worn.side === "right") &&
           value.worn.bone === undefined &&
           value.worn.offset === undefined &&
           value.worn.contact === undefined &&
@@ -559,7 +591,7 @@ export namespace PlaygroundAddress {
         (value.worn === undefined && value.fixed !== true &&
           value.mounted === undefined && value.sheath === undefined &&
           value.trajectory === undefined && value.tow === undefined &&
-          value.joints === undefined && value.aidWalk === undefined &&
+          value.joints === undefined &&
           textile(value.soft))) &&
       typeof value.yaw === "number"
     );

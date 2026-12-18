@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCleaning } from "../../props/household/AutoMovieArchetypeCleaning";
 import { CLEANING_CLOTH_SOURCE } from "./CLEANING_CLOTH_SOURCE";
 import { CLEANING_SPONGE_SOURCE } from "./CLEANING_SPONGE_SOURCE";
@@ -9,7 +10,7 @@ import { CLEANING_SPONGE_SOURCE } from "./CLEANING_SPONGE_SOURCE";
 export const CLEANING_BANDS: Readonly<
   Record<
     AutoMovieArchetypeCleaning.Kind,
-    Readonly<Record<AutoMovieArchetypeCleaning.Dimension, IAutoMovieArchetypeBand>>
+    Readonly<Record<AutoMovieArchetypeCleaning.Dimension, IAutoMovieModelBand>>
   >
 > = {
   cloth: {

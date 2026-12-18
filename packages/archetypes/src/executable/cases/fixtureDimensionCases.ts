@@ -1,0 +1,138 @@
+import { AutoMovieArchetypeBollard } from "../../architecture/structure/AutoMovieArchetypeBollard";
+import { AutoMovieArchetypeFireHydrant } from "../../architecture/structure/AutoMovieArchetypeFireHydrant";
+import { AutoMovieArchetypeLampPost } from "../../architecture/structure/AutoMovieArchetypeLampPost";
+import { AutoMovieArchetypeRoundabout } from "../../architecture/structure/AutoMovieArchetypeRoundabout";
+import { AutoMovieArchetypeTrafficCone } from "../../architecture/structure/AutoMovieArchetypeTrafficCone";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { ArchetypePoint } from "./ArchetypePoint";
+import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+
+const INCH: number = AutoMovieArchetypeUnits.INCH;
+const FOOT: number = AutoMovieArchetypeUnits.FOOT;
+
+/** A millimetre, the tolerance of a placed contact. */
+const MM: number = 1e-3;
+
+const ORIGIN: ArchetypePoint = { at: {} };
+
+/** A site stands this far from the origin along one axis. */
+function stands(
+  name: string,
+  site: string,
+  along: "x" | "y" | "z",
+  equals: number,
+): IArchetypePromise {
+  return {
+    name,
+    read: { type: "distance", from: ORIGIN, to: { site }, along },
+    equals,
+    within: MM,
+  };
+}
+
+/** The street furniture whose published sizes the sources measure. */
+export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
+  {
+    "roundabout-deck-over-its-band-refused": {
+      // The band states a playground deck of 0.1 to 0.2 m; 0.3 m is outside it.
+      create: () => AutoMovieArchetypeRoundabout.create({ height: 0.3 }),
+      refused: true,
+    },
+    "bollard-reliance-stands-36-in": {
+      create: () => AutoMovieArchetypeBollard.create({}),
+      promises: [
+        {
+          name: "it stands 36 in",
+          read: { type: "extent", along: "y" },
+          equals: 36 * INCH,
+          within: MM,
+        },
+        stands("its top face is at the top", "top", "y", 36 * INCH),
+      ],
+    },
+    "fire-hydrant-american-darling": {
+      create: () => AutoMovieArchetypeFireHydrant.create({}),
+      promises: [
+        {
+          name: "it stands AMERICAN-Darling's 30.5 in",
+          read: { type: "extent", along: "y" },
+          equals: 30.5 * INCH,
+          within: MM,
+        },
+        stands("its operating nut is on top", "nut", "y", 30.5 * INCH),
+        stands("the pumper faces 8.84 in toward +Z", "pumper", "z", 8.84 * INCH),
+        stands("the left hose faces 8.48 in toward +X", "hoseLeft", "x", 8.48 * INCH),
+        stands(
+          "the right hose faces 8.48 in toward -X",
+          "hoseRight",
+          "x",
+          -8.48 * INCH,
+        ),
+        {
+          name: "the pumper reaches beyond the barrel",
+          read: { type: "extent", along: "z", parts: ["pumper"] },
+          least: 1e-6,
+        },
+      ],
+    },
+    ...Object.fromEntries(
+      [18, 28].map((inches: number): [string, IArchetypeCase] => [
+        `traffic-cone-${inches}-in`,
+        {
+          create: () =>
+            AutoMovieArchetypeTrafficCone.create({
+              model: `cone ${inches} in` as AutoMovieArchetypeTrafficCone.Model,
+            }),
+          promises: [
+            {
+              name: `it stands the MUTCD's ${inches} in`,
+              read: { type: "extent", along: "y" },
+              equals: inches * INCH,
+              within: MM,
+            },
+            {
+              name: "its base is Brimar's 13.4 in per 28 in of height",
+              read: { type: "extent", along: "x", parts: ["base"] },
+              equals: (13.4 / 28) * inches * INCH,
+              within: MM,
+            },
+          ],
+        },
+      ]),
+    ),
+    "lamp-post-wave": {
+      create: () => AutoMovieArchetypeLampPost.create({}),
+      promises: [
+        {
+          name: "the shaft's top stands 12 ft above the ground",
+          read: {
+            type: "distance",
+            from: ORIGIN,
+            to: { parts: ["shaft"], align: { y: "max" } },
+            along: "y",
+          },
+          equals: 12 * FOOT,
+          within: MM,
+        },
+        {
+          name: "the luminaire is Sternberg's 21 in wide",
+          read: { type: "extent", along: "x", parts: ["luminaire"] },
+          equals: 21 * INCH,
+          within: MM,
+        },
+        {
+          name: "the luminaire is Sternberg's 40 in tall",
+          read: { type: "extent", along: "y", parts: ["luminaire"] },
+          equals: 40 * INCH,
+          within: MM,
+        },
+        {
+          name: "the base is 9 1/4 in across",
+          read: { type: "extent", along: "x", parts: ["base"] },
+          equals: (9 + 1 / 4) * INCH,
+          within: MM,
+        },
+      ],
+    },
+  };

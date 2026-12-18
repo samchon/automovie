@@ -1,13 +1,14 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeRamp } from "../../architecture/structure/AutoMovieArchetypeRamp";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { RAMP_ADA } from "./RAMP_ADA";
 
 /**
  * Accepts slope 1:20 to 1:12, rise 0.15 to 0.76 m, width 0.915 to 1.2 m and
  * mass 200 to 600 kg, including both ends.
  */
-export const RAMP_BANDS: Readonly<Record<AutoMovieArchetypeRamp.Dimension, IAutoMovieArchetypeBand>> = {
+export const RAMP_BANDS: Readonly<Record<AutoMovieArchetypeRamp.Dimension, IAutoMovieModelBand>> = {
   slope: AutoMovieArchetypeBand.of(
     "",
     1 / 20,

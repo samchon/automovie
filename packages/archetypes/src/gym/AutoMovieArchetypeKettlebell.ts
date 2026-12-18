@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { KETTLEBELL_BANDS } from "../internal/load-models/KETTLEBELL_BANDS";
 import { KETTLEBELL_UNITS } from "../internal/load-models/KETTLEBELL_UNITS";
 import { KETTLEBELL_WINDOW } from "../internal/load-models/KETTLEBELL_WINDOW";
@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeKettlebell {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = KETTLEBELL_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -76,6 +76,6 @@ export namespace AutoMovieArchetypeKettlebell {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = KETTLEBELL_BANDS;
 }

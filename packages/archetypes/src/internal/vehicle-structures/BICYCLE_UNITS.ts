@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBicycle } from "../../vehicles/land/AutoMovieArchetypeBicycle";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const BICYCLE_UNITS: Readonly<
-  Record<AutoMovieArchetypeBicycle.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeBicycle.Dimension, AutoMovieModelUnit>
 > = {
   wheelDiameter: "m",
   headAngle: "degrees",

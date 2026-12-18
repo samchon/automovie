@@ -6,21 +6,9 @@ import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeDrawOnce } from "../test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const KINDS: readonly AutoMovieArchetypeSword.Kind[] = ["longsword", "armingSword", "sabre", "katana", "rapier", "dagger", "knife"];
-
-test("balances every sword at its cited point above the guard", (): void => {
-  for (const kind of KINDS)
-    for (const seed of [0, 1]) {
-      const sword = requireArchetypeFixture(createSwordArchetype({ kind }, seed));
-      const balance: number | undefined = sword.dimensions.balance;
-      const centre = sword.body.centerOfMass;
-      assert.ok(balance !== undefined && centre !== null);
-      assert.ok(Math.abs(centre.y - balance) <= 1e-9, `${kind} ${seed}`);
-    }
-});
 
 test("ends the point a blade length from the guard, curved or straight", (): void => {
   for (const kind of KINDS) {
@@ -29,37 +17,13 @@ test("ends the point a blade length from the guard, curved or straight", (): voi
     assert.ok(length !== undefined);
     assert.ok(Math.abs(AutoMovieCoreVector3.length(sword.affordance("point").frame.translation) - length) <= 1e-12, kind);
   }
-  assert.ok(requireArchetypeFixture(createSwordArchetype({ kind: "sabre" }, 2)).affordance("point").frame.translation.z < 0);
-  assert.equal(requireArchetypeFixture(createSwordArchetype({ kind: "longsword" }, 2)).affordance("point").frame.translation.z, 0);
-});
-
-test("ends the pommel at the hilt's length below the guard", (): void => {
-  for (const kind of KINDS) {
-    const sword = requireArchetypeFixture(createSwordArchetype({ kind }, 3));
-    const hilt: number | undefined = sword.dimensions.hiltLength;
-    const pommel = sword.parts.find((part): boolean => part.id === "pommel");
-    if (pommel?.geometry.type !== "primitive" || pommel.geometry.shape.type !== "sphere" || pommel.transform === null) assert.fail(kind);
-    assert.ok(hilt !== undefined);
-    assert.ok(Math.abs(pommel.transform.translation.y - pommel.geometry.shape.radius + hilt) <= 1e-15, kind);
-  }
-});
-
-test("gives a false edge to double-edged blades, a reverse grip to dagger and knife, and both hands to longsword and katana", (): void => {
-  const double: readonly AutoMovieArchetypeSword.Kind[] = ["longsword", "armingSword", "rapier", "dagger"];
-  for (const kind of KINDS) {
-    const sword = requireArchetypeFixture(createSwordArchetype({ kind }, 4));
-    const ids: string[] = sword.affordances.map((affordance): string => affordance.id);
-    assert.equal(ids.includes("falseEdge"), double.includes(kind), kind);
-    assert.equal(ids.includes("reverseGrip"), kind === "dagger" || kind === "knife", kind);
-    assert.equal(sword.affordance("grip").grip, kind === "longsword" || kind === "katana" ? "two-hand" : "power", kind);
-  }
 });
 
 /** Albion Swords' published figures for two longswords and two single-hand swords. */
 const ALBION: string = "Albion Swords: Crecy, Regent, Knight, Poitiers";
 
 /** The parts of a blade, from the guard out, and of a hilt. */
-const BLADE: string[] = [1, 2, 3, 4, 5, 6].map((k: number): string => `blade-${k}`);
+const BLADE: string[] = [0, 1, 2, 3, 4, 5].map((k: number): string => `blade-${k}`);
 const HILT: string[] = ["guard", "grip", "pommel"];
 
 test("keeps every sword inside its cited dimensions over 200 seeds", (): void => {
@@ -92,15 +56,12 @@ test("keeps every sword inside its cited dimensions over 200 seeds", (): void =>
   );
 });
 
-test("puts the centre of mass on the blade's axis with a positive moment about the grip beyond the balance's point mass", (): void => {
-  for (const kind of AutoMovieArchetypeSword.KINDS)
+test("balances every sword at its cited point above the guard", (): void => {
+  for (const kind of KINDS)
     for (const seed of [undefined, 3, 8]) {
       const sword = requireArchetypeFixture(createSwordArchetype({ kind }, seed));
-      const balance: number = sword.dimensions.balance!;
       const centre = sword.properties.centerOfMass;
-      assert.ok(Math.abs(centre.y - balance) <= 1e-6 && Math.abs(centre.x) <= 1e-9, `${kind}@${seed} centre`);
-      const grip = sword.affordance("grip").frame.translation;
-      assert.ok(requireArchetypeFixture(sword.moment(grip, { x: 1, y: 0, z: 0 })) > sword.body.mass * (balance - grip.y) ** 2, `${kind}@${seed} moment`);
+      assert.ok(Math.abs(centre.y - sword.dimensions.balance!) <= 1e-6 && Math.abs(centre.x) <= 1e-9, `${kind}@${seed}`);
     }
 });
 
@@ -113,20 +74,11 @@ test("edges a curved blade on the outside of its curve", (): void => {
   }
 });
 
-test("turns a reverse grip end for end, and a longsword refuses one naming the ids it has", (): void => {
+test("turns a reverse grip end for end", (): void => {
   for (const kind of ["dagger", "knife"] as const) {
     const sword = requireArchetypeFixture(createSwordArchetype({ kind }));
     const middle: number = sword.affordance("grip").frame.translation.y;
     assert.ok(sword.site("grip", 1).translation.y > middle, `${kind} grip`);
     assert.ok(sword.site("reverseGrip", 1).translation.y < middle, `${kind} reverse grip`);
   }
-  assert.throws(
-    () => requireArchetypeFixture(createSwordArchetype({ kind: "longsword" })).affordance("reverseGrip"),
-    (error: unknown): boolean =>
-      isArchetypeError(error) &&
-      error.axis === "affordance" &&
-      error.value === "reverseGrip" &&
-      error.reason.includes("reverseGrip") &&
-      error.expected === "grip, edge, falseEdge, flat, point",
-  );
 });

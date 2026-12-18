@@ -1,6 +1,7 @@
 import type { IAutoMovieSpeedProfile } from "@automovie/interface";
 
 import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
+import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
 import type { IMotionTrajectoryJerkArea } from "./IMotionTrajectoryJerkArea";
 import type { IMotionTrajectoryJerkState } from "./IMotionTrajectoryJerkState";
 import type { ISmoothedMotionTrajectory } from "./ISmoothedMotionTrajectory";
@@ -87,15 +88,12 @@ export function prepareSmoothMotionTrajectoryJerk(
       const arrival: number = profile.when(goal);
       if (arrival > profile.start && profile.at(arrival).speed === 0)
         return arrival + window;
-      let low: number = profile.start;
-      let high: number = end;
-      for (let step: number = 0; step < 1100; ++step) {
-        const middle: number = low + (high - low) / 2;
-        if (middle === low || middle === high) break;
-        if (at(middle).distance < goal) low = middle;
-        else high = middle;
-      }
-      return high;
+      return bracketedBisection(
+        (t: number): boolean => at(t).distance < goal,
+        profile.start,
+        end,
+        Number.MIN_VALUE,
+      );
     },
   };
 }

@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeTableware } from "../../props/household/AutoMovieArchetypeTableware";
 
 /** Unit table shared by plate catalogue figures and the saucer bands. */
 export const TABLEWARE_UNITS: Readonly<
-  Record<AutoMovieArchetypeTableware.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeTableware.Dimension, AutoMovieModelUnit>
 > = {
   diameter: "m",
   length: "m",

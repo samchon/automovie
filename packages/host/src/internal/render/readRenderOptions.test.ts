@@ -51,6 +51,8 @@ describe("readRenderOptions", () => {
       ["timeout-ms", "600000"],
       ["supersample", "1"],
       ["background", "transparent"],
+      ["track", "ball@12:0.5:0.25, left hand@0:1:0"],
+      ["flow", ""],
       ["checkpoint-dir", "media/cache"],
       ["checkpoint-identity", identity],
     ];
@@ -63,16 +65,25 @@ describe("readRenderOptions", () => {
       supersample: 1,
       background: "transparent",
       checkpoint: { directory: "media/cache", identity },
+      tracks: [
+        { id: "ball", frame: 12, u: 0.5, v: 0.25 },
+        { id: "left hand", frame: 0, u: 1, v: 0 },
+      ],
+      flow: true,
       request: new Map([
         ["subject", "starter"],
         ["at", "1"],
       ]),
     };
     assert.deepEqual(readRenderOptions(new Map(input)), expected);
+    // A switch takes no value and is no option of the request grammar.
     assert.deepEqual(
       [...RENDER_OPTIONS].sort(),
       input
-        .filter(([option]) => option !== "subject" && option !== "at")
+        .filter(
+          ([option]) =>
+            option !== "subject" && option !== "at" && option !== "flow",
+        )
         .map(([option]) => option)
         .sort(),
     );
@@ -86,6 +97,9 @@ describe("readRenderOptions", () => {
         [[module, ["out", " "]], /--out needs a value/u],
         [[module, ["backend", "vulkan"]], /vulkan/u],
         [[module, ["background", "green"]], /not scene or transparent/u],
+        [[module, ["track", "ball@1:0.5"]], /not <id>@<frame>:<u>:<v>/u],
+        [[module, ["track", "ball@1:0.5:1.5"]], /u and v from 0 to 1/u],
+        [[module, ["flow", "yes"]], /--flow is a switch/u],
         [[module, ["checkpoint-dir", "frames"]], /together/u],
         [[module, ["checkpoint-identity", "1".repeat(64)]], /together/u],
         [
@@ -178,6 +192,8 @@ describe("readRenderOptions", () => {
         [[draft, ["passes", "depth"]], /--draft does not take --passes/u],
         [[draft, ["pick", "0.5:0.5"]], /--draft does not take --pick/u],
         [[draft, ["rate", "5"]], /--draft does not take --rate/u],
+        [[draft, ["track", "a@0:0:0"]], /--draft does not take --track/u],
+        [[draft, ["flow", ""]], /--draft does not take --flow/u],
         [[draft, ["size", "479x270"]], /positive even pixel dimensions/u],
         [[draft, ["size", "480x271"]], /positive even pixel dimensions/u],
         [[draft, ["size", "480"]], /needs an even/u],

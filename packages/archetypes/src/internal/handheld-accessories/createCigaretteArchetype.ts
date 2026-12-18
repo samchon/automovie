@@ -1,12 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeCigarette } from "../../props/equipment/AutoMovieArchetypeCigarette";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCigarette } from "../../props/equipment/AutoMovieArchetypeCigarette";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { ISmokingPropDrawParams } from "./ISmokingPropDrawParams";
-import { prepareSmokingPropDraw } from "./prepareSmokingPropDraw";
+import { drawSmoking } from "./drawSmoking";
 
-/** Inert cigarette proxy with a pinch, filter contact and lit-end locator. */
+/** A cigarette lying along `+Z`, from its filter's end to its lit end. */
 export function createCigaretteArchetype(
   params: Pick<
     ISmokingPropDrawParams,
@@ -17,62 +17,78 @@ export function createCigaretteArchetype(
   AutoMovieArchetypeCigarette.Affordance,
   AutoMovieArchetypeCigarette.Dimension
 > {
-  const admitted = prepareSmokingPropDraw<AutoMovieArchetypeCigarette.Affordance>(
-    "cigarette",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawSmoking("cigarette", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const radius: number = d.diameter! / 2;
-  const filter: number = d.filter!;
-  const length: number = d.length!;
-  builder.rod(
-    "filter",
-    radius,
-    AutoMovieCoreVector3.create(0, radius, 0),
-    AutoMovieCoreVector3.create(0, radius, filter),
-    { color: "#c98f4e" },
-  );
-  builder.rod(
-    "paper",
-    radius,
-    AutoMovieCoreVector3.create(0, radius, filter),
-    AutoMovieCoreVector3.create(0, radius, length),
-    { color: "#f1efe8" },
-  );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, radius, filter + 0.01),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "precision",
-    aperture: 2 * radius,
+  if (!dimensions.success) return dimensions;
+  const { length, diameter, filter, mass } = dimensions.value
+    .values as Readonly<Record<AutoMovieArchetypeCigarette.Dimension, number>>;
+  const radius: number = sumArchetypeTerms([0.5, diameter]);
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "cigarette",
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "filter",
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: null },
+          to: { part: null, offset: { z: filter } },
+        },
+        color: "#c98f4e",
+      },
+      {
+        id: "paper",
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: "filter", align: { y: "max" } },
+          to: { part: null, offset: { z: length } },
+        },
+        color: "#f1efe8",
+      },
+    ],
+    stands: true,
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "paper",
+          align: { y: "min" },
+          axes: "model",
+          offset: { z: 0.01 },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        grip: "precision",
+        aperture: diameter,
+      },
+      {
+        id: "mouth",
+        kind: "socket",
+        direction: "along",
+        at: {
+          part: "filter",
+          align: { y: "min" },
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: -1 } },
+        },
+      },
+      {
+        id: "flame",
+        kind: "socket",
+        direction: "along",
+        at: {
+          part: "paper",
+          align: { y: "max" },
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 } },
+        },
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "soft" },
   });
-  builder.affordance({
-    id: "mouth",
-    kind: "socket",
-    direction: "along",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, radius, 0),
-      AutoMovieCoreVector3.create(0, 0, -1),
-    ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "flame",
-    kind: "socket",
-    direction: "along",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, radius, length),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass!) };
 }

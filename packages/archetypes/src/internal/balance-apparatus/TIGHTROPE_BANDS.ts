@@ -1,10 +1,11 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeTightrope } from "../../gym/AutoMovieArchetypeTightrope";
 
 /** The band of each free dimension. */
 export const TIGHTROPE_BANDS: Readonly<
-  Record<AutoMovieArchetypeTightrope.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeTightrope.Dimension, IAutoMovieModelBand>
 > = {
   height: AutoMovieArchetypeBand.metres(
     0.3,

@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { INSTRUMENT_BANDS } from "../internal/instrument-construction/INSTRUMENT_BANDS";
 import { INSTRUMENT_BUILD_UNITS } from "../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
 import { createInstrumentArchetype } from "../internal/instrument-construction/createInstrumentArchetype";
@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeInstrument {
    */
   export function createCymbal(
     params: ICreateCymbalParams | undefined = undefined,
-  ): AutoMovieArchetype<"edge" | "bell", never> {
+  ): AutoMovieArchetype.IConstruction<"edge" | "bell", never> {
     return createCymbalImplementation(params);
   }
 
@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeInstrument {
    */
   export function createDrumstick(
     params: ICreateDrumstickParams | undefined = undefined,
-  ): AutoMovieArchetype<"grip" | "face", never> {
+  ): AutoMovieArchetype.IConstruction<"grip" | "face", never> {
     return createDrumstickImplementation(params);
   }
 
@@ -86,7 +86,7 @@ export namespace AutoMovieArchetypeInstrument {
    */
   export function createViolinBow(
     params: ICreateViolinBowParams | undefined = undefined,
-  ): AutoMovieArchetype<"grip" | "hairFrog" | "hairTip", never> {
+  ): AutoMovieArchetype.IConstruction<"grip" | "hairFrog" | "hairTip", never> {
     return createViolinBowImplementation(params);
   }
 
@@ -153,6 +153,9 @@ export namespace AutoMovieArchetypeInstrument {
    *   key's travel; `blackRise`: a black key's top above the white keys'.
    * - `scale`: the strings' sounding length from the nut; `nut`: a guitar's nut
    *   width; `saddle`: its outer strings' span at the saddle.
+   * - `guitarNeckReach`, `guitarFingerboardLength`,
+   *   `guitarFingerboardMidWidth`, `guitarFretStart` and `guitarFretSpan`: the
+   *   guitar dimensions derived from its scale, nut and saddle.
    * - `bodyLength`, `bodyWidth`, `bodyDepth`: a guitar's body; a violin's back
    *   length.
    * - `neck`: a violin's neck from the body to the nut; `upperBout`, `waist`,
@@ -174,6 +177,11 @@ export namespace AutoMovieArchetypeInstrument {
     | "dip"
     | "blackRise"
     | "scale"
+    | "guitarNeckReach"
+    | "guitarFingerboardLength"
+    | "guitarFingerboardMidWidth"
+    | "guitarFretStart"
+    | "guitarFretSpan"
     | "nut"
     | "saddle"
     | "bodyLength"
@@ -195,15 +203,20 @@ export namespace AutoMovieArchetypeInstrument {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = INSTRUMENT_BUILD_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    INSTRUMENT_BUILD_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Exclude<Dimension,
+    | "guitarNeckReach"
+    | "guitarFingerboardLength"
+    | "guitarFingerboardMidWidth"
+    | "guitarFretStart"
+    | "guitarFretSpan"
+  >, number>> {
     /** Which instrument. */
     kind: Kind;
 
@@ -213,7 +226,7 @@ export namespace AutoMovieArchetypeInstrument {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = INSTRUMENT_BANDS;
 
   /** Each saved selector's named producer. */

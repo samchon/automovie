@@ -10,8 +10,6 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
-import type { IHumanBrowPainter } from "../hair-material/IHumanBrowPainter";
-import { prepareHumanBrowPaint } from "../hair-material/prepareHumanBrowPaint";
 import type { IHumanSkinPainter } from "./IHumanSkinPainter";
 import { prepareHumanSkinPaint } from "./prepareHumanSkinPaint";
 
@@ -31,7 +29,7 @@ function near(actual: readonly number[], expected: readonly number[]): boolean {
   return expected.every((value: number, k: number): boolean => nclose(actual[k]!, value, 2.4e-7));
 }
 
-test("skin and iris paint reach every drawn copy, compose under brows and restore the template", (): void => {
+test("skin and iris paint reach every drawn copy, refuse edits beneath another layer and restore the template", (): void => {
   const prepared: number[] = [1, 1, 1, 1, 1, 1, 0.75, 1, 1, 1, 1, 1];
   const bodyMesh: IAutoMovieMesh = {
     positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0],
@@ -81,7 +79,6 @@ test("skin and iris paint reach every drawn copy, compose under brows and restor
   const skin: IHumanSkinPainter = prepareHumanSkinPaint(instance, {
     bodyMesh, eyeMeshes: [{ bone: "rightEye", name: "eye.globe", mesh: globe }],
   });
-  let brow: IHumanBrowPainter | undefined;
   try {
     const fixed: THREE.Object3D | undefined = instance.model.parts.get("body");
     assert.ok(fixed instanceof THREE.Mesh && fixed.material instanceof THREE.MeshPhysicalMaterial);
@@ -124,22 +121,15 @@ test("skin and iris paint reach every drawn copy, compose under brows and restor
     // Only the moving region draws vertex 3.
     assert.ok(near(rgb(b, tip), [0.5, 0.5, 0.5]));
     skin.apply(paint);
-    // A later brow layer reads the painted skin and its base as its original.
+    // A later layer shows its own copy of the painted colours.
     const painted: THREE.TypedArray = a.array;
-    brow = prepareHumanBrowPaint(instance, { bodyMesh });
-    brow.apply([{
-      bodyMesh, side: "left", color: "black", vertices: Uint32Array.of(1), coverage: Float32Array.of(0.5),
-    }]);
-    const black: THREE.Color = new THREE.Color(0x2a2a2a);
-    assert.ok(nclose(a.getX(1) * 0.5, 0.5 * (0.5 * 1.2) + 0.5 * black.r, 1e-6));
+    a.array = painted.slice();
     skin.apply({ ...paint, roughness: 0.4 });
     assert.equal(material.roughness, 0.4);
     const recoloured: IHumanSkinPaint = { ...paint, factors: Float32Array.of(1.3, 1.1, 1, 1.5, 0.8, 0.9) };
     assert.throws((): void => skin.apply(recoloured), /Another paint layer/u);
     assert.throws((): void => skin.apply(undefined), /Another paint layer/u);
-    brow.dispose();
-    brow = undefined;
-    assert.equal(a.array, painted);
+    a.array = painted;
     skin.apply(recoloured);
     assert.ok(near(rgb(a, 1), [1.3, 1.1, 1]) && near(rgb(b, edge), [1.3, 1.1, 1]));
     assert.throws((): void => skin.apply({ ...paint, bodyMesh: { ...bodyMesh } }), /different skin/u);
@@ -152,7 +142,6 @@ test("skin and iris paint reach every drawn copy, compose under brows and restor
     assert.ok(nclose(material.ior, 1.5, 1e-12));
     assert.throws((): void => skin.apply(paint), /no longer active/u);
   } finally {
-    brow?.dispose();
     skin.dispose();
     instance.dispose();
     template.dispose();

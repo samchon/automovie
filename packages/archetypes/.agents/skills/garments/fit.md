@@ -1,5 +1,7 @@
 # Garment fit
 
+These rules govern the shared cloth services.
+
 ## Correspondence
 
 Bind each support to the intended anatomical region and side at rest. Record skin revision, ordered triangle corners, barycentric weights and outward offset.
@@ -28,19 +30,19 @@ Project outward-facing cloth onto each skin face within the allowed distance. Co
 
 Refine near openings and folds. Report uncovered and unresolved areas separately.
 
-Clip a partially required face at the material boundary. Choose interior witnesses from the clipped corners. A witness computed in the original triangle can land outside the required patch. Preserve narrow gaps when resolving roundoff along shared edges.
+Clip a partially required face at the material boundary. Choose interior witnesses from the clipped corners. A witness computed in the original triangle can lie outside the required patch. Preserve narrow gaps when resolving roundoff along shared edges.
 
 ## Contact
 
-Check cloth against the body, other layers and itself separately, even where coverage passes. Test edges against opposing triangle interiors even when all vertices clear the surface. Check for cloth wholly inside a closed obstacle too.
+Check cloth against the body, other layers and itself separately, including where coverage passes. Test edges against opposing triangle interiors, including when all vertices clear the surface. Check for cloth wholly inside a closed obstacle.
 
-Track vertex–face and edge–edge distances over each swept interval. Include thickness and required clearance. Bound both surfaces' motion and subdivide uncertain intervals.
+Check vertex–face and edge–edge distances over each swept interval under the root `optimization` skill. Include thickness and required clearance.
 
 Keep the worst pair, time and [separation witnesses](../verification/fit.md).
 
 Check signed area throughout each linear step. Its projection onto the preceding face normal is quadratic in time. Subdivide ambiguous rotations and track signed hinge angles across the fold. A face can turn past the original radial direction without reversing its winding.
 
-On a failed sweep, restore the last certified state, discard its rejected momentum and shorten the trial. Charge each attempt to the same solve budget.
+On a failed sweep, restore the last certified state, discard its rejected momentum and shorten the trial. Count each attempt against the same solve budget.
 
 After a correction, recheck the whole garment for contact, layer order, seam error, strain and coverage. Moving one panel can pull a distant opening out of place.
 
@@ -52,7 +54,7 @@ Find the contacts again at the delivered pose. Solve for their compressive force
 
 ## Retention
 
-Judge dimensional fit, retention and pressure separately. Release temporary pins and track band and hem displacement against the same skin landmarks through the wearer's actual motion and return. A prescribed attachment cannot establish frictional retention.
+Judge dimensional fit, retention and pressure separately. Release temporary pins before the [final check](#final-check). A prescribed attachment cannot establish frictional retention. Motions checks retention as the wearer moves.
 
 Track the same two material points across each step. Friction opposes their relative tangential travel. Common translation must dissipate no energy.
 

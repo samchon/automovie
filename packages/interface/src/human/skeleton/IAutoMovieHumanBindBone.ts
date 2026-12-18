@@ -31,4 +31,32 @@ export interface IAutoMovieHumanBindBone {
 
   /** A point on the longitudinal heel plane of a foot joint, in bind metres. */
   heel?: AutoMovieVector3Tuple;
+
+  /**
+   * A foot joint's heel middle: the middle of the heel's breadth on its rear
+   * plane, in bind metres. Given with `heel`.
+   */
+  heelMiddle?: AutoMovieVector3Tuple;
+
+  /**
+   * A foot joint's heel breadth, metres: the heel's greatest breadth behind
+   * the malleoli (ANSUR 1988), about {@link heelMiddle}. Given with `heel`.
+   *
+   * @exclusiveMinimum 0
+   */
+  heelBreadth?: number;
+
+  /**
+   * A foot joint's ball middle: the middle of its breadth across the
+   * metatarsal heads, in bind metres. Given with `heel`.
+   */
+  ballMiddle?: AutoMovieVector3Tuple;
+
+  /**
+   * A foot joint's breadth across the metatarsal heads (ANSUR II foot
+   * breadth), metres, about {@link ballMiddle}. Given with `heel`.
+   *
+   * @exclusiveMinimum 0
+   */
+  ballBreadth?: number;
 }

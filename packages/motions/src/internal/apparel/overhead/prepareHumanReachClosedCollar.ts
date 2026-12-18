@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { prepareCustodyShareResult } from "../../prepared-tracks/prepareCustodyShareResult";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
@@ -22,8 +22,8 @@ export function prepareHumanReachClosedCollar<Instant extends string>(
   const prepared = course(context, props, "prepare");
   if (!prepared.success) return prepared;
   const route = prepared.value;
-  const bearing: ReturnType<typeof AutoMovieMotionHumanCustody.share> =
-    AutoMovieMotionHumanCustody.share(context, {
+  const bearing: ReturnType<typeof prepareCustodyShareResult> =
+    prepareCustodyShareResult(context, {
       phases,
       prop: garment,
       frame: { type: "world", transform: ORIGIN },

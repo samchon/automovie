@@ -1,16 +1,11 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSwimFin } from "../../props/equipment/AutoMovieArchetypeSwimFin";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SWIM_FIN_BANDS } from "./SWIM_FIN_BANDS";
 import { SWIM_FIN_UNITS } from "./SWIM_FIN_UNITS";
 
-/** Build one rubber full-foot swimming fin. */
+/** One rubber swimming fin: a full foot pocket with the blade ahead of the toes. */
 export function createSwimFinArchetype(
   params: AutoMovieArchetypeSwimFin.IParams = {},
   seed?: number,
@@ -18,62 +13,62 @@ export function createSwimFinArchetype(
   AutoMovieArchetypeSwimFin.Affordance,
   AutoMovieArchetypeSwimFin.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwimFin.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "swimFin",
-      SWIM_FIN_UNITS,
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeSwimFin.Dimension>({
+      family: "swimFin",
+      units: SWIM_FIN_UNITS,
       seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeSwimFin.Dimension, number> =
-    draw.dimensions(SWIM_FIN_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeSwimFin.Affordance,
-    AutoMovieArchetypeSwimFin.Dimension
-  > = new AutoMovieArchetypeBuilder({
+      fixed: params,
+      bands: SWIM_FIN_BANDS,
+    });
+  if (!dimensions.success) return dimensions;
+  const { width, length, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeSwimFin.Dimension, number>
+  >;
+  return AutoMovieArchetype.compile({
     id: params.id,
     name: "swim fin",
-    material: "rubber",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "pocket",
+        shape: { type: "box", width: 0.11, height: 0.08, depth: 0.28 },
+        color: "#1f2a36",
+      },
+      {
+        id: "blade",
+        shape: { type: "box", width, height: 0.006, depth: length },
+        color: "#2b7fd0",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null, offset: { z: 0.12 } },
+        child: { part: "pocket", align: { y: "min" } },
+      },
+      {
+        parent: { part: null, offset: { y: 0.01, z: 0.26 } },
+        child: { part: "blade", align: { z: "min" } },
+      },
+    ],
+    sites: [
+      {
+        id: "blade",
+        kind: "surface",
+        at: { part: "blade", align: { y: "max" } },
+        width,
+        depth: length,
+      },
+      {
+        id: "wear",
+        kind: "socket",
+        at: {
+          part: null,
+          offset: { y: 0.07, z: 0.04 },
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+      },
+    ],
+    physics: { mass, material: "rubber" },
   });
-  builder.box(
-    "pocket",
-    AutoMovieCoreVector3.create(0.11, 0.08, 0.28),
-    AutoMovieCoreVector3.create(0, 0.04, 0.12),
-    {
-      color: "#1f2a36",
-    },
-  );
-  builder.box(
-    "blade",
-    AutoMovieCoreVector3.create(d.width, 0.006, d.length),
-    AutoMovieCoreVector3.create(0, 0.01, 0.26 + d.length / 2),
-    {
-      color: "#2b7fd0",
-    },
-  );
-  builder.affordance({
-    id: "blade",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0.013, 0.26 + d.length / 2),
-    ),
-    extent: null,
-    width: d.width,
-    depth: d.length,
-  });
-  builder.affordance({
-    id: "wear",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0.07, 0.04),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

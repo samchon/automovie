@@ -1,7 +1,8 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeHandhold } from "../../architecture/structure/AutoMovieArchetypeHandhold";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HANDHOLD_CFR } from "./HANDHOLD_CFR";
 import { HANDHOLD_DULUTH } from "./HANDHOLD_DULUTH";
 
@@ -10,7 +11,7 @@ import { HANDHOLD_DULUTH } from "./HANDHOLD_DULUTH";
  */
 export const HANDHOLD_SHARED: Readonly<
   Partial<
-    Record<AutoMovieArchetypeHandhold.Dimension, IAutoMovieArchetypeBand>
+    Record<AutoMovieArchetypeHandhold.Dimension, IAutoMovieModelBand>
   >
 > = {
   height: AutoMovieArchetypeBand.metres(

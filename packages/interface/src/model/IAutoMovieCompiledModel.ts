@@ -1,0 +1,330 @@
+import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
+import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
+import type { IAutoMovieImage } from "../material/IAutoMovieImage";
+import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
+import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
+import type { IAutoMoviePhysicalHullFaces } from "../physics/IAutoMoviePhysicalHullFaces";
+import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
+import type { IAutoMovieBodyContact } from "./IAutoMovieBodyContact";
+import type { IAutoMovieBodyDrag } from "./IAutoMovieBodyDrag";
+import type { IAutoMovieMeshGeometry } from "./IAutoMovieMeshGeometry";
+import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
+import type { AutoMovieModelMaterial } from "./declaration/AutoMovieModelMaterial";
+import type { AutoMovieModelUnit } from "./declaration/AutoMovieModelUnit";
+import type { IAutoMovieModelBand } from "./declaration/IAutoMovieModelBand";
+
+/**
+ * A declared model at rest, as the model compiler computes it.
+ *
+ * Every frame is in the model's space: metres, `+Y` up and `+Z` the front.
+ *
+ * @template Id The model's joint and site ids.
+ * @template Dimension The family's dimensions.
+ */
+export interface IAutoMovieCompiledModel<
+  Id extends string = string,
+  Dimension extends string = string,
+> {
+  /** The family's name, such as `chair`, which refusals carry. */
+  archetype: string;
+
+  /** Model id. */
+  id: string;
+
+  /** Readable name. */
+  name: string;
+
+  /** The parts at rest, with unit scale. */
+  parts: IAutoMovieModelPart[];
+
+  /** The convex cells by part id; a primitive or a drawn part has none. */
+  cells: ReadonlyMap<string, IAutoMovieCompiledModel.ICell>;
+
+  /** The joints, the nested models' joints and sites, then the sites, at rest. */
+  affordances: (IAutoMovieAffordance & { id: Id })[];
+
+  /**
+   * The model as motion laws read it, with its ball joints, the links' masses
+   * and the effectors. `null` for a model that declares neither an entity nor a
+   * ball joint, whose affordances then tell all of it.
+   */
+  entity: IAutoMovieEntity | null;
+
+  /** The materials the parts cite. */
+  materials: IAutoMovieMaterial[];
+
+  /** The images the materials sample, its nested models' included. */
+  images: IAutoMovieImage[];
+
+  /** Mass, its centre and its inertia, or `null` for a drawn-only model. */
+  properties: IAutoMovieCompiledModel.IMassProperties | null;
+
+  /** Each part's own mass, kilograms, by part id. */
+  masses: Readonly<Record<string, number>>;
+
+  /**
+   * Static friction coefficient against the ground; `null` when the model does
+   * not state what it rests on.
+   */
+  friction: number | null;
+
+  /** Kinetic coefficient of the same pair; `null` when no source measured it. */
+  kineticFriction: number | null;
+
+  /** What each part's surface is made of, for the parts that state it. */
+  surfaces: Readonly<Record<string, AutoMovieModelMaterial>>;
+
+  /** The material the model is made of; `null` for a drawn-only model. */
+  material: AutoMovieModelMaterial | null;
+
+  /** The class it sounds as when struck; absent for what is no struck solid. */
+  acoustic?: AutoMovieAcousticMaterial;
+
+  /** Measured normal restitution, 0 to 1; `null` when unknown. */
+  restitution: number | null;
+
+  /** Air drag in flight, or `null` for none. */
+  drag: IAutoMovieBodyDrag | null;
+
+  /** How it ends a flight against what it strikes, or `null` for none. */
+  contact: IAutoMovieBodyContact | null;
+
+  /** The sets of parts a hit breaks off. */
+  fractures: readonly IAutoMovieCompiledModel.IFragment[];
+
+  /** The taut lines laid again between their ends at every joint value. */
+  spans: readonly IAutoMovieCompiledModel.ILine[];
+
+  /**
+   * The beam every blade of a `foliage` part turns on in the wind, by part id:
+   * its declared `stem` carrying, as `leaves`, the area of one blade before it
+   * varies. A foliage without a stem has none.
+   */
+  stems: Readonly<Record<string, IAutoMovieMotionBranch>>;
+
+  /** The value of each dimension this variant has, in its unit. */
+  dimensions: Readonly<Partial<Record<Dimension, number>>>;
+
+  /** Where each dimension came from. */
+  provenance: IAutoMovieCompiledModel.IProvenance<Dimension>;
+}
+
+/** What a compiled model is made of. */
+export namespace IAutoMovieCompiledModel {
+  /** One convex solid shared by appearance, mass and contact. */
+  export interface ICell {
+    /** Corners in the part's frame, metres. */
+    readonly points: readonly IAutoMovieVector3[];
+
+    /** The drawn closed surface, which the part carries too. */
+    readonly geometry: IAutoMovieMeshGeometry;
+
+    /** The faces of the corners' hull. */
+    readonly hull: IAutoMoviePhysicalHullFaces.IHull;
+
+    /** Volume, cubic metres. */
+    readonly volume: number;
+
+    /** Centre of volume in the part's frame, metres. */
+    readonly centroid: IAutoMovieVector3;
+
+    /** Principal central moments per unit mass, square metres. */
+    readonly unit: IAutoMovieVector3;
+
+    /** Rotation from the principal axes to the part's frame. */
+    readonly inertiaRotation: IAutoMovieQuaternion;
+  }
+
+  /** Total mass, its centre and the inertia about it. */
+  export interface IMassProperties {
+    /** Total mass, kilograms. */
+    mass: number;
+
+    /** Centre of mass, metres. */
+    centerOfMass: IAutoMovieVector3;
+
+    /** Inertia tensor about the centre of mass along the model's axes, kg m². */
+    inertia: IInertia;
+  }
+
+  /** The six entries of a symmetric inertia tensor, kg m². */
+  export interface IInertia {
+    /** Moment about X. */
+    xx: number;
+
+    /** Moment about Y. */
+    yy: number;
+
+    /** Moment about Z. */
+    zz: number;
+
+    /** The tensor's XY entry, minus the integral of `x y`. */
+    xy: number;
+
+    /** The tensor's XZ entry. */
+    xz: number;
+
+    /** The tensor's YZ entry. */
+    yz: number;
+  }
+
+  /** Parts that leave together when a hit breaks the model. */
+  export interface IFragment {
+    /** Fragment id, unique in the model. */
+    id: string;
+
+    /** Ids of the model parts it takes. */
+    parts: readonly string[];
+
+    /** Ids of the sites the declaration names with it. */
+    affordances?: readonly string[];
+  }
+
+  /** What strikes a model. */
+  export interface IHit {
+    /**
+     * Kinetic energy, joules.
+     *
+     * @minimum 0
+     */
+    energy: number;
+
+    /** Momentum in the model's space, kilogram metres per second. */
+    momentum: IAutoMovieVector3;
+
+    /**
+     * The point struck, in the model's space, metres. Absent, the hit goes
+     * through the centre of mass and turns nothing.
+     */
+    at?: IAutoMovieVector3;
+  }
+
+  /** A measured force that just moves a joint. */
+  export interface IPull<Id extends string = string> {
+    /**
+     * The force, newtons, square to the line from the joint's axis to its site.
+     *
+     * @minimum 0
+     */
+    force: number;
+
+    /** Id of the site it was measured at. */
+    at: Id;
+  }
+
+  /**
+   * What a hit leaves of a model: each piece in its place at rest, and the motion
+   * they all leave with.
+   */
+  export interface ISplit<
+    Id extends string = string,
+    Dimension extends string = string,
+  > {
+    /** What stays, or `null` when every part leaves. */
+    remainder: IAutoMovieCompiledModel<Id, Dimension> | null;
+
+    /** The fragments, in declared order. */
+    fragments: IPiece<Id, Dimension>[];
+
+    /**
+     * Velocity of every piece's own centre of mass, the remainder's too, metres
+     * per second, in the model's space.
+     */
+    velocity: IAutoMovieVector3;
+
+    /**
+     * Angular velocity of every piece, the remainder too, radians per second, in
+     * the model's space.
+     */
+    angularVelocity: IAutoMovieVector3;
+  }
+
+  /** One fragment that leaves. */
+  export interface IPiece<
+    Id extends string = string,
+    Dimension extends string = string,
+  > {
+    /** The fragment's id. */
+    id: string;
+
+    /** The fragment as a model. */
+    model: IAutoMovieCompiledModel<Id, Dimension>;
+  }
+
+  /** A taut line between two ends. */
+  export interface ILine {
+    /** Id of the part that draws the line. */
+    id: string;
+
+    /** One end. */
+    from: ILineEnd;
+
+    /** The other end. */
+    to: ILineEnd;
+
+    /** Radius, metres. */
+    radius: number;
+
+    /** Rest length, metres, or `null` for a line that is never slack. */
+    length: number | null;
+  }
+
+  /** Where a line is made fast. */
+  export type ILineEnd = ILinePartEnd | ILineAffordanceEnd;
+
+  /** A point fixed to a part. */
+  export interface ILinePartEnd {
+    /** Discriminator. */
+    type: "part";
+
+    /** Id of the part, or `null` for the model itself. */
+    part: string | null;
+
+    /** The point in the part's frame, metres. */
+    at: IAutoMovieVector3;
+
+    /** A part's point is no affordance. */
+    affordance?: never;
+
+    /** Only an affordance holds a line inside its length. */
+    overhang?: never;
+  }
+
+  /** The origin of an affordance. */
+  export interface ILineAffordanceEnd {
+    /** Discriminator. */
+    type: "affordance";
+
+    /** Id of the affordance. */
+    affordance: string;
+
+    /** An affordance is no part's point. */
+    part?: never;
+
+    /** The affordance gives the point. */
+    at?: never;
+
+    /**
+     * Metres the line runs on beyond the affordance, whose `+X` then follows the
+     * line.
+     */
+    overhang?: number;
+  }
+
+  /** Where the dimensions and choices came from. */
+  export interface IProvenance<Dimension extends string = string> {
+    /** The range of each dimension that was fixed by the author or drawn. */
+    bands: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
+
+    /** The selected option of each axis. */
+    models: Readonly<Record<string, string>>;
+
+    /** The axis whose option fixed a dimension. */
+    figures: Readonly<Partial<Record<Dimension, string>>>;
+
+    /** The declared unit of every dimension the family has. */
+    units: Readonly<Partial<Record<Dimension, AutoMovieModelUnit>>>;
+  }
+}

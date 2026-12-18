@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCorePhysicalJointChart } from "../../physics/constraint/AutoMovieCorePhysicalJointChart";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import type { IJointChartBound } from "./IJointChartBound";
 import { prepareJointChartAngles } from "./prepareJointChartAngles";
 import { prepareJointChartLed } from "./prepareJointChartLed";
-import { wrapJointChartAngle } from "./wrapJointChartAngle";
 
 /** Prepare a joint's chart angles of a rotation, nearest its ranges. */
 export function prepareJointChartNearest(
@@ -69,9 +69,9 @@ export function prepareJointChartNearest(
   return (rotation: IAutoMovieQuaternion): number[] => {
     const first: number[] = nearestTurn(angles(rotation));
     const second: number[] = nearestTurn([
-      wrapJointChartAngle(first[0]! + Math.PI),
-      wrapJointChartAngle(Math.PI - first[1]!),
-      wrapJointChartAngle(first[2]! + Math.PI),
+      nearestCycle(first[0]! + Math.PI, 0, turn),
+      nearestCycle(Math.PI - first[1]!, 0, turn),
+      nearestCycle(first[2]! + Math.PI, 0, turn),
     ]);
     return distance(second) < distance(first) ? second : first;
   };

@@ -4,6 +4,7 @@ import {
   IAutoMovieFormationSlotMotion,
   IAutoMovieFormationSlotState,
   IAutoMovieVector3,
+  type IAutoMovieCompiledFormationLod,
   type IAutoMovieFormationBounds,
   type IAutoMovieFormationCadenceSegment,
   type IAutoMovieFormationGroundRelief,
@@ -511,9 +512,11 @@ export namespace AutoMovieCorePopulationFormation {
    * caller supplies an ordered admitted tier list, distance/pixel values and an
    * optional fractional hysteresis. Returned lod aliases that list.
    */
-  export function selectFormationLod(
-    input: IAutoMovieFormationLodInput,
-  ): IAutoMovieFormationLodSelection {
+  export function selectFormationLod<
+    Lod extends Pick<IAutoMovieCompiledFormationLod, "tier" | "maxDistance">,
+  >(
+    input: IAutoMovieFormationLodInput<Lod>,
+  ): IAutoMovieFormationLodSelection<Lod> {
     return selectFormationLodImplementation(input);
   }
 }

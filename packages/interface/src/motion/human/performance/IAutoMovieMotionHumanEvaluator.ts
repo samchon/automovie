@@ -5,7 +5,7 @@ import type { IAutoMovieMotionHumanWork } from "../templates/interaction/IAutoMo
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
 
-/** Contracts of the shared evaluator (`AutoMovieMotionHumanEvaluator`). */
+/** Contracts of reading a prepared motion at a second. */
 export namespace IAutoMovieMotionHumanEvaluator {
   /** One read of a prepared motion. */
   export interface ISample {

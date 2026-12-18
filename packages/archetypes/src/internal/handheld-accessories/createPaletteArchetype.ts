@@ -1,17 +1,17 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypePalette } from "../../props/equipment/AutoMovieArchetypePalette";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { PALETTE_SIZES } from "./PALETTE_SIZES";
 
+/** The breadth beside the held edge the working face leaves to the hand. */
+const HELD: number = 0.1;
+
 /**
- * A flat board held by one edge: a painter's palette on the thumb, a piece of
- * cloth pinched at its edge while it is sewn, or a ribbon's length stretched
- * for a ceremonial cut.
+ * A flat board centred on the origin and held by one edge: a painter's palette
+ * on the thumb, a piece of cloth pinched at its edge while it is sewn, or a
+ * ribbon's length stretched for a ceremonial cut.
  */
 export function createPaletteArchetype(
   params: AutoMovieArchetypePalette.IParams,
@@ -19,65 +19,71 @@ export function createPaletteArchetype(
   AutoMovieArchetypePalette.Affordance,
   AutoMovieArchetypePalette.Dimension
 > {
-  const kind: AutoMovieArchetypePalette.Kind = params.kind;
-  if (!Object.hasOwn(PALETTE_SIZES, kind))
-    return refuseArchetypeVariant("palette", "kind", kind, PALETTE_SIZES);
-  const size: AutoMovieArchetypePalette.ISize = PALETTE_SIZES[kind];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePalette.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      kind,
-      { width: "m", depth: "m", mass: "kg" },
-      undefined,
-    );
-  draw.derive("width", size.width);
-  draw.derive("depth", size.depth);
-  draw.derive("mass", size.mass);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypePalette.Affordance,
-    AutoMovieArchetypePalette.Dimension
-  > = new AutoMovieArchetypeBuilder({
+  const option = (
+    kind: AutoMovieArchetypePalette.Kind,
+  ): IAutoMovieModelOption<AutoMovieArchetypePalette.Dimension> => {
+    const { width, depth, mass } = PALETTE_SIZES[kind];
+    return { figures: { width, depth, mass } };
+  };
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypePalette.Dimension,
+    { kind: AutoMovieArchetypePalette.Kind }
+  >({
+    family: "palette",
+    units: { width: "m", depth: "m", mass: "kg" },
+    choices: {
+      kind: {
+        value: params.kind,
+        options: {
+          palette: option("palette"),
+          cloth: option("cloth"),
+          ribbon: option("ribbon"),
+        },
+      },
+    },
+  });
+  if (!dimensions.success) return dimensions;
+  const { kind } = dimensions.value.choices;
+  const { width, depth, thickness, mass } = PALETTE_SIZES[kind];
+  // The working face spans what the hand's breadth leaves of the board.
+  const face: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { width: 1 } }, { factor: -HELD }] },
+    { width },
+  );
+  return AutoMovieArchetype.compile({
     id: params.id ?? kind,
     name: kind,
-    material: kind === "palette" ? "wood" : "felt",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "board",
+        shape: { type: "box", width, height: thickness, depth },
+        color: kind === "palette" ? "#b8925a" : "#d9d2c3",
+      },
+    ],
+    sites: [
+      {
+        id: "hold",
+        kind: "handle",
+        symmetry: "none",
+        at: {
+          part: "board",
+          align: { x: "min", y: "min" },
+          offset: { x: 0.04 },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: "z" },
+        },
+        grip: "precision",
+        aperture: thickness,
+        length: 0.05,
+      },
+      {
+        id: "face",
+        kind: "surface",
+        at: { part: "board", align: { y: "max" }, offset: { x: HELD / 2 } },
+        width: face,
+        depth,
+      },
+    ],
+    physics: { mass, material: kind === "palette" ? "wood" : "felt" },
   });
-  builder.box(
-    "board",
-    AutoMovieCoreVector3.create(size.width, size.thickness, size.depth),
-    AutoMovieCoreVector3.create(0, 0, 0),
-    {
-      color: kind === "palette" ? "#b8925a" : "#d9d2c3",
-    },
-  );
-  const edge: number = -size.width / 2 + 0.04;
-  builder.affordance({
-    id: "hold",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(edge, -size.thickness / 2, 0),
-      AutoMovieCoreVector3.create(0, -1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "precision",
-    aperture: size.thickness,
-    length: 0.05,
-  });
-  const span: number = size.width - 0.1;
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(
-        size.width / 2 - span / 2,
-        size.thickness / 2,
-        0,
-      ),
-    ),
-    extent: null,
-    width: span,
-    depth: size.depth,
-  });
-  return { success: true, value: builder.build(size.mass) };
 }

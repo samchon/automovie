@@ -23,7 +23,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import type { HumanArmJointTrajectoryReader } from "../arm-joint-tracks/HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryCarrier } from "../arm-joint-tracks/IHumanArmJointTrajectoryCarrier";
@@ -39,6 +38,7 @@ import {
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
 import { type IClimbStairsRailLineLine } from "./IClimbStairsRailLineLine";
 import { LOAD } from "./prepare-climb-stairs-rail/LOAD";
 import { MISS } from "./prepare-climb-stairs-rail/MISS";
@@ -113,8 +113,10 @@ export function prepareClimbStairsRail(
     prepareHumanArmTargetFromWrist(
       humanHandPrepareOffset(body, side, "grip")().point,
     );
-  const bend: ReturnType<typeof AutoMovieMotionHumanBend.prepareArm> =
-    AutoMovieMotionHumanBend.prepareArm(body, side, "hang");
+  const bend: ReturnType<typeof prepareElbowPreset> = prepareElbowPreset(
+    body,
+    side,
+  );
   const angles: IAutoMovieMotionHumanArmAngles.IAngles =
     prepareHumanArmAnglesAngles(side)(context.entry.pose);
   const entry: IHumanArmJointTrajectoryInput["held"] = left

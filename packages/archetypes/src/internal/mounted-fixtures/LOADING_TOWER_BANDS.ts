@@ -1,10 +1,11 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeLoadingTower } from "../../architecture/structure/AutoMovieArchetypeLoadingTower";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { LOADING_TOWER_OAK_AND_IRON } from "../building-access/LOADING_TOWER_OAK_AND_IRON";
 
 /** Scene blockout bands, chosen for actor staging and silhouette. */
-export const LOADING_TOWER_BANDS: Readonly<Record<AutoMovieArchetypeLoadingTower.Dimension, IAutoMovieArchetypeBand>> = {
+export const LOADING_TOWER_BANDS: Readonly<Record<AutoMovieArchetypeLoadingTower.Dimension, IAutoMovieModelBand>> = {
   width: AutoMovieArchetypeBand.of(
     "m",
     1.8,

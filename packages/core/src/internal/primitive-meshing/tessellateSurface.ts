@@ -7,6 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSpace } from "../../space";
+import type { IGroundDrawing } from "../graded-ground/IGroundDrawing";
+import { prepareGroundTriangles } from "../graded-ground/prepareGroundTriangles";
+import { tessellateGround } from "../graded-ground/tessellateGround";
 import { latticeCuts } from "./latticeCuts";
 import { prepareClipConvexPlan } from "./prepareClipConvexPlan";
 import { tessellatePolygons } from "./tessellatePolygons";
@@ -19,6 +22,12 @@ export function tessellateSurface(
   const pieces: IAutoMovieVector3[][] =
     AutoMovieCoreSpace.footprintConvexPieces(footprint);
   if (pieces.length === 0) return null;
+  if (surface.height?.kind === "graded") {
+    const { ground, triangles }: IGroundDrawing = prepareGroundTriangles(
+      surface.height,
+    );
+    return tessellateGround(ground, triangles, [{ pieces, drawn: true }])[0]!;
+  }
   if (surface.height?.kind !== "heightfield")
     return tessellatePolygons(surface, pieces);
 

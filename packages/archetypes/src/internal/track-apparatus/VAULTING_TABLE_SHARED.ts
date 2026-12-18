@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { VAULTING_TABLE_NORMS_SOURCE } from "./VAULTING_TABLE_NORMS_SOURCE";
 
 /**
  * The bands every table shares.
  */
 export const VAULTING_TABLE_SHARED: Readonly<
-  Record<"length" | "width" | "mass", IAutoMovieArchetypeBand>
+  Record<"length" | "width" | "mass", IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     1.19,

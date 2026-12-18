@@ -15,7 +15,7 @@ export interface IHumanDressedMounts {
   /** Apply pigment and iris paint only on the untextured model. */
   readonly paint: typeof prepareHumanSkinPaint;
 
-  /** Scalp hair and brow paint, which reads the painted skin as its original. */
+  /** Scalp hair, and brows reposed on the drawn skin after every placement. */
   readonly appearance: typeof prepareHumanAppearanceMount;
 
   /** Lashes, reposed on the drawn lids after every placement. */

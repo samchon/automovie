@@ -8,10 +8,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { planSelectiveSetDown } from "../prehension/planSelectiveSetDown";
 
 /**
@@ -33,7 +33,7 @@ export function custodyPrepareSelectivePlacement(
   if (!placed.success) return { ...placed, value: null };
   const motion: typeof placed.value = placed.value;
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
+    prepareAuthoredHumanPhaseSequenceResult(context, {
       phases: [
         { name: "setDown", length: motion.end, fixed: true, event: false },
       ],

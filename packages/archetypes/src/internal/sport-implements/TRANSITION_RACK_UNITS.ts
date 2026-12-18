@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeTransitionRack } from "../../sport/equipment/AutoMovieArchetypeTransitionRack";
 
 /** Units of each transition rack dimension. */
 export const TRANSITION_RACK_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeTransitionRack.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeTransitionRack.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   height: "m",

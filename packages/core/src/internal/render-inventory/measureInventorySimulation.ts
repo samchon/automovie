@@ -176,31 +176,31 @@ export function measureInventorySimulation(
       domain: planting.domain,
       cluster: planting.cluster,
     });
-    // Two instanced batches, never two draws per member: that is the whole
-    // reason a bed of forty ferns is affordable. A batch with no instance is
-    // never built, or is hidden, so it submits nothing and binds nothing.
+    // One mesh of the whole plant's wood and one of its leaves, each instanced
+    // once per member. A batch with no triangle is hidden, so it submits nothing
+    // and binds nothing.
     //
-    // A branch is drawn as whatever solid the renderer sweeps along it, so the
-    // per-instance geometry is a renderer fact and not a recipe fact. Stating
-    // it is what turns the geometry metrics from unmeasured into measured, and
-    // withholding it leaves them unmeasured rather than guessed.
+    // How finely a plant is drawn is a choice of the caller and not a recipe
+    // fact. Stating the counts is what turns the geometry metrics from
+    // unmeasured into measured, and withholding them leaves them unmeasured
+    // rather than guessed.
     const batches: IRenderSimulationBatch[] = [
       {
-        part: "branch",
-        instances: budget.worstCaseBranchInstances,
+        part: "wood",
+        instances: budget.members,
         material: planting.branchMaterial,
         cost: readStatedPrototypeCost(
-          planting.branch,
-          `planting "${planting.cluster.id}" branch`,
+          planting.wood,
+          `planting "${planting.cluster.id}" wood`,
         ),
       },
       {
-        part: "leaf",
-        instances: budget.worstCaseLeafInstances,
+        part: "leaves",
+        instances: budget.worstCaseLeaves === 0 ? 0 : budget.members,
         material: planting.leafMaterial,
         cost: readStatedPrototypeCost(
-          planting.leaf,
-          `planting "${planting.cluster.id}" leaf`,
+          planting.leaves,
+          `planting "${planting.cluster.id}" leaves`,
         ),
       },
     ];
@@ -255,7 +255,7 @@ export function measureInventorySimulation(
         status: "not-run",
         reason: `${unmeasured.length} planting cluster(s) state no drawn prototype cost, starting with "${[...unmeasured].sort(compareCodeUnits)[0]!}"`,
         remedy:
-          "pass each planting cluster's branch and leaf prototype vertex and triangle counts, as the renderer builds them, in the subject's plantings list",
+          "pass the vertex and triangle counts of one plant's wood and leaves, as its mesh plan states them, in the subject's plantings list",
       });
 
   // --- water ----------------------------------------------------------------

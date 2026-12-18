@@ -1,22 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import type { AutoMovieArchetypeCellFront } from "../../architecture/building/AutoMovieArchetypeCellFront";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CELL_FRONT_BANDS } from "./CELL_FRONT_BANDS";
-import { CELL_FRONT_ESTIMATES as ESTIMATES } from "./CELL_FRONT_ESTIMATES";
 import { CELL_FRONT_UNITS } from "./CELL_FRONT_UNITS";
+import { declareCellFront } from "./declareCellFront";
 
-/**
- * A prison cell's barred front across the cell's width: upright round bars at
- * the maker's centres from the floor to the cell's ceiling, braced by
- * horizontal flat bars at the maker's spacing.
- */
+/** Draw and compile a barred front across a prison cell's width. */
 export function createCellFrontArchetype(
   params: AutoMovieArchetypeCellFront.IParams,
   seed?: number,
@@ -24,93 +14,25 @@ export function createCellFrontArchetype(
   AutoMovieArchetypeCellFront.Affordance,
   AutoMovieArchetypeCellFront.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCellFront.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCellFront.Dimension>(
-      "cellFront",
-      CELL_FRONT_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeCellFront.Dimension, number> =
-    draw.dimensions(CELL_FRONT_BANDS);
-  // As many bars as fit inside the width at the drawn centres: the first bar's
-  // round section and then one centre per further bar.
-  const width: number = params.width;
-  const narrowest: number = d.spacing + d.diameter;
-  if (
-    !Number.isFinite(width) ||
-    (Number.isFinite(narrowest) &&
-    width < narrowest)
-  )
-    errors.push(createArchetypeError({
-      kind: "parameter",
-      archetype: "cellFront",
-      axis: "width",
-      value: width,
-      feasible: Number.isFinite(narrowest) ? {
-        kind: "range",
-        minimum: narrowest,
-        maximum: null,
-        unit: "m",
-      } : null,
-      reason: `a cell front holds at least two bars at ${d.spacing} m centres, not in ${width} m`,
-      fix: `give the cell's width, at least ${narrowest} m`,
-    }));
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const bars: number = Math.floor((width - d.diameter) / d.spacing) + 1;
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeCellFront.Affordance,
-    AutoMovieArchetypeCellFront.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "steel",
-    id: params.id,
-    name: "cell front",
-    draw,
-  });
-  const span: number = (bars - 1) * d.spacing;
-  for (let k: number = 0; k < bars; k++) {
-    const x: number = -span / 2 + k * d.spacing;
-    builder.rod(
-      `bar-${k + 1}`,
-      d.diameter / 2,
-      AutoMovieCoreVector3.create(x, 0, 0),
-      AutoMovieCoreVector3.create(x, d.height, 0),
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeCellFront.Dimension,
+    object
+  >({
+    family: "cellFront",
+    units: CELL_FRONT_UNITS,
+    seed,
+    fixed: params,
+    bands: CELL_FRONT_BANDS,
+    constraints: [
       {
-        color: "#5d6166",
-        surface: "steel",
+        terms: { spacing: 1, diameter: 1 },
+        maximum: params.width,
+        reason: "a cell front holds at least two bars within the cell's width",
       },
-    );
-    builder.affordance({
-      id: `bar${k + 1}`,
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(x, d.height / 2, 0),
-        AutoMovieCoreVector3.create(0, 0, 1),
-        AutoMovieCoreVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: d.diameter,
-      length: d.height,
-    });
-  }
-  for (
-    let y: number = d.brace, k: number = 1;
-    y < d.height;
-    y += d.brace, k++
-  )
-    builder.box(
-      `flat-${k}`,
-      AutoMovieCoreVector3.create(
-        span + d.diameter,
-        ESTIMATES.flat,
-        d.flat,
-      ),
-      AutoMovieCoreVector3.create(0, y, -d.diameter / 2 - d.flat / 2),
-      { color: "#5d6166", surface: "steel" },
-    );
-  return { success: true, value: builder.build(d.mass * bars) };
+    ],
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareCellFront(dimensions.value, params.width, params.id),
+  );
 }

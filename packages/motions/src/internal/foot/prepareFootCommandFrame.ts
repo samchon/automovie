@@ -7,9 +7,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
 import { personContactSupport } from "../law/personContactSupport";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import type { IFootCommandFrame } from "./IFootCommandFrame";
 
 /** Bind a foot's existing support as a live input when it has a scene frame. */
@@ -35,8 +35,8 @@ export function prepareFootCommandFrame(
       ? { type: "link", entity: support.subject, link: site.bone }
       : { type: "site", entity: support.subject, site: site.region };
   }
-  const at: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target });
+  const at: ReturnType<typeof prepareReferenceFrameAt> =
+    prepareReferenceFrameAt(context, { target });
   // Bounce starts from the entry ankle. Slide starts from the displayed foot.
   const opened: ReturnType<typeof at> = at(command === "bounce" ? 0 : start);
   if (!opened.success) return opened;

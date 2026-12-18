@@ -1,31 +1,11 @@
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
-import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanClearanceEntity } from "./IAutoMovieMotionHumanClearanceEntity";
 import type { IAutoMovieMotionHumanClearanceObstacles } from "./IAutoMovieMotionHumanClearanceObstacles";
 import type { IAutoMovieMotionHumanClearanceOwn } from "./IAutoMovieMotionHumanClearanceOwn";
 import type { IAutoMovieMotionHumanClearancePerformer } from "./IAutoMovieMotionHumanClearancePerformer";
 
-/**
- * Clearance between body parts and what they must not pass through
- * (`AutoMovieMotionHumanClearance`): signed distances on a posture, a margin
- * kept over a window, and the path of a swinging foot over a profile it must
- * clear.
- *
- * The swinging foot's path is the shortest one from where it leaves to where
- * it lands that stays on or above a required height everywhere between, with
- * its corners rounded. A foot stepping onto a stair, over a threshold or across
- * an obstacle moves in the vertical plane of its step. What it must clear is a
- * height required of its ankle at each place along the step (the surface under
- * each point of its sole there, plus the clearance near an edge). The shortest
- * path above such a profile is the taut string over it: the upper convex hull
- * of the profile between the two ends, which rises steeply beside a riser,
- * runs along the line of the nosings and drops once the sole is past the last
- * edge, as the foot's path on stairs does. The hull's corners are rounded
- * within `RADIUS` so the foot's direction turns smoothly, which lowers the path
- * by at most half the radius at a corner; the caller's clearance carries that.
- */
+/** What body parts must not pass through, and how far they are from it. */
 export namespace IAutoMovieMotionHumanClearance {
   /** What a part must clear: its own body, any entity, another performer, or the scene's obstacles. */
   export type ISubject =
@@ -54,38 +34,6 @@ export namespace IAutoMovieMotionHumanClearance {
     subject: ISubject;
     /** The signed distance, metres; negative inside. */
     distance: number;
-  }
-
-  /**
-   * Parts kept at least a margin from subjects over a window.
-   *
-   * @template Instant The instants the phases name.
-   */
-  export interface IKeep<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-    /**
-     * The parts kept clear, none of them an arm's bone; only their free joints
-     * move (the spine's chain for the trunk, the neck and the head, the hip's
-     * for a leg). An arm and its held prop keep clear through
-     * `IAutoMovieMotionHumanReach.IArm.keep`.
-     */
-    parts: readonly AutoMovieHumanoidBone[];
-    /** What they are kept clear of. */
-    subjects: readonly ISubject[];
-    /**
-     * The minimum distance, metres: a number fixes it, and a measured range
-     * sets it at the performer's proficiency before seed scatter. The seed
-     * may request extra distance where the free joints permit it. Omit for
-     * `clearance.margin`, or `clearance.partner` against another performer.
-     */
-    margin?: number | IAutoMovieMotionHumanVariation.IRange;
-    /** The instant the margin is first kept. */
-    start: Instant;
-    /** The instant it is last kept. */
-    end: Instant;
   }
 
   /** A point of the step's vertical plane. */

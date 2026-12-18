@@ -1,16 +1,14 @@
 import type {
-  IAutoMovieTransform,
-  IAutoMovieVector3,
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CLOTH_BANDS } from "../../internal/textile-geometry/CLOTH_BANDS";
 import { CLOTH_UNITS } from "../../internal/textile-geometry/CLOTH_UNITS";
 import { createCloth } from "../../internal/textile-geometry/createCloth";
 
-/** Public operations for Auto Movie Archetype Cloth. */
+/** A cloth held in the hands: a towel, a sheet or a flag on its staff. */
 export namespace AutoMovieArchetypeCloth {
   /**
    * A cloth held in the hands: a towel or a sheet laid flat, or a flag on its
@@ -20,10 +18,13 @@ export namespace AutoMovieArchetypeCloth {
    * `width` along `+X` and its `length` along `+Z`. A flag's staff stands on
    * the origin along `+Y`, and its panel hangs from the staff's top, its
    * `width` (the hoist) down the staff and its `length` (the fly) out along
-   * `+X`, square to `+Z`. The drawn panel is the cloth at rest, flat and
-   * unstrained. The record ({@link IRecord}, `AutoMovieArchetype.record`)
-   * publishes that rest panel, its thickness and areal mass, and a flag's hoist
-   * edge, so a soft law draping the cloth reads them from the model.
+   * `+X`, square to `+Z`.
+   *
+   * The part `panel` is the cloth at rest, flat and unstrained. Its own frame
+   * has `+X` along the `width`, `+Z` along the `length` and `+Y` out of the
+   * front face; a flag is sewn to its staff along the panel's `-Z` edge. A soft
+   * law draping the cloth reads that frame and the sides, thickness and areal
+   * mass in `dimensions`.
    *
    * @param params The model, and any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
@@ -88,9 +89,8 @@ export namespace AutoMovieArchetypeCloth {
     | "staffDiameter";
 
   /** Each dimension's unit. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = CLOTH_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    CLOTH_UNITS;
 
   /** The parameters: the model and any free dimension fixed inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -103,39 +103,6 @@ export namespace AutoMovieArchetypeCloth {
 
   /** The band of each free dimension, by model. */
   export const BANDS: Readonly<
-    Record<Model, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Model, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = CLOTH_BANDS;
-
-  /** What a cloth is built from, published with the model. */
-  export interface IRecord {
-    /** The record's kind. */
-    kind: "cloth";
-
-    /** The cloth. */
-    model: Model;
-
-    /**
-     * The panel at rest, flat and unstrained: its centre, `+X` along its
-     * `width`, `+Z` along its `length` and `+Y` out of its front face.
-     */
-    panel: IAutoMovieTransform;
-
-    /** The panel's side along its `+X`, metres. */
-    width: number;
-
-    /** The panel's side along its `+Z`, metres. */
-    length: number;
-
-    /** The cloth's thickness, metres. */
-    thickness: number;
-
-    /** The cloth's mass per square metre, kilograms. */
-    arealMass: number;
-
-    /**
-     * A flag's hoist, the panel edge sewn to the staff, from its top end to its
-     * bottom; `null` for a loose cloth.
-     */
-    hoist: { from: IAutoMovieVector3; to: IAutoMovieVector3 } | null;
-  }
 }

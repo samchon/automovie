@@ -21,7 +21,13 @@ export namespace IAutoMovieExternalMotionAdoptionReceipt {
     /** Copy of the source identity that was checked against the inspection. */
     source: IAutoMovieExternalMotionSource;
 
-    /** Deep copy of the selected take with its tracks in source order. */
+    /**
+     * Deep copy of the selected take on the declared source rig, with its
+     * tracks in source order.
+     *
+     * A rotation key is relative to its bone's parent bone. It includes any
+     * static unmapped node between the two, as the rig's rest does.
+     */
     take: IAutoMovieClip;
   }
   /**

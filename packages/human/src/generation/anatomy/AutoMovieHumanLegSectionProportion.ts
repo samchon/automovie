@@ -10,19 +10,17 @@ import { humanLegSectionProportionBox } from "../../internal/root-attachment/leg
  * law for the leg's tape sites, which publish a girth and no breadth or depth
  * (the thigh's depth aside, `AutoMovieHumanLegSites.thighDepth`).
  *
- * Estimated from the private reference set; no published source found. The
- * reading `test_human_estimate_leg_sections` aggregates eight legs (both legs
- * of f1, f2, m1 and m2) on their horizontal sections at each twentieth of the
- * span between the reference curves' ankle and crotch cuts: the section's
+ * The means of MakeHuman's average woman and man
+ * (`src/executable/convertHumanBodyShape.ts`) on level sections at each
+ * twentieth of the span between the ankle joint and the crotch: the section's
  * breadth over depth and its girth's place in its box range, 0 the rhombus
- * `2 sqrt(W^2 + D^2)` and 1 the box `2 (W + D)` ({@link ROWS}, means; the
- * SDs run 0.009 to 0.043 for the ratio and 0.002 to 0.028 for the fullness).
+ * `2 sqrt(W^2 + D^2)` and 1 the box `2 (W + D)` ({@link ROWS}).
  * With a girth G, the box's breadth W and depth D follow from the ratio
  * `r = W / D` and the fullness `f`: `G = 2 D (sqrt(r^2 + 1) + f (r + 1 -
  * sqrt(r^2 + 1)))`.
  *
- * Limits: four people; the sections are horizontal, standing for the
- * section normal to the near-vertical leg; the replacement stays open.
+ * Limit: the sections are horizontal, standing for the section normal to the
+ * near-vertical leg.
  */
 export namespace AutoMovieHumanLegSectionProportion {
   /** The rows, ankle to crotch. */

@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -7,6 +8,8 @@ import type {
 
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { ICorrespondenceConstructionPortCurveUnwrapped } from "./ICorrespondenceConstructionPortCurveUnwrapped";
 
 /**
@@ -106,27 +109,39 @@ export function correspondenceConstructionPortCurvePhases(
   const rim: ICorrespondenceConstructionPortCurveUnwrapped = rimResult.value;
   const lap: ICorrespondenceConstructionPortCurveUnwrapped = lapResult.value;
 
-  // Invert the ring's unwrapped angle at each loop angle: bracket by the samples, then bisect.
+  // Invert the ring's unwrapped angle at each loop angle, bracketed by the samples.
   const found: number[] = [];
   for (const target of lap.angles.slice(0, loop.length)) {
     const base: number = rim.angles[0]!;
     const x: number =
         base +
-        rim.sense * ((((rim.sense * (target - base)) % turn) + turn) % turn);
+        rim.sense * positiveModulo(rim.sense * (target - base), turn);
     let j: number = 0;
     while (j < samples - 1 && rim.sense * (rim.angles[j + 1]! - x) < 0) ++j;
-    let lo: number = (turn * j) / samples;
-    let hi: number = (turn * (j + 1)) / samples;
-    for (let step: number = 0; step < 48; ++step) {
-      const mid: number = (lo + hi) / 2;
-      const point: ReturnType<typeof at> = at(mid);
-      if (!point.success) return point;
-      const reading: number = rim.angles[j]! +
-        wrap(angle(point.value) - rim.angles[j]!);
-      if (rim.sense * (reading - x) < 0) lo = mid;
-      else hi = mid;
-    }
-    found.push((lo + hi) / 2);
+    const from: number = rim.angles[j]!;
+    const crossing = searchBracketedCrossing<IAutoMovieGeometryError>({
+      f: (
+        clock: number,
+      ): IAutoMovieResult<number, IAutoMovieGeometryError, null> => {
+        const point: ReturnType<typeof at> = at(clock);
+        return point.success
+          ? {
+              ...point,
+              value:
+                rim.sense * (from + wrap(angle(point.value) - from) - x) < 0
+                  ? 0
+                  : 1,
+            }
+          : point;
+      },
+      past: (value: number): boolean => value > 0,
+      low: (turn * j) / samples,
+      high: (turn * (j + 1)) / samples,
+      known: { low: 0, high: 1 },
+      tolerance: (turn / samples) * powBinary64(2, -47.5),
+    });
+    if (!crossing.success) return crossing;
+    found.push((crossing.value.low + crossing.value.high) / 2);
   }
 
   // Unwrap along the clock in the correspondence's direction.
@@ -135,7 +150,7 @@ export function correspondenceConstructionPortCurvePhases(
   for (let k: number = 1; k < found.length; ++k) {
     const step: number =
       direction *
-      ((((direction * (found[k]! - out[k - 1]!)) % turn) + turn) % turn);
+      positiveModulo(direction * (found[k]! - out[k - 1]!), turn);
     if (!(step !== 0))
       return refuseGeometry("construction", `the child's rail phase does not advance at column ${k}`);
     out.push(out[k - 1]! + step);

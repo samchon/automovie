@@ -107,6 +107,16 @@ export namespace AutoMovieCoreMotionPath {
     nearest: (point: IAutoMovieVector3) => INearest;
   }
 
+  /** A path prepared from the points it passes through. */
+  export interface IPointed extends IPrepared {
+    /**
+     * The distance of each given point along the path, metres, in the points'
+     * order. The first is 0. On an open path the last is the path's length, and
+     * a closed path's return to its first point is not repeated.
+     */
+    points: readonly number[];
+  }
+
   /** An authored constraint that prevents a path from being prepared. */
   export interface IError extends IAutoMovieConstraintError {
     /** The rule that the path failed. */
@@ -137,7 +147,7 @@ export namespace AutoMovieCoreMotionPath {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieResult<IPrepared, IError, null> {
+  ): IAutoMovieResult<IPointed, IError, null> {
     return pathPrepare(props);
   }
 

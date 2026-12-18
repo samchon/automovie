@@ -1,22 +1,20 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeMovingWalkway } from "../../architecture/building/AutoMovieArchetypeMovingWalkway";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { declareBars } from "../vehicle-structures/declareBars";
+import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { MOVING_WALKWAY_BANDS } from "./MOVING_WALKWAY_BANDS";
 import { MOVING_WALKWAY_LANDING as LANDING } from "./MOVING_WALKWAY_LANDING";
-import { MOVING_WALKWAY_PLATE } from "./MOVING_WALKWAY_PLATE";
+import { MOVING_WALKWAY_PLATE as PLATE } from "./MOVING_WALKWAY_PLATE";
 import { MOVING_WALKWAY_RAIL_OFFSET } from "./MOVING_WALKWAY_RAIL_OFFSET";
 import { MOVING_WALKWAY_UNITS } from "./MOVING_WALKWAY_UNITS";
 
-/**
- * A horizontal moving walkway (autowalk): a level pallet band between two
- * combs, flush with the landings at `y = 0`.
- */
+/** A level pallet band between two landings, with a handrail on each side. */
 export function createMovingWalkwayArchetype(
   params: AutoMovieArchetypeMovingWalkway.IParams = {},
   seed?: number,
@@ -24,109 +22,134 @@ export function createMovingWalkwayArchetype(
   AutoMovieArchetypeMovingWalkway.Affordance,
   AutoMovieArchetypeMovingWalkway.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMovingWalkway.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "movingWalkway",
-      MOVING_WALKWAY_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const {
-    length,
-    width,
-    handrail,
-    mass,
-  }: Record<AutoMovieArchetypeMovingWalkway.Dimension, number> =
-    draw.dimensions(MOVING_WALKWAY_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeMovingWalkway.Affordance,
-    AutoMovieArchetypeMovingWalkway.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    id: params.id,
-    name: "moving walkway",
-    material: "steel",
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "movingWalkway",
+    units: MOVING_WALKWAY_UNITS,
+    seed,
+    fixed: params,
+    bands: MOVING_WALKWAY_BANDS,
   });
-  const rail: number =
-    width / 2 + MOVING_WALKWAY_RAIL_OFFSET;
-  builder.box(
-    "entryLanding",
-    AutoMovieCoreVector3.create(2 * rail, MOVING_WALKWAY_PLATE, LANDING),
-    AutoMovieCoreVector3.create(0, -MOVING_WALKWAY_PLATE / 2, -LANDING / 2),
-    { color: "#8a8f96" },
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareMovingWalkway(dimensions.value, params.id),
   );
-  builder.box(
-    "exitLanding",
-    AutoMovieCoreVector3.create(2 * rail, MOVING_WALKWAY_PLATE, LANDING),
-    AutoMovieCoreVector3.create(
-      0,
-      -MOVING_WALKWAY_PLATE / 2,
-      length + LANDING / 2,
-    ),
-    { color: "#8a8f96" },
-  );
-  builder.box(
-    "band",
-    AutoMovieCoreVector3.create(width, MOVING_WALKWAY_PLATE, length),
-    AutoMovieCoreVector3.create(0, -MOVING_WALKWAY_PLATE / 2, length / 2),
-    { color: "#4b5058" },
-  );
-  for (const side of [-1, 1] as const)
-    builder.rod(
-      side < 0 ? "rightRail" : "leftRail",
-      0.04,
-      AutoMovieCoreVector3.create(side * rail, handrail, 0),
-      AutoMovieCoreVector3.create(side * rail, handrail, length),
-      { color: "#111111" },
-    );
+}
 
-  builder.affordance({
-    id: "entryLanding",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, -LANDING / 2),
-    ),
-    extent: null,
-    width,
-    depth: LANDING,
-  });
-  builder.affordance({
-    id: "exitLanding",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, length + LANDING / 2),
-    ),
-    extent: null,
-    width,
-    depth: LANDING,
-  });
-  builder.affordance({
-    id: "band",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, 0, length / 2),
-    ),
-    extent: null,
-    width,
-    depth: length,
-  });
-  for (const side of [-1, 1] as const)
-    builder.affordance({
-      id: side < 0 ? "rightHandrail" : "leftHandrail",
-      kind: "handle",
-      symmetry: "round",
-      grip: "power",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(side * rail, handrail, length / 2),
-        AutoMovieCoreVector3.create(0, 1, 0),
-        AutoMovieCoreVector3.create(0, 0, 1),
+function declareMovingWalkway(
+  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeMovingWalkway.Dimension>,
+  id: string | undefined,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeMovingWalkway.Affordance,
+  AutoMovieArchetypeMovingWalkway.Dimension
+> {
+  const { length, width, handrail, mass } = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeMovingWalkway.Dimension, number>
+  >;
+  // `share` of the width out to a handrail's side, `sign` toward `+X` or `-X`.
+  const out = (share: number, sign: 1 | -1): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: sign * share, powers: { width: 1 } },
+          { factor: sign * 2 * share * MOVING_WALKWAY_RAIL_OFFSET },
+        ],
+      },
+      { width },
+    );
+  // A handrail's distance from the middle, and the landings' width over both.
+  const rail: number = out(0.5, 1);
+  const across: number = out(1, 1);
+  const top = { part: null };
+  const plates = declareBoxes([
+    {
+      id: "entryLanding",
+      size: [across, PLATE, LANDING],
+      on: top,
+      by: { y: "max", z: "max" },
+      color: "#8a8f96",
+    },
+    {
+      id: "band",
+      size: [width, PLATE, length],
+      on: top,
+      by: { y: "max", z: "min" },
+      color: "#4b5058",
+    },
+    {
+      id: "exitLanding",
+      size: [across, PLATE, LANDING],
+      on: { part: "band", align: { y: "max", z: "max" } },
+      by: { y: "max", z: "min" },
+      color: "#8a8f96",
+    },
+  ]);
+  const sides = [
+    ["left", rail],
+    ["right", out(0.5, -1)],
+  ] as const;
+  return {
+    id,
+    name: "moving walkway",
+    dimensions,
+    parts: [
+      ...plates.parts,
+      ...declareBars(
+        sides.map(([side, x]) => ({
+          id: `${side}Rail`,
+          radius: 0.04,
+          // Along the pallet band, from its entry end to its exit end.
+          from: {
+            part: "band",
+            align: { y: "max", z: "min" },
+            offset: { x, y: handrail },
+          },
+          to: {
+            part: "band",
+            align: { y: "max", z: "max" },
+            offset: { x, y: handrail },
+          },
+          color: "#111111",
+        })),
       ),
-      extent: null,
-      length,
-      aperture: 0.08,
-    });
-  return { success: true, value: builder.build(mass) };
+    ],
+    connections: plates.connections,
+    sites: [
+      ...(
+        [
+          ["entryLanding", LANDING],
+          ["exitLanding", LANDING],
+          ["band", length],
+        ] as const
+      ).map(
+        ([plate, depth]) =>
+          ({
+            id: plate,
+            kind: "surface",
+            at: { part: plate, align: { y: "max" } },
+            width,
+            depth,
+          }) as const,
+      ),
+      ...sides.map(
+        ([side]) =>
+          ({
+            id: `${side}Handrail`,
+            kind: "handle",
+            symmetry: "round",
+            grip: "power",
+            at: {
+              part: `${side}Rail`,
+              axes: "model",
+              facing: {
+                out: { x: 0, y: 1, z: 0 },
+                along: { x: 0, y: 0, z: 1 },
+              },
+            },
+            length,
+            aperture: 0.08,
+          }) as const,
+      ),
+    ],
+    physics: { mass, material: "steel" },
+  };
 }

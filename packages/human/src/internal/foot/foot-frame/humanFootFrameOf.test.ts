@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanFootFrame } from "@automovie/interface";
 
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
-import { humanFootWebLineOf } from "../foot-web-line/humanFootWebLineOf";
 import { humanFootFrameOf } from "./humanFootFrameOf";
 
 const TOLERANCE: number = 1e-9;
@@ -27,8 +26,11 @@ describe("humanFootFrameOf", () => {
     assert.ok(Math.abs(along[0] * frame.lateral[0] + along[2] * frame.lateral[2]) <= TOLERANCE);
   });
 
+  test("points the foot straight ahead when no yaw is measured", () => {
+    near(frame.at(a + 1, u, 0), [260, 0, 0]);
+  });
 
-  test("rotates the web pivot around the chosen ankle at fixed lever length", (): void => {
+  test("rotates the foot around the chosen ankle at fixed lever length", (): void => {
     const dimensions: IAutoMovieHumanFootFrame.IDimensions = {
       length: 240, breadth: 80, ankle: 65, ankleSite: [0.25, 0.375],
     };
@@ -38,14 +40,8 @@ describe("humanFootFrameOf", () => {
       humanFootFrameOf({ ...dimensions, yaw: Math.PI / 2 });
     near(turned.at(0.25, 0.375, 65), [0, 65, 0]);
     near(turned.at(0.75, 0.875, 0), [-40, 0, 120]);
-    const depth: () => number = (): number => 0.1;
-    const a: ReturnType<typeof humanFootWebLineOf> =
-      humanFootWebLineOf({ frame: straight, depth });
-    const b: ReturnType<typeof humanFootWebLineOf> =
-      humanFootWebLineOf({ frame: turned, depth });
-    near(b.origin, [-a.origin[2], a.origin[1], a.origin[0]]);
-    near(b.lateral, [-1, 0, 0]);
-    assert.equal(b.yawLever, 130);
+    const ahead: AutoMovieVector3Tuple = straight.at(0.75, 0.875, 0);
+    near(turned.at(0.75, 0.875, 0), [-ahead[2], ahead[1], ahead[0]]);
     assert.throws(() => humanFootFrameOf({ ...dimensions, yaw: Infinity }));
     assert.throws(() => humanFootFrameOf({ ...dimensions, ankleSite: [0.25, -0.1] }));
   });

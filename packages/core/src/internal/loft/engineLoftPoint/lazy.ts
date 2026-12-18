@@ -9,7 +9,8 @@ import type {
 
 import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
 import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
-import { powBinary64 } from "../../binary64/binary64Operations";
+import { cubicHermiteBasis } from "../../interpolation/interpolation/cubicHermiteBasis";
+import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { normal } from "../../surface-frame/engineLoftFrame/normal";
 import { place } from "../../surface-frame/engineLoftFrame/place";
 import { controls } from "../engineLoftCoefficientSource/controls";
@@ -68,11 +69,7 @@ export function lazy(
         w[4]! * bm(k) +
         w[5]! * bv(k);
     }
-    const cube: number = powBinary64(u, 3);
-    const h00: number = 2 * cube - 3 * u ** 2 + 1;
-    const h10: number = cube - 2 * u ** 2 + u;
-    const h01: number = -2 * cube + 3 * u ** 2;
-    const h11: number = cube - u ** 2;
+    const [h00, h10, h01, h11] = cubicHermiteBasis(u, 0);
     return (k: number): number =>
       h00 * av(k) + h10 * H * am(k) + h01 * bv(k) + h11 * H * bm(k);
   };
@@ -138,7 +135,7 @@ export function lazy(
     // The four controls `evaluatePeriodicBSpline` reads at t.
     const i: number = Math.min(
       N - 1,
-      Math.floor(((((t / (2 * Math.PI)) % 1) + 1) % 1) * N),
+      Math.floor(positiveModulo(t / (2 * Math.PI), 1) * N),
     );
     for (let d: number = -1; d <= 2; d++) fill((i + d + N) % N);
     const p: [number, number, number, number] = AutoMovieCoreSplineCurve.evaluate(

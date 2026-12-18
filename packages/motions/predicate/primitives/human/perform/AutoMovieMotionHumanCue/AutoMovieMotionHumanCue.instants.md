@@ -1,0 +1,7 @@
+# src/primitives/human/perform/AutoMovieMotionHumanCue.ts#AutoMovieMotionHumanCue.instants
+
+## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionHumanCue.ts#AutoMovieMotionHumanCue.instants
+
+Motion primitive for a track of another source's published instants. It forwards the source and kept labels to `packages/motions/src/internal/motion-compiler/film/cues/placeInstantCues.ts#placeInstantCues`, the compiler service that filters the instants by label and orders them through `orderCues`.
+
+No second is derived: every time is one the source already published. The primitive computes nothing.

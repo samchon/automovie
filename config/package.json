@@ -9,6 +9,8 @@
     "@ttsc/evidence": "catalog:samchon",
     "@ttsc/lint": "catalog:samchon",
     "@types/node": "catalog:utils",
+    "@wrtnlabs/evidence": "catalog:samchon",
+    "minimatch": "catalog:utils",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
     "vitest": "catalog:vite"

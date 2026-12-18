@@ -1,44 +1,60 @@
-
+import { AutoMovieArchetypeInsect } from "@automovie/archetypes";
+import { AutoMovieCoreEntity } from "@automovie/core";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieMotionEntityPlan,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { test } from "vitest";
+
 import { AutoMovieMotionInvertebrate } from "./AutoMovieMotionInvertebrate";
+import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 
-/** Three 0.15 mm links under a 0.9 mm serpenoid wave at 2 Hz. */
-const WAVE: AutoMovieMotionInvertebrate.IWormUndulation = {
-  links: [0.00015, 0.00015, 0.00015],
-  wavelength: 0.0009,
-  frequency: 2,
-  winding: 32,
-  phase: 0.625,
-};
-
-describe("wormUndulation", () => {
-  test("bends the body sideways, reversing half a period later, its head fixed", () => {
-    const result = AutoMovieMotionInvertebrate.wormUndulation(WAVE);
-    assert.ok(result.success);
-    const first = result.value.at(0);
-    const opposite = result.value.at(0.25);
-    assert.deepEqual([first.length, opposite.length], [3, 3]);
-    assert.deepEqual(first[0]!.position, { x: 0, y: 0, z: 0 });
-    assert.deepEqual(opposite[0]!.position, first[0]!.position);
-    // The bend lies in the horizontal plane: no link leaves the ground.
-    assert.ok([...first, ...opposite].every(({ position }) => Math.abs(position.y) <= 1e-12));
-    assert.ok(first[1]!.position.x > 1e-6);
-    assert.ok(opposite[1]!.position.x < -1e-6);
-    assert.deepEqual(result.value.at(0), first);
+/**
+ * The stock honey bee hovers: its two wing hinges sweep back and forth together,
+ * mirrored, within the asked peak-to-peak stroke.
+ */
+test("a hover stroke sweeps the stock bee's mirrored wings within its amplitude", (): void => {
+  const bee = requireArchetypeFixture(AutoMovieArchetypeInsect.create());
+  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(bee);
+  const amplitude: number = 70;
+  const frequency: number = 4;
+  const plan: IAutoMovieMotionEntityPlan = playMovementRig({
+    ...AutoMovieMotionInvertebrate.insectWings({
+      mode: "hover",
+      shoulders: { left: "leftWing", right: "rightWing" },
+      mass: 0.0001,
+      span: 0.025,
+      area: 0.00012,
+      amplitude,
+      frequency,
+    }),
+    entity,
+    course: {
+      type: "placement",
+      placement: {
+        position: { x: 0, y: 1, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    },
   });
-
-  test("lies straight behind the head with no winding and refuses a negative one", () => {
-    const flat = AutoMovieMotionInvertebrate.wormUndulation({ ...WAVE, winding: 0 });
-    assert.ok(flat.success);
-    const tail = flat.value.at(0.125)[2]!.position;
-    assert.ok(Math.hypot(tail.x, tail.y, tail.z + 0.0003) <= 1e-12);
-    const refused = AutoMovieMotionInvertebrate.wormUndulation({ ...WAVE, winding: -0.001 });
-    assert.ok(!refused.success);
-    const error = refused.errors[0];
-    assert.ok(error);
-    assert.deepEqual([error.cause, error.axis], ["amplitude", "winding"]);
-    assert.ok(error.feasible?.kind === "range");
-    assert.equal(error.feasible.minimum, 0);
-  });
+  // One beat, sampled finely enough to reach both ends of the stroke.
+  const left: number[] = [];
+  for (let i: number = 0; i <= 64; ++i) {
+    const time: number = i / (64 * frequency);
+    const { travels } = plan.pose(time);
+    const angle: number = travels.leftWing ?? Number.NaN;
+    assert.ok(
+      Math.abs(angle - (travels.rightWing ?? Number.NaN)) <= 1e-9,
+      `the wings are not mirrored at ${time} s`,
+    );
+    left.push(angle);
+  }
+  const swept: number = Math.max(...left) - Math.min(...left);
+  assert.ok(swept > amplitude / 2, `the wings sweep only ${swept} degrees`);
+  assert.ok(
+    swept <= amplitude + 1e-9,
+    `the wings sweep ${swept} degrees, past ${amplitude}`,
+  );
 });

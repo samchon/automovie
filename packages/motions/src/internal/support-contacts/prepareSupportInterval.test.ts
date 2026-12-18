@@ -11,10 +11,8 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanMat,
-} from "../../index";
+import { AutoMovieMotionHumanMat } from "../../index";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import type { ISupportInterval } from "../locomotion/ISupportInterval";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -106,7 +104,7 @@ describe("prepareSupportInterval precompiled root curves and holds", () => {
     const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
       AutoMovieMotionHumanMat.plank(context),
     );
-    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+    const read = evaluatorPrepareRead(body, plan);
 
     const tPlank: number = plan.events.find((e) => e.name === "plank")!.time;
     const tHeld: number = plan.events.find((e) => e.name === "held")!.time;

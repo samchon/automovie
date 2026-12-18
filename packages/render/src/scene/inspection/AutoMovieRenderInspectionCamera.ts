@@ -312,6 +312,49 @@ export namespace AutoMovieRenderInspectionCamera {
 
     /** Stock Three namespace used by a film whose Three installation is separate from the renderer's. */
     three?: IThreeRuntime;
+
+    /**
+     * Occlusions the film means, each by target and film interval. A sample
+     * one covers is reported in `intended` instead of as an error.
+     */
+    occlusions?: readonly IPrecheckOcclusion[];
+  }
+
+  /** An occlusion the film means: a target hidden over a closed interval. */
+  export interface IPrecheckOcclusion {
+    /** The required subject's path. */
+    subject: string;
+
+    /** First film second the occlusion is meant, at least zero. */
+    from: number;
+
+    /** Last film second it is meant, at least `from`. */
+    to: number;
+
+    /**
+     * Inspection path of the mesh meant to hide it; absent when any blocker
+     * may.
+     */
+    blocker?: string;
+
+    /** Why the occlusion is meant. */
+    reason: string;
+  }
+
+  /** A sample whose occlusion a declared `IPrecheckOcclusion` covered. */
+  export interface IPrecheckIntended {
+    shot: string;
+    subject: string;
+    filmTime: number;
+
+    /** Blocked share of the sample's visibility witnesses. */
+    occludedShare: number;
+
+    /** Inspection path of the mesh the witnesses met, when known. */
+    blocker?: string;
+
+    /** The covering occlusion's reason. */
+    reason: string;
   }
 
   /** A settled scene and the targets the camera should show. */
@@ -341,6 +384,9 @@ export namespace AutoMovieRenderInspectionCamera {
   /** Every sampled camera observation, including unavailable evidence. */
   export interface IPrecheckReport {
     observations: IPrecheckObservation[];
+
+    /** Samples over their limit whose occlusion the film declared meant. */
+    intended: IPrecheckIntended[];
   }
 
   /** Sample authored shots for sparse visibility and framing, without WebGL. */

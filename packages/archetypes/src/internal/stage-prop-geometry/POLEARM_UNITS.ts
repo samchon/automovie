@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypePolearm } from "../../weapons/AutoMovieArchetypePolearm";
 
 /** Each polearm dimension's unit. */
 export const POLEARM_UNITS: Readonly<
-  Record<AutoMovieArchetypePolearm.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypePolearm.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   headLength: "m",

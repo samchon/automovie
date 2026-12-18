@@ -1,12 +1,15 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { BOX_BANDS } from "../../internal/container-geometry/BOX_BANDS";
 import { BOX_LOAD } from "../../internal/container-geometry/BOX_LOAD";
 import { BOX_UNITS } from "../../internal/container-geometry/BOX_UNITS";
 import { createBoxArchetype } from "../../internal/container-geometry/createBoxArchetype";
 
-/** Constructs the box archetype from its recipe. */
+/** A cardboard carton carried by its sides. */
 export namespace AutoMovieArchetypeBox {
   /**
    * Build a cardboard carton with two side contacts and a stacking face.
@@ -53,13 +56,13 @@ export namespace AutoMovieArchetypeBox {
    *
    * - `width`, `height`, `depth`: along `+X`, `+Y` and `+Z`.
    * - `mass`: the empty carton, kilograms.
+   * - `load`: the contents, kilograms.
    */
-  export type Dimension = "width" | "height" | "depth" | "mass";
+  export type Dimension = "width" | "height" | "depth" | "mass" | "load";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BOX_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    BOX_UNITS;
 
   /** Box dimensions, load and the optional supported side handles. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -77,7 +80,7 @@ export namespace AutoMovieArchetypeBox {
     sideHandles?: boolean;
   }
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  /** The band of each dimension. */
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     BOX_BANDS;
 }

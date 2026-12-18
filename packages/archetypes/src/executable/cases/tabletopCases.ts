@@ -1,0 +1,127 @@
+import { AutoMovieArchetypeBanknote } from "../../props/equipment/AutoMovieArchetypeBanknote";
+import { AutoMovieArchetypeChessPiece } from "../../props/equipment/AutoMovieArchetypeChessPiece";
+import { AutoMovieArchetypeGamingChip } from "../../props/equipment/AutoMovieArchetypeGamingChip";
+import { AutoMovieArchetypePen } from "../../props/equipment/AutoMovieArchetypePen";
+import { AutoMovieArchetypeFood } from "../../props/household/AutoMovieArchetypeFood";
+import { AutoMovieArchetypeTableware } from "../../props/household/AutoMovieArchetypeTableware";
+import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+
+/** The model's lowest point is on the surface it is placed on. */
+const RESTING: IArchetypePromise = {
+  name: "the model rests at height zero",
+  read: {
+    type: "distance",
+    from: { at: {} },
+    to: { parts: null, align: { y: "min" } },
+    along: "y",
+  },
+  equals: 0,
+  within: 1e-9,
+};
+
+/** The model spans one of its own dimensions along one axis. */
+function measures(
+  along: "x" | "y" | "z",
+  dimension: string,
+): IArchetypePromise {
+  return {
+    name: `the model spans its ${dimension} along ${along}`,
+    read: { type: "extent", along },
+    equals: { read: { type: "dimension", id: dimension } },
+    within: 1e-9,
+  };
+}
+
+/** Another piece or food rests on the top at the stated height. */
+const TOP_AT_HEIGHT: IArchetypePromise = {
+  name: "what is set on top rests at the piece's height",
+  read: { type: "distance", from: { at: {} }, to: { site: "top" }, along: "y" },
+  equals: { read: { type: "dimension", id: "height" } },
+  within: 1e-9,
+};
+
+/** The facts that make each table object right. */
+export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
+  "tabletop-plate": {
+    create: () => AutoMovieArchetypeTableware.create({ kind: "plate" }),
+    promises: [RESTING, TOP_AT_HEIGHT],
+  },
+  "tabletop-platter": {
+    create: () => AutoMovieArchetypeTableware.create({ kind: "platter" }),
+    promises: [
+      RESTING,
+      TOP_AT_HEIGHT,
+      {
+        name: "the default platter is 27 cm long, its long side along X",
+        read: { type: "extent", along: "x" },
+        equals: 0.27,
+        within: 1e-9,
+      },
+    ],
+  },
+  "tabletop-saucer": {
+    create: () => AutoMovieArchetypeTableware.create({ kind: "saucer" }),
+    promises: [RESTING, TOP_AT_HEIGHT],
+  },
+  "tabletop-bread": {
+    create: () => AutoMovieArchetypeFood.create({ kind: "bread" }),
+    promises: [RESTING],
+  },
+  "tabletop-apple": {
+    create: () => AutoMovieArchetypeFood.create({ kind: "apple" }),
+    promises: [RESTING],
+  },
+  "tabletop-drumstick": {
+    create: () => AutoMovieArchetypeFood.create({ kind: "drumstick" }),
+    promises: [RESTING],
+  },
+  "tabletop-pen": {
+    create: () => AutoMovieArchetypePen.create(),
+    promises: [
+      measures("z", "length"),
+      {
+        name: "the pen writes at its far end",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "face" },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "tabletop-gaming-chip": {
+    create: () => ({
+      success: true,
+      value: AutoMovieArchetypeGamingChip.create(),
+    }),
+    promises: [
+      RESTING,
+      measures("x", "diameter"),
+      measures("y", "thickness"),
+    ],
+  },
+  "tabletop-banknote": {
+    create: () => ({
+      success: true,
+      value: AutoMovieArchetypeBanknote.create(),
+    }),
+    promises: [
+      RESTING,
+      measures("x", "length"),
+      measures("y", "thickness"),
+      measures("z", "width"),
+    ],
+  },
+  "tabletop-chess-king": {
+    create: () => AutoMovieArchetypeChessPiece.create({ kind: "king" }),
+    promises: [RESTING, measures("y", "height")],
+  },
+  "tabletop-chess-pawn": {
+    create: () => AutoMovieArchetypeChessPiece.create({ kind: "pawn" }),
+    promises: [RESTING, measures("y", "height")],
+  },
+};

@@ -23,4 +23,6 @@ export type * from "./IAutoMovieExportSelection";
 export type * from "./IAutoMovieExportSignal";
 export type * from "./IAutoMovieExportSnapshot";
 export type * from "./IAutoMovieExportSource";
+export type * from "./IAutoMovieExportTimeline";
+export type * from "./IAutoMovieExportTimelineModule";
 export type * from "./IAutoMovieExportUnknown";

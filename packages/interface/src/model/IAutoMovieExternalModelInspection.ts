@@ -1,4 +1,5 @@
 import type { IAutoMovieExternalMotionInspection } from "../motion/retarget/IAutoMovieExternalMotionInspection";
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieExternalModelIngestProfile } from "./AutoMovieExternalModelIngestProfile";
 import type { AutoMovieExternalModelResourceResolver } from "./AutoMovieExternalModelResourceResolver";
 import type { IAutoMovieExternalModelResource } from "./IAutoMovieExternalModelResource";
@@ -44,11 +45,26 @@ export interface IAutoMovieExternalModelInspection {
 
   /**
    * Humanoid slots the profile proved; empty for the static and motion
-   * profiles. `gltf-humanoid-v1` lists skin joints in node order, first node
-   * per slot; `vrm-humanoid-v1` lists the VRM declaration, with VRM 0.x thumb
-   * names migrated to VRM 1.0 slots.
+   * profiles. `gltf-humanoid-v1` reads joint names under the naming convention
+   * that fits the rig best and lists skin joints in node order, first node per
+   * slot. `vrm-humanoid-v1` lists the VRM declaration, with VRM 0.x thumb names
+   * migrated to VRM 1.0 slots. Its required bones are present and follow the VRM
+   * bone hierarchy.
    */
   humanoidBones: IAutoMovieImportedHumanoidBone[];
+
+  /**
+   * Slots that several skin joints claim by name, present only when there is
+   * one. `humanoidBones` holds the first joint of each.
+   */
+  humanoidConflicts?: IAutoMovieExternalModelInspection.IConflict[];
+
+  /**
+   * Node indices of the joints that move vertices but hold no humanoid slot, in
+   * ascending order. Present only when a humanoid profile finds one. A clip on
+   * the humanoid slots leaves them at rest.
+   */
+  unmappedJoints?: number[];
 
   /** Normalized takes; present only under `gltf-motion-v1`. */
   motion?: IAutoMovieExternalMotionInspection;
@@ -89,6 +105,19 @@ export namespace IAutoMovieExternalModelInspection {
      * performs no fetch or URI caching.
      */
     resolveResource?: AutoMovieExternalModelResourceResolver;
+  }
+
+  /** Skin joints whose names claim one humanoid slot. */
+  export interface IConflict {
+    /** The claimed slot. */
+    bone: AutoMovieHumanoidBone;
+
+    /**
+     * Claiming node indices in ascending order.
+     *
+     * @minItems 2
+     */
+    nodes: number[];
   }
 
   /**

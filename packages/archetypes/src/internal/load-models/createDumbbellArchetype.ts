@@ -1,19 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDumbbell } from "../../gym/AutoMovieArchetypeDumbbell";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { DUMBBELL_BANDS } from "./DUMBBELL_BANDS";
-import { DUMBBELL_SQUAT } from "./DUMBBELL_SQUAT";
 import { DUMBBELL_UNITS } from "./DUMBBELL_UNITS";
+import { declareDumbbell } from "./declareDumbbell";
 
-/** A dumbbell: a short handle with a steel head at each end, held in one hand. */
+/** Draw and compile a dumbbell. */
 export function createDumbbellArchetype(
   params: AutoMovieArchetypeDumbbell.IParams,
   seed?: number,
@@ -21,80 +14,23 @@ export function createDumbbellArchetype(
   AutoMovieArchetypeDumbbell.Affordance,
   AutoMovieArchetypeDumbbell.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDumbbell.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDumbbell.Dimension>(
-      "dumbbell",
-      DUMBBELL_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const kind: AutoMovieArchetypeDumbbell.Kind = params.kind ?? "fixed";
-  if (!Object.hasOwn(DUMBBELL_BANDS, kind))
-    return refuseArchetypeVariant(draw.archetype, "kind", kind, DUMBBELL_BANDS);
-  const d: Record<AutoMovieArchetypeDumbbell.Dimension, number> =
-    draw.dimensions(DUMBBELL_BANDS[kind], DUMBBELL_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const half: number = d.handle / 2;
-  const slim: number = d.diameter / 2;
-
-  // Each head's radius from its share of the mass: a cylinder of steel as
-  // thick as SQUAT radii.
-  const steel: number =
-    Math.max(
-      0,
-      d.mass -
-        AutoMovieArchetypeDensity.STEEL * Math.PI * slim * slim * d.handle,
-    ) / 2;
-  const radius: number = Math.max(
-    slim,
-    Math.cbrt(
-      steel /
-        (AutoMovieArchetypeDensity.STEEL * Math.PI * DUMBBELL_SQUAT),
-    ),
-  );
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeDumbbell.Affordance,
-    AutoMovieArchetypeDumbbell.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "steel",
-    id: params.id,
-    name: "dumbbell",
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeDumbbell.Dimension,
+    { kind: AutoMovieArchetypeDumbbell.Kind }
+  >({
+    family: "dumbbell",
+    units: DUMBBELL_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind,
+        options: { fixed: { bands: DUMBBELL_BANDS.fixed } },
+      },
+    },
   });
-  builder.rod(
-    "handle",
-    slim,
-    AutoMovieCoreVector3.create(-half, 0, 0),
-    AutoMovieCoreVector3.create(half, 0, 0),
-    { color: "#b8bcc2" },
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareDumbbell(dimensions.value, params.id),
   );
-  for (const side of [1, -1] as const)
-    builder.rod(
-      side === 1 ? "head-left" : "head-right",
-      radius,
-      AutoMovieCoreVector3.create(side * half, 0, 0),
-      AutoMovieCoreVector3.create(
-        side * (half + DUMBBELL_SQUAT * radius),
-        0,
-        0,
-      ),
-      { color: "#2c2f33" },
-    );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, 0),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: d.diameter,
-    length: d.handle,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

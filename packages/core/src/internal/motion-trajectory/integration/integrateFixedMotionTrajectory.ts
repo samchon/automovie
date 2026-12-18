@@ -9,6 +9,7 @@ import type {
 import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import { powBinary64 } from "../../binary64/binary64Operations";
+import { cubicHermiteValue } from "../../interpolation/interpolation/cubicHermiteValue";
 import { readMotionTrajectoryRotationVectorRate } from "../rotation/readMotionTrajectoryRotationVectorRate";
 import { scaleMotionTrajectoryRotationVector } from "../rotation/scaleMotionTrajectoryRotationVector";
 import { turnMotionTrajectoryQuaternion } from "../rotation/turnMotionTrajectoryQuaternion";
@@ -189,14 +190,9 @@ export function integrateFixedMotionTrajectory<Finding extends IAutoMovieError>(
     if (events.length !== 0) {
       const hermite = (at: number): number[] => {
         const u: number = (at - t) / dt;
-        const u2: number = u * u;
-        const u3: number = u2 * u;
         return x.map(
           (v: number, i: number): number =>
-            (2 * u3 - 3 * u2 + 1) * v +
-            (u3 - 2 * u2 + u) * dt * k1.dx[i]! +
-            (-2 * u3 + 3 * u2) * xn[i]! +
-            (u3 - u2) * dt * kn.dx[i]!,
+            cubicHermiteValue(v, k1.dx[i]!, xn[i]!, kn.dx[i]!, dt, u),
         );
       };
       const after: number[] = events.map(

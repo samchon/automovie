@@ -8,9 +8,9 @@ import type {
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
 import { AutoMovieCoreSolidMeshIncidence } from "../../geometry/solid/AutoMovieCoreSolidMeshIncidence";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { prepareSolidMeshTurnKey } from "../solid-mesh/prepareSolidMeshTurnKey";
 import type { IOpenSolidMeshEdge } from "./IOpenSolidMeshEdge";
 
 export function openSolidMesh(
@@ -23,7 +23,6 @@ export function openSolidMesh(
   last: number,
   period?: number,
 ): IAutoMovieResult<IAutoMovieOpenSolidMeshResult, IAutoMovieGeometryError, null> {
-  const MAX_PACKED_TURN_BOUND: number = 54_794_158;
   let maxId: number = -1;
   for (let i: number = 0; i < constraints.length; ++i) {
     const edge: IAutoMovieSolidMeshConstraints.IEdge = constraints[i]!;
@@ -36,27 +35,8 @@ export function openSolidMesh(
     if (verts[1] > maxId) maxId = verts[1];
     if (verts[2] > maxId) maxId = verts[2];
   }
-  const bound: number = maxId + 1;
-  const packable: boolean =
-    Number.isInteger(bound) && bound > 0 && bound <= MAX_PACKED_TURN_BOUND;
-  function edgeKey(a: number, b: number, turn: number): number | string {
-    const forward: boolean = a < b || (a === b && turn > 0);
-    const lo: number = forward ? a : b;
-    const hi: number = forward ? b : a;
-    const signedTurn: number = forward ? turn : -turn;
-    if (
-      packable &&
-      Number.isInteger(lo) &&
-      Number.isInteger(hi) &&
-      Number.isInteger(signedTurn) &&
-      lo >= 0 &&
-      hi < bound &&
-      signedTurn >= -1 &&
-      signedTurn <= 1
-    )
-      return (lo * bound + hi) * 3 + (signedTurn + 1);
-    return AutoMovieCoreSolidMeshConstraints.turnKey(a, b, turn);
-  }
+  const edgeKey: (a: number, b: number, turn: number) => number | string =
+    prepareSolidMeshTurnKey(maxId + 1);
   const provenance: Map<number | string, IAutoMovieSolidMeshConstraints.IEdge> =
     new Map();
   for (let i: number = 0; i < constraints.length; ++i) {

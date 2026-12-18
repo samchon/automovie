@@ -1,5 +1,4 @@
 import type { IAutoMovieMotionHumanTarget } from "../interaction/IAutoMovieMotionHumanTarget";
-import type { IAutoMovieMotionHumanTouchSiteLegacySite } from "./IAutoMovieMotionHumanTouchSiteLegacySite";
 import type { IAutoMovieMotionHumanTouchSiteSite } from "./IAutoMovieMotionHumanTouchSiteSite";
 
 /**
@@ -20,48 +19,7 @@ export namespace IAutoMovieMotionHumanTouchSite {
    * the place nearest the touching arm's shoulder, the shortest reach (reach
    * rule).
    */
-  export type ISite =
-    | IAutoMovieMotionHumanTouchSiteSite
-    | IAutoMovieMotionHumanTouchSiteLegacySite;
-
-  /** The members of an offset site, untagged. */
-  export interface ILegacyOffset {
-    /** Along the surface toward the head, metres; 0 when absent. */
-    up?: number;
-
-    /** To the right of someone facing the surface, metres; 0 when absent. */
-    out?: number;
-  }
-
-  /** The members of a drawn site, untagged. */
-  export interface ILegacyDraw {
-    /**
-     * The radius the seed draws the place within, metres, uniform over the
-     * disc.
-     */
-    draw: number;
-  }
-
-  /** An earlier reach-rule site, read as `IReach`. */
-  export interface ILegacyReach {
-    /** The rule's name; the earlier spelling of the `reach` tag. */
-    rule: "reach";
-    /** The radius the rule chooses within, metres. */
-    within: number;
-  }
-
-  /** The members of a site along a contact, untagged. */
-  export interface ILegacyAlong {
-    /**
-     * On a prop's contact that has a length (a handle, a bar, a ledge): how far
-     * along it from its middle, as a share of that length in [-0.5, 0.5],
-     * toward the contact's own `+X`.
-     *
-     * @minimum -0.5
-     * @maximum 0.5
-     */
-    along: number;
-  }
+  export type ISite = IAutoMovieMotionHumanTouchSiteSite;
 
   /** A region's point and outward unit normal. */
   export type IFrame = Pick<

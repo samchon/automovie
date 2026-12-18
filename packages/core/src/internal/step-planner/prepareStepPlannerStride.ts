@@ -1,3 +1,4 @@
+import { prepareFirstAtOrAfter } from "../keyframes/keyframeSearch/prepareFirstAtOrAfter";
 import type { IStepPlannerSample } from "./IStepPlannerSample";
 
 /**
@@ -17,10 +18,14 @@ export function prepareStepPlannerStride(
       run: high.speed - low.speed,
     };
   });
+  const firstAtOrAfter: (speed: number) => number = prepareFirstAtOrAfter(
+    samples.length,
+    (index: number): number => samples[index]!.speed,
+  );
   return (speed: number): number => {
-    const upper: number = samples.findIndex((sample) => sample.speed >= speed);
-    if (upper <= 0)
-      return samples[upper < 0 ? samples.length - 1 : upper]!.length;
+    const upper: number = firstAtOrAfter(speed);
+    if (upper === 0) return samples[0]!.length;
+    if (upper === samples.length) return samples[upper - 1]!.length;
     const span = intervals[upper - 1]!;
     return span.length + (span.rise * (speed - span.speed)) / span.run;
   };

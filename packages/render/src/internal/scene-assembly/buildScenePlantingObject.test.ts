@@ -1,34 +1,21 @@
-import assert from "node:assert/strict";
-import { test } from "vitest";
 import { AutoMovieCorePlanting } from "@automovie/core";
 import type {
   IAutoMoviePlantingArrangement,
-  IAutoMoviePlantingBranch,
+  IAutoMoviePlantingDetail,
   IAutoMoviePlantingDomain,
-  IAutoMoviePlantingLeaf,
-  IAutoMoviePlantingPlacement,
   IAutoMoviePlantingState,
 } from "@automovie/interface";
-import {
-  AutoMovieRenderSceneLayout,
-  AutoMovieRenderThreeKind,
-} from "../../index";
+import assert from "node:assert/strict";
 import * as THREE from "three";
+import { describe, test } from "vitest";
 
-import { namedFacts } from "../test/archetypes/namedFacts";
-import { nclose } from "@automovie/config";
-import { qclose } from "@automovie/config";
-import { vclose } from "@automovie/config";
+import type { IAutoMovieRenderBuildPlantingObjectProps } from "../../scene/geometry/IAutoMovieRenderBuildPlantingObjectProps";
+import type { IAutoMovieRenderPlantingObject } from "../../scene/geometry/IAutoMovieRenderPlantingObject";
 import { plantingCluster } from "../test/render/plantingCluster";
 import { plantingRecipe } from "../test/render/plantingRecipe";
+import { buildScenePlantingObject } from "./buildScenePlantingObject";
 
-const FOLIAGE: {
-  density: number;
-  minLevel: number;
-  size: { x: number; y: number; z: number };
-  scaleJitter: number;
-  rollJitter: number;
-} = {
+const FOLIAGE: IAutoMoviePlantingDomain["foliage"] = {
   density: 4,
   minLevel: 1,
   size: { x: 0.05, y: 0.125, z: 0.05 },
@@ -36,376 +23,224 @@ const FOLIAGE: {
   rollJitter: 0,
 };
 
-/**
- * A planting cluster projects into native instanced batches whose stored
- * matrices compose each member transform with its branch or leaf transform.
- *
- * A nonempty bed with foliage has one branch batch and one leaf batch, with
- * instance counts of members times the respective part population. This checks
- * the compact representation rather than observing camera-dependent native draw
- * submissions.
- *
- * Independent matrix composition checks full translation, rotation and per-axis
- * scale; a nonuniform parent can shear a rotated leaf, so the composed matrix
- * is checked before relying on a decomposition. Float32 instance-buffer
- * rounding determines the tolerance, while Engine inputs remain double
- * precision; no GPU has been acquired here.
- *
- * Scenarios:
- *
- * 1. The group holds exactly two instanced meshes, with instance counts equal to
- *    `members × branches` and `members × leaves`.
- * 2. The first branch instance decomposes to the first member's transform composed
- *    with the branch's own: the midpoint of the trunk, the rotation carrying
- *    `+y` onto the trunk axis, and the mean radius by the length.
- * 3. The first leaf matrix equals member times leaf, while the leaf's own matrix
- *    round-trips its derived transform. The composed matrix is checked directly
- *    because a rotated child beneath nonuniform parent scale can produce
- *    shear.
- * 4. Every instance matrix is finite and every batch reports a bounding sphere, so
- *    nothing is culled against an unset volume.
- * 5. A branch cut to nothing retains its instance slot with zero height and a
- *    defined axis.
- * 6. A bare structure with no foliage rule produces no leaf batch at all rather
- *    than an empty one, and disposing releases what the object created while
- *    leaving a borrowed material alone.
- * 7. A structure that never emerged draws nothing: the batch is hidden and its
- *    bounding sphere is a point, rather than the empty sphere of radius
- *    `-Infinity` that computing bounds over zero instances would leave for a
- *    camera to cull against.
- *
- */
-test("builds a planting object", (): void => {
-  const domain: IAutoMoviePlantingDomain = plantingRecipe({ foliage: FOLIAGE });
-  const plant: IAutoMoviePlantingState = AutoMovieCorePlanting.growPlanting(
-    domain,
-  );
-  const arrangement: IAutoMoviePlantingArrangement =
-    AutoMovieCorePlanting.arrangePlantingCluster(plantingCluster());
-  const object: ReturnType<typeof AutoMovieRenderSceneLayout.buildPlantingObject> = AutoMovieRenderSceneLayout.buildPlantingObject(
-    {
-      plant,
-      arrangement,
-    },
-  );
+const FINE: IAutoMoviePlantingDetail = {
+  tolerance: 0.001,
+  minRadius: 0,
+  joinDeg: 30,
+  leafShare: 1,
+  maxLeafGrowth: 1,
+};
 
-  assert.deepEqual({
-      children: object.object.children.length,
-      branches: object.branchCount,
-      leaves: object.leafCount,
-      branchInstances: object.branches.count,
-      leafInstances: object.leaves?.count ?? -1,
-      instancedMeshes: object.object.children.filter(
-        (child: THREE.Object3D<THREE.Object3DEventMap>): boolean =>
-          AutoMovieRenderThreeKind.isInstancedMesh(child),
-      ).length,
-    },
-    {
-      children: 2,
-      branches: arrangement.placements.length * plant.branches.length,
-      leaves: arrangement.placements.length * plant.leaves.length,
-      branchInstances: arrangement.placements.length * plant.branches.length,
-      leafInstances: arrangement.placements.length * plant.leaves.length,
-      instancedMeshes: 2,
-    },
-  );
+const LEVELS: IAutoMovieRenderBuildPlantingObjectProps["levels"] = [
+  { tier: "hero", maxDistance: 10, detail: FINE },
+  {
+    tier: "far",
+    maxDistance: null,
+    detail: { ...FINE, tolerance: 0.01, leafShare: 0.5, maxLeafGrowth: 2 },
+  },
+];
 
-  const member: IAutoMoviePlantingPlacement = arrangement.placements[0];
-  const trunk: IAutoMoviePlantingBranch = plant.branches[0];
-  const matrix: THREE.Matrix4 = new THREE.Matrix4();
-  object.branches.getMatrixAt(0, matrix);
-  const translation: THREE.Vector3 = new THREE.Vector3();
-  const rotation: THREE.Quaternion = new THREE.Quaternion();
-  const scale: THREE.Vector3 = new THREE.Vector3();
-  matrix.decompose(translation, rotation, scale);
-  const expected: THREE.Matrix4 = new THREE.Matrix4()
-    .compose(
-      new THREE.Vector3(
-        member.translation.x,
-        member.translation.y,
-        member.translation.z,
-      ),
-      new THREE.Quaternion(
-        member.rotation.x,
-        member.rotation.y,
-        member.rotation.z,
-        member.rotation.w,
-      ),
-      new THREE.Vector3(member.scale.x, member.scale.y, member.scale.z),
-    )
-    .multiply(
-      new THREE.Matrix4().compose(
-        new THREE.Vector3(
-          (trunk.start.x + trunk.end.x) / 2,
-          (trunk.start.y + trunk.end.y) / 2,
-          (trunk.start.z + trunk.end.z) / 2,
-        ),
-        new THREE.Quaternion().setFromUnitVectors(
-          new THREE.Vector3(0, 1, 0),
-          new THREE.Vector3(
-            trunk.end.x - trunk.start.x,
-            trunk.end.y - trunk.start.y,
-            trunk.end.z - trunk.start.z,
-          ).normalize(),
-        ),
-        new THREE.Vector3(
-          (trunk.radiusStart + trunk.radiusEnd) / 2,
-          1,
-          (trunk.radiusStart + trunk.radiusEnd) / 2,
-        ),
-      ),
-    );
-  const wantTranslation: THREE.Vector3 = new THREE.Vector3();
-  const wantRotation: THREE.Quaternion = new THREE.Quaternion();
-  const wantScale: THREE.Vector3 = new THREE.Vector3();
-  expected.decompose(wantTranslation, wantRotation, wantScale);
-  assert.deepEqual(namedFacts([
-      [
-        "translation",
-        (): boolean => vclose(translation, wantTranslation, 1e-5),
-      ],
-      ["rotation", (): boolean => qclose(rotation, wantRotation, 1e-5)],
-      [
-        "scaleY",
-        (): boolean =>
-          nclose(
-            scale.y,
-            member.scale.y *
-              Math.sqrt(
-                (trunk.end.x - trunk.start.x) ** 2 +
-                  (trunk.end.y - trunk.start.y) ** 2 +
-                  (trunk.end.z - trunk.start.z) ** 2,
-              ),
-            1e-5,
-          ),
-      ],
-      [
-        "scaleX",
-        (): boolean =>
-          nclose(
-            scale.x,
-            member.scale.x * ((trunk.radiusStart + trunk.radiusEnd) / 2),
-            1e-5,
-          ),
-      ],
-      [
-        "nonUniform",
-        (): boolean =>
-          !nclose(scale.x, scale.y, 0) && !nclose(scale.y, scale.z, 0),
-      ],
-    ]),
-    {
-      translation: true,
-      rotation: true,
-      scaleY: true,
-      scaleX: true,
-      nonUniform: true,
-    },
+function grow(overrides: Partial<IAutoMoviePlantingDomain> = {}): IAutoMoviePlantingState {
+  return AutoMovieCorePlanting.growPlanting(
+    plantingRecipe({ foliage: FOLIAGE, ...overrides }),
   );
+}
 
-  const leaf: IAutoMoviePlantingLeaf = plant.leaves[0];
-  const leafMatrix: THREE.Matrix4 = new THREE.Matrix4();
-  object.leaves?.getMatrixAt(0, leafMatrix);
-  const leafLocal: THREE.Matrix4 = new THREE.Matrix4().compose(
-    new THREE.Vector3(
-      leaf.translation.x,
-      leaf.translation.y,
-      leaf.translation.z,
-    ),
-    new THREE.Quaternion(
-      leaf.rotation.x,
-      leaf.rotation.y,
-      leaf.rotation.z,
-      leaf.rotation.w,
-    ),
-    new THREE.Vector3(leaf.scale.x, leaf.scale.y, leaf.scale.z),
-  );
-  const leafExpected: THREE.Matrix4 = new THREE.Matrix4()
-    .compose(
-      new THREE.Vector3(
-        member.translation.x,
-        member.translation.y,
-        member.translation.z,
-      ),
-      new THREE.Quaternion(
-        member.rotation.x,
-        member.rotation.y,
-        member.rotation.z,
-        member.rotation.w,
-      ),
-      new THREE.Vector3(member.scale.x, member.scale.y, member.scale.z),
-    )
-    .multiply(leafLocal);
-  const backTranslation: THREE.Vector3 = new THREE.Vector3();
-  const backRotation: THREE.Quaternion = new THREE.Quaternion();
-  const backScale: THREE.Vector3 = new THREE.Vector3();
-  leafLocal.decompose(backTranslation, backRotation, backScale);
-  assert.deepEqual(namedFacts([
-      [
-        "elements",
-        (): boolean =>
-          leafMatrix.elements.every((value: number, index: number): boolean =>
-            nclose(value, leafExpected.elements[index], 1e-5),
-          ),
-      ],
-      [
-        "localRoundTrip",
-        (): boolean =>
-          vclose(backTranslation, leaf.translation, 1e-12) &&
-          qclose(backRotation, leaf.rotation, 1e-12) &&
-          vclose(backScale, leaf.scale, 1e-12),
-      ],
-      ["perAxis", (): boolean => !nclose(leaf.scale.x, leaf.scale.y, 0)],
-      [
-        "shearedByDesign",
-        (): boolean => {
-          const scale: THREE.Vector3 = new THREE.Vector3();
-          leafMatrix.decompose(
-            new THREE.Vector3(),
-            new THREE.Quaternion(),
-            scale,
-          );
-          return nclose(scale.x, member.scale.x * leaf.scale.x, 1e-5) === false;
-        },
-      ],
-    ]),
-    {
-      elements: true,
-      localRoundTrip: true,
-      perAxis: true,
-      shearedByDesign: true,
-    },
-  );
+function arrange(
+  overrides: Parameters<typeof plantingCluster>[0] = {},
+): IAutoMoviePlantingArrangement {
+  return AutoMovieCorePlanting.arrangePlantingCluster(plantingCluster(overrides));
+}
 
-  assert.deepEqual(namedFacts([
-      ["branchBounds", (): boolean => object.branches.boundingSphere !== null],
-      [
-        "leafBounds",
-        (): boolean => (object.leaves?.boundingSphere ?? null) !== null,
-      ],
-      [
-        "cluster",
-        (): boolean => object.object.userData.cluster === "atrium-bed",
-      ],
-      ["stage", (): boolean => object.object.userData.stage === 1],
-      ["rejected", (): boolean => object.object.userData.rejected === 0],
-    ]),
-    {
-      branchBounds: true,
-      leafBounds: true,
-      cluster: true,
-      stage: true,
-      rejected: true,
-    },
-  );
-
-  const borrowed: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
-  let borrowedDisposals: number = 0;
-  borrowed.addEventListener("dispose", (): void => {
-    ++borrowedDisposals;
+function build(
+  overrides: Partial<IAutoMovieRenderBuildPlantingObjectProps> = {},
+): IAutoMovieRenderPlantingObject {
+  const built = buildScenePlantingObject({
+    plant: grow(),
+    arrangement: arrange(),
+    levels: LEVELS,
+    ...overrides,
   });
-  const bare: ReturnType<typeof AutoMovieRenderSceneLayout.buildPlantingObject> = AutoMovieRenderSceneLayout.buildPlantingObject(
-    {
-      plant: AutoMovieCorePlanting.growPlanting(plantingRecipe()),
-      arrangement,
-      branchMaterial: borrowed,
-    },
-  );
-  const cut: IAutoMoviePlantingState = AutoMovieCorePlanting.growPlanting(
-    plantingRecipe({
-      structure: { ...plantingRecipe().structure, length: 2 },
-      pruning: {
-        kind: "box",
-        min: { x: -1, y: -1, z: -1 },
-        max: { x: 1, y: 1, z: 1 },
+  assert.ok(built.success, JSON.stringify(built));
+  return built.value;
+}
+
+/** The batches a camera would draw. */
+function visible(object: IAutoMovieRenderPlantingObject): THREE.Object3D[] {
+  return object.object.children.filter((child) => child.visible);
+}
+
+/** Counts how often a resource is released. */
+function watch(resource: THREE.BufferGeometry | THREE.Material): () => number {
+  let count: number = 0;
+  (resource as THREE.BufferGeometry).addEventListener("dispose", () => ++count);
+  return () => count;
+}
+
+/** A camera `distance` metres in front of the bed. */
+function camera(distance: number): THREE.PerspectiveCamera {
+  const eye = new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
+  eye.position.set(0, 0.5, distance);
+  eye.updateMatrixWorld(true);
+  return eye;
+}
+
+describe("buildScenePlantingObject", () => {
+  test("stands every member at its own place, turn and scale of each axis", () => {
+    const arrangement = arrange();
+    const { levels } = build({ arrangement });
+    const { wood, leaves } = levels[0]!;
+    assert.equal(wood.count, arrangement.placements.length);
+    assert.equal(leaves.count, arrangement.placements.length);
+    for (const [at, { translation, rotation, scale }] of arrangement.placements.entries()) {
+      assert.notEqual(scale.x, scale.y);
+      for (const batch of [wood, leaves]) {
+        const matrix = new THREE.Matrix4();
+        batch.getMatrixAt(at, matrix);
+        const local = new THREE.Vector3(0.25, 1, -0.5);
+        // Scaled on the plant's own axes, then turned, then moved.
+        const expected = new THREE.Vector3(0.25 * scale.x, scale.y, -0.5 * scale.z)
+          .applyQuaternion(
+            new THREE.Quaternion(rotation.x, rotation.y, rotation.z, rotation.w),
+          )
+          .add(new THREE.Vector3(translation.x, translation.y, translation.z));
+        assert.ok(local.applyMatrix4(matrix).distanceTo(expected) < 1e-6);
+      }
+    }
+  });
+
+  test("draws the triangles it planned, in two batches that share one buffer", () => {
+    const object = build();
+    const buffers = new Set(
+      object.levels.flatMap(({ wood, leaves }) => [wood.instanceMatrix, leaves.instanceMatrix]),
+    );
+    assert.equal(buffers.size, 1);
+    for (const { plan, wood, leaves } of object.levels) {
+      assert.equal(wood.geometry.index!.count, 3 * plan.wood.triangles);
+      assert.equal(leaves.geometry.index!.count, 3 * plan.leaves.triangles);
+    }
+    assert.equal(visible(object).length, 2);
+  });
+
+  test("encloses every drawn vertex, so no member is culled while in view", () => {
+    for (const { wood, leaves } of build().levels)
+      for (const batch of [wood, leaves]) {
+        const sphere = batch.boundingSphere!;
+        const positions = batch.geometry.getAttribute("position");
+        const matrix = new THREE.Matrix4();
+        const vertex = new THREE.Vector3();
+        for (let member = 0; member < batch.count; ++member) {
+          batch.getMatrixAt(member, matrix);
+          for (let at = 0; at < positions.count; ++at)
+            assert.ok(
+              vertex
+                .fromBufferAttribute(positions, at)
+                .applyMatrix4(matrix)
+                .distanceTo(sphere.center) <=
+                sphere.radius + 1e-5,
+            );
+        }
+      }
+  });
+
+  test("shows the fine level near and the coarse one far", () => {
+    const object = build();
+    object.update(camera(3), 1080);
+    assert.deepEqual(visible(object), [object.levels[0]!.wood, object.levels[0]!.leaves]);
+    object.update(camera(200), 1080);
+    assert.deepEqual(visible(object), [object.levels[1]!.wood, object.levels[1]!.leaves]);
+  });
+
+  test("hides what holds nothing and bounds it at a point", () => {
+    const bare = build({ plant: grow({ foliage: null }) });
+    assert.deepEqual(visible(bare), [bare.levels[0]!.wood]);
+    const dormant = build({ plant: grow({ growth: { stage: 0, onset: 0.25 } }) });
+    const empty = build({ arrangement: { ...arrange(), placements: [] } });
+    for (const object of [dormant, empty]) {
+      assert.equal(visible(object).length, 0);
+      for (const { wood, leaves } of object.levels)
+        for (const batch of [wood, leaves]) assert.equal(batch.boundingSphere!.radius, 0);
+      object.update(camera(3), 1080);
+      assert.equal(visible(object).length, 0);
+    }
+  });
+
+  test("keeps the wood when only the leaves change", () => {
+    const plant = grow();
+    const arrangement = arrange();
+    const object = build({ plant, arrangement });
+    const { wood, leaves } = object.levels[0]!;
+    const [keptWood, oldLeaves] = [wood.geometry, leaves.geometry];
+    const matrices = wood.instanceMatrix;
+    const [woodReleased, leavesReleased] = [watch(keptWood), watch(oldLeaves)];
+    const edited = object.edit({
+      plant: {
+        ...plant,
+        leaves: plant.leaves.map((leaf) => ({
+          ...leaf,
+          scale: { x: 2 * leaf.scale.x, y: leaf.scale.y, z: leaf.scale.z },
+        })),
       },
-    }),
-  );
-  const pruned: ReturnType<typeof AutoMovieRenderSceneLayout.buildPlantingObject> = AutoMovieRenderSceneLayout.buildPlantingObject(
-    {
-      plant: cut,
       arrangement,
-    },
-  );
-  const stub: THREE.Matrix4 = new THREE.Matrix4();
-  pruned.branches.getMatrixAt(cut.branches.length - 1, stub);
-  assert.deepEqual(namedFacts([
-      [
-        "zeroLength",
-        (): boolean => {
-          const tip: IAutoMoviePlantingBranch =
-            cut.branches[cut.branches.length - 1];
-          return vclose(tip.start, tip.end, 0);
-        },
-      ],
-      [
-        "collapsed",
-        (): boolean => {
-          // A singular matrix has no unique rotation/scale decomposition; its Y column measures the stored branch-axis extent.
-          return nclose(
-            Math.hypot(stub.elements[4], stub.elements[5], stub.elements[6]),
-            0,
-            0,
-          );
-        },
-      ],
-      [
-        "slots",
-        (): boolean =>
-          pruned.branchCount ===
-          arrangement.placements.length * cut.branches.length,
-      ],
-    ]),
-    { zeroLength: true, collapsed: true, slots: true },
-  );
-  pruned.dispose();
+      levels: LEVELS,
+    });
+    assert.ok(edited.success);
+    assert.equal(object.levels[0]!.wood.geometry, keptWood);
+    assert.equal(object.levels[0]!.wood.instanceMatrix, matrices);
+    assert.notEqual(object.levels[0]!.leaves.geometry, oldLeaves);
+    assert.deepEqual([woodReleased(), leavesReleased()], [0, 1]);
+  });
 
-  assert.deepEqual(namedFacts([
-      ["noLeaves", (): boolean => bare.leaves === null && bare.leafCount === 0],
-      ["oneChild", (): boolean => bare.object.children.length === 1],
-      ["borrowed", (): boolean => bare.branches.material === borrowed],
-    ]),
-    { noLeaves: true, oneChild: true, borrowed: true },
-  );
-  const dormant: ReturnType<typeof AutoMovieRenderSceneLayout.buildPlantingObject> = AutoMovieRenderSceneLayout.buildPlantingObject(
-    {
-      plant: AutoMovieCorePlanting.growPlanting(
-        plantingRecipe({ growth: { stage: 0, onset: 0.25 }, foliage: FOLIAGE }),
-      ),
-      arrangement,
-    },
-  );
-  assert.deepEqual(namedFacts([
-      ["branchCount", (): boolean => dormant.branchCount === 0],
-      ["leafCount", (): boolean => dormant.leafCount === 0],
-      ["hidden", (): boolean => dormant.branches.visible === false],
-      [
-        "bounded",
-        (): boolean =>
-          dormant.branches.boundingSphere !== null &&
-          nclose(dormant.branches.boundingSphere.radius, 0, 0),
-      ],
-      ["noLeafBatch", (): boolean => dormant.leaves === null],
-      ["oneChild", (): boolean => dormant.object.children.length === 1],
-    ]),
-    {
-      branchCount: true,
-      leafCount: true,
-      hidden: true,
-      bounded: true,
-      noLeafBatch: true,
-      oneChild: true,
-    },
-  );
-  dormant.dispose();
+  test("keeps both meshes when the members move or the material changes", () => {
+    const plant = grow();
+    const object = build({ plant });
+    const before = object.levels.flatMap(({ wood, leaves }) => [wood.geometry, leaves.geometry]);
+    const leafMaterial = new THREE.MeshBasicMaterial();
+    const moved = arrange({ seed: 99, count: 3 });
+    assert.ok(object.edit({ plant, arrangement: moved, levels: LEVELS, leafMaterial }).success);
+    assert.deepEqual(
+      object.levels.flatMap(({ wood, leaves }) => [wood.geometry, leaves.geometry]).map((geometry, at) => geometry === before[at]),
+      before.map(() => true),
+    );
+    const { wood, leaves } = object.levels[0]!;
+    assert.equal(leaves.material, leafMaterial);
+    assert.equal(wood.count, moved.placements.length);
+    const matrix = new THREE.Matrix4();
+    wood.getMatrixAt(0, matrix);
+    const { x, y, z } = moved.placements[0]!.translation;
+    assert.ok(
+      new THREE.Vector3().setFromMatrixPosition(matrix).distanceTo(new THREE.Vector3(x, y, z)) < 1e-6,
+    );
+  });
 
-  bare.dispose();
-  assert.deepEqual(borrowedDisposals,
-    0,
-  );
-  object.dispose();
-  borrowed.dispose();
-  assert.deepEqual(borrowedDisposals,
-    1,
-  );
+  test("stays as it was when an edit is refused", () => {
+    const plant = grow();
+    const object = build({ plant });
+    const before = object.levels;
+    const children = [...object.object.children];
+    const refused = object.edit({
+      plant,
+      arrangement: arrange({ seed: 99 }),
+      levels: [{ tier: "hero", maxDistance: null, detail: { ...FINE, tolerance: 0 } }],
+    });
+    assert.equal(refused.success, false);
+    assert.equal(object.levels, before);
+    assert.deepEqual(object.object.children, children);
+  });
+
+  test("releases what it made once and never a borrowed material", () => {
+    const branchMaterial = new THREE.MeshBasicMaterial();
+    const borrowed = watch(branchMaterial);
+    const object = build({ branchMaterial });
+    const owned = object.levels.flatMap(({ wood, leaves }) => [
+      watch(wood.geometry),
+      watch(leaves.geometry),
+    ]);
+    const leafMaterial = watch(object.levels[0]!.leaves.material as THREE.Material);
+    object.dispose();
+    object.dispose();
+    assert.deepEqual(owned.map((count) => count()), owned.map(() => 1));
+    assert.equal(leafMaterial(), 1);
+    assert.equal(borrowed(), 0);
+  });
 });

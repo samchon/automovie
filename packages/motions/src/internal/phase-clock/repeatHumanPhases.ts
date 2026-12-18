@@ -7,14 +7,17 @@ import type {
 
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import type { IRepeatedHumanPhase } from "./IRepeatedHumanPhase";
+import { declareRepeatedHumanPhases } from "./declareRepeatedHumanPhases";
 import { prepareAuthoredHumanPhaseSequenceResult } from "./prepareAuthoredHumanPhaseSequenceResult";
 
 /**
- * Prepare numbered events and advancing keys for repeated legs.
+ * Lay out declared repeated legs on the action clock now, keeping the keys
+ * that advance.
  *
- * Event ranges follow Godot `Animation::track_get_key_indices_in_range`
- * at `7c97c297`, `scene/resources/animation.cpp`.
+ * The legs, their names and their keys are the declared ones, and the
+ * sequence compiler times them, so a prepared and a declared repeat are laid
+ * out in one place. A key that does not advance past the one before it after
+ * timing is left out.
  */
 export function repeatHumanPhases<Value>(
   context: IAutoMovieMotionHumanActionContext,
@@ -26,70 +29,26 @@ export function repeatHumanPhases<Value>(
     { kind: "range", minimum: 1, maximum: null, unit: "", whole: true },
   );
   if (!count.success) return humanValidationFailure(context, count.errors);
-  const hold: ReturnType<typeof admitHumanNumericRange> | undefined = props.hold === undefined
-    ? undefined
-    : admitHumanNumericRange("hold", props.hold, {
-        kind: "range",
-        minimum: 0,
-        maximum: null,
-        unit: "s",
-      });
-  if (hold !== undefined && !hold.success)
-    return humanValidationFailure(context, hold.errors);
-  const cycle: readonly IRepeatedHumanPhase<Value>[] = Array.from(
-    { length: count.value },
-    (_, index: number): IRepeatedHumanPhase<Value>[] => props.steps.map(
-      (
-        step: IAutoMovieMotionHumanPhases.IRepeatedStep<Value>,
-      ): IRepeatedHumanPhase<Value> => ({
-        ...step,
-        leave: `${step.leave}${index + 1}`,
-        arrive: `${step.arrive}${index + 1}`,
-        hold: (step.seconds === 0 ? hold?.value : undefined) ?? step.hold ?? 0,
-      }),
-    ),
-  ).flat();
-  // A phase form of the end settles after the return, so a stepped return
-  // ends bearing on both feet; a bare name closes right after it.
-  const end: IAutoMovieMotionHumanPhases.IPhase<string> =
-    typeof props.end === "string" ? { name: props.end, length: 0 } : props.end;
+  if (props.hold !== undefined) {
+    const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+      "hold",
+      props.hold,
+      { kind: "range", minimum: 0, maximum: null, unit: "s" },
+    );
+    if (!hold.success) return humanValidationFailure(context, hold.errors);
+  }
+  const declared: IAutoMovieMotionHumanPhases.IRepeatedTiming<Value> =
+    declareRepeatedHumanPhases<Value>(props);
   const timed: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<string>> =
-    prepareAuthoredHumanPhaseSequenceResult(context, {
-      ...(props.manner === undefined ? {} : { manner: props.manner }),
-      phases: [
-        props.enter,
-        ...cycle.flatMap(
-          (
-            step: IRepeatedHumanPhase<Value>,
-          ): IAutoMovieMotionHumanPhases.IPhase<string>[] => [
-            {
-              name: step.leave,
-              length: step.seconds,
-              ...(step.fixed === undefined ? {} : { fixed: step.fixed }),
-            },
-            { name: step.arrive, length: step.hold, still: true },
-          ],
-        ),
-        ...(props.release === undefined ? [] : [props.release]),
-        end,
-      ],
-    });
+    prepareAuthoredHumanPhaseSequenceResult(context, declared.timing.props);
   if (!timed.success) return timed;
   const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
+  let previous: number = -Infinity;
   const keys: IAutoMovieMotionHumanPhases.IRepeatedKey<Value>[] = [];
-  let previous: number | undefined;
-  function key(time: string, value: Value): void {
-    const current: number = phases.time(time);
-    if (previous === undefined || current > previous)
-      keys.push({ time, value });
-    previous = current;
+  for (const key of declared.keys) {
+    const time: number = phases.time(key.time);
+    if (time > previous) keys.push(key);
+    previous = time;
   }
-  if (props.first !== undefined) key(cycle[0]!.leave, props.first);
-  for (const [index, step] of cycle.entries()) {
-    key(step.arrive, step.key);
-    if (step.hold !== 0)
-      key(cycle[index + 1]?.leave ?? props.release?.name ?? end.name, step.key);
-  }
-  if (props.last !== undefined) key(end.name, props.last);
   return { ...timed, value: { phases, keys } };
 }

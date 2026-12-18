@@ -1,19 +1,14 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import type { IJumpRopeHandle } from "./IJumpRopeHandle";
 import { JUMP_ROPE_BANDS } from "./JUMP_ROPE_BANDS";
 import { JUMP_ROPE_HANDLES } from "./JUMP_ROPE_HANDLES";
 import { JUMP_ROPE_UNITS } from "./JUMP_ROPE_UNITS";
 import type { JumpRopeHandleDimension } from "./JumpRopeHandleDimension";
+import { declareJumpRopeHandle } from "./declareJumpRopeHandle";
 
-/** Build one skipping-rope handle in its mounting frame. */
+/** Draw and compile one skipping rope handle. */
 export function createJumpRopeHandleArchetype(
   params: Pick<
     AutoMovieArchetypeJumpRope.IParams,
@@ -21,71 +16,28 @@ export function createJumpRopeHandleArchetype(
   > = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<"grip" | "cordSocket", JumpRopeHandleDimension> {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<JumpRopeHandleDimension> =
-    new AutoMovieArchetypeDrawSession<JumpRopeHandleDimension>(
-      "jumpRopeHandle",
-      JUMP_ROPE_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const handle: IJumpRopeHandle = draw.model(
-    "handle",
-    params.handle,
-    JUMP_ROPE_HANDLES,
-  );
-  const length: number = handle.figures.handleLength;
-  const { gripDiameter } = draw.dimensions({
-    gripDiameter: JUMP_ROPE_BANDS.gripDiameter,
-  });
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-
-  // Allocate the provisional whole-rope midpoint equally to its two handles.
-  const { minimum, maximum } = JUMP_ROPE_BANDS.mass;
-  const mass: number = draw.derive("mass", (minimum + maximum) / 4);
-  const builder: AutoMovieArchetypeBuilder<"grip" | "cordSocket", JumpRopeHandleDimension> =
-    new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "plastic",
-      id: params.id,
-      name: `skipping rope handle ${handle.name}`,
-      draw,
-    });
-  const tip: ReturnType<typeof AutoMovieCoreVector3.create> =
-    AutoMovieCoreVector3.create(0, 0, length / 2);
-  builder.rod(
-    "barrel",
-    gripDiameter / 2,
-    AutoMovieCoreVector3.create(0, 0, -length / 2),
-    tip,
-    {
-      color: "#2c2f33",
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    JumpRopeHandleDimension,
+    { handle: AutoMovieArchetypeJumpRope.Handle }
+  >({
+    family: "jumpRopeHandle",
+    units: JUMP_ROPE_UNITS,
+    seed,
+    fixed: params,
+    bands: { gripDiameter: JUMP_ROPE_BANDS.gripDiameter },
+    choices: {
+      handle: {
+        value: params.handle,
+        options: {
+          "SR-1": { figures: JUMP_ROPE_HANDLES["SR-1"] },
+          "SR-1S": { figures: JUMP_ROPE_HANDLES["SR-1S"] },
+          "SR-1L": { figures: JUMP_ROPE_HANDLES["SR-1L"] },
+        },
+      },
     },
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareJumpRopeHandle(dimensions.value, params.id),
   );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, 0),
-      AutoMovieCoreVector3.create(0, 1, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: gripDiameter,
-    length,
-  });
-  builder.affordance({
-    id: "cordSocket",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      tip,
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(mass) };
 }

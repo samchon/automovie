@@ -60,18 +60,10 @@ export namespace IAutoMovieHumanLegBones {
     ankleHeight: number;
 
     /**
-     * Medial over lateral malleolus height (the foot prior's convention, Gray
-     * 1918: the medial stands higher).
+     * Observed hip centre forward of the ankles' midpoint, calibration mm.
+     * Absent, the hip stands at `AutoMovieHumanLegBones.FORWARD` of stature,
+     * where the thigh's sections were measured about.
      */
-    medial: number;
-
-    /**
-     * Forward place of the hip centre, calibration mm: under the trunk's crotch
-     * ring.
-     */
-    hipForward: number;
-
-    /** Forward place of the ankle centre, calibration mm: the foot's stance. */
-    ankleForward: number;
+    hipForward?: number;
   }
 }

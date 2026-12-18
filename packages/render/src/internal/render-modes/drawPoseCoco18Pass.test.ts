@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { createPoseCoco18Scratch } from "./createPoseCoco18Scratch";
 import { disposePoseCoco18Scratch } from "./disposePoseCoco18Scratch";
 import { drawPoseCoco18Pass } from "./drawPoseCoco18Pass";
@@ -60,6 +61,24 @@ function fakeRenderer(): {
       state.renders.push([scene, camera]);
     },
   }) as never;
+}
+
+/** A landmark the settled frame placed; a null state is a point that ended. */
+function placed(
+  index: number,
+  path: string,
+  state: "visible" | "occluded" | null,
+  x: number,
+  y: number,
+): AutoMovieRenderInspection.IPlacedLandmark {
+  return {
+    index,
+    path,
+    point:
+      state === null
+        ? { state: "ended" }
+        : { state, pixel: { x, y }, depth: 5, point: { x: 0, y: 0, z: 0 } },
+  };
 }
 
 /** A one-bone-chain skeleton standing at the origin, facing the camera at +Z, its left toward +X. */
@@ -174,11 +193,101 @@ describe("drawPoseCoco18Pass", (): void => {
     assert.equal(renderer.renders.length, 2);
   });
 
+  test("adds bound toe and visible face keypoints after the COCO-18 overlay", (): void => {
+    const scene: THREE.Scene = rig();
+    const mesh: THREE.Object3D = scene.children[0]!;
+    mesh.name = "hero";
+    const hips: THREE.Object3D = mesh.children[0]!;
+    const leftFoot: THREE.Bone = new THREE.Bone();
+    leftFoot.name = "leftFoot";
+    leftFoot.position.set(0.1, -0.9, 0);
+    hips.add(leftFoot);
+    const skinned: THREE.SkinnedMesh = mesh as THREE.SkinnedMesh;
+    skinned.bind(new THREE.Skeleton([...skinned.skeleton.bones, leftFoot]));
+    scene.updateMatrixWorld(true);
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+      50,
+      16 / 9,
+      0.1,
+      100,
+    );
+    camera.position.set(0, 1.2, 5);
+    camera.lookAt(0, 1.2, 0);
+    camera.updateMatrixWorld(true);
+    const base: IPoseCoco18Scratch = createPoseCoco18Scratch();
+    drawPoseCoco18Pass(base, fakeRenderer(), scene, camera, 640, 360);
+    const plain: number = base.geometry!.drawRange.count;
+
+    const scratch: IPoseCoco18Scratch = createPoseCoco18Scratch();
+    drawPoseCoco18Pass(scratch, fakeRenderer(), scene, camera, 640, 360, [
+      placed(17, "hero", "visible", 300, 340),
+      placed(18, "hero", "occluded", 310, 344),
+      placed(19, "hero", "visible", 290, 350),
+      placed(20, "hero", null, 0, 0),
+      placed(48, "hero", "visible", 315, 100),
+      placed(54, "hero", "visible", 325, 100),
+      placed(62, "hero", "occluded", 320, 102),
+      placed(66, "other", "visible", 320, 104),
+    ]);
+    const drawn: number = scratch.geometry!.drawRange.count;
+    // One left toe limb and its circle (the right toe lacks its small toe,
+    // the heel is never drawn) and two visible face points of this figure.
+    const stick: number = 48 * 3;
+    const circle: number = 24 * 3;
+    assert.equal(drawn, plain + stick + circle + 2 * circle);
+    const rgb: Float32Array = scratch.rgb!.array as Float32Array;
+    // The face points come last, in white.
+    for (let i = drawn - 2 * circle; i < drawn; i++)
+      assert.deepEqual([rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]], [1, 1, 1]);
+    // The toe circle is centred on the mean of the two toe pixels.
+    const xy: Float32Array = scratch.xy!.array as Float32Array;
+    const toe: number[] = [];
+    for (let i = 0; i < drawn; i++)
+      if (
+        rgb[i * 3] === Math.fround(200 / 255) &&
+        rgb[i * 3 + 1] === Math.fround(200 / 255) &&
+        rgb[i * 3 + 2] === 0
+      )
+        toe.push(i);
+    assert.equal(toe.length, circle);
+    assert.equal(xy[toe[0]! * 2], Math.fround((305 / 640) * 2 - 1));
+    assert.equal(xy[toe[0]! * 2 + 1], Math.fround(1 - (342 / 360) * 2));
+  });
+
+  test("draws exactly the COCO-18 overlay without landmarks", (): void => {
+    const scene: THREE.Scene = rig();
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+      50,
+      16 / 9,
+      0.1,
+      100,
+    );
+    camera.position.set(0, 1.2, 5);
+    camera.lookAt(0, 1.2, 0);
+    camera.updateMatrixWorld(true);
+    const a: IPoseCoco18Scratch = createPoseCoco18Scratch();
+    const b: IPoseCoco18Scratch = createPoseCoco18Scratch();
+    drawPoseCoco18Pass(a, fakeRenderer(), scene, camera, 640, 360);
+    drawPoseCoco18Pass(b, fakeRenderer(), scene, camera, 640, 360, [
+      placed(48, "elsewhere", "visible", 10, 10),
+    ]);
+    const count: number = a.geometry!.drawRange.count;
+    assert.equal(b.geometry!.drawRange.count, count);
+    assert.deepEqual(
+      Array.from((b.xy!.array as Float32Array).subarray(0, count * 2)),
+      Array.from((a.xy!.array as Float32Array).subarray(0, count * 2)),
+    );
+    assert.deepEqual(
+      Array.from((b.rgb!.array as Float32Array).subarray(0, count * 3)),
+      Array.from((a.rgb!.array as Float32Array).subarray(0, count * 3)),
+    );
+  });
+
   test("refuses a disposed scratch", (): void => {
     const scratch: IPoseCoco18Scratch = createPoseCoco18Scratch();
     disposePoseCoco18Scratch(scratch);
     assert.throws(
-      (): void =>
+      (): void => {
         drawPoseCoco18Pass(
           scratch,
           fakeRenderer(),
@@ -186,7 +295,8 @@ describe("drawPoseCoco18Pass", (): void => {
           new THREE.PerspectiveCamera(),
           640,
           360,
-        ),
+        );
+      },
       /disposed/u,
     );
   });

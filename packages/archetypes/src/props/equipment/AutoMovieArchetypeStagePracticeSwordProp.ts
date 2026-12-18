@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { STAGE_PRACTICE_SWORD_PROP_EDGE } from "../../internal/stage-prop-geometry/STAGE_PRACTICE_SWORD_PROP_EDGE";
 import type { StageBladeConstructionSpan } from "../../internal/stage-prop-geometry/StageBladeConstructionSpan";
-import { createStagePracticeSwordPropArchetype } from "../../internal/stage-prop-geometry/createStagePracticeSwordPropArchetype";
+import { createStageBladePropArchetype } from "../../internal/stage-prop-geometry/createStageBladePropArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
 
 /** Public operations for Auto Movie Archetype Stage Practice Sword Prop. */
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
     AutoMovieArchetypeStagePracticeSwordProp.Affordance,
     AutoMovieArchetypeStagePracticeSwordProp.Dimension
   > {
-    return createStagePracticeSwordPropArchetype(params, seed);
+    return createStageBladePropArchetype({ ...params, kind: "shinai" }, seed);
   }
 
   /**

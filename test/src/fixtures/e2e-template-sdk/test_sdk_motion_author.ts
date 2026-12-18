@@ -13,15 +13,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
+  AutoMovieMotionCompiler,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanHandFrame,
-  AutoMovieMotionHumanLook,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -51,6 +48,28 @@ import { sdkBody } from "./internal/sdkBody";
  *    `a`'s first `pressBell`.
  */
 export function test_sdk_motion_author(): void {
+  const prepareBellPress: ReturnType<
+    typeof AutoMovieMotionCompiler.human<"reach" | "press" | "release">
+  > = AutoMovieMotionCompiler.human({
+    type: "human",
+    timing: {
+      type: "sequence",
+      props: {
+        phases: [
+          { name: "reach", length: { type: "transport", reach: 0.5 }, event: false },
+          { name: "press", length: 0.3, still: true },
+          { name: "release", length: { type: "transport", reach: 0.5 } },
+        ],
+      },
+    },
+    base: { type: "entered", props: {} },
+    parts: [
+      { type: "input", operation: "reachArm", index: 0 },
+      { type: "input", operation: "lookAt", index: 1 },
+    ],
+    policy: { decisive: "press" },
+  });
+
   function pressBell(
     context: IAutoMovieMotionHumanActionContext<IPressBell>,
   ): ReturnType<IAutoMovieMotionHumanTemplate<IPressBell>> {
@@ -75,47 +94,14 @@ export function test_sdk_motion_author(): void {
           fix: "Set the hold to 0.05 to 2 s.",
         }],
       };
-    const focus: ReturnType<typeof AutoMovieMotionHumanFrame.of> =
-      AutoMovieMotionHumanFrame.of(context, {
-        target: context.params.bell,
-        facing: "entry",
-      });
-    if (!focus.success) return focus;
-    const target: IAutoMovieMotionFrameTarget = focus.value;
-    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"reach" | "press" | "release">> =
-      AutoMovieMotionHumanPhases.sequenceResult(context, {
-        phases: [
-          {
-            name: "reach",
-            length: { type: "transport", reach: 0.5 },
-            event: false,
-          },
-          { name: "press", length: hold, still: true },
-          { name: "release", length: { type: "transport", reach: 0.5 } },
-        ],
-      });
-    const warnings: IAutoMovieMotionError[] = [
-      ...(focus.warnings ?? []),
-      ...(clock.warnings ?? []),
-    ];
-    if (!clock.success) return { ...clock, warnings };
-    const phases: typeof clock.value = clock.value;
-    const gaze: ReturnType<typeof AutoMovieMotionHumanLook.at> = AutoMovieMotionHumanLook.at(
-      context,
-      {
-        phases,
-        start: "start",
-        end: "end",
-        target,
-        recruit: "head",
-      },
-    );
-    const plan: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanReach.arm(context, {
-          phases,
+    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of({
+      target: context.params.bell,
+      facing: "entry",
+    });
+    return prepareBellPress(context, {
+      lengths: { press: hold },
+      operands: [
+        AutoMovieMotionHumanReach.arm({
           side: "right",
           shape: "point",
           stages: [
@@ -141,13 +127,12 @@ export function test_sdk_motion_author(): void {
           start: "start",
           back: "end",
         }),
-        gaze,
+        {
+          type: "lookAt",
+          props: { start: "start", end: "end", target, recruit: "head" },
+        },
       ],
-      decisive: "press",
     });
-    return warnings.length === 0
-      ? plan
-      : { ...plan, warnings: [...warnings, ...(plan.warnings ?? [])] };
   }
 
   function quiet(

@@ -1,6 +1,6 @@
 import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import type { AutoMovieHumanSide, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieMotionHumanFoot, AutoMovieMotionHumanGuard } from "@automovie/motions";
+import { AutoMovieMotionHumanFoot, AutoMovieMotionHumanSignature } from "@automovie/motions";
 import assert from "node:assert/strict";
 
 import type { checkSceneTakes } from "./checkSceneTakes";
@@ -34,8 +34,8 @@ export const checkKickboxingRound: checkSceneTakes.IReader = {
       const displayed = decoded.bones(subject, body.skeleton.bones, new Set([
         "leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot", "leftToes", "rightToes",
       ]));
-      const left = AutoMovieMotionHumanFoot.prepareDisplayedSockets(body, "left");
-      const right = AutoMovieMotionHumanFoot.prepareDisplayedSockets(body, "right");
+      const left = AutoMovieMotionHumanSignature.prepareFootSockets(body, "left");
+      const right = AutoMovieMotionHumanSignature.prepareFootSockets(body, "right");
       const kicks = segments.filter(({ name }) =>
         name === "roundKick" || name === "switchKick" || name === "teep");
       assert.deepEqual(kicks.map(({ name }) => name),
@@ -46,9 +46,9 @@ export const checkKickboxingRound: checkSceneTakes.IReader = {
           assert(event, `${kick.id} has no ${name}`);
           return kick.offset + event.time;
         };
-        const stance = AutoMovieMotionHumanGuard.stance(kick.context);
         const next = segments[segments.indexOf(kick) + 1];
-        const support = kick.name === "switchKick" ? stance.rear : stance.lead;
+        const landed = bones(cue("impact"));
+        const support = left(landed)[1]!.point.y < right(landed)[1]!.point.y ? "left" : "right";
         const side = support === "left" ? "right" : "left";
         const stop = kick.stops.find(({ limb }) => limb === `${side}Leg`);
         const window: IKick = {

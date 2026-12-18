@@ -1,32 +1,23 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeStageSpongeRammer } from "../../props/equipment/AutoMovieArchetypeStageSpongeRammer";
-import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
-import { buildSpongeRammerFieldImplement } from "./buildSpongeRammerFieldImplement";
-import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-/** Inert sponge-and-rammer prop with visible end markers and a shaft hold. */
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageSpongeRammer } from "../../props/equipment/AutoMovieArchetypeStageSpongeRammer";
+import { declareStageSpongeRammer } from "./declareStageSpongeRammer";
+import { drawLongImplement } from "./drawLongImplement";
+
+/** Draw and compile a field gun's sponge and rammer. */
 export function createStageSpongeRammerArchetype(
-  params: Pick<
-    ILongImplementDrawParams,
-    "id" | "length" | "shaftDiameter" | "mass"
-  > = {},
+  params: AutoMovieArchetypeStageSpongeRammer.IParams = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeStageSpongeRammer.Affordance,
   AutoMovieArchetypeStageSpongeRammer.Dimension
 > {
-  const admitted = prepareLongImplementDraw<"spongeRammer", AutoMovieArchetypeStageSpongeRammer.Affordance>(
-    "spongeRammer",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawLongImplement("spongeRammer", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  buildSpongeRammerFieldImplement(
-    builder,
-    d.length,
-    d.shaftDiameter / 2,
-    d.mass,
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareStageSpongeRammer(dimensions.value, params.id),
   );
-  return { success: true, value: builder.build(d.mass) };
 }

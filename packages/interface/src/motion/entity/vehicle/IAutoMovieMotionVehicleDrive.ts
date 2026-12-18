@@ -7,6 +7,7 @@ import type { IAutoMovieMotionGround } from "../../trajectory/IAutoMovieMotionGr
 import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
 import type { IAutoMovieMotionEntityPlan } from "../prop/IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionEntityReader } from "../prop/IAutoMovieMotionEntityReader";
+import type { IAutoMovieMotionRowing } from "./IAutoMovieMotionRowing";
 
 /**
  * Data and callback contracts of a vehicle's planned ride: what
@@ -69,6 +70,12 @@ export namespace IAutoMovieMotionVehicleDrive {
      * @exclusiveMinimum 0
      */
     cadence?: number;
+
+    /**
+     * The stroke a `hull` with rowers is rowed with. Its oars and seats stay at
+     * rest when absent.
+     */
+    rowing?: IAutoMovieMotionRowing;
   }
 
   /**

@@ -11,13 +11,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
 import { prepareStoodHumanTravel as prepareStood } from "../body-kinematics/prepareStoodHumanTravel";
+import type { IHumanRouteMeasure } from "../locomotion/IHumanRouteMeasure";
 import { runningHumanTravel as running } from "../locomotion/runningHumanTravel";
 import { walkWalking } from "../locomotion/walkWalking";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { declareHumanTargetFrame } from "../reference-frames/declareHumanTargetFrame";
 import { WALK_FROUDE } from "./WALK_FROUDE";
 import { planHumanGait } from "./planHumanGait";
 import { runGait } from "./runGait";
@@ -29,8 +31,7 @@ import { runGait } from "./runGait";
  */
 export function prepareRoutedHumanTravel(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanBase.IRoute &
-    Pick<IAutoMovieMotionHumanBase.IRouteMeasure, "stance">,
+  props: Omit<IHumanRouteMeasure, "pass">,
 ): (
   t: number,
 ) => IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> {
@@ -49,23 +50,30 @@ export function prepareRoutedHumanTravel(
     props.stance === undefined
       ? undefined
       : prepareStood(context)(props.stance);
-  type Reader = ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>;
+  type Reader = ReturnType<typeof prepareReferenceFrameAt>;
   function prepareRead(
     target: IAutoMovieMotionFrameTarget,
   ): Reader {
-    return AutoMovieMotionHumanFrame.prepareAt(context, { target });
+    return prepareReferenceFrameAt(context, { target });
   }
-  const arrivalAt: Reader = prepareRead(props.target);
+  const arrivalAt: Reader = prepareRead(
+    "kind" in props.target
+      ? declareHumanTargetFrame(props.target)
+      : props.target,
+  );
   const viaAt: readonly Reader[] | undefined =
     props.via?.map(prepareRead);
   const toward: Reader | undefined =
     props.facing === undefined ||
-    props.facing === "path" ||
-    props.facing.type === "yaw"
+    typeof props.facing === "string" ||
+    props.facing.type === "yaw" || props.facing.type === "toward"
       ? undefined
       : prepareRead(props.facing);
   const held: IAutoMovieMotionHumanWalkParams["facing"] =
-    typeof props.facing === "object" && props.facing.type === "yaw"
+    props.facing === "entry"
+      ? { type: "yaw", yaw: (stance ?? context.entry).posture.yaw }
+      : typeof props.facing === "object" &&
+          (props.facing.type === "yaw" || props.facing.type === "toward")
       ? props.facing
       : undefined;
   return (

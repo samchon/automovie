@@ -1,5 +1,6 @@
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { BIN_UNITS } from "../../internal/mounted-fixtures/BIN_UNITS";
 import { createBinArchetype } from "../../internal/mounted-fixtures/createBinArchetype";
 import { BIN_MODELS } from "../../internal/street-fixtures/BIN_MODELS";
@@ -91,7 +92,7 @@ export namespace AutoMovieArchetypeBin {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = BIN_UNITS;
 
   /** Each kind's models with their figures, its default first. */

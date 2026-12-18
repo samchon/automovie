@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeShuttlecock } from "../../sport/ball/AutoMovieArchetypeShuttlecock";
 import { SHUTTLECOCK_BWF_SOURCE } from "./SHUTTLECOCK_BWF_SOURCE";
 
 /** BWF Law 2.2's shuttlecock dimensions and mass limits. */
 export const SHUTTLECOCK_BANDS: Readonly<
-  Record<AutoMovieArchetypeShuttlecock.Dimension, IAutoMovieArchetypeBand>
+  Partial<Record<AutoMovieArchetypeShuttlecock.Dimension, IAutoMovieModelBand>>
 > = {
   corkDiameter: AutoMovieArchetypeBand.metres(
     0.025,

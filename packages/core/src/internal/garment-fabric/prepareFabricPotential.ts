@@ -9,6 +9,7 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IFabricBend } from "./IFabricBend";
 import type { IFabricCurvature } from "./IFabricCurvature";
 import type { IFabricElement } from "./IFabricElement";
+import { prepareFabricTangent } from "./prepareFabricTangent";
 import { yarnStress } from "./yarnStress";
 
 /**
@@ -29,6 +30,7 @@ export function prepareFabricPotential(
   const moments: Float64Array = new Float64Array(bends.length);
   const scratch: Float64Array = new Float64Array(12);
   const diagonal: Float64Array = new Float64Array(count);
+  let tangent: Fabric.IPotential["tangent"] | undefined;
   // At rest each strain is a linear form on three vertex increments.
   // Apply (a+b+c)² <= 3(a²+b²+c²) separately to the three yarn modes.
   if (!observation)
@@ -45,6 +47,8 @@ export function prepareFabricPotential(
   return {
     diagonal,
     evaluate,
+    tangent: (xyz, block): boolean =>
+      (tangent ??= prepareFabricTangent(fabric, elements, bends, curvature))(xyz, block),
     energy: (xyz: Float64Array): Fabric.Result<Fabric.IEnergy> => evaluate(xyz),
   };
 

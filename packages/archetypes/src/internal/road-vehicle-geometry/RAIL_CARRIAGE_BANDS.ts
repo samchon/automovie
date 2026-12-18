@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeRailCarriage } from "../../vehicles/rail/AutoMovieArchetypeRailCarriage";
 
 /**
@@ -8,7 +9,7 @@ import type { AutoMovieArchetypeRailCarriage } from "../../vehicles/rail/AutoMov
  * finished floor.
  */
 export const RAIL_CARRIAGE_BANDS: Readonly<
-  Record<AutoMovieArchetypeRailCarriage.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeRailCarriage.Dimension, IAutoMovieModelBand>
 > = {
   seatHeight: AutoMovieArchetypeBand.metres(
     17 * AutoMovieArchetypeUnits.INCH,

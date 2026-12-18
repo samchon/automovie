@@ -1,8 +1,10 @@
 # Constrained solves
 
+Start, stop and accept a solve under the root `optimization` skill.
+
 ## Iterate
 
-Use an iterative solver only for the freedoms a closed form leaves open. Factor a symmetric positive-definite normal system with Cholesky decomposition, gated on a scaled Schur pivot, before falling back to general elimination. Stop as soon as the caller's admission predicate or the film tolerance holds.
+Factor a symmetric positive-definite normal system with Cholesky decomposition, gated on a scaled Schur pivot, before falling back to general elimination.
 
 Express every solver setting in the units of its variables and rows. Rescaling a trust region to other units is not a unit conversion: it changes how far one step can move a lever's end. Bound a step's largest displacement by the contact window the rows can see, or a step can jump past the contact the rows guard.
 
@@ -10,11 +12,11 @@ Check each trial step before committing it. When an accelerated step fails, retu
 
 ## Select the rows
 
-In a convex problem, start from the violated rows and add each row the solution newly violates. A correction can activate a row that was far from its limit. A minimizer over the selected rows also minimizes the full problem once it satisfies every row.
+In a convex problem, start from the violated rows and add each row the solution newly violates. A minimizer over the selected rows also minimizes the full problem once it satisfies every row.
 
 Restart each enlarged solve from the unprojected input. Projecting an already corrected point gives the closest point to the correction instead of to the input.
 
-Keep prescribed coordinates out of the unknowns. Check a row with no free coordinate directly and refuse it if violated.
+Check a row with no free coordinate directly and refuse it if violated.
 
 Reuse an earlier solution only while its rows, bounds and metric are all unchanged. A new metric redistributes the correction even when every slack stays the same.
 
@@ -32,8 +34,4 @@ Evaluating $c$ and $g$ after restoring $x+Wf$ projects every pass onto the first
 
 Passes may visit only the constraints that already carry load. Before accepting the result, visit every constraint again, because a correction can violate a neighbour.
 
-## Accept the result
-
-Measure the residual and every nonlinear constraint on the positions to publish. An extrapolated trial, a linearized row or the solver's own multipliers cannot certify them.
-
-A step that rounds to zero does not prove equilibrium, since a stiff metric can hide a finite load. Compare the residual load with its limit and report the stall if it exceeds that limit.
+A stiff metric can round a step to zero while a finite load remains. Compare that load with its limit and report the stall if it exceeds the limit.

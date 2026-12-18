@@ -8,5 +8,5 @@ export interface IAutoMovieMotionHumanPartReachOpenPalmReturn<
   readonly type: "reachOpenPalmReturn";
 
   /** Live arguments on the composition clock. */
-  readonly props: Omit<IAutoMovieMotionHumanReach.IOpenPalmReturn<Instant>, "phases">;
+  readonly props: Omit<IAutoMovieMotionHumanReach.IOpenPalmTarget<Instant>, "phases">;
 }

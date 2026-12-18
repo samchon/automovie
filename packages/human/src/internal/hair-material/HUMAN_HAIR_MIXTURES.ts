@@ -1,13 +1,22 @@
 import type { AutoMovieHumanHairColor } from "@automovie/interface";
 
+import type { IHumanHairMixture } from "./IHumanHairMixture";
+
 /**
- * Colours whose strands differ, as the two swatches their strokes alternate
- * between.
+ * Colours whose strands differ: gray hair is white fibres among pigmented ones.
  *
- * Gray hair is unpigmented fibres among pigmented ones. Its display swatch is
- * already the equal-area mean of these two in linear light, so a distant strip
- * filters back to that swatch. Brow paint, finer than a skin vertex, keeps it.
+ * Source: the `salt_pepper` pigment of `sample_groom_params` in CharBaby's
+ * src/charbaby/hair/procedural_corpus.py at 047e164d (MIT, Copyright (c) 2026
+ * charbaby contributors), whose white share is uniform from 0.18 to 0.45 over
+ * grooms. `shareHumanWhiteHair` draws it for one person.
  */
-export const HUMAN_HAIR_MIXTURES: Readonly<Partial<Record<
-  AutoMovieHumanHairColor, readonly [AutoMovieHumanHairColor, AutoMovieHumanHairColor]
->>> = Object.freeze({ gray: Object.freeze(["white", "darkBrown"] as const) });
+export const HUMAN_HAIR_MIXTURES: Readonly<
+  Partial<Record<AutoMovieHumanHairColor, IHumanHairMixture>>
+> = Object.freeze({
+  gray: Object.freeze({
+    base: "darkBrown",
+    white: "white",
+    least: 0.18,
+    most: 0.45,
+  } as const),
+});

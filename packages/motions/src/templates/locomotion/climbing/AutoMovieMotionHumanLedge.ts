@@ -8,10 +8,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { ledgeClimbUp } from "../../../internal/ledge/ledgeClimbUp";
-import { ledgeDropDown } from "../../../internal/ledge/ledgeDropDown";
+import { hangDrop } from "../../../internal/ladder-tree-climb/hangDrop";
+import { ledgeAscend } from "../../../internal/ledge/ledgeAscend";
 import { ledgeHang } from "../../../internal/ledge/ledgeHang";
-import { ledgeMantle } from "../../../internal/ledge/ledgeMantle";
 import { ledgeShimmy } from "../../../internal/ledge/ledgeShimmy";
 import { AutoMovieMotionHumanLadderTreeClimb } from "./AutoMovieMotionHumanLadderTreeClimb";
 
@@ -141,10 +140,8 @@ export namespace AutoMovieMotionHumanLedge {
    * bear throughout. `hanging` marks entry and opens cuts to a shimmy, mantle,
    * climb-up or drop-down using the same grips. The ending base is hanging.
    *
-   * @param context The occurrence with the displayed hang and rim frames.
-   * @returns The held hang at the authored seconds, or the original entry,
-   *   clock or grip finding with any usable prepared value.
-   * @mechanics delegated
+   * @param context The displayed hang and the rim frames.
+   * @returns The held hang.
    */
   export function hang(
     context: IAutoMovieMotionHumanActionContext<IHang>,
@@ -168,10 +165,8 @@ export namespace AutoMovieMotionHumanLedge {
    * Maselli et al. (2025, doi:10.1152/jn.00341.2024) as a contact-order reference.
    * The scene supplies the timing.
    *
-   * @param context The occurrence with the entry hang and both grip pairs.
-   * @returns The transfer with `arrived` decisive, or the original entry,
-   *   clock or support finding with any usable prepared value.
-   * @mechanics delegated
+   * @param context The entry hang and both grip pairs.
+   * @returns The transfer, decisive at `arrived`.
    */
   export function shimmy(
     context: IAutoMovieMotionHumanActionContext<IShimmy>,
@@ -194,10 +189,8 @@ export namespace AutoMovieMotionHumanLedge {
    * Maldonado Toro (2017), fig. 2.8, shows the press and crouched top-out.
    * The scene supplies the phase lengths and posture keys.
    *
-   * @param context The occurrence with the rim, top footholds and crouched finish.
-   * @returns The mantle, decisive at `bothFeetDown`, or the original entry,
-   *   clock or support finding with any usable prepared value.
-   * @mechanics delegated
+   * @param context The rim, the top footholds and the crouched finish.
+   * @returns The mantle, decisive at `bothFeetDown`.
    */
   export function mantle(
     context: IAutoMovieMotionHumanActionContext<IAscent>,
@@ -206,7 +199,7 @@ export namespace AutoMovieMotionHumanLedge {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return ledgeMantle(context);
+    return ledgeAscend(context, "mantle", "crouched");
   }
 
   /**
@@ -216,10 +209,8 @@ export namespace AutoMovieMotionHumanLedge {
    * upright `finishPose`. After `handsFree` the body rises on both feet.
    * The ending base is standing.
    *
-   * @param context The occurrence with the rim, top footholds and upright finish.
-   * @returns The climb-up, decisive at `bothFeetDown`, or the authored
-   *   findings described by {@link mantle} with any usable prepared value.
-   * @mechanics delegated
+   * @param context The rim, the top footholds and the upright finish.
+   * @returns The climb-up, decisive at `bothFeetDown`.
    */
   export function climbUp(
     context: IAutoMovieMotionHumanActionContext<IAscent>,
@@ -228,22 +219,17 @@ export namespace AutoMovieMotionHumanLedge {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return ledgeClimbUp(context);
+    return ledgeAscend(context, "climbUp", "standing");
   }
 
   /**
-   * Release both hands from a ledge and descend vertically to level ground.
+   * Let go of a ledge and land standing on the ground below.
    *
-   * Enter hanging with the legs clear. Both grips carry until `release`.
-   * The wire descent reserves the final 8% of `dropSeconds` for the held
-   * two-foot landing. `land` starts that hold and `arrive` ends it. Hold zero
-   * seconds to release on entry. The landing ends standing.
+   * Enter hanging with the legs clear. Both grips carry until `release`, `land`
+   * is the touchdown and `arrive` the recovered stance.
    *
-   * @param context The existing ledge hang, authored seconds and landing height.
-   * @returns The descent row of {@link AutoMovieMotionHumanLadderTreeClimb.dropFromBranch},
-   *   with its original findings and any usable value if preparation is refused.
-   * @see https://github.com/mrdoob/three.js/blob/55ac1a2b1c21705e768cac2d0542f48d7e69bd32/src/extras/core/Curve.js#L199-L240
-   * @mechanics delegated
+   * @param context The ledge hang and the seconds held before release.
+   * @returns The drop.
    */
   export function dropDown(
     context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLadderTreeClimb.IBranchDrop>,
@@ -252,6 +238,6 @@ export namespace AutoMovieMotionHumanLedge {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return ledgeDropDown(context);
+    return hangDrop(context);
   }
 }

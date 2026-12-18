@@ -4,9 +4,9 @@
 
 Share one accepted neutral definition across editing and delivery for skeleton, sections, contacts, polygon display and detailed skin. Keep pose and world placement separate.
 
-Declare each output’s prerequisites. Prepare joint frames, section curves and contact sites separately. Share repeated reads and account for cuts and joins at the requested boundary.
+Prepare joint frames, section curves and contact sites separately. Account for cuts and joins at the requested boundary.
 
-Stop before tessellation when the surface formula suffices. Prepare mesh, binding and [appearance](appearance.md) only for their consumers.
+Prepare mesh, binding and [appearance](appearance.md) only for their consumers.
 
 For a calibrated body, take the mesh, both sides' frames, eye pieces, lid margins and mouth from one `AutoMovieHumanPreparedSkin.bodyInputs` call. Pass the same mesh, frames and options to `identity` and `prepare`.
 
@@ -34,15 +34,11 @@ Require rounding to be idempotent. A decoded skin must match the cold one bit fo
 
 ## Reuse a prepared skin
 
-Key persistent results by producer, algorithm version and a digest of consumed inputs. Include contributing tables, options and detail settings.
+Key, replace and test a stored skin under the root `optimization` skill.
 
 A key taken before construction must cover every table that construction reads. A key over the realized mesh and frames needs only the tables that preparation reads afterwards.
 
-Test equivalent defaults for a hit. Change each dependency and the producer version separately to check for misses.
-
-## Publish a revision
-
-For asynchronous preparation, snapshot mutable inputs or hold read locks until the last read. Publish only a complete result for the still-current input revision. Preserve the last accepted entry on cancellation, failure or corruption.
+Test equivalent defaults for a hit.
 
 ## Restore an archive
 
@@ -54,4 +50,4 @@ Bound a compressed tensor's declared size by its stored bytes before allocating.
 
 Omit material coordinates only from an archive used for drawing alone. Such a skin must refuse coordinate lookups and self-contact.
 
-Compare cold and restored geometry, bindings, posed contacts and appearance at matching precision and detail. Exercise truncated, altered and stale archives. Include validation, copying, peak memory and retained buffers in the cost comparison.
+Compare cold and restored geometry, bindings, posed contacts and appearance at matching precision and detail. Exercise truncated, altered and stale archives.

@@ -1,10 +1,16 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieDrawCall,
+  IAutoMovieDrawnFilmCameras,
+  IAutoMovieDrawnSurfacePoint,
+  IAutoMovieInspectionCamera,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionTrail,
   IAutoMovieInspectionView,
+  IAutoMovieTrackedPoint,
+  IAutoMovieWholeBodyLandmark,
+  IAutoMovieWholeBodyLandmarkState,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -13,11 +19,14 @@ import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/Aut
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IAutoMovieRenderInspectionHandle";
 import type { AutoMovieRenderFilmAlpha } from "../../scene/lighting/AutoMovieRenderFilmAlpha";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
+import { observedProjection } from "../camera-inspection/observedProjection";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import { appendInspectionMarkFindings } from "../diagnostic-overlays/appendInspectionMarkFindings";
 import { renderWithInspectionDiagnostics } from "../diagnostic-overlays/renderWithInspectionDiagnostics";
+import { trackSurfacePoints } from "../diagnostic-overlays/trackSurfacePoints";
 import { drawBeautyOverlay } from "../film-compositing/drawBeautyOverlay";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
+import { checkPoseLandmarks } from "../render-modes/checkPoseLandmarks";
 import type { IDrawFilm } from "./IDrawFilm";
 import type { IFramePicks } from "./IFramePicks";
 import type { ILoaded } from "./ILoaded";
@@ -32,6 +41,7 @@ import { isPlainBeautyRequest } from "./isPlainBeautyRequest";
 import { prepareDrawFilm } from "./prepareDrawFilm";
 import { readDrawPlacementMouths } from "./readDrawPlacementMouths";
 import { readDrawResultParts } from "./readDrawResultParts";
+import { readDrawnFilmCameras } from "./readDrawnFilmCameras";
 import { readFramePicks } from "./readFramePicks";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
 import { updateInspectionTransforms } from "./updateInspectionTransforms";
@@ -50,6 +60,15 @@ export async function submitDrawCall(
   const { scene, renderer, placement, beauty, port }: ILoaded = loaded;
   const inspection = loaded.inspection.begin();
   const shade: IAutoMovieDrawCall["request"]["shade"] = call.request.shade;
+  // Only the whole-body pose draws a landmark binding; refuse one it cannot.
+  const bound: readonly IAutoMovieWholeBodyLandmark[] | undefined =
+    shade === "pose" &&
+    call.request.pose === "coco-wholebody" &&
+    call.landmarks !== undefined &&
+    call.landmarks.length !== 0
+      ? call.landmarks
+      : undefined;
+  if (bound !== undefined) checkPoseLandmarks(bound);
 
   // 1. The background, admitted before anything is placed or drawn.
   if (call.background === "transparent" && shade !== "beauty")
@@ -111,6 +130,11 @@ export async function submitDrawCall(
 
   // 3. The picture's plan.
   const delivery: boolean = call.inspectionDiagnostics === "delivery";
+  const recordsCameras: boolean = delivery && shade === "beauty";
+  const held: (
+    | IAutoMovieInspectionCamera.IProjectionIdentity
+    | undefined
+  )[] = [];
   const picture: IDrawFilm = createDrawFilm({
     ...{ name: loaded.name, scene, renderer, shade, width, height },
     beauty: port,
@@ -121,6 +145,13 @@ export async function submitDrawCall(
       (shade === "beauty" || shade === "graphics") &&
       (delivery || isPlainBeautyRequest({ ...call.request, shade: "beauty" })),
     camera: cameraAt,
+    ...(recordsCameras
+      ? {
+          held: (camera: THREE.Camera): void => {
+            held.push(observedProjection(camera, call));
+          },
+        }
+      : {}),
     configureRaster: (): void =>
       configureRaster(scene.beforeDraw !== undefined),
     restore: (): void => restoreDrawPlacement(placement),
@@ -132,6 +163,9 @@ export async function submitDrawCall(
   // 4. Place and inspect the drawn second.
   let diagnostics: IAutoMovieInspectionDiagnostics | undefined;
   let frame: IFramePicks | undefined;
+  let tracked: readonly IAutoMovieTrackedPoint[] | undefined;
+  let landmarks: readonly AutoMovieRenderInspection.IPlacedLandmark[] | undefined;
+  let drawnLandmarks: readonly IAutoMovieWholeBodyLandmarkState[] | undefined;
   let motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
   let markFindings: readonly IAutoMovieConstraintError[] = [];
   const handle: IAutoMovieRenderInspectionHandle = await inspectDrawPlacement(
@@ -164,6 +198,35 @@ export async function submitDrawCall(
             : (diagnostics?.scope ?? placement.name),
         );
       }
+      if (call.track !== undefined)
+        tracked = trackSurfacePoints(
+          scene.scene,
+          resolveAt(call.seconds).camera,
+          call.width,
+          call.height,
+          call.track,
+        );
+      // The pose shade hides every mesh, so its skin points are placed now.
+      if (bound !== undefined)
+        landmarks = trackSurfacePoints(
+          scene.scene,
+          resolveAt(call.seconds).camera,
+          width,
+          height,
+          bound.map(
+            ({ site }: IAutoMovieWholeBodyLandmark): IAutoMovieDrawnSurfacePoint =>
+              site,
+          ),
+        ).map(
+          (
+            point: IAutoMovieTrackedPoint,
+            order: number,
+          ): AutoMovieRenderInspection.IPlacedLandmark => ({
+            index: bound[order]!.index,
+            path: bound[order]!.site.path,
+            point,
+          }),
+        );
     },
     (trails): void => {
       const sourceTrails = trails.filter((trail) => trail.motion !== undefined);
@@ -204,6 +267,16 @@ export async function submitDrawCall(
             pose: call.request.pose,
             width,
             height,
+            ...(landmarks === undefined
+              ? {}
+              : {
+                  landmarks,
+                  onLandmarks: (
+                    states: readonly IAutoMovieWholeBodyLandmarkState[],
+                  ): void => {
+                    drawnLandmarks = states;
+                  },
+                }),
           });
         }
       },
@@ -214,6 +287,16 @@ export async function submitDrawCall(
 
   // 6. Queue the readback before the task ends; the metadata reads the scene
   // now, while the transfer completes after the next call may have begun.
+  const filmCameras: IAutoMovieDrawnFilmCameras | undefined =
+    recordsCameras
+      ? readDrawnFilmCameras(
+          picture,
+          scene.cut,
+          call.seconds,
+          resolved.record.projectionIdentity,
+          held,
+        )
+      : undefined;
   const packedBuffer: Uint8Array | undefined = loaded.packedBuffers.pop();
   const parts: Promise<IReadDrawResultParts> = readDrawResultParts({
     ...{ renderer, call, width, height, factor, handle, diagnosticLegend },
@@ -222,9 +305,12 @@ export async function submitDrawCall(
     shade,
     diagnostics,
     picks: frame?.picks,
+    tracked,
+    landmarks: drawnLandmarks,
     ...(frame?.instanceInspection === undefined ? {} : { instanceInspection: frame.instanceInspection }),
     motionTrails,
     mouths: readDrawPlacementMouths(placement),
+    filmCameras,
     ...(loaded.readBuffer === undefined
       ? {}
       : { readBuffer: loaded.readBuffer }),

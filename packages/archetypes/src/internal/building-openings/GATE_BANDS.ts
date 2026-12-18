@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeGate } from "../../architecture/building/AutoMovieArchetypeGate";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { GATE_SPEEDLANE } from "./GATE_SPEEDLANE";
 import { GATE_TRILOCK } from "./GATE_TRILOCK";
 
@@ -12,7 +13,7 @@ export const GATE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeGate.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeGate.Dimension, IAutoMovieArchetypeBand>>
+      Partial<Record<AutoMovieArchetypeGate.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

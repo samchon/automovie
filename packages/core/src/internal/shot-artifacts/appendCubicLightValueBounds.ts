@@ -7,10 +7,10 @@ import type {
 
 import { prepareCubicHermiteValue } from "../interpolation/interpolation/prepareCubicHermiteValue";
 import { channelValueWidth } from "../motion-validation/channelValueWidth";
+import { interiorQuadraticRoots } from "../polynomial-roots/interiorQuadraticRoots";
 import { validateRange } from "../validation-diagnostics/validateRange";
 import { pushViolation } from "../validation-shared/pushViolation";
 import { appendLightKeyValueFaults } from "./appendLightKeyValueFaults";
-import { interiorQuadraticRoots } from "./interiorQuadraticRoots";
 import { prepareLightValueInBounds } from "./prepareLightValueInBounds";
 
 /**

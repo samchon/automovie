@@ -1,4 +1,5 @@
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetLink } from "../../frame/IAutoMovieMotionFrameTargetLink";
 import type { IAutoMovieMotionFrameTargetSegment } from "../../frame/IAutoMovieMotionFrameTargetSegment";
 import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMotionFrameTargetSite";
@@ -25,4 +26,10 @@ export interface IAutoMovieMotionHumanCustodyWear {
    * the prop against the wear site's outward normal.
    */
   offset?: IAutoMovieRigidTransform;
+  /**
+   * The place the prop's `via` socket, or its origin, is laid on, read as the
+   * prop lands, such as a hat's former seat. The prop then keeps that place on the
+   * bone of `on`. State either this or `offset`.
+   */
+  seat?: IAutoMovieMotionFrameTarget;
 }

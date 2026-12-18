@@ -3,6 +3,7 @@ import type {
   IAutoMovieAffordanceTravelRange,
 } from "@automovie/interface";
 
+import { prepareSegment } from "../keyframes/keyframeSearch/prepareSegment";
 import { prepareEndpoint } from "./prepareEndpoint";
 import { prepareInterpolateAffordanceTravel } from "./prepareInterpolateAffordanceTravel";
 import { readFollowedTable } from "./readFollowedTable";
@@ -68,6 +69,12 @@ export function prepareAffordanceLeadingTravel(
           domain,
           direction,
         );
+  // The signed outputs increase strictly, even for a decreasing map.
+  const locate: (signed: number) => number = prepareSegment(
+    table.length,
+    (index: number): number => direction * table[index]!.follower,
+    "next",
+  );
   return (follower): number | null => {
     const end: number | null | undefined = endpoint?.(follower);
     if (end !== undefined) return end;
@@ -79,18 +86,9 @@ export function prepareAffordanceLeadingTravel(
     if (follower === first.follower) return first.leader;
     if (follower === last.follower) return last.leader;
 
-    // Strictly monotone outputs bracket one segment, even for decreasing maps.
-    let low: number = 0;
-    let high: number = table.length - 1;
-    while (high - low > 1) {
-      const middle: number = (low + high) >> 1;
-      if (direction * (table[middle]!.follower - follower) <= 0) low = middle;
-      else high = middle;
-    }
+    const low: number = locate(direction * follower);
     const { leader: x0, follower: y0 } = table[low]!;
-    const { leader: x1, follower: y1 } = table[high]!;
     if (follower === y0) return x0;
-    if (follower === y1) return x1;
     const leader: number = segments[low]!(follower);
     // An interpolated leader that overflowed binary64 is not a travel.
     return Math.abs(leader) !== Infinity ? leader : null;

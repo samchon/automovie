@@ -1,9 +1,11 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStairs } from "../../architecture/building/AutoMovieArchetypeStairs";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { STAIRS_ADA } from "./STAIRS_ADA";
 import { STAIRS_IBC } from "./STAIRS_IBC";
+import { STAIRS_STEPS } from "./STAIRS_STEPS";
 
 /**
  * Inclusive intervals for dimensions that callers may fix or let the seed
@@ -13,8 +15,17 @@ import { STAIRS_IBC } from "./STAIRS_IBC";
  * m, rail diameter 0.032 to 0.051 m and mass 30 to 60 kg per riser.
  */
 export const STAIRS_BANDS: Readonly<
-  Record<Exclude<AutoMovieArchetypeStairs.Dimension, "width">, IAutoMovieArchetypeBand>
+  Record<Exclude<AutoMovieArchetypeStairs.Dimension, "width">, IAutoMovieModelBand>
 > = {
+  steps: {
+    ...AutoMovieArchetypeBand.of(
+      "",
+      2,
+      STAIRS_STEPS,
+      `a flight has 2 to ${STAIRS_STEPS} risers between landings; a taller rise joins flights with landings`,
+    ),
+    whole: true,
+  },
   riser: AutoMovieArchetypeBand.metres(
     0.102,
     0.178,

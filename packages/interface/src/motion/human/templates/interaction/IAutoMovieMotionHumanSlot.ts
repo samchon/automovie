@@ -38,6 +38,8 @@ export namespace IAutoMovieMotionHumanSlot {
     entity: string;
     /** The site id. */
     site: string;
+    /** A second site the other hand uses at the same time; none when absent. */
+    other?: string;
     /** The body's posture at the site. */
     posture: "stand" | "seat" | "kneel";
   }

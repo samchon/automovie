@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPerformance } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformer,
+} from "@automovie/interface";
 
 /*
  * The two performers of an affection case, trained: `a` at the origin heading
@@ -8,11 +11,11 @@ import type { IAutoMovieMotionHumanPerformance } from "@automovie/interface";
  * Parameter gap: Metres from `a` to `b` along +Z.
  * Returns: The performers, `a` first.
  */
-export function affectionCasePerformers<Body>(
-  body: Body,
+export function affectionCasePerformers(
+  body: IAutoMovieMotionHumanBody,
   facing: boolean,
   gap: number,
-): affectionCasePerformers.IPerformer<Body>[] {
+): IAutoMovieMotionHumanPerformer[] {
   return [
     {
       subject: "a",
@@ -29,22 +32,4 @@ export function affectionCasePerformers<Body>(
       proficiency: { type: "level", level: "trained" },
     },
   ];
-}
-
-/*
- * An affection case's performer.
- */
-export namespace affectionCasePerformers {
-  /*
-   * A performance's performer, carrying the given body.
-   */
-  export type IPerformer<Body> = Omit<
-    IAutoMovieMotionHumanPerformance.IInput["performers"][number],
-    "body"
-  > & {
-    /*
-     * The body it carries.
-     */
-    body: Body;
-  };
 }

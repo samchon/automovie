@@ -2,7 +2,6 @@ import type { AutoMovieArchetypeMule } from "../../animals/domestic/AutoMovieArc
 import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import { muleEquineEarProfiles } from "../equine-animation-data/muleEquineEarProfiles";
 import { HORSE_BODY } from "./HORSE_BODY";
-import { HORSE_PROFILE } from "./HORSE_PROFILE";
 import { MULE_RECIPE_ARCHETYPE } from "./MULE_RECIPE_ARCHETYPE";
 import { MULE_RECIPE_BANDS } from "./MULE_RECIPE_BANDS";
 
@@ -29,9 +28,7 @@ export function profileMuleRecipe(
     },
     bands: MULE_RECIPE_BANDS,
     figures,
-    girth: (): number => figures.girth!,
     mass: figures.mass!,
-    table: HORSE_PROFILE.table,
     body: {
       ...HORSE_BODY,
       head: {

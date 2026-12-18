@@ -5,6 +5,7 @@ export * from "./AutoMovieArchetypeCargoPod";
 export * from "./AutoMovieArchetypeCarryBasket";
 export * from "./AutoMovieArchetypeDrinkware";
 export * from "./AutoMovieArchetypeFeedingBottle";
+export * from "./AutoMovieArchetypeLiddedCase";
 export * from "./AutoMovieArchetypeMoldedCrate";
 export * from "./AutoMovieArchetypePlankCoffer";
 export * from "./AutoMovieArchetypePourVessel";

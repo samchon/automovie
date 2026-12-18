@@ -1,12 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeDragged } from "../../vehicles/land/AutoMovieArchetypeDragged";
 
 /** Each dimension's unit. */
 export const DRAGGED_UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeDragged.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
+  Record<AutoMovieArchetypeDragged.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   width: "m",

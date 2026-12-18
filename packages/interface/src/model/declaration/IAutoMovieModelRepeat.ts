@@ -1,0 +1,181 @@
+import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
+import type { IAutoMovieModelCourseCircle } from "./IAutoMovieModelCourseCircle";
+import type { IAutoMovieModelCourseHelix } from "./IAutoMovieModelCourseHelix";
+import type { IAutoMovieModelCourseLine } from "./IAutoMovieModelCourseLine";
+import type { IAutoMovieModelCourseOffset } from "./IAutoMovieModelCourseOffset";
+import type { IAutoMovieModelCourseOval } from "./IAutoMovieModelCourseOval";
+import type { IAutoMovieModelCourseSpan } from "./IAutoMovieModelCourseSpan";
+import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
+import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
+
+/**
+ * Parts repeated along a course with their joints and sites: the slats of a
+ * crib, the ribs of an umbrella, the posts of a rail with the bars between them.
+ *
+ * Each copy has a frame of its own, the frame of `at` moved and turned as its
+ * course states. An anchor of a repeated part with `part: null` is read in that
+ * frame, and one that names another repeated part reads the same copy of it.
+ * Directions stated in the model's axes stay the model's. `copy` beside `part:
+ * null` takes the next copy's frame or the one the course starts from: a window
+ * that fills what its post leaves of each step runs from the post to `{ part:
+ * null, copy: "next" }`.
+ *
+ * The copies of the part `post` are `post-0`, `post-1` and so on, which the rest
+ * of the model names. A connection whose child is repeated is repeated with it,
+ * and a part without one stands on its copy's frame.
+ *
+ * Eight hinged ribs round a shaft, each held 12 mm from its axis, are `{ parts:
+ * ["rib"], at: { part: "shaft", align: { y: "max" } }, course: { type: "circle"
+ * }, count: 8, joints: [{ id: "rib", at: { part: "rib", align: { y: "max" } },
+ * carries: ["rib"], ... }] }` beside the connection `{ parent: { part: null,
+ * offset: { z: 0.012 } }, child: { part: "rib", align: { y: "max" } } }`.
+ *
+ * Follows `replicate` of MuJoCo's XML reference and the location lists of
+ * build123d's `build_common.py`.
+ */
+export interface IAutoMovieModelRepeat {
+  /**
+   * Ids of the parts each copy holds; absent where only joints or sites repeat,
+   * as the sites along a trunk do.
+   *
+   * @uniqueItems
+   */
+  parts?: readonly string[];
+
+  /**
+   * The joints of one copy. The copies of `rib` are `rib0`, `rib1` and so on; in
+   * them, the ids of these joints and sites and of the repeated parts read the
+   * same copy.
+   */
+  joints?: readonly IAutoMovieModelJoint[];
+
+  /** The sites of one copy, named as its joints are. */
+  sites?: readonly IAutoMovieModelSite[];
+
+  /** Where the course lies or starts; the model's own frame when absent. */
+  at?: IAutoMovieModelAnchor;
+
+  /** What the copies stand along. */
+  course:
+    | IAutoMovieModelCourseOval
+    | IAutoMovieModelCourseCircle
+    | IAutoMovieModelCourseHelix
+    | IAutoMovieModelCourseOffset
+    | IAutoMovieModelCourseLine
+    | IAutoMovieModelCourseSpan;
+
+  /**
+   * How many copies the repeat makes. A `line` with a `length` may leave it to its
+   * `spacing`, and an `oval` always does; every other course asks for it.
+   *
+   * @type uint32
+   * @minimum 1
+   * @maximum 10000
+   */
+  count?: number;
+
+  /**
+   * From one copy to the next along an `oval` or a `line`: a distance in metres,
+   * or on a line the `most` or `least` that equal steps over its `length` may
+   * measure. Where the steps do not divide an oval, its last copy stands nearer
+   * to the first than this.
+   *
+   * @exclusiveMinimum 0
+   */
+  spacing?:
+    | number
+    | IAutoMovieModelRepeat.IMost
+    | IAutoMovieModelRepeat.ILeast;
+
+  /**
+   * Distances between neighbouring copies on a `line`, each as a multiple of
+   * `spacing`, from the first pair on and again from the start when they run
+   * out: the black keys from A sharp up are `[2, 1, 2, 1, 1]` white keys apart.
+   * Beside a `count` and a `spacing` in metres.
+   *
+   * @minItems 1
+   */
+  pattern?: readonly number[];
+
+  /**
+   * Number of the first copy in the copies' names.
+   *
+   * @type uint32
+   * @default 0
+   */
+  first?: number;
+
+  /**
+   * How far the number in the names goes up from one copy to the next: the left
+   * leaves of a row of double doors are numbered from 0 by 2, the right ones
+   * from 1 by 2.
+   *
+   * @type uint32
+   * @minimum 1
+   * @default 1
+   */
+  step?: number;
+
+  /**
+   * The number of every copy in its names, in place of `first` and `step`, where
+   * they do not run on evenly: the keys that are white.
+   *
+   * @uniqueItems
+   */
+  numbers?: readonly number[];
+
+  /**
+   * What stands between a part's id and the number of its copy, as `sep` of
+   * MuJoCo's `replicate` does; empty, the copies of `branch` are `branch0`,
+   * `branch1` and so on, as those of joints and sites always are.
+   *
+   * @default "-"
+   */
+  separator?: string;
+
+  /**
+   * What follows the number in the names of the parts: with an empty `separator`
+   * the copies of `bar` with the tail `Post` are `bar0Post`, `bar1Post` and so on.
+   */
+  tail?: string;
+
+  /**
+   * What follows the number in the names of the joints and sites: the copies of
+   * the hinge `lip-` with the contact tail `-left` are `lip-0-left`, `lip-1-left`
+   * and so on.
+   */
+  contactTail?: string;
+
+  /**
+   * Mass the whole model has for each copy, kilograms, as a rail is weighed by
+   * the post. The sum over the copies is the model's mass and divides over all
+   * its parts as a stated one does, so `physics` states no `mass`, `massPer` or
+   * `density`.
+   *
+   * @minimum 0
+   */
+  mass?: number;
+}
+
+/** Limits that give the number of copies. */
+export namespace IAutoMovieModelRepeat {
+  /** The fewest equal steps that are no longer than this. */
+  export interface IMost {
+    /**
+     * Longest step, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    most: number;
+  }
+
+  /** The most equal steps that are no shorter than this. */
+  export interface ILeast {
+    /**
+     * Shortest step, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    least: number;
+  }
+}

@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { BELL_FRAME_BANDS } from "../../internal/mounted-fixtures/BELL_FRAME_BANDS";
 import { BELL_FRAME_UNITS } from "../../internal/mounted-fixtures/BELL_FRAME_UNITS";
 import { createBellFrameArchetype } from "../../internal/mounted-fixtures/createBellFrameArchetype";
@@ -43,10 +43,10 @@ export namespace AutoMovieArchetypeBellFrame {
 
   /** Model lengths are metres and mass is kilograms. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = BELL_FRAME_UNITS;
 
   /** Scene blockout bands for fictional freestanding scenery. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     BELL_FRAME_BANDS;
 }

@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
@@ -12,6 +13,8 @@ import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSoli
 import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import { createConstructionComposedEnd } from "./createConstructionComposedEnd";
 import { planeConstructionSplitCompose } from "./planeConstructionSplitCompose";
@@ -94,16 +97,21 @@ export function deriveConstructionSplitCompose(
     for (let k: number = 0; k < m; ++k) {
       const [here, next]: [number, number] = [values[k]!, values[(k + 1) % m]!];
       if (here > 0 === next > 0) continue;
-      let [lo, hi]: [number, number] = [(turn * k) / m, (turn * (k + 1)) / m];
-      for (let step: number = 0; step < 200; ++step) {
-        const mid: number = (lo + hi) / 2;
-        if (mid === lo || mid === hi) break;
-        const point = ring(mid);
-        if (!point.success) return point;
-        if (side(point.value) > 0 === here > 0) lo = mid;
-        else hi = mid;
-      }
-      (here > 0 ? falls : rises).push(hi);
+      const crossing = searchBracketedCrossing<IAutoMovieGeometryError>({
+        f: (phi: number) => {
+          const point = ring(phi);
+          return point.success
+            ? { ...point, value: side(point.value) > 0 === here > 0 ? 0 : 1 }
+            : point;
+        },
+        past: (value: number): boolean => value > 0,
+        low: (turn * k) / m,
+        high: (turn * (k + 1)) / m,
+        known: { low: 0, high: 1 },
+        tolerance: (turn / m) * powBinary64(2, -200),
+      });
+      if (!crossing.success) return crossing;
+      (here > 0 ? falls : rises).push(crossing.value.high);
     }
     if (falls.length !== 1 || rises.length !== 1)
       return refuseGeometry("construction", `seam ${j}'s plane crosses the host's end ring ${falls.length + rises.length} times, not twice`);
@@ -249,13 +257,13 @@ export function deriveConstructionSplitCompose(
       function free(psi: number): boolean {
         return composition.lobes[i]!.some(
           ([from, to]: [number, number]): boolean => {
-            const x: number = (((psi - from) % turn) + turn) % turn;
+            const x: number = positiveModulo(psi - from, turn);
             return x > 0 && x < to - from;
           },
         );
       }
       // The arc from fork 0 to fork 1 that no lobe holds, by increasing or by decreasing phase.
-      const up: number = pa + ((((pb - pa) % turn) + turn) % turn);
+      const up: number = pa + positiveModulo(pb - pa, turn);
       const to: number = free((pa + up) / 2) ? up - turn : up;
       function at(
         psi: number,
@@ -280,17 +288,26 @@ export function deriveConstructionSplitCompose(
       function read(
         along: number,
       ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
-        let lo: number = pa;
-        let hi: number = to;
-        for (let step: number = 0; step < 200; ++step) {
-          const mid: number = (lo + hi) / 2;
-          if (mid === lo || mid === hi) break;
-          const point = at(mid);
-          if (!point.success) return point;
-          if (point.value[0] < along === forward) lo = mid;
-          else hi = mid;
-        }
-        const point = at((lo + hi) / 2);
+        // Phase increases or decreases along the arc from `pa` to `to`.
+        const rising: boolean = pa < to;
+        const crossing = searchBracketedCrossing<IAutoMovieGeometryError>({
+          f: (psi: number) => {
+            const point = at(psi);
+            return point.success
+              ? {
+                  ...point,
+                  value: point.value[0] < along === (forward === rising) ? 0 : 1,
+                }
+              : point;
+          },
+          past: (value: number): boolean => value > 0,
+          low: Math.min(pa, to),
+          high: Math.max(pa, to),
+          known: { low: 0, high: 1 },
+          tolerance: Math.abs(to - pa) * powBinary64(2, -200),
+        });
+        if (!crossing.success) return crossing;
+        const point = at((crossing.value.low + crossing.value.high) / 2);
         return point.success ? { ...point, value: point.value[1] } : point;
       }
       return { success: true, value: read };

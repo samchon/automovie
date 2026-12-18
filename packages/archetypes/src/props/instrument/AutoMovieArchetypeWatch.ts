@@ -37,8 +37,8 @@ export namespace AutoMovieArchetypeWatch {
   export type Affordance = "face" | "hold" | "wear";
 
   /**
-   * Case width and thickness, and strap length along Z, in metres. Mass is in
-   * kilograms.
+   * `width` is the case's width, `height` its thickness and `depth` the strap's
+   * length along Z, in metres. `mass` is in kilograms.
    */
   export type Dimension = "depth" | "height" | "mass" | "width";
 }

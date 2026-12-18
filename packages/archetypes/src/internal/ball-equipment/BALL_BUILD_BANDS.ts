@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBall } from "../../sport/equipment/AutoMovieArchetypeBall";
 import { BALL_BUILD_FIBA_SOURCE } from "./BALL_BUILD_FIBA_SOURCE";
 import { BALL_BUILD_FIH_SOURCE } from "./BALL_BUILD_FIH_SOURCE";
@@ -33,7 +34,7 @@ export const BALL_BUILD_BANDS: Readonly<
     AutoMovieArchetypeBall.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeBall.Dimension, IAutoMovieArchetypeBand>
+        Record<AutoMovieArchetypeBall.Dimension, IAutoMovieModelBand>
       >
     >
   >

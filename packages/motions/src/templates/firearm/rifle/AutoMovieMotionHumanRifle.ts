@@ -2,38 +2,46 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanChance,
   IAutoMovieMotionHumanCue,
+  IAutoMovieMotionHumanCueTrack,
+  IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanReachGoalStage,
+  IAutoMovieMotionHumanWeaponPresent,
   IAutoMovieMotionTarget,
   IAutoMovieResult,
-  IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { prepareHumanRifleFire } from "../../../internal/rifle-drill/prepareHumanRifleFire";
-import { prepareHumanRifleMakeReady } from "../../../internal/rifle-drill/prepareHumanRifleMakeReady";
-import { prepareHumanRifleMisfire } from "../../../internal/rifle-drill/prepareHumanRifleMisfire";
-import { prepareHumanRiflePresent } from "../../../internal/rifle-drill/prepareHumanRiflePresent";
-import { prepareHumanRifleVolleyTrack } from "../../../internal/rifle-drill/prepareHumanRifleVolleyTrack";
+import { defineHumanCuts } from "../../../internal/action-cuts/defineHumanCuts";
+import { layOnLine } from "../../../internal/aimed-line/layOnLine";
+import { sightLine } from "../../../internal/aimed-line/sightLine";
+import type { ILayeredAction } from "../../../internal/layered-action/ILayeredAction";
+import { performLayered } from "../../../internal/layered-action/performLayered";
+import { THEN_OPERAND } from "../../../internal/layered-action/THEN_OPERAND";
+import { RIFLE_BLADED_YAW } from "../../../internal/rifle-drill/RIFLE_BLADED_YAW";
+import { RIFLE_DRILL_POSES } from "../../../internal/rifle-drill/RIFLE_DRILL_POSES";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 
 /**
- * Two-handed percussion-rifle infantry drill and line-volley coordination:
- * making ready, presenting on the line of aim, firing or misfiring with
- * shouldered recoil control, and preparing synchronized drum-cadence and
- * command-of-execution tracks.
+ * Infantry drill with a two-handed rifle, and the drum and orders of a line
+ * volley.
  *
- * Each act preserves the entered base (`AutoMovieMotionHumanBase.entered`), so
- * both standing and kneeling ranks execute the same drill. The trigger hand
- * carries the rifle by `grip` while the support hand braces `foreEnd` and the
- * `butt` seats inboard in the shooting shoulder pocket (Hardee 1855; US Army
- * FM 3-22.9).
+ * The trigger hand keeps the rifle's `grip`, the other hand holds `foreEnd`,
+ * and the `butt` sits in the pocket of the shooting shoulder (Hardee 1855; US
+ * Army FM 3-22.9). The legs keep the entered posture, so a standing and a
+ * kneeling rank do the same drill.
  */
 export namespace AutoMovieMotionHumanRifle {
-  /** Shared inputs for a two-handed percussion-rifle drill action. */
+  /** What every act of the drill takes. */
   export interface IRifleAction {
-    /** The held percussion rifle's prop subject id. */
+    /** The held rifle. */
     rifle: string;
 
-    /** The trigger hand carrying `grip`; `right` when absent. */
+    /** The trigger hand, which holds `grip`; `right` when absent. */
     hand?: AutoMovieHumanSide;
 
     /**
@@ -43,42 +51,41 @@ export namespace AutoMovieMotionHumanRifle {
     target?: IAutoMovieMotionTarget;
   }
 
-  /** Bringing a two-handed percussion rifle to the diagonal ready carriage. */
+  /** A rifle brought across the chest. */
   export interface IMakeReady extends IRifleAction {
     /**
-     * Seconds held once the ready carriage is reached, at least 0; 0.5 when
-     * absent.
+     * Seconds held once there, at least 0; 0.5 when absent.
      *
      * @minimum 0
      */
     hold?: number;
   }
 
-  /** Shouldering a two-handed percussion rifle onto the line of aim. */
+  /** A rifle shouldered on the line of aim. */
   export interface IPresentRifle extends IRifleAction {
     /**
-     * Seconds held on the line of aim once presented, at least 0; 1 when
-     * absent.
+     * Seconds held once there, at least 0; 1 when absent.
      *
      * @minimum 0
      */
     hold?: number;
   }
 
-  /** Selected or seeded outcome for a rifle trigger press. */
+  /** What a trigger press does: fires, fails, or fails at a rate. */
   export type FireOutcome = "fire" | "misfire" | "seeded";
 
-  /** One trigger press on a shouldered percussion rifle. */
+  /** One trigger press on a shouldered rifle. */
   export interface IFireRifle extends IRifleAction {
     /**
-     * Outcome rule resolved before geometry: `"fire"` (default), `"misfire"`,
-     * or `"seeded"` drawing deterministically from `misfireRate`.
+     * What the press does; `fire` when absent. `seeded` fails at `misfireRate`.
+     * A chance fails when it falls, such as the one `prepareVolleyTrack`
+     * returns for a line.
      */
-    outcome?: FireOutcome;
+    outcome?: FireOutcome | IAutoMovieMotionHumanChance;
 
     /**
-     * Misfire probability in [0, 1] used when `outcome` is `"seeded"`; 0.05
-     * when absent (US Ordnance percussion cap trials; Bilby 1996).
+     * The probability that a `seeded` press fails; 0.05 when absent (US
+     * Ordnance percussion cap trials; Bilby 1996).
      *
      * @minimum 0
      * @maximum 1
@@ -86,80 +93,82 @@ export namespace AutoMovieMotionHumanRifle {
     misfireRate?: number;
 
     /**
-     * Extra seconds held after recovery or misfire, at least 0; 0 when absent.
+     * Seconds held after the press is over, at least 0; 0 when absent.
      *
      * @minimum 0
      */
     hold?: number;
+
+    /**
+     * What leaves the muzzle, how fast, and how long after the trigger breaks.
+     * Nothing is launched when absent.
+     */
+    shot?: IAutoMovieMotionHumanWeaponPresent.IWieldShot;
   }
 
-  /** Explicit misfire row inputs (fixes `outcome` to `"misfire"`). */
-  export type IMisfireRifle = Omit<IFireRifle, "outcome" | "misfireRate">;
+  /** A trigger press that fails. */
+  export type IMisfireRifle = Omit<
+    IFireRifle,
+    "outcome" | "misfireRate" | "shot"
+  >;
 
-  /** Inputs for preparing a synchronized drum-cadence and volley command track. */
+  /** The drum and the orders of a line volley. */
   export interface IVolleyTrack {
-    /** Drum cadence in beats per minute; 120 when absent (US Army TC 3-21.5). */
+    /** Drum beats per minute; 120, quick time, when absent (US Army TC 3-21.5). */
     bpm?: number;
 
     /**
-     * Positive count of drum beats to emit.
+     * How many beats the drum plays.
      *
      * @exclusiveMinimum 0
      */
     beats: number;
 
-    /** First drum beat film second; 0 when absent. */
+    /** The film second of the first beat; 0 when absent. */
     drumStart?: number;
 
-    /** Beats per bar for downbeat cues; 4 when absent. */
+    /** Beats in a bar; 4 when absent. */
     meter?: number;
 
-    /** Officer words of command in film order (`halt`, `makeReady`, `present`, `fire`). */
+    /** The officer's words of command in film order. */
     orders: readonly IAutoMovieMotionHumanCue.IOrder[];
 
-    /** Roster of firing soldier subject ids for seeded misfire selection. */
+    /** The soldiers whose caps may fail. */
     soldiers?: readonly string[];
 
-    /** Exact number of seeded misfires to choose from `soldiers`; 0 when absent. */
+    /**
+     * How many of them fail, at most their number; 0 when absent.
+     *
+     * @minimum 0
+     */
     misfireCount?: number;
 
-    /** Take seed governing deterministic misfire selection; `"line-volley"` when absent. */
+    /** The seed that picks them; `line-volley` when absent. */
     seed?: string;
   }
 
-  /** A prepared line-volley cue package. */
+  /** The cues of a line volley. */
   export interface IVolleyTracked {
-    /** Beat and downbeat cadence cues. */
-    drum: readonly IAutoMovieScheduleCue[];
+    /** The drum's beats and downbeats. */
+    drum: IAutoMovieMotionHumanCueTrack;
 
-    /** Preparatory caution and execution word cues. */
-    commands: readonly IAutoMovieScheduleCue[];
+    /** The caution and the execution of each word of command. */
+    commands: IAutoMovieMotionHumanCueTrack;
 
-    /** The soldier subject ids chosen to misfire. */
-    misfires: ReadonlySet<string>;
-  }
-
-  /** Prepared drum beat cues, officer command track, and seeded misfire roster. */
-  export interface IPreparedVolleyTrack {
-    /** Drum cadence cues (`downbeat` and `beat`) for marching and drummer sync. */
-    drum: readonly IAutoMovieScheduleCue[];
-
-    /** Officer command cues (`${word}Caution` and `${word}`) for soldier reaction sync. */
-    commands: readonly IAutoMovieScheduleCue[];
-
-    /** Deterministic subset of soldier subject ids selected to misfire. */
-    misfires: ReadonlySet<string>;
+    /**
+     * The chance that a soldier's cap fails. Give it to every soldier's
+     * `fireRifle` as its `outcome`.
+     */
+    misfires: IAutoMovieMotionHumanChance.IDrawn;
   }
 
   /**
-   * Bring a held percussion rifle to the diagonal ready carriage across the
-   * chest, bracing the fore-end with the support hand and blading the torso.
+   * Bring a held rifle diagonally across the chest, the trunk bladed toward the
+   * shooting side.
    *
-   * Reaches `ready` at 0.65 s (scaled by performer skill, Hardee 1855) and
-   * holds for `hold` seconds. Works on both standing and kneeling entries.
-   *
-   * @param context The standing or kneeling entry holding the rifle.
-   * @returns The prepared ready drill, decisive at `ready`, or findings.
+   * @param context The performer standing or kneeling with the rifle.
+   * @returns The drill, `ready` decisive 0.65 s after the start (Hardee 1855).
+   *   The head stays free.
    * @mechanics delegated
    */
   export function makeReady(
@@ -169,19 +178,27 @@ export namespace AutoMovieMotionHumanRifle {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanRifleMakeReady(context);
+    return performLayered(
+      context,
+      wield(
+        context,
+        "ready",
+        [
+          { name: "raise", length: 0.65, event: false },
+          { name: "ready", length: context.params.hold ?? 0.5, fixed: true },
+        ],
+        [lay(context.params, "ready", "ready")],
+      ),
+    );
   }
 
   /**
-   * Seat a held percussion rifle's butt in the shooting shoulder pocket and
-   * align the barrel onto the target with the support hand on `foreEnd`.
+   * Seat a held rifle's butt in the shooting shoulder and lay the barrel on the
+   * target.
    *
-   * Reaches `presented` at 0.60 s (scaled by performer skill, US Army FM
-   * 3-22.9) and holds for `hold` seconds. Works on both standing and kneeling
-   * entries (such as the kneeling front rank of an infantry square).
-   *
-   * @param context The standing or kneeling entry holding the rifle.
-   * @returns The prepared presentation, decisive at `presented`, or findings.
+   * @param context The performer standing or kneeling with the rifle.
+   * @returns The presentation, `presented` decisive 0.6 s after the start (US
+   *   Army FM 3-22.9). The head stays free.
    * @mechanics delegated
    */
   export function presentRifle(
@@ -191,21 +208,31 @@ export namespace AutoMovieMotionHumanRifle {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanRiflePresent(context);
+    return performLayered(
+      context,
+      wield(
+        context,
+        "presented",
+        [
+          { name: "aim", length: 0.6, event: false },
+          { name: "presented", length: context.params.hold ?? 1, fixed: true },
+        ],
+        [lay(context.params, "aim", "presented")],
+      ),
+    );
   }
 
   /**
-   * Press the trigger of a shouldered percussion rifle, producing either a
-   * recoiling discharge or a non-recoiling misfire according to `outcome`.
+   * Press the trigger of a shouldered rifle.
    *
-   * On `"fire"`, emits decisive `break` at 0.12 s (scaled by skill), rises 6
-   * degrees in shouldered recoil to `risen` (+0.08 s), and recovers onto the
-   * line of aim (+0.28 s). On `"misfire"`, emits decisive `misfire` at 0.12 s
-   * with no `break`, `risen`, or recoil kick. On `"seeded"`, draws the outcome
-   * deterministically via `AutoMovieMotionHumanVariation.choice`.
+   * When it fires, the trigger breaks at `break`, 0.12 s after the start. The
+   * round leaves after the lock time, at `launch` when there is one. The muzzle
+   * rises 6° against the shoulder for 0.08 s to `risen` and is back on the line
+   * 0.28 s later. When it fails, `misfire` stands in place of `break`, with no
+   * recoil.
    *
-   * @param context The standing or kneeling entry holding the rifle.
-   * @returns The prepared shot or misfire, or findings.
+   * @param context The performer standing or kneeling with the rifle.
+   * @returns The press, `break` or `misfire` decisive. The head stays free.
    * @mechanics delegated
    */
   export function fireRifle(
@@ -215,15 +242,38 @@ export namespace AutoMovieMotionHumanRifle {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanRifleFire(context);
+    const outcome: FireOutcome | IAutoMovieMotionHumanChance =
+      context.params.outcome ?? "fire";
+    if (outcome === "misfire") return misfireRifle(context);
+    const fired: ILayeredAction<string> = discharge(context);
+    if (outcome === "fire") return performLayered(context, fired);
+    return performLayered(context, {
+      ...fired,
+      instead: {
+        when:
+          outcome === "seeded"
+            ? {
+                type: "rate",
+                key: "rifle.misfire",
+                rate: context.params.misfireRate ?? 0.05,
+                source: {
+                  type: "cited",
+                  citation:
+                    "US Ordnance percussion cap reliability trials (~5% misfire rate; Bilby 1996, Civil War Firearms)",
+                },
+              }
+            : outcome,
+        play: fail(context),
+      },
+    });
   }
 
   /**
-   * Row of {@link fireRifle} with `outcome` fixed to `"misfire"`: the cap
-   * fails to discharge, emitting `misfire` without recoil or `break`/`risen`.
+   * Press the trigger of a shouldered rifle whose cap fails: the barrel dips
+   * with the press and stays on the line without recoil.
    *
-   * @param context The standing or kneeling entry holding the rifle.
-   * @returns The prepared misfire, decisive at `misfire`, or findings.
+   * @param context The performer standing or kneeling with the rifle.
+   * @returns The failed press, `misfire` decisive. The head stays free.
    * @mechanics delegated
    */
   export function misfireRifle(
@@ -233,20 +283,182 @@ export namespace AutoMovieMotionHumanRifle {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanRifleMisfire(context);
+    return performLayered(context, fail(context));
   }
 
   /**
-   * Prepare the synchronized drum-cadence beats, officer command track
-   * (`AutoMovieMotionHumanCue.beats` + `AutoMovieMotionHumanCue.orders`), and
-   * deterministic seeded misfire selection for an infantry line volley.
+   * Declare the drum, the words of command and the failing caps of a line
+   * volley.
    *
-   * @param props Tempo, beat count, drill orders, soldier roster and seed.
-   * @returns The prepared drum track, command track and misfire set, or findings.
+   * @param props The tempo, the beats, the orders, the soldiers and the seed.
+   * @returns The cue tracks for the performance's `cues`, and the chance every
+   *   soldier's shot shares.
    */
-  export function prepareVolleyTrack(
-    props: IVolleyTrack,
-  ): IAutoMovieResult<IVolleyTracked, IAutoMovieMotionError, null> {
-    return prepareHumanRifleVolleyTrack(props);
+  export function prepareVolleyTrack(props: IVolleyTrack): IVolleyTracked {
+    return {
+      drum: {
+        type: "beats",
+        beats: {
+          bpm: props.bpm ?? 120,
+          count: props.beats,
+          start: props.drumStart,
+          meter: props.meter,
+        },
+      },
+      commands: { type: "orders", orders: props.orders },
+      misfires: {
+        type: "drawn",
+        key: "rifle.misfire",
+        among: props.soldiers ?? [],
+        count: props.misfireCount ?? 0,
+        seed: props.seed ?? "line-volley",
+      },
+    };
   }
+
+  /** A press that fires. */
+  function discharge(
+    context: IAutoMovieMotionHumanActionContext<IFireRifle>,
+  ): ILayeredAction<string> {
+    const p: IFireRifle = context.params;
+    const lock: number = p.shot?.lock ?? 0;
+    const leaves: string = lock > 0 ? "launch" : "break";
+    const held: boolean = (p.hold ?? 0) > 0;
+    const action: ILayeredAction<string> = wield(
+      context,
+      "break",
+      [
+        { name: "press", length: 0.12, event: false },
+        ...(lock > 0 ? [{ name: "break", length: lock, fixed: true }] : []),
+        { name: leaves, length: 0.08, fixed: true },
+        { name: "risen", length: 0.28, fixed: true },
+        ...(held ? [{ name: "recovered", length: p.hold!, fixed: true }] : []),
+      ],
+      [
+        lay(p, "aim", "break", leaves),
+        lay(p, "recoil", "risen"),
+        lay(p, "aim", held ? "recovered" : "end"),
+      ],
+    );
+    if (p.shot === undefined) return action;
+    return {
+      ...action,
+      effects: [
+        ...action.effects!,
+        AutoMovieMotionHumanCustody.loose({
+          prop: p.shot.prop,
+          time: leaves,
+          line: { type: "mouth", prop: p.rifle, site: "muzzle" },
+          speed: p.shot.speed,
+        }),
+      ],
+    };
+  }
+
+  /** A press that fails. */
+  function fail(
+    context: IAutoMovieMotionHumanActionContext<IMisfireRifle>,
+  ): ILayeredAction<string> {
+    const p: IMisfireRifle = context.params;
+    return wield(
+      context,
+      "misfire",
+      [
+        { name: "press", length: 0.12, event: false },
+        { name: "misfire", length: 0.36 + (p.hold ?? 0), fixed: true },
+      ],
+      [lay(p, "misfire", "misfire"), lay(p, "aim", "end")],
+    );
+  }
+
+  /** The rifle's bore laid at a drill pose from the shooting shoulder. */
+  function lay(
+    p: IRifleAction,
+    pose: keyof (typeof RIFLE_DRILL_POSES)["right"],
+    start: string,
+    end?: string,
+  ): IAutoMovieMotionHumanReachGoalStage<string> {
+    const hand: AutoMovieHumanSide = p.hand ?? "right";
+    const bore: IAutoMovieMotionHumanEffectorHeld = {
+      type: "held",
+      prop: p.rifle,
+      site: "butt",
+      axis: { from: "butt", to: "muzzle" },
+    };
+    return layOnLine(
+      bore,
+      sightLine(`${hand}UpperArm`, p.target),
+      RIFLE_DRILL_POSES[hand][pose],
+      start,
+      end,
+    );
+  }
+
+  /** Both hands on the rifle and the trunk bladed while the rifle is laid. */
+  function wield(
+    context: IAutoMovieMotionHumanActionContext<IRifleAction>,
+    decisive: string,
+    phases: ILayeredAction<string>["timing"]["phases"],
+    stages: readonly IAutoMovieMotionHumanReachGoalStage<string>[],
+  ): ILayeredAction<string> {
+    const { rifle, hand = "right" }: IRifleAction = context.params;
+    const support: AutoMovieHumanSide = hand === "right" ? "left" : "right";
+    return {
+      decisive,
+      interrupts: CUTS,
+      yields: ["head"],
+      timing: { phases },
+      body: [
+        AutoMovieMotionHumanTrunk.turn({
+          start: "start",
+          end: "end",
+          rise: { start: "start", end: decisive },
+          fall: 0,
+          by: {
+            type: "yaw",
+            degrees: hand === "right" ? -RIFLE_BLADED_YAW : RIFLE_BLADED_YAW,
+            from: "hips",
+          },
+          righting: true,
+        }),
+      ],
+      limbs: [AutoMovieMotionHumanReach.arm({ side: hand, stages })],
+      effects: [
+        AutoMovieMotionHumanCustody.prepareCarry({
+          prop: rifle,
+          sides: [hand],
+          start: "start",
+          end: "end",
+        }),
+        {
+          type: "holdsProp",
+          side: support,
+          prop: rifle,
+          [THEN_OPERAND]: AutoMovieMotionHumanCustody.prepareCarry({
+            prop: rifle,
+            sides: [support],
+            start: "start",
+            end: "end",
+          }),
+          otherwise: AutoMovieMotionHumanGrip.on({
+            side: support,
+            target: { type: "site", entity: rifle, site: "foreEnd" },
+            along: "nearest",
+            time: decisive,
+            take: false,
+          }),
+        },
+      ],
+    };
+  }
+
+  const CUTS: ReturnType<typeof defineHumanCuts> = defineHumanCuts({
+    rows: [
+      {
+        target: "any",
+        window: { start: 1, end: 1 },
+        keep: ["stanceFoot", "grip"],
+      },
+    ],
+  });
 }

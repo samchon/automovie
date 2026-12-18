@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetLink } from "../../frame/IAutoMovieMotionFrameTargetLink";
+import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionWarp } from "../../trajectory/IAutoMovieMotionWarp";
 import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
@@ -24,8 +25,11 @@ export namespace IAutoMovieMotionHumanWarp {
     /** Where the motion must land, read live. */
     target: IAutoMovieMotionFrameTarget;
 
-    /** Which bone of the motion lands on the target; the root when absent. */
-    point?: IAutoMovieMotionFrameTargetLink;
+    /**
+     * Which bone or body site of the motion lands on the target; the root when
+     * absent.
+     */
+    point?: IAutoMovieMotionFrameTargetLink | IAutoMovieMotionFrameTargetSite;
 
     /** The instant the warp opens. */
     start: Instant;

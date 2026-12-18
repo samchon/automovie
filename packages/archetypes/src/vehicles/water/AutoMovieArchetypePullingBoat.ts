@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createPullingBoatArchetype } from "../../internal/watercraft-geometry/createPullingBoatArchetype";
-import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
+import { createBoatArchetype } from "../../internal/watercraft-geometry/createBoatArchetype";
+import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 
 /** Public operations for Auto Movie Archetype Pulling Boat. */
 export namespace AutoMovieArchetypePullingBoat {
@@ -22,12 +22,12 @@ export namespace AutoMovieArchetypePullingBoat {
     AutoMovieArchetypePullingBoat.Affordance,
     AutoMovieArchetypePullingBoat.Dimension
   > {
-    return createPullingBoatArchetype(params, seed);
+    return createBoatArchetype({ ...params, kind: "launch" }, seed);
   }
 
   /**
-   * The boat construction's dimension set, which the rowing ride reads. This
-   * producer records beam, depth, length, mass.
+   * The boats' shared dimensions. A pulling boat records its beam, depth,
+   * length and mass.
    */
   export type Dimension = AutoMovieArchetypeBoat.Dimension;
 

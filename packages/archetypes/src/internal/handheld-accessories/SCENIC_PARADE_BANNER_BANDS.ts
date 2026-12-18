@@ -1,12 +1,13 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SCENIC_PARADE_BANNER_SCENIC } from "./SCENIC_PARADE_BANNER_SCENIC";
 import type { ScenicParadeBannerDimension } from "./ScenicParadeBannerDimension";
 
 /**
  * Independent set dimensions keep the panel above an exposed grip on each pole.
  */
-export const SCENIC_PARADE_BANNER_BANDS: Readonly<Record<ScenicParadeBannerDimension, IAutoMovieArchetypeBand>> = {
+export const SCENIC_PARADE_BANNER_BANDS: Readonly<Record<ScenicParadeBannerDimension, IAutoMovieModelBand>> = {
   width: AutoMovieArchetypeBand.metres(
     1.2,
     2.2,

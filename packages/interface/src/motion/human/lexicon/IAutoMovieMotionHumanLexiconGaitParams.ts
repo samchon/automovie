@@ -10,7 +10,6 @@ import type { IAutoMovieMotionHumanCrossing } from "../templates/locomotion/IAut
 import type { IAutoMovieMotionHumanFrailWalk } from "../templates/locomotion/IAutoMovieMotionHumanFrailWalk";
 import type { IAutoMovieMotionHumanRun } from "../templates/locomotion/IAutoMovieMotionHumanRun";
 import type { IAutoMovieMotionHumanTravelCar } from "../templates/locomotion/IAutoMovieMotionHumanTravelCar";
-import type { IAutoMovieMotionHumanTravelCarExit } from "../templates/locomotion/IAutoMovieMotionHumanTravelCarExit";
 import type { IAutoMovieMotionHumanTravelDoor } from "../templates/locomotion/IAutoMovieMotionHumanTravelDoor";
 import type { IAutoMovieMotionHumanTravelLeaf } from "../templates/locomotion/IAutoMovieMotionHumanTravelLeaf";
 import type { IAutoMovieMotionHumanTreeClimb } from "../templates/locomotion/IAutoMovieMotionHumanTreeClimb";
@@ -120,9 +119,6 @@ export interface IAutoMovieMotionHumanLexiconGaitParams {
 
   /** Open a door by its handle, standing. */
   openDoor: IAutoMovieMotionHumanTravelLeaf.IParams;
-
-  /** Swing out of a vehicle seat and stand clear. */
-  getOut: IAutoMovieMotionHumanTravelCarExit.IParams;
 
   /**
    * A shamble: a dragged stiff leg stood on briefly, the trunk leaning and the

@@ -1,0 +1,216 @@
+import type { IndexedClothFeature } from "../soft-body-contact/IndexedClothFeature";
+import type { IndexedClothSweptQuery } from "../soft-body-contact/IndexedClothSweptQuery";
+import type { RefitIndexedClothSweptTree } from "../soft-body-contact/RefitIndexedClothSweptTree";
+import { prepareIndexedClothSweptTree } from "../soft-body-contact/prepareIndexedClothSweptTree";
+import type { IGarmentContacts } from "./IGarmentContacts";
+import type { IGarmentObstacle } from "./IGarmentObstacle";
+import type { IGarmentPair } from "./IGarmentPair";
+import { advanceGarmentPair } from "./advanceGarmentPair";
+import { classifyGarmentPair } from "./classifyGarmentPair";
+import { measureGarmentPair } from "./measureGarmentPair";
+import { readGarmentPair } from "./readGarmentPair";
+
+/**
+ * Enumerate the point-triangle and edge-edge pairs of a cloth with itself
+ * and with the still surfaces around it.
+ *
+ * Codim-IPC 9c6cbe3a (Apache-2.0), `FEM/IPC.h`, `Compute_Constraint_Set`
+ * and `Compute_Intersection_Free_StepSize`: skip incident primitives and
+ * pairs without a free vertex, keep one entry per pair on its closest
+ * feature, and fade edges whose squared cross product is below a
+ * thousandth of the rest lengths' product. The swept box trees replace the
+ * source's voxel hash, which only proposes the same pairs. IPC Toolkit,
+ * `candidates/candidates.cpp`, `compute_collision_free_stepsize`: search
+ * each next pair only up to the earliest contact found so far.
+ */
+export function prepareGarmentContacts(props: {
+  count: number;
+  /** Cloth particles that something holds. */
+  held: ReadonlySet<number>;
+  indices: readonly number[];
+  /** Rest positions per edge length, as a function of two cloth particles. */
+  rest: (a: number, b: number) => number;
+  /** Still surfaces, each with the least distance the cloth's middle keeps. */
+  obstacles: readonly IGarmentObstacle[];
+  thickness: number;
+  activation: number;
+  /**
+   * The vertex each particle becomes once its seams are closed. Primitives that
+   * will share one are incident already, as the source's `NNExclusion` leaves out
+   * stitched pairs. Defaults to each particle itself.
+   */
+  sewn?: readonly number[];
+  /** Whether `steps` may also move the surfaces, which otherwise stand still. */
+  moving?: boolean;
+}): IGarmentContacts {
+  const { count, held, indices, rest, obstacles, thickness, activation, sewn, moving = false } = props;
+  const meets = (a: number, b: number): boolean =>
+    a === b || (sewn !== undefined && sewn[a] === sewn[b]);
+  const length: number = obstacles.reduce((sum, one) => sum + one.positions.length, 3 * count);
+  const positions: Float64Array = new Float64Array(length);
+  const skinFaces: IndexedClothFeature[] = [];
+  const clearances: Float64Array = new Float64Array(length / 3);
+  let filled: number = count;
+  for (const obstacle of obstacles) {
+    positions.set(obstacle.positions, 3 * filled);
+    for (const face of collectFaces(obstacle.indices, filled)) skinFaces.push(face);
+    clearances.fill(obstacle.clearance, filled, filled += obstacle.positions.length / 3);
+  }
+  const steps: Float64Array = new Float64Array(positions.length);
+  const ends: Float64Array = positions.slice();
+  const inverseMass: Float64Array = new Float64Array(0);
+  const clothFaces: IndexedClothFeature[] = collectFaces(indices, 0);
+  const clothEdges: IndexedClothFeature[] = collectEdges(clothFaces);
+  const skinEdges: IndexedClothFeature[] = collectEdges(skinFaces);
+  const clothPoints: IndexedClothFeature[] = collectPoints(clothFaces);
+  const skinPoints: IndexedClothFeature[] = collectPoints(skinFaces);
+  const lengths: number[] = clothEdges.map(([a, b]) => rest(a!, b!) ** 2);
+  const skinLengths: number[] = skinEdges.map(([a, b]) =>
+    (positions[3 * a!]! - positions[3 * b!]!) ** 2 +
+    (positions[3 * a! + 1]! - positions[3 * b! + 1]!) ** 2 +
+    (positions[3 * a! + 2]! - positions[3 * b! + 2]!) ** 2);
+  const moments = {
+    still: { position: positions, predicted: positions, inverseMass },
+    swept: { position: positions, predicted: ends, inverseMass },
+  };
+  const outer: number = Math.max(0, ...obstacles.map(({ clearance }) => clearance)) + activation;
+  const inner: number = thickness + activation;
+  // The trees of a still skin are refitted only once per moment.
+  const skinTree = (
+    features: readonly IndexedClothFeature[],
+  ): ((mode: "still" | "swept") => IndexedClothSweptQuery) => {
+    const prepare = prepareIndexedClothSweptTree(features, outer);
+    if (moving) {
+      const refit: RefitIndexedClothSweptTree = prepare();
+      return (mode) => refit(moments[mode]);
+    }
+    const queries = { still: prepare()(moments.still), swept: prepare()(moments.swept) };
+    return (mode) => queries[mode];
+  };
+  const skinFaceTree = skinTree(skinFaces);
+  const skinEdgeTree = skinTree(skinEdges);
+  const skinPointTree = skinTree(skinPoints);
+  const refitFaces: RefitIndexedClothSweptTree = prepareIndexedClothSweptTree(clothFaces, inner)();
+  const refitEdges: RefitIndexedClothSweptTree = prepareIndexedClothSweptTree(clothEdges, inner)();
+  const free = (feature: IndexedClothFeature): boolean =>
+    feature.some((i) => i < count && !held.has(i));
+  const freePoints: IndexedClothFeature[] = clothPoints.filter(free);
+  const freeFaces: IndexedClothFeature[] = clothFaces.filter(free);
+
+  /** Visit every pair whose boxes meet, with its offset and rest product. */
+  function visit(
+    sweep: boolean,
+    accept: (
+      edges: boolean, a: number, b: number, c: number, d: number,
+      offset: number, parallel: number,
+    ) => void,
+    /** Cut the travel of a feature before its box is drawn. */
+    shorten: (feature: IndexedClothFeature) => void = (): void => {},
+  ): void {
+    const mode = sweep ? "swept" : "still";
+    const faces: IndexedClothSweptQuery = refitFaces(moments[mode]);
+    const edges: IndexedClothSweptQuery = refitEdges(moments[mode]);
+    const nearFaces: IndexedClothSweptQuery = skinFaceTree(mode);
+    const nearEdges: IndexedClothSweptQuery = skinEdgeTree(mode);
+    const nearPoints: IndexedClothSweptQuery = skinPointTree(mode);
+    for (const point of freePoints) {
+      shorten(point);
+      nearFaces(point, 0, (slot: number): void => {
+        const [a, b, c] = skinFaces[slot]!;
+        accept(false, point[0]!, a!, b!, c!, clearances[a!]!, 0);
+      });
+    }
+    for (const face of freeFaces) {
+      shorten(face);
+      nearPoints(face, 0, (slot: number): void => {
+        const p: number = skinPoints[slot]![0]!;
+        accept(false, p, face[0]!, face[1]!, face[2]!, clearances[p]!, 0);
+      });
+    }
+    for (const point of clothPoints) {
+      shorten(point);
+      const p: number = point[0]!;
+      faces(point, 0, (slot: number): void => {
+        const [a, b, c] = clothFaces[slot]!;
+        if (meets(p, a!) || meets(p, b!) || meets(p, c!) || (held.has(p) && !free(clothFaces[slot]!)))
+          return;
+        accept(false, p, a!, b!, c!, thickness, 0);
+      });
+    }
+    for (const [i, edge] of clothEdges.entries()) {
+      const [a, b] = edge as readonly [number, number];
+      const loose: boolean = free(edge);
+      shorten(edge);
+      if (loose)
+        nearEdges(edge, 0, (slot: number): void => {
+          const [c, d] = skinEdges[slot]!;
+          accept(true, a, b, c!, d!, clearances[c!]!, 1e-3 * lengths[i]! * skinLengths[slot]!);
+        });
+      edges(edge, i + 1, (slot: number): void => {
+        const [c, d] = clothEdges[slot]!;
+        if (meets(a, c!) || meets(a, d!) || meets(b, c!) || meets(b, d!) ||
+            !(loose || free(clothEdges[slot]!))) return;
+        accept(true, a, b, c!, d!, thickness, 1e-3 * lengths[i]! * lengths[slot]!);
+      });
+    }
+  }
+  const y: Float64Array = new Float64Array(9);
+  return {
+    positions,
+    steps,
+    collect: (): IGarmentPair[] => {
+      const pairs: IGarmentPair[] = [];
+      visit(false, (edges, a, b, c, d, offset, limit): void => {
+        const vertices: readonly [number, number, number, number] = [a, b, c, d];
+        readGarmentPair(edges, vertices, positions, y);
+        const type: number = classifyGarmentPair(edges, y);
+        if (!(measureGarmentPair(edges, type, y) < (offset + activation) ** 2)) return;
+        let parallel: number = 0;
+        if (edges) {
+          const x: number = y[1]! * y[5]! - y[2]! * y[4]!;
+          const z: number = y[2]! * y[3]! - y[0]! * y[5]!;
+          const w: number = y[0]! * y[4]! - y[1]! * y[3]!;
+          if (x * x + z * z + w * w < limit) parallel = limit;
+        }
+        pairs.push({ vertices, edges, type, offset, parallel });
+      });
+      return pairs;
+    },
+    advance: (limit: number): number => {
+      for (let i: number = 0; i < (moving ? ends.length : 3 * count); ++i)
+        ends[i] = positions[i]! + limit * steps[i]!;
+      let time: number = limit;
+      visit(true, (edges, a, b, c, d, offset): void => {
+        time = advanceGarmentPair(edges, [a, b, c, d], positions, steps, offset, time);
+      }, (feature): void => {
+        // A pair whose boxes stay apart until the earliest contact cannot come sooner.
+        for (const i of feature)
+          for (let at: number = 3 * i; at < 3 * i + 3; ++at)
+            ends[at] = positions[at]! + time * steps[at]!;
+      });
+      return time;
+    },
+  };
+}
+
+function collectFaces(indices: ArrayLike<number>, shift: number): IndexedClothFeature[] {
+  const faces: IndexedClothFeature[] = [];
+  for (let i: number = 0; i < indices.length; i += 3)
+    faces.push([indices[i]! + shift, indices[i + 1]! + shift, indices[i + 2]! + shift]);
+  return faces;
+}
+
+function collectEdges(faces: readonly IndexedClothFeature[]): IndexedClothFeature[] {
+  const edges: Map<string, IndexedClothFeature> = new Map();
+  for (const face of faces)
+    for (let k: number = 0; k < 3; ++k) {
+      const a: number = Math.min(face[k]!, face[(k + 1) % 3]!);
+      const b: number = Math.max(face[k]!, face[(k + 1) % 3]!);
+      edges.set(`${a}:${b}`, [a, b]);
+    }
+  return [...edges.values()];
+}
+
+function collectPoints(faces: readonly IndexedClothFeature[]): IndexedClothFeature[] {
+  return [...new Set(faces.flat())].sort((a, b) => a - b).map((i) => [i]);
+}

@@ -19,7 +19,9 @@ import { AutoMovieCliScaffold } from "./AutoMovieCliScaffold";
  * resolves from the page's folder. A heading's anchor is GitHub's,
  * `github-slugger` over the heading's text, numbered on repeats.
  *
- * Check the motion example against the consuming manifest and its root catalog.
+ * Check the packages the motion and custom model pages name against the
+ * consuming manifest and its root catalog, and that those pages enter a package
+ * guide at its installed `AGENTS.md`.
  *
  * Scenarios:
  *
@@ -55,36 +57,38 @@ describe("AutoMovieCliScaffold.create", (): void => {
       assert.equal(manifest.dependencies?.["@automovie/exchange"], "catalog:automovie");
       assert.equal(manifest.devDependencies?.["@automovie/exchange"], undefined);
       const skill: string = ".agents/skills/motion/";
+      const model: string = ".agents/skills/3d-modeling/custom-models.md";
       const entry: string = files[`${skill}SKILL.md`]!;
-      assert.match(entry, /node_modules\/@automovie\/motions\/AGENTS\.md/u);
-      assert.doesNotMatch(
-        entry,
-        /node_modules\/@automovie\/motions\/\.agents\//u,
+      for (const page of ["passage", "custom-actions", "playback", "shot"])
+        assert.ok(entry.includes(`](${page}.md)`), page);
+      const passage: string = files[`${skill}passage.md`]!;
+      assert.match(passage, /\]\(\.\.\/development\/sdk\.md\)/u);
+      assert.match(passage, /\]\(\.\.\/3d-modeling\/archetypes\.md\)/u);
+      assert.match(
+        files[`${skill}custom-actions.md`]!,
+        /node_modules\/@automovie\/motions\/AGENTS\.md/u,
       );
-      assert.match(entry, /\]\(\.\.\/development\/sdk\.md\)/u);
-      assert.match(entry, /\]\(\.\.\/3d-modeling\/archetypes\.md\)/u);
-      assert.match(entry, /\]\(playback\.md\)/u);
-      assert.match(entry, /\]\(shot\.md\)/u);
+      assert.match(
+        files[model]!,
+        /node_modules\/@automovie\/archetypes\/AGENTS\.md/u,
+      );
       assert.equal(manifest.dependencies?.three, "catalog:");
       assert.ok(catalogs.default.three);
-      const imports: Set<string> = new Set();
+      const packages: Set<string> = new Set();
       for (const [file, text] of Object.entries(files)) {
-        if (!file.startsWith(skill)) continue;
+        if (!file.startsWith(skill) && file !== model) continue;
         assert.ok(file.endsWith(".md"), file);
-        visit(fromMarkdown(text), (node: Nodes): void => {
-          if (node.type !== "code") return;
-          for (const match of node.value.matchAll(/\bfrom\s+["']([^"']+)["']/gu))
-            imports.add(match[1]!);
-        });
+        for (const match of text.matchAll(/@automovie\/[a-z-]+/gu))
+          packages.add(match[0]);
         assert.doesNotMatch(
           text,
-          /@reference|packages\/motions\/|@automovie\/motions\/(?:src|lib|internal)\/|\{\{(?:name|skills)\}\}/u,
+          /@reference|packages\/(?:motions|archetypes)\/|@automovie\/[a-z-]+\/(?:src|lib|internal|\.agents)\/|\{\{(?:name|skills)\}\}/u,
           file,
         );
       }
-      assert.ok(imports.has("@automovie/motions"));
-      assert.ok(imports.has("@automovie/interface"));
-      for (const name of imports) {
+      for (const name of ["motions", "interface", "archetypes"])
+        assert.ok(packages.has(`@automovie/${name}`), name);
+      for (const name of packages) {
         assert.equal(manifest.dependencies?.[name], "catalog:automovie", name);
         assert.equal(sdk[name], sdk["@automovie/core"], name);
       }

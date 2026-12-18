@@ -20,6 +20,7 @@ import type { IInstancePickObservation } from "./IInstancePickObservation";
  * Stream only rigid copies whose placed bounds meet the ray. Keep coincident
  * parts separate for shared-edge removal. A modified binding is reported as
  * stale before consulting any cached box, even when that box misses the ray.
+ * With `wanted`, only parts at those inspection paths are read.
  */
 export function visitInstancePickSurfaces(
   scene: THREE.Scene,
@@ -31,6 +32,7 @@ export function visitInstancePickSurfaces(
     observation: IInstancePickObservation,
   ) => void,
   cache: Map<IRigidPartRanges, THREE.Box3 | null>,
+  wanted?: ReadonlySet<string>,
 ): "visited" | "unbound" | "stale" {
   const source: IInstancePickSource | undefined = INSTANCE_PICK_SOURCES.get(
     mesh,
@@ -103,11 +105,13 @@ export function visitInstancePickSurfaces(
       ? instanceSlotPath(root, slots[index] ?? index)
       : joinInspectionPath(root, `member/${explicit[index]!}`);
     for (const [i, range] of ranges.entries()) {
+      const path: string = joinInspectionPath(prefix, `part/${names[i]!}`);
+      if (wanted !== undefined && !wanted.has(path)) continue;
       const surface: IInspectionSurface | null = readInspectionSurface(
         scene,
         {
           object: mesh,
-          path: joinInspectionPath(prefix, `part/${names[i]!}`),
+          path,
           ranges: [range],
           corners: 3 * Math.floor((range.end - range.start) / 3),
         },

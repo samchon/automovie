@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SLED_BANDS } from "../internal/training-apparatus/SLED_BANDS";
 import { SLED_BASE } from "../internal/training-apparatus/SLED_BASE";
 import { SLED_HAND } from "../internal/training-apparatus/SLED_HAND";
@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeSled {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SLED_UNITS;
 
   /**
@@ -103,6 +103,6 @@ export namespace AutoMovieArchetypeSled {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<"spacing", IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<"spacing", IAutoMovieModelBand>> =
     SLED_BANDS;
 }

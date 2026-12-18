@@ -1,0 +1,236 @@
+import { AutoMovieArchetypeBird } from "../../animals/wildlife/AutoMovieArchetypeBird";
+import { AutoMovieArchetypeFish } from "../../animals/aquatic/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeInsect } from "../../animals/wildlife/AutoMovieArchetypeInsect";
+import { AutoMovieArchetypeSnake } from "../../animals/wildlife/AutoMovieArchetypeSnake";
+import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+
+/** The rainbow trout at the middle of its band, 254 to 381 mm (Missouri Department of Conservation). */
+const TROUT_LENGTH: number = (0.254 + 0.381) / 2;
+
+/** The corn snake at the middle of its band, 0.76 to 1.22 m (Florida Museum). */
+const SNAKE_LENGTH: number = 0.99;
+
+/**
+ * Six equal links from the trout's snout to the peduncle at 0.85 of its
+ * length.
+ */
+function troutHinges(): IArchetypePromise[] {
+  return [1, 2, 3, 4, 5].map(
+    (link: number): IArchetypePromise => ({
+      name: `trout hinge ${link} stands ${link} sixths of the way to the peduncle`,
+      read: {
+        type: "distance",
+        from: { at: {} },
+        to: { site: `segment${link}` },
+        along: "z",
+      },
+      equals: -(link * 0.85 * TROUT_LENGTH) / 6,
+      within: 1e-12,
+    }),
+  );
+}
+
+/** Eleven hinges a twelfth of the snake's length apart, on its axis. */
+function snakeHinges(): IArchetypePromise[] {
+  return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].flatMap(
+    (link: number): IArchetypePromise[] => [
+      {
+        name: `snake hinge ${link} stands ${link} twelfths of the length behind the head`,
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: `segment${link}` },
+          along: "z",
+        },
+        equals: -(link * SNAKE_LENGTH) / 12,
+        within: 1e-12,
+      },
+      {
+        name: `snake hinge ${link} stands on the axis`,
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: `segment${link}` },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-12,
+      },
+    ],
+  );
+}
+
+/** A bird's wing on one side. */
+function wing(side: "left" | "right"): Readonly<Record<string, IArchetypeCase>> {
+  const sign: number = side === "left" ? 1 : -1;
+  return {
+    [`bird-pigeon-${side}-wing-bones`]: {
+      create: () => AutoMovieArchetypeBird.create({}),
+      promises: [
+        {
+          name: `the ${side} arm wing spans Johnston's humerus and ulna, 45.4 and 54.9 mm`,
+          read: {
+            type: "distance",
+            from: { site: `${side}Shoulder` },
+            to: { site: `${side}Wrist` },
+            along: "x",
+          },
+          equals: sign * (0.0454 + 0.0549),
+          within: 1e-12,
+        },
+        {
+          name: `the ${side} hand wing lies under the ${side} arm wing`,
+          read: {
+            type: "gap",
+            from: [`${side}-arm-wing`],
+            to: [`${side}-hand-wing`],
+          },
+          least: 0,
+        },
+      ],
+    },
+    [`bird-pigeon-${side}-wing-raised`]: {
+      create: () => AutoMovieArchetypeBird.create({}),
+      state: { [`${side}Shoulder`]: 40 },
+      promises: [
+        {
+          name: `a positive shoulder travel raises the ${side} wrist at least 50 mm`,
+          read: {
+            type: "distance",
+            from: { site: `${side}Shoulder` },
+            to: { site: `${side}Wrist` },
+            along: "y",
+          },
+          least: 0.05,
+        },
+      ],
+    },
+    [`bird-pigeon-${side}-hand-swept`]: {
+      create: () => AutoMovieArchetypeBird.create({}),
+      state: { [`${side}Wrist`]: 60 },
+      promises: [
+        {
+          name: `a positive wrist travel sweeps the ${side} hand back, the cosine of its angle to +Z below -0.8`,
+          read: {
+            type: "angle",
+            from: { site: `${side}Wrist`, axis: "x" },
+            to: "z",
+          },
+          least: 143,
+        },
+      ],
+    },
+  };
+}
+
+/**
+ * The measured bodies of the wild animals: where each hinge stands, and what a
+ * joint does when it turns.
+ */
+export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
+  ...wing("left"),
+  ...wing("right"),
+  "fish-rainbow-trout": {
+    create: () => AutoMovieArchetypeFish.create({}),
+    promises: [
+      ...troutHinges(),
+      {
+        name: "the trout weighs FishBase's mass for its length, W = 0.00933 L^3.03 in grams and centimetres",
+        read: { type: "mass" },
+        equals: (0.00933 * (TROUT_LENGTH * 100) ** 3.03) / 1000,
+        within: 1e-9,
+      },
+    ],
+  },
+  "insect-honey-bee-wings": {
+    create: () => AutoMovieArchetypeInsect.create({}),
+    promises: [
+      {
+        name: "the two wings are rooted level, side by side",
+        read: {
+          type: "distance",
+          from: { site: "rightWing" },
+          to: { site: "leftWing" },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-12,
+      },
+      {
+        name: "the two wings are rooted at one distance along the body",
+        read: {
+          type: "distance",
+          from: { site: "rightWing" },
+          to: { site: "leftWing" },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-12,
+      },
+      {
+        name: "the left wing is rooted to the left of the right wing",
+        read: {
+          type: "distance",
+          from: { site: "rightWing" },
+          to: { site: "leftWing" },
+          along: "x",
+        },
+        least: 1e-6,
+      },
+    ],
+  },
+  ...Object.fromEntries(
+    (["left", "right"] as const).map(
+      (side: "left" | "right"): [string, IArchetypeCase] => [
+        `insect-honey-bee-${side}-wing-folded`,
+        {
+          create: () => AutoMovieArchetypeInsect.create({}),
+          state: { [`${side}Wing`]: 90 },
+          promises: [
+            {
+              name: `a positive travel folds the ${side} wing straight back over the abdomen`,
+              read: {
+                type: "angle",
+                from: { site: `${side}Wing`, axis: "x" },
+                to: "z",
+              },
+              least: 179.99,
+            },
+          ],
+        },
+      ],
+    ),
+  ),
+  "snake-corn-snake": {
+    create: () => AutoMovieArchetypeSnake.create({}),
+    promises: snakeHinges(),
+  },
+  "snake-corn-snake-bent-neck": {
+    create: () => AutoMovieArchetypeSnake.create({}),
+    state: { segment1: 30 },
+    promises: [
+      {
+        name: "a neck bent 30 degrees leaves the head's hinge in place",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "segment1" },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the body behind a 30 degree bend leaves the straight line by 30 degrees to either side, within 0.01 degree for the hinges' own small height",
+        read: {
+          type: "angle",
+          from: { from: { site: "segment1" }, to: { site: "segment11" } },
+          to: "z",
+        },
+        equals: 150,
+        within: 0.01,
+      },
+    ],
+  },
+};

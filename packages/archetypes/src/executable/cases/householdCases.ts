@@ -1,0 +1,191 @@
+import { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
+import { AutoMovieArchetypeBook } from "../../props/household/AutoMovieArchetypeBook";
+import { AutoMovieArchetypeCandle } from "../../props/household/AutoMovieArchetypeCandle";
+import { AutoMovieArchetypeStandingLamp } from "../../props/household/AutoMovieArchetypeStandingLamp";
+import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+
+/** The model's lowest point is on the floor it is placed on. */
+const ON_FLOOR: IArchetypePromise = {
+  name: "the model rests on the floor",
+  read: {
+    type: "distance",
+    from: { at: {} },
+    to: { parts: null, align: { y: "min" } },
+    along: "y",
+  },
+  equals: 0,
+  within: 1e-9,
+};
+
+/** A standing lamp is as tall as it says, and its bulb sits at its stem's top. */
+const LAMP: readonly IArchetypePromise[] = [
+  ON_FLOOR,
+  {
+    name: "the lamp is as tall as its overall height",
+    read: { type: "extent", along: "y" },
+    equals: { read: { type: "dimension", id: "overall" } },
+    within: 1e-9,
+  },
+  {
+    name: "the light socket is at the top of the stem",
+    read: {
+      type: "distance",
+      from: { at: {} },
+      to: { site: "light" },
+      along: "y",
+    },
+    equals: { read: { type: "dimension", id: "stem" } },
+    within: 1e-9,
+  },
+];
+
+/** The facts that make each carried or household object right. */
+export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
+  "household-suitcase-cabin": {
+    create: () =>
+      AutoMovieArchetypeBag.create({ kind: "suitcase", model: "lufthansa" }),
+    promises: [
+      ON_FLOOR,
+      {
+        name: "the Lufthansa cabin case is 55 cm high",
+        read: { type: "extent", parts: ["body"], along: "y" },
+        equals: 0.55,
+        within: 1e-9,
+      },
+      {
+        name: "it is 40 cm wide",
+        read: { type: "extent", parts: ["body"], along: "x" },
+        equals: 0.4,
+        within: 1e-9,
+      },
+      {
+        name: "it is 23 cm deep",
+        read: { type: "extent", parts: ["body"], along: "z" },
+        equals: 0.23,
+        within: 1e-9,
+      },
+      {
+        name: "a hand has 5 cm clear under the top handle",
+        read: {
+          type: "distance",
+          from: { parts: ["body"], align: { y: "max" } },
+          to: { parts: ["handle"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0.05,
+        within: 1e-9,
+      },
+      {
+        name: "the top handle is 11.5 cm long",
+        read: { type: "extent", parts: ["handle"], along: "x" },
+        equals: 0.115,
+        within: 1e-9,
+      },
+    ],
+  },
+  "household-suitcase-drawn-out": {
+    create: () =>
+      AutoMovieArchetypeBag.create({
+        kind: "suitcase",
+        model: "lufthansa",
+        pull: "pull100",
+      }),
+    // The pull height less the 55 cm case and the retracted bar's 2 cm, held a
+    // picometre inside the range so that rounding cannot put it past the end.
+    state: { telescope: 0.429999999999 },
+    promises: [
+      {
+        name: "the drawn-out pull bar is at its pull height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "pull" },
+          along: "y",
+        },
+        equals: 1,
+        within: 1e-9,
+      },
+    ],
+  },
+  "household-suitcase-overloaded-refused": {
+    create: () =>
+      AutoMovieArchetypeBag.create({ kind: "suitcase", load: 27.8 }),
+    refused: true,
+  },
+  "household-tote-overloaded-refused": {
+    create: () => AutoMovieArchetypeBag.create({ kind: "tote", load: 16.1 }),
+    refused: true,
+  },
+  "household-candle": {
+    create: () => AutoMovieArchetypeCandle.create(),
+    promises: [
+      ON_FLOOR,
+      {
+        name: "the default candle is 25.5 cm tall",
+        read: { type: "extent", along: "y" },
+        equals: 0.255,
+        within: 1e-9,
+      },
+      {
+        name: "the wick socket is at the top",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "light" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the grip is halfway up the taper",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "grip" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "length" }, times: 0.5 },
+        within: 1e-9,
+      },
+    ],
+  },
+  "household-book": {
+    create: () => AutoMovieArchetypeBook.create(),
+    promises: [
+      ON_FLOOR,
+      {
+        name: "the default closed book is 13.3 cm wide",
+        read: { type: "extent", along: "x" },
+        equals: 0.133,
+        within: 1e-9,
+      },
+      {
+        name: "it is 20.6 cm long",
+        read: { type: "extent", along: "z" },
+        equals: 0.206,
+        within: 1e-9,
+      },
+      {
+        name: "its two boards and leaf make 2.4 cm",
+        read: { type: "extent", along: "y" },
+        equals: 0.024,
+        within: 1e-9,
+      },
+    ],
+  },
+  "household-book-overopened-refused": {
+    create: () => AutoMovieArchetypeBook.create(),
+    state: { hinge: 181 },
+    refused: true,
+  },
+  "household-table-lamp": {
+    create: () => AutoMovieArchetypeStandingLamp.create({ kind: "tableLamp" }),
+    promises: LAMP,
+  },
+  "household-floor-lamp": {
+    create: () => AutoMovieArchetypeStandingLamp.create({ kind: "floorLamp" }),
+    promises: LAMP,
+  },
+};

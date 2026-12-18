@@ -2,13 +2,13 @@ import type {
   IMotionKeyLocation,
   IMotionKeyMeasure,
 } from "../prepareMotionKeyClock";
+import { prepareMinimumJerk } from "../motion-sampling/prepareMinimumJerk";
 import type { ILane } from "./ILane";
 import type { ILaneSpan } from "./ILaneSpan";
 import type { ILiveLane } from "./ILiveLane";
 import type { ILiveLaneSpan } from "./ILiveLaneSpan";
 import type { ISpan } from "./ISpan";
 import { minimumJerkRateScale } from "./minimumJerkRateScale";
-import { minimumJerkShare } from "./minimumJerkShare";
 
 /**
  * Bind a channel's lanes to its value and one-sided rate readers.
@@ -37,6 +37,7 @@ export function bindLanes<T>(
   );
   const stops: boolean[] = spans.map((span: ISpan): boolean => span.stop);
   const last: number = spans.length;
+  const minimumJerkShare: (u: number) => number = prepareMinimumJerk().share;
   return {
     value: (at: IMotionKeyLocation): T => {
       if (at.type !== "inside")

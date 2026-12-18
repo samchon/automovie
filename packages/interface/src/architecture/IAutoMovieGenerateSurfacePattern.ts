@@ -32,8 +32,8 @@ export namespace IAutoMovieGenerateSurfacePattern {
    * spanning more than `AutoMovieCoreMaxPatternCells` lattice cells,
    * non-safe-integer derived lattice bounds, or a generated module reaching
    * beyond its cell's declared reach. Quality defects are not thrown; they are
-   * returned as `findings` (sliver, unsupported-piece, module-overlap,
-   * joint-deviation, grain-break).
+   * returned as `findings` (sliver, module-overlap, joint-deviation,
+   * grain-break).
    */
   export interface IProps {
     /**

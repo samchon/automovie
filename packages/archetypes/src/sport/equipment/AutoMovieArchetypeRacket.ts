@@ -1,12 +1,6 @@
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { RACKET_BANDS } from "../../internal/racquet-geometry/RACKET_BANDS";
 import { RACKET_HEAD_COLORS } from "../../internal/racquet-geometry/RACKET_HEAD_COLORS";
 import { RACKET_NAMES } from "../../internal/racquet-geometry/RACKET_NAMES";
@@ -69,12 +63,8 @@ export namespace AutoMovieArchetypeRacket {
     id?: string;
   }
 
-  /** A built racket, or a finding about its input or realized geometry. */
-  export type IResult = IAutoMovieResult<
-    AutoMovieArchetype<Affordance, Dimension>,
-    IAutoMovieArchetypeError | IAutoMovieGeometryError,
-    null
-  >;
+  /** A built racket, or the findings about its input. */
+  export type IResult = AutoMovieArchetype.IConstruction<Affordance, Dimension>;
 
   /**
    * A tennis, badminton, squash or padel racket, or a table tennis bat.
@@ -125,11 +115,11 @@ export namespace AutoMovieArchetypeRacket {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = RACKET_UNITS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = RACKET_BANDS;
 }

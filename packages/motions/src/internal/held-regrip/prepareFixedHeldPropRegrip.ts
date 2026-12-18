@@ -57,6 +57,14 @@ export function prepareFixedHeldPropRegrip(
 
   const { side, prop: subject, frame: initial } = held;
   const prop: IAutoMovieMotionHumanProp = context.prop(subject).prop;
+  if (move.type === "stow")
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis: "move",
+      value: move,
+      reason: "a fixed regrip needs a site or an axis on the held prop",
+      fix: "name a shift, roll or twist on the prop",
+    }, film);
   const id: string = move.type === "twist" ? move.axis : move.site.site;
   const located: ReturnType<typeof readHumanRegripSite> = readHumanRegripSite(
     prop,

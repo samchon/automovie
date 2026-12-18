@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -58,9 +58,9 @@ export function planHangBraced(
   const duration: number = clock.end;
   const leg: number = body.measure.thigh + body.measure.shank;
   const clearance: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "hang.clearance" });
+    defaultsNumber(context, { key: "hang.clearance" });
   const back: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "hang.back" });
+    defaultsNumber(context, { key: "hang.back" });
   const clear: number = clearance.value;
 
   // The grip plane: the mean hand hold, faced from the body's side. The

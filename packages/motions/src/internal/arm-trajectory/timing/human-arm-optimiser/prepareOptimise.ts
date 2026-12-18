@@ -7,8 +7,8 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanQuadraticValue } from "../../../quadratic/prepareHumanQuadraticValue";
-import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../../sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import { prepareHumanSequentialConvexMinimise } from "../../../sequential-convex/prepareHumanSequentialConvexMinimise";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../../motion-compiler/coupled/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { prepareHumanSequentialConvexMinimise } from "../../../motion-compiler/coupled/prepareHumanSequentialConvexMinimise";
 import type { IHumanArmTrajectoryConvexProblem } from "../../clearance/IHumanArmTrajectoryConvexProblem";
 import type { IHolds as IHumanArmSeedHolds } from "../../clearance/human-arm-seed/IHolds";
 import { prepareHumanArmTrajectoryConvexification } from "../../clearance/prepareHumanArmTrajectoryConvexification";
@@ -48,9 +48,8 @@ import { prepareStepped as humanArmOptimiserPrepareStepped } from "./prepareStep
  * BSD-2-Clause, Copyright (c) 2013, John Schulman). Each convex model
  * (`prepareHumanArmTrajectoryConvexification`) is solved inside the trust box, intersected with
  * the coordinates' hard ranges as `setTrustBoxConstraints` intersects it, by
- * the engine's prepared sparse quadratic solver. A model that
- * method cannot solve ends the solve failed, as trajopt's ends where its convex
- * solver fails.
+ * the engine's prepared sparse quadratic solver. The rows found vary with the
+ * waypoints, so they form one constraint, which violates by their sum.
  */
 
 /**
@@ -190,12 +189,12 @@ export function prepareOptimise(
                   inner(k) ? undefined : placed,
               ),
           );
-        return { ...evaluation, greatest: evaluation.worst.value, coordinates };
+        return { ...evaluation, violations: [evaluation.violation], coordinates };
       },
       convexify: (
         x: IHumanArmOptimiserIterate,
         evaluation: IHumanArmOptimiserReading,
-        coefficient: number,
+        coefficients: readonly number[],
       ): IHumanArmOptimiserModel => {
         // The rows are the iterate's own reading's pairs within trajopt's
         // contact distance of their bounds (`HUMAN_ARM_TRAJECTORY_CHECK`).
@@ -221,7 +220,7 @@ export function prepareOptimise(
         const { solve } = linearisation;
         return {
           state: undefined,
-          solve: (box: number): IHumanArmOptimiserStep => solve(box, coefficient),
+          solve: (box: number): IHumanArmOptimiserStep => solve(box, coefficients[0]!),
         };
       },
     };
@@ -330,7 +329,7 @@ export function prepareOptimise(
       x: solved.x.x,
       ...(solved.x.rates === undefined ? {} : { rates: solved.x.rates }),
       evaluation,
-      penalty: solved.coefficient,
+      penalty: solved.coefficients[0]!,
       ...(quadratic === undefined ? {} : { quadratic }),
     };
   };

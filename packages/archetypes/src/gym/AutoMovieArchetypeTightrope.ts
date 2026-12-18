@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { TIGHTROPE_BANDS } from "../internal/balance-apparatus/TIGHTROPE_BANDS";
 import { TIGHTROPE_POST } from "../internal/balance-apparatus/TIGHTROPE_POST";
 import { TIGHTROPE_UNITS } from "../internal/balance-apparatus/TIGHTROPE_UNITS";
@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypeTightrope {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = TIGHTROPE_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -61,6 +61,6 @@ export namespace AutoMovieArchetypeTightrope {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     TIGHTROPE_BANDS;
 }

@@ -5,9 +5,7 @@ import type {
 
 import type { DigitAngles } from "./DigitAngles";
 
-/**
- * Prepare blending two sets of joint angles linearly, axis by axis.
- */
+/** Prepare blending two sets of joint angles linearly, axis by axis. */
 export function handPrepareBlend(
   from: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
   to: Readonly<IAutoMovieMotionHumanPosture["joints"]>,

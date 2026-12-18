@@ -52,7 +52,8 @@ void main() {
 		float high = cos( angleN + PI / 2.0 );
 		float low = cos( angleN - PI / 2.0 );
 		for ( int step_ = 0; step_ < 8; ++ step_ ) {
-			vec2 offset = direction * pixels * ( float( step_ ) + 0.5 ) / 8.0 / uResolution;
+			float share = ( float( step_ ) + 0.5 ) / 8.0;
+			vec2 offset = round( direction * ( pixels * share * share + 1.3 ) ) / uResolution;
 			vec3 d0 = viewAt( vUv + offset ) - p;
 			vec3 d1 = viewAt( vUv - offset ) - p;
 			float l0 = length( d0 );

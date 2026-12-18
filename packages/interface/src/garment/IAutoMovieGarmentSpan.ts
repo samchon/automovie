@@ -1,5 +1,13 @@
+import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
+
 /** Directed interval of a stitch line in normalized arc length. */
 export interface IAutoMovieGarmentSpan {
+  /**
+   * In a garment's declaration, sew the span only under this condition, as
+   * its run is drawn. A cut holds only the spans it sews.
+   */
+  readonly when?: IAutoMovieGarmentDeclaration.IPresence;
+
   /** @minLength 1 */
   readonly panel: string;
   /** @minLength 1 */

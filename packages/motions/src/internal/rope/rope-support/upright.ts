@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { baseHang } from "../../base/baseHang";
+import { defaultsNumber } from "../../defaults/defaultsNumber";
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { prepareBaseRopeStations } from "../../jump-rope/prepareBaseRopeStations";
@@ -78,7 +78,7 @@ export function upright(
   function numbered(
     key: IAutoMovieMotionHumanDefault.INumericValue["key"],
   ): IAutoMovieMotionHumanDefault.INumbered {
-    return AutoMovieMotionHumanDefaults.number(context, { key });
+    return defaultsNumber(context, { key });
   }
   const beatRead: IAutoMovieMotionHumanDefault.INumbered =
     numbered("rope.beat");
@@ -356,8 +356,8 @@ export function upright(
   if (!timed.success)
     return withContactWarnings(timed, preparedLine, gripping, bound, planted);
   const clock: IRopeHoldsClock = timed.value;
-  const hanging: ReturnType<typeof AutoMovieMotionHumanBase.hang> = withContactWarnings(
-    AutoMovieMotionHumanBase.hang(context, clock),
+  const hanging: ReturnType<typeof baseHang> = withContactWarnings(
+    baseHang(context, clock),
     preparedLine,
     gripping,
     bound,

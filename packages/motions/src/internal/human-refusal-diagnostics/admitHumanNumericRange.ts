@@ -7,7 +7,10 @@ import type {
 import { createHumanRangeRefusal } from "./createHumanRangeRefusal";
 import { toHumanMotionError } from "./toHumanMotionError";
 
-/** Admit a number within the authored range's endpoint and step rules. */
+/**
+ * Admit a number within the authored range's endpoint and step rules. An
+ * endless range holds an infinity, and no range holds `NaN`.
+ */
 export function admitHumanNumericRange(
   axis: string,
   value: number,
@@ -20,7 +23,8 @@ export function admitHumanNumericRange(
     (excludesMinimum ? value > minimum : value >= minimum);
   const below: boolean = maximum === null ||
     (excludesMaximum ? value < maximum : value <= maximum);
-  if (above && below && (!whole ||
+  // Neither open end compares the value.
+  if (!Number.isNaN(value) && above && below && (!whole ||
     Number.isInteger(value)))
     return { success: true, value };
   return {

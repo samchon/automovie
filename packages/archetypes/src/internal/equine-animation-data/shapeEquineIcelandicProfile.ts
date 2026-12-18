@@ -1,16 +1,19 @@
-import { type AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { EQUINE_ICELANDIC_PROFILE_TABLE } from "./EQUINE_ICELANDIC_PROFILE_TABLE";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelLaw } from "@automovie/interface";
 
-/*
- * The measured Icelandic cohort and the extra gaits a film author may select.
- */
+import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+
+/** The girth over the withers height of the cohort's measured horses. */
+const GIRTH: IAutoMovieModelLaw<"chest" | "height"> = {
+  terms: [{ factor: 1, powers: { chest: 1, height: -1 } }],
+};
+
 /**
- * Give the existing horse geometry the Icelandic height band, cohort figures
- * and gaits (`TABLE`).
- * @param base The ordinary producer's shared rig, material and tack profile.
- * @returns A horse profile with the same producer id, scaled cohort
- * dimensions and distinct visible names.
+ * Give the horse the Icelandic height band, names and cohort figures.
+ *
+ * @param base The horse's profile.
+ * @returns The Icelandic horse's profile, under the horse's producer id.
  */
 export function shapeEquineIcelandicProfile(
   base: AutoMovieArchetypeEquine.IProfile,
@@ -32,8 +35,7 @@ export function shapeEquineIcelandicProfile(
         "Jensen et al. 2019, Acta Vet Scand 61:63 Table 2, 43 adult Icelandic horses (https://doi.org/10.1186/s13028-019-0498-5)",
       ),
     },
-    girth: (height: number): number => (height * 1.66) / 1.38,
+    girth: AutoMovieCoreModelCompiler.derive(GIRTH, { chest: 1.66, height: 1.38 }),
     mass: 366,
-    table: EQUINE_ICELANDIC_PROFILE_TABLE,
   };
 }

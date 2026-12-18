@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeHelicopter } from "../../vehicles/air/AutoMovieArchetypeHelicopter";
 
 /** The unit of each helicopter dimension. */
 export const HELICOPTER_UNITS: Readonly<
-  Record<AutoMovieArchetypeHelicopter.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeHelicopter.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   width: "m",

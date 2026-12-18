@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { gripOn } from "../grip/gripOn";
 import { readHumanHeldPoint } from "../held-prop/readHumanHeldPoint";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -36,7 +36,7 @@ export function passed<Instant extends string>(
   held: IAutoMovieMotionHumanHeld.IHeld,
   move: IAutoMovieMotionHumanCustodyRegripPass,
   window: IWindow,
-): ReturnType<typeof AutoMovieMotionHumanGrip.on<Instant>> {
+): ReturnType<typeof gripOn<Instant>> {
   const motionEnd: number = props.phases.end;
   const receiving: AutoMovieHumanSide =
     props.side === "left" ? "right" : "left";
@@ -120,7 +120,7 @@ export function passed<Instant extends string>(
     turn === undefined
       ? context
       : withTurningProp(context, turn, held.prop, motionEnd);
-  const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
+  const grip: ReturnType<typeof gripOn> = gripOn(
     receivingContext,
     {
       phases: props.phases,

@@ -2,12 +2,13 @@ import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
 import { humanMotionDrives } from "../held-stroke/humanMotionDrives";
+import { humanMotionMovesHeldArm } from "../held-stroke/humanMotionMovesHeldArm";
 import type { IHumanCarryRider as IRider } from "./IHumanCarryRider";
 
 /**
  * The holds that ride an action at a film second: those an earlier action left
- * in a hand it does not drive. Earlier riding holds retain priority through
- * their takeover fade.
+ * in a hand it does not drive, or that it took over only to keep the prop in
+ * that hand. Earlier riding holds retain priority through their takeover fade.
  *
  * A hold rides only once its carry can be captured: its capture instant, the
  * later of its start and its source action's end, must have passed, or be now
@@ -29,10 +30,17 @@ export function prepareHumanCarry(
     left: humanMotionDrives(segment.motion, "left"),
     right: humanMotionDrives(segment.motion, "right"),
   };
+  // A hold this action took over only to keep its prop in the hand, the arm
+  // undriven, still carries that arm through the action: the action's own
+  // hold of the prop is captured only at its end.
+  const kept = (held: IAutoMovieMotionHumanSegment.IHeld): boolean =>
+    held.takenBy === segment.entry &&
+    !humanMotionMovesHeldArm(segment.motion, held.side, held.prop);
   const riders: readonly IRider[] = holds
     .filter(
       (held: IAutoMovieMotionHumanSegment.IHeld): boolean =>
-        !driven[held.side] && held.source?.entry !== segment.entry,
+        (!driven[held.side] || kept(held)) &&
+        held.source?.entry !== segment.entry,
     )
     .map((held: IAutoMovieMotionHumanSegment.IHeld): IRider => {
       // A prop held from the film's start is captured from the initial
@@ -55,7 +63,7 @@ export function prepareHumanCarry(
         end:
           riding
             ? held.end + HUMAN_SEGMENT_CLOCK_FADE
-            : segment.entryTime < held.end
+            : segment.entryTime < held.end || kept(held)
               ? Infinity
               : held.end,
       };

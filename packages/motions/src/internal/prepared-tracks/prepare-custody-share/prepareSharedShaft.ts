@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
@@ -119,7 +119,7 @@ export function prepareSharedShaft({
       ): ReturnType<typeof prepareKeys> =>
         prepareKeys(
           prepareHumanBeneathObservation(
-            AutoMovieMotionHumanAuthoring.over(context, [part]),
+            extendHumanAuthoringContext(context, [part]),
             props.phases.end,
           ),
         );

@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
-import type { IAutoMovieMotionFrameTargetSegment } from "../../frame/IAutoMovieMotionFrameTargetSegment";
+import type { IAutoMovieMotionFrameTargetProportional } from "../../frame/IAutoMovieMotionFrameTargetProportional";
 import type { IAutoMovieMotionGoal } from "../../target/IAutoMovieMotionGoal";
 import type { IAutoMovieMotionTargetPerson } from "../../target/IAutoMovieMotionTargetPerson";
 import type { IAutoMovieSuperposeMinimumJerk } from "../../trajectory/IAutoMovieSuperposeMinimumJerk";
@@ -20,6 +20,9 @@ import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHu
 import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction/IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
+import type {
+  IAutoMovieMotionHumanReachCourseStage,
+} from "./IAutoMovieMotionHumanReachCourseStage";
 import type {
   IAutoMovieMotionHumanReachForearmLevel,
 } from "./IAutoMovieMotionHumanReachForearmLevel";
@@ -68,18 +71,6 @@ export namespace IAutoMovieMotionHumanReach {
     part: IAutoMovieMotionHumanPreparedPart;
   }
 
-  /** A placed hand-to-face task (`AutoMovieMotionHumanReach.prepareFaceTask`). */
-  export interface IPreparedFaceTask {
-    /** The task's end, in action seconds. */
-    end: number;
-
-    /** Its arrival: the task's named contact, or `ready` when it names none. */
-    decisive: string;
-
-    /** The task's tracks, events and contacts. */
-    part: IAutoMovieMotionHumanPreparedPart;
-  }
-
   /**
    * The elbow's or knee's bend: a named preset, a pole the joint bends toward,
    * or a rule that places the elbow for the hand goal.
@@ -92,7 +83,11 @@ export namespace IAutoMovieMotionHumanReach {
    */
   export type IStage<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > = IAutoMovieMotionHumanReachGoalStage<Instant> | IAutoMovieMotionHumanReachStrokeStage<Instant> | IAutoMovieMotionHumanReachTraceStage<Instant>;
+  > =
+    | IAutoMovieMotionHumanReachGoalStage<Instant>
+    | IAutoMovieMotionHumanReachStrokeStage<Instant>
+    | IAutoMovieMotionHumanReachTraceStage<Instant>
+    | IAutoMovieMotionHumanReachCourseStage<Instant>;
 
   /**
    * An arm moved through its stages as one trajectory.
@@ -257,28 +252,6 @@ export namespace IAutoMovieMotionHumanReach {
     shift?: boolean;
   }
 
-  /** One seated ankle rests over a segment of the other thigh. */
-  export interface ILegAnkleCross<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
-    /** The limb course. */
-    type: "ankleCross";
-    /** The act's clock. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-    /** The leg that leaves the ground. */
-    side: AutoMovieHumanSide;
-    /** A point on the performer's opposite upper leg, at which it bears. */
-    target: IAutoMovieMotionFrameTargetSegment;
-    /** Start lifting the foot, at the act's start when absent. */
-    start?: Instant;
-    /** The ankle rests on the thigh. */
-    contact: Instant;
-    /** The ankle leaves the thigh. It can leave as soon as it contacts. */
-    release: Instant;
-    /** The foot returns to its entry plant. */
-    back: Instant;
-  }
-
   /**
    * A strike at speed: a goal met with a boundary velocity and followed
    * through.
@@ -365,31 +338,6 @@ export namespace IAutoMovieMotionHumanReach {
 
   /** What sets a strike's speed at contact. */
   export type IDrive = IAutoMovieMotionHumanReachSpeed | IAutoMovieMotionHumanReachRelease;
-
-  /**
-   * A reach redirected to a new target at an instant.
-   *
-   * @template Instant The instants the phases name.
-   */
-  export interface IRedirect<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-    /** The limb. */
-    limb: Limb;
-    /** Its side. */
-    side: AutoMovieHumanSide;
-    /** The new target. */
-    target: IAutoMovieMotionFrameTarget;
-    /** The instant the correction starts. */
-    time: Instant;
-    /**
-     * The correction's duration, seconds; the aimed time over the change when
-     * absent.
-     */
-    duration?: number;
-  }
 
   /** What to measure: a limb's reach to a target at a second. */
   export interface IMeasure {
@@ -486,18 +434,22 @@ export namespace IAutoMovieMotionHumanReach {
     right: IArm<Instant>;
   }
 
-  /** What to choose a hand for: a hand goal at a second. */
-  export interface ISide {
+  /**
+   * What to choose a hand for: a hand goal at an instant.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISide<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The goal; its effector's surface is kept, its side is the one chosen. */
     goal: IAutoMovieMotionHumanEffectorGoal;
 
     /** A separate target for the left hand when side changes the placement. */
     leftTarget?: IAutoMovieMotionFrameTarget;
-    /**
-     * The second the target is read at, since the action's start; 0 when
-     * absent.
-     */
-    time?: number;
+
+    /** The instant the target is read at; the action's start when absent. */
+    time?: Instant;
   }
 
   /**
@@ -585,16 +537,19 @@ export namespace IAutoMovieMotionHumanReach {
   export interface IMeet<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
     /** The act's instants. */
     times: IMeetAt<Instant>;
 
-    /** Where the hands meet, in front of the body. */
+    /**
+     * Where the hands meet, in front of the body, with +Y up and +Z ahead of
+     * the body.
+     */
     site: IAutoMovieMotionFrameTarget;
 
-    /** How the hands meet. */
+    /**
+     * How the hands meet: palm to palm, index tip to index tip, or the right
+     * palm on the left hand's back.
+     */
     contact: "palms" | "fingertips" | "clasp";
   }
 
@@ -607,6 +562,9 @@ export namespace IAutoMovieMotionHumanReach {
 
     /** The hands part; held to the end when absent. */
     release?: Instant;
+
+    /** The arms are back at rest; they stay where they part when absent. */
+    back?: Instant;
   }
 
   /** `face`'s inputs. */
@@ -653,10 +611,13 @@ export namespace IAutoMovieMotionHumanReach {
     /** Putting the garment on or taking it off; `on` when absent. */
     direction?: "on" | "off";
 
-    /** The garment's subject. */
+    /** The garment's cloth entity, declared in the film. */
     garment: string;
 
-    /** The opening's site on the garment. */
+    /**
+     * The opening's rim or site on the garment. The compiler reads its moving
+     * centre, normal and clearance from the cloth's own state.
+     */
     opening: string;
 
     /** The hand holding the opening and its grip site; none when absent. */
@@ -668,28 +629,6 @@ export namespace IAutoMovieMotionHumanReach {
       | IThreadTrouserMaterial<Instant>
       | IThreadGloveMaterial<Instant>
       | IThreadSockMaterial<Instant>;
-  }
-
-  /** `thread`'s instants. */
-  export interface IThreadAt<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
-    /**
-     * The crossing key for the trouser waistband, glove palm or sock toe.
-     */
-    opening: Instant;
-
-    /** The limb is through. */
-    clear: Instant;
-  }
-
-  /** The hand that holds a threaded opening. */
-  export interface IThreadHold {
-    /** The holding hand. */
-    hand: AutoMovieHumanSide;
-
-    /** The site it grips. */
-    site: string;
   }
 
   /**
@@ -854,6 +793,28 @@ export namespace IAutoMovieMotionHumanReach {
     particles: (t: number) => readonly number[];
   }
 
+  /** `thread`'s instants. */
+  export interface IThreadAt<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /**
+     * The crossing key for the trouser waistband, glove palm or sock toe.
+     */
+    opening: Instant;
+
+    /** The limb is through. */
+    clear: Instant;
+  }
+
+  /** The hand that holds a threaded opening. */
+  export interface IThreadHold {
+    /** The holding hand. */
+    hand: AutoMovieHumanSide;
+
+    /** The site it grips. */
+    site: string;
+  }
+
   /**
    * The measured opening at one material pose supplied by the caller.
    */
@@ -880,6 +841,35 @@ export namespace IAutoMovieMotionHumanReach {
 
     /** The threading ends. */
     end: number;
+  }
+
+  /**
+   * The clock and contact frame for an open-palm reach and return.
+   */
+  export interface IOpenPalmTarget<Instant extends string> {
+    /** The reaching hand. */
+    side: AutoMovieHumanSide;
+
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** When the palm arrives at the target. */
+    time: Instant;
+
+    /** When the palm leaves the target to return to its entry pose. */
+    holdEnd: Instant;
+
+    /** The plane both palm heels share: +Y out of the palm, +Z along the fingers. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /**
+     * The straight last stretch along the palm's normal, metres or body
+     * measures. The arm folds on approach and returns by the same poses; it
+     * arrives by no straight stretch when absent.
+     *
+     * @minimum 0
+     */
+    setback?: number | IAutoMovieMotionFrameTargetProportional.IDistance;
   }
 
   /**
@@ -1022,37 +1012,25 @@ export namespace IAutoMovieMotionHumanReach {
   export interface IWrap<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The wrapping arm, round the partner's flank on the same side. */
+    side: AutoMovieHumanSide;
 
-    /** The arms are round the partner. */
-    time: Instant;
-
-    /** The arms let go; held to the end when absent. */
-    end?: Instant;
-
-    /** The wrapping arms. */
-    sides: readonly AutoMovieHumanSide[];
-
-    /**
-     * Which way the arms go round: from the partner's front onto its back, or
-     * from behind onto its chest. Read from the entry when absent.
-     */
-    from?: "front" | "behind";
-
-    /** The height of the arms on the trunk; `chest` when absent. */
-    height?: "shoulders" | "chest" | "waist";
-
-    /**
-     * Where each hand ends: on the partner's trunk, or closed on the other
-     * hand; `rest` when absent.
-     */
-    hands?: "rest" | "clasp";
-
-    /** The partner's subject. */
+    /** The partner's subject, whom the actor stands behind. */
     partner: string;
 
-    /** Metres each arm keeps off the partner's trunk; the skin's give when absent. */
+    /** The palm is on the partner's chest. */
+    time: Instant;
+
+    /** The palm lets go; held to the end when absent. */
+    end?: Instant;
+
+    /** The arm is back at rest; it stays where it let go when absent. */
+    back?: Instant;
+
+    /**
+     * Metres the arm keeps off the partner beyond the compiler's own gap; that
+     * gap alone when absent.
+     */
     clearance?: number;
   }
 

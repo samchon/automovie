@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypePlyoBox } from "../../gym/AutoMovieArchetypePlyoBox";
 import { PLYO_BOX_BOX } from "../load-models/PLYO_BOX_BOX";
 
@@ -8,7 +9,7 @@ import { PLYO_BOX_BOX } from "../load-models/PLYO_BOX_BOX";
 export const PLYO_BOX_BANDS: Readonly<
   Record<
     AutoMovieArchetypePlyoBox.Kind,
-    Readonly<Record<AutoMovieArchetypePlyoBox.Dimension, IAutoMovieArchetypeBand>>
+    Readonly<Record<AutoMovieArchetypePlyoBox.Dimension, IAutoMovieModelBand>>
   >
 > = {
   wood: {

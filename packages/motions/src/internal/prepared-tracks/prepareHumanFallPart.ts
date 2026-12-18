@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionInterval,
@@ -32,12 +33,15 @@ import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
 /** Place the fall and its airborne shape keys on the action clock. */
 export function prepareHumanFallPart<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanFlight.IFallWindow<Instant>,
+  props: Pick<IAutoMovieMotionHumanFlight.IFall<Instant>, "open" | "keys"> & {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+  },
   clock: IAutoMovieMotionInterval,
   entry: IAutoMovieMotionHumanPosture,
   path: IPrepareHumanFallHumanFallPath,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
-  const { phases }: IAutoMovieMotionHumanFlight.IFallWindow<Instant> = props;
+  const { phases }: typeof props = props;
   const { start, end }: IAutoMovieMotionInterval = clock;
   const inflated: number | undefined = path.inflated === undefined
     ? undefined
@@ -90,7 +94,26 @@ export function prepareHumanFallPart<Instant extends string>(
         fix: "place the keys in order from exit to touchdown",
       });
     previous = time;
-    const { lift, yaw, pitch, roll, joints }: typeof key.posture = key.posture;
+    // The air carries a whole posture key, or the one the fall was entered in.
+    if (key.posture === "entered") {
+      shapes.push({
+        time,
+        type: key.stop === true ? "stop" : "pass",
+        lift: 0,
+        heading: humanPostureHeading(entry),
+        joints: entry.joints,
+      });
+      continue;
+    }
+    if (!("lift" in key.posture && "joints" in key.posture))
+      return refuseHumanMotion({
+        kind: "parameter",
+        axis: `keys[${index}].posture`,
+        value: undefined,
+        reason: "a falling body holds a whole posture key or the entered posture; a shape needs supports to resolve",
+        fix: "give the key its lift, tilt, turn and joints, or `entered`",
+      });
+    const { lift, yaw, pitch, roll, joints } = key.posture;
     shapes.push({
       time,
       type: key.stop === true ? "stop" : "pass",

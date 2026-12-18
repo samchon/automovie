@@ -23,7 +23,10 @@ export namespace AutoMovieArchetypeFootballFlag {
   export function create(
     params: AutoMovieArchetypeFootballFlag.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeFootballFlag.Affordance, never> {
+  ): AutoMovieArchetype.IConstruction<
+    AutoMovieArchetypeFootballFlag.Affordance,
+    never
+  > {
     return createFootballFlagArchetype(params, seed);
   }
 

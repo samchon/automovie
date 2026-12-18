@@ -15,7 +15,6 @@ export namespace AutoMovieArchetypeCandle {
    * @param seed Numeric seed for omitted values. Omit it for 0.255 metres tall,
    *   0.022 metres in diameter and 0.0645 kilograms.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeCandle.IParams | undefined = undefined,

@@ -11,9 +11,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import type { IFilmLayer } from "../motion-compiler/film/layers/IFilmLayer";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import type { IBreathKey } from "./prepare-breath/IBreathKey";
 import type { IExertionRead } from "./prepare-breath/IExertionRead";
 import type { ITidal } from "./prepare-breath/ITidal";
@@ -78,7 +79,7 @@ import { restingRate } from "./prepare-breath/restingRate";
  */
 export function prepareBreath(
   options: IAutoMovieMotionHumanBreath.IOptions = {},
-): IAutoMovieResult<IAutoMovieMotionHumanLayer, IAutoMovieMotionError, IAutoMovieMotionHumanLayer | null> {
+): IAutoMovieResult<IFilmLayer, IAutoMovieMotionError, IFilmLayer | null> {
   const bouts: ReturnType<typeof admitExertion> = admitExertion(
     options.exertion ?? [],
   );
@@ -103,7 +104,7 @@ export function prepareBreath(
   if (!bouts.success && bouts.value.length === 0)
     return { success: false, value: null, errors };
   const exertion: (t: number) => IExertionRead = prepareExertion(bouts.value);
-  const value: IAutoMovieMotionHumanLayer = {
+  const value: IFilmLayer = {
     name: "breath",
     channels: ["trunk"],
     prepare: (

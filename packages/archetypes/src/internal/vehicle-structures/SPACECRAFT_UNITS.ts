@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSpacecraft } from "../../vehicles/air/AutoMovieArchetypeSpacecraft";
 
 /** Units of the controlled dimensions and derived mass. */
 export const SPACECRAFT_UNITS: Readonly<
-  Record<AutoMovieArchetypeSpacecraft.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeSpacecraft.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   width: "m",

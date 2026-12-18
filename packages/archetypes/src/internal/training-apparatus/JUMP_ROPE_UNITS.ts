@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
 
 /** Each skipping rope dimension's unit. */
 export const JUMP_ROPE_UNITS: Readonly<
-  Record<AutoMovieArchetypeJumpRope.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeJumpRope.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   handleLength: "m",

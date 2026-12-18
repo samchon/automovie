@@ -184,7 +184,7 @@ Each placement can carry a joint hierarchy, rigid attachments and meshes skinned
 
 To limit displacement from changed weights, request a snapshot or clip and set a sampled `position-m` budget on `influences`. At rest the joint and inverse bind transforms can cancel, so the posed displacement is unknown. For a posed delivery Exchange compares the original and packed coefficients using the same linear blend, surface, inverse binds and pose. The witness identifies the sample and vertex. This measurement covers only the change in coefficients. It gives no guarantee for unobserved poses, future edits or other changes to skinning.
 
-The recipient uses linear blend skinning. Replacing dual-quaternion blending requires separate approximation permission. Post-skin strain and live rig or corrective drivers need explicit omission permission. Editable morph targets carry position and optional normal deltas. Use `generation.morphWeights(modelId, partId, placementId)` to supply one default weight per target in source order. A standalone model receives `null` for the placement ID.
+The recipient uses linear blend skinning. Replacing dual-quaternion blending requires separate approximation permission. Post-skin strain, pose-driven corrective networks and live rig or corrective drivers need explicit omission permission. A Human body carries such a network, so its delivery needs `{ feature: "correctives", loss: "unsupported", source: null }` in `allow`, and its deep bends then lose the volume the network restores. Editable morph targets carry position and optional normal deltas. Use `generation.morphWeights(modelId, partId, placementId)` to supply one default weight per target in source order. A standalone model receives `null` for the placement ID.
 
 Exchange writes these defaults as the `weights` of each placement's glTF node and leaves `mesh.weights` unset, so placements of one mesh keep their own defaults. A recipient that ignores node weights shows every target at zero. The [Godot 4.8 glTF importer](https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/modules/gltf/gltf_document.cpp#L1961-L1976) reads only `mesh.weights` and applies no default to the imported `MeshInstance3D`. After such an import, read each mesh node's `weights` from the delivered file and call `set_blend_shape_value(index, weight)` on the instance created for that node. Godot creates blend shapes in glTF target order.
 
@@ -292,6 +292,24 @@ Exchange writes `shot-{origin}/scene.glb` or `shot-{origin}/scene.gltf` and its 
 For a frame `k` within the occurrence, compute `fps = numerator / denominator`. The original opening frame has local time zero. At later frames use `k / fps - outputStartSeconds` if the editor supplied the original opening in seconds, otherwise use `(k - origin) / fps`. Preserve that order of operations at cuts. For a trimmed shot, subtract its recorded `begin` from local time to seek the exported animation. The bound evaluator has already applied source trimming and speed.
 
 Check the recipient's own frame mapping. The Blender 5.2.6 glTF node importer places keys at `seconds * fps * fps_base`, while Blender playback uses `seconds * fps / fps_base`. For this import path use a scene with `fps_base = 1` or multiply the affected imported key time offsets from zero by `1 / (fps_base * fps_base)`. Recheck key times and poses before relying on synchronization. Verify other importers and animation paths separately.
+
+## Hand the cut to an editing application
+
+`AutoMovieExport.timeline(props)` writes the finished cut as `timeline.otio`, OpenTimelineIO 0.18.1 JSON. Pass the delivered cut and frame rate from the render report, the sequence that render drew and its editorial markers. For the command, export the same value as `exportTimeline` from a module of its own.
+
+```powershell
+pnpm exec automovie export --module cut.ts --preview
+pnpm exec automovie export --module cut.ts --out cut --report audit.json
+```
+
+| `media` | Clips | Transitions and retimes |
+| --- | --- | --- |
+| `delivered` | Each entry's own frames of the one film, on a video and an audio track | Already in the picture, so none are written |
+| `shots` | Each entry's range of its shot's take, with handles, on one video track | Written as editable transitions and time warps |
+
+Give media paths relative to the directory that will hold the `.otio` file. A take states the shot second of its first frame, its length and its rate. Set `playbackRate` on a take rendered with the retime already applied.
+
+Read `losses` before handing over the file. A fade becomes a custom transition that an application may ignore. A missing take becomes a missing reference. A take too short for its clip and transition, a boundary between two media frames and a marker outside every clip are also listed. `--strict` refuses a cut with any loss. Grades, dialogue, captions and stems stay outside the file.
 
 ## Supply a generation
 

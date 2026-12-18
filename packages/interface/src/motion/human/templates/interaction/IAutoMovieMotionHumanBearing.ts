@@ -304,9 +304,10 @@ export namespace IAutoMovieMotionHumanBearing {
 
     /**
      * Where the hand waits on the bearer's own body when no borne body is coupled: the
-     * bearer's region and the wrist's offset from it.
+     * bearer's region and the wrist's offset from it. The hand waits nowhere when
+     * absent.
      */
-    place: ICouplePlace;
+    place?: ICouplePlace;
 
     /**
      * The fingers' preferred direction in the frame of the held region's bone, a unit

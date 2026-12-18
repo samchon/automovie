@@ -95,7 +95,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
     context.prop(props.garment).prop.soft;
   if (
     domain === undefined ||
-    "lattice" in domain ||
+    !("indices" in domain) ||
     domain.rims?.[props.opening] === undefined
   )
     return refuse("opening", props.opening, "name a cuff on the glove's indexed cloth");

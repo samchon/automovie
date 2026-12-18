@@ -34,7 +34,7 @@ const WHEEL_MARK = to(0.64, 0);
 const JACK_MARK = to(0.22, 0.54);
 const WORK = { approachSeconds: 0.65, strokeSeconds: 0.86, returnSeconds: 0.6 };
 
-function socket(entity: string, site: string): Required<IAutoMovieMotionFrameTargetSite> {
+function socket(entity: string, site: string): IAutoMovieMotionFrameTargetSite & { entity: string } {
   return { type: "site", entity, site };
 }
 
@@ -76,11 +76,11 @@ export const SCENE_WHEEL_SERVICE: IScene = scene(
       side: "right", angle: -90, clearance: 0.045,
     }, { anchor: "loosen" }),
     act("putDown", { type: "world", prop: "wrench", hand: "right", to: WRENCH_PARK, yaw: 0, rotation: WRENCH_ROTATION }),
-    act("getUp"),
+    act("getUp", { from: "low" }),
     act("walk", { to: JACK_MARK, face: 205 }),
     act("kneel", { kind: "both", hold: 0.2, rise: false }),
     act("crankJack", { ...WORK, side: "right", handle: socket("jack", "handle"), angle: 150 }, { anchor: "raise" }),
-    act("getUp"),
+    act("getUp", { from: "low" }),
     act("walk", { to: WHEEL_MARK, face: 270 }),
     act("kneel", { kind: "both", hold: 0.2, rise: false }),
     act("takeFromCarrier", { prop: "wheel", hand: "right", handle: "gripRight", lift: 0 }),
@@ -89,11 +89,11 @@ export const SCENE_WHEEL_SERVICE: IScene = scene(
       support: "gripLeft", clearance: 0.082, braceSeconds: 0.6, extractSeconds: 0.7,
       holdSeconds: 0.35, installSeconds: 0.7, releaseSeconds: 0.45,
     }, { anchor: "wheel" }),
-    act("getUp"),
+    act("getUp", { from: "low" }),
     act("walk", { to: JACK_MARK, face: 205 }),
     act("kneel", { kind: "both", hold: 0.2, rise: false }),
     act("crankJack", { ...WORK, side: "right", handle: socket("jack", "handle"), angle: -150 }, { anchor: "lower" }),
-    act("getUp"),
+    act("getUp", { from: "low" }),
     act("walk", { to: WHEEL_MARK, face: 270 }),
     act("kneel", { kind: "both", hold: 0.2, rise: false }),
     act("pickUp", { prop: "wrench", hand: "right", handle: "grip", lift: 0.08 }),
@@ -102,7 +102,7 @@ export const SCENE_WHEEL_SERVICE: IScene = scene(
       side: "right", angle: 90, clearance: 0.045,
     }, { anchor: "tighten" }),
     act("putDown", { type: "world", prop: "wrench", hand: "right", to: WRENCH_PARK, yaw: 0, rotation: WRENCH_ROTATION }),
-    act("getUp"),
+    act("getUp", { from: "low" }),
   ])],
   [
     { ...object("jack", "createServiceJack", undefined, JACK_AT.x, JACK_AT.z, 0, JACK_AT.y), fixed: true },

@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
 import type { IMatRow } from "./IMatRow";
+import { MAT_OUTCOMES } from "./MAT_OUTCOMES";
 import { MAT_POSES } from "./MAT_POSES";
 
 type Contact = IAutoMovieMotionHumanSupport.IContact;
@@ -31,58 +32,38 @@ export const MAT_ROWS = {
   pushUp: {
     family: "front",
     cycle: [
-      { name: "bottom", contacts: FRONT, prefer: MAT_POSES.bottom, top: true },
-      { name: "top", contacts: FRONT, prefer: MAT_POSES.plank },
+      { name: "bottom", contacts: FRONT, ...MAT_OUTCOMES.bottom, top: true },
+      { name: "top", contacts: FRONT, ...MAT_OUTCOMES.plank },
     ],
   },
   widePushUp: {
     family: "front",
     cycle: [
-      {
-        name: "bottom",
-        contacts: FRONT,
-        prefer: MAT_POSES.wideBottom,
-        top: true,
-      },
-      { name: "top", contacts: FRONT, prefer: MAT_POSES.widePlank },
+      { name: "bottom", contacts: FRONT, ...MAT_OUTCOMES.wideBottom, top: true },
+      { name: "top", contacts: FRONT, ...MAT_OUTCOMES.widePlank },
     ],
   },
   pikePushUp: {
     family: "front",
-    open: { name: "piked", contacts: FRONT, prefer: MAT_POSES.pike },
+    open: { name: "piked", contacts: FRONT, ...MAT_OUTCOMES.pike },
     cycle: [
-      {
-        name: "bottom",
-        contacts: FRONT,
-        prefer: MAT_POSES.pikeBottom,
-        top: true,
-      },
-      { name: "top", contacts: FRONT, prefer: MAT_POSES.pike },
+      { name: "bottom", contacts: FRONT, ...MAT_OUTCOMES.pikeBottom, top: true },
+      { name: "top", contacts: FRONT, ...MAT_OUTCOMES.pike },
     ],
     close: true,
   },
   inclinePushUp: {
     family: "incline",
     cycle: [
-      {
-        name: "bottom",
-        contacts: FRONT,
-        prefer: MAT_POSES.inclineBottom,
-        top: true,
-      },
-      { name: "top", contacts: FRONT, prefer: MAT_POSES.inclinePlank },
+      { name: "bottom", contacts: FRONT, ...MAT_OUTCOMES.bottom, top: true },
+      { name: "top", contacts: FRONT, ...MAT_OUTCOMES.plank },
     ],
   },
   declinePushUp: {
     family: "decline",
     cycle: [
-      {
-        name: "bottom",
-        contacts: FRONT,
-        prefer: MAT_POSES.declineBottom,
-        top: true,
-      },
-      { name: "top", contacts: FRONT, prefer: MAT_POSES.declinePlank },
+      { name: "bottom", contacts: FRONT, ...MAT_OUTCOMES.bottom, top: true },
+      { name: "top", contacts: FRONT, ...MAT_OUTCOMES.plank },
     ],
   },
   mountainClimber: {
@@ -92,28 +73,28 @@ export const MAT_ROWS = {
         name: "left",
         contacts: [...HANDS, FEET[1]!],
         free: ["leftFoot"],
-        prefer: MAT_POSES.climbLeft,
+        ...MAT_OUTCOMES.climbLeft,
         seconds: 0.4,
         top: true,
       },
       {
         name: "leftBack",
         contacts: FRONT,
-        prefer: MAT_POSES.plank,
+        ...MAT_OUTCOMES.plank,
         seconds: 0.4,
       },
       {
         name: "right",
         contacts: [...HANDS, FEET[0]!],
         free: ["rightFoot"],
-        prefer: MAT_POSES.climbRight,
+        ...MAT_OUTCOMES.climbRight,
         seconds: 0.4,
         top: true,
       },
       {
         name: "rightBack",
         contacts: FRONT,
-        prefer: MAT_POSES.plank,
+        ...MAT_OUTCOMES.plank,
         seconds: 0.4,
       },
     ],

@@ -22,6 +22,7 @@ import { powBinary64 } from "../binary64/binary64Operations";
 import { bufferBones } from "../mesh-sweep/bufferBones";
 import { checkBindingNames } from "../mesh-sweep/checkBindingNames";
 import { rigSweep } from "../mesh-sweep/rigSweep";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { solveSubdivisionLimit } from "../subdivision-limit/solveSubdivisionLimit";
 import { stencilSubdivisionLimit } from "../subdivision-limit/stencilSubdivisionLimit";
 import { SURFACE_NETWORK_FIT_LIMIT } from "./SURFACE_NETWORK_FIT_LIMIT";
@@ -116,7 +117,7 @@ export function rigSurfaceNetwork(
   }
   // v is read modulo one turn after rounding, so v near 0 and near 1 name the same point
   function sweepKey(name: string, u: number, v: number): string {
-    return `s|${name}|${round(Math.min(1, Math.max(0, u)))}|${((round(v) % SCALE) + SCALE) % SCALE}`;
+    return `s|${name}|${round(Math.min(1, Math.max(0, u)))}|${positiveModulo(round(v), SCALE)}`;
   }
   function rest3(p: IAutoMovieVector3): Float64Array {
     return Float64Array.from([p.x, p.y, p.z]);

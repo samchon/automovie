@@ -24,11 +24,20 @@ export interface IAutoMovieInstanceVariation {
    * Non-empty exact `#RRGGBB` sRGB swatches applied per instance; the viewer
    * decodes them with `srgbHexToLinearColor`, as it does model palettes.
    * `IAutoMovieColor` instead stores linear components and a derived hex label,
-   * so use the same conversion when moving a swatch into that contract.
+   * so use the same conversion when moving a swatch into that contract. A
+   * swatch replaces the model's colours unless the set is a `tint`.
    *
    * @minItems 1
    */
   palette: string[];
+
+  /**
+   * Whether each swatch, and each instance's own `palette`, multiplies the
+   * colours of every part of the model instead of replacing them, so a bark and
+   * a leaf keep their own; false when absent. White leaves a model's colours as
+   * they are, and a swatch near white keeps them near.
+   */
+  tint?: boolean;
 
   /** Named bounded numeric traits regenerated from seed and slot. */
   traits: Array<IAutoMovieInstanceVariation.ITrait>;

@@ -1,12 +1,11 @@
 import type {
-  AutoMovieInspectionDepthPreset,
-  AutoMovieInspectionPosePreset,
   AutoMovieInspectionShade,
   IAutoMovieDrawCall,
   IAutoMovieDrawnPass,
   IAutoMovieInspectionRequest,
 } from "@automovie/interface";
 
+import type { IAutoMovieRenderDrawFrameOptions } from "../../draw/IAutoMovieRenderDrawFrameOptions";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
 import type { IDrawSession } from "./IDrawSession";
 import { drawSessionCall } from "./drawSessionCall";
@@ -18,7 +17,9 @@ import { drawSessionCall } from "./drawSessionCall";
  * draws the next. With
  * `background` `transparent` the page draws over a transparent background and
  * returns straight alpha. When `diagnosticPass` is given, only that pass
- * collects diagnostics.
+ * collects diagnostics. The first pass alone answers the options' picks and
+ * tracked points, because every pass places the same scene; the `pose` pass
+ * alone draws and answers the landmarks.
  */
 export async function drawSessionFrame(
   session: IDrawSession,
@@ -27,17 +28,17 @@ export async function drawSessionFrame(
   inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
   background?: IAutoMovieDrawCall["background"],
   diagnosticPass?: AutoMovieInspectionShade,
-  presets?: {
-    depth?: AutoMovieInspectionDepthPreset;
-    pose?: AutoMovieInspectionPosePreset;
-  },
+  options: IAutoMovieRenderDrawFrameOptions = {},
 ): Promise<IAutoMovieDrawnPass[]> {
   const plain: IAutoMovieInspectionRequest = parseInspectionRequest(
     (): undefined => undefined,
   );
   return Promise.all(
     passes.map(
-      async (pass: AutoMovieInspectionShade): Promise<IAutoMovieDrawnPass> => {
+      async (
+        pass: AutoMovieInspectionShade,
+        slot: number,
+      ): Promise<IAutoMovieDrawnPass> => {
         const { picture, result } = await drawSessionCall(
           session,
           {
@@ -46,9 +47,18 @@ export async function drawSessionFrame(
             request: {
               ...plain,
               shade: pass,
-              ...(presets?.depth === undefined ? {} : { depth: presets.depth }),
-              ...(presets?.pose === undefined ? {} : { pose: presets.pose }),
+              ...(options.depth === undefined ? {} : { depth: options.depth }),
+              ...(options.pose === undefined ? {} : { pose: options.pose }),
+              ...(options.pick === undefined || slot !== 0
+                ? {}
+                : { pick: [...options.pick] }),
             },
+            ...(options.track === undefined || slot !== 0
+              ? {}
+              : { track: options.track }),
+            ...(options.landmarks === undefined || pass !== "pose"
+              ? {}
+              : { landmarks: options.landmarks }),
             width: session.subject.width,
             height: session.subject.height,
             frame: [seconds],
@@ -72,6 +82,14 @@ export async function drawSessionFrame(
           ...(result.semanticMask === undefined
             ? {}
             : { semanticMask: result.semanticMask }),
+          ...(result.filmCameras === undefined
+            ? {}
+            : { filmCameras: result.filmCameras }),
+          ...(result.picks === undefined ? {} : { picks: result.picks }),
+          ...(result.tracked === undefined ? {} : { tracked: result.tracked }),
+          ...(result.landmarks === undefined
+            ? {}
+            : { landmarks: result.landmarks }),
           ...(result.mouths === undefined ? {} : { mouths: result.mouths }),
         };
       },

@@ -2,12 +2,14 @@ import type {
   IAutoMovieGarmentSection,
   IAutoMovieGarmentWearer,
   IAutoMovieGeometryError,
+  IAutoMovieHumanCanonicalBody,
   IAutoMovieResult,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { garmentLeftAxis } from "../internal/garment-wearer/garmentLeftAxis";
+import { garmentProfileWearer } from "../internal/garment-wearer/garmentProfileWearer";
 import { garmentWearerRows } from "../internal/garment-wearer/garmentWearerRows";
 import { garmentWearerSection } from "../internal/garment-wearer/garmentWearerSection";
 
@@ -58,6 +60,17 @@ export namespace AutoMovieCoreGarmentWearer {
     segment: "pelvis" | "thorax" = "pelvis",
   ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> {
     return garmentLeftAxis(joints, segment);
+  }
+
+  /**
+   * Read a body's colliders as the surface a garment lies on, in the body's
+   * rest frame. Each collider is closed by itself, so neighbours may overlap;
+   * shapes for the simulation alone stay out.
+   */
+  export function body(
+    body: Pick<IAutoMovieHumanCanonicalBody.IBody, "profile">,
+  ): IAutoMovieResult<IAutoMovieGarmentWearer, IAutoMovieGeometryError, null> {
+    return garmentProfileWearer(body.profile);
   }
 
   /**

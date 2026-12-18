@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { IStationeryDrawKindModels } from "../../internal/handheld-accessories/IStationeryDrawKindModels";
 import type { IStationeryDrawParams } from "../../internal/handheld-accessories/IStationeryDrawParams";
 import { STATIONERY_DRAW_BANDS } from "../../internal/handheld-accessories/STATIONERY_DRAW_BANDS";
@@ -85,7 +85,7 @@ export namespace AutoMovieArchetypeStationery {
 
   /** Units shared by the stationery bands and clipboard catalogue. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = STATIONERY_DRAW_UNITS;
 
   /**
@@ -113,7 +113,7 @@ export namespace AutoMovieArchetypeStationery {
    * its selected model.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = STATIONERY_DRAW_BANDS;
 
   /**

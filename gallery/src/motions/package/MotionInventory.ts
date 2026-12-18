@@ -383,6 +383,7 @@ export namespace MotionInventory {
       carryTray: "carryTray",
       carry: "carry",
       carryHang: "carryHang",
+      walkWithLoad: "walkWithLoad",
     },
     AutoMovieMotionHumanCourt: {
       chestPass: "chestPass",

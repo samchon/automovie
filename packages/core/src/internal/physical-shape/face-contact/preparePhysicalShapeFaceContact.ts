@@ -14,9 +14,14 @@ import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/collision/Au
 import type { AutoMovieCorePhysicsFaceContactTypes } from "../../../physics/contact/AutoMovieCorePhysicsFaceContactTypes";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
+import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
+import { sumDoubledArea } from "../../planar-area/sumDoubledArea";
+import { clipPlanarPolygonEdge } from "../../planar-region/clipPlanarPolygonEdge";
 import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
+import { clipConvexInterval } from "../../segment-geometry/clipConvexInterval";
+import { segmentShare } from "../../segment-geometry/segmentShare";
 import { UP } from "../../vectors/vector3/UP";
 import { add as addVector3 } from "../../vectors/vector3/add";
 import { addScaled as addScaledVector3 } from "../../vectors/vector3/addScaled";
@@ -228,12 +233,7 @@ function partition(
 
 /** Read nonzero polygon edges, oriented toward the interior. */
 function polygon(outline: readonly IAutoMovieVector3[]): ISide[] {
-  let twice: number = 0;
-  for (let i: number = 0; i < outline.length; ++i) {
-    const a: IAutoMovieVector3 = outline[i]!;
-    const b: IAutoMovieVector3 = outline[(i + 1) % outline.length]!;
-    twice += a.x * b.z - a.z * b.x;
-  }
+  const twice: number = sumDoubledArea(outline, "x", "z");
   if (twice === 0) return [];
   const sign: number = Math.sign(twice);
   const result: ISide[] = [];
@@ -272,19 +272,16 @@ function prepareClipSegment(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
 ) => readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined {
+  const offsets: readonly ISide["offset"][] = sides.map(({ offset }) => offset);
   return (a, b) => {
-    let from: number = 0;
-    let to: number = 1;
-    for (const side of sides) {
-      const da: number = side.offset(a);
-      const db: number = side.offset(b);
-      if (da < 0 && db < 0) return undefined;
-      if (da < 0) from = Math.max(from, da / (da - db));
-      if (db < 0) to = Math.min(to, da / (da - db));
-      if (from > to) return undefined;
-    }
+    const kept: [number, number] | undefined = clipConvexInterval(
+      offsets,
+      a,
+      b,
+    );
+    if (kept === undefined) return undefined;
     const sample = prepareLerpVector3(a, b);
-    return [sample(from), sample(to)];
+    return [sample(kept[0]), sample(kept[1])];
   };
 }
 
@@ -307,15 +304,9 @@ function prepareSphere(
     let point: IAutoMovieVector3 | undefined;
     for (const [index, { a }] of sides.entries()) {
       const edge: IAutoMovieVector3 = edges[index]!;
-      const u: number = Math.max(
-        0,
-        Math.min(
-          1,
-          dotVector3(
-            subtractVector3(centre, a),
-            edge,
-          ) / squares[index]!,
-        ),
+      const u: number = segmentShare(
+        dotVector3(subtractVector3(centre, a), edge),
+        squares[index]!,
       );
       const candidate: IAutoMovieVector3 = addScaledVector3(a, edge, u);
       const distance: number =
@@ -338,30 +329,29 @@ function preparePolytope(
 ): (
   loops: readonly (readonly IAutoMovieVector3[])[],
 ) => Contact {
+  const distances: readonly ISide["offset"][] = sides.map(
+    ({ offset }) =>
+      (point) =>
+        offset(project(point)),
+  );
+  /** A vertex on the side is kept itself, so its edge adds no crossing. */
+  function crossing(
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+    prior: number,
+    current: number,
+  ): IAutoMovieVector3 | undefined {
+    return prior === 0 || current === 0
+      ? undefined
+      : prepareLerpVector3(from, to)(prior / (prior - current));
+  }
   return (loops) => {
     let best: IAutoMovieVector3 | undefined;
     const candidates: IAutoMovieVector3[] = [];
     for (const loop of loops) {
       let clipped: readonly IAutoMovieVector3[] = loop;
-      for (const side of sides) {
-        const next: IAutoMovieVector3[] = [];
-        let previous: IAutoMovieVector3 | undefined = clipped.at(-1);
-        if (previous === undefined) break;
-        let prior: number = side.offset(project(previous));
-        for (const point of clipped) {
-          const current: number = side.offset(project(point));
-          if ((current < 0 && prior > 0) || (current > 0 && prior < 0))
-            next.push(
-              prepareLerpVector3(previous, point)(
-                prior / (prior - current),
-              ),
-            );
-          if (current >= 0) next.push(point);
-          previous = point;
-          prior = current;
-        }
-        clipped = next;
-      }
+      for (const distance of distances)
+        clipped = clipPlanarPolygonEdge(clipped, distance, 0, crossing);
       for (const point of clipped) {
         candidates.push(point);
         if (best === undefined || point.y < best.y) best = point;
@@ -527,20 +517,23 @@ function prepareRoundPrism(
         tolerance,
       );
     }
-    let lo: number = bottom;
-    let hi: number = top;
-    let found: ReturnType<typeof intersects> = intersects(hi);
+    let found: ReturnType<typeof intersects> = intersects(top);
     if (found.distance > tolerance) return undefined;
-    for (let i: number = 0; i < 52 && hi - lo > tolerance; ++i) {
-      const middle: number = (lo + hi) / 2;
-      const next: ReturnType<typeof intersects> = intersects(middle);
-      if (next.distance > tolerance) lo = middle;
-      else {
-        hi = middle;
+
+    // The last height that meets the prism is the bracket's upper end, so its
+    // witness stays with the clearance.
+    const clearance: number = bracketedBisection(
+      (height: number): boolean => {
+        const next: ReturnType<typeof intersects> = intersects(height);
+        if (next.distance > tolerance) return true;
         found = next;
-      }
-    }
-    return { point: project(found.point), clearance: hi };
+        return false;
+      },
+      bottom,
+      top,
+      tolerance,
+    );
+    return { point: project(found.point), clearance };
   };
 }
 

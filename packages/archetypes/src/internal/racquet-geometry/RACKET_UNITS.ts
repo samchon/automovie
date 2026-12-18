@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeRacket } from "../../sport/equipment/AutoMovieArchetypeRacket";
 
 /** Each racket dimension's unit. */
 export const RACKET_UNITS: Readonly<
-  Record<AutoMovieArchetypeRacket.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeRacket.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   headWidth: "m",

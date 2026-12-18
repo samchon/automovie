@@ -9,7 +9,7 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { varyHumanAnticipation } from "../seeded-variation/varyHumanAnticipation";
 import { resolve as resolveHumanSkill } from "../striking-timing/human-skill/resolve";
 import { prepareHumanTrunkLedInfluence } from "./prepareHumanTrunkLedInfluence";
 
@@ -28,7 +28,7 @@ describe("prepareHumanTrunkLedInfluence", async () => {
     const opened = (level: "novice" | "elite") => {
       const context = skilled(level);
       const led = prepareHumanTrunkLedInfluence(context, { phases, prepares: "approach" }, influence);
-      return { led, lead: AutoMovieMotionHumanVariation.anticipation(context, {}) };
+      return { led, lead: varyHumanAnticipation(context, {}) };
     };
     const novice = opened("novice");
     const elite = opened("elite");

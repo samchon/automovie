@@ -34,8 +34,9 @@ export function readHumanBeatTimes(
         reason: `a tempo of ${source.bpm} beats per minute puts no beat after another`,
         fix: "give a positive tempo",
       });
-    const offset: number = source.offset ?? 0;
     const period: number = 60 / source.bpm;
+    const offset: number =
+      source.offset === "interval" ? period : (source.offset ?? 0);
     const times: number[] = new Array<number>(count);
     times[0] = offset;
     for (let k: number = 1; k < count; ++k) times[k] = offset + k * period;

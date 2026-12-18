@@ -13,8 +13,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { reachArm } from "../reach/reachArm";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import {
   prepareAlignHumanHandSurface,
 } from "../hand-kinematics/prepareAlignHumanHandSurface";
@@ -30,8 +30,8 @@ export function prepareHumanOverHeadBrace(
   apex: IAutoMovieRigidTransform,
   lifted: number,
   bearing: IAutoMovieMotionHumanPreparedPart,
-): ReturnType<typeof AutoMovieMotionHumanReach.arm<string>> {
-  const phases: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach">> = AutoMovieMotionHumanPhases.sequenceResult(
+): ReturnType<typeof reachArm<string>> {
+  const phases: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<"approach">> = prepareAuthoredHumanPhaseSequenceResult(
     context,
     {
       phases: [{ name: "approach", length: lifted, fixed: true, event: false }],
@@ -55,7 +55,7 @@ export function prepareHumanOverHeadBrace(
       rotation: prepareReadPreparedRotation(held.rotation)(lifted),
     });
   return withContactWarnings(
-    AutoMovieMotionHumanReach.arm(context, {
+    reachArm(context, {
       phases: phases.value,
       side,
       recourse: [],

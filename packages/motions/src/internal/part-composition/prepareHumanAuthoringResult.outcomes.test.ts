@@ -107,7 +107,8 @@ test("collects live tracks before indexing inputs and binds after the phase call
     target: first.target,
   };
   const phase: IAutoMovieMotionEvent = { name: "touch", time: 0.5 };
-  const added: IAutoMovieMotionEvent = { ...phase };
+  // A later second, so the part's event is its own and not the clock's.
+  const added: IAutoMovieMotionEvent = { ...phase, time: 0.75 };
   const trace: string[] = [];
   const part: IAutoMovieMotionHumanPreparedPart = {
     ...prepareHumanPart({ inputs: [duplicate], events: [added] }),

@@ -8,7 +8,7 @@ import { shortestDegrees } from "../../scalar-arithmetic/scalarArithmetic/shorte
 import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
 import { ZERO } from "../../vectors/vector3/ZERO";
 import { prepareLerp } from "../../vectors/vector3/prepareLerp";
-import { smoothstep } from "../envelopes/smoothstep";
+import { smoothstep } from "../../unit-step/smoothstep";
 import type { Angles } from "./Angles";
 import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";
 import type { IPosed } from "./IPosed";

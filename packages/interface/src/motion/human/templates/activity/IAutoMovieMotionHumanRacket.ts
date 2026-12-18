@@ -27,10 +27,46 @@ import type { IAutoMovieMotionHumanGymnastics } from "./IAutoMovieMotionHumanGym
  */
 export namespace IAutoMovieMotionHumanRacket {
   /** Parameters. */
-  export interface IParams {
-    /** The position or stroke. */
-    kind: IAutoMovieMotionHumanRacket.Kind;
+  export type IParams = IPosition | ISplit | IStroke;
 
+  /** A ready position or a golf address. */
+  export type IPosition = IBase & {
+    /** The position. */
+    kind: "readyPosition" | "golfAddress";
+  } & (
+      | {
+          /** The setup of a held implement. */
+          address: IStance & IHeldAddress;
+
+          /** The implement. */
+          implement: string;
+        }
+      | {
+          /** The setup of a rehearsal. */
+          address: IStance & IRehearsedAddress;
+
+          /** A rehearsal has no implement. */
+          implement?: undefined;
+        }
+    );
+
+  /** A split step. */
+  export interface ISplit extends IBase {
+    /** The step. */
+    kind: "splitStep";
+
+    /** The widened landing and timed keys. */
+    split: ISplitStep;
+  }
+
+  /** A court stroke. */
+  export interface IStroke extends IBase {
+    /** The stroke. */
+    kind: AutoMovieMotionHumanRacketStroke;
+  }
+
+  /** What every position and stroke accepts. */
+  export interface IBase {
     /** The racket or lead hand; the performer's dominant hand when absent. */
     hand?: "left" | "right";
 
@@ -46,12 +82,6 @@ export namespace IAutoMovieMotionHumanRacket {
      * Omit to rehearse without a prop.
      */
     implement?: string;
-
-    /** The setup for `readyPosition` or `golfAddress`. */
-    address?: IAddress;
-
-    /** The widened landing and timed keys for `splitStep`. */
-    split?: ISplitStep;
 
     /**
      * The desired centre of the striking face at the stroke, in world metres.

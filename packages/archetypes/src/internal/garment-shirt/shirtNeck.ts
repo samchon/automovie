@@ -1,0 +1,99 @@
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypeShirt as Shirt } from "../../garment/AutoMovieArchetypeShirt";
+import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
+
+/**
+ * The shoulder line and the neckline of one face, from the shoulder to the
+ * centre. The hem lies along `Y = 0`, and the centre line at `X = 0`.
+ *
+ * The steps follow `designs/brian/src/base.mjs` of freesewing/freesewing
+ * `8a8de5a271` (MIT, Joost De Cock). The caller states how deep the neck is cut,
+ * which the source fits to a collar. A front's neckline is cut where its facing
+ * ends, as `lineIntersectsCurve` cuts it in
+ * `designs/simon/src/buttonplacket.mjs` 36-43.
+ *
+ * The points read the figures `slopeTurn`, the direction of the shoulder line,
+ * and `<face>.neck`, the neckline's height, which `declareShirt` states.
+ */
+export function shirtNeck(
+  params: Shirt.IParams,
+  shoulder: number,
+  face: "front" | "back",
+): {
+  points: readonly IAutoMovieGarmentDeclaration.Construction[];
+  curve: IAutoMovieGarmentDeclaration.ICurve;
+} {
+  const { torso, halfNeck } = params;
+  const level: IAutoMovieGarmentDeclaration.Coordinate = {
+    at: 0,
+    plus: { [`${face}.neck`]: 1 },
+  };
+  const curve: IAutoMovieGarmentDeclaration.ICurve = {
+    from: "neck",
+    // 207-208.
+    bend:
+      face === "front"
+        ? ["neckHandle", "centreHandle"]
+        : ["neckCorner", "neckline"],
+    to: "neckline",
+  };
+  return {
+    curve,
+    points: [
+      // 81-93. The caller measures up to the shoulder's tip instead of the neck.
+      { type: "point", id: "tip", x: shoulder, y: torso },
+      {
+        type: "shift",
+        id: "slope",
+        from: "tip",
+        degrees: { at: 0, plus: { slopeTurn: 1 } },
+        length: shoulder,
+      },
+      {
+        type: "meet",
+        id: "neck",
+        a: ["tip", "slope"],
+        b: [
+          { x: halfNeck, y: 0 },
+          { x: halfNeck, y: torso },
+        ],
+      },
+      // 186-187 and 197-202: square to the shoulder, down to the neck's depth.
+      { type: "point", id: "neckline", x: 0, y: level },
+      {
+        type: "rotate",
+        id: "neckDown",
+        point: "tip",
+        about: "neck",
+        degrees: -90,
+      },
+      {
+        type: "meet",
+        id: "neckCorner",
+        a: ["neck", "neckDown"],
+        b: ["neckline", { x: halfNeck, y: level }],
+      },
+      ...(face === "front"
+        ? ([
+            // 203-204.
+            {
+              type: "toward",
+              id: "neckHandle",
+              from: "neck",
+              to: "neckCorner",
+              fraction: BRIAN_BLOCK.neck.shoulder,
+            },
+            {
+              type: "toward",
+              id: "centreHandle",
+              from: "neckline",
+              to: "neckCorner",
+              fraction: BRIAN_BLOCK.neck.centre,
+            },
+            { type: "cross", id: "facing", curve, x: params.placket },
+          ] as const)
+        : []),
+    ],
+  };
+}

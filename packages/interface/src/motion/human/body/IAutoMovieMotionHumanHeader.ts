@@ -7,12 +7,10 @@ import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget
  * the ball, read live where it is at the contact second, along the level line
  * toward `target`, then rises back to the stance.
  *
- * The forehead strike is `AutoMovieMotionHumanWeapon.strike`'s head strike. With
- * `speed` the ball leaves the forehead at the contact with the authored
- * velocity (`AutoMovieMotionHumanCustody.strike`); without, the forehead only
- * meets it. The feet stay planted and the arms keep their entry pose. No study
- * of a header's lean and recovery times was located, so both spans are the
- * author's.
+ * With `speed` the ball leaves the forehead at the contact with the authored
+ * velocity; without, the forehead only meets it. The feet stay planted and the
+ * arms keep their entry pose. No study of a header's lean and recovery times
+ * was located, so both spans are the author's.
  *
  * Events: `ready`, `stroke` (the contact, decisive) and `relax`.
  */

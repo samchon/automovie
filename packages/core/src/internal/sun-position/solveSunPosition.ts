@@ -3,6 +3,7 @@ import type {
   IAutoMovieSunPosition,
 } from "@automovie/interface";
 
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { EARTH_RADIUS } from "./EARTH_RADIUS";
 import { POLAR_RATIO } from "./POLAR_RATIO";
 import { RADIAN } from "./RADIAN";
@@ -107,6 +108,6 @@ export function solveSunPosition(
       Math.cos(topocentricHour) * Math.sin(latitude) -
         Math.tan(topocentricDeclination) * Math.cos(latitude),
     ) / RADIAN;
-  const azimuth: number = (((astronomers + 180) % 360) + 360) % 360;
+  const azimuth: number = positiveModulo(astronomers + 180, 360);
   return { zenith: 90 - elevation, azimuth, elevation };
 }

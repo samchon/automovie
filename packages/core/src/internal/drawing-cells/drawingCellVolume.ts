@@ -5,6 +5,7 @@ import type {
 
 import { prepareConvexHull2D as prepareConvexHull2DImplementation } from "../convex-hull/hullQueries/prepareConvexHull2D";
 import { roundDrawingScalar } from "../drawing-rounding/roundDrawingScalar";
+import { sumDoubledArea } from "../planar-area/sumDoubledArea";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { create as createVector3 } from "../vectors/vector3/create";
 import { dot as dotVector3 } from "../vectors/vector3/dot";
@@ -99,13 +100,7 @@ export function drawingCellVolume(
     // the hull collapses in both cases and the cone contributes nothing.
     const hull: IAutoMovieVector3[] = hullOf(flattened);
     if (hull.length < 3) continue;
-    let doubled: number = 0;
-    for (let index: number = 0; index < hull.length; ++index) {
-      const current: IAutoMovieVector3 = hull[index]!;
-      const next: IAutoMovieVector3 = hull[(index + 1) % hull.length]!;
-      doubled += current.x * next.z - next.x * current.z;
-    }
-    const area: number = Math.abs(doubled) / 2;
+    const area: number = Math.abs(sumDoubledArea(hull, "x", "z")) / 2;
     const height: number = Math.abs(
       dotVector3(plane.normal, center) - plane.offset,
     );

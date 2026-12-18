@@ -1,4 +1,3 @@
-import type { IAutoMovieRandom } from "../../../core/IAutoMovieRandom";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
@@ -12,6 +11,7 @@ import type {
 } from "../templates/interaction/IAutoMovieMotionHumanEffectorHeld";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanGaze } from "./IAutoMovieMotionHumanGaze";
+import type { IAutoMovieMotionHumanQuantity } from "./IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 
 /**
@@ -80,6 +80,15 @@ export namespace IAutoMovieMotionHumanLook {
     target: IAutoMovieMotionFrameTarget;
 
     /**
+     * How far to either side of the heading the target may stand as the window opens,
+     * degrees. A target beyond it is refused as unseen. Any bearing when absent.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 180
+     */
+    field?: number;
+
+    /**
      * Which segments may join; `auto`, the eyes, the head and the trunk, when absent.
      */
     recruit?: IAutoMovieMotionHumanGaze.Recruit;
@@ -104,9 +113,9 @@ export namespace IAutoMovieMotionHumanLook {
 
     /**
      * For a `live` target on another performer, how many seconds earlier its pose is
-     * read: the looker's reaction delay. None when absent.
+     * read: the looker's reaction delay, which skill can change. None when absent.
      */
-    delay?: number;
+    delay?: number | IAutoMovieMotionHumanQuantity;
 
     /**
      * The arms that hang free while the trunk turns, let out as a swinging arm is so
@@ -141,8 +150,8 @@ export namespace IAutoMovieMotionHumanLook {
   }
 
   /**
-   * A head roll over a window of an act: the head tilted toward one shoulder and
-   * back, with no target to look at.
+   * A head tilted, and turned when asked, toward one shoulder over a window of an
+   * act and back, with no target to look at.
    *
    * @template Instant The instants the phases name.
    */
@@ -154,13 +163,21 @@ export namespace IAutoMovieMotionHumanLook {
 
     /**
      * The roll at the influence's full weight, degrees of lateral flexion, positive
-     * toward `toward`. A number fixes the roll. A range uses the
-     * performer's proficiency and that range's optional seeded scatter, with
-     * `unit: "degrees"`.
+     * toward `toward`. A number fixes the roll. A range or a quantity is read at the
+     * performer's skill, in degrees.
      */
-    roll: number | IAutoMovieMotionHumanVariation.IRange;
+    roll:
+      | number
+      | IAutoMovieMotionHumanVariation.IRange
+      | IAutoMovieMotionHumanQuantity;
 
-    /** The shoulder a positive roll approaches. Left when absent. */
+    /**
+     * The turn off the facing at the influence's full weight, degrees about the
+     * neck's long axis, positive toward `toward`. None when absent.
+     */
+    yaw?: number | IAutoMovieMotionHumanQuantity;
+
+    /** The shoulder a positive roll or turn approaches. Left when absent. */
     toward?: AutoMovieHumanSide;
   }
 
@@ -277,39 +294,24 @@ export namespace IAutoMovieMotionHumanLook {
     trunk: number;
   }
 
-  /** A conversation's glances to plan. */
+  /** One person's glances through a conversation with one partner. */
   export interface IGlances {
-    /** The participant whose gaze is planned. */
+    /** The person whose gaze it is. */
     subject: string;
+
+    /** The partner they talk with. */
+    partner: string;
 
     /** The speaking turns, ordered by nonnegative film seconds. */
     turns: readonly IAutoMovieMotionHumanConversation.ITurn[];
-
-    /** The subject the participant looks at during a turn. */
-    partner: (turn: IAutoMovieMotionHumanConversation.ITurn) => string;
-
-    /** The participant's seeded stream. */
-    random: IAutoMovieRandom;
-
-    /** The participant's eye height, metres, the height a look away turns from. */
-    eyes: number;
-
-    /**
-     * Whether each turn's last glance ends at the turn's end, releasing the gaze; it
-     * holds past the turn when absent.
-     */
-    release?: boolean;
   }
 
-  /** Gaze layers and the window a share is measured over. */
-  export interface IShare {
-    /** The gaze layers, in time order. */
-    layers: readonly IAutoMovieMotionHumanGaze.ILayer[];
+  /** One person's glances through a group conversation. */
+  export interface IGroupGlances {
+    /** The person whose gaze it is. */
+    subject: string;
 
-    /** The window's start in finite film seconds. */
-    start: number;
-
-    /** The window's end in finite film seconds strictly after `start`. */
-    end: number;
+    /** The speaking turns, ordered by nonnegative film seconds, without overlap. */
+    turns: readonly IAutoMovieMotionHumanConversation.IGroupTurn[];
   }
 }

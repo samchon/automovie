@@ -1,10 +1,11 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeRoundabout } from "../../architecture/structure/AutoMovieArchetypeRoundabout";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { PLAYGROUND_ESTIMATE_SOURCE } from "../playground-mechanisms/PLAYGROUND_ESTIMATE_SOURCE";
 
 /** The dimensions' bands. */
-export const ROUNDABOUT_BANDS: Readonly<Record<AutoMovieArchetypeRoundabout.Dimension, IAutoMovieArchetypeBand>> = {
+export const ROUNDABOUT_BANDS: Readonly<Record<AutoMovieArchetypeRoundabout.Dimension, IAutoMovieModelBand>> = {
   radius: AutoMovieArchetypeBand.metres(
     0.8,
     1.5,

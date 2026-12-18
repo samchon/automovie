@@ -1,8 +1,7 @@
-import "@automovie/core";
+import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
 import { DRINKWARE_BORDEAUX_SOURCE } from "./DRINKWARE_BORDEAUX_SOURCE";
 import { DRINKWARE_CUP_SOURCE } from "./DRINKWARE_CUP_SOURCE";
@@ -13,24 +12,31 @@ import { DRINKWARE_LOOP } from "./DRINKWARE_LOOP";
 import { DRINKWARE_MUG_SOURCE } from "./DRINKWARE_MUG_SOURCE";
 import { DRINKWARE_PET_SOURCE } from "./DRINKWARE_PET_SOURCE";
 
+/** From an empty to a full vessel. */
+const FILL: IAutoMovieModelBand = AutoMovieArchetypeBand.of(
+  "",
+  0,
+  1,
+  "a share of the capacity, from empty to full",
+);
+
 /**
- * The band of each free dimension of a drinking vessel, by kind, with the
- * sources they are read at. One cited band per dimension per kind, in metres
- * and kilograms, published as `AutoMovieArchetypeDrinkware.BANDS`; a mug's and
- * a cup's handle bands are `DRINKWARE_LOOP`. Every band names its source, and
- * one not read at its primary source is provisional.
+ * The band of each dimension of a drinking vessel, by kind. A mug's and a cup's
+ * handle bands are `DRINKWARE_LOOP`. A band not read at its primary source is
+ * provisional.
  */
 export const DRINKWARE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeDrinkware.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeDrinkware.Dimension, IAutoMovieArchetypeBand>
+        Record<AutoMovieArchetypeDrinkware.Dimension, IAutoMovieModelBand>
       >
     >
   >
 > = {
   mug: {
+    fill: FILL,
     height: AutoMovieArchetypeBand.metres(
       3.88 * AutoMovieArchetypeUnits.INCH,
       3.88 * AutoMovieArchetypeUnits.INCH,
@@ -51,12 +57,14 @@ export const DRINKWARE_BANDS: Readonly<
     ),
   },
   cup: {
+    fill: FILL,
     height: AutoMovieArchetypeBand.metres(0.055, 0.055, DRINKWARE_CUP_SOURCE),
     diameter: AutoMovieArchetypeBand.metres(0.09, 0.09, DRINKWARE_CUP_SOURCE),
     ...DRINKWARE_LOOP,
     mass: AutoMovieArchetypeBand.of("kg", 0.18, 0.18, DRINKWARE_CUP_SOURCE),
   },
   glass: {
+    fill: FILL,
     height: AutoMovieArchetypeBand.metres(
       0.14,
       0.15,
@@ -78,6 +86,7 @@ export const DRINKWARE_BANDS: Readonly<
     ),
   },
   wineGlass: {
+    fill: FILL,
     height: AutoMovieArchetypeBand.metres(0.15, 0.16, DRINKWARE_ISO_3591_SOURCE),
     diameter: AutoMovieArchetypeBand.metres(
       0.063,
@@ -108,6 +117,7 @@ export const DRINKWARE_BANDS: Readonly<
     ),
   },
   beerBottle: {
+    fill: FILL,
     neckDiameter: AutoMovieArchetypeBand.metres(
       0.026,
       0.026,
@@ -115,6 +125,7 @@ export const DRINKWARE_BANDS: Readonly<
     ),
   },
   waterBottle: {
+    fill: FILL,
     height: AutoMovieArchetypeBand.metres(
       0.197,
       0.229,
@@ -136,6 +147,7 @@ export const DRINKWARE_BANDS: Readonly<
     ),
   },
   wineBottle: {
+    fill: FILL,
     height: AutoMovieArchetypeBand.metres(
       0.2895,
       0.329,

@@ -34,6 +34,7 @@ import { readGeometryFailureReason } from "../../geometry-result/readGeometryFai
 import { continueSeamStations } from "../../seam-station/continueSeamStations";
 import { solidChainSurface } from "../../solid-join/solidChainSurface";
 import { retain } from "../../surface-frame/engineLoftFrameSource/retain";
+import { smootherstep } from "../../unit-step/smootherstep";
 import { viewLoftInputs } from "../../view-loft-inputs/viewLoftInputs";
 import { CONTINUITY } from "./CONTINUITY";
 import type { ICreatePole } from "./ICreatePole";
@@ -257,10 +258,10 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
         .filter((s: number): boolean => !tips.includes(s))
         .map((s: number): number => Math.abs(s - tip)),
     );
-    caps.push((s: number): number => {
-      const x: number = Math.min(1, Math.abs(s - tip) / span);
-      return 1 - x * x * x * (10 - 15 * x + 6 * x * x);
-    });
+    caps.push(
+      (s: number): number =>
+        1 - smootherstep(Math.min(1, Math.abs(s - tip) / span)),
+    );
   }
   stations.sort((a: number, b: number): number => a - b);
   /** Read the strongest cap-shoulder weight at station `s`. */

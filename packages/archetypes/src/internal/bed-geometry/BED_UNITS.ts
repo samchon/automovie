@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
 
 /** Metres for bed geometry and kilograms for empty model mass. */
 export const BED_UNITS: Readonly<
-  Record<AutoMovieArchetypeBed.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeBed.Dimension, AutoMovieModelUnit>
 > = {
   width: "m",
   length: "m",

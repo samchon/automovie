@@ -1,0 +1,169 @@
+import {
+  AutoMovieArchetypeExerciseBike,
+  AutoMovieArchetypeJumpRope,
+  AutoMovieArchetypeRowingMachine,
+} from "@automovie/archetypes";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+
+import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+/**
+ * A rider keeps the saddle, pedals and grips while the crank turns, a rower's
+ * hips ride the sliding seat while feet and hands stay connected, and a skipper
+ * keeps both handles while each turn passes under feet that have left the floor.
+ */
+export function conditioningMachineFeatures(): readonly IMotionFeatureCase[] {
+  return [
+    {
+      name: "machine-cycling",
+      performers: [PERFORMER],
+      props: [
+        AutoMovieMotionHumanObject.prop(
+          "machine",
+          requireArchetypeFixture(AutoMovieArchetypeExerciseBike.create()),
+          { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
+        ),
+      ],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "ride",
+        template: AutoMovieMotionHumanWorkout.cycling,
+        params: {
+          on: "machine",
+          seat: "saddle",
+          feet: { left: "leftPedal", right: "rightPedal" },
+          hands: { left: "leftGrip", right: "rightGrip" },
+          crank: "crank",
+          count: 2,
+          period: 1,
+          ready: 2,
+        },
+      }).node,
+      promises: [
+        { type: "order", instants: ["drive1", "drive2", "pedalled"] },
+        { type: "last", from: "drive1", to: "drive2", minimum: 1 },
+        // The saddle carries the rider: the hips keep their place on it.
+        {
+          type: "travel",
+          point: { type: "joint", bone: "hips" },
+          from: "drive1",
+          to: "drive2",
+          measure: "distance",
+          maximum: AutoMovieCoreFilmTolerance.SITE,
+        },
+        ...held(["leftHand", "rightHand", "leftFoot", "rightFoot"], "drive1", "pedalled"),
+      ],
+    },
+    {
+      name: "machine-rowing",
+      performers: [PERFORMER],
+      props: [
+        AutoMovieMotionHumanObject.prop(
+          "machine",
+          requireArchetypeFixture(AutoMovieArchetypeRowingMachine.create()),
+          { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
+        ),
+      ],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "row",
+        template: AutoMovieMotionHumanWorkout.rowing,
+        params: {
+          on: "machine",
+          seat: "seat",
+          feet: { left: "leftFoot", right: "rightFoot" },
+          hands: { left: "leftGrip", right: "rightGrip" },
+          seatTravel: "seatTravel",
+          handleTravel: "handleTravel",
+          seatStroke: 0.5,
+          handleStroke: 0.8,
+          count: 2,
+          ready: 2,
+          legs: 0.6,
+          pull: 0.4,
+          handsAway: 0.4,
+          recover: 0.8,
+        },
+      }).node,
+      promises: [
+        { type: "order", instants: ["finish1", "finish2", "returned"] },
+        // The hips ride the seat back through the drive.
+        {
+          type: "travel",
+          point: { type: "joint", bone: "hips" },
+          from: { type: "film", bound: "start" },
+          to: "finish1",
+          measure: "floor",
+          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
+        ...held(["leftHand", "rightHand", "leftFoot", "rightFoot"], "finish1", "returned"),
+      ],
+    },
+    {
+      name: "machine-jump-rope",
+      performers: [PERFORMER],
+      props: [
+        AutoMovieMotionHumanObject.prop(
+          "rope",
+          requireArchetypeFixture(
+            AutoMovieArchetypeJumpRope.create({
+              swing: { separation: 0.6, reach: 0.9 },
+            }),
+          ),
+          { at: { x: 0, y: 0.9, z: 0 }, yaw: 0 },
+        ),
+      ],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "skip",
+        template: AutoMovieMotionHumanWorkout.jumpRope,
+        params: {
+          prop: "rope",
+          rotation: "ropeTurn",
+          leftGrip: "leftGrip",
+          rightGrip: "rightGrip",
+          cord: "cordTop",
+          count: 3,
+          period: 0.6,
+          flight: 0.25,
+          enter: 1,
+        },
+      }).node,
+      promises: [
+        { type: "order", instants: ["ropeUnder1", "ropeUnder2", "ropeUnder3"] },
+        // Both feet are off the floor while the cord passes under them.
+        {
+          type: "height",
+          bones: ["leftFoot", "rightFoot"],
+          during: { type: "at", instants: ["ropeUnder1", "ropeUnder2"] },
+          minimum: 0,
+        },
+        ...held(["leftHand", "rightHand"], "ropeUnder1", "ropeUnder3"),
+      ],
+    },
+  ];
+}
+
+/** The parts stay connected from one instant to another. */
+function held(
+  parts: readonly ("leftHand" | "rightHand" | "leftFoot" | "rightFoot")[],
+  from: IMotionFeatureCase.Instant,
+  to: IMotionFeatureCase.Instant,
+): IMotionFeaturePromise[] {
+  return parts.map(
+    (part): IMotionFeaturePromise => ({
+      type: "contact",
+      part,
+      open: true,
+      during: { type: "between", from, to },
+    }),
+  );
+}
+
+/** The athlete. */
+const PERFORMER: IMotionFeatureCase.IPerformer = {
+  subject: "a",
+  body: "m-average",
+};

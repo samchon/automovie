@@ -10,25 +10,30 @@ import type {
   IAutoMovieResult,
   IAutoMovieEntity,
   IAutoMovieMotionLegged,
+  IAutoMovieMotionMovement,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { AutoMovieMotionLegged } from "@automovie/motions";
+import {
+  AutoMovieMotionLegged,
+  AutoMovieMotionQuadrupedGait,
+} from "@automovie/motions";
 
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
+import { playMovement } from "./playMovement";
 
 /**
  * Move a quadruped archetype along a trajectory by the legged law
  * (`AutoMovieMotionLegged.move`) over the animal's entity
- * (`AutoMovieArchetypeQuadrupedEntity.of`), as the playground's ride reader.
+ * (`AutoMovieCoreEntity.fromModel`), as the playground's ride reader.
  *
  * The trajectory is planned by the engine (`AutoMovieCoreMotionTrajectoryPlanner`), and the
- * animal's own species table times its footfalls at its withers height, hip
- * height, mass and tempo, so a trajectory its gaits cannot cover is refused before
+ * table of the animal's kind times its footfalls at its withers height, hip
+ * height and mass, so a trajectory its gaits cannot cover is refused before
  * the take plays. Each film second reads the plan's root as the animal's
  * placement and draws the animal at the plan's pose
  * (`AutoMovieCoreEntity.prepareDraw`), its neck nodding, as an archetype re-posed
@@ -48,13 +53,14 @@ export function playgroundLeggedMove(
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   const result = playgroundLeggedMove.prepare(animal, trajectory, subject);
   if (!result.success) return result;
-  const { plan, prepared, restLinks } = result.value;
-  const project = animal.prepareLinkedPose(prepared.entity, restLinks);
-  const draw = project === undefined
-    ? AutoMovieCoreEntity.prepareDrawFromLinks(animal, prepared.entity, restLinks)
-    : undefined;
+  const { plan, movement, prepared, restLinks } = result.value;
+  const draw = AutoMovieCoreEntity.prepareDrawFromLinks(
+    animal,
+    prepared.entity,
+    restLinks,
+  );
   const value: ArchetypeRegistry.IRide = {
-    plan,
+    movement,
     linkParts: prepared.entity.bodies.flatMap(({ parts }) => parts),
     at: (seconds: number): ArchetypeRegistry.ISample => {
       const pose: IAutoMovieMotionPose<AutoMovieQuadrupedLink> =
@@ -75,8 +81,7 @@ export function playgroundLeggedMove(
               };
         },
       );
-      const admitted = project?.(posed.links, frames);
-      const full = draw === undefined ? undefined : animal.reposed(draw(posed.links).parts, frames);
+      let model: archetypes.AutoMovieArchetype<string, string> | undefined;
       return {
         placement: {
           translation: pose.root.position,
@@ -84,8 +89,9 @@ export function playgroundLeggedMove(
           scale: { x: 1, y: 1, z: 1 },
         },
         state: {},
-        ...(admitted === undefined ? {} : { frame: admitted.frame }),
-        get archetype() { return admitted?.model() ?? full!; },
+        get archetype() {
+          return (model ??= animal.reposed(draw(posed.links).parts, frames));
+        },
       };
     },
     instants: plan.instants.map(
@@ -104,6 +110,7 @@ export namespace playgroundLeggedMove {
   /** A prepared legged route and the skeleton needed to draw it. */
   export interface IPrepared extends ISkeleton {
     plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
+    movement: IAutoMovieMotionMovement;
   }
 
   interface ISkeleton {
@@ -111,7 +118,7 @@ export namespace playgroundLeggedMove {
     restLinks: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>;
   }
 
-  /** Both a solo walk and a draft team need the animal's original gait inputs. */
+  /** A solo walk and a draft team read the same gait inputs. */
   export interface IInputs extends ISkeleton {
     move: IAutoMovieMotionLegged.IMove<string, string, AutoMovieQuadrupedLink, string>;
   }
@@ -125,11 +132,13 @@ export namespace playgroundLeggedMove {
     const input: IAutoMovieResult<IInputs, IAutoMovieError, null> = inputs(animal, trajectory, subject);
     if (!input.success) return input;
     const { move, prepared, restLinks } = input.value;
-    const moved: IAutoMovieMotionLegged.IMoveResult<string, string, AutoMovieQuadrupedLink> =
-      PlaygroundConstraintRefusal.located(AutoMovieMotionLegged.move(move), subject);
+    const movement: IAutoMovieMotionMovement = AutoMovieMotionLegged.move(move);
+    const moved: ReturnType<typeof playMovement.rig> =
+      PlaygroundConstraintRefusal.located(playMovement.rig(movement), subject);
     const warnings: IAutoMovieError[] = [...(input.warnings ?? []), ...(moved.warnings ?? [])];
     if (!moved.success) return { ...moved, value: null, warnings };
-    return { ...moved, value: { plan: moved.value.plan, prepared, restLinks }, warnings };
+    const plan = moved.value as IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
+    return { ...moved, value: { plan, movement, prepared, restLinks }, warnings };
   }
 
   /** Prepare the path and rest geometry without scheduling the gait twice. */
@@ -144,7 +153,9 @@ export namespace playgroundLeggedMove {
     );
     if (!planned.success) return { ...planned, value: null };
     const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> = {
-      ...archetypes.AutoMovieArchetypeQuadrupedEntity.of(animal),
+      ...(AutoMovieCoreEntity.fromModel(
+        animal,
+      ) as IAutoMovieEntity<AutoMovieQuadrupedLink>),
       id: subject,
     };
     const prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string> =
@@ -153,12 +164,11 @@ export namespace playgroundLeggedMove {
     const hip: number = restLinks.leftHindFemur.position.y;
     const dimensions: Readonly<Partial<Record<string, number>>> = animal.dimensions;
     const move: IInputs["move"] = {
-      table: archetypes.AutoMovieArchetypeQuadruped.species(animal).table,
+      table: AutoMovieMotionQuadrupedGait.TABLES[animal.archetype as AutoMovieMotionQuadrupedGait.Kind],
       body: {
         withers: dimensions.withersHeight!,
         hip,
         mass: animal.properties.mass,
-        ...(dimensions.tempo === undefined ? {} : { tempo: dimensions.tempo }),
       },
       trajectory: planned.value,
       entity,

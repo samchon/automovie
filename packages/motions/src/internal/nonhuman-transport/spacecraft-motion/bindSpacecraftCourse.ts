@@ -11,7 +11,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionSpacecraft } from "../../../primitives/entity/aircraft/AutoMovieMotionSpacecraft";
+import type { ISpacecraftResult } from "./ISpacecraftResult";
 import { bindEntityRootMotion } from "../bindEntityRootMotion";
 import { holdEntityPlan } from "../holdEntityPlan";
 
@@ -25,7 +25,7 @@ export function bindSpacecraftCourse<Link extends string>(
   >,
   entry?: IAutoMovieErrorLocation,
   rotation?: () => IAutoMovieQuaternion,
-): AutoMovieMotionSpacecraft.IResult<Link> {
+): ISpacecraftResult<Link> {
   const value: IAutoMovieMotionEntityPlan<Link> | null =
     motion.value !== null
       ? bindEntityRootMotion(entity, motion.value).value

@@ -1,7 +1,9 @@
-import type { IAutoMovieMotionScalarKey } from "./IAutoMovieMotionScalarKey";
+import type { IAutoMovieMotionHumanDriveKey } from "./IAutoMovieMotionHumanDriveKey";
 
-/** Travel of one prop articulation on the current action clock. */
-export interface IAutoMovieMotionHumanDriveKeys {
+/** Travel of one prop articulation on the action clock. */
+export interface IAutoMovieMotionHumanDriveKeys<
+  Instant extends string = string,
+> {
   /** Subject identifier of the driven prop. */
   readonly prop: string;
 
@@ -9,12 +11,10 @@ export interface IAutoMovieMotionHumanDriveKeys {
   readonly articulation: string;
 
   /**
-   * Keys in strictly increasing action-local seconds.
-   *
-   * Values are unwrapped degrees for turns and metres for translations.
-   * Velocity keys use the same unit per second.
+   * The travels it passes, in time order. It rests where the action is entered
+   * until the first of them and keeps the last.
    *
    * @minItems 1
    */
-  readonly keys: readonly IAutoMovieMotionScalarKey[];
+  readonly keys: readonly IAutoMovieMotionHumanDriveKey<Instant>[];
 }

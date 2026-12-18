@@ -163,8 +163,10 @@ export namespace AutoMovieCoreConstruction {
    * Complete native scalar2 and signed frame2 determine every phase and mixed
    * derivative by the existing native and world product rules. Compatibility
    * rows are validated at their own density and remain unchanged. The admitted
-   * additional displacement is absent or phase-constant lift2; reliefs and
-   * phase-dependent lifts require another whole-boundary certificate.
+   * additional displacement is absent or phase-constant lift2. A relief whose
+   * station window leaves the end station out is zero about the end; one that
+   * reaches it, and phase-dependent lifts, require another whole-boundary
+   * certificate.
    *
    * Regularity uses a sufficient analytic condition: the frame's first axis
    * derivatives lie in the section plane, and the complete station velocity has

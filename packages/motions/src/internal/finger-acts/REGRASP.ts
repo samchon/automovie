@@ -2,12 +2,25 @@ import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMoti
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { recoveredCuts } from "./recoveredCuts";
 
-/** Regrip the held object on the entered base and recover from the regrasped end. */
+/** A held object moves within its hand, on the entered stance. */
 export const REGRASP: ReturnType<typeof AutoMovieMotionCompiler.human<"regrasp", "regrasped">> =
   prepareBuiltinMotion<"regrasp", "regrasped">(() =>
     AutoMovieMotionCompiler.human<"regrasp", "regrasped">({
       type: "human",
-      timing: { type: "prepared", index: 0 },
+      timing: {
+        type: "sequence",
+        props: {
+          phases: [
+            {
+              name: "regrasp",
+              length: { type: "parameter", name: "duration" },
+              fixed: true,
+              event: false,
+            },
+          ],
+          names: { end: "regrasped" },
+        },
+      },
       base: { type: "entered", props: {} },
       parts: [{ type: "input", operation: "custodyRegrip", index: 0 }],
       policy: {

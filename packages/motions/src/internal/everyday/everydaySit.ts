@@ -3,18 +3,30 @@ import type {
   IAutoMovieMotionHumanSit,
 } from "@automovie/interface";
 
-import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
-import { interrupts as sitInterrupts } from "../seated-placement/sit/interrupts";
-import { prepareSit } from "./prepareSit";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { EVERYDAY_SIT } from "./EVERYDAY_SIT";
+import { declareEverydayBalance } from "./declareEverydayBalance";
 
-/**
- * Sit on the declared seat and hold the resulting posture.
- */
+/** Sit on the declared seat and stay in the posture reached. */
 export function everydaySit(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
-): ReturnType<typeof prepareSit> {
-  return prepareSit(context, context.params, {
-    interrupts: sitInterrupts,
-    yields: UPPER_BODY_YIELDS,
+): ReturnType<typeof EVERYDAY_SIT> {
+  const { balance, ...seating }: IAutoMovieMotionHumanSit.IParams =
+    context.params;
+  const {
+    clock,
+    operation,
+  }: ReturnType<typeof AutoMovieMotionHumanBase.prepareSeating> =
+    AutoMovieMotionHumanBase.prepareSeating(seating);
+  return EVERYDAY_SIT(context, {
+    timing: clock,
+    operands: [operation],
+    groups: [
+      declareEverydayBalance<"start" | "seatContact">(balance, {
+        by: "hips",
+        start: "start",
+        end: "seatContact",
+      }),
+    ],
   });
 }

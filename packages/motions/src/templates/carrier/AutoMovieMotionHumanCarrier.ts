@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHoldHandles,
@@ -10,11 +11,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanHoldHandles } from "../../internal/assisted-transitions/HumanHoldHandles";
-import { carrierApproachCart } from "../../internal/carrier/carrierApproachCart";
-import { carrierPush } from "../../internal/carrier/carrierPush";
-import { carrierPushCart } from "../../internal/carrier/carrierPushCart";
-import { carrierSupportTransfer } from "../../internal/carrier/carrierSupportTransfer";
+import { CARRIED_HANDS } from "../../internal/carrier/CARRIED_HANDS";
+import { approachCarrier } from "../../internal/carrier/approachCarrier";
+import { crossDock } from "../../internal/carrier/crossDock";
+import { handleGrip } from "../../internal/carrier/handleGrip";
+import { pushCarrier } from "../../internal/carrier/pushCarrier";
 
 /** Actions for a performer working with or crossing between carriers. */
 export namespace AutoMovieMotionHumanCarrier {
@@ -29,27 +30,31 @@ export namespace AutoMovieMotionHumanCarrier {
   }
 
   /**
-   * Walk to a stationary cart and close both hands on its handles. The stop
-   * falls inside the overlap of the performer's two reach intervals projected
-   * along the approach. The grip load time comes from `grip.load`.
+   * Walk to a stationary cart and close both hands on its handles.
+   *
+   * The walk stops where the performer reaches both handles. The hands leave at
+   * `reachHandles` and close at the decisive `handlesOn`.
    *
    * @param context The standing performer, cart and its handle sites.
    * @returns The walk, paired grasp and settled `handlesOn` event.
-   * @throws {Error} For a non-standing entry, missing
-   *   handle or cart, or when no stance on the approach reaches both grips.
-   * @mechanics local stance fitted to the two wrist-reach intervals
+   * @mechanics delegated
    */
   export function approachCart(
     context: IAutoMovieMotionHumanActionContext<IApproachCart>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    return carrierApproachCart(context);
+    return approachCarrier(context);
   }
 
   /**
-   * Take a placed carrier's handles and keep them through the hold.
+   * Take a carrier's handles over a walk and keep them through the hold.
+   *
+   * The walk underneath owns the steps and the trunk. The hands close at
+   * `handlesOn`, open at `handlesOff` and are back on the walk's arm swing at the
+   * end.
    *
    * @param context The carrier, named handles and hold.
    * @returns The prepared bilateral reach and grip windows.
+   * @mechanics delegated
    */
   export function holdHandles(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHoldHandles>,
@@ -58,7 +63,30 @@ export namespace AutoMovieMotionHumanCarrier {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return HumanHoldHandles(context);
+    const {
+      on,
+      left = "leftHandle",
+      right = "rightHandle",
+      duration,
+      transition,
+    }: IAutoMovieMotionHumanHoldHandles = context.params;
+    const times = { time: "held", release: "letGo", back: "end" };
+    return CARRIED_HANDS(context, {
+      timing: {
+        phases: [
+          { name: "reach", length: transition, fixed: true },
+          { name: "held", length: duration - 2 * transition, still: true },
+          { name: "letGo", length: transition, fixed: true },
+        ],
+        names: { held: "handlesOn", letGo: "handlesOff" },
+      },
+      groups: [
+        [
+          handleGrip(on, left, "left", times),
+          handleGrip(on, right, "right", times),
+        ],
+      ],
+    });
   }
 
   /**
@@ -67,16 +95,10 @@ export namespace AutoMovieMotionHumanCarrier {
    * Both feet enter planted on `from`. The lead sole lands on `to` while
    * the trailing sole still bears on `from`. The trailing landing is decisive.
    * Both soles and the root then hold their marks in the destination frame.
-   * Stationary and co-moving docks are checked at entry and trailing touchdown.
    * Cuts to standing or walking open at the decisive `trailContact`.
    *
    * @param context The entered stance, named rectangular surfaces and film offset.
-   * @returns The prepared transfer, contact cues and live carrier inputs,
-   *   or `base` findings on `from`, `to` or `landing`
-   *   for missing or ineligible surface geometry, a displaced dock, an
-   *   unsupported entry or a landing outside the short-step reach.
-   *   `base` on `seconds` for duration outside 1.2 to 3 seconds, or on
-   *   `docking` for an unsupported docking mode.
+   * @returns The prepared transfer and contact cues.
    * @mechanics delegated
    */
   export function supportTransfer(
@@ -86,7 +108,7 @@ export namespace AutoMovieMotionHumanCarrier {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return carrierSupportTransfer(context);
+    return crossDock(context);
   }
 
   /** One level leg with the carrier already in its travelling attitude. */
@@ -112,13 +134,23 @@ export namespace AutoMovieMotionHumanCarrier {
    *
    * @param context The loaded cart, handles and forward travel marks.
    * @returns The pushing row of {@link push}, with its authored exit.
-   * @throws {Error} As {@link push}.
    * @mechanics delegated
    */
   export function pushCart(
     context: IAutoMovieMotionHumanActionContext<IPushCart>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    return carrierPushCart(context);
+    const { to, ...params }: IPushCart = context.params;
+    return pushCarrier(
+      { ...context, params: { ...params, direction: "push" } },
+      to === undefined
+        ? {
+            type: "kept",
+            of: { type: "root" },
+            from: { type: "root", entity: params.carrier },
+            to: { type: "world", transform: params.arrival },
+          }
+        : floorMark(to),
+    );
   }
 
   /**
@@ -144,13 +176,9 @@ export namespace AutoMovieMotionHumanCarrier {
    * `settle` time. `release` at the end permits a cut to stand or walk.
    * With `retain` the release is omitted and a cut to stand keeps the grip.
    * The measured resistance sets the walking pace and the trunk effort.
-   * Replaying the same occurrence keeps the foot schedule and cue times.
    *
    * @param context The standing occurrence, loaded carrier and paired marks.
    * @returns The prepared walk, carrier path, grip windows and cuts.
-   * @throws {Error} For an unsupported entry base,
-   *   unplanted feet, negative settle time, invalid resistance, missing
-   *   handle, conflicting handle claims or an unreachable grip.
    * @see https://doi.org/10.1007/BF00242278
    * @see https://doi.org/10.1080/00140130600665869
    * @mechanics delegated
@@ -158,7 +186,17 @@ export namespace AutoMovieMotionHumanCarrier {
   export function push(
     context: IAutoMovieMotionHumanActionContext<IParams>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    return carrierPush(context);
+    return pushCarrier(context, floorMark(context.params.to));
+  }
+
+  /** State a floor point as the place the walk ends. */
+  function floorMark(
+    position: IAutoMovieVector3,
+  ): IAutoMovieMotionFrameTargetWorld {
+    return {
+      type: "world",
+      transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
   }
 
   /** The optional floor destination of a cart push. */

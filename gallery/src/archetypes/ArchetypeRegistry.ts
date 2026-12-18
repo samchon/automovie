@@ -1,7 +1,8 @@
 import * as archetypes from "@automovie/archetypes";
 import type {
   IAutoMovieArchetypeError,
-  IAutoMovieMotionEntityPlan,
+  IAutoMovieCompiledModel,
+  IAutoMovieMotionMovement,
   IAutoMovieTransform,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -138,6 +139,7 @@ const STABLE_PRODUCER_IDS: Readonly<Record<string, string>> = {
   AutoMovieArchetypeFireTorch: "createFireTorch",
   AutoMovieArchetypeInfusionStand: "createInfusionStand",
   AutoMovieArchetypeLantern: "createLantern",
+  AutoMovieArchetypeLiddedCase: "createLiddedCase",
   AutoMovieArchetypeMoldedCrate: "createMoldedCrate",
   AutoMovieArchetypePendantLamp: "createPendantLamp",
   AutoMovieArchetypePlankCoffer: "createPlankCoffer",
@@ -452,7 +454,7 @@ export namespace ArchetypeRegistry {
   export type Model = archetypes.AutoMovieArchetype<
     string,
     string,
-    archetypes.AutoMovieArchetypeMass.IProperties | null
+    IAutoMovieCompiledModel.IMassProperties | null
   >;
 
   /** A factory and only the metadata website consumers use. */
@@ -706,8 +708,7 @@ export namespace ArchetypeRegistry {
   }
 
   /**
-   * A ride on the film clock, read the same whether a vehicle law or an
-   * archetype ride plans it.
+   * A ride on the film clock, read the same whatever movement carries it.
    */
   export interface IRide {
     /** Parts carried by rig links independently of scalar articulation tracks. */
@@ -719,8 +720,8 @@ export namespace ArchetypeRegistry {
     /** The ride's named instants: the trajectory's and any its support adds. */
     instants: readonly IInstant[];
 
-    /** The existing plan when something follows the ride's moving sites. */
-    plan?: IAutoMovieMotionEntityPlan;
+    /** The declared movement when something follows the ride's moving sites. */
+    movement?: IAutoMovieMotionMovement;
   }
 
   /** One film second of a ride. */
@@ -737,12 +738,6 @@ export namespace ArchetypeRegistry {
      * law's ride, whose state alone moves the archetype at rest.
      */
     archetype?: archetypes.AutoMovieArchetype<string, string>;
-
-    /** Contact on the admitted link pose before publishing the model. */
-    frame?: (id: string) => IAutoMovieTransform;
-
-    /** Evidence retained when posed articulation uses its admitted fallback. */
-    articulation?: archetypes.AutoMovieArchetypeRide.ISample<string, string>["articulation"];
   }
 
   /** A ride's named instant. */
@@ -758,7 +753,7 @@ export namespace ArchetypeRegistry {
   const TRAJECTORY_EXPRESSIONS: Readonly<Record<string, string>> = {
     createCar: "AutoMovieMotionVehicle.drive",
     createChariot: "AutoMovieMotionVehicle.drive",
-    createTransitBus: "AutoMovieArchetypeRide.along",
+    createTransitBus: "AutoMovieCoreMotionTrajectoryPlanner.plan",
     createBicycle: "AutoMovieMotionVehicle.drive",
     createMotorcycle: "AutoMovieMotionVehicle.drive",
     createDoubleScull: "AutoMovieMotionVehicle.drive",
@@ -766,8 +761,8 @@ export namespace ArchetypeRegistry {
     createPony: "AutoMovieMotionLegged.move",
     createDog: "AutoMovieMotionLegged.move",
     createOx: "AutoMovieMotionLegged.move",
-    createCart: "AutoMovieArchetypeRide.along",
-    createCarriage: "AutoMovieArchetypeRide.along",
+    createCart: "AutoMovieCoreMotionTrajectoryPlanner.plan",
+    createCarriage: "AutoMovieCoreMotionTrajectoryPlanner.plan",
   };
 
   /** Find the namespace metadata by the function used in dispatcher tables. */
@@ -784,9 +779,16 @@ export namespace ArchetypeRegistry {
 
   /** Installed factories that expose typed admission instead of a bare model. */
   const VALIDATING: ReadonlySet<unknown> = new Set(
+    // The generated table names what the sources declared when it was last
+    // refreshed; only an owner and method the installed package still exports
+    // can be admitted.
     Object.entries(ARCHETYPE_VALIDATING_FACTORIES).flatMap(([owner, methods]) => {
-      const namespace: object = Reflect.get(archetypes, owner);
-      return methods.map((name: string): unknown => Reflect.get(namespace, name));
+      const namespace: unknown = Reflect.get(archetypes, owner);
+      if (!isRecord(namespace)) return [];
+      return methods.flatMap((name: string): unknown[] => {
+        const factory: unknown = Reflect.get(namespace, name);
+        return isFactory(factory) ? [factory] : [];
+      });
     }),
   );
 

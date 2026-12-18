@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSled } from "../../gym/AutoMovieArchetypeSled";
 
 /** Each push sled dimension's unit. */
 export const SLED_UNITS: Readonly<
-  Record<AutoMovieArchetypeSled.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeSled.Dimension, AutoMovieModelUnit>
 > = {
   height: "m",
   spacing: "m",

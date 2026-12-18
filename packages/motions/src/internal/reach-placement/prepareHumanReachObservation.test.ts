@@ -8,7 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -44,8 +44,8 @@ test("an observed reach keeps its entry site and finding while the live site tra
     ...entrance, prop: (): IAutoMovieMotionHumanPropReader => prop,
   };
   const nominal: IAutoMovieMotionHumanActionContext = prepareHumanReachObservation(context, "slider");
-  function bind(source: IAutoMovieMotionHumanActionContext): ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> {
-    return AutoMovieMotionHumanFrame.prepareAt(source, {
+  function bind(source: IAutoMovieMotionHumanActionContext): ReturnType<typeof prepareReferenceFrameAt> {
+    return prepareReferenceFrameAt(source, {
       target: { type: "site", entity: "slider", site: "handle" },
     });
   }

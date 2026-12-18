@@ -1,5 +1,6 @@
 import type {
   IAutoMovieDrawDescription,
+  IAutoMovieDrawFlowResult,
   IAutoMovieDrawResult,
 } from "@automovie/interface";
 
@@ -61,6 +62,12 @@ export interface IAutoMovieRenderDrawPage {
     ) => Promise<IAutoMovieDrawResult>,
     arg: IAutoMovieRenderDrawPageRequest.IDraw,
   ): Promise<IAutoMovieDrawResult>;
+  evaluate(
+    task: (
+      arg: IAutoMovieRenderDrawPageRequest.IFlow,
+    ) => Promise<IAutoMovieDrawFlowResult>,
+    arg: IAutoMovieRenderDrawPageRequest.IFlow,
+  ): Promise<IAutoMovieDrawFlowResult>;
 
   /** Close the page. */
   close(): Promise<unknown>;

@@ -11,21 +11,21 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** The world height of a horizontal flight surface at action origin. */
 export function waterEntrySupport(
   context: IAutoMovieMotionHumanActionContext,
-  support: IAutoMovieMotionHumanFlight.IWaterEntry["support"],
+  support: NonNullable<IAutoMovieMotionHumanFlight.ITakeoff["support"]>,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   if (support.kind === "ground")
     return { success: true, value: support.height ?? 0 };
   let admitted: IAutoMovieResult<IAutoMovieMotionHumanPerformanceAim.IResult, IAutoMovieMotionError, null>;
   if (support.point === undefined) {
     const frame: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
-      AutoMovieMotionHumanFrame.prepareAt(context, {
+      prepareReferenceFrameAt(context, {
         target: { type: "root", entity: support.subject },
       })(0);
     admitted = frame.success ? { ...frame, value: {

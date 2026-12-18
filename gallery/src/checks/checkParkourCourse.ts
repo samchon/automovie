@@ -363,16 +363,15 @@ function compareDecoded(
   let key: checkParkourCourse.IWitness = { time: 0, bone: "", value: 0 };
   let between: checkParkourCourse.IWitness = { time: 0, bone: "", value: 0 };
   const worst = (seconds: number, best: checkParkourCourse.IWitness): checkParkourCourse.IWitness => {
-    const decoded: SceneTrack.IPlacement[] = reader.sample(seconds)[group]!;
+    const decoded: IAutoMovieResolvedBones = certifyTrackClearance.resolve(reader.sample(seconds)[group]!);
     const performed: IAutoMovieResolvedBones = bones(seconds);
     let found: checkParkourCourse.IWitness = best;
-    for (const { bone, position } of decoded) {
-      const index: number | undefined = AutoMovieCoreBoneIndex[bone as AutoMovieHumanoidBone];
-      const joint = index === undefined ? undefined : performed[index];
-      if (joint === undefined) continue;
-      const error: number = AutoMovieCoreVector3.distance(position, joint.worldPosition);
-      if (error > found.value) found = { time: seconds, bone, value: error };
-    }
+    decoded.forEach((joint, index: number): void => {
+      const source = performed[index];
+      if (joint === undefined || source === undefined) return;
+      const error: number = AutoMovieCoreVector3.distance(joint.worldPosition, source.worldPosition);
+      if (error > found.value) found = { time: seconds, bone: joint.bone, value: error };
+    });
     return found;
   };
   for (let frame: number = 0; frame <= last; ++frame) {

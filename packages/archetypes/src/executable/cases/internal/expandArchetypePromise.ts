@@ -1,0 +1,52 @@
+import type { IAutoMovieModelPart } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
+import type { IArchetypePromise } from "../IArchetypePromise";
+
+/**
+ * Turn a promise with `each` into one promise for every part of its group.
+ *
+ * A promise without `each` is returned as it is. A group that is empty gives a
+ * promise that names a part no model has, so that `keep` reports it.
+ */
+export function expandArchetypePromise(
+  model: AutoMovieArchetype,
+  promise: IArchetypePromise,
+): IArchetypePromise[] {
+  const { each, ...rest }: IArchetypePromise = promise;
+  if (each === undefined) return [promise];
+  const group: string[] = model.parts
+    .map(({ id }: IAutoMovieModelPart): string => id)
+    .filter((id: string): boolean => id.startsWith(each))
+    .sort((a: string, b: string): number =>
+      a.localeCompare(b, "en", { numeric: true }),
+    );
+  if (group.length === 0)
+    return [{ ...rest, name: `${promise.name} [no part "${each}…"]`, read: { type: "extent", parts: [`${each}…`], along: "y" } }];
+  const chained: boolean = JSON.stringify(rest).includes('"$next"');
+  return group
+    .filter((_: string, index: number): boolean => !chained || index + 1 < group.length)
+    .map(
+      (id: string, index: number): IArchetypePromise =>
+        substitute(
+          { ...rest, name: `${promise.name} [${id}]` },
+          id,
+          group[index + 1] ?? "",
+        ) as IArchetypePromise,
+    );
+}
+
+function substitute(value: unknown, part: string, next: string): unknown {
+  if (value === "$") return part;
+  if (value === "$next") return next;
+  if (Array.isArray(value))
+    return value.map((one: unknown): unknown => substitute(one, part, next));
+  if (typeof value === "object" && value !== null)
+    return Object.fromEntries(
+      Object.entries(value).map(([key, one]): [string, unknown] => [
+        key,
+        substitute(one, part, next),
+      ]),
+    );
+  return value;
+}

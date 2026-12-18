@@ -28,8 +28,9 @@ import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
  * Prepare the stock skeleton, joint map and contact profile once for a
  * performer. Preparation scales the Human bind to metres, reflects it and
  * straightens the arms, fingers and legs into the canonical T-pose. The feet
- * keep their bind orientation. The lowest foot joint or tip sphere touches Y
- * = 0, and each measured heel plane follows the final ankle translation.
+ * keep their bind orientation. The bind's floor, on which the measured heel
+ * planes lie, moves to Y = 0 with the lower foot, and each heel plane follows
+ * the final ankle translation. Each toe's joints take its pad's half depth.
  *
  * Each humanoid joint has identity rest rotation. Extra Human joints follow
  * their rig carriers, and the hallux root sets the toes pivot. The stock
@@ -114,7 +115,9 @@ export function humanCanonicalBodyPrepare(
       return girth(measures.ankleCircumference);
     if (part === "Midfoot")
       return 0.8 * girth(measures.ballOfFootCircumference);
-    if (part.startsWith("Hallux")) return girth(0.04 * measures.stature);
+    const toe: RegExpExecArray | null = /^(left|right)(?:Hallux|Toe(\d))/u.exec(bone);
+    if (toe !== null)
+      return anatomy.toeRadii[toe[1] as "left" | "right"][toe[2] === undefined ? 0 : Number(toe[2]) - 1]! * scale;
     const digit = (bone.startsWith("left") ? left : right)[part];
     if (digit !== undefined) return digit;
     return girth(0.03 * measures.stature);
@@ -141,6 +144,20 @@ export function humanCanonicalBodyPrepare(
                   ),
                   scale,
                 ),
+                heelMiddle: AutoMovieCoreVector3.scale(
+                  humanCanonicalBodyVector(
+                    anatomy.heelMiddles[b.bone === "leftFoot" ? "left" : "right"],
+                  ),
+                  scale,
+                ),
+                heelBreadth: measures.heelBreadth / 1000,
+                ballMiddle: AutoMovieCoreVector3.scale(
+                  humanCanonicalBodyVector(
+                    anatomy.ballMiddles[b.bone === "leftFoot" ? "left" : "right"],
+                  ),
+                  scale,
+                ),
+                ballBreadth: anatomy.ballBreadths[b.bone === "leftFoot" ? "left" : "right"] * scale,
               }
             : {}),
         }),
@@ -181,6 +198,10 @@ interface IBind {
   tip: IAutoMovieVector3 | null;
   radius: number;
   heel?: IAutoMovieVector3;
+  heelMiddle?: IAutoMovieVector3;
+  heelBreadth?: number;
+  ballMiddle?: IAutoMovieVector3;
+  ballBreadth?: number;
 }
 
 /**
@@ -352,12 +373,17 @@ function canonical(
     );
   }
 
-  // Floor: the lowest foot joint sphere touches Y = 0.
+  // Floor: the bind's own floor, on which each heel point lies, moves to
+  // Y = 0 with the lower foot.
   let floor: number = Infinity;
   for (const bone of bind)
-    if (/(Foot|Subtalar|Midfoot|Hallux|Toe\d)/.test(bone.bone))
-      for (const p of [position.get(bone.bone)!, tip.get(bone.bone)!])
-        if (p !== null) floor = Math.min(floor, p.y - bone.radius);
+    if (bone.heel !== undefined)
+      floor = Math.min(
+        floor,
+        position.get(bone.bone)!.y + bone.heel.y - bone.position.y,
+      );
+  if (!Number.isFinite(floor))
+    throw new Error("A canonical body needs both feet's heel points");
   function lift(p: IAutoMovieVector3): IAutoMovieVector3 {
     return {
       x: p.x,
@@ -374,15 +400,22 @@ function canonical(
   // Canonical preparation restores each foot's original orientation. Its
   // longitudinal plane therefore follows just the ankle's final translation.
   const heels: Map<string, IAutoMovieVector3> = new Map();
+  const middles: Map<string, IAutoMovieVector3> = new Map();
+  const balls: Map<string, IAutoMovieVector3> = new Map();
   for (const bone of bind)
-    if (bone.heel !== undefined)
-      heels.set(
-        bone.bone,
-        AutoMovieCoreVector3.add(
-          position.get(bone.bone)!,
-          reflect(AutoMovieCoreVector3.subtract(bone.heel, bone.position)),
-        ),
-      );
+    for (const [found, into] of [
+      [bone.heel, heels],
+      [bone.heelMiddle, middles],
+      [bone.ballMiddle, balls],
+    ] as const)
+      if (found !== undefined)
+        into.set(
+          bone.bone,
+          AutoMovieCoreVector3.add(
+            position.get(bone.bone)!,
+            reflect(AutoMovieCoreVector3.subtract(found, bone.position)),
+          ),
+        );
 
   const carrier: Map<string, AutoMovieHumanoidBone> = new Map();
   for (const bone of bind) {
@@ -453,6 +486,10 @@ function canonical(
                 ...(bone.wristRadius === undefined ? {} : { wristRadius: bone.wristRadius }),
                 ...(bone.section === undefined ? {} : { section: bone.section }),
                 ...(heel === undefined ? {} : { heel }),
+                ...(middles.has(bone.bone) ? { heelMiddle: middles.get(bone.bone)! } : {}),
+                ...(bone.heelBreadth === undefined ? {} : { heelBreadth: bone.heelBreadth }),
+                ...(balls.has(bone.bone) ? { ballMiddle: balls.get(bone.bone)! } : {}),
+                ...(bone.ballBreadth === undefined ? {} : { ballBreadth: bone.ballBreadth }),
               },
             ];
           },
@@ -476,6 +513,14 @@ function canonical(
         ...(bone.wristRadius === undefined ? {} : { wristRadius: bone.wristRadius }),
         ...(bone.section === undefined ? {} : { section: bone.section }),
         ...(heel === undefined ? {} : { heel: [heel.x, heel.y, heel.z] }),
+        ...(middles.has(bone.bone)
+          ? { heelMiddle: [middles.get(bone.bone)!.x, middles.get(bone.bone)!.y, middles.get(bone.bone)!.z] }
+          : {}),
+        ...(bone.heelBreadth === undefined ? {} : { heelBreadth: bone.heelBreadth }),
+        ...(balls.has(bone.bone)
+          ? { ballMiddle: [balls.get(bone.bone)!.x, balls.get(bone.bone)!.y, balls.get(bone.bone)!.z] }
+          : {}),
+        ...(bone.ballBreadth === undefined ? {} : { ballBreadth: bone.ballBreadth }),
       };
     }),
   };

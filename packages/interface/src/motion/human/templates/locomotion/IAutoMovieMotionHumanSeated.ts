@@ -42,12 +42,15 @@ export namespace IAutoMovieMotionHumanSeated {
   export interface ISeat {
     /**
      * The middle of the sitting surface's front edge, world metres; its height
-     * is the seat height.
+     * is the seat height. The seat's contact on its `carrier` when absent.
      */
-    at: IAutoMovieVector3;
+    at?: IAutoMovieVector3;
 
-    /** The heading a sitter faces, degrees about +Y. */
-    yaw: number;
+    /**
+     * The heading a sitter faces, degrees about +Y; the `carrier`'s contact
+     * gives it when absent.
+     */
+    yaw?: number;
 
     /**
      * The sitting surface's forward tip, degrees, front edge down, as a

@@ -1,12 +1,13 @@
 import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
+import type { HumanBowPhase } from "./HumanBowPhase";
 
-/** Carry the bow, reach the string, then stroke over the reached arm. */
-export const BOW_VIOLIN: ReturnType<typeof AutoMovieMotionCompiler.human<"approach" | "ready" | "contact" | "lift">> =
-  prepareBuiltinMotion<"approach" | "ready" | "contact" | "lift">(() =>
-    AutoMovieMotionCompiler.human<"approach" | "ready" | "contact" | "lift">({
+/** Keep the bow in the right hand while its hair crosses the string. */
+export const BOW_VIOLIN: ReturnType<typeof AutoMovieMotionCompiler.human<HumanBowPhase>> =
+  prepareBuiltinMotion<HumanBowPhase>(() =>
+    AutoMovieMotionCompiler.human<HumanBowPhase>({
       type: "human",
-      timing: { type: "prepared", index: 0 },
+      timing: { type: "input" },
       base: { type: "entered", props: {} },
       parts: [
         {
@@ -15,8 +16,7 @@ export const BOW_VIOLIN: ReturnType<typeof AutoMovieMotionCompiler.human<"approa
           index: 0,
           stopOnRefusal: true,
         },
-        { type: "input", operation: "reachArm", index: 1, stopOnRefusal: true },
-        { type: "input", operation: "traceAlong", index: 2, over: [0, 2] },
+        { type: "input", operation: "drawAcross", index: 1 },
       ],
       policy: { family: "bowViolin", decisive: "contact", overlay: true },
     }),

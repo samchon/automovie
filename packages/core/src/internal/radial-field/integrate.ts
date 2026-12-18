@@ -2,6 +2,7 @@ import type { IAutoMovieIntegrateRadialField } from "@automovie/interface";
 
 import { powBinary64 } from "../binary64/binary64Operations";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { interiorQuadraticRoots } from "../polynomial-roots/interiorQuadraticRoots";
 import type { IRadialIntegral } from "./IRadialIntegral";
 import type { Point } from "./Point";
 import { flux } from "./flux";
@@ -41,21 +42,7 @@ export function integrate(
     // invalid input.
     if (scale === Infinity)
       throw new Error("Radial support intersection exceeds finite arithmetic");
-    // Coefficients have squared coordinate units. Dividing all three by one
-    // scale preserves the edge roots without squaring that unit scale again.
-    const scaledA: number = aa / scale;
-    const scaledB: number = bb / scale;
-    const scaledC: number = cc / scale;
-    const discriminant: number = scaledB * scaledB - 4 * scaledA * scaledC;
-    const cuts: number[] = [0, 1];
-    if (discriminant > 0) {
-      const root: number = Math.sqrt(discriminant);
-      for (const t of [
-        (-scaledB - root) / (2 * scaledA),
-        (-scaledB + root) / (2 * scaledA),
-      ])
-        if (t > 0 && t < 1) cuts.push(t);
-    }
+    const cuts: number[] = [0, 1, ...interiorQuadraticRoots(aa, bb, cc)];
     cuts.sort((a: number, b: number): number => a - b);
     function square(t: number): number {
       return (a[0] + t * edge[0]) ** 2 + (a[1] + t * edge[1]) ** 2;

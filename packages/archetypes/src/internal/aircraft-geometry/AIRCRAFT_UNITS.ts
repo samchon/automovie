@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeAircraft } from "../../vehicles/air/AutoMovieArchetypeAircraft";
 
 /** The unit of each aircraft dimension. */
 export const AIRCRAFT_UNITS: Readonly<
-  Record<AutoMovieArchetypeAircraft.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeAircraft.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
   span: "m",

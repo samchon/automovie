@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSkinCut,
@@ -9,6 +10,8 @@ import type {
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { ICreateConstructionSkinCutSample } from "./ICreateConstructionSkinCutSample";
 
 export function createConstructionSkinCut(
@@ -154,7 +157,7 @@ export function createConstructionSkinCut(
       round;
   }
 
-  /** Find the first root from the facing end by bracket and bisection. */
+  /** Find the first root from the facing end, bracketed by the stations. */
   function bracketed(
     psi: number,
   ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
@@ -168,17 +171,26 @@ export function createConstructionSkinCut(
       const end = residual(here, psi);
       if (!end.success) return end;
       if (end.value > 0) {
-        let lo: number = before;
-        let hi: number = here;
-        for (let step: number = 0; step < 200; ++step) {
-          const mid: number = (lo + hi) / 2;
-          if (mid === lo || mid === hi) break;
-          const read = residual(mid, psi);
-          if (!read.success) return read;
-          if (read.value > 0) hi = mid;
-          else lo = mid;
-        }
-        return { success: true, value: hi };
+        const rising: boolean = before < here;
+        const crossing = searchBracketedCrossing<IAutoMovieGeometryError>({
+          f: (u: number) => {
+            const read = residual(u, psi);
+            return read.success
+              ? { ...read, value: read.value > 0 === rising ? 1 : 0 }
+              : read;
+          },
+          past: (value: number): boolean => value > 0,
+          low: Math.min(before, here),
+          high: Math.max(before, here),
+          known: { low: 0, high: 1 },
+          tolerance: Math.abs(here - before) * powBinary64(2, -200),
+        });
+        return crossing.success
+          ? {
+              ...crossing,
+              value: rising ? crossing.value.high : crossing.value.low,
+            }
+          : crossing;
       }
       before = here;
     }
@@ -207,7 +219,7 @@ export function createConstructionSkinCut(
   function solve(
     psi: number,
   ): IAutoMovieResult<ICreateConstructionSkinCutSample, IAutoMovieGeometryError, null> {
-    const x: number = (((psi % turn) + turn) % turn) * (m / turn);
+    const x: number = positiveModulo(psi, turn) * (m / turn);
     const k: number = Math.min(m - 1, Math.floor(x));
     const f: number = x - k;
     let u: number = table[k]! * (1 - f) + table[(k + 1) % m]! * f;

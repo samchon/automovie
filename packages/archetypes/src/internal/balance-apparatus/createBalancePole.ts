@@ -1,28 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBalancePole } from "../../gym/AutoMovieArchetypeBalancePole";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BALANCE_POLE_BANDS } from "./BALANCE_POLE_BANDS";
 import { BALANCE_POLE_UNITS } from "./BALANCE_POLE_UNITS";
+import { declareBalancePole } from "./declareBalancePole";
 
-/**
- * A wire walker's balancing pole: a long, heavy rod held across the body.
- *
- * Its middle is at the origin, the pole along `X`. `leftGrip` and `rightGrip`
- * lie `grip` apart about the middle, `+Y` up: the hands take them from above,
- * the left at `+X`.
- *
- * @param params Any dimension the author fixes.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The pole.
- * @throws {IAutoMovieArchetypeError} For a fixed dimension outside its band.
- */
+/** Draw and compile a wire walker's balancing pole. */
 export function createBalancePole(
   params: AutoMovieArchetypeBalancePole.IParams = {},
   seed?: number,
@@ -30,49 +14,15 @@ export function createBalancePole(
   AutoMovieArchetypeBalancePole.Affordance,
   AutoMovieArchetypeBalancePole.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBalancePole.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBalancePole.Dimension>(
-      "balancePole",
-      BALANCE_POLE_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeBalancePole.Dimension, number> =
-    draw.dimensions(BALANCE_POLE_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeBalancePole.Affordance,
-    AutoMovieArchetypeBalancePole.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "wood",
-    id: params.id,
-    name: "balancing pole",
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "balancePole",
+    units: BALANCE_POLE_UNITS,
+    seed,
+    fixed: params,
+    bands: BALANCE_POLE_BANDS,
   });
-  builder.rod(
-    "pole",
-    d.diameter / 2,
-    AutoMovieCoreVector3.create(-d.length / 2, 0, 0),
-    AutoMovieCoreVector3.create(d.length / 2, 0, 0),
-    { color: "#a07a4c" },
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareBalancePole(dimensions.value, params.id),
   );
-  for (const side of ["left", "right"] as const)
-    builder.affordance({
-      id: side === "left" ? "leftGrip" : "rightGrip",
-      kind: "handle",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(
-          ((side === "left" ? 1 : -1) * d.grip) / 2,
-          0,
-          0,
-        ),
-      ),
-      extent: null,
-      length: 0.12,
-      aperture: d.diameter,
-    });
-  return { success: true, value: builder.build(d.mass) };
 }

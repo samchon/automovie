@@ -17,13 +17,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareHumanAuditHeldSole } from "../floor-contact-audit/prepareHumanAuditHeldSole";
 import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
 import type { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
@@ -33,6 +32,7 @@ import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAudit
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
 import { prepareHumanLegPlantTrack } from "../prepared-tracks/prepareHumanLegPlantTrack";
+import { readHumanLimits } from "../reach-range/readHumanLimits";
 import { prepareReachDepth } from "../reach/prepareReachDepth";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
@@ -118,7 +118,7 @@ export function prepareFixedHumanReachLower(
           ? declared.point
           : offset!(posture.joints[`${foot}Toes`]?.[0]);
       const anchor = local(entered.point);
-      const sole = AutoMovieMotionHumanFoot.prepareDisplayedSockets(body, foot);
+      const sole = prepareHumanFootSockets(body, foot);
       const holds = (bones: IAutoMovieResolvedBones): boolean => {
         const point = local(held(bones).point);
         return (
@@ -133,7 +133,7 @@ export function prepareFixedHumanReachLower(
       };
       support.set(`${foot}Leg`, { anchor: entered.point, socket, holds });
     }
-    const ankle = AutoMovieMotionHumanDefaults.number(context, {
+    const ankle = defaultsNumber(context, {
       key: "crouch.ankle",
     });
     const angles = prepareHumanTrunkPoseKneeAngles(
@@ -147,7 +147,7 @@ export function prepareFixedHumanReachLower(
     );
     if (!neutral.success) return neutral;
     const { hipRange, dorsiflexion }: typeof neutral.value = neutral.value;
-    const joints = AutoMovieMotionHumanLimits.of(context).joints;
+    const joints = readHumanLimits(context).joints;
     const kneeLimit = Math.min(
       hipRange + dorsiflexion,
       joints.leftLowerLeg?.flexion.maximum ?? Infinity,
@@ -256,10 +256,10 @@ export function prepareFixedHumanReachLower(
         );
         const baseRead = prepareHumanBeneathObservation(context)(baseTime);
         if (stanceRead.success && baseRead.success) {
-          const anklePeak = AutoMovieMotionHumanDefaults.number(context, {
+          const anklePeak = defaultsNumber(context, {
             key: "crouch.anklePeak",
           });
-          const pelvisPeak = AutoMovieMotionHumanDefaults.number(context, {
+          const pelvisPeak = defaultsNumber(context, {
             key: "crouch.pelvisPeak",
           });
           prefilter = {

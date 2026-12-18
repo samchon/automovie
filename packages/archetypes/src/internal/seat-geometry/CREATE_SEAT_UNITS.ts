@@ -1,9 +1,10 @@
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
 
-/** Units used for the seat geometry and mass draws. */
+/** Metres for the seat geometry and kilograms for the mass per place. */
 export const CREATE_SEAT_UNITS: Readonly<
-  Record<AutoMovieArchetypeSeat.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeSeat.Dimension, AutoMovieModelUnit>
 > = {
   seatHeight: "m",
   seatDepth: "m",

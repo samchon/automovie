@@ -6,6 +6,7 @@ import {
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanGrip,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -21,7 +22,7 @@ import type { readGripSocket } from "./readGripSocket";
 /** A rigid box offers opposed faces at the material grip's declared aperture. */
 export function prepareBoxAcquisitions<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+  props: IAutoMovieMotionHumanGrip.IOn<Instant> & { target: IAutoMovieMotionFrameTargetSite },
   subject: string,
   grasp: IGrasp,
   closed: number,

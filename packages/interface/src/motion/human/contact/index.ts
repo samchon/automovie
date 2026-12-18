@@ -1,6 +1,5 @@
 export type * from "./IAutoMovieHumanForceSite";
 export type * from "./IAutoMovieHumanForceSiteBonePoint";
-export type * from "./IAutoMovieHumanForceSiteLegacyBonePoint";
 export type * from "./IAutoMovieHumanForceSiteRegion";
 export type * from "./IAutoMovieMotionHumanClearance";
 export type * from "./IAutoMovieMotionHumanClearanceEntity";
@@ -20,9 +19,7 @@ export type * from "./IAutoMovieMotionHumanContactWindowSavedSocketPoint";
 export type * from "./IAutoMovieMotionHumanContactWindowSocketPoint";
 export type * from "./IAutoMovieMotionHumanContactWindowSocketSelection";
 export type * from "./IAutoMovieMotionHumanForce";
-export type * from "./IAutoMovieMotionHumanForceDirected";
 export type * from "./IAutoMovieMotionHumanForceImpulseInput";
-export type * from "./IAutoMovieMotionHumanForceImpulsed";
 export type * from "./IAutoMovieMotionHumanForceResponse";
 export type * from "./IAutoMovieMotionHumanForceSustainedInput";
 export type * from "./IAutoMovieMotionHumanFreedomChoice";

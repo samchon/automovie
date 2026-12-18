@@ -1,12 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeTissue } from "../../props/household/AutoMovieArchetypeTissue";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTissue } from "../../props/household/AutoMovieArchetypeTissue";
+import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
-import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";
+import { drawCareItem } from "./drawCareItem";
 
-/** Build a flat tissue centred in the XZ plane with its bottom at Y zero. */
+/** A flat tissue centred in the XZ plane with its bottom at Y zero. */
 export function createTissueArchetype(
   params: Pick<
     IGroomingPropDrawParams,
@@ -17,44 +17,44 @@ export function createTissueArchetype(
   AutoMovieArchetypeTissue.Affordance,
   AutoMovieArchetypeTissue.Dimension
 > {
-  const admitted = prepareGroomingPropDraw<AutoMovieArchetypeTissue.Affordance>(
-    "tissue",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawCareItem("tissue", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length!;
-  const width: number = d.width!;
-  const thick: number = d.thickness ?? width;
-
-  builder.box(
-    "sheet",
-    AutoMovieCoreVector3.create(width, thick, length),
-    AutoMovieCoreVector3.create(0, thick / 2, 0),
-    { color: "#f6f4f0" },
-  );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, thick / 2, 0),
-    ),
-    extent: null,
-    grip: "precision",
-    aperture: thick,
+  if (!dimensions.success) return dimensions;
+  const { length, width, thickness, mass } = dimensions.value
+    .values as Readonly<Record<AutoMovieArchetypeTissue.Dimension, number>>;
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: GROOMING_PROP_DRAW_NAMES.tissue,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "sheet",
+        shape: { type: "box", width, height: thickness, depth: length },
+        color: "#f6f4f0",
+      },
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: "sheet", align: { y: "min" } } },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "none",
+        at: { part: "sheet" },
+        grip: "precision",
+        aperture: thickness,
+      },
+      {
+        id: "face",
+        kind: "surface",
+        direction: "normal",
+        at: { part: "sheet", align: { y: "max" } },
+        width,
+        depth: length,
+      },
+    ],
+    physics: { mass, material: "composite", acoustic: "soft" },
   });
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, thick, 0),
-    ),
-    extent: null,
-    width,
-    depth: length,
-  });
-  return { success: true, value: builder.build(d.mass!) };
 }

@@ -1,7 +1,10 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { DECK_BANDS } from "../../internal/vehicle-structures/DECK_BANDS";
 import { DECK_UNITS } from "../../internal/vehicle-structures/DECK_UNITS";
 import { createDeckArchetype } from "../../internal/vehicle-structures/createDeckArchetype";
@@ -27,10 +30,7 @@ export namespace AutoMovieArchetypeDeck {
    * and the left side toward `+X`. `deck` is the walking surface between the
    * stanchions, where people stand and a gun or cargo is set; `leftRail` and
    * `rightRail` are the toprails along the sides, each a bar a hand grips. A
-   * deck floats on a seeded sea by riding a trajectory
-   * (`AutoMovieArchetypeRide.along`) floated with
-   * `AutoMovieArchetypeSea.float`, and carries guns or cargo as an
-   * `AutoMovieArchetypeAssembly`.
+   * deck rides a sea on `AutoMovieMotionWave.ocean(...).ground`.
    *
    * @param params The deck's length and beam and any dimension the author
    *   fixes.
@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeDeck {
    * - `rail`: a lower rail's round-bar diameter.
    * - `lowest`: the opening below the lowest rail, from the deck to the rail's
    *   underside, at most.
-   * - `opening`: the clear opening between two trajectories above it, at most.
+   * - `opening`: the clear opening between two rails above it, at most.
    * - `spacing`: between two stanchions, at most.
    * - `breadth`, `thickness`: a stanchion's flat bar, across the ship and along
    *   it.
@@ -82,9 +82,8 @@ export namespace AutoMovieArchetypeDeck {
     | "mass";
 
   /** Each dimension's unit, which its band shares. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = DECK_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    DECK_UNITS;
 
   /**
    * The parameters: the deck's length and beam, and any free dimension fixed to
@@ -125,6 +124,6 @@ export namespace AutoMovieArchetypeDeck {
    * limit.
    */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "mass">, IAutoMovieArchetypeBand>
+    Record<Exclude<Dimension, "mass">, IAutoMovieModelBand>
   > = DECK_BANDS;
 }

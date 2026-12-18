@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
 import { ROCK_GRAVITY } from "../rock-geometry/ROCK_GRAVITY";
 import { PROJECTILE_ARROW_SOURCE } from "./PROJECTILE_ARROW_SOURCE";
@@ -23,7 +24,7 @@ export const PROJECTILE_BANDS: Readonly<
     AutoMovieArchetypeProjectile.Kind,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeProjectile.Dimension, IAutoMovieArchetypeBand>
+        Record<AutoMovieArchetypeProjectile.Dimension, IAutoMovieModelBand>
       >
     >
   >

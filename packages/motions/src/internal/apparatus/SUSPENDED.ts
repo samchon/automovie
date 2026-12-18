@@ -1,9 +1,10 @@
-import type { ISupport } from "./ISupport";
+import type { IApparatusSupport } from "./IApparatusSupport";
 
 /** Bar and still rings use the same suspended support. */
-export const SUSPENDED: ISupport = {
+export const SUSPENDED: IApparatusSupport = {
   effector: "hand",
   kind: "grip",
+  ends: "hanging",
   interrupts: {
     any: [
       {

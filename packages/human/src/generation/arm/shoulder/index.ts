@@ -7,4 +7,3 @@ export * from "./AutoMovieHumanShoulderCap";
 export * from "./AutoMovieHumanShoulderDatum";
 export * from "./AutoMovieHumanShoulderGirdle";
 export * from "./AutoMovieHumanShoulderLine";
-export * from "./AutoMovieHumanShoulderRing";

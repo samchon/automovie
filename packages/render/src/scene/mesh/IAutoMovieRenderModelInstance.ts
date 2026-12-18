@@ -1,10 +1,12 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMoviePose,
+  IAutoMovieWind,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDetachedGpuBytes } from "../assembly/IAutoMovieRenderDetachedGpuBytes";
 import type { IAutoMovieRenderShapeUpdate } from "../geometry/IAutoMovieRenderShapeUpdate";
+import type { IAutoMovieRenderLeavesObject } from "./IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 
 /**
@@ -81,6 +83,20 @@ export interface IAutoMovieRenderModelInstance {
    *   optional bone rest frames. An empty update does nothing.
    */
   applyShape(shape: IAutoMovieRenderShapeUpdate): void;
+
+  /**
+   * Turn this instance's leaves in a wind, as `AutoMovieRenderLeaves.prepare`
+   * does, each leafy part on the stem its model publishes in `stems`, such as
+   * the wind of `IAutoMovieMotionMoved`. A model without stems turns nothing.
+   *
+   * Sibling instances keep their leaves still: each leafy part draws a geometry
+   * of its own over the shared buffers until the returned object is disposed.
+   * Disposing the instance disposes it too.
+   *
+   * @param wind The shot's wind, the same that bends the model's limbs.
+   * @throws {Error} If a stem names no drawn part, or the turn refuses one.
+   */
+  leaves(wind: IAutoMovieWind): IAutoMovieRenderLeavesObject;
 
   /**
    * Retire only this instance's owned GPU resources (skeletons, bone textures

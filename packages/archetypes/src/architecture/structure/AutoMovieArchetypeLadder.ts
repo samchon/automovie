@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { LADDER_BANDS } from "../../internal/building-access/LADDER_BANDS";
 import { LADDER_RUNGS } from "../../internal/building-access/LADDER_RUNGS";
 import { LADDER_UNITS } from "../../internal/building-access/LADDER_UNITS";
@@ -56,9 +56,10 @@ export namespace AutoMovieArchetypeLadder {
    * `spacing` is rung separation along the ladder, `width` the clear distance
    * between the rails, and `rungDiameter` the diameter shared by rungs and
    * rails, all in metres. `pitch` is in degrees above horizontal and `mass` is
-   * kilograms per rung.
+   * kilograms per rung. `rungs` counts them.
    */
   export type Dimension =
+    | "rungs"
     | "spacing"
     | "width"
     | "rungDiameter"
@@ -70,7 +71,7 @@ export namespace AutoMovieArchetypeLadder {
    * `mass`.
    */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = LADDER_UNITS;
 
   /**
@@ -99,11 +100,11 @@ export namespace AutoMovieArchetypeLadder {
   /**
    * Inclusive bands for each ladder kind.
    *
-   * Both use 0.25?0.36 m spacing and 0.025?0.035 m diameter. `fixed` takes
-   * 0.41?0.50 m width, 90? pitch and 1.5?3 kg per rung. `leaning` takes
-   * 0.29?0.41 m width, arccos(0.25) in degrees and 0.8?1.5 kg per rung.
+   * Both use 0.25-0.36 m spacing and 0.025-0.035 m diameter. `fixed` takes
+   * 0.41-0.50 m width, 90 degrees pitch and 1.5-3 kg per rung. `leaning` takes
+   * 0.29-0.41 m width, arccos(0.25) in degrees and 0.8-1.5 kg per rung.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = LADDER_BANDS;
 }

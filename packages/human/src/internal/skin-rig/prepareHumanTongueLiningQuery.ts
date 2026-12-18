@@ -665,6 +665,7 @@ export function prepareHumanTongueLiningQuery(
     pz: number,
     maxDistance: number,
     outNormal?: Float64Array,
+    outNearest?: IHumanTongueLiningQuery.INearest,
   ): number {
     if (maxDistance < 0) return Infinity;
     const ex: number = Math.max(
@@ -754,6 +755,12 @@ export function prepareHumanTongueLiningQuery(
     if (distance > maxDistance) return Infinity;
 
     recentTri = bestTri;
+    if (outNearest !== undefined) {
+      outNearest.triangle = bestTri;
+      outNearest.point[0] = bestPx;
+      outNearest.point[1] = bestPy;
+      outNearest.point[2] = bestPz;
+    }
     if (outNormal !== undefined) {
       const nLen: number = Math.hypot(bestNx, bestNy, bestNz);
       if (nLen > 0) {

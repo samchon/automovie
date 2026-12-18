@@ -1,12 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeStageHolster } from "../../weapons/AutoMovieArchetypeStageHolster";
-import { buildStageCarrierConstruction } from "./buildStageCarrierConstruction";
-import { facingWearerStageCarrierConstruction } from "./facingWearerStageCarrierConstruction";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageHolster } from "../../weapons/AutoMovieArchetypeStageHolster";
+import { HOLSTER_MODELS } from "../costume-fittings/HOLSTER_MODELS";
+import { declareHolster } from "../costume-fittings/declareHolster";
+import { HOLSTER_OPTIONS } from "../wearable-geometry/HOLSTER_OPTIONS";
 
-/** Worn belt holster silhouette. */
+/** Draw and compile a belt holster at one of the maker's ride heights. */
 export function createStageHolsterArchetype(
   params: AutoMovieArchetypeStageHolster.IParams = {},
   seed?: number,
@@ -14,41 +14,27 @@ export function createStageHolsterArchetype(
   AutoMovieArchetypeStageHolster.Affordance,
   AutoMovieArchetypeStageHolster.Dimension
 > {
-  return buildStageCarrierConstruction(
-    "holster",
-    params,
-    seed,
-    (builder, d) => {
-      builder.box(
-        "loop",
-        AutoMovieCoreVector3.create(0.01, 0.06, 0.06),
-        AutoMovieCoreVector3.create(0, 0, 0),
-        {
-          color: "#2c2f33",
+  const { midRide, lowRide, highRide } = HOLSTER_MODELS.holster!;
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeStageHolster.Dimension>({
+      family: "holster",
+      units: { ride: "m", depth: "m", mass: "kg" },
+      seed,
+      fixed: params,
+      choices: {
+        kind: { value: "holster", options: HOLSTER_OPTIONS },
+        model: {
+          value: params.model,
+          options: {
+            midRide: { figures: midRide },
+            lowRide: { figures: lowRide },
+            highRide: { figures: highRide },
+          },
         },
-      );
-      builder.box(
-        "pouch",
-        AutoMovieCoreVector3.create(0.04, d.depth!, 0.07),
-        AutoMovieCoreVector3.create(0.025, d.ride! - d.depth! / 2, 0),
-        { color: "#2c2f33" },
-      );
-      builder.affordance({
-        id: "socket",
-        kind: "socket",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieCoreVector3.create(0.025, d.ride!, 0),
-        ),
-        extent: null,
-      });
-      builder.affordance({
-        id: "belt",
-        kind: "hook",
-        frame: facingWearerStageCarrierConstruction(
-          AutoMovieCoreVector3.create(0, 0, 0),
-        ),
-        extent: null,
-      });
-    },
+      },
+    });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareHolster(dimensions.value, params.id),
   );
 }

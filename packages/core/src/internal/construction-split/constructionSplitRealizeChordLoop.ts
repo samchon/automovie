@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { IRoundSplitBandFork } from "../solid-construction/IRoundSplitBandFork";
 import { constructionSplitRealizeOnRing } from "./constructionSplitRealizeOnRing";
 import { constructionSplitRealizeOnSeam } from "./constructionSplitRealizeOnSeam";
@@ -29,7 +30,7 @@ export function constructionSplitRealizeChordLoop(
     AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(curve.ends[0], first.value.p));
   const seamRate: number = (reversed ? -1 : 1) / Math.PI;
   const at: IAutoMovieConstructionBandEdge.Loop = (clock) => {
-    const x: number = (((clock % turn) + turn) % turn) / Math.PI;
+    const x: number = positiveModulo(clock, turn) / Math.PI;
     if (x === 0) return first;
     if (x === 1) return last;
     if (x < 1)

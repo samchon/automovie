@@ -1,7 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
-import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
+import type { AutoMovieArchetypeScenicContainer } from "../../props/container/AutoMovieArchetypeScenicContainer";
 import { SCENIC_CONTAINER_COFFER_SOURCE } from "./SCENIC_CONTAINER_COFFER_SOURCE";
 import { SCENIC_CONTAINER_COIL_SOURCE } from "./SCENIC_CONTAINER_COIL_SOURCE";
 import { SCENIC_CONTAINER_CRATE_SOURCE } from "./SCENIC_CONTAINER_CRATE_SOURCE";
@@ -17,8 +17,10 @@ import { SCENIC_CONTAINER_WILLOW_SOURCE } from "./SCENIC_CONTAINER_WILLOW_SOURCE
  */
 export const SCENIC_CONTAINER_BANDS: Readonly<
   Record<
-    CreateScenicContainerKind,
-    Readonly<Record<CreateScenicContainerDimension, IAutoMovieArchetypeBand>>
+    AutoMovieArchetypeScenicContainer.Kind,
+    Readonly<
+      Record<AutoMovieArchetypeScenicContainer.Dimension, IAutoMovieModelBand>
+    >
   >
 > = {
   coilBasket: {

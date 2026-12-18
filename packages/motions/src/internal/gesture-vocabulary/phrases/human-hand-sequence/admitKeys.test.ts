@@ -6,7 +6,7 @@ import { humanFixtureBody } from "../../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../test/motions/motionActionContext";
 import { requireMotionValue } from "../../../test/motions/requireMotionValue";
 
-import { AutoMovieMotionHumanPhases } from "../../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import type { IKey } from "./IKey";
 import { admitKeys } from "./admitKeys";
 
@@ -18,7 +18,7 @@ interface ISequenceFixture {
 async function fixture(): Promise<ISequenceFixture> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { base: { kind: "standing" } });
-  const phases: IAutoMovieMotionHumanPhases<string> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
+  const phases: IAutoMovieMotionHumanPhases<string> = requireMotionValue(prepareAuthoredHumanPhaseSequenceResult<string>(context, {
     phases: [
       { name: "reach", length: 0.5, fixed: true },
       { name: "press", length: 0.5, fixed: true },

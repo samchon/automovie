@@ -1,9 +1,10 @@
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
+import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
 
 /** Measurement units for free dimensions and catalogue figures. */
 export const HANDHELD_DEVICE_UNITS: Readonly<
-  Record<HandheldDeviceDimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeDevice.Dimension, AutoMovieModelUnit>
 > = {
   width: "m",
   height: "m",

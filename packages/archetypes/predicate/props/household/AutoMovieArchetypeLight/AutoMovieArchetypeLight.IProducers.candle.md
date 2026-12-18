@@ -1,0 +1,5 @@
+# src/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.candle
+
+## @evidence ../../../../src/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.candle
+
+The light family declares `PRODUCERS.candle` as a reference to `AutoMovieArchetypeCandle.create`. Reading this `IProducers["candle"]` function does not call it or any helper. Model compilation of the taper is outside the lookup.

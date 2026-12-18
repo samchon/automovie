@@ -1,4 +1,3 @@
-import type { IAutoMovieConstructionView } from "../../construction/chart/IAutoMovieConstructionView";
 import type { IAutoMovieLoftViewSource } from "../../construction/chart/IAutoMovieLoftViewSource";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
@@ -52,24 +51,6 @@ export namespace IAutoMovieHumanGlutealParent {
    * reason. A failure is not an empty successful cut.
    */
   export type LevelCutResult = IAutoMovieResult<[number, number][], IAutoMovieGeometryError, null>;
-
-  /**
-   * The actual leg's millimetre view part and its corresponding metre
-   * construction view, borrowed together when preparing the trunk/leg parent
-   * source.
-   */
-  export interface ICreateLeg {
-    /**
-     * Geometric part with its original axis and section laws; its declared
-     * source frame and units apply.
-     */
-    part: IAutoMovieViewPart;
-    /**
-     * The same part expressed as the canonical construction view, with physical
-     * lengths in metres.
-     */
-    view: IAutoMovieConstructionView;
-  }
 
   /** One element of `sources` of `IParent`. */
   export interface IParentSource {

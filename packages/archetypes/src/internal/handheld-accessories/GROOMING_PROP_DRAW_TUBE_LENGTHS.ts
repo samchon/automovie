@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { GROOMING_ALLTUB_SOURCE } from "./GROOMING_ALLTUB_SOURCE";
 import type { GroomingPropDrawModel } from "./GroomingPropDrawModel";
 
 /** Metre-valued length bands indexed by the selected Alltub diameter model. */
 export const GROOMING_PROP_DRAW_TUBE_LENGTHS: Readonly<
-  Partial<Record<GroomingPropDrawModel, IAutoMovieArchetypeBand>>
+  Partial<Record<GroomingPropDrawModel, IAutoMovieModelBand>>
 > = {
   alltub13_5: AutoMovieArchetypeBand.metres(
     0.045,

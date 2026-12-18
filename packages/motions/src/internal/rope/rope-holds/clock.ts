@@ -7,7 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import type { IClock } from "./IClock";
 import type { IStep } from "./IStep";
 import { OPEN } from "./OPEN";
@@ -27,8 +27,8 @@ export function clock(
   manner: IAutoMovieMotionManner | undefined,
 ): IAutoMovieResult<IClock, IAutoMovieMotionError, null> {
   const names: string[] = steps.map((step: IStep): string => step.stance.time);
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string, string>> =
-    AutoMovieMotionHumanPhases.sequenceResult<string, string>(context, {
+  const timed: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<string, string>> =
+    prepareAuthoredHumanPhaseSequenceResult<string, string>(context, {
       phases: steps.map(
         (step: IStep, i: number): IAutoMovieMotionHumanPhases.IPhase<string> => ({
           name: i === 0 ? OPEN : names[i - 1]!,

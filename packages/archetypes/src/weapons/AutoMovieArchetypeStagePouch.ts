@@ -26,15 +26,21 @@ export namespace AutoMovieArchetypeStagePouch {
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The box's length, depth and thickness and its flap's width in metres, its
+   * count of cartridges and its mass in kilograms.
    */
-  export type Dimension = "depth" | "length" | "mass" | "thickness" | "width";
+  export type Dimension =
+    | "depth"
+    | "length"
+    | "mass"
+    | "slots"
+    | "thickness"
+    | "width";
 
   /**
    * The carriers' shared affordance ids, documented on
    * `AutoMovieArchetypeHolster.Affordance`. This producer builds `belt`,
-   * `strap`, `lid` and the twenty slots `slot1` to `slot20`.
+   * `strap`, `lid` and the slots `slot1` to `slot<slots>`.
    */
   export type Affordance = AutoMovieArchetypeHolster.Affordance;
 

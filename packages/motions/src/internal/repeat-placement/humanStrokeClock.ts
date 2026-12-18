@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { varyHumanQuantity } from "../seeded-variation/varyHumanQuantity";
 import { AMPLITUDE } from "./AMPLITUDE";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import { PERIOD } from "./PERIOD";
@@ -18,7 +18,7 @@ import { admitHumanStrokeClockWindow } from "./admitHumanStrokeClockWindow";
  * periods, the decisive instants, and, for an arm, the limb goal at a second.
  *
  * The window [start, end] is split into `count` cycles whose periods vary by
- * the performer (each read through `AutoMovieMotionHumanVariation.quantity`
+ * the performer (each read through `varyHumanQuantity`
  * with the cycle as its own key) and are scaled to fill the window exactly.
  * Each cycle swings out and back by the minimum-jerk share (Flash and Hogan
  * 1985) of each half, so the stroke rests at every turn and every cycle's
@@ -51,11 +51,11 @@ export function humanStrokeClock(
   const amplitudes: number[] = [];
   for (let n: number = 0; n < props.count; ++n) {
     const period: IAutoMovieMotionHumanVariation.IQuantified =
-      AutoMovieMotionHumanVariation.quantity(context, {
+      varyHumanQuantity(context, {
         range: { ...PERIOD, key: `${PERIOD.key}.${n}` },
       });
     const amplitude: IAutoMovieMotionHumanVariation.IQuantified =
-      AutoMovieMotionHumanVariation.quantity(context, {
+      varyHumanQuantity(context, {
         range: { ...AMPLITUDE, key: `${AMPLITUDE.key}.${n}` },
       });
     variations.push(period.use, amplitude.use);

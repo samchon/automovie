@@ -1,16 +1,18 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeInfant } from "../../props/equipment/AutoMovieArchetypeInfant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { INFANT_BANDS } from "./INFANT_BANDS";
 import { INFANT_UNITS } from "./INFANT_UNITS";
 
-/** A swaddled infant: a coarse bundle with a head, carried as a prop. */
+/** The bundle's width and depth, metres. */
+const WIDTH: number = 0.14;
+const DEPTH: number = 0.12;
+
+/**
+ * A swaddled infant: a coarse bundle with a head, carried as a prop. Its seat
+ * is the origin, the body runs up `+Y` and the face looks along `+Z`.
+ */
 export function createInfantArchetype(
   params: AutoMovieArchetypeInfant.IParams = {},
   seed?: number,
@@ -18,98 +20,117 @@ export function createInfantArchetype(
   AutoMovieArchetypeInfant.Affordance,
   AutoMovieArchetypeInfant.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeInfant.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "infant",
-      INFANT_UNITS,
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeInfant.Dimension>({
+      family: "infant",
+      units: INFANT_UNITS,
       seed,
-      params,
-      errors,
+      fixed: params,
+      bands: INFANT_BANDS,
+    });
+  if (!dimensions.success) return dimensions;
+  const { length, head, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeInfant.Dimension, number>
+  >;
+  // The bundle is what the head leaves of the crown-to-seat length.
+  const body: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -1, powers: { head: 1 } },
+      ],
+    },
+    { length, head },
+  );
+  const back: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.55, powers: { body: 1 } }] },
+    { body },
+  );
+  const face = (share: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: share, powers: { head: 1 } }] },
+      { head },
     );
-  const d: Record<AutoMovieArchetypeInfant.Dimension, number> =
-    draw.dimensions(INFANT_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeInfant.Affordance,
-    AutoMovieArchetypeInfant.Dimension
-  > = new AutoMovieArchetypeBuilder({
+  const behind = {
+    out: { x: 0, y: 0, z: -1 },
+    along: { x: 0, y: 1, z: 0 },
+  } as const;
+  return AutoMovieArchetype.compile({
     id: params.id,
     name: "a swaddled infant",
-    material: "fabric",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "bundle",
+        shape: { type: "box", width: WIDTH, height: body, depth: DEPTH },
+        color: "#e9e1d3",
+        share: 0.75,
+      },
+      {
+        id: "head",
+        shape: { type: "sphere", radius: face(0.5) },
+        color: "#e7c1a3",
+        share: 0.25,
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null },
+        child: { part: "bundle", align: { y: "min" } },
+      },
+      {
+        parent: { part: "bundle", align: { y: "max" } },
+        child: { part: "head", align: { y: "min" } },
+      },
+    ],
+    sites: [
+      {
+        id: "seat",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "bundle",
+          align: { y: "min" },
+          facing: { out: { x: 0, y: -1, z: 0 } },
+        },
+        grip: "power",
+        aperture: DEPTH,
+        length: WIDTH,
+      },
+      {
+        id: "nape",
+        kind: "surface",
+        direction: "normal",
+        at: {
+          part: "bundle",
+          align: { y: "max", z: "min" },
+          facing: behind,
+        },
+        width: 0.08,
+      },
+      {
+        id: "back",
+        kind: "surface",
+        direction: "normal",
+        at: {
+          part: "bundle",
+          align: { y: "min", z: "min" },
+          offset: { y: back },
+          facing: behind,
+        },
+        width: 0.12,
+      },
+      {
+        id: "mouth",
+        kind: "socket",
+        at: {
+          part: "head",
+          offset: { y: face(-0.1), z: face(0.45) },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+      },
+      { id: "head", kind: "socket", at: { part: "head" } },
+    ],
+    physics: { mass, material: "fabric" },
   });
-  const r: number = d.head / 2;
-  const body: number = d.length - d.head;
-  const half: number = 0.06;
-  builder.box(
-    "bundle",
-    AutoMovieCoreVector3.create(0.14, body, 2 * half),
-    AutoMovieCoreVector3.create(0, body / 2, 0),
-    {
-      color: "#e9e1d3",
-      share: 0.75,
-    },
-  );
-  builder.ball("head", r, AutoMovieCoreVector3.create(0, body + r, 0), {
-    color: "#e7c1a3",
-    share: 0.25,
-  });
-  builder.affordance({
-    id: "seat",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, 0),
-      AutoMovieCoreVector3.create(0, -1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: 2 * half,
-    length: 0.14,
-  });
-  builder.affordance({
-    id: "nape",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, body, -half),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    width: 0.08,
-  });
-  builder.affordance({
-    id: "back",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, body * 0.55, -half),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    width: 0.12,
-  });
-  builder.affordance({
-    id: "mouth",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, body + r * 0.8, r * 0.9),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "head",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, body + r, 0),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

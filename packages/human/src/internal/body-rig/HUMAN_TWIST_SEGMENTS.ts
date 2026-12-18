@@ -1,0 +1,54 @@
+import type { IHumanTwistSegment } from "./IHumanTwistSegment";
+
+/** The fractions of a segment's twist that its four joints take. */
+const FRACTIONS: readonly number[] = [0.05, 0.3333333, 0.6666667, 0.95];
+
+/**
+ * The limb segments that spread their twist over helpers.
+ *
+ * Source: NVIDIA SOMA-X (01ab5b5, Apache-2.0),
+ * `assets/SOMA_procedural_transforms.json`, its `segments` and the twist
+ * joints' coefficients. Its Arm and Leg are `reverse` segments, which give back
+ * their own twist towards their parent. Its ForeArm and Shin take up the twist
+ * of the Hand and Foot.
+ *
+ * Two entries are our adaptation and not SOMA-X's. Its forearm joint holds no
+ * pronation, which its hand brings, while a Human's forearm bone turns with the
+ * pronation. So the forearm is read without its own twist (`carriesEnd`), and
+ * the upper arm does not take up the forearm's. No open rig that does the same
+ * has been found.
+ */
+export const HUMAN_TWIST_SEGMENTS: readonly IHumanTwistSegment[] = [
+  {
+    start: "UpperArm",
+    tip: "LowerArm",
+    parent: "Shoulder",
+    spreadsEnd: false,
+    carriesEnd: false,
+    fractions: FRACTIONS,
+  },
+  {
+    start: "LowerArm",
+    tip: "Hand",
+    parent: "UpperArm",
+    spreadsEnd: true,
+    carriesEnd: true,
+    fractions: FRACTIONS,
+  },
+  {
+    start: "UpperLeg",
+    tip: "LowerLeg",
+    parent: "hips",
+    spreadsEnd: true,
+    carriesEnd: false,
+    fractions: FRACTIONS,
+  },
+  {
+    start: "LowerLeg",
+    tip: "Foot",
+    parent: null,
+    spreadsEnd: true,
+    carriesEnd: false,
+    fractions: FRACTIONS,
+  },
+];

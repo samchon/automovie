@@ -1,6 +1,8 @@
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
 import type { IDistalTwistSwivelRange } from "../kinematics/distal-swivel/IDistalTwistSwivelRange";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { shortestDegrees } from "../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import { APART } from "./APART";
 import { prepareDistalEndSwivelNearest } from "./prepareDistalEndSwivelNearest";
 
@@ -46,7 +48,7 @@ export function prepareDistalEndSwivelAdmitted(
   // A hoisted function declaration does not see the narrowing above.
   const refusals: readonly IAutoMovieSwivelArcs.IArc[] = arcs;
   function admitted(at: number): boolean {
-    const turned: number = at - 360 * Math.floor(at / 360);
+    const turned: number = positiveModulo(at, 360);
     let refused: boolean = false;
     for (const arc of refusals)
       refused ||= arc.from < turned && turned < arc.to;
@@ -66,8 +68,7 @@ export function prepareDistalEndSwivelAdmitted(
     if (!admitted(swivel)) {
       const close: number | null = nearest(swivel);
       if (close === null || !admitted(close)) return null;
-      const turn: number = close - swivel;
-      const offset: number = turn - 360 * Math.round(turn / 360);
+      const offset: number = shortestDegrees(close - swivel);
       if (Math.abs(offset) > resolution) return null;
       around = swivel + offset;
     }
@@ -76,8 +77,7 @@ export function prepareDistalEndSwivelAdmitted(
     let up: number = 180;
     let down: number = 180;
     for (const end of ends) {
-      const turn: number = end - around;
-      const offset: number = turn - 360 * Math.round(turn / 360);
+      const offset: number = shortestDegrees(end - around);
       if (offset >= 0 && offset < up && !admitted(around + offset + APART))
         up = offset;
       if (offset <= 0 && -offset < down && !admitted(around + offset - APART))

@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { MAGAZINE_BANDS } from "../internal/stage-prop-geometry/MAGAZINE_BANDS";
 import { MAGAZINE_ROUNDS } from "../internal/stage-prop-geometry/MAGAZINE_ROUNDS";
 import { MAGAZINE_UNITS } from "../internal/stage-prop-geometry/MAGAZINE_UNITS";
@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeMagazine {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = MAGAZINE_UNITS;
 
   /**
@@ -99,6 +99,6 @@ export namespace AutoMovieArchetypeMagazine {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = MAGAZINE_BANDS;
 }

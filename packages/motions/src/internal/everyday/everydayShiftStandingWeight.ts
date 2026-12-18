@@ -1,101 +1,53 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPartTrunkLean,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanShiftStandingWeight,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBalance } from "../../primitives/human/authoring/balance/AutoMovieMotionHumanBalance";
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { EVERYDAY_SHIFT_STANDING_WEIGHT } from "./EVERYDAY_SHIFT_STANDING_WEIGHT";
 import { SHIFT_TRANSFER } from "./SHIFT_TRANSFER";
-import { prepareStandingShift } from "./prepareStandingShift";
 
-/**
- * Shift the weight sideways with both feet planted: the hips travel `by`
- * metres toward the performer's left (negative, the right) with the trunk
- * upright, hold, and return when a return time is given, preserving the
- * entered standing posture under the lateral shift.
- */
+/** Shift the weight sideways over both feet, hold, and return when asked. */
 export function everydayShiftStandingWeight(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanShiftStandingWeight>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const { by, duration, hold = 0, returnDuration: returnSeconds } = context.params;
-  for (const [axis, value, unit] of [
-    ["by", Math.abs(by), "m"],
-    ["duration", duration, "s"],
-    ["hold", hold, "s"],
-    ["returnSeconds", returnSeconds, "s"],
-  ] as const) {
-    if (value === undefined) continue;
-    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-      axis,
-      value,
-      {
-        kind: "range",
-        minimum: 0,
-        maximum: null,
-        unit,
-        ...(axis === "hold" ? {} : { open: "minimum" as const }),
-      },
-    );
-    if (!admitted.success)
-      return humanValidationFailure(context, admitted.errors);
-  }
-  const shift: ReturnType<typeof AutoMovieMotionHumanBalance.lateralShift> =
-    AutoMovieMotionHumanBalance.lateralShift(context, by);
-  if (!shift.success) return shift;
-  const transfer: IAutoMovieMotionHumanPhases.Length = duration ?? {
-    type: "range",
-    range: SHIFT_TRANSFER,
-  };
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"transfer" | "shifted" | "release", "returned">> =
-    AutoMovieMotionHumanPhases.sequenceResult<"transfer" | "shifted" | "release", "returned">(context, {
-    ...(returnSeconds === undefined ? {} : { names: { end: "returned" } }),
-    phases: [
-      { name: "transfer", length: transfer, fixed: true, event: false },
-      { name: "shifted", length: hold, still: true },
-      ...(returnSeconds === undefined
-        ? []
-        : [{ name: "release" as const, length: returnSeconds, fixed: true }]),
-    ],
-  });
-  if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  return prepareStandingShift(context, {
-    clocks: [phases],
-    operands: [
-      { type: "standingEntry", props: {}, timing: clock },
-      {
-        type: "trunkLean",
-        // The lean reads its spans only once the entered stance binds.
-        get props(): IAutoMovieMotionHumanPartTrunkLean<"start" | "transfer" | "shifted" | "release" | "returned" | "end">["props"] {
-          return {
-            start: "start",
-            end: "end",
-            rise: AutoMovieMotionHumanPhases.span(phases, "start", "shifted"),
-            fall:
-              returnSeconds === undefined
-                ? 0
-                : AutoMovieMotionHumanPhases.span(phases, "release", "end"),
-            ...shift.value,
-          };
+): ReturnType<typeof EVERYDAY_SHIFT_STANDING_WEIGHT> {
+  const {
+    by,
+    duration,
+    hold,
+    returnDuration,
+  }: IAutoMovieMotionHumanShiftStandingWeight = context.params;
+  return EVERYDAY_SHIFT_STANDING_WEIGHT(context, {
+    timing: {
+      phases: [
+        {
+          name: "transfer",
+          length: duration ?? { type: "range", range: SHIFT_TRANSFER },
+          fixed: true,
+          event: false,
         },
-      },
-    ],
-    get interrupts(): IAutoMovieMotionHumanPreparedCuts {
-      return {
-        any: [
-          {
-            window: { start: "shifted", end: 1 },
-            kind: "inertialize",
-            entry: 0,
-          },
-        ],
-      };
+        { name: "shifted", length: hold ?? 0, still: true },
+        ...(returnDuration === undefined
+          ? []
+          : [
+              {
+                name: "release" as const,
+                length: returnDuration,
+                fixed: true,
+              },
+            ]),
+      ],
+      ...(returnDuration === undefined ? {} : { names: { end: "returned" } }),
     },
+    operands: [
+      AutoMovieMotionHumanBalance.lateralShift<"start" | "shifted" | "release" | "end">({
+        by,
+        start: "start",
+        end: "end",
+        rise: { start: "start", end: "shifted" },
+        fall:
+          returnDuration === undefined ? 0 : { start: "release", end: "end" },
+      }),
+    ],
   });
 }

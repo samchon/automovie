@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { HEAVY_BAG_BANDS } from "../internal/training-apparatus/HEAVY_BAG_BANDS";
 import { HEAVY_BAG_UNITS } from "../internal/training-apparatus/HEAVY_BAG_UNITS";
 import { createHeavyBagArchetype } from "../internal/training-apparatus/createHeavyBagArchetype";
@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeHeavyBag {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = HEAVY_BAG_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -64,6 +64,6 @@ export namespace AutoMovieArchetypeHeavyBag {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     HEAVY_BAG_BANDS;
 }

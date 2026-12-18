@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../../defaults/defaultsNumber";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { prepareHumanGripFingers } from "../../partner-exchange/prepareHumanGripFingers";
@@ -32,9 +32,9 @@ export function prepareHumanHelmetApproach(
   capture: number,
 ): IHelmetApproach {
   const peak: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "grip.preshapePeak" });
+    defaultsNumber(context, { key: "grip.preshapePeak" });
   const setback: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "place.setback" });
+    defaultsNumber(context, { key: "place.setback" });
   const ready: number = capture * peak.value;
   const pose: typeof context.entry.pose = context.entry.pose;
   const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, HANDS)(

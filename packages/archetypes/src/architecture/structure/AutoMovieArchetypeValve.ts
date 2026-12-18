@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { VALVE_BANDS } from "../../internal/plumbing-fixtures/VALVE_BANDS";
 import { VALVE_MODELS } from "../../internal/plumbing-fixtures/VALVE_MODELS";
 import { VALVE_UNITS } from "../../internal/plumbing-fixtures/VALVE_UNITS";
@@ -27,7 +27,6 @@ export namespace AutoMovieArchetypeValve {
    *   dimension left free inside its band; absent, the first model and the
    *   middle of each band.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeValve.IParams | undefined = undefined,
@@ -72,9 +71,8 @@ export namespace AutoMovieArchetypeValve {
   export type Dimension = "bore" | "height" | "wheel" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = VALVE_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    VALVE_UNITS;
 
   /**
    * The parameters: the model, and any free dimension fixed to a value inside
@@ -89,6 +87,6 @@ export namespace AutoMovieArchetypeValve {
   }
 
   /** The band of the free dimension. */
-  export const BANDS: Readonly<Record<"mass", IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<"mass", IAutoMovieModelBand>> =
     VALVE_BANDS;
 }

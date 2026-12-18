@@ -19,6 +19,7 @@ import type {
 
 import { HUMAN_CONSTRUCTION_VIEW_METRES } from "../../construction/construction-view/HUMAN_CONSTRUCTION_VIEW_METRES";
 import { humanGlutealCutRecords } from "../../trunk/gluteal-cut/humanGlutealCutRecords";
+import { humanSeatReliefApply } from "../../trunk/seat-relief/humanSeatReliefApply";
 import { humanTrunkBuildDefine } from "../../trunk/trunk-build/humanTrunkBuildDefine";
 import { humanTrunkBuildWithHead } from "../../trunk/trunk-build/humanTrunkBuildWithHead";
 import { humanBodyTreeContext } from "../body-tree/humanBodyTreeContext";
@@ -133,8 +134,6 @@ export function humanBodyLaneDefine(
       partEnd: "bottom",
     };
 
-  const glutealCaps: Map<string, number> = new Map();
-
   const handAttachments: IAutoMovieHumanHandAttachment.IConnection[] = [];
   for (const name of ["left", "right"] as const) {
     const side: IAutoMovieHumanBodyLane.ISide = input.sides[name];
@@ -196,8 +195,10 @@ export function humanBodyLaneDefine(
     }
 
     // The leg on its foot and toes, then onto the trunk.
+    // A prepared leg already carries the seat its own build gave it.
     const legSource: IAutoMovieHumanSourceDefinition =
-      input.preparedSources?.get(`leg.${name}`) ?? side.leg.definition;
+      input.preparedSources?.get(`leg.${name}`) ??
+      humanSeatReliefApply(side.leg.definition, trunk.legReliefs[name]);
     const leg: IAutoMovieConstructionView | null = original(
       `leg.${name}`,
       legSource,
@@ -236,7 +237,6 @@ export function humanBodyLaneDefine(
         side.leg.trunk.cap ?? Infinity,
         clearance / 3,
       );
-      glutealCaps.set(`gluteal.${name}`, cap);
       const lower: IAutoMovieConstructionNode =
         foot === null || toes === null
           ? leg
@@ -301,23 +301,12 @@ export function humanBodyLaneDefine(
         limits,
       );
   }
-  // Composite mass parents already contain the same leg originals here.
   for (const mass of trunk.masses) {
     if (root === null) break;
     const fold: IAutoMovieHumanBodyTree.IFold | null =
       humanBodyTreeMassFold(mass, sources, diagnostics);
     if (fold === null) continue;
-    const cap: number | undefined = glutealCaps.get(fold.partFace);
-    if (cap === undefined) root = humanBodyTreeJoin(root, fold, limits);
-    else
-      root = humanBodyTreeJoin(
-        root,
-        { ...fold, cap: Math.min(cap, fold.cap) },
-        // Keep the mass's native angular resolution across the narrow band.
-        mass.part.type === "view"
-          ? { ...limits, count: Math.max(limits.count, mass.part.order) }
-          : limits,
-      );
+    root = humanBodyTreeJoin(root, fold, limits);
   }
   const sourceParts: ReadonlyMap<string, IAutoMovieViewPart> =
     humanBodyTreeContext(input.head?.source.sources, sources);

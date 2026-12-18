@@ -1,34 +1,68 @@
+import type {
+  IAutoMovieGeometryError,
+  IAutoMoviePlantingMeshPlan,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderBuildPlantingObjectProps } from "./IAutoMovieRenderBuildPlantingObjectProps";
+
 /**
- * A viewer-owned planting cluster with one branch batch and an optional leaf
- * batch.
+ * A viewer-owned planting cluster: at each level of detail one instanced mesh of
+ * the plant's whole wood and one of its leaves, one instance per member.
  */
 export interface IAutoMovieRenderPlantingObject {
   /** Add this group to the current scene. */
   object: THREE.Group;
 
-  /**
-   * Every branch of every member in one instanced batch; actual submissions
-   * depend on the renderer.
-   */
-  branches: THREE.InstancedMesh;
-
-  /** Every leaf of every member in one instanced batch, or `null` when bare. */
-  leaves: THREE.InstancedMesh | null;
+  /** The levels, finest first. Only one is visible at a time. */
+  levels: readonly IAutoMovieRenderPlantingObject.ILevel[];
 
   /**
-   * Allocated branch slots: member count times branch count, including
-   * degenerate slots.
+   * Show the level for the whole bed's distance and one plant's projected size,
+   * as instance sets choose theirs.
+   *
+   * @param camera The camera about to draw.
+   * @param viewportHeight Height of its picture, pixels.
    */
-  branchCount: number;
+  update: (camera: THREE.PerspectiveCamera, viewportHeight: number) => void;
 
   /**
-   * Allocated leaf slots: member count times leaf count, without a
-   * visible-pixel guarantee.
+   * Draw other inputs in the same group. Wood whose branches and detail stay as
+   * they were keeps its geometry, so do leaves, and both do when only the
+   * placements or the materials change.
+   *
+   * @param props The complete new inputs.
+   * @returns The levels, or the finding at the input refused, with the group left
+   *   as it was.
    */
-  leafCount: number;
+  edit: (
+    props: IAutoMovieRenderBuildPlantingObjectProps,
+  ) => IAutoMovieResult<
+    readonly IAutoMovieRenderPlantingObject.ILevel[],
+    IAutoMovieGeometryError,
+    null
+  >;
 
   /** Release geometries, and the materials this object created. */
   dispose: () => void;
+}
+
+/** Parts of the planting object. */
+export namespace IAutoMovieRenderPlantingObject {
+  /** One level of detail as it is drawn. */
+  export interface ILevel
+    extends Pick<
+      IAutoMovieRenderBuildPlantingObjectProps.ILevel,
+      "tier" | "maxDistance"
+    > {
+    /** What one member of this level draws. */
+    plan: IAutoMoviePlantingMeshPlan;
+
+    /** The wood, one instance per member; hidden while it has no triangle. */
+    wood: THREE.InstancedMesh;
+
+    /** The leaves, one instance per member; hidden while it has no triangle. */
+    leaves: THREE.InstancedMesh;
+  }
 }

@@ -1,42 +1,44 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeDie } from "../../props/equipment/AutoMovieArchetypeDie";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDie } from "../../props/equipment/AutoMovieArchetypeDie";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { DIE } from "./DIE";
-import { contactsTabletopStack } from "./contactsTabletopStack";
+import { declareTabletopSites } from "./declareTabletopSites";
 
-/** Build a six-sided plastic die resting on its lower face at Y zero. */
+/** A six-sided plastic die resting on one face. */
 export function createDieArchetype(
   params: AutoMovieArchetypeDie.IParams = {},
 ): AutoMovieArchetype<
   AutoMovieArchetypeDie.Affordance,
   AutoMovieArchetypeDie.Dimension
 > {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDie.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "die",
-      { side: "m", mass: "kg" },
-      undefined,
-    );
-  draw.derive("side", DIE.side);
-  draw.derive("mass", DIE.mass);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeDie.Affordance,
-    AutoMovieArchetypeDie.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    id: params.id ?? "die",
-    name: "die",
-    material: "plastic",
-    draw,
-  });
-  builder.box(
-    "cube",
-    AutoMovieCoreVector3.create(DIE.side, DIE.side, DIE.side),
-    AutoMovieCoreVector3.create(0, DIE.side / 2, 0),
-    { color: "#f2f0ea" },
+  const { side, mass } = DIE;
+  return readArchetypeOperation(
+    AutoMovieArchetype.compile({
+      id: params.id ?? "die",
+      name: "die",
+      dimensions: {
+        family: "die",
+        values: { side, mass },
+        choices: {},
+        bands: {},
+        figures: {},
+        units: { side: "m", mass: "kg" },
+      },
+      parts: [
+        {
+          id: "cube",
+          shape: { type: "box", width: side, height: side, depth: side },
+          color: "#f2f0ea",
+        },
+      ],
+      connections: [
+        {
+          parent: { part: null },
+          child: { part: "cube", align: { y: "min" } },
+        },
+      ],
+      sites: declareTabletopSites("cube", side),
+      physics: { mass, material: "plastic" },
+    }),
   );
-  contactsTabletopStack(builder, DIE.side, DIE.side);
-  return builder.build(DIE.mass);
 }

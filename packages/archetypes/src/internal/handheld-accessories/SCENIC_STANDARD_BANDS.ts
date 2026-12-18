@@ -1,11 +1,12 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeScenicStandard } from "../../props/equipment/AutoMovieArchetypeScenicStandard";
 import { SCENIC_STANDARD_SCENIC_SOURCE } from "../stage-prop-geometry/SCENIC_STANDARD_SCENIC_SOURCE";
 
 /** Set dimensions sized for a hand-carried silhouette with an exposed shaft. */
 export const SCENIC_STANDARD_BANDS: Readonly<
-  Record<AutoMovieArchetypeScenicStandard.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeScenicStandard.Dimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     1.2,

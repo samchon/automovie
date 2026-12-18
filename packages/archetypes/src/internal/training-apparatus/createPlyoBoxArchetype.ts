@@ -1,17 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypePlyoBox } from "../../gym/AutoMovieArchetypePlyoBox";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { PLYO_BOX_BANDS } from "./PLYO_BOX_BANDS";
 import { PLYO_BOX_UNITS } from "./PLYO_BOX_UNITS";
+import { declarePlyoBox } from "./declarePlyoBox";
 
-/** A plyometric box: a closed wooden box stepped or jumped onto. */
+/** Draw and compile a plyometric box. */
 export function createPlyoBoxArchetype(
   params: AutoMovieArchetypePlyoBox.IParams,
   seed?: number,
@@ -19,47 +14,23 @@ export function createPlyoBoxArchetype(
   AutoMovieArchetypePlyoBox.Affordance,
   AutoMovieArchetypePlyoBox.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePlyoBox.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypePlyoBox.Dimension>(
-      "plyoBox",
-      PLYO_BOX_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const kind: AutoMovieArchetypePlyoBox.Kind = params.kind ?? "wood";
-  if (!Object.hasOwn(PLYO_BOX_BANDS, kind))
-    return refuseArchetypeVariant(draw.archetype, "kind", kind, PLYO_BOX_BANDS);
-  const d: Record<AutoMovieArchetypePlyoBox.Dimension, number> = draw.dimensions(
-    PLYO_BOX_BANDS[kind],
-    PLYO_BOX_BANDS,
-  );
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypePlyoBox.Affordance,
-    AutoMovieArchetypePlyoBox.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "wood",
-    id: params.id,
-    name: "plyometric box",
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypePlyoBox.Dimension,
+    { kind: AutoMovieArchetypePlyoBox.Kind }
+  >({
+    family: "plyoBox",
+    units: PLYO_BOX_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind ?? "wood",
+        options: { wood: { bands: PLYO_BOX_BANDS.wood } },
+      },
+    },
   });
-  builder.box(
-    "box",
-    AutoMovieCoreVector3.create(d.width, d.height, d.depth),
-    AutoMovieCoreVector3.create(0, d.height / 2, 0),
-    { color: "#c9a36b" },
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declarePlyoBox(dimensions.value, params.id),
   );
-  builder.affordance({
-    id: "surface",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, d.height, 0),
-    ),
-    extent: null,
-    width: d.width,
-    depth: d.depth,
-  });
-  return { success: true, value: builder.build(d.mass, { rests: "wood" }) };
 }

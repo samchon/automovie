@@ -10,6 +10,4 @@ export type AutoMovieArchetypeBandUnit =
   | "kg/m"
   | "degrees"
   | "N"
-  | "m/s"
-  | "s"
   | "";

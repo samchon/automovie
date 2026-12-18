@@ -32,7 +32,7 @@ Give each check a negative control. A stored take that breaks its invariant, suc
 
 The player interpolates between stored frames, so a limb can cross an obstacle that both frames clear. Read the track between its frames too.
 
-Samples can find a collision but cannot prove that an interval is clear. Claim clearance over an interval only from a bound on the motion between samples, as `certifyTrackClearance` computes against fixed obstacles. Fail an interval that the bound leaves undecided.
+Use `certifyTrackClearance` to bound clearance between samples against fixed obstacles. Fail an interval that the bound leaves undecided.
 
 ## Scenes as profile cases
 

@@ -1,14 +1,13 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeSpoon } from "../../props/household/AutoMovieArchetypeSpoon";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSpoon } from "../../props/household/AutoMovieArchetypeSpoon";
 import { HAND_TOOL_DRAW_BOWL } from "./HAND_TOOL_DRAW_BOWL";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
-import { handleHandToolDraw } from "./handleHandToolDraw";
-import { prepareHandToolDraw } from "./prepareHandToolDraw";
+import { declareToolHandle } from "./declareToolHandle";
+import { drawHandTool } from "./drawHandTool";
 
-/** Build a steel spoon from a cylindrical handle and a flat bowl proxy. */
+/** A steel spoon, a disc on its handle's end whose far rim ends the length. */
 export function createSpoonArchetype(
   params: Pick<
     IHandToolDrawParams,
@@ -19,41 +18,68 @@ export function createSpoonArchetype(
   AutoMovieArchetypeSpoon.Affordance,
   AutoMovieArchetypeSpoon.Dimension
 > {
-  const admitted = prepareHandToolDraw<"spoon", AutoMovieArchetypeSpoon.Affordance>(
-    "spoon",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawHandTool("spoon", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const length: number = d.length;
-  const radius: number = d.gripDiameter / 2;
-
-  const handle: number = length - 2 * HAND_TOOL_DRAW_BOWL;
-  handleHandToolDraw(builder, handle, radius, {
-    steel: true,
-    precision: true,
-  });
-
-  // The bowl is a disc on the handle's end whose far rim is the spoon's drawn length.
-  const centre: number = length - HAND_TOOL_DRAW_BOWL;
-  builder.rod(
-    "bowl",
-    HAND_TOOL_DRAW_BOWL,
-    AutoMovieCoreVector3.create(0, centre, -0.001),
-    AutoMovieCoreVector3.create(0, centre, 0.001),
-    { color: "#b9bcc0", surface: "steel" },
+  if (!dimensions.success) return dimensions;
+  const values = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeSpoon.Dimension, number>
+  >;
+  const { mass } = values;
+  const handle = declareToolHandle(
+    [
+      { factor: 1, powers: { length: 1 } },
+      { factor: -2 * HAND_TOOL_DRAW_BOWL },
+    ],
+    values,
+    { steel: true, precision: true },
   );
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, centre, 0.001),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
+  const centre: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -HAND_TOOL_DRAW_BOWL },
+      ],
+    },
+    values,
+  );
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "spoon",
+    dimensions: dimensions.value,
+    parts: [
+      handle.part,
+      {
+        id: "bowl",
+        shape: {
+          type: "strut",
+          radius: HAND_TOOL_DRAW_BOWL,
+          from: { part: null, offset: { y: centre, z: -0.001 } },
+          to: { part: null, offset: { y: centre, z: 0.001 } },
+        },
+        color: "#b9bcc0",
+        surface: "steel",
+      },
+    ],
+    sites: [
+      handle.site,
+      {
+        id: "face",
+        kind: "surface",
+        direction: "normal",
+        at: {
+          part: "bowl",
+          align: { y: "max" },
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 } },
+        },
+      },
+    ],
+    physics: {
+      mass,
+      material: "composite",
+      acoustic: "metal",
+      rests: "steel",
+    },
   });
-  return { success: true, value: builder.build(d.mass, { rests: "steel" }) };
 }

@@ -1,21 +1,14 @@
 import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-} from "@automovie/core";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
+  IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanStep,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
-import { prepareHumanObstacle } from "../../internal/obstacle-clearance/prepareHumanObstacle";
-import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
-import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
 import { AutoMovieMotionHumanStandingTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -29,8 +22,7 @@ import { stepOverCaptureVerdicts } from "./internal/stepOverCaptureVerdicts";
  *
  * - `everyday-seat`: sit on a seat at the popliteal height, shift along it and
  *   rise. The hips move by the shift's `by` toward its side within 5 mm.
- * - `everyday-step`: the same 10 cm kerb for every body, with the entry
- *   placed inside that body's measured crossing range.
+ * - `everyday-step`: the same 10 cm kerb at the same distance for every body.
  * - `everyday-bend` stays refused until the body `bend` action has a public
  *   template (#4862).
  *
@@ -135,39 +127,16 @@ function step(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
     ),
     { at: { x: 0, y: 0, z: 0.405 }, yaw: 180, fixed: true },
   );
-  const measured = FamilyCaseKit.attempt(out, name, () => {
-    let entry: IStepOverCasePlacement | undefined;
-    FamilyCaseKit.perform(
-      "everyday",
-      [{ subject: "a", body }],
-      AutoMovieMotionHumanChain.subject("a").play({
-        name: "stand",
-        params: { hold: 0.1 },
-        template: (context) => {
-          const measure: ReturnType<typeof AutoMovieMotionHumanStep.measureOver> = AutoMovieMotionHumanStep.measureOver(context, { obstacle: kerb.subject });
-          if (!measure.success) return measure;
-          const { standOff } = measure.value;
-          const room: number = Math.min(AutoMovieCoreFilmTolerance.SITE, (standOff.maximum - standOff.minimum) / 2);
-          const distance: number = Math.max(standOff.minimum + room, Math.min(standOff.actual, standOff.maximum - room));
-          const at: IAutoMovieVector3 = { x: 0, y: 0, z: standOff.actual - distance };
-          const obstacle: ReturnType<typeof prepareHumanObstacle> = prepareHumanObstacle(context, kerb.subject);
-          if (!obstacle.success) return obstacle;
-          entry = { standOff, at, distance, obstacle: obstacle.value(at) };
-          return AutoMovieMotionHumanEveryday.stand(context);
-        },
-      }).node,
-      [kerb],
-    );
-    if (entry === undefined)
-      throw new Error("The standing probe did not stage its crossing entry");
-    return entry;
-  });
-  if (measured === null) return;
-  const { standOff, at, distance, obstacle } = measured;
+  const edge: IAutoMovieAffordance = kerb.affordances!.find(
+    ({ id }) => id === "edge",
+  )!;
+  const top: IAutoMovieAffordance = kerb.affordances!.find(
+    ({ id }) => id === "top",
+  )!;
   const performance: IAutoMovieMotionHumanPerformance.IView | null =
     FamilyCaseKit.attempt(out, name, () =>
       everydayCaseKit.perform(
-        [[man, at, 0]],
+        [[man, { x: 0, y: 0, z: 0 }, 0]],
         AutoMovieMotionHumanChain.subject("a").play({
           name: "stepOver",
           template: AutoMovieMotionHumanStandingTransitions.stepOver,
@@ -188,7 +157,6 @@ function step(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
     times: FamilyCaseKit.times(performance, 0.1, events),
     performers: [everydayCaseKit.figure(performance, "a", man)],
     solids: [FamilyCaseKit.solid(performance, kerb, 0x767074)],
-    metrics: { standOff: { ...standOff, actual: distance } },
     verdicts: [
       {
         name: "the four crossing events occur in order",
@@ -197,16 +165,13 @@ function step(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
           .map(([time, label]) => `${label} ${time.toFixed(2)} s`)
           .join(", "),
       },
-      ...stepOverCaptureVerdicts(performance, "a", obstacle),
+      ...stepOverCaptureVerdicts(performance, "a", {
+        // The kerb faces the performer, so its own +Z points back at them.
+        at: { x: 0, y: 0, z: 0.405 - edge.frame.translation.z },
+        height: edge.frame.translation.y,
+        depth: top.depth!,
+      }),
       ...everydayVerdicts.standard(performance, "a", body),
     ],
   });
-}
-
-/** The reachable stance and authored obstacle of the step-over case. */
-interface IStepOverCasePlacement {
-  standOff: IAutoMovieMotionHumanStep.IOverMeasure["standOff"];
-  at: IAutoMovieVector3;
-  distance: number;
-  obstacle: ReturnType<NonNullable<ReturnType<typeof prepareHumanObstacle>["value"]>>;
 }

@@ -14,7 +14,6 @@ export namespace AutoMovieArchetypeRefrigerator {
    *   bands.
    * @param seed Resolves unspecified values.
    * @returns The admitted fixture or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeRefrigerator.IParams | undefined = undefined,

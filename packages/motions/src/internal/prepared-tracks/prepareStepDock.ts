@@ -13,15 +13,14 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanStep,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
@@ -35,7 +34,9 @@ import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFoot
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { FROM_INPUT } from "./prepare-step-dock/FROM_INPUT";
+import type { IDock } from "./prepare-step-dock/IDock";
 import type { IDockKey } from "./prepare-step-dock/IDockKey";
+import type { IPreparedDock } from "./prepare-step-dock/IPreparedDock";
 import type { IPreparedDockLeg } from "./prepare-step-dock/IPreparedDockLeg";
 import type { ISurface } from "./prepare-step-dock/ISurface";
 import { TO_INPUT } from "./prepare-step-dock/TO_INPUT";
@@ -70,14 +71,14 @@ import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
  */
 export function prepareStepDock<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  params: IAutoMovieMotionHumanStep.IDock<Instant>,
-): IAutoMovieResult<IAutoMovieMotionHumanStep.IPreparedDock<Instant>, IAutoMovieMotionError, null> {
+  params: IDock<Instant>,
+): IAutoMovieResult<IPreparedDock<Instant>, IAutoMovieMotionError, null> {
   const { body, entry, offset }: typeof context = context;
   const admitted: ReturnType<typeof prepareStepDockAdmit> = prepareStepDockAdmit(
     params,
   );
   if (!admitted.success) return located(admitted);
-  const { cues }: IAutoMovieMotionHumanStep.IDock<Instant> = params;
+  const { cues }: IDock<Instant> = params;
   const end: number = params.duration;
   const leadOff: number = 0.18 * end;
   const leadOn: number = 0.44 * end;
@@ -210,8 +211,8 @@ export function prepareStepDock<Instant extends string>(
     return { success: true, value: goal };
   }
 
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"shift" | Instant>> =
-    AutoMovieMotionHumanPhases.sequenceResult<"shift" | Instant>(context, {
+  const timed: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<"shift" | Instant>> =
+    prepareAuthoredHumanPhaseSequenceResult<"shift" | Instant>(context, {
       phases: [
         { name: "shift", length: { type: "at", time: leadOff }, event: false },
         { name: cues.leadToeOff, length: { type: "at", time: leadOn } },
@@ -256,7 +257,7 @@ export function prepareStepDock<Instant extends string>(
   const left: IPreparedDockLeg = leg("left", leftGoal);
   const right: IPreparedDockLeg = leg("right", rightGoal);
   const entered: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(context, { phases });
+    prepareEnteredBase(context, { phases });
   const { posture }: IAutoMovieMotionHumanEntryState = entry;
   const root: IAutoMovieRigidTransform =
     entry.pose.root === null

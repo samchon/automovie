@@ -1,4 +1,5 @@
 import type { AutoMovieSkinJoint } from "../skeleton/AutoMovieSkinJoint";
+import type { IAutoMovieMeshSkinCorrectives } from "./IAutoMovieMeshSkinCorrectives";
 import type { IAutoMovieSkinRollHelper } from "./IAutoMovieSkinRollHelper";
 
 /**
@@ -54,6 +55,12 @@ export interface IAutoMovieMeshSkin {
    * Omit to use the uncorrected joint blend.
    */
   strain?: IAutoMovieMeshSkin.IStrain;
+
+  /**
+   * Move the rest vertices by the pose through a learned network before the
+   * joints blend them. Not with `strain`. Omit for the plain joint blend.
+   */
+  correctives?: IAutoMovieMeshSkinCorrectives;
 
   /**
    * How a vertex blends its joints' transforms; omission means `"linear"`.

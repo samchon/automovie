@@ -11,10 +11,11 @@ import {
  *
  * The cited prop must differ from the citing one and be declared exactly
  * once, its model must declare the cited affordance, and that affordance must
- * have the kind the relation needs: `stack-top` to rest on (`on-support`),
- * `socket` to attach, `hook` to hang (`suspended`). The first failing rule is
- * reported under `<path>.target.prop` or `<path>.target.affordance` and the
- * rest are not judged, because each depends on the one before.
+ * have the kind the relation needs: `stack-top` to rest on or a `cavity` to
+ * rest in (`on-support`), `socket` to attach, `hook` to hang (`suspended`).
+ * The first failing rule is reported under `<path>.target.prop` or
+ * `<path>.target.affordance` and the rest are not judged, because each depends
+ * on the one before.
  *
  * @param props.relation The relation whose target is checked; its kind picks
  *   the affordance kind.
@@ -69,7 +70,10 @@ export function validatePropAffordanceTarget(
       : props.relation.kind === "suspended"
         ? "hook"
         : "stack-top";
-  if (affordance.kind !== expected)
+  if (
+    affordance.kind !== expected &&
+    !(expected === "stack-top" && affordance.kind === "cavity")
+  )
     out.push(
       "type",
       `${props.path}.target.affordance`,

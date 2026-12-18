@@ -1,10 +1,11 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStilt } from "../../gym/AutoMovieArchetypeStilt";
 
 /** The band of each free dimension. */
 export const STILT_BANDS: Readonly<
-  Record<AutoMovieArchetypeStilt.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeStilt.Dimension, IAutoMovieModelBand>
 > = {
   height: AutoMovieArchetypeBand.metres(
     0.3,

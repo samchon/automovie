@@ -1,15 +1,19 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelSite } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeMop } from "../../props/tool/AutoMovieArchetypeMop";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeMop } from "../../props/tool/AutoMovieArchetypeMop";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_HEAD_WIDTH } from "./LONG_IMPLEMENT_DRAW_HEAD_WIDTH";
 import { MOP_PAD } from "./MOP_PAD";
-import { groundToolLongImplementDraw } from "./groundToolLongImplementDraw";
-import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
+import { declareGroundTool } from "./declareGroundTool";
+import { drawLongImplement } from "./drawLongImplement";
 
-/** Mop with a wide pad and a two-hand shaft. */
+/**
+ * A mop standing on its pad. Besides the whole shaft it has one place for the
+ * upper hand and one for the lower, at 0.73 and 0.53 of the clear shaft above
+ * the pad.
+ */
 export function createMopArchetype(
   params: Pick<
     ILongImplementDrawParams,
@@ -20,17 +24,15 @@ export function createMopArchetype(
   AutoMovieArchetypeMop.Affordance,
   AutoMovieArchetypeMop.Dimension
 > {
-  const admitted = prepareLongImplementDraw<"mop", AutoMovieArchetypeMop.Affordance>(
-    "mop",
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawLongImplement("mop", params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  const radius: number = d.shaftDiameter / 2;
-
-  groundToolLongImplementDraw(
-    builder,
+  if (!dimensions.success) return dimensions;
+  const values = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeMop.Dimension, number>
+  >;
+  const { shaftDiameter, mass } = values;
+  const tool = declareGroundTool(
     {
       width: LONG_IMPLEMENT_DRAW_HEAD_WIDTH,
       height: MOP_PAD,
@@ -38,27 +40,36 @@ export function createMopArchetype(
       color: "#c9a24a",
       density: 1,
     },
-    { radius, top: d.length },
+    values,
   );
-
-  // An upper hand and a lower hand push in distinct places on one shaft, at
-  // 0.73 and 0.53 of the clear shaft above the pad (a two-handed push).
-  for (const [id, share] of [
-    ["upperGrip", 0.73],
-    ["lowerGrip", 0.53],
-  ] as const)
-    builder.affordance({
-      id,
-      kind: "handle",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(0, MOP_PAD + share * (d.length - MOP_PAD), 0),
-        AutoMovieCoreVector3.create(0, 0, -1),
-        AutoMovieCoreVector3.create(0, 1, 0),
+  return AutoMovieArchetype.compile({
+    id: params.id,
+    name: "mop",
+    dimensions: dimensions.value,
+    ...tool,
+    sites: [
+      ...tool.sites,
+      ...([
+        { id: "upperGrip", share: 0.73 },
+        { id: "lowerGrip", share: 0.53 },
+      ] as const).map(
+        ({
+          id,
+          share,
+        }): IAutoMovieModelSite<AutoMovieArchetypeMop.Affordance> => ({
+          id,
+          kind: "handle",
+          symmetry: "round",
+          at: {
+            part: "shaft",
+            align: { y: { share } },
+            facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
+          },
+          grip: "power",
+          aperture: shaftDiameter,
+        }),
       ),
-      extent: null,
-      grip: "power",
-      aperture: 2 * radius,
-    });
-  return { success: true, value: builder.build(d.mass) };
+    ],
+    physics: { mass, material: "composite", acoustic: "wood" },
+  });
 }

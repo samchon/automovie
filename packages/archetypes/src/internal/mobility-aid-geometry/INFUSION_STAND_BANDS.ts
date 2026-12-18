@@ -1,10 +1,11 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { INFUSION_STAND_SOURCE } from "./INFUSION_STAND_SOURCE";
 
 /** The band of each of an infusion stand's free dimensions. */
 export const INFUSION_STAND_BANDS: Readonly<
-  Record<"height" | "diameter" | "width" | "mass", IAutoMovieArchetypeBand>
+  Record<"height" | "diameter" | "width" | "mass", IAutoMovieModelBand>
 > = {
   height: AutoMovieArchetypeBand.metres(1.43, 2.26, INFUSION_STAND_SOURCE),
   diameter: AutoMovieArchetypeBand.metres(

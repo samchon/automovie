@@ -1,16 +1,19 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDimensions,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeSafe } from "../../furniture/AutoMovieArchetypeSafe";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SAFE_BANDS } from "./SAFE_BANDS";
 import { SAFE_UNITS } from "./SAFE_UNITS";
 
-/** Build a closed steel safe with its back at model Z zero. */
+const STEEL: string = "#2f3236";
+
+/** A closed steel safe with its back at model Z zero. */
 export function createSafeArchetype(
   params: AutoMovieArchetypeSafe.IParams = {},
   seed?: number,
@@ -18,87 +21,134 @@ export function createSafeArchetype(
   AutoMovieArchetypeSafe.Affordance,
   AutoMovieArchetypeSafe.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSafe.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSafe.Dimension>(
-      "safe",
-      SAFE_UNITS,
-      seed,
-      params,
-      errors,
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "safe",
+    units: SAFE_UNITS,
+    seed,
+    fixed: params,
+    bands: SAFE_BANDS,
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(declareSafe(dimensions.value, params));
+}
+
+function declareSafe(
+  dimensions: IAutoMovieModelDimensions<
+    AutoMovieArchetypeSafe.Dimension,
+    object
+  >,
+  params: AutoMovieArchetypeSafe.IParams,
+): IAutoMovieModelDeclaration<
+  AutoMovieArchetypeSafe.Affordance,
+  AutoMovieArchetypeSafe.Dimension
+> {
+  const { height, width, depth, clearHeight, clearWidth, door, mass } =
+    dimensions.values as Readonly<
+      Record<AutoMovieArchetypeSafe.Dimension, number>
+    >;
+  const right: boolean = params.hinge !== "left";
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { height, width, depth, clearHeight, clearWidth, door },
     );
-  const s: number = (params.hinge ?? "right") === "right" ? 1 : -1;
-  const d: Record<AutoMovieArchetypeSafe.Dimension, number> =
-    draw.dimensions(SAFE_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeSafe.Affordance,
-    AutoMovieArchetypeSafe.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "steel",
+  const body: number = law([
+    { factor: 1, powers: { depth: 1 } },
+    { factor: -1, powers: { door: 1 } },
+  ]);
+  const stile: number = law([
+    { factor: 0.5, powers: { width: 1 } },
+    { factor: -0.5, powers: { clearWidth: 1 } },
+  ]);
+  const rail: number = law([
+    { factor: 0.5, powers: { height: 1 } },
+    { factor: -0.5, powers: { clearHeight: 1 } },
+  ]);
+  return {
     id: params.id,
     name: "gun safe",
-    draw,
-  });
-  const steel: string = "#2f3236";
-  const door: number = d.door;
-  const back: number = d.depth - door;
-  const front: number = d.depth - door / 2;
-  const middle: number = d.height / 2;
-  const stile: number = (d.width - d.clearWidth) / 2;
-  const rail: number = (d.height - d.clearHeight) / 2;
-  const options: AutoMovieArchetypeBuilder.IOptions = {
-    color: steel,
-    surface: "steel",
-  };
-  builder.box(
-    "body",
-    AutoMovieCoreVector3.create(d.width, d.height, back),
-    AutoMovieCoreVector3.create(0, middle, back / 2),
-    options,
-  );
-  for (const [id, sign] of [
-    ["stile-left", 1],
-    ["stile-right", -1],
-  ] satisfies [string, number][])
-    builder.box(
-      id,
-      AutoMovieCoreVector3.create(stile, d.height, door),
-      AutoMovieCoreVector3.create(
-        (sign * (d.width - stile)) / 2,
-        middle,
-        front,
+    dimensions,
+    parts: [
+      {
+        id: "body",
+        shape: { type: "box", width, height, depth: body },
+        color: STEEL,
+        surface: "steel",
+      },
+      ...["stile-left", "stile-right"].map(
+        (id): IAutoMovieModelElement => ({
+          id,
+          shape: {
+            type: "box",
+            width: stile,
+            height,
+            depth: door,
+          },
+          color: STEEL,
+          surface: "steel",
+        }),
       ),
-      options,
-    );
-  for (const [id, y] of [
-    ["rail-top", d.height - rail / 2],
-    ["rail-bottom", rail / 2],
-  ] satisfies [string, number][])
-    builder.box(
-      id,
-      AutoMovieCoreVector3.create(d.clearWidth, rail, door),
-      AutoMovieCoreVector3.create(0, y, front),
-      options,
-    );
-  builder.box(
-    "door",
-    AutoMovieCoreVector3.create(d.clearWidth, d.clearHeight, door),
-    AutoMovieCoreVector3.create(0, middle, front),
-    {
-      color: "#3a3e43",
-    },
-  );
-  builder.affordance({
-    id: "door",
-    kind: "hinge",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create((s * d.clearWidth) / 2, middle, d.depth),
-      AutoMovieCoreVector3.create(0, s, 0),
-      AutoMovieCoreVector3.create(-s, 0, 0),
-    ),
-    extent: null,
-    parts: ["door"],
-  });
-  return { success: true, value: builder.build(d.mass, { rests: "steel" }) };
+      ...["rail-top", "rail-bottom"].map(
+        (id): IAutoMovieModelElement => ({
+          id,
+          shape: {
+            type: "box",
+            width: clearWidth,
+            height: rail,
+            depth: door,
+          },
+          color: STEEL,
+          surface: "steel",
+        }),
+      ),
+      {
+        id: "door",
+        shape: {
+          type: "box",
+          width: clearWidth,
+          height: clearHeight,
+          depth: door,
+        },
+        color: "#3a3e43",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null },
+        child: { part: "body", align: { y: "min", z: "min" } },
+      },
+      ...(
+        [
+          ["stile-left", { x: "max" }],
+          ["stile-right", { x: "min" }],
+          ["rail-top", { y: "max" }],
+          ["rail-bottom", { y: "min" }],
+          ["door", {}],
+        ] as const
+      ).map(
+        ([part, edge]): IAutoMovieModelConnection => ({
+          parent: { part: "body", align: { ...edge, z: "max" } },
+          child: { part, align: { ...edge, z: "min" } },
+        }),
+      ),
+    ],
+    joints: [
+      {
+        id: "door",
+        kind: "hinge",
+        at: {
+          part: right ? "stile-left" : "stile-right",
+          align: { x: right ? "min" : "max", z: "max" },
+          facing: {
+            out: { x: 0, y: right ? 1 : -1, z: 0 },
+            along: { x: right ? -1 : 1, y: 0, z: 0 },
+          },
+        },
+        carries: ["door"],
+      },
+    ],
+    physics: { mass, material: "steel", rests: "steel" },
+  };
 }

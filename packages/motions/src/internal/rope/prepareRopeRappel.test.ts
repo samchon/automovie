@@ -12,8 +12,8 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { prepareRopeRappel } from "./prepareRopeRappel";
 import { upright } from "./rope-support/upright";
@@ -63,7 +63,7 @@ describe("prepareRopeRappel", () => {
     const climbed = compose(climbCtx, requireMotionValue(upright(climbCtx, climbCtx.params)));
     const lockTime = climbed.events.find((e) => e.name === "lock")?.time ?? climbed.end;
     const lockPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(
-      AutoMovieMotionHumanEvaluator.prepareRead(body, climbed)(lockTime, []),
+      evaluatorPrepareRead(body, climbed)(lockTime, []),
     );
 
     const lineSupport = {

@@ -8,8 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { DRILL_ROWS } from "../../../internal/exercise-drill/DRILL_ROWS";
-import { mirrorDrillRow } from "../../../internal/exercise-drill/mirrorDrillRow";
-import { prepareDrill } from "../../../internal/exercise-drill/prepareDrill";
+import { repeatStance } from "../../../internal/workout-planning/repeatStance";
 
 /** Bodyweight drills, stretches and balance poses on the standing entry. */
 export namespace AutoMovieMotionHumanDrill {
@@ -73,17 +72,13 @@ export namespace AutoMovieMotionHumanDrill {
    * `rise1`, `top1`; a held stretch or pose arrives at `held1` and holds.
    * `release` returns to the entry unless `stay` is set, and `relax` ends the
    * act, where cuts to `stand`, `walk` and `workout` are admitted. The row's
-   * bearing feet keep their entry soles throughout; the keyed poses are the
-   * support's fit preferences. A left side reflects the row through the
-   * body's midplane.
+   * bearing feet stay where they were entered. A left side mirrors the row.
    *
    * Row angles and seconds are provisional, after ACSM's Guidelines for
    * Exercise Testing and Prescription, 11th ed.
    *
    * @param context The standing entry with its bearing feet planted.
-   * @returns The drill cues and support windows, or findings for an
-   *   unavailable entry, invalid count or hold, or refused support fit.
-   * @mechanics delegated
+   * @returns The drill with its cues.
    */
   export function drill(
     context: IAutoMovieMotionHumanActionContext<IDrill>,
@@ -93,10 +88,9 @@ export namespace AutoMovieMotionHumanDrill {
     IAutoMovieMotionHumanPrepared | null
   > {
     const { kind, side, ...options }: IDrill = context.params;
-    return prepareDrill(
-      context,
-      mirrorDrillRow(DRILL_ROWS[kind], side ?? "right"),
-      options,
-    );
+    return repeatStance(context, DRILL_ROWS[kind], {
+      ...options,
+      mirrored: side === "left",
+    });
   }
 }

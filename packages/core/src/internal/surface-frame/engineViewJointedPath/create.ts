@@ -9,7 +9,10 @@ import type {
 
 import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { AutoMovieCoreViewAxisJet } from "../../../geometry/surface/AutoMovieCoreViewAxisJet";
+import { prepareFirstAtOrAfter } from "../../keyframes/keyframeSearch/prepareFirstAtOrAfter";
 import { prepareMinimumJerk } from "../../keyframes/motion-sampling/prepareMinimumJerk";
+import { smootherstepAcceleration } from "../../unit-step/smootherstepAcceleration";
+import { smootherstepRate } from "../../unit-step/smootherstepRate";
 import type { ISample } from "./ISample";
 import { integrate } from "./integrate";
 
@@ -106,6 +109,11 @@ export function create(
     at = endAt;
     previousEnd = endAt;
   }
+  const firstStartAtOrAfter: (station: number) => number =
+    prepareFirstAtOrAfter(
+      prepared.length,
+      (index: number): number => prepared[index]!.turn.start,
+    );
 
   function read(station: number): ISample {
     const count: number = prepared.length;
@@ -125,18 +133,8 @@ export function create(
       };
 
     let matched: number = -1;
-    if (monotonic) {
-      if (station > prepared[0]!.turn.start) {
-        let lo: number = 0;
-        let hi: number = count - 1;
-        while (lo < hi) {
-          const mid: number = (lo + hi + 1) >> 1;
-          if (station > prepared[mid]!.turn.start) lo = mid;
-          else hi = mid - 1;
-        }
-        matched = lo;
-      }
-    } else {
+    if (monotonic) matched = firstStartAtOrAfter(station) - 1;
+    else {
       for (let i: number = 0; i < count; ++i) {
         const entry: IPreparedJointedTurn = prepared[i]!;
         if (station <= entry.turn.start) break;
@@ -252,11 +250,11 @@ export function create(
       const angular: number =
         turn === undefined
           ? 0
-          : (turn.angle * 30 * x * x * (1 - x) * (1 - x)) / (2 * turn.half);
+          : (turn.angle * smootherstepRate(x)) / (2 * turn.half);
       const angularRate: number =
         turn === undefined
           ? 0
-          : (turn.angle * 60 * x * (1 - x) * (1 - 2 * x)) /
+          : (turn.angle * smootherstepAcceleration(x)) /
             (4 * turn.half * turn.half);
       const axis: AutoMovieVector3Tuple = turn?.axis ?? [0, 0, 0];
       function derivative(

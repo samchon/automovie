@@ -78,7 +78,7 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
   );
   if (!garment.success) return garment;
   const domain: IAutoMovieMotionHumanProp.ISoftDomain | undefined = garment.value.prop.soft;
-  if (domain === undefined || "lattice" in domain || props.opening === trouser.cuff ||
+  if (domain === undefined || !("indices" in domain) || props.opening === trouser.cuff ||
     domain.rims?.[props.opening] === undefined || domain.rims[trouser.cuff] === undefined)
     return refuse("affordance", "opening", props.opening, "name distinct waist and cuff rims on the indexed cloth");
   const waistMarker: number = domain.rims[props.opening]!;

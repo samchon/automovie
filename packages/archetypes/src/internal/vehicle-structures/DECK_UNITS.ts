@@ -1,9 +1,10 @@
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieModelUnit } from "@automovie/interface";
+
 import type { AutoMovieArchetypeDeck } from "../../vehicles/water/AutoMovieArchetypeDeck";
 
 /** Each dimension's unit, which its band shares. */
 export const DECK_UNITS: Readonly<
-  Record<AutoMovieArchetypeDeck.Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<AutoMovieArchetypeDeck.Dimension, AutoMovieModelUnit>
 > = {
   height: "m",
   toprail: "m",

@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 import { TREE_BRANCHES } from "./TREE_BRANCHES";
 
@@ -9,7 +10,7 @@ import { TREE_BRANCHES } from "./TREE_BRANCHES";
  * from a standing reach to beyond a jump's.
  */
 export const TREE_BRANCH_BANDS: Readonly<
-  Record<AutoMovieArchetypeTree.BranchDimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeTree.BranchDimension, IAutoMovieModelBand>
 > = {
   branchHeight: AutoMovieArchetypeBand.of("m", 1.4, 3.2, TREE_BRANCHES, true),
   branchGap: AutoMovieArchetypeBand.of("m", 0.6, 0.9, TREE_BRANCHES, true),

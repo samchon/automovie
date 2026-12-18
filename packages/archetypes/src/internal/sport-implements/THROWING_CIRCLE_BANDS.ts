@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeThrowingCircle } from "../../sport/field/AutoMovieArchetypeThrowingCircle";
 import { THROWING_CIRCLE_MASS } from "../track-apparatus/THROWING_CIRCLE_MASS";
 import { THROWING_CIRCLE_RULES_SOURCE } from "../track-apparatus/THROWING_CIRCLE_RULES_SOURCE";
@@ -10,7 +11,7 @@ export const THROWING_CIRCLE_BANDS: Readonly<
     AutoMovieArchetypeThrowingCircle.Event,
     Readonly<
       Partial<
-        Record<AutoMovieArchetypeThrowingCircle.Dimension, IAutoMovieArchetypeBand>
+        Record<AutoMovieArchetypeThrowingCircle.Dimension, IAutoMovieModelBand>
       >
     >
   >

@@ -31,7 +31,8 @@ export interface IAutoMovieExplicitInstanceTransform {
   visible?: boolean;
 
   /**
-   * Optional exact `#RRGGBB` palette override.
+   * Optional exact `#RRGGBB` palette override, which a `tint` set multiplies
+   * into the model's colours instead.
    *
    * Decoded from sRGB by `srgbHexToLinearColor` like every other palette entry;
    * see `IAutoMovieInstanceVariation.palette` for how that differs from

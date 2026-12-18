@@ -2,20 +2,15 @@ import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMoti
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
-/** The held pen traces its course once its custody is admitted. */
+/** The held pen's tip follows its course in the grip it was entered with. */
 export const HELD_TOOL_WRITE: ReturnType<typeof AutoMovieMotionCompiler.human<string>> =
   prepareBuiltinMotion<string>(() =>
     AutoMovieMotionCompiler.human<string>({
       type: "human",
-      timing: { type: "prepared", index: 0 },
+      timing: { type: "input" },
       base: { type: "entered", props: {} },
       parts: [
-        {
-          type: "input",
-          operation: "custodyCarry",
-          index: 0,
-          stopOnRefusal: true,
-        },
+        { type: "input", operation: "custodyCarry", index: 0 },
         { type: "input", operation: "traceAlong", index: 1 },
       ],
       policy: {

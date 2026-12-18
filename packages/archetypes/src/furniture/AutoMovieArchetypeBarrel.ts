@@ -1,6 +1,9 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BARREL_BANDS } from "../internal/furniture-geometry/BARREL_BANDS";
 import { BARREL_DRUMS } from "../internal/furniture-geometry/BARREL_DRUMS";
 import { BARREL_UNITS } from "../internal/furniture-geometry/BARREL_UNITS";
@@ -18,8 +21,7 @@ export namespace AutoMovieArchetypeBarrel {
    *   values. The ID defaults to `barrel`.
    * @param seed Numeric seed for omitted values. Without it the drum defaults
    *   to `DWG20459` and the keg uses its band midpoints.
-   * @returns The admitted model or independent authored input findings.surface.
-
+   * @returns The admitted model or independent authored input findings.
    */
   export function create(
     params: AutoMovieArchetypeBarrel.IParams,
@@ -52,9 +54,8 @@ export namespace AutoMovieArchetypeBarrel {
   export type Dimension = "diameter" | "height" | "mass";
 
   /** Metres for diameter and height, kilograms for empty mass. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BARREL_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    BARREL_UNITS;
 
   /** Pipeline Packaging drawing IDs for the tight-head and open-head drums. */
   export type Drum = "DWG20459" | "DWG20443";
@@ -92,6 +93,6 @@ export namespace AutoMovieArchetypeBarrel {
    * ranges.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BARREL_BANDS;
 }

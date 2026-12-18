@@ -1,22 +1,15 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSledgehammer } from "../../props/equipment/AutoMovieArchetypeSledgehammer";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
 import { SLEDGEHAMMER_BANDS } from "./SLEDGEHAMMER_BANDS";
 import { SLEDGEHAMMER_HANDLE_RADIUS } from "./SLEDGEHAMMER_HANDLE_RADIUS";
+import { SLEDGEHAMMER_HANDLE_WEIGHT } from "./SLEDGEHAMMER_HANDLE_WEIGHT";
 import { SLEDGEHAMMER_UNITS } from "./SLEDGEHAMMER_UNITS";
 
 /**
- * A sledgehammer or a pickaxe: a heavy head on a long handle, swung in two
- * hands.
+ * A sledgehammer or a pickaxe standing on its head, the handle up `+Y` and the
+ * striking end toward `+Z`.
  */
 export function createSledgehammerArchetype(
   params: AutoMovieArchetypeSledgehammer.IParams = {},
@@ -25,104 +18,96 @@ export function createSledgehammerArchetype(
   AutoMovieArchetypeSledgehammer.Affordance,
   AutoMovieArchetypeSledgehammer.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSledgehammer.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "sledgehammer",
-      SLEDGEHAMMER_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const { length, head, headMass }: Record<"length" | "head" | "headMass", number> =
-    draw.dimensions({
-      length: SLEDGEHAMMER_BANDS.length,
-      head: SLEDGEHAMMER_BANDS.head,
-      headMass: SLEDGEHAMMER_BANDS.headMass,
-    });
-  const kind: AutoMovieArchetypeSledgehammer.Kind = params.kind ??
-    "sledgehammer";
-  if (kind !== "sledgehammer" && kind !== "pickaxe")
-    errors.push(createArchetypeError({
-      kind: "parameter",
-      archetype: "sledgehammer",
-      axis: "kind",
-      value: kind,
-      feasible: { kind: "alternatives", values: ["sledgehammer", "pickaxe"] },
-      reason: "the tool has no head profile with this kind",
-      fix: "choose a sledgehammer or a pickaxe",
-    }));
-  // Check the stated mass band independently, and include the calculated
-  // hickory handle and head when both inputs are available.
-  const band = SLEDGEHAMMER_BANDS.mass;
-  const minimum: number = Number.isFinite(length) && Number.isFinite(headMass)
-    ? Math.max(band.minimum, headMass +
-        FOREST_AXE_HICKORY * Math.PI * SLEDGEHAMMER_HANDLE_RADIUS ** 2 * (length - 0.08))
-    : band.minimum;
-  const { mass }: Record<"mass", number> = draw.dimensions({
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      minimum,
-      band.maximum,
-      band.source,
-      band.provisional,
-    ),
+  // The height of the head, above which the handle stands.
+  const eye: number = 0.08;
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeSledgehammer.Dimension,
+    { kind: AutoMovieArchetypeSledgehammer.Kind }
+  >({
+    family: "sledgehammer",
+    units: SLEDGEHAMMER_UNITS,
+    seed,
+    fixed: params,
+    bands: SLEDGEHAMMER_BANDS,
+    choices: {
+      kind: {
+        value: params.kind ?? "sledgehammer",
+        options: { sledgehammer: {}, pickaxe: {} },
+      },
+    },
+    constraints: [
+      {
+        terms: { mass: 1, headMass: -1, length: -SLEDGEHAMMER_HANDLE_WEIGHT },
+        minimum: -SLEDGEHAMMER_HANDLE_WEIGHT * eye,
+        reason: "the whole weighs at least its head and its hickory handle",
+      },
+    ],
   });
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const pick: boolean = kind === "pickaxe";
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeSledgehammer.Affordance,
-    AutoMovieArchetypeSledgehammer.Dimension
-  > = new AutoMovieArchetypeBuilder({
+  if (!dimensions.success) return dimensions;
+  const { length, head, headMass, mass } = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeSledgehammer.Dimension, number>
+  >;
+  const pick: boolean = dimensions.value.choices.kind === "pickaxe";
+  // The handle the hands hold, above the head.
+  const grip: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -eye }] },
+    { length },
+  );
+  return AutoMovieArchetype.compile({
     id: params.id,
     name: pick ? "a pickaxe" : "a sledgehammer",
-    material: "steel",
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: "head",
+        shape: pick
+          ? { type: "box", width: 0.04, height: 0.05, depth: 0.56 }
+          : { type: "box", width: 0.08, height: eye, depth: head },
+        color: "#5c6066",
+        mass: headMass,
+      },
+      {
+        id: "handle",
+        shape: {
+          type: "strut",
+          radius: SLEDGEHAMMER_HANDLE_RADIUS,
+          from: { part: null, offset: { y: eye } },
+          to: { part: null, offset: { y: length } },
+        },
+        color: "#b98d5b",
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null, offset: { y: eye / 2 } },
+        child: { part: "head" },
+      },
+    ],
+    sites: [
+      {
+        id: "face",
+        kind: "surface",
+        direction: "normal",
+        at: {
+          part: "head",
+          align: { z: "max" },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
+        },
+        width: pick ? 0.02 : 0.08,
+      },
+      {
+        id: "shaft",
+        kind: "bar",
+        symmetry: "round",
+        at: {
+          part: "handle",
+          facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
+        },
+        grip: "two-hand",
+        aperture: 2 * SLEDGEHAMMER_HANDLE_RADIUS,
+        length: grip,
+      },
+    ],
+    physics: { mass, material: "steel" },
   });
-  const reach: number = pick ? 0.28 : head / 2;
-  builder.box(
-    "head",
-    pick
-      ? AutoMovieCoreVector3.create(0.04, 0.05, 2 * reach)
-      : AutoMovieCoreVector3.create(0.08, 0.08, head),
-    AutoMovieCoreVector3.create(0, 0.04, 0),
-    { color: "#5c6066", share: headMass / mass },
-  );
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0.04, reach),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    width: pick ? 0.02 : 0.08,
-  });
-  builder.rod(
-    "handle",
-    SLEDGEHAMMER_HANDLE_RADIUS,
-    AutoMovieCoreVector3.create(0, 0.08, 0),
-    AutoMovieCoreVector3.create(0, length, 0),
-    {
-      color: "#b98d5b",
-      share: 1 - headMass / mass,
-    },
-  );
-  builder.affordance({
-    id: "shaft",
-    kind: "bar",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, (0.08 + length) / 2, 0),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(0, 1, 0),
-    ),
-    extent: null,
-    grip: "two-hand",
-    aperture: 2 * SLEDGEHAMMER_HANDLE_RADIUS,
-    length: length - 0.08,
-  });
-  return { success: true, value: builder.build(mass) };
 }

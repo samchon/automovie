@@ -1,16 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeWaterPoloBall } from "../../sport/equipment/AutoMovieArchetypeWaterPoloBall";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { WATER_POLO_BALL_BANDS } from "./WATER_POLO_BALL_BANDS";
 import { WATER_POLO_BALL_UNITS } from "./WATER_POLO_BALL_UNITS";
+import { declareWaterPoloBall } from "./declareWaterPoloBall";
 
-/** A single water polo ball within the senior men's regulation size band. */
+/** Draw and compile a water polo ball of the senior men's regulation size. */
 export function createWaterPoloBallArchetype(
   params: AutoMovieArchetypeWaterPoloBall.IParams = {},
   seed?: number,
@@ -18,46 +14,15 @@ export function createWaterPoloBallArchetype(
   AutoMovieArchetypeWaterPoloBall.Affordance,
   AutoMovieArchetypeWaterPoloBall.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWaterPoloBall.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "waterPoloBall",
-      WATER_POLO_BALL_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeWaterPoloBall.Dimension, number> =
-    draw.dimensions(WATER_POLO_BALL_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeWaterPoloBall.Affordance,
-    AutoMovieArchetypeWaterPoloBall.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    id: params.id,
-    name: "water polo ball",
-    material: "rubber",
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "waterPoloBall",
+    units: WATER_POLO_BALL_UNITS,
+    seed,
+    fixed: params,
+    bands: WATER_POLO_BALL_BANDS,
   });
-  const radius: number = d.circumference / (2 * Math.PI);
-  const center = AutoMovieCoreVector3.create(0, 0, 0);
-  builder.ball("ball", radius, center, { color: "#edc93b" });
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.upright(center),
-    extent: null,
-    grip: "power",
-    aperture: 2 * radius,
-  });
-  builder.affordance({
-    id: "top",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, radius, 0),
-    ),
-    extent: null,
-  });
-  return { success: true, value: builder.build(d.mass) };
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareWaterPoloBall(dimensions.value, params.id),
+  );
 }

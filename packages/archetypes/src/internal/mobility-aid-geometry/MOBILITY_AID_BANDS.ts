@@ -1,4 +1,5 @@
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeMobilityAid } from "../../props/equipment/AutoMovieArchetypeMobilityAid";
 import { CANE_BANDS } from "./CANE_BANDS";
 import { INFUSION_STAND_BANDS } from "./INFUSION_STAND_BANDS";
@@ -12,7 +13,7 @@ export const MOBILITY_AID_BANDS: Readonly<
       Partial<
         Record<
           AutoMovieArchetypeMobilityAid.Dimension,
-          IAutoMovieArchetypeBand
+          IAutoMovieModelBand
         >
       >
     >

@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createFoalArchetype } from "../../internal/equine-animation-data/createFoalArchetype";
 import { growthFoalArchetype } from "../../internal/equine-animation-data/growthFoalArchetype";
 import { profileFoalArchetype } from "../../internal/equine-animation-data/profileFoalArchetype";
-import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
 /**
  * Constructs the foal archetype from its recipe, with its types, growth and
@@ -26,8 +26,7 @@ export namespace AutoMovieArchetypeFoal {
    * horse's (`AutoMovieArchetypeHorse.LENGTHS`) scaled by its growth over the
    * height's, so the foal's limbs are longer and its trunk shorter for its
    * height than an adult's. It is a horse to every consumer (its archetype is
-   * the horse's) and rides on the horse's gait table, scaled to its own height;
-   * its model is named a foal. Weaning is taken at 183 days.
+   * the horse's); its model is named a foal. Weaning is taken at 183 days.
    *
    * @param params The age in days, the mature withers height in metres, the
    *   tack and the id; each is optional.
@@ -59,10 +58,19 @@ export namespace AutoMovieArchetypeFoal {
 
   /** The foal's age, its mature height, its tack and its scene id. */
   export interface IParams {
-    /** Days from birth, 0 to `WEANING`; 0 when absent. */
+    /**
+     * Days from birth to weaning; 0 when absent.
+     *
+     * @minimum 0
+     * @maximum 183
+     */
     age?: number;
 
-    /** The mature height at the withers, metres; `MATURE` when absent. */
+    /**
+     * The mature height at the withers, metres; `MATURE` when absent.
+     *
+     * @exclusiveMinimum 0
+     */
     mature?: number;
 
     /** What the foal wears; `bare` when absent. */

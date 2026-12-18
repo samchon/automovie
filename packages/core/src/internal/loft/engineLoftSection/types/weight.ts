@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../../../geometry-result/refuseGeometry";
+import { smootherstep } from "../../../unit-step/smootherstep";
+import { smootherstepJet } from "../../../unit-step/smootherstepJet";
 import type { Weight } from "../Weight";
 
 /**
@@ -33,7 +35,7 @@ export function weight(
     const high: number = (span.to - station) / taper;
     const u: number = Math.min(1, Math.max(0, Math.min(low, high)));
     if (u >= 1) return { success: true, value: [1, 0, 0, 0] };
-    const q: number = u * u * u * (10 - 15 * u + 6 * u * u);
+    const [q, first, second] = smootherstepJet(u);
     // The share runs up from the bottom end and down from the top end.
     const sign: number = low <= high ? 1 : -1;
     return {
@@ -41,17 +43,15 @@ export function weight(
       value: [
         q,
         1 - q,
-        (sign * 30 * u * u * (1 - u) * (1 - u)) / taper,
-        (60 * u * (1 - u) * (1 - 2 * u)) / taper / taper,
+        (sign * first) / taper,
+        second / taper / taper,
       ],
     };
   }
   const h: number = span.to - span.from;
   const u: number = (station - span.from) / h;
   const v: number = (span.to - station) / h;
-  const small: number = Math.min(u, v);
-  const q: number =
-    small * small * small * (10 - 15 * small + 6 * small * small);
+  const q: number = smootherstep(Math.min(u, v));
   const rising: number = u <= 0.5 ? q : 1 - q;
   const falling: number = u <= 0.5 ? 1 - q : q;
   const sign: number = span.nativeEnd === "top" ? 1 : -1;

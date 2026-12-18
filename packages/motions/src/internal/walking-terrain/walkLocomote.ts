@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import {
   prepareCarryHumanArmSwing,
 } from "../arm-trajectory/swing/prepareCarryHumanArmSwing";
@@ -358,7 +358,7 @@ function planWalk(
   // over one of its strides (`walkCarriage`), once for the plan.
   const full: ReturnType<typeof unswung> = unswung();
   const clearance: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "clearance.armSwing" });
+    defaultsNumber(context, { key: "clearance.armSwing" });
   const carried: ReturnType<typeof walkCarriage> = walkCarriage(
     body,
     steps.events,

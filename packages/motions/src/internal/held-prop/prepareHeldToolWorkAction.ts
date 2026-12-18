@@ -1,46 +1,20 @@
-import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPartHandDriveHeld,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanPhases,
-} from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanHeldTool } from "../../templates/interaction/handling/AutoMovieMotionHumanHeldTool";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { HELD_TOOL_CARRIED_WORK } from "./HELD_TOOL_CARRIED_WORK";
-import { HELD_TOOL_MOVED_WORK } from "./HELD_TOOL_MOVED_WORK";
-import type { HeldToolWorkPhase } from "./HeldToolWorkPhase";
+import { HELD_TOOL_WORK } from "./HELD_TOOL_WORK";
 
-/** Prepare actuation and return while preserving the displayed tool grip. */
+/** Bring the tool to its working pose, if one is given, and work its joint there. */
 export function prepareHeldToolWorkAction(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHeldTool.IWorkHeld>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const { tool, side, by, position, squeeze, dwell, release } =
+): ReturnType<typeof HELD_TOOL_WORK> {
+  const { tool, side, by, position, squeeze, dwell, release }: AutoMovieMotionHumanHeldTool.IWorkHeld =
     context.params;
-  const approach: ReturnType<typeof admitHumanNumericRange> | undefined = position === undefined
-    ? undefined
-    : admitHumanNumericRange("position.seconds", position.seconds, {
-        kind: "range",
-        minimum: 0,
-        maximum: null,
-        open: "minimum",
-        unit: "s",
-      });
-  if (approach?.success === false) return approach;
-  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<
-    "start" | HeldToolWorkPhase | "end"
-  >, IAutoMovieMotionError, null> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
+  return HELD_TOOL_WORK(context, {
+    timing: {
       phases: [
         {
           name: "approach",
-          length: approach?.value ?? 0,
+          length: position === undefined ? 0 : position.seconds,
           fixed: true,
           event: false,
         },
@@ -48,36 +22,14 @@ export function prepareHeldToolWorkAction(
         { name: "actuated", length: dwell, fixed: true },
         { name: "release", length: release, fixed: true },
       ],
-    });
-  if (!clock.success) return withContactWarnings(clock, approach);
-  const phases: IAutoMovieMotionHumanPhases<"start" | HeldToolWorkPhase | "end"> = clock.value;
-  const drive: IAutoMovieMotionHumanPartHandDriveHeld<"start" | HeldToolWorkPhase | "end"> = {
-    type: "handDriveHeld",
-    props: {
-      prop: tool,
-      side,
-      by,
-      start: "squeeze",
-      time: "actuated",
-      holdEnd: "release",
-      end: "end",
     },
-  };
-  return withContactWarnings(position === undefined
-    ? HELD_TOOL_CARRIED_WORK(context, {
-        clocks: [phases],
-        operands: [
-          {
+    groups: [[
+      position === undefined
+        ? {
             type: "custodyCarry",
             props: { prop: tool, sides: [side], start: "start", end: "end" },
-          },
-          drive,
-        ],
-      })
-    : HELD_TOOL_MOVED_WORK(context, {
-        clocks: [phases],
-        operands: [
-          {
+          }
+        : {
             type: "custodyMove",
             props: {
               prop: tool,
@@ -88,7 +40,20 @@ export function prepareHeldToolWorkAction(
               ...(position.upright === undefined ? {} : { upright: position.upright }),
             },
           },
-          drive,
-        ],
-      }), approach, clock);
+    ]],
+    operands: [
+      {
+        type: "handDriveHeld",
+        props: {
+          prop: tool,
+          side,
+          by,
+          start: "squeeze",
+          time: "actuated",
+          holdEnd: "release",
+          end: "end",
+        },
+      },
+    ],
+  });
 }

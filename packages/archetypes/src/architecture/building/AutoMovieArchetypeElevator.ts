@@ -1,6 +1,9 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { ELEVATOR_BANDS } from "../../internal/passenger-conveyance/ELEVATOR_BANDS";
 import { ELEVATOR_CARS } from "../../internal/passenger-conveyance/ELEVATOR_CARS";
 import { ELEVATOR_DOORS } from "../../internal/passenger-conveyance/ELEVATOR_DOORS";
@@ -23,9 +26,8 @@ export namespace AutoMovieArchetypeElevator {
    * A landing call station, KONE's faceplate, stands on the `+X` front return's
    * landing face at the drawn call height; `call` is its button. Its place
    * across the return is a construction estimate, since no source read places
-   * it. The car is built for static use: riding it between floors is standing
-   * on a moving support, which no motion law covers. The car's own buttons are
-   * not declared, since no source read places them.
+   * it. The car's own buttons are not declared, since no source read places
+   * them.
    *
    * @param params The car's and the door's heights and any dimension the author
    *   fixes.
@@ -33,7 +35,6 @@ export namespace AutoMovieArchetypeElevator {
    *   left free inside its band; absent, the least heights and the middle of
    *   each band.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeElevator.IParams | undefined = undefined,
@@ -85,9 +86,8 @@ export namespace AutoMovieArchetypeElevator {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ELEVATOR_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    ELEVATOR_UNITS;
 
   /**
    * The car and door heights the KONE guide lists, millimetres: KONE MonoSpace
@@ -133,6 +133,6 @@ export namespace AutoMovieArchetypeElevator {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "height" | "doorHeight">, IAutoMovieArchetypeBand>
+    Record<Exclude<Dimension, "height" | "doorHeight">, IAutoMovieModelBand>
   > = ELEVATOR_BANDS;
 }

@@ -9,6 +9,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
+import { locateSpan } from "../../sorted-search/locateSpan";
 import { assertCurve64 } from "./assertCurve64";
 import { evaluateBernstein64 } from "./evaluateBernstein64";
 
@@ -85,15 +86,7 @@ export function evaluateCurve64(
     )
   )
     throw new Error("Unresolved parameter partition");
-  const index: number =
-    parameter === total
-      ? pieces.length - 1
-      : cumulative.findIndex(
-          (x: number, i: number): boolean =>
-            i < pieces.length &&
-            parameter >= x &&
-            parameter < cumulative[i + 1]!,
-        );
+  const index: number = locateSpan(cumulative, parameter);
   const width: number = curve.phaseIntervals[index]!;
   const t: number =
     parameter === total ? 1 : (parameter - cumulative[index]!) / width;

@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
 
 /**
@@ -8,7 +9,7 @@ import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
  * its height is its sex's (`MEASURES`).
  */
 export const MULE_RECIPE_BANDS: Readonly<
-  Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieArchetypeBand>>
+  Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieModelBand>>
 > = {
   stirrupDrop: HORSE_BANDS.stirrupDrop,
   stirrupWidth: HORSE_BANDS.stirrupWidth,

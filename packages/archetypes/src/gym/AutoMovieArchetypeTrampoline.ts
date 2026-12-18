@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { TRAMPOLINE_BANDS } from "../internal/training-apparatus/TRAMPOLINE_BANDS";
 import { TRAMPOLINE_BED } from "../internal/training-apparatus/TRAMPOLINE_BED";
 import { TRAMPOLINE_MARGIN } from "../internal/training-apparatus/TRAMPOLINE_MARGIN";
@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeTrampoline {
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = TRAMPOLINE_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
@@ -69,6 +69,6 @@ export namespace AutoMovieArchetypeTrampoline {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     TRAMPOLINE_BANDS;
 }

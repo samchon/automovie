@@ -1,6 +1,9 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SCENIC_STANDARD_BANDS } from "../../internal/handheld-accessories/SCENIC_STANDARD_BANDS";
 import { SCENIC_STANDARD_UNITS } from "../../internal/handheld-accessories/SCENIC_STANDARD_UNITS";
 import { createScenicStandardArchetype } from "../../internal/handheld-accessories/createScenicStandardArchetype";
@@ -65,12 +68,11 @@ export namespace AutoMovieArchetypeScenicStandard {
     | "mass";
 
   /** Each dimension uses metres or kilograms. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = SCENIC_STANDARD_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SCENIC_STANDARD_UNITS;
 
   /** Set dimensions sized for a hand-carried silhouette with an exposed shaft. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     SCENIC_STANDARD_BANDS;
 
   /** The named silhouette and optional fixed dimensions of the standard. */

@@ -1,24 +1,19 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
-import type { IQuadrupedBarrelSection } from "../../internal/quadruped-anatomy/IQuadrupedBarrelSection";
 import type { IQuadrupedProportionsBodyMass } from "../../internal/quadruped-anatomy/IQuadrupedProportionsBodyMass";
+import type { IQuadrupedProportionsChain } from "../../internal/quadruped-anatomy/IQuadrupedProportionsChain";
 import type { IQuadrupedProportionsColors } from "../../internal/quadruped-anatomy/IQuadrupedProportionsColors";
+import type { IQuadrupedProportionsCroup } from "../../internal/quadruped-anatomy/IQuadrupedProportionsCroup";
 import type { IQuadrupedProportionsHead } from "../../internal/quadruped-anatomy/IQuadrupedProportionsHead";
 import type { IQuadrupedProportionsLengths } from "../../internal/quadruped-anatomy/IQuadrupedProportionsLengths";
 import type { IQuadrupedProportionsNeck } from "../../internal/quadruped-anatomy/IQuadrupedProportionsNeck";
+import type { IQuadrupedProportionsSection } from "../../internal/quadruped-anatomy/IQuadrupedProportionsSection";
 import type { IQuadrupedProportionsStance } from "../../internal/quadruped-anatomy/IQuadrupedProportionsStance";
 import type { IQuadrupedProportionsTail } from "../../internal/quadruped-anatomy/IQuadrupedProportionsTail";
 import type { QuadrupedScapulaBone } from "../../internal/quadruped-anatomy/QuadrupedScapulaBone";
-import { barrelQuadrupedBodyArchetype } from "../../internal/quadruped-anatomy/barrelQuadrupedBodyArchetype";
-import { layQuadrupedBodyArchetype } from "../../internal/quadruped-anatomy/layQuadrupedBodyArchetype";
-import { rigQuadrupedBodyArchetype } from "../../internal/quadruped-anatomy/rigQuadrupedBodyArchetype";
 
 /**
- * A four-legged animal's body as one bar per bone, built from its species'
- * proportions: the bone vocabulary every quadruped shares, the joints at rest,
- * and the bars laid on a model under construction.
+ * A four-legged animal's body as one bar per bone: the bone vocabulary every
+ * quadruped shares and the proportions that tell one species from another.
  *
  * The animal stands square on level ground, facing `+Z`, with the middle of its
  * trunk over the origin. Its bones are a trunk, the hindquarters behind it, a
@@ -139,10 +134,18 @@ export namespace AutoMovieArchetypeQuadrupedBody {
    * - `withersHeight`: the withers above the ground, which scales every bone.
    * - `mass`: body mass, kilograms.
    * - `girth`: the heart girth's circumference, which sizes the barrel.
+   * - `collarWidth`: the collar's width along the neck, at most the neck's length.
+   *   Only an animal with a collar or a lead has it.
    * - `tempo`: how far this animal's stride time lies from the mean, in standard
-   *   deviations.
+   *   deviations from -1 to 1. The model does not move: give it to the gait as
+   *   `body.tempo`.
    */
-  export type Dimension = "withersHeight" | "mass" | "girth" | "tempo";
+  export type Dimension =
+    | "withersHeight"
+    | "mass"
+    | "girth"
+    | "collarWidth"
+    | "tempo";
 
   /** Radii of each limb segment's bar, relative to withers height. */
   export interface IBoneRadii {
@@ -168,11 +171,17 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     lengths: Readonly<IQuadrupedProportionsLengths>;
 
     /**
-     * Initial neutral directions, degrees from down toward the front. Shared
-     * grounding and parent-solid construction may articulate the first two
-     * links, preserving all lengths, footprint and distal directions.
+     * Directions of each limb's bones at rest, from the top down, degrees from
+     * down toward the front.
      */
     stance: Readonly<IQuadrupedProportionsStance>;
+
+    /**
+     * A limb stated as a source rig's four bars instead of by `lengths` and
+     * `stance`. The compiler scales its bars by one factor until the sole meets
+     * the floor with the top joint at its height.
+     */
+    chains?: Readonly<Record<"fore" | "hind", Readonly<IQuadrupedProportionsChain>>>;
 
     /** The back's height as a fraction of the height at the withers. */
     back: number;
@@ -184,10 +193,16 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     buttock: number;
 
     /**
+     * The hindquarters' rounded end on a croup shorter than the barrel is deep.
+     * Absent, that end is as deep as the barrel and reaches the point of buttock
+     * at the hip joints' height.
+     */
+    croup?: Readonly<IQuadrupedProportionsCroup>;
+
+    /**
      * Optional measured mass shares, percent of body mass as printed;
-     * normalized by their sum. Without shares the builder distributes the
-     * authored total mass by solid volume, an explicit coarse uniform-density
-     * approximation.
+     * normalized by their sum. Without shares the whole animal has one density,
+     * a coarse approximation.
      */
     mass?: Readonly<IQuadrupedProportionsBodyMass>;
 
@@ -212,10 +227,10 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     head: Readonly<IQuadrupedProportionsHead>;
 
     /**
-     * The tail: its bar's radius and its tip below and behind its root,
-     * fractions of the height at the withers, and its root up and back from the
-     * hindquarters' rounded end's centre, a fraction of the barrel's
-     * half-depth.
+     * The tail, fractions of the height at the withers: its bar's radius, its
+     * tip from its root, and its root from the hip joints. A root stated as one
+     * number is instead up and back from the hindquarters' rounded end's
+     * centre, a fraction of the barrel's half-depth.
      */
     tail: Readonly<IQuadrupedProportionsTail>;
 
@@ -225,11 +240,8 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      */
     bones: Readonly<IBoneRadii>;
 
-    /**
-     * The barrel's width over its depth at the heart girth, where the girth is
-     * the section's perimeter; 1 is a round barrel.
-     */
-    section: number;
+    /** The barrel's section at the heart girth, fractions of that girth. */
+    section: Readonly<IQuadrupedProportionsSection>;
 
     /** Where the limbs' sagittal planes stand from the median plane. */
     track: ITrack;
@@ -245,185 +257,17 @@ export namespace AutoMovieArchetypeQuadrupedBody {
   }
 
   /**
-   * Where the limbs' sagittal planes stand: through the shoulder joints'
-   * centres measured across the chest, or an authored inset from the barrel's
-   * side.
+   * Every limb's sagittal plane, through the shoulder joints' centres. The hind
+   * limbs share it because a sound horse's hind and fore hooves on one side
+   * print in one line: at the walk their average lateral offset is 1.7 cm slow
+   * and 3.1 cm fast over 15 horses (Vincelette 2021, Fossil Record 24:151, Sect.
+   * 3.1).
    */
-  export type ITrack = ITrackShoulders | ITrackInset;
-
-  /**
-   * Every limb's plane through the shoulder joints' centres, measured across
-   * the chest. The hind limbs share it because a sound horse's hind and fore
-   * hooves on one side print in one line: at the walk their average lateral
-   * offset is 1.7 cm slow and 3.1 cm fast over 15 horses (Vincelette 2021,
-   * Fossil Record 24:151, Sect. 3.1).
-   */
-  export interface ITrackShoulders {
+  export interface ITrack {
     /**
      * The planes from the median plane, as a fraction of the height at the
      * withers.
      */
     shoulders: number;
-  }
-
-  /** Every limb's plane at an authored construction inset. */
-  export interface ITrackInset {
-    /** How far each limb stands inside the barrel's side, metres. */
-    inset: number;
-  }
-
-  /** The joints and landmarks of a quadruped at rest, in the model's space. */
-  export interface IRig {
-    /** The back's height above the ground, metres. */
-    back: number;
-
-    /**
-     * The trunk capsule's axial span, metres; connected joints lie in their
-     * parent solids.
-     */
-    trunk: number;
-
-    /**
-     * Each connected neutral chain: shoulder/hip, elbow/stifle, carpus/hock,
-     * fetlock and terminal endpoint. Four lengths, footprint and distal
-     * directions are preserved; endpoint height gives the flat terminal
-     * cylinder's sole ground Y=0.
-     */
-    limbs: Readonly<Record<Limb, readonly IAutoMovieVector3[]>>;
-
-    /**
-     * The point of buttock, `IBody.buttock` behind the initial shoulder site,
-     * at the initial hind conformation's height. This provisional rump landmark
-     * is independent of later neutral joint connection; no measured buttock
-     * height is claimed.
-     */
-    buttock: IAutoMovieVector3;
-
-    /** The neck's root on the trunk, where its bar starts. */
-    neck: IAutoMovieVector3;
-
-    /** The neck bar's radius, metres. */
-    neckRadius: number;
-
-    /**
-     * The top of the neck at its root, just ahead of the withers, where a neck
-     * strap crosses it.
-     */
-    crest: IAutoMovieVector3;
-
-    /** The poll, where the head meets the neck. */
-    poll: IAutoMovieVector3;
-
-    /** The head bar's radius, metres. */
-    headRadius: number;
-
-    /** The nose, the head's front end. */
-    nose: IAutoMovieVector3;
-
-    /** The mouth's corners' middle, where a bit lies across the head. */
-    mouth: IAutoMovieVector3;
-
-    /**
-     * The barrel's elliptic section, the trunk's and the hindquarters': its
-     * perimeter is the heart girth and its semi-axes keep the body's section
-     * ratio.
-     */
-    barrel: IQuadrupedBarrelSection;
-
-    /**
-     * The centre of the hindquarters' rounded rear end, a half-ellipsoid whose
-     * rearmost point is the point of buttock on a short croup.
-     */
-    quarters: IAutoMovieVector3;
-
-    /** The short croup's cap along its axis, when shorter than the barrel section. */
-    quartersCapDepth?: number;
-
-    /**
-     * The tail's root, just inside the hindquarters' rounded rear end, up and
-     * back from that end's centre.
-     */
-    dock: IAutoMovieVector3;
-  }
-
-  /**
-   * A quadruped's joints and landmarks at rest.
-   *
-   * @param body The species' body.
-   * @param dimensions The animal's dimensions: its withers height and girth are
-   *   read.
-   * @returns The rest rig.
-   */
-  export function rig(
-    body: IBody,
-    dimensions: Readonly<Partial<Record<Dimension, number>>>,
-  ): IRig {
-    return rigQuadrupedBodyArchetype(body, dimensions);
-  }
-
-  /**
-   * The barrel the trunk and the hindquarters are generated from: its section
-   * and each part's axis between its rounded ends' centres. A producer
-   * publishes it with the animal (`AutoMovieArchetypeQuadruped.IRecord`), so a
-   * reader takes the barrel from the record its geometry was generated by.
-   */
-  export interface IBarrel {
-    /** The trunk's part of the barrel. */
-    trunk: IBarrelPart;
-
-    /** The hindquarters' part of the barrel. */
-    hindquarters: IBarrelPart;
-  }
-
-  /**
-   * One part of the barrel. At rest both parts share the barrel's section; a
-   * breath swells only the trunk's.
-   */
-  export interface IBarrelPart {
-    /** The elliptic section, metres. */
-    section: IQuadrupedBarrelSection;
-
-    /** The axis between the rounded ends' centres, metres. */
-    length: number;
-
-    /** Each cap's axial depth, metres. Defaults to the section's half-depth. */
-    capDepth?: number;
-  }
-
-  /**
-   * The barrel of a rest rig.
-   *
-   * @param rig The rest rig.
-   * @returns The barrel `lay` generates the trunk and the hindquarters from.
-   */
-  export function barrel(
-    rig: Pick<IRig, "back" | "trunk" | "barrel" | "quarters" | "quartersCapDepth">,
-  ): IBarrel {
-    return barrelQuadrupedBodyArchetype(rig);
-  }
-
-  /**
-   * Lay the neutral bone bars, withers and explicitly profiled coarse ear
-   * plates.
-   *
-   * @param body The species' body.
-   * @param builder The model under construction.
-   * @param withers The animal's height at the withers, metres.
-   * @param rig The animal's rest rig, from `rig`.
-   * @returns The barrel the trunk and the hindquarters were generated from,
-   *   which the producer publishes.
-   */
-  export function lay<Affordance extends string, D extends string>(
-    body: IBody,
-    builder: AutoMovieArchetypeBuilder<Affordance, D>,
-    withers: number,
-    rig: IRig,
-  ): IBarrel {
-    return layQuadrupedBodyArchetype<Affordance, D>(
-      body,
-      builder,
-      withers,
-      rig,
-    );
   }
 }

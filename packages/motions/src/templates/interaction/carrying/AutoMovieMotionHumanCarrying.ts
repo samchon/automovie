@@ -1,6 +1,8 @@
 import type {
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCarry,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStep,
   IAutoMovieResult,
@@ -8,17 +10,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { carryingCarry } from "../../../internal/carrying/carryingCarry";
-import { carryingCarryBox } from "../../../internal/carrying/carryingCarryBox";
-import { carryingCarryHang } from "../../../internal/carrying/carryingCarryHang";
-import { carryingCarryTray } from "../../../internal/carrying/carryingCarryTray";
-import { carryingTurn } from "../../../internal/carrying/carryingTurn";
-import { prepareTabletopMove } from "../../../internal/carrying/prepareTabletopMove";
+import { prepareHumanCarryTurn } from "../../../internal/carrying/prepareHumanCarryTurn";
+import { prepareHumanCarryWalk } from "../../../internal/carrying/prepareHumanCarryWalk";
+import { prepareHumanHangingCarry } from "../../../internal/carrying/prepareHumanHangingCarry";
+import { prepareHumanLoadedWalk } from "../../../internal/carrying/prepareHumanLoadedWalk";
+import { prepareHumanTabletopMove } from "../../../internal/carrying/prepareHumanTabletopMove";
 import type { AutoMovieMotionHumanLocomotion } from "../../locomotion/walking/AutoMovieMotionHumanLocomotion";
 
 /**
- * Travel or turn with a rigid prop already held in both hands, or carry a
- * load hanging from either hand.
+ * Moving a rigid prop that both hands already hold, or a load that hangs from
+ * either hand.
  */
 export namespace AutoMovieMotionHumanCarrying {
   /** A rigid prop already held by its two sites on a level work surface. */
@@ -41,8 +42,11 @@ export namespace AutoMovieMotionHumanCarrying {
   }
 
   /**
-   * Slide a held object at its entry height and attitude. Both grips persist at `arrive`.
-   * Enter with the base and both grips established. An unreachable grip refuses the course.
+   * Slide a held object over its surface, at the height and attitude it has on
+   * entry. Both hands keep it at `arrive`.
+   *
+   * @param context The prop, its two sites, the destination and the seconds.
+   * @returns The prepared move or its findings.
    * @mechanics delegated
    */
   export function slideOnSurface(
@@ -52,12 +56,25 @@ export namespace AutoMovieMotionHumanCarrying {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareTabletopMove(context, "slide");
+    const { prop, to }: ISlide = context.params;
+    const mark: IAutoMovieMotionFrameTarget = at({ x: to.x, y: 0, z: to.z });
+    return prepareHumanTabletopMove(
+      context,
+      {
+        type: "proportional",
+        of: { type: "root", entity: prop },
+        x: { from: mark },
+        z: { from: mark },
+      },
+      false,
+    );
   }
 
   /**
-   * Raise the prop from two established grips and retain them at `arrive`.
-   * Its attitude and horizontal position stay fixed. Choose a height above entry.
+   * Raise a held prop straight up to a height. Both hands keep it at `arrive`.
+   *
+   * @param context The prop, its two sites, the height and the seconds.
+   * @returns The prepared lift or its findings.
    * @mechanics delegated
    */
   export function liftTwoHand(
@@ -67,12 +84,16 @@ export namespace AutoMovieMotionHumanCarrying {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareTabletopMove(context, "lift");
+    return prepareHumanTabletopMove(context, atHeight(context.params), false);
   }
 
   /**
-   * Lower the held prop vertically and release both grips together at `arrive`.
-   * Supply the origin height that puts the bottom on the support, below entry.
+   * Lower a held prop straight down to a height. Both hands let it go at `arrive`.
+   *
+   * Give the height of the origin that puts the prop's bottom on the support.
+   *
+   * @param context The prop, its two sites, the height and the seconds.
+   * @returns The prepared set-down or its findings.
    * @mechanics delegated
    */
   export function setDownTwoHand(
@@ -82,7 +103,7 @@ export namespace AutoMovieMotionHumanCarrying {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareTabletopMove(context, "lower");
+    return prepareHumanTabletopMove(context, atHeight(context.params), true);
   }
 
   /** The ground destination and the load's separate world-space arrival. */
@@ -118,14 +139,30 @@ export namespace AutoMovieMotionHumanCarrying {
       Pick<IParams, "prop" | "leftSite" | "rightSite">,
       Omit<AutoMovieMotionHumanLocomotion.ITurnInPlace, "wait"> {}
 
-  /** The loads hanging from the hands and the carry's seconds. */
-  export interface IHang {
-    /** The prop the left hand holds; that arm is left to the act beneath when absent. */
-    left?: string;
+  /**
+   * The loads hanging from one hand or both, and the carry's seconds. An arm
+   * without a load is left to the act beneath.
+   */
+  export type IHang = IHangTime &
+    (
+      | {
+          /** The prop the left hand holds. */
+          left: string;
 
-    /** The prop the right hand holds; that arm is left to the act beneath when absent. */
-    right?: string;
+          /** The prop the right hand holds. */
+          right?: string;
+        }
+      | {
+          /** The prop the left hand holds. */
+          left?: string;
 
+          /** The prop the right hand holds. */
+          right: string;
+        }
+    );
+
+  /** How long loads hang. */
+  export interface IHangTime {
     /**
      * Seconds the carry lasts, longer than the arms take to let the loads
      * down. No measured length of a carry backs a default.
@@ -134,30 +171,15 @@ export namespace AutoMovieMotionHumanCarrying {
   }
 
   /**
-   * Carry loads hanging from the hands, the arms straight at the sides: a bag
-   * or a bucket carried on a walk, or a farmer's carry.
+   * Carry loads that hang from straight arms, such as a bag or a bucket.
    *
-   * Enter with each named prop already held in its hand, and play it over a
-   * walk (`AutoMovieMotionHumanChain.over`) or over a stand. Each named hand's
-   * grip socket goes to its `hang` place, an arm hanging straight from its
-   * shoulder with the closed hand just clear of the thigh, read on the posture
-   * beneath each second so it rides the walk. The hands let their loads down
-   * together over the performer's free transport of the farther hand's travel
-   * (`AutoMovieMotionHumanVariation.transport`), so a novice lets them down
-   * more slowly, and hold them there, anywhere within half a hand of the
-   * place, to `duration`. The hand closes round the handle, the elbow hangs,
-   * and the act beneath keeps the root and the trunk. The props stay in the
-   * hands through the act and after it.
-   *
-   * Events: `settled` once the loads hang, the decisive instant. The arms may
-   * be taken over at any time.
+   * Enter with each prop held in its hand, and play it over a walk
+   * (`AutoMovieMotionHumanChain.over`) or over a stand. The loads come down
+   * together, hang beside the thighs from `settled`, the decisive event, and stay
+   * in the hands after the action. Another action may take the arms at any time.
    *
    * @param context The held props and the carry's seconds.
-   * @returns The let-down, the hold and the carried props.
-   * @throws {Error} `parameter` on `left` when neither
-   *   hand names a prop, and on `duration` for a carry no longer than the
-   *   let-down. `AutoMovieMotionHumanCustody.carry` refuses a hand that does
-   *   not hold its prop, and the reaching command a hand that cannot hang.
+   * @returns The prepared carry or its findings.
    * @mechanics delegated
    */
   export function carryHang(
@@ -167,30 +189,18 @@ export namespace AutoMovieMotionHumanCarrying {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return carryingCarryHang(context);
+    return prepareHumanHangingCarry(context);
   }
 
   /**
-   * Turn in place with a rigid prop already held in both hands.
+   * Turn in place with a prop in both hands.
    *
-   * Begin standing on both feet on a level floor, each hand on its named
-   * prop site. The feet step the turn of
-   * `AutoMovieMotionHumanLocomotion.turnInPlace` toward `facing` within
-   * `seconds`, and the stance holds `hold` more seconds, none when absent.
-   * The prop keeps where it rode on the body at entry, in the performer's
-   * root frame, so it turns with the body, both arms fitted to it and both
-   * grips kept past the act. Skill and seed add no variation of their own.
+   * The feet step round to `facing` while the prop keeps its place before the
+   * body. The turn settles at `arrive`, the decisive event, and the stance holds
+   * `hold` more seconds. A cut to `stand` from `arrive` keeps the grips.
    *
-   * Events: the turn's foot events and `arrive` as it settles. A cut to
-   * `stand` opens at `arrive` and keeps the grips.
-   *
-   * @param context The standing performer, carrying sites, heading and window.
-   * @returns The prepared turn, the carried prop and its continuing grips.
-   * @throws {Error} `base` for a non-standing entry or
-   *   a raised foot. `parameter` for nonpositive `seconds`, a negative `hold`
-   *   or a turn that needs more time than `seconds`. `affordance` for an
-   *   unavailable prop or a hand off its site. `reach` for a grip either arm
-   *   cannot keep.
+   * @param context The prop, its two sites, the heading and the seconds.
+   * @returns The prepared turn or its findings.
    * @mechanics delegated
    */
   export function turn(
@@ -200,15 +210,14 @@ export namespace AutoMovieMotionHumanCarrying {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return carryingTurn(context);
+    return prepareHumanCarryTurn(context);
   }
 
   /**
-   * Walk with a rigid box whose attitude follows the authored course.
+   * Walk with a rigid box whose attitude follows its arrival pose.
    *
-   * @param context The entered grips, walking destination and load arrival.
-   * @returns The box row of {@link carry}, retaining both grips at arrival.
-   * @throws {Error} As {@link carry}.
+   * @param context The prop, its two sites, the walk's end and the arrival pose.
+   * @returns The prepared walk of {@link carry} or its findings.
    * @mechanics delegated
    */
   export function carryBox(
@@ -218,15 +227,14 @@ export namespace AutoMovieMotionHumanCarrying {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return carryingCarryBox(context);
+    return prepareHumanCarryWalk(context, "box");
   }
 
   /**
-   * Serve a rigid tray that stays level on the authored course.
+   * Walk with a tray that stays level.
    *
-   * @param context The entered grips, walking destination and load arrival.
-   * @returns The upright row of {@link carry}, retaining both grips at arrival.
-   * @throws {Error} As {@link carry}.
+   * @param context The prop, its two sites, the walk's end and the arrival pose.
+   * @returns The prepared walk of {@link carry} or its findings.
    * @mechanics delegated
    */
   export function carryTray(
@@ -236,36 +244,18 @@ export namespace AutoMovieMotionHumanCarrying {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return carryingCarryTray(context);
+    return prepareHumanCarryWalk(context, "tray");
   }
 
   /**
-   * Walk with a box or serve a level tray already in both hands.
+   * Walk with a box or a level tray in both hands.
    *
-   * Begin standing on both feet on a level floor. Each hand starts on its
-   * named prop site and keeps its entry grip offset and finger pose. The
-   * prop follows one stop-to-stop world course from its displayed entry
-   * pose to `arrival`, with both arms fitted to that course. Use a short
-   * route whose course stays within reach of both hands throughout.
+   * Enter standing, with each hand on its site. The prop reaches its arrival pose
+   * as the last foot lands at `arrive`, the decisive event, and both grips stay.
+   * A cut to `stand` from `arrive` keeps them.
    *
-   * For a tray, stage its local +Y up at entry. The custody command levels
-   * its arrival attitude while preserving the position. For a box, the
-   * authored arrival attitude is used as given. The speed comes from the
-   * walking command and is independent of prop mass. Skill and seed add no
-   * variation to this composition.
-   *
-   * The walk's heel strikes remain on its prepared clock. `arrive` marks
-   * both the final footfall and the end of the prop course. Both grips
-   * continue after arrival. A cut to `stand` opens at `arrive` and keeps the
-   * grips.
-   *
-   * @param context The standing performer, carrying sites and destinations.
-   * @returns The prepared walk, rigid course and continuing grip windows.
-   * @throws {Error} `base` for a non-standing entry or
-   *   raised foot. `parameter` for a speed outside the walk's range or a
-   *   course that would jump from the displayed load. `affordance` for an
-   *   unavailable prop or a hand off its site. `reach` for a grip key beyond
-   *   either arm. Set both grips before walking and bring the course nearer.
+   * @param context The prop, its two sites, the walk's end and the arrival pose.
+   * @returns The prepared walk or its findings.
    * @mechanics delegated
    */
   export function carry(
@@ -275,6 +265,45 @@ export namespace AutoMovieMotionHumanCarrying {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return carryingCarry(context);
+    return prepareHumanCarryWalk(context, context.params.type);
+  }
+
+  /**
+   * Walk to a floor point with a bag in one hand, a box before the body, a child
+   * on the hip or a pushed cart.
+   *
+   * Enter with the hands on the load, which they keep after the walk. It is where
+   * it is carried at `held`. The trunk leans against a held load and into a push,
+   * and a held load slows the walk as Middleton et al. 2022 measured. A cut to
+   * `stand`, `putDown` or `handOver` may begin at `lastFootfall`.
+   *
+   * @param context The load, its hold and mass, the walk's end and its pace.
+   * @returns The prepared walk or its findings.
+   * @mechanics delegated
+   */
+  export function walkWithLoad(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarry.IParams>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
+    return prepareHumanLoadedWalk(context);
+  }
+
+  /** The prop raised or lowered to a height, without any other change. */
+  function atHeight({ prop, height }: IVertical): IAutoMovieMotionFrameTarget {
+    return {
+      type: "proportional",
+      of: { type: "root", entity: prop },
+      y: { from: at({ x: 0, y: height, z: 0 }) },
+    };
+  }
+
+  function at(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
+    return {
+      type: "world",
+      transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
   }
 }

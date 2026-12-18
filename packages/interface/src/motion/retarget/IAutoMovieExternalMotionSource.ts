@@ -25,4 +25,58 @@ export interface IAutoMovieExternalMotionSource {
    * @maximum 9007199254740991
    */
   byteLength: number;
+
+  /**
+   * The conversion that wrote these bytes from another format, such as FBX.
+   * Absent when the performance arrived in this format.
+   */
+  conversion?: IAutoMovieExternalMotionSource.IConversion;
+}
+
+/** Records about a motion file's origin. */
+export namespace IAutoMovieExternalMotionSource {
+  /**
+   * One conversion a production ran outside AutoMovie before import.
+   *
+   * AutoMovie reads the converted file only. The record keeps the original
+   * identifiable and the converter repeatable.
+   */
+  export interface IConversion {
+    /** The file the converter read. */
+    original: Pick<
+      IAutoMovieExternalMotionSource,
+      "path" | "digest" | "byteLength"
+    >;
+
+    /** Converter name and exact version, as the converter reports them. */
+    converter: {
+      /** Its name. */
+      name: string;
+
+      /** Its version or commit. */
+      version: string;
+    };
+
+    /** Animation stack or take converted, as the original names it. */
+    stack: string;
+
+    /** First and last converted second on the original's clock. */
+    interval: {
+      /** First second. */
+      start: number;
+
+      /** Last second. */
+      end: number;
+    };
+
+    /**
+     * Metres per length unit of the original.
+     *
+     * @exclusiveMinimum 0
+     */
+    metersPerUnit: number;
+
+    /** Everything the converter dropped or approximated; empty when nothing. */
+    losses: string[];
+  }
 }

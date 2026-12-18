@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { MEDAL_BANDS } from "../../internal/wearable-geometry/MEDAL_BANDS";
 import { MEDAL_UNITS } from "../../internal/wearable-geometry/MEDAL_UNITS";
 import { createMedalArchetype } from "../../internal/wearable-geometry/createMedalArchetype";
@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeMedal {
 
   /** Units of the two metric dimensions and the whole medal's mass. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = MEDAL_UNITS;
 
   /**
@@ -53,6 +53,6 @@ export namespace AutoMovieArchetypeMedal {
    * Admitted ribbon lengths and disc sizes in metres and whole masses in
    * kilograms.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     MEDAL_BANDS;
 }

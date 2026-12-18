@@ -103,6 +103,8 @@ export async function readDrawResultParts(
         : { diagnostics: props.diagnostics }),
       ...(props.instanceInspection === undefined ? {} : { instanceInspection: props.instanceInspection }),
       ...(props.picks === undefined ? {} : { picks: props.picks }),
+      ...(props.tracked === undefined ? {} : { tracked: props.tracked }),
+      ...(props.landmarks === undefined ? {} : { landmarks: props.landmarks }),
       ...(props.motionTrails === undefined
         ? {}
         : { motionTrails: props.motionTrails }),
@@ -117,6 +119,9 @@ export async function readDrawResultParts(
         : {}),
       ...(props.mouths === undefined ? {} : { mouths: props.mouths }),
       camera: props.resolved.record,
+      ...(props.filmCameras === undefined
+        ? {}
+        : { filmCameras: props.filmCameras }),
       resolved:
         call.request.parts.length === 0 &&
         call.request.hide.length === 0 &&

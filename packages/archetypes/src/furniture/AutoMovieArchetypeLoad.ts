@@ -1,10 +1,13 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { LOAD_BANDS } from "../internal/furniture-geometry/LOAD_BANDS";
+import { LOAD_CONTENTS } from "../internal/furniture-geometry/LOAD_CONTENTS";
+import { LOAD_UNITS } from "../internal/furniture-geometry/LOAD_UNITS";
 import { createLoadArchetype } from "../internal/furniture-geometry/createLoadArchetype";
-import { LOAD_BANDS } from "../internal/load-models/LOAD_BANDS";
-import { LOAD_CONTENTS } from "../internal/load-models/LOAD_CONTENTS";
-import { LOAD_UNITS } from "../internal/load-models/LOAD_UNITS";
 
 /**
  * Constructs a crate or sack proxy with paired end grips and a stacking
@@ -65,14 +68,13 @@ export namespace AutoMovieArchetypeLoad {
 
   /**
    * Length along X, height along Y and depth along Z in metres. `mass` is the
-   * base crate or whole sack mass in kilograms.
+   * base crate or whole sack mass and `load` the contents, both in kilograms.
    */
-  export type Dimension = "length" | "height" | "depth" | "mass";
+  export type Dimension = "length" | "height" | "depth" | "mass" | "load";
 
-  /** Metres for model extents and kilograms for base load mass. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = LOAD_UNITS;
+  /** Metres for model extents and kilograms for the two masses. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    LOAD_UNITS;
 
   /** Load kind, optional scene ID, fixed band dimensions and contents mass. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -92,11 +94,8 @@ export namespace AutoMovieArchetypeLoad {
     load?: number;
   }
 
-  /**
-   * Shape and base mass intervals per load kind. Extra contents contribute to
-   * body mass separately.
-   */
+  /** Shape, base mass and contents intervals per load kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = LOAD_BANDS;
 }

@@ -1,8 +1,12 @@
 import type {
+  IAutoMoviePlantChain,
   IAutoMovieRetargetContactProps,
   IAutoMovieRetargetHandContact,
+  IAutoMovieRetargetSiteContact,
   IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
+
+import { contactSiteChain } from "./contactSiteChain";
 
 /**
  * Append field-located errors for an enabled retarget contact policy before
@@ -50,6 +54,8 @@ export function retargetingValidateRetargetContacts(
         released.set(foot, release ?? Infinity);
     }
   }
+  if (contacts.sites !== undefined)
+    validateSites(contacts, contacts.sites, duration, collector);
   (contacts.hands ?? []).forEach(
     (hand: IAutoMovieRetargetHandContact, index: number): void => {
       const base: string = `$input.contacts.hands[${index}]`;
@@ -74,4 +80,74 @@ export function retargetingValidateRetargetContacts(
         );
     },
   );
+}
+
+/** Check each contact point's window, budget, socket and limb. */
+function validateSites(
+  contacts: IAutoMovieRetargetContactProps,
+  sites: readonly IAutoMovieRetargetSiteContact[],
+  duration: number,
+  collector: IAutoMovieViolationAppendRangeSink,
+): void {
+  if (
+    contacts.sampleRate !== undefined &&
+    !(contacts.sampleRate > 0 && Number.isFinite(contacts.sampleRate))
+  )
+    collector.push(
+      "range",
+      "$input.contacts.sampleRate",
+      "give a positive number of frames per second",
+      contacts.sampleRate,
+    );
+  const windows: [string, number, number][] = [];
+  for (const [index, contact] of sites.entries()) {
+    const base: string = `$input.contacts.sites[${index}]`;
+    const { site, start, release, budget, turn }: IAutoMovieRetargetSiteContact =
+      contact;
+    const { effector }: IAutoMoviePlantChain = contactSiteChain(site);
+    const end: number = release ?? duration;
+    if (contacts.sockets?.[site] === undefined)
+      collector.push(
+        "type",
+        `$input.contacts.sockets.${site}`,
+        "give the target's socket for this contact point",
+        null,
+      );
+    collector.range(`${base}.start`, start, 0, duration, "contact start");
+    if (release !== undefined)
+      collector.range(`${base}.release`, release, 0, duration, "contact release");
+    if (end <= start)
+      collector.push(
+        "temporal",
+        `${base}.release`,
+        "the release must follow the start",
+        end,
+      );
+    collector.range(`${base}.budget`, budget, 0, Infinity, "contact budget");
+    if (turn !== undefined)
+      collector.range(`${base}.turn`, turn, 0, 180, "contact turn");
+    if (
+      windows.some(
+        ([limb, from, to]): boolean =>
+          limb === effector && start < to && end > from,
+      )
+    )
+      collector.push(
+        "temporal",
+        `${base}.start`,
+        `the ${effector} already holds another contact at this time`,
+        start,
+      );
+    windows.push([effector, start, end]);
+    if (
+      contacts.plants?.some(({ foot }): boolean => foot === effector) ||
+      contacts.hands?.some(({ hand }): boolean => hand === effector)
+    )
+      collector.push(
+        "type",
+        `${base}.site`,
+        `the ${effector} is also in plants or hands: declare it once`,
+        site,
+      );
+  }
 }

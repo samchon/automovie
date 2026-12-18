@@ -1,6 +1,9 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { PRAM_BANDS } from "../../internal/vehicle-structures/PRAM_BANDS";
 import { PRAM_CLEARANCE } from "../../internal/vehicle-structures/PRAM_CLEARANCE";
 import { PRAM_DEPTH } from "../../internal/vehicle-structures/PRAM_DEPTH";
@@ -77,9 +80,8 @@ export namespace AutoMovieArchetypePram {
   export type Dimension = "length" | "width" | "handleHeight" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = PRAM_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    PRAM_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -88,7 +90,7 @@ export namespace AutoMovieArchetypePram {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     PRAM_BANDS;
 
   /** The front and rear wheel radii, the shape of `WHEEL`. */

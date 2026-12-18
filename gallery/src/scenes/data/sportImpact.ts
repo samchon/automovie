@@ -1,8 +1,5 @@
-import {
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypePuttingGreen,
-} from "@automovie/archetypes";
-import { AutoMovieCoreAir, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieArchetypePuttingGreen } from "@automovie/archetypes";
+import { AutoMovieCoreAir, AutoMovieCoreTransform, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieBallisticSolution,
   IAutoMovieMotionFrameTarget,
@@ -158,7 +155,7 @@ function contact(
   normal: IAutoMovieVector3,
   tangent: IAutoMovieVector3,
 ): IAutoMovieMotionFrameTarget {
-  const { rotation } = AutoMovieArchetypeFrame.facing(centre, normal, tangent);
+  const { rotation } = AutoMovieCoreTransform.facing(centre, normal, tangent);
   const guide: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform: { position: AutoMovieCoreVector3.add(centre, normal), rotation },

@@ -1,6 +1,7 @@
 import type { IAutoMovieSwivelNear } from "@automovie/interface";
 
 import { prepareRefineHingedSwivel } from "../../hinged-arm-fit/prepareRefineHingedSwivel";
+import { shortestDegrees } from "../../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import { HINGED_SWIVEL_GOLDEN } from "./HINGED_SWIVEL_GOLDEN";
 import type { IHingedSwivelNearProps } from "./IHingedSwivelNearProps";
 import type { IHingedSwivelScore } from "./IHingedSwivelScore";
@@ -74,8 +75,7 @@ export function prepareHingedSwivelNear<T extends IHingedSwivelScore>(
     function continueFrom(centre: number): T {
       let best: T | null = null;
       for (const angle of props.closed ?? []) {
-        const turn: number = angle - centre;
-        const delta: number = turn - 360 * Math.round(turn / 360);
+        const delta: number = shortestDegrees(angle - centre);
         if (Math.abs(delta) >= half) continue;
         const candidate: T = props.probe(delta === 0 ? centre : centre + delta);
         if (best === null || better(candidate, best)) best = candidate;

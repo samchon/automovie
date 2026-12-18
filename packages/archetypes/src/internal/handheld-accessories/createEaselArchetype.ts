@@ -1,77 +1,86 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeEasel } from "../../props/equipment/AutoMovieArchetypeEasel";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeEasel } from "../../props/equipment/AutoMovieArchetypeEasel";
+import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { EASEL_SIZE } from "./EASEL_SIZE";
 
-/** An easel standing on the floor with a canvas upright on it. */
+const WOOD: string = "#7a5a3a";
+
+/**
+ * An easel standing on the floor with a canvas upright on its ledge, the
+ * canvas' face toward `-Z`. The two legs stand behind the canvas and rise 0.2
+ * metres above it.
+ */
 export function createEaselArchetype(
   params: AutoMovieArchetypeEasel.IParams = {},
 ): AutoMovieArchetype<
   AutoMovieArchetypeEasel.Affordance,
   AutoMovieArchetypeEasel.Dimension
 > {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEasel.Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "easel",
-      { width: "m", height: "m", centre: "m", mass: "kg" },
-      undefined,
-    );
-  draw.derive("width", EASEL_SIZE.width);
-  draw.derive("height", EASEL_SIZE.height);
-  draw.derive("centre", EASEL_SIZE.centre);
-  draw.derive("mass", EASEL_SIZE.mass);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeEasel.Affordance,
-    AutoMovieArchetypeEasel.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    id: params.id ?? "easel",
-    name: "easel",
-    material: "wood",
-    draw,
-  });
-  const tall: number = EASEL_SIZE.centre + EASEL_SIZE.height / 2 + 0.2;
-  for (const side of [-1, 1])
-    builder.box(
-      `leg${side}`,
-      AutoMovieCoreVector3.create(0.03, tall, 0.03),
-      AutoMovieCoreVector3.create((side * EASEL_SIZE.width) / 2, tall / 2, 0.05),
-      {
-        color: "#7a5a3a",
+  const { width, height, centre, mass } = EASEL_SIZE;
+  const leg = {
+    type: "box",
+    width: 0.03,
+    height: centre + height / 2 + 0.2,
+    depth: 0.03,
+  } as const;
+  return readArchetypeOperation(
+    AutoMovieArchetype.compile({
+      id: params.id ?? "easel",
+      name: "easel",
+      dimensions: {
+        family: "easel",
+        values: { width, height, centre, mass },
+        choices: {},
+        bands: {},
+        figures: {},
+        units: { width: "m", height: "m", centre: "m", mass: "kg" },
       },
-    );
-  builder.box(
-    "ledge",
-    AutoMovieCoreVector3.create(EASEL_SIZE.width + 0.06, 0.03, 0.06),
-    AutoMovieCoreVector3.create(
-      0,
-      EASEL_SIZE.centre - EASEL_SIZE.height / 2 - 0.015,
-      0,
-    ),
-    { color: "#7a5a3a" },
+      parts: [
+        { id: "leg-1", shape: leg, color: WOOD },
+        { id: "leg1", shape: leg, color: WOOD },
+        {
+          id: "ledge",
+          shape: { type: "box", width: width + 0.06, height: 0.03, depth: 0.06 },
+          color: WOOD,
+        },
+        {
+          id: "canvas",
+          shape: { type: "box", width, height, depth: 0.02 },
+          color: "#f3efe6",
+        },
+      ],
+      connections: [
+        {
+          parent: { part: null, offset: { x: -width / 2, z: 0.05 } },
+          child: { part: "leg-1", align: { y: "min" } },
+        },
+        {
+          parent: { part: null, offset: { x: width / 2, z: 0.05 } },
+          child: { part: "leg1", align: { y: "min" } },
+        },
+        {
+          parent: { part: null, offset: { y: centre } },
+          child: { part: "canvas" },
+        },
+        {
+          parent: { part: "canvas", align: { y: "min" } },
+          child: { part: "ledge", align: { y: "max" } },
+        },
+      ],
+      sites: [
+        {
+          id: "canvas",
+          kind: "surface",
+          at: {
+            part: "canvas",
+            align: { z: "min" },
+            facing: { out: { x: 0, y: 0, z: -1 } },
+          },
+          width,
+          depth: height,
+        },
+      ],
+      physics: { mass, material: "wood" },
+    }),
   );
-  builder.box(
-    "canvas",
-    AutoMovieCoreVector3.create(EASEL_SIZE.width, EASEL_SIZE.height, 0.02),
-    AutoMovieCoreVector3.create(0, EASEL_SIZE.centre, 0),
-    {
-      color: "#f3efe6",
-    },
-  );
-  builder.affordance({
-    id: "canvas",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, EASEL_SIZE.centre, -0.01),
-      AutoMovieCoreVector3.create(0, 0, -1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    width: EASEL_SIZE.width,
-    depth: EASEL_SIZE.height,
-  });
-  return builder.build(EASEL_SIZE.mass);
 }

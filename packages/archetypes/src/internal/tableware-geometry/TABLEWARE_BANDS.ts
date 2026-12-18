@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeTableware } from "../../props/household/AutoMovieArchetypeTableware";
 import { TABLEWARE_SAUCER_SOURCE } from "./TABLEWARE_SAUCER_SOURCE";
 
@@ -10,22 +11,18 @@ import { TABLEWARE_SAUCER_SOURCE } from "./TABLEWARE_SAUCER_SOURCE";
 export const TABLEWARE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeTableware.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeTableware.Dimension, IAutoMovieArchetypeBand>>>
+    Readonly<
+      Partial<
+        Record<AutoMovieArchetypeTableware.Dimension, IAutoMovieModelBand>
+      >
+    >
   >
 > = {
   plate: {},
   platter: {},
   saucer: {
-    diameter: AutoMovieArchetypeBand.metres(
-      0.12,
-      0.12,
-      TABLEWARE_SAUCER_SOURCE,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      0.014,
-      0.014,
-      TABLEWARE_SAUCER_SOURCE,
-    ),
+    diameter: AutoMovieArchetypeBand.metres(0.12, 0.12, TABLEWARE_SAUCER_SOURCE),
+    height: AutoMovieArchetypeBand.metres(0.014, 0.014, TABLEWARE_SAUCER_SOURCE),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.106,

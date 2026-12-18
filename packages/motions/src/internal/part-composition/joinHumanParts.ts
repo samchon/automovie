@@ -6,7 +6,7 @@ import type {
 export function joinHumanParts(
   parts: readonly IAutoMovieMotionHumanPreparedPart[],
 ): IAutoMovieMotionHumanPreparedPart {
-  type Rows = Omit<IAutoMovieMotionHumanPreparedPart, "flights" | "wields" | "ends">;
+  type Rows = Omit<IAutoMovieMotionHumanPreparedPart, "flights" | "wields" | "ends" | "bears">;
   const joined: {
     [Key in keyof Rows]-?: NonNullable<Rows[Key]>[number][];
   } = {
@@ -32,6 +32,7 @@ export function joinHumanParts(
   let flights: number = 0;
   let wields: IAutoMovieMotionHumanPreparedPart["wields"];
   let ends: IAutoMovieMotionHumanPreparedPart["ends"];
+  let bears: IAutoMovieMotionHumanPreparedPart["bears"];
   // Collect live track and other part fields before indexing input names so
   // any live track getter mutations are reflected in the joined input table
   // (Gaffer's indexed TweakPlug::applyElementwiseTweak, 904ac737). Read each
@@ -56,6 +57,7 @@ export function joinHumanParts(
     flights += part.flights;
     wields ??= part.wields;
     ends = part.ends ?? ends;
+    bears ??= part.bears;
   }
   for (const part of parts) {
     for (const input of part.inputs) {
@@ -71,6 +73,7 @@ export function joinHumanParts(
     flights,
     ...(wields === undefined ? {} : { wields }),
     ...(ends === undefined ? {} : { ends }),
+    ...(bears === undefined ? {} : { bears }),
   };
 }
 

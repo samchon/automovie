@@ -27,10 +27,7 @@ const SPEC: IHumanSkinPreparationSpec = {
     collarRows: 4,
     crownGrid: { phases: 24, stationChord: 0.0002 },
   },
-  method: "linear",
-  correctives: true,
   contact: true,
-  bodyRig: true,
   specimenDigest: "sha256:" + "1".repeat(64),
   construction: PARAMS,
 };
@@ -41,7 +38,6 @@ describe("digestHumanSkinSpec", (): void => {
       tongueContact: true,
       contact: true,
       eyes: true,
-      bodyRig: true,
     });
     const construction: readonly string[] = digestHumanSkinTables("construction");
     // An already-warm all-features rig must not hide construction inputs.
@@ -61,10 +57,7 @@ describe("digestHumanSkinSpec", (): void => {
       digestHumanSkinSpec({
         construction: PARAMS,
         specimenDigest: "sha256:" + "1".repeat(64),
-        bodyRig: true,
         contact: true,
-        correctives: true,
-        method: "linear",
         mouthLod: {
           crownGrid: { stationChord: 0.0002, phases: 24 },
           collarRows: 4,
@@ -81,14 +74,6 @@ describe("digestHumanSkinSpec", (): void => {
       }),
       identity,
     );
-    // A false flag prepares the same skin as an absent flag: both normalize
-    // out of the digest, while a true flag names the driven rig.
-    const untrue: IHumanSkinPreparationSpec = { ...SPEC, bodyRig: false };
-    assert.equal(
-      digestHumanSkinSpec(untrue),
-      digestHumanSkinSpec({ ...untrue, bodyRig: undefined }),
-    );
-    assert.notEqual(digestHumanSkinSpec(untrue), identity);
     // Omitting includeCoordinates matches includeCoordinates: true; false partitions the cache.
     assert.equal(
       digestHumanSkinSpec({ ...SPEC, includeCoordinates: true }),
@@ -178,10 +163,7 @@ describe("digestHumanSkinSpec", (): void => {
           opening: { observation: "trial", source: "measured", separation: 48, slide: [8, -4] },
         },
       },
-      { ...SPEC, method: "dual-quaternion" },
-      { ...SPEC, correctives: false },
       { ...SPEC, contact: false },
-      { ...SPEC, bodyRig: false },
       { ...SPEC, includeCoordinates: false },
       { ...SPEC, specimenDigest: "sha256:" + "2".repeat(64) },
       {

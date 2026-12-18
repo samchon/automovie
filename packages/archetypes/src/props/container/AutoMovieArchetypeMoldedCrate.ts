@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { ICreateScenicContainerParams as IcreateScenicContainerParams } from "../../internal/container-geometry/ICreateScenicContainerParams";
 import { createMoldedCrateArchetype } from "../../internal/container-geometry/createMoldedCrateArchetype";
+import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
 /**
  * Constructs an open molded crate with a supported floor inside its ribbed
@@ -18,7 +18,6 @@ export namespace AutoMovieArchetypeMoldedCrate {
    * @param seed Numeric seed for omitted values. Seedless outer sizes are 0.35
    *   by 0.35 by 0.28 metres in X/Z/Y order.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeMoldedCrate.IParams | undefined = undefined,
@@ -44,7 +43,7 @@ export namespace AutoMovieArchetypeMoldedCrate {
    * molded-crate bands.
    */
   export type IParams = Pick<
-    IcreateScenicContainerParams,
+    AutoMovieArchetypeScenicContainer.IParams,
     "id" | "width" | "depth" | "height" | "mass"
   >;
 }

@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SNAKE_BANDS } from "../../internal/snake-geometry/SNAKE_BANDS";
 import { SNAKE_SEGMENTS } from "../../internal/snake-geometry/SNAKE_SEGMENTS";
 import { SNAKE_UNITS } from "../../internal/snake-geometry/SNAKE_UNITS";
@@ -61,11 +61,11 @@ export namespace AutoMovieArchetypeSnake {
 
   /** Units of the dimensions. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = SNAKE_UNITS;
 
   /** The corn snake's length band, with its source. */
   export const BANDS: Readonly<
-    Record<DrawnDimension, IAutoMovieArchetypeBand>
+    Record<DrawnDimension, IAutoMovieModelBand>
   > = SNAKE_BANDS;
 }

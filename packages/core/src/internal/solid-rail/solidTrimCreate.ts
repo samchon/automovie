@@ -11,6 +11,8 @@ import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSpli
 import type { AutoMovieCoreSolidTrim } from "../../geometry/solid/AutoMovieCoreSolidTrim";
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { measureTuplePlanarArea } from "../planar-area/measureTuplePlanarArea";
+import { pointInTupleRing } from "../planar-intersection/pointInTupleRing";
 import { solidFootOf } from "../solid-join/solidFootOf";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
 import { solidDomainContains } from "../solid-trace/solidDomainContains";
@@ -115,14 +117,7 @@ export function solidTrimCreate(
   // `det[c', G^-1 R c'] = (R c')^T G^-1 (R c') > 0` for the positive definite
   // `G^-1`; the opening is on the left of a counter-clockwise loop, so the
   // loop's signed area in the chart turns `e` toward it.
-  let area: number = 0;
-  for (
-    let i: number = 0, j: number = polygon.length - 1;
-    i < polygon.length;
-    j = i++
-  )
-    area += polygon[j]![0] * polygon[i]![1] - polygon[i]![0] * polygon[j]![1];
-  const turning: number = area > 0 ? 1 : -1;
+  const turning: number = measureTuplePlanarArea(polygon) > 0 ? 1 : -1;
   function inside(u: number, v: number): boolean {
     if (u < minU || u > maxU) return false;
     // The phase on the branch nearest the loop's mean, as a root loop does.
@@ -130,21 +125,7 @@ export function solidTrimCreate(
       surface.period === undefined
         ? v
         : v + surface.period * Math.round((mean - v) / surface.period);
-    let odd: boolean = false;
-    for (
-      let i: number = 0, j: number = polygon.length - 1;
-      i < polygon.length;
-      j = i++
-    ) {
-      const a: [number, number] = polygon[i]!;
-      const b: [number, number] = polygon[j]!;
-      if (
-        a[0] > u !== b[0] > u &&
-        w < ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0]) + a[1]
-      )
-        odd = !odd;
-    }
-    return odd;
+    return pointInTupleRing(polygon, u, w);
   }
 
   // Square to the loop in the first fundamental form, of unit world speed,

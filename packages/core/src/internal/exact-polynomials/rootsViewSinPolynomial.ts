@@ -1,9 +1,11 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import { rootsViewPolynomial } from "./rootsViewPolynomial";
 
 /**
@@ -97,24 +99,18 @@ export function rootsViewSinPolynomial(
         Math.abs(value(order, t)) <= tolerance,
     );
     for (let i: number = 0; i + 1 < cuts.length; i++) {
-      let lo: number = cuts[i]!;
-      let hi: number = cuts[i + 1]!;
+      const lo: number = cuts[i]!;
+      const hi: number = cuts[i + 1]!;
       const sign: number = Math.sign(value(order, lo));
       const lastSign: number = Math.sign(value(order, hi));
       if (sign === 0 || lastSign === 0 || sign === lastSign) continue;
-      for (let step: number = 0; step < 64; step++) {
-        const middle: number = lo + (hi - lo) / 2;
-        if (middle === lo || middle === hi) break;
-        const at: number = value(order, middle);
-        if (at === 0) {
-          lo = middle;
-          hi = middle;
-          break;
-        }
-        if (Math.sign(at) === sign) lo = middle;
-        else hi = middle;
-      }
-      const root: number = lo + (hi - lo) / 2;
+      const root: number = bracketedBisection(
+        (t: number): boolean => Math.sign(value(order, t)) === sign,
+        lo,
+        hi,
+        (hi - lo) * powBinary64(2, -63.5),
+        "middle",
+      );
       if (root > interval[0] && root < interval[1]) found.push(root);
     }
     return [...new Set(found)].sort((a: number, b: number): number => a - b);

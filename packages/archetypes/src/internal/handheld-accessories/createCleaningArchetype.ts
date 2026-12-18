@@ -1,17 +1,11 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCleaning } from "../../props/household/AutoMovieArchetypeCleaning";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CLEANING_BANDS } from "./CLEANING_BANDS";
 import { CLEANING_UNITS } from "./CLEANING_UNITS";
 
-/** A thing a hand wipes or scrubs with: a cloth folded flat or a sponge. */
+/** A cloth folded flat, or a sponge, lying over the origin. */
 export function createCleaningArchetype(
   params: AutoMovieArchetypeCleaning.IParams,
   seed?: number,
@@ -19,59 +13,65 @@ export function createCleaningArchetype(
   AutoMovieArchetypeCleaning.Affordance,
   AutoMovieArchetypeCleaning.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCleaning.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCleaning.Dimension>(
-      "cleaning",
-      CLEANING_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const kind: AutoMovieArchetypeCleaning.Kind = params.kind;
-  if (!Object.hasOwn(CLEANING_BANDS, kind))
-    return refuseArchetypeVariant(draw.archetype, "kind", kind, CLEANING_BANDS);
-  const d: Record<AutoMovieArchetypeCleaning.Dimension, number> =
-    draw.dimensions(CLEANING_BANDS[kind]);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeCleaning.Affordance,
-    AutoMovieArchetypeCleaning.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: kind === "cloth" ? "fabric" : "foam",
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeCleaning.Dimension,
+    { kind: AutoMovieArchetypeCleaning.Kind }
+  >({
+    family: "cleaning",
+    units: CLEANING_UNITS,
+    seed,
+    fixed: params,
+    choices: {
+      kind: {
+        value: params.kind,
+        options: {
+          cloth: { bands: CLEANING_BANDS.cloth },
+          sponge: { bands: CLEANING_BANDS.sponge },
+        },
+      },
+    },
+  });
+  if (!dimensions.success) return dimensions;
+  const { kind } = dimensions.value.choices;
+  const { width, length, thickness, mass } = dimensions.value
+    .values as Readonly<Record<AutoMovieArchetypeCleaning.Dimension, number>>;
+  const cloth: boolean = kind === "cloth";
+  return AutoMovieArchetype.compile({
     id: params.id,
     name: kind,
-    draw,
+    dimensions: dimensions.value,
+    parts: [
+      {
+        id: kind,
+        shape: { type: "box", width, height: thickness, depth: length },
+        color: cloth ? "#4f86c6" : "#f2d24b",
+      },
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: kind, align: { y: "min" } } },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "none",
+        at: { part: kind },
+        grip: cloth ? "precision" : "power",
+        aperture: thickness,
+      },
+      {
+        id: "face",
+        kind: "surface",
+        direction: "normal",
+        at: {
+          part: kind,
+          align: { y: "min" },
+          facing: { out: { x: 0, y: -1, z: 0 } },
+        },
+        width,
+        depth: length,
+      },
+    ],
+    physics: { mass, material: cloth ? "fabric" : "foam" },
   });
-  builder.box(
-    kind,
-    AutoMovieCoreVector3.create(d.width, d.thickness, d.length),
-    AutoMovieCoreVector3.create(0, d.thickness / 2, 0),
-    { color: kind === "cloth" ? "#4f86c6" : "#f2d24b" },
-  );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, d.thickness / 2, 0),
-    ),
-    extent: null,
-    grip: kind === "cloth" ? "precision" : "power",
-    aperture: d.thickness,
-  });
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    direction: "normal",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, 0, 0),
-      AutoMovieCoreVector3.create(0, -1, 0),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    width: d.width,
-    depth: d.length,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

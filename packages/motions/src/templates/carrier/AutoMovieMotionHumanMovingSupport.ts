@@ -6,8 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { movingSupportRide } from "../../internal/moving-support/movingSupportRide";
-import { movingSupportSupportTransfer } from "../../internal/moving-support/movingSupportSupportTransfer";
+import { CARRIER_BOARDING } from "../../internal/carrier/CARRIER_BOARDING";
+import { CARRIER_STAND } from "../../internal/carrier/CARRIER_STAND";
+import { TRANSFER_CUTS } from "../../internal/moving-support/TRANSFER_CUTS";
 
 /** Actions for a performer borne by a moving prop. */
 export namespace AutoMovieMotionHumanMovingSupport {
@@ -52,9 +53,7 @@ export namespace AutoMovieMotionHumanMovingSupport {
    * after the transfer.
    *
    * @param context The entered stance, destinations and phase lengths.
-   * @returns The moving-support steps, live plants and optional rail grips,
-   *   or findings for disordered landing times, a
-   *   nonpositive settle, unsupported entry, unreachable landing or rail grip.
+   * @returns The moving-support steps, live plants and optional rail grips.
    * @mechanics delegated
    */
   export function supportTransfer(
@@ -64,7 +63,25 @@ export namespace AutoMovieMotionHumanMovingSupport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return movingSupportSupportTransfer(context);
+    const { approach, transfer, settle, ...support }: ITransfer =
+      context.params;
+    return CARRIER_BOARDING(context, {
+      timing: {
+        phases: [
+          { name: "lift", length: approach, fixed: true, event: false },
+          { name: "lead", length: transfer, fixed: true, event: false },
+          { name: "boarded", length: settle, fixed: true, event: false },
+        ],
+      },
+      operands: [
+        {
+          type: "board",
+          props: { ...support, start: "lift", time: "lead", end: "boarded" },
+        },
+      ],
+      decisive: "boarded",
+      interrupts: TRANSFER_CUTS,
+    });
   }
 
   /**
@@ -83,10 +100,7 @@ export namespace AutoMovieMotionHumanMovingSupport {
    *
    * @param context The standing occurrence and the carrier's scene subject.
    * @returns The timed stance, both carrier plants, upper-body yields and the
-   *   continuation cut, or `base` findings on `base` or `carrier` for
-   *   an entry without both feet planted on the named prop. `parameter` on
-   *   `duration` at zero or below, or on `sway` below zero. `affordance` on
-   *   `hands` when a hand enters bearing on a support.
+   *   continuation cut.
    * @see AutoMovieMotionHumanBase.stand
    * @mechanics delegated
    */
@@ -97,6 +111,13 @@ export namespace AutoMovieMotionHumanMovingSupport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return movingSupportRide(context);
+    const { carrier, duration, sway }: IRide = context.params;
+    return CARRIER_STAND(context, {
+      timing: {
+        phases: [{ name: "riding", length: duration, fixed: true }],
+        names: { end: "rideEnd" },
+      },
+      operands: [{ type: "stand", props: { on: carrier, sway } }],
+    });
   }
 }

@@ -16,7 +16,6 @@ export namespace AutoMovieArchetypeHospitalBed {
    * @param seed Numeric seed for omitted dimensions. Without it the patient
    *   surface is 0.7025 metres above the floor.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeHospitalBed.IParams | undefined = undefined,

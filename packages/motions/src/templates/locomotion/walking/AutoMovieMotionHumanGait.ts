@@ -10,33 +10,27 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  prepareHumanApproachAction,
-} from "../../../internal/gait-actions/prepareHumanApproachAction";
-import {
-  prepareHumanConfrontAction,
-} from "../../../internal/gait-actions/prepareHumanConfrontAction";
-import {
-  prepareHumanEscortAction,
-} from "../../../internal/gait-actions/prepareHumanEscortAction";
-import {
-  prepareHumanFollowAction,
-} from "../../../internal/gait-actions/prepareHumanFollowAction";
-import { prepareHumanHurry } from "../../../internal/gait-actions/prepareHumanHurry";
-import { prepareHumanJog } from "../../../internal/gait-actions/prepareHumanJog";
-import { prepareHumanRunAction } from "../../../internal/gait-actions/prepareHumanRunAction";
-import { prepareHumanSprint } from "../../../internal/gait-actions/prepareHumanSprint";
-import { prepareHumanStroll } from "../../../internal/gait-actions/prepareHumanStroll";
-import { prepareHumanSwagger } from "../../../internal/gait-actions/prepareHumanSwagger";
-import { prepareHumanTiptoe } from "../../../internal/gait-actions/prepareHumanTiptoe";
-import { prepareHumanTrudge } from "../../../internal/gait-actions/prepareHumanTrudge";
-import {
-  prepareHumanWalkAction,
-} from "../../../internal/gait-actions/prepareHumanWalkAction";
+import { performTravel } from "../../../internal/gait-actions/performTravel";
+import { declareWalk } from "../../../internal/locomotion/declareWalk";
+import { HUMAN_GAIT_CONFRONT } from "../../../internal/locomotion/HUMAN_GAIT_CONFRONT";
+import { HUMAN_GAIT_ESCORT } from "../../../internal/locomotion/HUMAN_GAIT_ESCORT";
+import { HUMAN_GAIT_FOLLOW } from "../../../internal/locomotion/HUMAN_GAIT_FOLLOW";
+import { HUMAN_GAIT_HURRY } from "../../../internal/locomotion/HUMAN_GAIT_HURRY";
+import { HUMAN_GAIT_SNEAK } from "../../../internal/locomotion/HUMAN_GAIT_SNEAK";
+import { HUMAN_GAIT_STROLL } from "../../../internal/locomotion/HUMAN_GAIT_STROLL";
+import { HUMAN_GAIT_SWAGGER } from "../../../internal/locomotion/HUMAN_GAIT_SWAGGER";
+import { HUMAN_GAIT_TRUDGE } from "../../../internal/locomotion/HUMAN_GAIT_TRUDGE";
+import { RUN_INTERRUPTS } from "../../../internal/locomotion/RUN_INTERRUPTS";
+import { walkCuts } from "../../../internal/locomotion/walkCuts";
+import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 
 /**
- * The gait templates: going somewhere on foot. Each returns its prepared
- * motion.
+ * Going somewhere on foot.
+ *
+ * Every gait lasts as long as its route and is decisive at `arrive`, where the
+ * body stands. It publishes `leftToeOff1`, `leftHeelStrike1` and on for each
+ * foot and `lastFootfall` at the closing step. The trunk, head, arms and hands
+ * are free for overlays on the way.
  */
 export namespace AutoMovieMotionHumanGait {
   /** The route and optional carriage controls left open by a stride row. */
@@ -57,18 +51,15 @@ export namespace AutoMovieMotionHumanGait {
   /**
    * Travel in short, slow steps with the heels raised over the forefeet.
    *
-   * The toes articulate as the planted foot rocks over its forefoot. The
-   * last footfall also lands on the forefoot, and the feet retain their
-   * raised stance at `arrive`. The gait emits numbered `ForefootStrike` and
-   * `ToeOff` events. Rise from the displayed entry and maintain the route and
-   * the walk's ordinary cut and overlay windows.
+   * The heels stay 14.7 degrees up, the mean foot inclination at a toe-first
+   * contact (Vette et al. 2018), through every stance and at the arrival, as
+   * healthy people walking on their toes keep them (De Pieri et al. 2022). The
+   * speed, the step and the arms are the sneak's, provisional.
    *
-   * @param context The route, facing and remaining styled-gait options.
-   * @returns The forefoot gait prepared on its own footfall clock.
-   * @throws {Error} For route, cadence and stance limits
-   *   enforced by the gait command.
-   * @see https://doi.org/10.3389/fbioe.2022.810560
+   * @param context The route, the facing and the carriage.
+   * @returns The prepared walk.
    * @see https://pubmed.ncbi.nlm.nih.gov/30326414/
+   * @see https://doi.org/10.3389/fbioe.2022.810560
    * @mechanics delegated
    */
   export function tiptoe(
@@ -78,15 +69,26 @@ export namespace AutoMovieMotionHumanGait {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanTiptoe(context);
+    return performTravel(
+      context,
+      declareWalk({
+        ...context.params,
+        stride: HUMAN_GAIT_SNEAK.step,
+        gait: {
+          froude: HUMAN_GAIT_SNEAK.froude,
+          arms: HUMAN_GAIT_SNEAK.arms,
+          heels: 14.7,
+        },
+      }),
+      walkCuts,
+    );
   }
 
   /**
-   * Walk at the slow pace with slightly shortened steps and reduced arm swing.
+   * Walk at the slow pace with slightly shortened steps and a smaller arm swing.
    *
-   * @param context The route and remaining walk options.
-   * @returns The {@link walk} row with provisional stride 0.9 and arm swing 0.8.
-   * @throws {Error} As {@link walk}.
+   * @param context The route and the remaining walk options.
+   * @returns The {@link walk}, its stride 0.9 and arm swing 0.8, provisional.
    * @mechanics delegated
    */
   export function stroll(
@@ -96,15 +98,17 @@ export namespace AutoMovieMotionHumanGait {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanStroll(context);
+    return walk({
+      ...context,
+      params: { ...context.params, ...HUMAN_GAIT_STROLL },
+    });
   }
 
   /**
    * Walk briskly with longer steps and larger arm swings.
    *
-   * @param context The route and remaining walk options.
-   * @returns The fast {@link walk} row with provisional stride 1.1 and arm swing 1.3.
-   * @throws {Error} As {@link walk}.
+   * @param context The route and the remaining walk options.
+   * @returns The fast {@link walk}, its stride 1.1 and arm swing 1.3, provisional.
    * @mechanics delegated
    */
   export function hurry(
@@ -114,15 +118,17 @@ export namespace AutoMovieMotionHumanGait {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanHurry(context);
+    return walk({
+      ...context,
+      params: { ...context.params, ...HUMAN_GAIT_HURRY },
+    });
   }
 
   /**
    * Walk at the slow pace with short steps and small arm swings.
    *
-   * @param context The route and remaining walk options.
-   * @returns The {@link walk} row with provisional stride 0.8 and arm swing 0.4.
-   * @throws {Error} As {@link walk}.
+   * @param context The route and the remaining walk options.
+   * @returns The {@link walk}, its stride 0.8 and arm swing 0.4, provisional.
    * @mechanics delegated
    */
   export function trudge(
@@ -132,15 +138,18 @@ export namespace AutoMovieMotionHumanGait {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanTrudge(context);
+    return walk({
+      ...context,
+      params: { ...context.params, ...HUMAN_GAIT_TRUDGE },
+    });
   }
 
   /**
-   * Walk at the normal pace with larger arm swings and elbows held out.
+   * Walk at the normal pace with larger arm swings and the elbows held out.
    *
-   * @param context The route and remaining walk options.
-   * @returns The {@link walk} row with provisional arm swing 1.5 and elbows 20 degrees out.
-   * @throws {Error} As {@link walk}.
+   * @param context The route and the remaining walk options.
+   * @returns The {@link walk}, its arm swing 1.5 and elbows 20 degrees out,
+   *   provisional.
    * @mechanics delegated
    */
   export function swagger(
@@ -150,15 +159,17 @@ export namespace AutoMovieMotionHumanGait {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanSwagger(context);
+    return walk({
+      ...context,
+      params: { ...context.params, ...HUMAN_GAIT_SWAGGER },
+    });
   }
 
   /**
-   * Run at the easy continuous pace of the jog.
+   * Run at an easy pace held for a long way.
    *
-   * @param context The route and remaining run options.
-   * @returns The jog row of {@link run}, with its footfalls and cuts.
-   * @throws {Error} As {@link run}.
+   * @param context The route and the remaining run options.
+   * @returns The {@link run} at the jog's pace.
    * @mechanics delegated
    */
   export function jog(
@@ -168,15 +179,14 @@ export namespace AutoMovieMotionHumanGait {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanJog(context);
+    return run({ ...context, params: { ...context.params, pace: "jog" } });
   }
 
   /**
-   * Run at the sprint pace.
+   * Run at full effort.
    *
-   * @param context The route and remaining run options.
-   * @returns The sprint row of {@link run}, with its footfalls and cuts.
-   * @throws {Error} As {@link run}.
+   * @param context The route and the remaining run options.
+   * @returns The {@link run} at the sprint's pace.
    * @mechanics delegated
    */
   export function sprint(
@@ -186,18 +196,17 @@ export namespace AutoMovieMotionHumanGait {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanSprint(context);
+    return run({ ...context, params: { ...context.params, pace: "sprint" } });
   }
 
   /**
-   * Run to a floor point at the chosen pace, with a flight between foot plants.
+   * Run to a floor point, with a flight between foot plants.
    *
-   * The gait command sets the footfalls and contacts. A stand can follow the
-   * last footfall. A walk, run, jump or dunk can take over before then.
-   * The trunk, head, arms and hands are available to overlays during travel.
+   * A walk, run, jump or dunk can take over at any step; a stand follows the last
+   * footfall.
    *
-   * @param context The occurrence, including the destination and running pace.
-   * @returns The prepared run with its footfalls and transition windows.
+   * @param context The destination, the pace and the style.
+   * @returns The prepared run.
    * @mechanics delegated
    */
   export function run(
@@ -207,21 +216,20 @@ export namespace AutoMovieMotionHumanGait {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanRunAction(context);
+    return performTravel(
+      context,
+      declareWalk({ ...context.params, pace: context.params.pace ?? "run" }),
+      RUN_INTERRUPTS,
+    );
   }
 
   /**
-   * Walk up to a target and stop facing it at the chosen chest-relative gap.
+   * Walk up to a person, a prop or a point and stop short of it, facing it.
    *
-   * The step command sets the route, support contacts and arrival time. It
-   * publishes toe-offs, heel strikes, `lastFootfall`, `arrive` and, when the
-   * approach waits, `depart`. Standing actions can take over at the last
-   * footfall.
+   * Standing actions can take over at the last footfall.
    *
-   * @param context The occurrence with the target, gap and route options.
-   * @returns The prepared approach with its footfalls and arrival.
-   * @throws {Error} As {@link AutoMovieMotionHumanStep.approach}
-   *   refuses.
+   * @param context The target, the gap and the route options.
+   * @returns The prepared approach.
    * @mechanics delegated
    */
   export function approach(
@@ -231,18 +239,20 @@ export namespace AutoMovieMotionHumanGait {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanApproachAction(context);
+    return performTravel(
+      context,
+      AutoMovieMotionHumanStep.approach(context.params),
+      walkCuts,
+    );
   }
 
   /**
-   * Follow a person from behind at social distance.
+   * Follow a person from behind at social distance, matching their pace.
    *
-   * Matches the person's walking pace while they move. Compose the person
-   * being followed first so the approach can read their planned route.
+   * Compose the person before the performer who follows them.
    *
    * @param context The person and the remaining approach options.
-   * @returns The tracking row of {@link approach}, decisive at `arrive`.
-   * @throws {Error} As {@link approach}.
+   * @returns The {@link approach} from behind.
    * @mechanics delegated
    */
   export function follow(
@@ -254,15 +264,19 @@ export namespace AutoMovieMotionHumanGait {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanFollowAction(context);
+    return approach({
+      ...context,
+      params: { ...context.params, ...HUMAN_GAIT_FOLLOW },
+    });
   }
 
   /**
    * Walk to a person's left side at personal distance, matching their pace.
    *
-   * @param context The person, composed first, and the remaining approach options.
-   * @returns The left-side tracking row of {@link approach}.
-   * @throws {Error} As {@link approach}.
+   * Compose the person before the performer who escorts them.
+   *
+   * @param context The person and the remaining approach options.
+   * @returns The {@link approach} from the left.
    * @mechanics delegated
    */
   export function escort(
@@ -274,15 +288,17 @@ export namespace AutoMovieMotionHumanGait {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanEscortAction(context);
+    return approach({
+      ...context,
+      params: { ...context.params, ...HUMAN_GAIT_ESCORT },
+    });
   }
 
   /**
-   * Walk up to a person and stop in front of them at the face-to-face gap.
+   * Walk up to a person and stop in front of them, face to face.
    *
-   * @param context The person and the remaining approach options, including tracking.
-   * @returns The front-side row of {@link approach}.
-   * @throws {Error} As {@link approach}.
+   * @param context The person and the remaining approach options.
+   * @returns The {@link approach} from the front.
    * @mechanics delegated
    */
   export function confront(
@@ -294,33 +310,22 @@ export namespace AutoMovieMotionHumanGait {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanConfrontAction(context);
+    return approach({
+      ...context,
+      params: { ...context.params, ...HUMAN_GAIT_CONFRONT },
+    });
   }
 
   /**
    * Walk to a floor point in whole steps, ending with the feet side by side.
    *
-   * The feet follow `AutoMovieMotionHumanStep.locomote`'s walk along `via` to
-   * `to` at the `pace`, facing the way or as `facing` asks and turning to `face`
-   * by the last step. Its length is the steps' own.
+   * For a drunk wander, combine a slow pace, a wide `width`, a large
+   * `unevenness` and a weaving `via`. Another walk, a run, an approach or a jump
+   * can take over at any step.
    *
-   * Events: `leftHeelStrike1`, `rightHeelStrike1` and on.
-   *
-   * An unsteady walk takes the gait clock: `limp` cuts each step standing on
-   * the spared leg short by its share and draws each on the other leg out by
-   * it (the antalgic gait of Perry and Burnfield's _Gait Analysis_), `width`
-   * sets the feet apart in hip heights, and `unevenness` scales the walk's
-   * own step-to-step variation in time. A drunk wander combines a slow
-   * `pace`, a wide `width`, a large `unevenness` and a weaving `via`.
-   *
-   * @param context The occurrence, with the destination `to`, the waypoints
-   *   `via`, the `pace`, `facing`, `face`, `stride`, `armSwing` and `elbows`.
-   * @returns The prepared motion.
-   * @throws {Error} `parameter` on `limp.share` outside
-   *   (0, 0.2], `width` outside (0, 0.4] or `unevenness` outside [0, 4];
-   *   otherwise as `AutoMovieMotionHumanStep.locomote` refuses.
-   * For a manner, station, cadence, support or authored turn, the gait
-   * command plans the timing and contacts together.
+   * @param context The destination, the points passed, the pace, the facing and
+   *   the carriage.
+   * @returns The prepared walk.
    * @mechanics delegated
    */
   export function walk(
@@ -330,6 +335,10 @@ export namespace AutoMovieMotionHumanGait {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanWalkAction(context);
+    return performTravel(
+      context,
+      AutoMovieMotionHumanStep.prepareWalk(context.params),
+      walkCuts,
+    );
   }
 }

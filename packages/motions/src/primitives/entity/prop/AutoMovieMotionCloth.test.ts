@@ -1,0 +1,111 @@
+import type {
+  IAutoMovieEntity,
+  IAutoMovieIndexedSoftCloth,
+  IAutoMovieMotionMoved,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieMotionCloth } from "./AutoMovieMotionCloth";
+import { playMovement } from "../../../internal/test/motions/entity/playMovement";
+
+/** A triangle of cloth, one corner free and two pinned. */
+const PATCH: IAutoMovieIndexedSoftCloth = {
+  type: "indexed-cloth",
+  version: 1,
+  units: "meter",
+  id: "pinned-patch",
+  rest: [0, 0, 0, 1, 0, 0, 1, 0, 1],
+  indices: [0, 1, 2],
+  mass: [2, 1, 1],
+  solver: {
+    fixedStepDuration: 1 / 4,
+    gravity: { x: 0, y: 0, z: 0 },
+    drag: 0,
+    iterations: 4,
+    stretchCompliance: 1 / 64,
+    referenceSpeed: 1,
+    maxSteps: 3,
+  },
+  anchors: [],
+  states: [],
+  colliders: [],
+  wind: null,
+  selfCollision: false,
+  contact: null,
+};
+
+/** A capsule on a fixed root, standing upright. */
+const PROP: IAutoMovieEntity<"root"> = {
+  id: "capsule-prop",
+  profile: null,
+  rig: {
+    id: "fixed-capsule",
+    bones: [
+      {
+        bone: "root",
+        parent: null,
+        rest: {
+          translation: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        joint: { type: "fixed" },
+      },
+    ],
+  },
+  bodies: [
+    {
+      link: "root",
+      body: { mass: 2, centerOfMass: null },
+      shapes: [
+        {
+          id: "capsule",
+          kind: "capsule",
+          material: "smooth",
+          radius: 1 / 4,
+          halfLength: 1 / 2,
+          transform: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+          },
+        },
+      ],
+      parts: [],
+    },
+  ],
+  sites: [],
+  slots: [],
+  effectors: [],
+};
+
+/**
+ * A capsule sliding into the free corner of a pinned patch pushes the corner
+ * away and is slowed by it.
+ */
+test("a capsule runs into a pinned patch, moves it and is slowed", (): void => {
+  const pins = [
+    { particle: 1, position: { x: 1, y: 0, z: 0 } },
+    { particle: 2, position: { x: 1, y: 0, z: 1 } },
+  ];
+  const moved = playMovement(
+    AutoMovieMotionCloth.capsuleExchange({
+      domain: PATCH,
+      start: 0,
+      pins: [pins, pins, pins, pins],
+      prop: PROP,
+      from: {
+        position: { x: -0.5, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      velocity: { x: 0.75, y: 0, z: 0 },
+    }),
+  );
+  if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+  const value: IAutoMovieMotionMoved = moved.value;
+  const corner: number = value.cloth!(0.75).positions[0]!;
+  assert.ok(corner > 0, `the free corner stays at x = ${corner}`);
+  const free: number = -0.5 + 0.75 * 0.75;
+  const reached: number = value.bodies[0]!.pose(0.75).root.position.x;
+  assert.ok(reached < free, `the capsule reaches ${reached}, as if nothing`);
+});

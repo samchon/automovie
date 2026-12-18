@@ -1,19 +1,13 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeSkateboard } from "../../sport/equipment/AutoMovieArchetypeSkateboard";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import type { ISkateboardModel } from "./ISkateboardModel";
 import { SKATEBOARD_BANDS } from "./SKATEBOARD_BANDS";
-import { SKATEBOARD_ESTIMATES } from "./SKATEBOARD_ESTIMATES";
 import { SKATEBOARD_MODELS } from "./SKATEBOARD_MODELS";
 import { SKATEBOARD_UNITS } from "./SKATEBOARD_UNITS";
+import { declareSkateboard } from "./declareSkateboard";
 
-/** A skateboard standing on its wheels, its nose toward `-Z`. */
+/** Draw and compile a skateboard. */
 export function createSkateboardArchetype(
   params: AutoMovieArchetypeSkateboard.IParams = {},
   seed?: number,
@@ -21,148 +15,27 @@ export function createSkateboardArchetype(
   AutoMovieArchetypeSkateboard.Affordance,
   AutoMovieArchetypeSkateboard.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSkateboard.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSkateboard.Dimension>(
-      "skateboard",
-      SKATEBOARD_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const model: ISkateboardModel = draw.model(
-    "model",
-    params.model,
-    SKATEBOARD_MODELS,
-  );
-  const d: Record<AutoMovieArchetypeSkateboard.Dimension, number> = {
-    ...draw.dimensions(SKATEBOARD_BANDS),
-    ...model.figures,
-  };
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeSkateboard.Affordance,
-    AutoMovieArchetypeSkateboard.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "wood",
-    id: params.id,
-    name: `skateboard ${model.name}`,
-    draw,
-  });
-  const width: number = d.width;
-  const length: number = d.length;
-  const base: number = d.wheelbase / 2;
-  const radius: number = d.wheel / 2;
-  const under: number = radius + d.truck;
-  const top: number = under + d.thickness;
-  builder.box(
-    "deck",
-    AutoMovieCoreVector3.create(width, d.thickness, length),
-    AutoMovieCoreVector3.create(0, under + d.thickness / 2, 0),
-    {
-      color: "#c8a77a",
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeSkateboard.Dimension,
+    { model: AutoMovieArchetypeSkateboard.Model }
+  >({
+    family: "skateboard",
+    units: SKATEBOARD_UNITS,
+    seed,
+    fixed: params,
+    bands: SKATEBOARD_BANDS,
+    choices: {
+      model: {
+        value: params.model,
+        options: {
+          "7.75x31.75": { figures: SKATEBOARD_MODELS["7.75x31.75"] },
+          "8.5x33.5": { figures: SKATEBOARD_MODELS["8.5x33.5"] },
+        },
+      },
     },
+  });
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareSkateboard(dimensions.value, params.id),
   );
-  for (const [end, sign] of [
-    ["front", -1],
-    ["back", 1],
-  ] as const) {
-    const z: number = sign * base;
-    builder.box(
-      `truck-${end}`,
-      AutoMovieCoreVector3.create(
-        width - 2 * SKATEBOARD_ESTIMATES.wheel,
-        d.truck,
-        SKATEBOARD_ESTIMATES.baseplate,
-      ),
-      AutoMovieCoreVector3.create(0, radius + d.truck / 2, z),
-      { color: "#9aa1a8" },
-    );
-    for (const [side, x] of [
-      ["left", 1],
-      ["right", -1],
-    ] as const) {
-      builder.rod(
-        `wheel-${end}-${side}`,
-        radius,
-        AutoMovieCoreVector3.create(
-          x * (width / 2 - SKATEBOARD_ESTIMATES.wheel),
-          radius,
-          z,
-        ),
-        AutoMovieCoreVector3.create(x * (width / 2), radius, z),
-        { color: "#f2efe6" },
-      );
-      builder.affordance({
-        id: `wheel-${end}-${side}`,
-        kind: "ledge",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieCoreVector3.create(
-            x * (width / 2 - SKATEBOARD_ESTIMATES.wheel / 2),
-            0,
-            z,
-          ),
-        ),
-        extent: null,
-        length: SKATEBOARD_ESTIMATES.wheel,
-      });
-    }
-    builder.affordance({
-      id: end === "front" ? "frontStance" : "rearStance",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(0, top, z),
-      ),
-      extent: null,
-      width,
-      depth: SKATEBOARD_ESTIMATES.baseplate,
-    });
-  }
-  builder.affordance({
-    id: "deck",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, top, 0),
-    ),
-    extent: null,
-    width,
-    depth: length,
-  });
-  for (const [id, sign] of [
-    ["nose", -1],
-    ["tail", 1],
-  ] as const)
-    builder.affordance({
-      id,
-      kind: "ledge",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(0, top, (sign * length) / 2),
-        AutoMovieCoreVector3.create(0, 1, 0),
-        AutoMovieCoreVector3.create(sign, 0, 0),
-      ),
-      extent: null,
-      length: width,
-    });
-  builder.affordance({
-    id: "tailStrike",
-    kind: "ledge",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, under, length / 2),
-    ),
-    extent: null,
-    length: width,
-  });
-  // Leave a half-wheel diameter between the ball of the foot and the rear edge.
-  builder.affordance({
-    id: "tailStance",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, top, length / 2 - radius),
-    ),
-    extent: null,
-    width,
-    depth: 2 * radius,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

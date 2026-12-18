@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMovieVector3,
@@ -27,14 +28,16 @@ import type { IPrepareSupportKeyPreferredAnchor as IPreferredAnchorsItem } from 
 export function prepareSupportKeyPreferred(
   body: IAutoMovieMotionHumanBody,
   base: IAutoMovieMotionHumanPosture,
-  stance: IAutoMovieMotionHumanSupport.IStance,
+  stance: Omit<IAutoMovieMotionHumanSupport.IStance, "prefer"> & {
+    prefer?: IAutoMovieMotionHumanLieDown.IPose;
+  },
 ): (
   from: IAutoMovieMotionHumanPosture,
   place?: (
     c: IAutoMovieMotionHumanSupport.IContact,
   ) => IAutoMovieVector3 | null,
 ) => IAutoMovieMotionHumanPosture {
-  const preferred: IAutoMovieMotionHumanSupport.IStance["prefer"] =
+  const preferred: IAutoMovieMotionHumanLieDown.IPose | undefined =
     stance.prefer;
   if (preferred === undefined) return (): IAutoMovieMotionHumanPosture => base;
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);

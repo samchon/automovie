@@ -14,6 +14,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { solveHumanBehindHeadTurn } from "../body-kinematics/solveHumanBehindHeadTurn";
+import { solveHumanCarryAbduction } from "../body-kinematics/solveHumanCarryAbduction";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { EntityStage } from "./EntityStage";
@@ -21,7 +24,6 @@ import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import { ORIGIN } from "./ORIGIN";
 import { locateHumanFrameFailure } from "./locateHumanFrameFailure";
 import { prepareHumanFrameAboveKnee } from "./prepareHumanFrameAboveKnee";
@@ -53,7 +55,6 @@ import { refuseHumanFrameSide } from "./refuseHumanFrameSide";
 export function prepareHumanFramePlace(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTargetPlace,
-  solves: IHumanFrameSolves,
 ): EntityStage {
   if (target.name === "lap")
     return (binding: IEntityBinding): IEntityReader =>
@@ -122,7 +123,11 @@ export function prepareHumanFramePlace(
     const side: AutoMovieHumanSide = target.side!;
     if (target.name === "behindHead") {
       const behind: ReturnType<typeof prepareHumanFrameBehindHead> =
-        prepareHumanFrameBehindHead(context, side, solves.behindHead!);
+        prepareHumanFrameBehindHead(
+          context,
+          side,
+          solveHumanBehindHeadTurn(context.body, side),
+        );
       return (binding: IEntityBinding): IEntityReader => {
         const read: ReturnType<typeof prepareHumanFramePosture> =
           prepareHumanFramePosture(context, binding.before);
@@ -157,7 +162,13 @@ export function prepareHumanFramePlace(
               target.name,
               side,
               target.limb ?? "arm",
-              solves.carry ?? 0,
+              target.name === "carry" && (target.limb ?? "arm") === "arm"
+                ? solveHumanCarryAbduction(
+                    context.body,
+                    side,
+                    defaultsNumber(context, { key: "carry.elbow" }).value,
+                  )
+                : 0,
             );
     const offset: number = context.offset;
     return (binding: IEntityBinding): IEntityReader => {

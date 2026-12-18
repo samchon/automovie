@@ -1,6 +1,7 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetypeMachine } from "../../architecture/interior/AutoMovieArchetypeMachine";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SERVICE_CABINET_MERCHANT } from "./SERVICE_CABINET_MERCHANT";
 import { SERVICE_CABINET_NCR } from "./SERVICE_CABINET_NCR";
 import { SERVICE_CABINET_STRADA } from "./SERVICE_CABINET_STRADA";
@@ -12,9 +13,7 @@ export const SERVICE_CABINET_BANDS: Readonly<
   Record<
     AutoMovieArchetypeMachine.Kind,
     Readonly<
-      Partial<
-        Record<AutoMovieArchetypeMachine.Dimension, IAutoMovieArchetypeBand>
-      >
+      Partial<Record<AutoMovieArchetypeMachine.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

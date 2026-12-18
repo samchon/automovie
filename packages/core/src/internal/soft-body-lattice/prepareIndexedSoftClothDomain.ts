@@ -20,6 +20,7 @@ import {
 import {
   inspectSoftBodyDomain,
 } from "../soft-body-validation/inspectSoftBodyDomain";
+import type { IStepHistory } from "../step-history/IStepHistory";
 
 /**
  * Admit an indexed cloth and bind its topology for later boundary integration.
@@ -49,8 +50,15 @@ export function prepareIndexedSoftClothDomain(
       prepareStepWithBoundaries: (
         state: string | null = null,
         externalCapsules: readonly string[] = [],
+        history?: IStepHistory,
       ): ReturnType<typeof prepareSoftBodyBoundaryIntegration> =>
-        prepareSoftBodyBoundaryIntegration(domain, state, externalCapsules, indexed),
+        prepareSoftBodyBoundaryIntegration(
+          domain,
+          state,
+          externalCapsules,
+          history,
+          indexed,
+        ),
     },
   };
 }

@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
 import { BENCH_IPF } from "./BENCH_IPF";
 
@@ -8,7 +9,7 @@ export const BENCH_BANDS: Readonly<
   Record<
     AutoMovieArchetypeBench.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeBench.Dimension, IAutoMovieArchetypeBand>>
+      Partial<Record<AutoMovieArchetypeBench.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

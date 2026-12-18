@@ -40,7 +40,7 @@ export namespace IAutoMovieMotionHumanPlay {
     site: string;
   }
 
-  /** A separate strap secured at both ends and bearing on a shoulder. */
+  /** A strap secured to the instrument and bearing on a shoulder. */
   export interface IStrap {
     type: "strap";
     /** The strap prop. Both strap and instrument ride the player's chest. */
@@ -49,13 +49,5 @@ export namespace IAutoMovieMotionHumanPlay {
     side: AutoMovieHumanSide;
     /** The strap's finite shoulder-facing surface. */
     shoulder: string;
-    /** Two distinct pairs of registered attachment points. */
-    anchors: readonly [IAnchor, IAnchor];
-  }
-
-  /** A strap end matched to a named instrument attachment. */
-  export interface IAnchor {
-    instrument: string;
-    strap: string;
   }
 }

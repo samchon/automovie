@@ -20,10 +20,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { gripOn } from "../grip/gripOn";
+import { defaultsNumber } from "../defaults/defaultsNumber";
+import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import type { IHumanWindow } from "../action-admission/IHumanWindow";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
@@ -89,7 +89,7 @@ export function prepareStepBoard<Instant extends string>(
     context,
   );
   if (!planted.success) return planted;
-  const clearance = AutoMovieMotionHumanDefaults.number(context, {
+  const clearance = defaultsNumber(context, {
     key: "step.clearance",
   });
   const inputs: IAutoMovieMotionHumanPreparedInput[] = [];
@@ -113,7 +113,7 @@ export function prepareStepBoard<Instant extends string>(
             success: true,
             value: still(target.transform),
           })
-        : AutoMovieMotionHumanFrame.prepareSample(context, { target }),
+        : prepareExternalHumanFrame(context, target).sample,
     };
     inputs.push({ name: input, target });
     frames.push(frame);
@@ -458,7 +458,7 @@ export function prepareStepBoard<Instant extends string>(
     phases.end,
     fromRoot,
   );
-  const upper: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+  const upper: IAutoMovieMotionHumanPreparedPart = prepareEnteredBase(
     context,
     { phases },
   );
@@ -496,7 +496,7 @@ export function prepareStepBoard<Instant extends string>(
   for (const side of ["left", "right"] as const) {
     const target = props.hands?.[side];
     if (target === undefined) continue;
-    const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
+    const grip: ReturnType<typeof gripOn> = gripOn(
       { ...context, beneath: [...(context.beneath ?? []), base] },
       {
         phases,

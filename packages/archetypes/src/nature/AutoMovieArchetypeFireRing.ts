@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { FIRE_RING_BANDS } from "../internal/outdoor-structures/FIRE_RING_BANDS";
 import { FIRE_RING_SEGMENTS } from "../internal/outdoor-structures/FIRE_RING_SEGMENTS";
 import { FIRE_RING_UNITS } from "../internal/outdoor-structures/FIRE_RING_UNITS";
@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeFireRing {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = FIRE_RING_UNITS;
 
   /**
@@ -79,6 +79,6 @@ export namespace AutoMovieArchetypeFireRing {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = FIRE_RING_BANDS;
 }

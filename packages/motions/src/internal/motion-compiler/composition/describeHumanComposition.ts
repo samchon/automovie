@@ -8,15 +8,16 @@ export function describeHumanComposition<Phase extends string, Alias extends str
   bindSupportedEnds: boolean = false,
 ): readonly IHumanCompositionSignature[] {
   const signatures: IHumanCompositionSignature[] = [
-    program.timing.type !== "sequence"
-      ? {
+    program.timing.type === "sequence" || program.timing.type === "agreed" ||
+    program.timing.type === "input"
+      ? { type: program.timing.type, operands: [], guard: "entry" }
+      : {
           type: program.timing.type === "summary" ? "summary" : "clock",
           ...(program.timing.type === "supported" && { supported: true }),
           index: program.timing.index,
           operands: [],
           guard: "entry",
-        }
-      : { type: "sequence", operands: [], guard: "entry" },
+        },
   ];
   let previous: number = 0;
   const positions: number[] = [];
@@ -30,7 +31,6 @@ export function describeHumanComposition<Phase extends string, Alias extends str
         previous,
         operands: [0],
         guard: "timed",
-        ...(part.context === undefined ? {} : { context: part.context }),
         ...(part.stopOnRefusal && { stopOnRefusal: true as const }),
       });
       previous = signatures.length - 1;
@@ -53,7 +53,17 @@ export function describeHumanComposition<Phase extends string, Alias extends str
       });
       continue;
     }
-    signatures.push(part.type === "input"
+    signatures.push(part.type === "inputs"
+      ? {
+          type: "inputs",
+          index: part.index,
+          operands: part.over === undefined ? [0] : [0, ...part.over.map((
+            slot: number,
+          ): number => positions[slot]!)],
+          guard: part.over === undefined ? "timed" : "over",
+          previous,
+        }
+      : part.type === "input"
       ? {
           type: part.operation,
           ...(i === 0 && bindSupportedEnds && { bindEnds: true as const }),
@@ -64,7 +74,6 @@ export function describeHumanComposition<Phase extends string, Alias extends str
           ...(part.requires !== undefined && { requires: part.requires.map((
             slot: number,
           ): number => positions[slot]!) }),
-          ...(part.context === undefined ? {} : { context: part.context }),
           operands: part.over === undefined ? [0] : [0, ...part.over.map((
             slot: number,
           ): number => positions[slot]!)],

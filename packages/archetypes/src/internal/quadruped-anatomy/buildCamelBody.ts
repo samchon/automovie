@@ -6,6 +6,8 @@ import { CAMEL_LIMB_SEGMENTS } from "./CAMEL_LIMB_SEGMENTS";
 import type { CamelCohortsName } from "./CamelCohortsName";
 import type { ICamelCohortsMeasures } from "./ICamelCohortsMeasures";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
+import { ratioQuadrupedMeasure } from "./ratioQuadrupedMeasure";
+import { scaleQuadrupedMeasure } from "./scaleQuadrupedMeasure";
 
 /**
  * A coarse dromedary body from explicit body and limb reference cohorts.
@@ -29,46 +31,42 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
  * Egyptian limb controls keep the existing ratios to the 1.847 m pooled
  * reference, uniformly scaled to the selected height as provisional
  * construction. They are not new measurements of that morphotype's limbs.
- * @param withersHeight Admitted instance height in metres; only undefined
- * defaults to the selected reference, while null is invalid.
- * @param cohort Whole pooled or classified adult-female reference; pooled by
- * default.
- * @returns Fresh coarse body controls; the producer owns the separate hump and
- * tack.
- * @throws {RangeError} For a nonpositive instance height.
+ * @param cohort The pooled reference or one whole morphotype.
  */
 export function buildCamelBody(
-  withersHeight?: number,
-  cohort: CamelCohortsName = CAMEL_COHORTS_DEFAULT,
+  cohort: CamelCohortsName,
 ): AutoMovieArchetypeQuadrupedBody.IBody {
   const m: Readonly<ICamelCohortsMeasures> = CAMEL_COHORTS_MEASURES[cohort];
-  const scale: number =
-    m.withers / CAMEL_COHORTS_MEASURES[CAMEL_COHORTS_DEFAULT].withers;
+  const scale: number = ratioQuadrupedMeasure(
+    m.withers,
+    CAMEL_COHORTS_MEASURES[CAMEL_COHORTS_DEFAULT].withers,
+  );
+  const carried = (length: number): number =>
+    scaleQuadrupedMeasure(length, scale);
   return buildQuadrupedBodyProfile({
     measures: {
       withers: m.withers,
       girth: m.girth,
       body: m.body,
       neck: m.neck,
-      neckRadius: m.neckGirth / (2 * Math.PI),
+      neckRadius: ratioQuadrupedMeasure(m.neckGirth, 2 * Math.PI),
       head: m.head,
       headDiameter: m.headBreadth,
-      tail: CAMEL_BODY_CONSTRUCTION.tailLength * m.withers,
+      tail: scaleQuadrupedMeasure(CAMEL_BODY_CONSTRUCTION.tailLength, m.withers),
     },
     fore: [
-      CAMEL_LIMB_SEGMENTS.fore[0] * scale,
-      CAMEL_LIMB_SEGMENTS.fore[1] * scale,
-      CAMEL_LIMB_SEGMENTS.fore[2] * scale,
-      CAMEL_LIMB_SEGMENTS.fore[3] * scale,
+      carried(CAMEL_LIMB_SEGMENTS.fore[0]),
+      carried(CAMEL_LIMB_SEGMENTS.fore[1]),
+      carried(CAMEL_LIMB_SEGMENTS.fore[2]),
+      carried(CAMEL_LIMB_SEGMENTS.fore[3]),
     ],
     hind: [
-      CAMEL_LIMB_SEGMENTS.hind[0] * scale,
-      CAMEL_LIMB_SEGMENTS.hind[1] * scale,
-      CAMEL_LIMB_SEGMENTS.hind[2] * scale,
-      CAMEL_LIMB_SEGMENTS.hind[3] * scale,
+      carried(CAMEL_LIMB_SEGMENTS.hind[0]),
+      carried(CAMEL_LIMB_SEGMENTS.hind[1]),
+      carried(CAMEL_LIMB_SEGMENTS.hind[2]),
+      carried(CAMEL_LIMB_SEGMENTS.hind[3]),
     ],
     construction: CAMEL_BODY_CONSTRUCTION,
-    withersHeight: withersHeight === undefined ? m.withers : withersHeight,
     colors: { coat: "#aa7951", tail: "#664830" },
   });
 }

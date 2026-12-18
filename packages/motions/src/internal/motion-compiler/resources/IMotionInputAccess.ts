@@ -10,7 +10,6 @@ export interface IMotionInputAccess extends IMotionProjection {
   readonly kind: IAutoMovieMotionParameter["type"];
   /** Omission denotes the entire domain record. */
   readonly field?:
-    | "hand" | "prop" | "lift" | "dominance" | "holds" | "offset" | "defaults"
     | "origin" | "velocity" | "gravity" | "radius" | "scope"
     | "id" | "point" | "normal" | "restitution" | "friction" | "gyration";
   readonly guard?: IMotionGuard;

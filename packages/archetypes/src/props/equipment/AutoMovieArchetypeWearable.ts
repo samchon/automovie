@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { IWornPropDrawParams } from "../../internal/wearable-geometry/IWornPropDrawParams";
 import { WORN_PROP_DRAW_BANDS } from "../../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_KINDS } from "../../internal/wearable-geometry/WORN_PROP_DRAW_KINDS";
@@ -83,7 +83,7 @@ export namespace AutoMovieArchetypeWearable {
 
   /** Units shared by the four wearable measurement records. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = WORN_PROP_DRAW_UNITS;
 
   /** Saved kind, optional scene ID and measurements admitted by that shape. */
@@ -91,7 +91,7 @@ export namespace AutoMovieArchetypeWearable {
 
   /** Applicable width, depth, height and mass ranges for each saved shape. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
   > = WORN_PROP_DRAW_BANDS;
 
   /** Maps each saved selector to its narrow named authoring factory. */

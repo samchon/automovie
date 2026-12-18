@@ -14,7 +14,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import {
   prepareAssembleHumanPosture,
@@ -46,7 +46,7 @@ export function admitCustodyRest(
     props.attitude ?? AutoMovieCoreFilmTolerance.SITE_ATTITUDE;
   const hand: ReturnType<typeof prepareFrameHumanBone> =
     prepareFrameHumanBone(context.body, `${props.side}Hand`);
-  const site: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(
+  const site: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> = prepareReferenceFrameAt(
     context,
     {
       target:

@@ -6,6 +6,7 @@ import type {
 
 import { DRAWING_EPSILON } from "../drawing-projection/DRAWING_EPSILON";
 import { drawingPlaneDistance } from "../drawing-projection/drawingPlaneDistance";
+import { clipPlanarPolygonEdge } from "../planar-region/clipPlanarPolygonEdge";
 import { prepareLerp as prepareLerpVector3 } from "../vectors/vector3/prepareLerp";
 
 export function clipDrawingTriangles(
@@ -14,25 +15,28 @@ export function clipDrawingTriangles(
 ): IAutoMovieDrawingTriangle[] {
   const kept: IAutoMovieDrawingTriangle[] = [];
   for (const triangle of triangles) {
-    const corners: IAutoMovieVector3[] = [triangle.a, triangle.b, triangle.c];
-    const distances: number[] = corners.map(
+    let closed: boolean = false;
+    const polygon: IAutoMovieVector3[] = clipPlanarPolygonEdge(
+      [triangle.a, triangle.b, triangle.c],
       (corner: IAutoMovieVector3): number =>
-        drawingPlaneDistance(frame, corner),
+        -drawingPlaneDistance(frame, corner),
+      -DRAWING_EPSILON,
+      // A corner kept within the tolerance in front of the plane leaves its
+      // edge without a crossing.
+      (
+        from: IAutoMovieVector3,
+        to: IAutoMovieVector3,
+        da: number,
+        db: number,
+      ): IAutoMovieVector3 | undefined => {
+        if (da * db >= 0) return undefined;
+        closed ||= to === triangle.a;
+        return prepareLerpVector3(from, to)(da / (da - db));
+      },
     );
-    const polygon: IAutoMovieVector3[] = [];
-    for (let index: number = 0; index < 3; ++index) {
-      const next: number = (index + 1) % 3;
-      const da: number = distances[index]!;
-      const db: number = distances[next]!;
-      if (da <= DRAWING_EPSILON) polygon.push(corners[index]!);
-      if (da * db < 0)
-        polygon.push(
-          prepareLerpVector3(
-            corners[index]!,
-            corners[next]!,
-          )(da / (da - db)),
-        );
-    }
+    // The clip visits the closing edge first; the fan starts at the first
+    // corner and ends with that crossing.
+    if (closed) polygon.push(polygon.shift()!);
     for (let index: number = 1; index + 1 < polygon.length; ++index)
       kept.push({
         a: polygon[0]!,

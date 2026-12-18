@@ -1,6 +1,6 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { CONTROL_BANDS } from "../../internal/mounted-fixtures/CONTROL_BANDS";
 import { CONTROL_LEVERS } from "../../internal/mounted-fixtures/CONTROL_LEVERS";
 import { CONTROL_SELECTOR } from "../../internal/mounted-fixtures/CONTROL_SELECTOR";
@@ -111,7 +111,7 @@ export namespace AutoMovieArchetypeControl {
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = CONTROL_UNITS;
 
   /** The parameters: the kind, and the height fixed to a value inside its band. */
@@ -133,7 +133,7 @@ export namespace AutoMovieArchetypeControl {
   }
 
   /** The band of the free dimension. */
-  export const BANDS: Readonly<Record<"height", IAutoMovieArchetypeBand>> =
+  export const BANDS: Readonly<Record<"height", IAutoMovieModelBand>> =
     CONTROL_BANDS;
 
   /**

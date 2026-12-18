@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieVehicleDifferential } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -12,10 +13,16 @@ import type { AutoMovieArchetypeWheelchair } from "../../vehicles/land/AutoMovie
 export function vehicleWheelchairArchetype(
   chair: AutoMovieArchetype<AutoMovieArchetypeWheelchair.Affordance, AutoMovieArchetypeWheelchair.Dimension>,
 ): IAutoMovieVehicleDifferential<AutoMovieArchetypeWheelchair.Affordance> {
-  const radius: number = chair.dimensions.wheelDiameter! / 2;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
+    { diameter: chair.dimensions.wheelDiameter! },
+  );
   return {
     type: "differential",
-    rear: 0 - chair.affordance("leftSpin").frame.translation.z,
+    rear: AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: -1, powers: { axle: 1 } }] },
+      { axle: chair.affordance("leftSpin").frame.translation.z },
+    ),
     wheels: [
       { spin: "leftSpin", radius },
       { spin: "rightSpin", radius },

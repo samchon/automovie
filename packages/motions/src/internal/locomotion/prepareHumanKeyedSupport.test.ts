@@ -1,167 +1,412 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
+
 import {
   AutoMovieCoreBoneIndex,
   AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
+  AutoMovieCoreVelocityDt,
 } from "@automovie/core";
 import type {
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanConditioning,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanEveryday,
-  AutoMovieMotionHumanMat,
-  AutoMovieMotionHumanStretching,
-} from "../../index";
-import { MAT_POSES } from "../exercise-floor/MAT_POSES";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { humanBearingPlane } from "../collider-placement/humanBearingPlane";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
+import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { preparedMotion } from "../test/motions/preparedMotion";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+import { prepareHumanKeyedSupport } from "./prepareHumanKeyedSupport";
 
-describe("prepareHumanKeyedSupport fixed-cycle reuse, self-contacts, and forearm leans", () => {
-  test("reuses repeated burpee cycles, resolves quadriceps self-contact, and admits balanced counter forearm lean", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+type Instant = "leave" | "land" | "end";
+const LEAVE: number = 0.5;
+const LAND: number = 1.2;
+const END: number = 2;
 
-    // 1. Two-rep burpee reuses fixed-contact cycle keys across repetitions.
-    const at = (x: number, z: number): IAutoMovieMotionFrameTarget => ({
-      type: "surface",
-      under: { x, y: 0, z },
+/** A lunge on the right leg with the left one behind. */
+const LUNGE = {
+  joints: {
+    rightUpperLeg: [45, 0, 0],
+    rightLowerLeg: [45, 0, 0],
+    leftUpperLeg: [-15, 0, 0],
+    leftLowerLeg: [20, 0, 0],
+  },
+} as const;
+
+describe("prepareHumanKeyedSupport", () => {
+  let body: IAutoMovieMotionHumanBody;
+  let context: IAutoMovieMotionHumanActionContext;
+  beforeAll(async () => {
+    body = await humanFixtureBody("m-average");
+    context = motionActionContext(body, {});
+  });
+
+  test("keeps feet without a target where they were entered", () => {
+    const { bones } = play({
+      contacts: [foot("left"), foot("right")],
+      keys: [
+        {
+          time: "land",
+          posture: {
+            joints: {
+              leftUpperLeg: [50, 0, 0],
+              rightUpperLeg: [50, 0, 0],
+              leftLowerLeg: [80, 0, 0],
+              rightLowerLeg: [80, 0, 0],
+            },
+          },
+        },
+      ],
     });
-    const burpee: IAutoMovieMotionHumanConditioning.IBurpee = {
-      count: 2,
-      palms: { left: at(0.21, 0.51), right: at(-0.21, 0.51) },
-      toes: { left: at(0.13, -0.96), right: at(-0.13, -0.96) },
-      floor: at(0, 0.24),
-      footLift: 0.08,
-      crouch: MAT_POSES.crouch,
-      plank: MAT_POSES.plank,
-      bottom: MAT_POSES.bottom,
-      timing: {
-        enter: 0.45, stretch: 0.30, lower: 0.25, hold: 0.12, press: 0.25,
-        tuck: 0.30, drive: 0.25, fly: 0.24, absorb: 0.18, return: 0.21,
-      },
-    };
-    const burpeePlan: IAutoMovieMotionHumanPrepared = requireMotionValue(
-      AutoMovieMotionHumanMat.burpee(motionActionContext(body, burpee)),
-    );
-    const readBurpee = AutoMovieMotionHumanEvaluator.prepareRead(body, burpeePlan);
-    const chest1: number = burpeePlan.events.find((e) => e.name === "chest1")!.time;
-    const chest2: number = burpeePlan.events.find((e) => e.name === "chest2")!.time;
-    const palms1: number = burpeePlan.events.find((e) => e.name === "palms1")!.time;
-    const plank1: number = burpeePlan.events.find((e) => e.name === "plank1")!.time;
-    assert.ok(
-      AutoMovieCoreVector3.distance(
-        readBurpee(chest1, [], undefined).root,
-        readBurpee(chest2, [], undefined).root,
-      ) <= AutoMovieCoreFilmTolerance.REFINEMENT,
-      "repeated burpee chest-down keys must coincide",
-    );
-    const resolve = prepareResolveHumanPosture(body);
-    const frames = preparePoseBones(body);
-    const leftPalm = humanBearingPlane(body, body.surfaces.regions.palmLeft);
-    const rightPalm = humanBearingPlane(body, body.surfaces.regions.palmRight);
-    for (const sampleTime of [palms1, plank1, chest1]) {
-      const samplePosture = readBurpee(sampleTime, [], undefined);
-      const sampleBones = frames(resolve(samplePosture).pose);
-      for (const [surface, target] of [
-        [leftPalm, { x: 0.21, y: 0, z: 0.51 }],
-        [rightPalm, { x: -0.21, y: 0, z: 0.51 }],
-      ] as const) {
-        const bone = sampleBones[AutoMovieCoreBoneIndex[surface.bone]]!;
-        const palmWorld = AutoMovieCoreVector3.add(
-          bone.worldPosition,
-          AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, surface.point),
-        );
+    const first: IAutoMovieResolvedBones = bones(0);
+    for (const t of [0.4, 0.9, LAND, 1.7])
+      for (const name of ["leftFoot", "rightFoot"] as const)
         assert.ok(
-          AutoMovieCoreVector3.distance(palmWorld, target) <= AutoMovieCoreFilmTolerance.SITE,
-          `${surface.bone} must stay on its floor anchor at ${sampleTime} s`,
+          AutoMovieCoreVector3.distance(
+            place(bones(t), name),
+            place(first, name),
+          ) < 0.001,
+          `${name} moves at ${t} s`,
         );
-      }
-    }
-    const forwardPlank = { ...readBurpee(plank1, [], undefined).root };
-    readBurpee(chest2, [], undefined);
-    readBurpee(palms1, [], undefined);
-    assert.deepEqual(readBurpee(plank1, [], undefined).root, forwardPlank);
+    assert.ok(place(bones(LAND), "hips").y < place(first, "hips").y - 0.1);
+  });
 
-    // 1b. Burpee poses omitting finger joints default to flat floor-bearing palms.
-    const stripFingers = (pose: typeof MAT_POSES.crouch): typeof MAT_POSES.crouch => ({
-      ...pose,
-      joints: Object.fromEntries(
-        Object.entries(pose.joints).filter(
-          ([bone]) => !/(Thumb|Index|Middle|Ring|Little)/.test(bone),
-        ),
+  test("raises the heels over balls that stay where they bear", () => {
+    const { bones, part } = play({
+      contacts: (["left", "right"] as const).map(
+        (side) => ({ effector: { type: "foot", side, point: "ball" } }) as const,
       ),
+      keys: [
+        {
+          time: "land",
+          posture: {
+            joints: {
+              leftFoot: [-30, 0, 0],
+              rightFoot: [-30, 0, 0],
+              leftToes: [30, 0, 0],
+              rightToes: [30, 0, 0],
+            },
+          },
+        },
+      ],
+      balance: "free",
     });
-    const bareBurpee: IAutoMovieMotionHumanPrepared = requireMotionValue(
-      AutoMovieMotionHumanMat.burpee(motionActionContext(body, {
-        ...burpee,
-        count: 1,
-        crouch: stripFingers(MAT_POSES.crouch),
-        plank: stripFingers(MAT_POSES.plank),
-        bottom: stripFingers(MAT_POSES.bottom),
-      })),
+    const ball = (t: number, side: "left" | "right"): IAutoMovieVector3 =>
+      prepareReadHumanFoot(body)(bones(t))
+        .sockets(side)
+        .find(({ socket }) => socket === "ball")!.point;
+    for (const t of [0.3, 0.9, LAND, 1.6])
+      for (const side of ["left", "right"] as const)
+        assert.ok(
+          AutoMovieCoreVector3.distance(ball(t, side), ball(0, side)) < 0.002,
+          `the ${side} ball moves at ${t} s`,
+        );
+    assert.ok(
+      place(bones(LAND), "leftFoot").y > place(bones(0), "leftFoot").y + 0.03,
     );
-    assert.ok(bareBurpee.end > 0, "burpee with omitted finger joints must prepare");
+    assert.equal(part.bears, true);
+  });
 
-    // 2. Quadriceps stretch resolves self-contact on both sides.
-    for (const side of ["left", "right"] as const) {
-      const quadPlan: IAutoMovieMotionHumanPrepared = requireMotionValue(
-        AutoMovieMotionHumanStretching.stretch(
-          motionActionContext(body, { kind: "quadriceps", side, hold: 1.5 }),
+  test("keeps the soles down through a hinge of nearly straight legs", () => {
+    const { bones } = play({
+      contacts: [foot("left"), foot("right")],
+      keys: [
+        {
+          time: "land",
+          posture: {
+            pitch: 65,
+            joints: {
+              leftUpperLeg: [75, 0, 0],
+              rightUpperLeg: [75, 0, 0],
+              leftLowerLeg: [15, 0, 0],
+              rightLowerLeg: [15, 0, 0],
+              leftFoot: [5, 0, 0],
+              rightFoot: [5, 0, 0],
+            },
+          },
+          stop: true,
+        },
+      ],
+      balance: "free",
+    });
+    const first: IAutoMovieResolvedBones = bones(0);
+    for (const t of [0.2, 0.4, 0.6, 0.8, 1, LAND])
+      for (const name of ["leftFoot", "rightFoot"] as const)
+        assert.ok(
+          AutoMovieCoreVector3.distance(
+            place(bones(t), name),
+            place(first, name),
+          ) <= AutoMovieCoreFilmTolerance.SITE,
+          `${name} moves ${AutoMovieCoreVector3.distance(place(bones(t), name), place(first, name))} m at ${t} s`,
+        );
+  });
+
+  test("lands a foot without a target where the posture brings it", () => {
+    const { bones, part } = play({
+      contacts: [
+        foot("right"),
+        { ...foot("left"), end: "leave" },
+        { ...foot("left"), start: "land" },
+      ],
+      keys: [{ time: "land", posture: LUNGE }],
+      balance: "free",
+    });
+    const step: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      place(bones(LAND), "leftFoot"),
+      place(bones(0), "leftFoot"),
+    );
+    assert.ok(step.z < -0.2, `the foot lands ${step.z} m behind`);
+    const soles = prepareReadHumanFoot(body);
+    for (const { socket, point } of soles(bones(LAND)).sockets("left"))
+      assert.ok(
+        Math.abs(point.y) < 0.002,
+        `the ${socket} lands ${point.y} m over the floor`,
+      );
+    // Its sole clears the floor before it travels and while it does.
+    for (let t: number = LEAVE; t < LAND; t += AutoMovieCoreVelocityDt) {
+      const now: number = Math.min(
+        ...soles(bones(t)).sockets("left").map(({ point }) => point.y),
+      );
+      const travelled: number = Math.min(
+        AutoMovieCoreVector3.distance(
+          place(bones(t), "leftFoot"),
+          place(bones(LEAVE), "leftFoot"),
+        ),
+        AutoMovieCoreVector3.distance(
+          place(bones(t), "leftFoot"),
+          place(bones(LAND), "leftFoot"),
         ),
       );
-      assert.ok(quadPlan.end > 1.5, `${side} quadriceps stretch must prepare`);
+      assert.ok(now > 0.005 || travelled < 0.01, `it drags at ${t} s`);
     }
-
-    // 3. Standing forearm lean onto a counter prepares with deterministic reverse reads.
-    const flat: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-    const counter: IAutoMovieMotionHumanProp = {
-      subject: "counter",
-      frame: { position: { x: 0, y: 0, z: 0 }, rotation: flat },
-      points: {},
-      fixed: true,
-      affordances: [{
-        id: "rest",
-        kind: "surface",
-        frame: {
-          translation: { x: 0.22, y: 1.04, z: 0.29 },
-          rotation: flat,
-          scale: { x: 1, y: 1, z: 1 },
-        },
-        extent: null,
-      }],
-    };
-    const leanPlan: IAutoMovieMotionHumanPrepared = requireMotionValue(
-      AutoMovieMotionHumanEveryday.leanOn(
-        motionActionContext(
-          body,
-          {
-            effector: { type: "forearm", side: "left" },
-            target: { type: "site", entity: "counter", site: "rest" },
-            angle: 15,
-            approach: 0.75,
-            hold: 1.25,
-            recovery: 1,
-          },
-          { props: [counter] },
-        ),
-      ),
+    assert.ok(
+      AutoMovieCoreVector3.distance(
+        place(bones(LAND), "leftFoot"),
+        place(bones(END), "leftFoot"),
+      ) < 0.002,
     );
-    const readLean = AutoMovieMotionHumanEvaluator.prepareRead(body, leanPlan);
-    const forwardMid = { ...readLean(1.25, [], undefined).root };
-    readLean(2.5, [], undefined);
-    readLean(0.25, [], undefined);
-    assert.deepEqual(readLean(1.25, [], undefined).root, forwardMid);
+    assert.deepEqual(
+      part.contacts
+        .filter(({ part }) => part === "leftFoot")
+        .map(({ start, end }) => [start * END, end * END]),
+      [
+        [0, LEAVE],
+        [LAND, END],
+      ],
+    );
   });
+
+  test("lifts a planted foot from the leg it was shown on", () => {
+    const { bones } = play({
+      contacts: [
+        foot("right"),
+        { ...foot("left"), end: "leave" },
+        { ...foot("left"), start: "land" },
+      ],
+      keys: [
+        { time: "leave", posture: { joints: {} }, stop: true },
+        { time: "land", posture: LUNGE },
+      ],
+      balance: "free",
+    });
+    const shin = (t: number): IAutoMovieQuaternion =>
+      bones(t)[AutoMovieCoreBoneIndex.leftLowerLeg]!.worldRotation;
+    const turns: number[] = Array.from(
+      { length: 24 },
+      (_, i) =>
+        (AutoMovieCoreQuaternion.angle(
+          shin(i * AutoMovieCoreVelocityDt),
+          shin((i + 1) * AutoMovieCoreVelocityDt),
+        ) *
+          180) /
+        Math.PI,
+    );
+    assert.ok(
+      Math.max(...turns) < 5,
+      `the shin turns ${turns.map((turn) => turn.toFixed(2)).join(" ")}`,
+    );
+  });
+
+  test("strides along the entered heading past its target for a later posture", () => {
+    const target = {
+      type: "offset",
+      of: { type: "place", name: "ankle", side: "left" },
+      transform: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    } as const;
+    const { bones } = play({
+      contacts: [
+        foot("right"),
+        { ...foot("left"), end: "leave" },
+        {
+          ...foot("left"),
+          target: {
+            type: "world",
+            transform: {
+              position: { ...place(entry(), "leftFoot"), y: 0 },
+              rotation: target.transform.rotation,
+            },
+          },
+          strideFor: "end",
+          start: "land",
+        },
+      ],
+      keys: [{ time: "end", posture: LUNGE }],
+      balance: "free",
+    });
+    const step: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      place(bones(END), "leftFoot"),
+      place(bones(0), "leftFoot"),
+    );
+    assert.ok(step.z < -0.2, `${step.z} m along the heading`);
+    assert.ok(Math.abs(step.x) < 0.02, `${step.x} m across it`);
+  });
+
+  test("stands the centre at the stated share and publishes it", () => {
+    const { bones, part } = play({
+      contacts: [
+        { ...foot("left"), load: { share: 0.9, start: "land" } },
+        foot("right"),
+      ],
+      keys: [{ time: "land", posture: "entered" }],
+    });
+    const centre =
+      AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+        body.massModel,
+      );
+    const at: IAutoMovieResolvedBones = bones(LAND);
+    const soles = prepareReadHumanFoot(body)(at);
+    const inner = (side: "left" | "right"): number =>
+      Math.min(...soles.base([side]).map(({ x }) => x));
+    const least: number = 0.9 * inner("left") + 0.1 * inner("right");
+    assert.ok(
+      centre(at).x >= least - 0.001,
+      `the centre stands at ${centre(at).x} m, short of ${least} m`,
+    );
+    assert.ok(centre(bones(0)).x < least, "the entry did not already stand so");
+    assert.deepEqual(
+      part.contacts
+        .filter(({ part }) => part === "leftFoot")
+        .map(({ load }) => load),
+      [undefined, 0.9],
+    );
+  });
+
+  test("bears on the entered supports until the first stated one opens", () => {
+    const { bones, part } = play({
+      contacts: [
+        { ...foot("left"), target: ground("leftFoot"), start: "land" },
+        { ...foot("right"), target: ground("rightFoot"), start: "land" },
+      ],
+    });
+    assert.ok(
+      AutoMovieCoreVector3.distance(
+        place(bones(0.6), "leftFoot"),
+        place(bones(0), "leftFoot"),
+      ) < 0.002,
+    );
+    assert.equal(
+      part.contacts.filter(({ start }) => start === 0).length,
+      context.entry.supports.length,
+    );
+    assert.equal(
+      part.events.filter(({ name }) => name.startsWith("support")).length,
+      4,
+    );
+  });
+
+  test("refuses shares that leave weight on nothing", () => {
+    const result = support({
+      contacts: [
+        { ...foot("left"), load: { share: 0.3 } },
+        { ...foot("right"), load: { share: 0.3 } },
+      ],
+    });
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]!.axis, "contacts[0].load.share");
+  });
+
+  function foot(side: "left" | "right") {
+    return { effector: { type: "foot", side } } as const;
+  }
+
+  /** The ground under an entered foot. */
+  function ground(name: "leftFoot" | "rightFoot") {
+    return {
+      type: "world",
+      transform: {
+        position: { ...place(entry(), name), y: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    } as const;
+  }
+
+  function entry(): IAutoMovieResolvedBones {
+    return posed(context.entry.posture);
+  }
+
+  function posed(posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones {
+    return preparePoseBones(body)(
+      prepareResolveHumanPosture(body)(posture).pose,
+    );
+  }
+
+  function support(
+    props: Omit<IAutoMovieMotionHumanBase.ISupport<Instant>, "phases">,
+  ): ReturnType<typeof prepareHumanKeyedSupport<Instant>> {
+    return prepareHumanKeyedSupport<Instant>(context, {
+      ...props,
+      phases: requireMotionValue(
+        prepareAuthoredHumanPhaseSequenceResult(context, {
+          phases: [
+            { name: "stand", length: LEAVE, fixed: true, event: false },
+            { name: "leave", length: LAND - LEAVE, fixed: true },
+            { name: "land", length: END - LAND, fixed: true },
+          ],
+        }),
+      ) as IAutoMovieMotionHumanBase.ISupport<Instant>["phases"],
+    });
+  }
+
+  function play(
+    props: Omit<IAutoMovieMotionHumanBase.ISupport<Instant>, "phases">,
+  ): {
+    part: IAutoMovieMotionHumanPreparedPart;
+    bones: (t: number) => IAutoMovieResolvedBones;
+  } {
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(
+      support(props),
+    );
+    const read = evaluatorPrepareRead(body, {
+      ...preparedMotion.of(part.tracks),
+      end: END,
+    });
+    return {
+      part,
+      bones: (t) => posed(read(t, [], undefined, context.entry.posture)),
+    };
+  }
 });
+
+/** A bone's joint, world metres. */
+function place(
+  bones: IAutoMovieResolvedBones,
+  bone: "leftFoot" | "rightFoot" | "hips",
+): IAutoMovieVector3 {
+  return bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
+}

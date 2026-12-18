@@ -1,11 +1,12 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFieldGoal } from "../../sport/field/AutoMovieArchetypeFieldGoal";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { FIELD_GOAL_KINDS } from "./FIELD_GOAL_KINDS";
-import { buildRectangularGoal } from "./buildRectangularGoal";
-import { drawGoalBuild } from "./drawGoalBuild";
+import { declareFieldGoal } from "./declareFieldGoal";
+import { drawGoal } from "./drawGoal";
 
-/** A rectangular field, court or ice goal with a scoring opening. */
+/** Draw and compile a rectangular goal. */
 export function createFieldGoalArchetype(
   params: AutoMovieArchetypeFieldGoal.IParams = {},
   seed?: number,
@@ -13,27 +14,19 @@ export function createFieldGoalArchetype(
   AutoMovieArchetypeFieldGoal.Affordance,
   AutoMovieArchetypeFieldGoal.Dimension
 > {
-  const kind: AutoMovieArchetypeFieldGoal.Kind =
-    params.kind === undefined ? "footballGoal" : params.kind;
-  if (!FIELD_GOAL_KINDS.includes(kind))
+  const kind: AutoMovieArchetypeFieldGoal.Kind = params.kind ?? "footballGoal";
+  if (!AutoMovieArchetypeFieldGoal.KINDS.includes(kind))
     return refuseArchetypeVariant(
       "goal",
       "kind",
       kind,
-      Object.fromEntries(FIELD_GOAL_KINDS.map((name) => [name, true])),
+      AutoMovieArchetypeFieldGoal.KINDS,
     );
-
-  const admitted = drawGoalBuild<AutoMovieArchetypeFieldGoal.Affordance>(
-    kind,
-    params,
-    seed,
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawGoal<{ kind: AutoMovieArchetypeFieldGoal.Kind }>(kind, params, seed),
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
-  buildRectangularGoal(
-    builder,
-    d,
-    kind === "iceHockeyGoal" || kind === "lacrosseGoal",
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareFieldGoal(dimensions.value, params.id),
   );
-  return { success: true, value: builder.build(d.mass!) };
 }

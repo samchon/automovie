@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { DRAWING_EPSILON } from "../drawing-projection/DRAWING_EPSILON";
+import { clipPlanarPolygonEdge } from "../planar-region/clipPlanarPolygonEdge";
 import { dot as dotVector3 } from "../vectors/vector3/dot";
 import { DRAWING_CELL_BOUND } from "./DRAWING_CELL_BOUND";
-import { clipHalfPlane } from "./clipHalfPlane";
 
 export function drawingCellSection(
   frame: IAutoMovieDrawingFrame,
@@ -43,7 +43,13 @@ export function drawingCellSection(
       if (c < -DRAWING_EPSILON) return { polygon: [], bounded: true };
       continue;
     }
-    polygon = clipHalfPlane(polygon, a, b, c);
+    polygon = clipPlanarPolygonEdge(
+      polygon,
+      (point: IAutoMovieDrawingPoint): number =>
+        c - (a * point.x + b * point.y),
+      0,
+      crossing,
+    );
     if (polygon.length === 0) return { polygon: [], bounded: true };
   }
   const bounded: boolean = polygon.every(
@@ -52,4 +58,19 @@ export function drawingCellSection(
       Math.abs(point.y) < DRAWING_CELL_BOUND - DRAWING_EPSILON,
   );
   return { polygon, bounded };
+}
+
+/** A corner on the line is kept itself, so its edge adds no crossing. */
+function crossing(
+  from: IAutoMovieDrawingPoint,
+  to: IAutoMovieDrawingPoint,
+  here: number,
+  there: number,
+): IAutoMovieDrawingPoint | undefined {
+  if (here === 0 || there === 0) return undefined;
+  const t: number = here / (here - there);
+  return {
+    x: from.x + (to.x - from.x) * t,
+    y: from.y + (to.y - from.y) * t,
+  };
 }

@@ -1,12 +1,30 @@
+import type {
+  IAutoMovieMotionHumanOperationLength,
+} from "../../command/IAutoMovieMotionHumanOperationLength";
+import type {
+  IAutoMovieMotionHumanSequenceTiming,
+} from "../../command/IAutoMovieMotionHumanSequenceTiming";
 import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
+import type { IAutoMovieMotionHumanQuantity } from "../authoring/IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionHumanPhasesAimed } from "./IAutoMovieMotionHumanPhasesAimed";
+import type { IAutoMovieMotionHumanPhasesBeat } from "./IAutoMovieMotionHumanPhasesBeat";
 import type { IAutoMovieMotionHumanPhasesCueTrack } from "./IAutoMovieMotionHumanPhasesCueTrack";
+import type { IAutoMovieMotionHumanPhasesEntered } from "./IAutoMovieMotionHumanPhasesEntered";
+import type { IAutoMovieMotionHumanPhasesFilm } from "./IAutoMovieMotionHumanPhasesFilm";
+import type { IAutoMovieMotionHumanPhasesLongest } from "./IAutoMovieMotionHumanPhasesLongest";
+import type { IAutoMovieMotionHumanPhasesOneFooted } from "./IAutoMovieMotionHumanPhasesOneFooted";
+import type { IAutoMovieMotionHumanPhasesPaced } from "./IAutoMovieMotionHumanPhasesPaced";
+import type { IAutoMovieMotionHumanPhasesPart } from "./IAutoMovieMotionHumanPhasesPart";
 import type { IAutoMovieMotionHumanPhasesRanged } from "./IAutoMovieMotionHumanPhasesRanged";
+import type { IAutoMovieMotionHumanPhasesReaction } from "./IAutoMovieMotionHumanPhasesReaction";
 import type { IAutoMovieMotionHumanPhasesScaled } from "./IAutoMovieMotionHumanPhasesScaled";
+import type { IAutoMovieMotionHumanPhasesSided } from "./IAutoMovieMotionHumanPhasesSided";
+import type { IAutoMovieMotionHumanPhasesSplit } from "./IAutoMovieMotionHumanPhasesSplit";
 import type { IAutoMovieMotionHumanPhasesTempo } from "./IAutoMovieMotionHumanPhasesTempo";
 import type { IAutoMovieMotionHumanPhasesTransport } from "./IAutoMovieMotionHumanPhasesTransport";
+import type { IAutoMovieMotionHumanPhasesUntil } from "./IAutoMovieMotionHumanPhasesUntil";
 
 /**
  * The phases of a person's action laid out on one action clock, at the
@@ -23,8 +41,7 @@ import type { IAutoMovieMotionHumanPhasesTransport } from "./IAutoMovieMotionHum
  *
  * A length given as an aimed movement is the performer's time for a movement
  * that stops on a target of that size, and a transport the performer's time
- * for a movement in free space, both by Fitts's law at the performer's skill
- * (`AutoMovieMotionHumanVariation.accuracy` and `transport`). The manner then
+ * for a movement in free space, both by Fitts's law at the performer's skill. The manner then
  * scales every moving phase, a timed one included, by its tempo and a `still`
  * phase (a hold) by its hold factor; a cycle span, a pinned phase and a
  * `fixed` one keep their seconds. An `action-tempo` length reads the
@@ -53,17 +70,62 @@ export namespace IAutoMovieMotionHumanPhases {
   export type Instant = "start" | "approach" | "contact" | "release" | "end";
 
   /**
+   * A phase of one reach. `ready` is the wait before it, and the phrase's
+   * `strokeStart`, `stroke`, `strokeEnd` and `relax` open the approach, the
+   * contact and the release.
+   */
+  export type ReachPhase =
+    | "ready"
+    | "strokeStart"
+    | "approach"
+    | "stroke"
+    | "contact"
+    | "strokeEnd"
+    | "relax"
+    | "release";
+
+  /**
    * A phase's length: seconds, a movement the body times (aimed or in free
-   * space, at the performer's skill), a declared skill range, a span of an
-   * entity's published cycle, or the second it ends at.
+   * space, at the performer's skill), the time an operation takes, an amount at
+   * a measured pace, a part of another length, the longest of several, the
+   * length of whichever side acts or of an entry on one foot, a default or a
+   * quantity that varies, a span of an entity's published cycle, the beat, film
+   * second or marked second it ends at, or the time another action gives: a wait
+   * for its event, a reaction to it or the rhythm of the one before.
    */
   export type Length =
     | IAutoMovieMotionPhases.Length
+    | IAutoMovieMotionHumanPhasesEntered
+    | IAutoMovieMotionHumanPhasesReaction
+    | IAutoMovieMotionHumanPhasesUntil
+    | IAutoMovieMotionHumanPhasesFilm
+    | IAutoMovieMotionHumanPhasesLongest
     | IAutoMovieMotionHumanPhasesAimed
     | IAutoMovieMotionHumanPhasesTransport
-    | IAutoMovieMotionHumanPhasesRanged
+    | IAutoMovieMotionHumanPhasesPaced
+    | IAutoMovieMotionHumanPhasesPart
+    | IAutoMovieMotionHumanPhasesSplit
+    | IAutoMovieMotionHumanPhasesSided
+    | IAutoMovieMotionHumanPhasesOneFooted
+    | IAutoMovieMotionHumanQuantity
+    | IAutoMovieMotionHumanOperationLength
     | IAutoMovieMotionHumanPhasesScaled
-    | IActionTempo;
+    | IAutoMovieMotionHumanPhasesBeat
+    | IActionTempo
+    | IParameter;
+
+  /**
+   * The seconds one of the action's own parameters gives. The reference is read
+   * from the performer being timed, so a shared act can declare a partner's
+   * length before that partner is planned.
+   */
+  export interface IParameter {
+    /** Read the length from the action's parameters. */
+    type: "parameter";
+
+    /** The parameter's name; its value is a number of seconds, 0 or more. */
+    name: string;
+  }
 
   /** A nominal span scaled by the occurrence's tempo alone. */
   export interface IActionTempo {
@@ -122,9 +184,13 @@ export namespace IAutoMovieMotionHumanPhases {
 
     /**
      * Names of the action's own for instants, each an event at its instant
-     * and accepted wherever the instant is; none when absent.
+     * and accepted wherever the instant is; none when absent. List several for
+     * events that happen together, such as a stroke's end and the release that
+     * follows it without a wait.
      */
-    names?: Readonly<Partial<Record<Name | "start" | "end", Alias>>>;
+    names?: Readonly<
+      Partial<Record<Name | "start" | "end", Alias | readonly Alias[]>>
+    >;
   }
 
   /**
@@ -176,6 +242,15 @@ export namespace IAutoMovieMotionHumanPhases {
     | IAutoMovieMotionHumanPhasesTempo
     | IAutoMovieMotionHumanPhasesCueTrack;
 
+  /** A repeating beat window bounded by its silent lead-in and its beat cue. */
+  export interface IBeatWindow {
+    /** The lead-in opens. */
+    leave: string;
+
+    /** The beat cue. */
+    time: string;
+  }
+
   /** A music clock (`AutoMovieMotionHumanPhases.beats`). */
   export interface IBeats {
     /** Where the beats come from. */
@@ -201,19 +276,19 @@ export namespace IAutoMovieMotionHumanPhases {
     count: number;
   }
 
-  /** A repeating beat window bounded by its silent lead-in and its beat cue. */
-  export interface IBeatWindow {
-    /** The lead-in opens. */
-    leave: string;
-
-    /** The beat cue. */
-    time: string;
-  }
-
   /** A prepared sequence of beat windows on the action clock. */
   export interface IBeatSequence {
     /** The action clock and beat cues. */
     phases: IAutoMovieMotionHumanPhases<string>;
+
+    /** The consecutive beat windows. */
+    windows: readonly IBeatWindow[];
+  }
+
+  /** Beat windows and the clock that times them. */
+  export interface IBeatSequenceTiming {
+    /** The clock to declare, naming every lead-in and beat. */
+    timing: IAutoMovieMotionHumanSequenceTiming<string, string>;
 
     /** The consecutive beat windows. */
     windows: readonly IBeatWindow[];
@@ -317,6 +392,15 @@ export namespace IAutoMovieMotionHumanPhases {
     phases: IAutoMovieMotionHumanPhases<string>;
 
     /** Keys that advance from their preceding authored instant. */
+    keys: readonly IRepeatedKey<Value>[];
+  }
+
+  /** Repeated legs, as a clock and the keys on it. */
+  export interface IRepeatedTiming<Value> {
+    /** The clock to declare, naming every departure, arrival and bookend. */
+    timing: IAutoMovieMotionHumanSequenceTiming<string>;
+
+    /** Keys in order. A leg without travel adds no key at its arrival. */
     keys: readonly IRepeatedKey<Value>[];
   }
 

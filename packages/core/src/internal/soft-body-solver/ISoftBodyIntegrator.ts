@@ -4,6 +4,8 @@ import type {
   IAutoMovieSoftBodyState,
 } from "@automovie/interface";
 
+import type { ISoftBodyCheckpoint } from "./ISoftBodyCheckpoint";
+
 /** A run of the shared fixed-step integrator. */
 export interface ISoftBodyIntegrator {
   readonly step: number;
@@ -11,7 +13,11 @@ export interface ISoftBodyIntegrator {
   advance(
     boundary: IAutoMovieSoftBodyBoundarySample | null,
     observer: IAutoMovieSoftBodyObserver | null,
-    keepPrevious: boolean,
   ): void;
-  rewind(): void;
+
+  /** Copy the current state, into a dropped one's storage where given. */
+  save(into: ISoftBodyCheckpoint | undefined): ISoftBodyCheckpoint;
+
+  /** Take back a state this run saved at a step. */
+  load(state: ISoftBodyCheckpoint, step: number): void;
 }

@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionHumanVariation } from "../human/authoring/IAutoMovieMotionHumanVariation";
+
 /**
  * A modifier's weight over time: 0 outside a window, rising to a peak and
  * falling back by minimum-jerk ramps inside it (Flash and Hogan 1985), so the
@@ -27,4 +29,7 @@ export interface IAutoMovieMotionInfluence {
    * @maximum 1
    */
   peak: number;
+
+  /** What the peak was read from when it was declared as a person's fault. */
+  uses?: readonly IAutoMovieMotionHumanVariation.IUse[];
 }

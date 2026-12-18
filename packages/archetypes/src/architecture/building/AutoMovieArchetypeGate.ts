@@ -1,6 +1,10 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { GATE_BANDS } from "../../internal/building-openings/GATE_BANDS";
 import { GATE_PASSAGES } from "../../internal/building-openings/GATE_PASSAGES";
 import { GATE_UNITS } from "../../internal/building-openings/GATE_UNITS";
@@ -20,7 +24,6 @@ export namespace AutoMovieArchetypeGate {
    * @param seed Numeric seed for omitted settings. Omission uses lane `457` for
    *   a turnstile or `615` for a speed gate and the band midpoints.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypeGate.IParams,
@@ -46,12 +49,7 @@ export namespace AutoMovieArchetypeGate {
 
   /** Catalogue nominal lane spans recorded in metres by kind and width label. */
   export const PASSAGES: Readonly<
-    Record<
-      Kind,
-      Readonly<
-        Partial<Record<Passage, Readonly<Partial<Record<Dimension, number>>>>>
-      >
-    >
+    Record<Kind, Readonly<Record<string, IAutoMovieModelOption<Dimension>>>>
   > = GATE_PASSAGES;
 
   /** Floor-level nominal `passage` aperture and `top` of the cabinet at `-X`. */
@@ -73,7 +71,7 @@ export namespace AutoMovieArchetypeGate {
 
   /** Metres for physical gate dimensions and kilograms for mass. */
   export const UNITS: Readonly<
-    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+    Record<Dimension, AutoMovieModelUnit>
   > = GATE_UNITS;
 
   /**
@@ -98,6 +96,6 @@ export namespace AutoMovieArchetypeGate {
    * selection.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = GATE_BANDS;
 }

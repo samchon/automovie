@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeGrass } from "../../nature/AutoMovieArchetypeGrass";
 
 /** NC State Extension's Plant Toolbox entry for little bluestem. */
@@ -12,7 +13,7 @@ const GO_BOTANY: string =
 
 /** A little bluestem (Schizachyrium scoparium) clump's sizes and mass. */
 export const GRASS_BANDS: Readonly<
-  Record<AutoMovieArchetypeGrass.Dimension, IAutoMovieArchetypeBand>
+  Record<AutoMovieArchetypeGrass.Dimension, IAutoMovieModelBand>
 > = {
   height: AutoMovieArchetypeBand.metres(
     0.6096,

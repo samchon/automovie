@@ -1,9 +1,8 @@
 import { AutoMovieCoreFilmTolerance, AutoMovieCoreText } from "@automovie/core";
 
-import { HUMAN_BODY_DRIVERS_METAHUMAN } from "../../body-rig/HUMAN_BODY_DRIVERS_METAHUMAN";
-import { HUMAN_BODY_HELPERS_METAHUMAN } from "../../body-rig/HUMAN_BODY_HELPERS_METAHUMAN";
-import { HUMAN_BODY_WEIGHTS_METAHUMAN } from "../../body-rig/HUMAN_BODY_WEIGHTS_METAHUMAN";
-import { HUMAN_BODY_WEIGHTS_HM08 } from "../../body-weights/HUMAN_BODY_WEIGHTS_HM08";
+import { HUMAN_BODY_CORRECTIVES_SOMA } from "../../body-correctives/HUMAN_BODY_CORRECTIVES_SOMA";
+import { HUMAN_TWIST_SEGMENTS } from "../../body-rig/HUMAN_TWIST_SEGMENTS";
+import { HUMAN_BODY_WEIGHTS_SOMA } from "../../body-weights/HUMAN_BODY_WEIGHTS_SOMA";
 import { HUMAN_EYE_TURN } from "../../eye-rig/HUMAN_EYE_TURN";
 import { HUMAN_LID_LAW } from "../../eye-rig/HUMAN_LID_LAW";
 import { HUMAN_LID_OUTER } from "../../eye-rig/HUMAN_LID_OUTER";
@@ -67,7 +66,6 @@ export function prepareHumanSkinTableDigests(): (
           tongueContact: true,
           contact: true,
           eyes: true,
-          bodyRig: true,
         }),
         ...[
           HUMAN_CROWN_SAMPLES,
@@ -90,12 +88,7 @@ export function prepareHumanSkinTableDigests(): (
           HUMAN_MOUTH_PRIOR_UPPER,
         ].map(digestSkinArgument),
       ]);
-    if (
-      selection.tongueContact &&
-      selection.contact &&
-      selection.eyes &&
-      selection.bodyRig
-    ) {
+    if (selection.tongueContact && selection.contact && selection.eyes) {
       return (allDigests ??= [
         ...readHeadDigests(),
         readMouthClosedDigest(),
@@ -111,7 +104,7 @@ export function prepareHumanSkinTableDigests(): (
       ...(selection.contact ? [readContactRefinementDigest()] : []),
       ...readSpeechAndEyeDigests(),
       ...(selection.eyes ? readLidDigests() : []),
-      ...(selection.bodyRig ? readBodyRigDigests() : []),
+      ...readBodyRigDigests(),
     ];
   }
 
@@ -157,10 +150,9 @@ export function prepareHumanSkinTableDigests(): (
 
   function readBodyRigDigests(): readonly string[] {
     return (bodyRigDigests ??= [
-      HUMAN_BODY_DRIVERS_METAHUMAN,
-      HUMAN_BODY_HELPERS_METAHUMAN,
-      HUMAN_BODY_WEIGHTS_METAHUMAN,
-      HUMAN_BODY_WEIGHTS_HM08,
+      HUMAN_TWIST_SEGMENTS,
+      HUMAN_BODY_WEIGHTS_SOMA,
+      HUMAN_BODY_CORRECTIVES_SOMA,
     ].map(digestSkinArgument));
   }
 }

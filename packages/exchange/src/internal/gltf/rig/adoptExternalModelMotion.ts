@@ -4,10 +4,10 @@ import type {
   IAutoMovieExternalMotionAdoptionDecision,
   IAutoMovieExternalMotionAdoptionReceipt,
   IAutoMovieExternalMotionInspection,
-  IAutoMovieExternalMotionNativeHandoff,
   IAutoMovieExternalMotionSource,
 } from "@automovie/interface";
 
+import { admitMotionConversion } from "../../motion-import/admitMotionConversion";
 import {
   MOTION_INTERPRETATION_PROFILE,
 } from "../MOTION_INTERPRETATION_PROFILE";
@@ -61,16 +61,19 @@ export function adoptExternalModelMotion(
     throw new Error(
       `External motion take "${decision.take}" is not present in the inspected source.`,
     );
-  const binding: Pick<
-    IAutoMovieExternalMotionNativeHandoff,
-    "sourceRig" | "mapping"
-  > = validateMotionBinding({
-    decision,
-    take: selected,
-    nodes: motion.nodes,
-  });
-  const source: IAutoMovieExternalMotionSource = { ...props.source };
-  const take: IAutoMovieClip = cloneClip(selected);
+  const { binding, helpers }: ReturnType<typeof validateMotionBinding> =
+    validateMotionBinding({
+      decision,
+      take: selected,
+      nodes: motion.nodes,
+    });
+  const source: IAutoMovieExternalMotionSource = {
+    ...props.source,
+    ...(props.source.conversion === undefined
+      ? {}
+      : { conversion: admitMotionConversion(props.source.conversion) }),
+  };
+  const take: IAutoMovieClip = cloneClip(selected, helpers);
   if (decision.mode === "native")
     return {
       source,

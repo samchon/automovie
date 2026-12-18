@@ -1,5 +1,6 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypePoolEdge } from "../../sport/field/AutoMovieArchetypePoolEdge";
 import { POOL_EDGE_FR_SOURCE } from "./POOL_EDGE_FR_SOURCE";
 
@@ -8,7 +9,7 @@ import { POOL_EDGE_FR_SOURCE } from "./POOL_EDGE_FR_SOURCE";
  */
 export const POOL_EDGE_WALL: Readonly<
   Partial<
-    Record<AutoMovieArchetypePoolEdge.Dimension, IAutoMovieArchetypeBand>
+    Record<AutoMovieArchetypePoolEdge.Dimension, IAutoMovieModelBand>
   >
 > = {
   width: AutoMovieArchetypeBand.metres(

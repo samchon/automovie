@@ -1,13 +1,18 @@
+import type { IAutoMovieModelBand } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
 import { HANDHELD_DEVICE_PHONE_SOURCE } from "./HANDHELD_DEVICE_PHONE_SOURCE";
 import { HANDHELD_DEVICE_REMOTE_SOURCE } from "./HANDHELD_DEVICE_REMOTE_SOURCE";
-import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
-import type { HandheldDeviceKind } from "./HandheldDeviceKind";
 
 /** Device dimension bands by kind. Only phone and remote have free dimensions. */
 export const HANDHELD_DEVICE_BANDS: Readonly<
-  Record<HandheldDeviceKind, Readonly<Partial<Record<HandheldDeviceDimension, IAutoMovieArchetypeBand>>>>
+  Record<
+    AutoMovieArchetypeDevice.Kind,
+    Readonly<
+      Partial<Record<AutoMovieArchetypeDevice.Dimension, IAutoMovieModelBand>>
+    >
+  >
 > = {
   phone: {
     width: AutoMovieArchetypeBand.metres(

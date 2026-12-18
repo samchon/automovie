@@ -33,6 +33,13 @@ void test("cuts a bounded cell's section on the page", (): void => {
   );
 });
 
+void test("keeps corners on a plane's line without adding a crossing", (): void => {
+  // The diagonal x + y = 0 passes two corners of the square working bound.
+  const { polygon } = drawingCellSection(frame(1), [plane(1, 1, 0, 0)]);
+  assert.equal(polygon.length, 3);
+  assert.ok(polygon.every((p: IAutoMovieDrawingPoint): boolean => p.x + p.y <= 0));
+});
+
 void test("drops the whole section where a page-parallel plane excludes the page", (): void => {
   assert.deepEqual(drawingCellSection(frame(5), BOX), { polygon: [], bounded: true });
 });

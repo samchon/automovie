@@ -1,5 +1,4 @@
 import { HUMAN_MOUTH_PRIOR_ARCH_POWER } from "../../../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_ARCH_POWER";
-import { HUMAN_MOUTH_PRIOR_BUCCAL_OVERJET } from "../../../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_BUCCAL_OVERJET";
 import { HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE } from "../../../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE";
 import { HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE } from "../../../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE";
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../../../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
@@ -61,13 +60,6 @@ export namespace AutoMovieHumanMouthPrior {
 
   /** Vertical overlap of the upper incisors over the lower, mm. */
   export const OVERBITE = HUMAN_MOUTH_PRIOR_OVERBITE;
-
-  /**
-   * How far the upper buccal cusps stand outside the lower ones at the
-   * molars, mm: half a molar's buccolingual depth less the overjet's share,
-   * so the lower buccal cusps sit in the upper central fossae.
-   */
-  export const BUCCAL_OVERJET = HUMAN_MOUTH_PRIOR_BUCCAL_OVERJET;
 
   /** Rise of the occlusal plane backward from the Frankfort plane, degrees (Downs 1948). */
   export const OCCLUSAL_CANT = HUMAN_MOUTH_PRIOR_OCCLUSAL_CANT;

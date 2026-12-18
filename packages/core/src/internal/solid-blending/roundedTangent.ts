@@ -1,4 +1,5 @@
 import { powBinary64 } from "../binary64/binary64Operations";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { CARRY_SOLID_BLEND_RAIL_TURN } from "./CARRY_SOLID_BLEND_RAIL_TURN";
 import type { CarrySolidBlendRailV2 } from "./CarrySolidBlendRailV2";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
@@ -47,7 +48,7 @@ export function roundedTangent(
     const index: number = Math.round(c / step);
     const delta: number = c - index * step;
     const { knot, before, jump, width } =
-      spans[((index % count) + count) % count]!;
+      spans[positiveModulo(index, count)]!;
     if (Math.abs(delta) >= width) {
       const edge: ICarrySolidBlendRailCurve = rail.at(c);
       return { p: edge.d1, d1: edge.d2, d2: rail.jerk(c) };

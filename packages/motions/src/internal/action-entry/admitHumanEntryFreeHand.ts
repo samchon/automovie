@@ -6,16 +6,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type {
-  AutoMovieMotionHumanEntry,
-} from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanEntrySupport } from "./readHumanEntrySupport";
+import type { IAdmitHumanEntryFreeHand } from "./IAdmitHumanEntryFreeHand";
 
 /** Read whether the displayed hand is available at entry. */
 export function admitHumanEntryFreeHand(
   context: IAutoMovieMotionHumanActionContext,
-  props: AutoMovieMotionHumanEntry.IFree,
+  props: IAdmitHumanEntryFreeHand,
 ): IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> {
   const prop: string | undefined =
     props.side === "left"

@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieHingedArmSwivel,
   IAutoMovieHingedArticulation,
@@ -32,6 +33,8 @@ import { prepareHingedSwivelSweep } from "../kinematics/hinged-swivel/prepareHin
 import { readExactHingedSwivelDeviation } from "../kinematics/hinged-swivel/readExactHingedSwivelDeviation";
 import { readHingedSwivelSecondKey } from "../kinematics/hinged-swivel/readHingedSwivelSecondKey";
 import { settleHingedSwivelScore } from "../kinematics/hinged-swivel/settleHingedSwivelScore";
+import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
+import { shortestDegrees } from "../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import type { IHingedArmSolve } from "../two-bone-reach/IHingedArmSolve";
 import type { IHingedArmArticulationOpening } from "./IHingedArmArticulationOpening";
 import type { IHingedArmArticulationPruned } from "./IHingedArmArticulationPruned";
@@ -303,12 +306,13 @@ export function prepareHingedArmArticulation(
           inside = reach;
           continue;
         }
-        let outside: number = reach;
-        for (let i: number = 0; i < SWIVEL_EDGE_BISECTIONS; ++i) {
-          const mid: number = (inside + outside) / 2;
-          if (legal(probe(from + sign * mid))) inside = mid;
-          else outside = mid;
-        }
+        inside = bracketedBisection(
+          (turned: number): boolean => legal(probe(from + sign * turned)),
+          inside,
+          reach,
+          (reach - inside) * powBinary64(2, 0.5 - SWIVEL_EDGE_BISECTIONS),
+          "lower",
+        );
         break;
       }
       return {
@@ -402,9 +406,10 @@ export function prepareHingedArmArticulation(
     // start is refined otherwise.
       const nearestSwivel: number | null =
       props.nearest === undefined ? null : props.nearest(posed, near.swivel);
-      const turn: number =
-      nearestSwivel === null ? 0 : nearestSwivel - near.swivel;
-      const delta: number = turn - 360 * Math.round(turn / 360);
+      const delta: number =
+      nearestSwivel === null
+        ? 0
+        : shortestDegrees(nearestSwivel - near.swivel);
       const met:
       | ((
           upper: IAutoMovieQuaternion,

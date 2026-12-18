@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 import type { IOn } from "./IOn";
 import { prepareTurnUp } from "./prepareTurnUp";
 
@@ -31,7 +31,7 @@ export function on(
     entity: rope,
     site: id,
   };
-  const read: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(
+  const read: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> = prepareReferenceFrameAt(
     context,
     { target: site },
   )(0);

@@ -1,70 +1,22 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLook,
-  IAutoMovieMotionHumanPreparedCuts,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
-import { prepareOverlayLook } from "../part-composition/prepareOverlayLook";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { LOOK_HOLD } from "./LOOK_HOLD";
+import { declareDrawnLook } from "../everyday/declareDrawnLook";
+import { SCENE_RESPONSE_LOOK } from "./SCENE_RESPONSE_LOOK";
 
-/** Hear the cue, turn the eyes and head, then hold the speaker's face. */
+/** Hear the cue, turn the eyes and head, then dwell on the speaker's face. */
 export function sceneResponseLook(
   context: IAutoMovieMotionHumanActionContext<
     Pick<IAutoMovieMotionHumanLook.IParams, "target">
   >,
-): ReturnType<typeof prepareOverlayLook.enteredStanding> {
-  const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> =
-    AutoMovieMotionHumanFrame.of(context, context.params);
-  if (!focus.success) return focus;
-  const target: IAutoMovieMotionFrameTarget = focus.value;
-  const oriented: ReturnType<typeof AutoMovieMotionHumanLook.orienting> = AutoMovieMotionHumanLook.orienting(
-    context,
-    {
-      target,
+): ReturnType<typeof SCENE_RESPONSE_LOOK> {
+  const { clock, operation }: ReturnType<typeof declareDrawnLook> =
+    declareDrawnLook({
+      target: context.params.target,
       cue: "signal",
       recruit: "head",
-      hold: LOOK_HOLD,
-    },
-  );
-  if (!oriented.success) return withContactWarnings(oriented, focus);
-  const { phases, timing }: AutoMovieMotionHumanLook.IOriented = oriented.value;
-  const action: ReturnType<typeof prepareOverlayLook.enteredStanding> = prepareOverlayLook.enteredStanding(context, {
-    clocks: [phases],
-    parts: [timing],
-    operands: [{
-      type: "lookAt",
-      props: {
-        target,
-        recruit: "head",
-        cue: "signal",
-        track: "live",
-        start: "turn",
-        end: "end",
-        fall: 0,
-      },
-    }],
-    // Only a complete response needs cuts, after the live gaze has been prepared.
-    get interrupts(): IAutoMovieMotionHumanPreparedCuts {
-      return {
-        stand: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-        walk: [
-          {
-            window: { start: 0, end: 1 },
-            kind: "inertialize",
-            entry: 0,
-            blend: AutoMovieMotionHumanCut.blend("deliberate"),
-          },
-        ],
-        look: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-      };
-    },
-  });
-  return withContactWarnings(action, focus, oriented);
+    });
+  return SCENE_RESPONSE_LOOK(context, { timing: clock, operands: [operation] });
 }
