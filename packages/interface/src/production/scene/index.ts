@@ -43,6 +43,7 @@ export type * from "./IAutoMovieGeometrySelector";
 export type * from "./IAutoMovieGeometrySelectorLandmark";
 export type * from "./IAutoMovieGeometrySelectorPoint";
 export type * from "./IAutoMovieInheritProductionLighting";
+export type * from "./IAutoMovieLayoutCheck";
 export type * from "./IAutoMovieMaterializeCompiledEffects";
 export type * from "./IAutoMovieMaterializeCompiledEffectsFilm";
 export type * from "./IAutoMovieMeasureLipSyncLag";

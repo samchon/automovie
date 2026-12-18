@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import type { IAutoMovieLayoutCheck } from "@automovie/interface";
+import { describe, test } from "vitest";
+
+import { AutoMovieCoreLayoutCheck } from "./AutoMovieCoreLayoutCheck";
+
+describe("AutoMovieCoreLayoutCheck", () => {
+  test("a chair beside the unused end of a door's swing and a path walked at different times pass", () => {
+    const result: IAutoMovieLayoutCheck.IResult = AutoMovieCoreLayoutCheck.check({
+      items: [
+        // The door opens through the quarter it uses while the actors pass.
+        item("door", "opening", false, 2, 4, [0.1, 0, 0], [1, 2.1, 1]),
+        // The chair stands inside the full arc, but on its unused side.
+        item("chair", "furniture", false, 0, 20, [0.2, 0, -0.9], [0.6, 0.9, -0.5]),
+        // Two actors walk one path, one after the other.
+        item("ann", "actor", false, 3, 5, [2, 0, 0], [2.5, 1.8, 4]),
+        item("ben", "actor", false, 6, 8, [2, 0, 0], [2.5, 1.8, 4]),
+      ],
+      allowances: [],
+    });
+    assert.deepEqual(result, {
+      pass: true,
+      blocks: [],
+      // Sorted by start: the chair meets all three in time, the door meets
+      // Ann; Ben starts after the door and Ann end, so two pairs are skipped.
+      counts: { tested: 4, skipped: 2, frozen: 0, allowed: 0 },
+    });
+  });
+
+  test("reports a lamp on a route while it is walked, and an allowed seat only outside its allowance", () => {
+    const request: IAutoMovieLayoutCheck.IRequest = {
+      items: [
+        item("lamp", "furniture", false, 0, 20, [1, 0, 1], [1.3, 1.6, 1.3]),
+        item("ann", "actor", false, 4, 6, [0.8, 0, 0], [1.4, 1.8, 3]),
+        item("chair", "furniture", false, 0, 20, [3, 0, 0], [3.5, 0.9, 0.5]),
+        item("ben", "actor", false, 10, 15, [3, 0, 0], [3.5, 1.3, 0.5]),
+      ],
+      // Ben sits in the chair, but only until 12 s.
+      allowances: [{ a: "chair", b: "ben", start: 10, end: 12, reason: "Ben sits" }],
+    };
+    const result: IAutoMovieLayoutCheck.IResult = AutoMovieCoreLayoutCheck.check(request);
+    assert.equal(result.pass, false);
+    assert.deepEqual(result.blocks, [
+      { a: "ann", b: "lamp", start: 4, end: 6, reason: "actor ann and furniture lamp occupy the same place from 4 s to 6 s" },
+      { a: "ben", b: "chair", start: 12, end: 15, reason: "actor ben and furniture chair occupy the same place from 12 s to 15 s" },
+    ]);
+    // The full seat is allowed: the pair is counted as allowed, not blocked.
+    const seated: IAutoMovieLayoutCheck.IResult = AutoMovieCoreLayoutCheck.check({
+      ...request,
+      allowances: [{ a: "ben", b: "chair", start: 10, end: 15, reason: "Ben sits" }],
+    });
+    assert.deepEqual(seated.blocks.map(({ a, b }) => [a, b]), [["ann", "lamp"]]);
+    assert.equal(seated.counts.allowed, 1);
+    // Any order of the items and allowances gives the same verdict.
+    const reversed: IAutoMovieLayoutCheck.IResult = AutoMovieCoreLayoutCheck.check({
+      items: request.items.slice().reverse(),
+      allowances: request.allowances.slice().reverse(),
+    });
+    assert.deepEqual(reversed, result);
+  });
+
+  test("counts two frozen volumes that meet without reporting them, and splits a block around an allowance", () => {
+    const result: IAutoMovieLayoutCheck.IResult = AutoMovieCoreLayoutCheck.check({
+      items: [
+        item("wall", "architecture", true, 0, 30, [0, 0, 0], [0.1, 3, 5]),
+        item("table", "furniture", true, 0, 30, [0.1, 0, 1], [1.1, 0.75, 2]),
+        item("camera", "camera", false, 0, 30, [0.5, 0.5, 1.5], [0.9, 1.2, 1.9]),
+      ],
+      // The camera may sit over the table only while it shoots the inserts.
+      allowances: [
+        { a: "camera", b: "table", start: 5, end: 10, reason: "insert" },
+        { a: "table", b: "camera", start: 8, end: 20, reason: "insert" },
+      ],
+    });
+    assert.deepEqual(result.blocks.map(({ a, b, start, end }) => [a, b, start, end]), [
+      ["camera", "table", 0, 5],
+      ["camera", "table", 20, 30],
+    ]);
+    assert.equal(result.counts.frozen, 1);
+  });
+
+  test("refuses an allowance of an unknown item, of one item twice, or out of order", () => {
+    const items: readonly IAutoMovieLayoutCheck.IItem[] = [
+      item("a", "actor", false, 0, 1, [0, 0, 0], [1, 1, 1]),
+      item("b", "actor", false, 0, 1, [0, 0, 0], [1, 1, 1]),
+    ];
+    const cases: readonly (readonly [IAutoMovieLayoutCheck.IAllowance, RegExp])[] = [
+      [{ a: "a", b: "c", start: 0, end: 1, reason: "" }, /unknown item "c"/],
+      [{ a: "a", b: "a", start: 0, end: 1, reason: "" }, /twice/],
+      [{ a: "a", b: "b", start: 1, end: 0, reason: "" }, /not finite and ordered/],
+    ];
+    for (const [allowance, message] of cases)
+      assert.throws(() => AutoMovieCoreLayoutCheck.check({ items, allowances: [allowance] }), message);
+  });
+});
+
+/** A volume over an interval. */
+function item(
+  id: string,
+  role: IAutoMovieLayoutCheck.Role,
+  frozen: boolean,
+  start: number,
+  end: number,
+  min: readonly [number, number, number],
+  max: readonly [number, number, number],
+): IAutoMovieLayoutCheck.IItem {
+  return {
+    id,
+    role,
+    frozen,
+    start,
+    end,
+    bounds: { min: { x: min[0], y: min[1], z: min[2] }, max: { x: max[0], y: max[1], z: max[2] } },
+  };
+}
