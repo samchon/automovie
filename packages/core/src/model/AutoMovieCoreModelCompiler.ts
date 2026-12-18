@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelDraw,
   IAutoMovieModelFigures,
   IAutoMovieModelLaw,
+  IAutoMovieModelShapeLoft,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -82,6 +83,36 @@ export namespace AutoMovieCoreModelCompiler {
     values: Readonly<Record<Dimension, number>>,
   ): number {
     return deriveModelDimension(law, values);
+  }
+
+  /**
+   * Expand a normalized XY outline into rectangular sections centred on Z = 0.
+   *
+   * @param sections Each station's Y coordinate and its two X limits, in order.
+   * @param halfDepth Distance from the centre plane to either face in outline units.
+   * @param scale Metres per outline unit.
+   * @returns A solid loft declaration for the model compiler.
+   */
+  export function rectangularLoft(
+    sections: readonly (readonly [y: number, left: number, right: number])[],
+    halfDepth: number,
+    scale: number,
+  ): IAutoMovieModelShapeLoft {
+    const z: number = halfDepth * scale;
+    return {
+      type: "loft",
+      outer: sections.map(([station, left, right]) => {
+        const y: number = station * scale;
+        const x0: number = left * scale;
+        const x1: number = right * scale;
+        return [
+          { x: x0, y, z: -z },
+          { x: x1, y, z: -z },
+          { x: x1, y, z },
+          { x: x0, y, z },
+        ];
+      }),
+    };
   }
 
   /**

@@ -1,0 +1,7 @@
+# src/props/equipment/AutoMovieArchetypeStageWeaponProp.ts#AutoMovieArchetypeStageWeaponProp.create
+
+## @evidence ../../../../src/props/equipment/AutoMovieArchetypeStageWeaponProp.ts#AutoMovieArchetypeStageWeaponProp.create
+
+This family returns an IConstruction through `src/internal/stage-prop-geometry/createStageWeaponPropArchetype.ts#createStageWeaponPropArchetype`. It supplies the selected display height or the kind's default to `@automovie/core#AutoMovieCoreModelCompiler.draw` and propagates refusals. Its sibling `declareStageWeaponProp.ts#declareStageWeaponProp` composes the shaft, common grip and one head.
+
+Within that directory, `declareStageMaceHead.ts#declareStageMaceHead` places a sphere by its top, `declareStageLinkedHead.ts#declareStageLinkedHead` adds a hinged connector, `declareStageHammerHead.ts#declareStageHammerHead` names a box and face, and `declareStageShaftHead.ts#declareStageShaftHead` selects rounded struts. The last branch, `declareStagePoleBladeHead.ts#declareStagePoleBladeHead`, supplies outline stations to `@automovie/core#AutoMovieCoreModelCompiler.rectangularLoft` for the main and optional side sections. The local share declarations and `deriveStagePropShare.ts#deriveStagePropShare` pass proportions and limits to `@automovie/core#AutoMovieCoreModelCompiler.derive`. The shared `src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile` submits the parts, connections, sites, joint and foam properties to `@automovie/core#AutoMovieCoreModelCompiler.compile` for placement and physical construction.

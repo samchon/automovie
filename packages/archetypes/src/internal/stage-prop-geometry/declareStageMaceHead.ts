@@ -1,4 +1,5 @@
 import type { IStageWeaponHead } from "./IStageWeaponHead";
+import { deriveStagePropShare } from "./deriveStagePropShare";
 
 /** A ball whose top stands at the display height. */
 export function declareStageMaceHead(height: number): IStageWeaponHead {
@@ -8,7 +9,7 @@ export function declareStageMaceHead(height: number): IStageWeaponHead {
       {
         id: "ornament",
         color: "#53575b",
-        shape: { type: "sphere", radius: 0.115 * height },
+        shape: { type: "sphere", radius: deriveStagePropShare(height, 0.115) },
       },
     ],
     connections: [

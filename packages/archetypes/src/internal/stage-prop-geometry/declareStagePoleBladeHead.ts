@@ -1,7 +1,5 @@
-import type {
-  IAutoMovieModelElement,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelElement } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStagePoleBladeProp } from "../../props/equipment/AutoMovieArchetypeStagePoleBladeProp";
 import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";
@@ -9,6 +7,7 @@ import type { IStageWeaponHead } from "./IStageWeaponHead";
 import { STAGE_POLE_BLADE_PROP_BLADES } from "./STAGE_POLE_BLADE_PROP_BLADES";
 import { STAGE_POLE_BLADE_PROP_SIDE_BLADE } from "./STAGE_POLE_BLADE_PROP_SIDE_BLADE";
 import type { StagePoleBladePropSection } from "./StagePoleBladePropSection";
+import { deriveStagePropShare } from "./deriveStagePropShare";
 
 /**
  * A flat blade through its authored sections from the shaft's top to the display
@@ -22,7 +21,9 @@ export function declareStagePoleBladeHead(
   const { sections, edge }: IStagePoleBladePropBlade =
     STAGE_POLE_BLADE_PROP_BLADES[kind];
   const ratio: number = sections[0]![0];
-  const half: number = 0.012 * height;
+  const length: number = deriveStagePropShare(height, ratio);
+  const aperture: number = deriveStagePropShare(shaft, 2);
+  const gripLength: number = deriveStagePropShare(height, deriveStagePropShare(ratio, 0.18), 0.14);
   const behind = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
@@ -33,15 +34,7 @@ export function declareStagePoleBladeHead(
   ): IAutoMovieModelElement => ({
     id,
     color: "#968ccc",
-    shape: {
-      type: "loft",
-      outer: outline.map(([y, left, right]): readonly IAutoMovieVector3[] => [
-        { x: left * height, y: y * height, z: -half },
-        { x: right * height, y: y * height, z: -half },
-        { x: right * height, y: y * height, z: half },
-        { x: left * height, y: y * height, z: half },
-      ]),
-    },
+    shape: AutoMovieCoreModelCompiler.rectangularLoft(outline, 0.012, height),
   });
   const sided: boolean = kind === "sideBlade";
 
@@ -97,8 +90,8 @@ export function declareStagePoleBladeHead(
         symmetry: "round",
         at: { part: "shaft", facing: behind },
         grip: "two-hand",
-        aperture: 2 * shaft,
-        length: ratio * height,
+        aperture,
+        length,
       },
       ...(
         [
@@ -114,12 +107,12 @@ export function declareStagePoleBladeHead(
             at: {
               part: "shaft",
               align: { y: "min" },
-              offset: { y: at * ratio * height },
+              offset: { y: deriveStagePropShare(height, deriveStagePropShare(ratio, at)) },
               facing: behind,
             },
             grip: "power",
-            aperture: 2 * shaft,
-            length: Math.min(0.14, 0.18 * ratio * height),
+            aperture,
+            length: gripLength,
           }) as const,
       ),
     ],
