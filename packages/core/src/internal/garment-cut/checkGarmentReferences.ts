@@ -126,10 +126,10 @@ export function checkGarmentReferences(
     if (piece.runs.length < 2)
       refuse(`${axis}.runs`, piece.runs, "a stitch loop has at least two runs");
     if (piece.placement) {
-      const { pivot, translation } = piece.placement;
+      const { pivot, translation, turn } = piece.placement;
       const { figures, points } = read(`${axis}.placement`, known);
       if (pivot !== undefined) points(pivot);
-      figures(translation.x, translation.y, translation.z);
+      figures(translation.x, translation.y, translation.z, turn?.y, turn?.z);
     }
     for (const run of piece.runs) {
       const path: string = `${axis}.runs[${run.id}]`;

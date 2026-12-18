@@ -582,6 +582,7 @@ describe("cutGarment", () => {
           ...piece.placement!,
           pivot: at({ at: 0, plus: { width: 1 / 3 } }, height),
           translation: { ...piece.placement!.translation, x: { at: 0.01, plus: { width: 1 } } },
+          turn: { ...piece.placement!.turn, z: { at: 0, plus: { height: 100 } } },
         },
         runs: [
           { ...piece.runs[0]!, from: at(0, 0) },
@@ -593,7 +594,8 @@ describe("cutGarment", () => {
     };
     const { solution, outlines, placements } = cut(drawn);
     assert.ok(nclose(solution.width!, 0.3, 1e-15));
-    for (const { translation } of Object.values(placements)) assert.ok(nclose(translation.x, 0.31, 1e-15));
+    for (const { translation, turn } of Object.values(placements))
+      assert.ok(nclose(translation.x, 0.31, 1e-15) && nclose(turn.z, 40, 1e-13));
     // A range on figures alone refuses before the unknowns are solved.
     refuse({
       ...drawn,

@@ -431,7 +431,7 @@ export namespace IAutoMovieGarmentDeclaration {
      * first and then by `z` about its `Z` axis. Without a turn the outer side
      * faces `+Z`.
      */
-    readonly turn?: { readonly y?: number; readonly z?: number };
+    readonly turn?: { readonly y?: Coordinate; readonly z?: Coordinate };
   }
 
   export interface IRunName {

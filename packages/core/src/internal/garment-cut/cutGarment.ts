@@ -145,7 +145,7 @@ export function cutGarment(
           return [[id, {
             pivot: mirror ? mirrorGarmentPoint(point) : point,
             translation: { x: read(translation.x), y: read(translation.y), z: read(translation.z) },
-            turn: { y: turn?.y ?? 0, z: turn?.z ?? 0 },
+            turn: { y: read(turn?.y ?? 0), z: read(turn?.z ?? 0) },
           }]];
         }),
       ),
