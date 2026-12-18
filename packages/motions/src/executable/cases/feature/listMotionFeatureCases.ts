@@ -84,6 +84,7 @@ import { rideFeatures } from "./rideFeatures";
 import { relayFeatures } from "./relayFeatures";
 import { carrierTakeFeatures } from "./carrierTakeFeatures";
 import { golfFeatures } from "./golfFeatures";
+import { workHeldFeatures } from "./workHeldFeatures";
 
 /**
  * Every feature case, family by family. Each family states its cases in a file
@@ -202,6 +203,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["relay", relayFeatures],
     ["carrierTake", carrierTakeFeatures],
     ["golf", golfFeatures],
+    ["workHeld", workHeldFeatures],
   ].map(([family, list]) => listFamily(family as string, list as Family));
 }
 
