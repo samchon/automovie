@@ -4,7 +4,10 @@ import {
   AutoMovieArchetypeTree,
 } from "@automovie/archetypes";
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanProp,
+} from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -228,6 +231,69 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
         };
       },
     ),
+    // A mantle and a climb-up put both feet on top before either hand lets go,
+    // and end crouched and standing.
+    ...(
+      [
+        ["mantle", AutoMovieMotionHumanLedge.mantle, "left", CROUCH, "crouched"],
+        [
+          "climb-up",
+          AutoMovieMotionHumanLedge.climbUp,
+          "right",
+          UPRIGHT,
+          "standing",
+        ],
+      ] as const
+    ).map(
+      ([label, template, lead, finishPose, end]): IMotionFeatureCase => ({
+        name: `climb-ledge-${label}`,
+        performers: [PERFORMER],
+        props: [rim()],
+        composition: hung().play({
+          name: "ascend",
+          template,
+          params: {
+            grips: GRIPS,
+            feet: { left: onTop(0.14), right: onTop(-0.14) },
+            lead,
+            pull: 0.5,
+            step: 0.25,
+            follow: 0.25,
+            transfer: 0.25,
+            settle: 0.25,
+            pressPose: PRESS,
+            stepPose: CROUCH,
+            transferPose: CROUCH,
+            finishPose,
+          },
+        }).node,
+        promises: [
+          {
+            type: "order",
+            instants: ["pressed", "leadFootDown", "bothFeetDown", "handsFree"],
+          },
+          ...HANDS.map(
+            (part): IMotionFeaturePromise => ({
+              type: "contact",
+              part,
+              kind: "grip",
+              with: SUBJECT,
+              open: true,
+              during: { type: "at", instants: ["bothFeetDown"] },
+            }),
+          ),
+          ...(["leftFoot", "rightFoot"] as const).map(
+            (part): IMotionFeaturePromise => ({
+              type: "contact",
+              part,
+              open: true,
+              during: { type: "at", instants: ["handsFree"] },
+            }),
+          ),
+          { type: "end", base: end },
+        ],
+      }),
+    ),
     ...(
       [
         [
@@ -343,6 +409,53 @@ const ALONG = {
 } as const;
 
 const HANDS = ["leftHand", "rightHand"] as const;
+
+/** A sole's place on top of the rim, past it from the performer. */
+function onTop(x: number) {
+  return {
+    type: "offset",
+    of: RIM,
+    transform: {
+      position: { x, y: 0, z: 0.34 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+    axes: "world",
+  } as const;
+}
+
+/** The shoulders over the rim, elbows bent. */
+const PRESS: IAutoMovieMotionHumanExerciseKey.IKey = {
+  pitch: 30,
+  roll: 0,
+  yaw: 0,
+  lift: 0,
+  joints: {
+    leftUpperArm: [10, 15, 0],
+    rightUpperArm: [10, 15, 0],
+    leftLowerArm: [35, 0, 0],
+    rightLowerArm: [35, 0, 0],
+  },
+};
+
+/** The press with both legs folded under. */
+const CROUCH: IAutoMovieMotionHumanExerciseKey.IKey = {
+  ...PRESS,
+  joints: {
+    ...PRESS.joints,
+    leftUpperLeg: [90, 8, 0],
+    rightUpperLeg: [90, 8, 0],
+    leftLowerLeg: [100, 0, 0],
+    rightLowerLeg: [100, 0, 0],
+  },
+};
+
+const UPRIGHT: IAutoMovieMotionHumanExerciseKey.IKey = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  lift: 0,
+  joints: {},
+};
 
 const PERFORMER: IMotionFeatureCase.IPerformer = {
   subject: "a",
