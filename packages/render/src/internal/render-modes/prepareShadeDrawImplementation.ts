@@ -1,3 +1,5 @@
+import type { IAutoMovieWholeBodyLandmarkState } from "@automovie/interface";
+
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IPoseCoco18Scratch } from "./IPoseCoco18Scratch";
 import type { IRelativeDepthScratch } from "./IRelativeDepthScratch";
@@ -40,17 +42,20 @@ export function prepareShadeDrawImplementation(): AutoMovieRenderInspection.IPre
         props.shade === "pose" &&
         (props.pose === "coco18" || props.pose === "coco-wholebody") &&
         props.webgl
-      )
-        drawPoseCoco18Pass(
+      ) {
+        const landmarks: readonly AutoMovieRenderInspection.IPlacedLandmark[] =
+          props.pose === "coco-wholebody" ? (props.landmarks ?? []) : [];
+        const states: IAutoMovieWholeBodyLandmarkState[] = drawPoseCoco18Pass(
           pose,
           props.renderer,
           props.scene,
           props.camera,
           props.width,
           props.height,
-          props.pose === "coco-wholebody" ? (props.landmarks ?? []) : [],
+          landmarks,
         );
-      else props.renderer.render(props.scene, props.camera);
+        if (landmarks.length !== 0) props.onLandmarks?.(states);
+      } else props.renderer.render(props.scene, props.camera);
     },
     dispose(): void {
       if (disposed) return;

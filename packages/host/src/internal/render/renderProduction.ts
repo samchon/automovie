@@ -136,6 +136,10 @@ export async function renderProduction(
       ffmpeg,
       passes,
       ...(options.tracks === undefined ? {} : { tracks: options.tracks }),
+      ...(options.pose === undefined ? {} : { pose: options.pose }),
+      ...(options.landmarks === undefined
+        ? {}
+        : { landmarks: options.landmarks }),
       ...(options.flow === true ? { flow: true } : {}),
       background: options.background,
       ...(checkpoint === undefined ? {} : { checkpoint }),

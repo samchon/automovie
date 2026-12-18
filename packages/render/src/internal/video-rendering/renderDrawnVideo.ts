@@ -18,6 +18,8 @@ import type {
   IAutoMovieTrackedPoint,
   IAutoMovieVideoEncodingError,
   IAutoMovieVideoEncodingPlan,
+  IAutoMovieWholeBodyLandmark,
+  IAutoMovieWholeBodyLandmarkState,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
@@ -30,6 +32,7 @@ import { finishControlChannels } from "../delivery-verification/finishControlCha
 import { finishFlowChannel } from "../delivery-verification/finishFlowChannel";
 import { planDeliveredCut } from "../delivery-verification/planDeliveredCut";
 import { recordControlCamera } from "../delivery-verification/recordControlCamera";
+import { recordControlLandmarks } from "../delivery-verification/recordControlLandmarks";
 import { recordControlTracks } from "../delivery-verification/recordControlTracks";
 import { writeControlChannelFrame } from "../delivery-verification/writeControlChannelFrame";
 import { writeFlowChannelFrame } from "../delivery-verification/writeFlowChannelFrame";
@@ -42,6 +45,7 @@ import { DRAWN_AHEAD } from "../draw-session/DRAWN_AHEAD";
 import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
 import { observeDrawActivity } from "../draw-session/observeDrawActivity";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
+import { checkPoseLandmarks } from "../render-modes/checkPoseLandmarks";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
 import type { ISpeech } from "./ISpeech";
@@ -248,6 +252,9 @@ export async function renderDrawnVideo(
           ...(props.controls.pose === undefined
             ? {}
             : { pose: props.controls.pose }),
+          ...(props.controls.landmarks === undefined
+            ? {}
+            : { landmarks: props.controls.landmarks }),
         });
 
   // Tracks are bound before the film is drawn, so a seed over nothing costs at
@@ -267,6 +274,30 @@ export async function renderDrawnVideo(
       `Subject "${subject.name}" asks for forward flow without a control pass to record it beside`,
       "Request the control pass the flow conditions.",
     );
+  // Landmarks are drawn only by the whole-body pose pass, and admitted whole.
+  const landmarks: readonly IAutoMovieWholeBodyLandmark[] =
+    props.controls?.landmarks ?? [];
+  if (
+    landmarks.length !== 0 &&
+    (!passes.includes("pose") || props.controls?.pose !== "coco-wholebody")
+  )
+    return refuseVideoEncoding(
+      "controls", "$input.controls.landmarks", landmarks.length,
+      "Landmarks drawn by a pose pass with the coco-wholebody preset.",
+      `Subject "${subject.name}" binds ${landmarks.length} landmarks without a coco-wholebody pose pass to draw them`,
+      "Request the pose pass with pose coco-wholebody.",
+    );
+  try {
+    checkPoseLandmarks(landmarks);
+  } catch (cause: unknown) {
+    return refuseVideoEncoding(
+      "controls", "$input.controls.landmarks", landmarks.length,
+      "Landmarks the whole-body pose pass can draw.",
+      cause instanceof Error ? cause.message : String(cause),
+      "Bind the feet (17 to 22) and the inner face (40 to 90), each once per skin.",
+    );
+  }
+  const poseSlot: number = 1 + passes.indexOf("pose");
   const flows: IFlowChannelWriter | undefined =
     props.controls?.flow === true && channels !== undefined
       ? { frameDir: channels.frameDir, write: props.write, frames: [] }
@@ -321,6 +352,7 @@ export async function renderDrawnVideo(
   const packets: IAutoMovieInspectionDiagnostics[] = [];
   const cameras: IAutoMovieControlRecordCamera[] = [];
   const placed: (readonly IAutoMovieTrackedPoint[])[] = [];
+  const drawnLandmarks: (readonly IAutoMovieWholeBodyLandmarkState[])[] = [];
   const mouths: (IAutoMovieDrawnMouth[] | undefined)[] = [];
   // Set once a requested frame is refused: the run fails when the loop reaches
   // that frame, so no later frame is asked for.
@@ -353,6 +385,7 @@ export async function renderDrawnVideo(
                   ? {}
                   : { pose: props.controls.pose }),
                 ...(surfaces.length === 0 ? {} : { track: surfaces }),
+                ...(landmarks.length === 0 ? {} : { landmarks }),
               },
         ),
     );
@@ -417,6 +450,15 @@ export async function renderDrawnVideo(
             `Control frame ${index} places ${tracked?.length ?? 0} of ${surfaces.length} tracked points`,
           );
         placed.push(tracked);
+      }
+      if (landmarks.length !== 0) {
+        const states: IAutoMovieDrawnPass["landmarks"] =
+          pictures[poseSlot]!.landmarks;
+        if (states?.length !== landmarks.length)
+          throw new Error(
+            `Control frame ${index} reports ${states?.length ?? 0} of ${landmarks.length} landmarks`,
+          );
+        drawnLandmarks.push(states);
       }
       if (diagnostics !== undefined) {
         const { time } = diagnostics;
@@ -577,6 +619,7 @@ export async function renderDrawnVideo(
     | "controls"
     | "cameras"
     | "tracks"
+    | "landmarks"
     | "flow"
   > = {
     frames,
@@ -589,6 +632,9 @@ export async function renderDrawnVideo(
     ...(surfaces.length === 0
       ? {}
       : { tracks: recordControlTracks(seeds, surfaces, cameras, placed) }),
+    ...(landmarks.length === 0
+      ? {}
+      : { landmarks: recordControlLandmarks(landmarks, drawnLandmarks) }),
     ...(flows === undefined ? {} : { flow: finishFlowChannel(flows) }),
   };
   const value: IAutoMovieDrawnVideoResult = { ...drawn, args, frameRate };

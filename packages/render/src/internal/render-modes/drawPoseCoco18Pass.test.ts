@@ -287,7 +287,7 @@ describe("drawPoseCoco18Pass", (): void => {
     const scratch: IPoseCoco18Scratch = createPoseCoco18Scratch();
     disposePoseCoco18Scratch(scratch);
     assert.throws(
-      (): void =>
+      (): void => {
         drawPoseCoco18Pass(
           scratch,
           fakeRenderer(),
@@ -295,7 +295,8 @@ describe("drawPoseCoco18Pass", (): void => {
           new THREE.PerspectiveCamera(),
           640,
           360,
-        ),
+        );
+      },
       /disposed/u,
     );
   });

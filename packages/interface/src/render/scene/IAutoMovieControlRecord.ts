@@ -7,6 +7,7 @@ import type { IAutoMovieDeliveryContentAudit } from "../inspection/IAutoMovieDel
 import type { IAutoMovieControlRecordAlbedoBaseColour } from "./IAutoMovieControlRecordAlbedoBaseColour";
 import type { IAutoMovieControlRecordFlow } from "./IAutoMovieControlRecordFlow";
 import type { IAutoMovieControlRecordGraphicsPlate } from "./IAutoMovieControlRecordGraphicsPlate";
+import type { IAutoMovieControlRecordLandmark } from "./IAutoMovieControlRecordLandmark";
 import type { IAutoMovieControlRecordMaskPositional } from "./IAutoMovieControlRecordMaskPositional";
 import type { IAutoMovieControlRecordMaskSemantic } from "./IAutoMovieControlRecordMaskSemantic";
 import type { IAutoMovieControlRecordOutlineHull } from "./IAutoMovieControlRecordOutlineHull";
@@ -60,6 +61,12 @@ export interface IAutoMovieControlRecord {
 
   /** One entry per requested track, in request order; empty when none was. */
   tracks: IAutoMovieControlRecordTrack[];
+
+  /**
+   * How often the whole-body pose channel drew each bound landmark, in
+   * binding order; absent when no binding was given.
+   */
+  landmarks?: IAutoMovieControlRecordLandmark[];
 
   /** The forward optical flow, or null when none was requested. */
   flow: IAutoMovieControlRecordFlow | null;

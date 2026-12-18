@@ -20,6 +20,7 @@ import type {
   IAutoMovieSweptCapsuleCollision,
   IAutoMovieTrackedPoint,
   IAutoMovieVector3,
+  IAutoMovieWholeBodyLandmarkState,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -138,6 +139,11 @@ export namespace AutoMovieRenderInspection {
      * hid the meshes, which `coco-wholebody` draws; none when absent.
      */
     landmarks?: readonly IPlacedLandmark[];
+    /**
+     * Receives what `coco-wholebody` drew of each of `landmarks`, in their
+     * order, once the frame is drawn; not called without landmarks.
+     */
+    onLandmarks?: (states: readonly IAutoMovieWholeBodyLandmarkState[]) => void;
   }
   /** One whole-body keypoint as the settled frame places its skin point. */
   export interface IPlacedLandmark {

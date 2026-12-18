@@ -6,6 +6,7 @@ import type {
   IAutoMovieProductionFrameRate,
   IAutoMovieRenderSpec,
   IAutoMovieTrackSeed,
+  IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 
 import type { AutoMovieRenderDrawSession } from "./AutoMovieRenderDrawSession";
@@ -88,6 +89,12 @@ export namespace IAutoMovieRenderDrawnVideoProps {
      * need at least one pass.
      */
     tracks?: readonly IAutoMovieTrackSeed[];
+    /**
+     * Whole-body keypoints bound to the figures' skins, drawn by the `pose`
+     * pass with `pose` `coco-wholebody`, which they need. How often each was
+     * drawn is recorded beside the channels.
+     */
+    landmarks?: readonly IAutoMovieWholeBodyLandmark[];
     /**
      * Write the forward optical flow from each frame to the next beside the
      * channels, as `IAutoMovieControlRecordFlow` states. It needs at least one

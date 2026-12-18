@@ -10,6 +10,7 @@ import type {
   IAutoMovieInspectionView,
   IAutoMovieTrackedPoint,
   IAutoMovieWholeBodyLandmark,
+  IAutoMovieWholeBodyLandmarkState,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -164,6 +165,7 @@ export async function submitDrawCall(
   let frame: IFramePicks | undefined;
   let tracked: readonly IAutoMovieTrackedPoint[] | undefined;
   let landmarks: readonly AutoMovieRenderInspection.IPlacedLandmark[] | undefined;
+  let drawnLandmarks: readonly IAutoMovieWholeBodyLandmarkState[] | undefined;
   let motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
   let markFindings: readonly IAutoMovieConstraintError[] = [];
   const handle: IAutoMovieRenderInspectionHandle = await inspectDrawPlacement(
@@ -265,7 +267,16 @@ export async function submitDrawCall(
             pose: call.request.pose,
             width,
             height,
-            ...(landmarks === undefined ? {} : { landmarks }),
+            ...(landmarks === undefined
+              ? {}
+              : {
+                  landmarks,
+                  onLandmarks: (
+                    states: readonly IAutoMovieWholeBodyLandmarkState[],
+                  ): void => {
+                    drawnLandmarks = states;
+                  },
+                }),
           });
         }
       },
@@ -295,6 +306,7 @@ export async function submitDrawCall(
     diagnostics,
     picks: frame?.picks,
     tracked,
+    landmarks: drawnLandmarks,
     ...(frame?.instanceInspection === undefined ? {} : { instanceInspection: frame.instanceInspection }),
     motionTrails,
     mouths: readDrawPlacementMouths(placement),

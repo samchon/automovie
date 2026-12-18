@@ -1,3 +1,4 @@
+import type { IAutoMovieWholeBodyLandmarkState } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
@@ -19,6 +20,7 @@ import { POSE_WHOLEBODY_TOES } from "./POSE_WHOLEBODY_TOES";
 import { collectPoseCoco18Skeletons } from "./collectPoseCoco18Skeletons";
 import { derivePoseCoco18Pose } from "./derivePoseCoco18Pose";
 import { placePoseLandmarks } from "./placePoseLandmarks";
+import { reportPoseLandmarks } from "./reportPoseLandmarks";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /** Triangles per ellipse stick. */
@@ -48,6 +50,7 @@ const VERTICES_PER_POSE: number =
  * keypoints with their ankle limbs, as Wan2.2-Animate draws them, and its
  * visible face points as white circles of radius 3 px after the hands, as
  * DWPose draws them. Without landmarks the overlay is exactly `coco18`'s.
+ * Returns what was drawn of each landmark, in their order; none without them.
  *
  * Joints are projected with the drawing camera; a joint behind it is dropped
  * with the segments touching it, as a detector's missed keypoint drops them.
@@ -64,7 +67,7 @@ export function drawPoseCoco18Pass(
   width: number,
   height: number,
   landmarks: readonly AutoMovieRenderInspection.IPlacedLandmark[] = [],
-): void {
+): IAutoMovieWholeBodyLandmarkState[] {
   if (scratch.disposed)
     throw new Error("The pose overlay scratch was disposed.");
 
@@ -108,6 +111,7 @@ export function drawPoseCoco18Pass(
   const restoreFramebuffer: () => void = captureFramebufferRestore(renderer);
   const autoClear: boolean = renderer.autoClear;
   let primary: IPrimaryFailure | undefined;
+  let states: IAutoMovieWholeBodyLandmarkState[] = [];
   try {
     renderer.setRenderTarget(null);
     renderer.setScissorTest(false);
@@ -124,6 +128,8 @@ export function drawPoseCoco18Pass(
       (figure: IPoseFigure): IPoseLandmarks | null =>
         placePoseLandmarks(figure, landmarks),
     );
+    if (landmarks.length !== 0)
+      states = reportPoseLandmarks(landmarks, figures, placed);
     // Capacity before writing: a triangle beyond capacity cannot be appended.
     grow(
       scratch,
@@ -210,6 +216,7 @@ export function drawPoseCoco18Pass(
   ];
   if (primary !== undefined) restoreRenderModeState(operations, primary);
   else restoreRenderModeState(operations);
+  return states;
 }
 
 interface IPixel {

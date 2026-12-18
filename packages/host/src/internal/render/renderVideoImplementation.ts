@@ -546,6 +546,10 @@ export async function renderVideoImplementation(
                 passes: props.passes ?? [],
                 frameDir: controls.staged.split(path.sep).join("/"),
                 ...(props.tracks === undefined ? {} : { tracks: props.tracks }),
+                ...(props.pose === undefined ? {} : { pose: props.pose }),
+                ...(props.landmarks === undefined
+                  ? {}
+                  : { landmarks: props.landmarks }),
                 ...(props.flow === true ? { flow: true } : {}),
               },
             }),
@@ -813,6 +817,9 @@ export async function renderVideoImplementation(
           filmSha256: attempt.source.sha256,
           cameras: result.cameras ?? [],
           tracks: result.tracks ?? [],
+          ...(result.landmarks === undefined
+            ? {}
+            : { landmarks: result.landmarks }),
           flow: result.flow ?? null,
           channels: result.controls ?? [],
         });

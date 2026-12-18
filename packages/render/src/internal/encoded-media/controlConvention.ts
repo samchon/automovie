@@ -4,6 +4,7 @@ import type {
   AutoMovieInspectionPosePreset,
   IAutoMovieControlRecord,
   IAutoMovieSemanticMask,
+  IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 
 import { DEPTH_NORMALIZATION_RANGE } from "../render-modes/DEPTH_NORMALIZATION_RANGE";
@@ -27,7 +28,8 @@ import { EDGE_WIDTH } from "../render-modes/EDGE_WIDTH";
  * @param pass The control pass the channel was drawn with.
  * @param semanticMask The palette the page reported, or null when the scene
  *   carries none.
- * @param presets The depth/pose presets the run selected, when it did.
+ * @param presets The depth/pose presets the run selected, when it did, and
+ *   the whole-body landmarks the pose pass was given.
  * @returns The convention a reader of the channel's pixels needs.
  */
 export function controlConvention(
@@ -36,6 +38,7 @@ export function controlConvention(
   presets?: {
     depth?: AutoMovieInspectionDepthPreset;
     pose?: AutoMovieInspectionPosePreset;
+    landmarks?: readonly IAutoMovieWholeBodyLandmark[];
   },
 ): IAutoMovieControlRecord.IConvention {
   switch (pass) {
@@ -68,14 +71,19 @@ export function controlConvention(
       return presets?.pose === "bone-segments"
         ? { pass, kind: "bone-segments" }
         : presets?.pose === "coco-wholebody"
-          ? // A film render supplies no landmark binding, so it draws none.
-            {
+          ? {
               pass,
               kind: "coco-wholebody",
               face: true,
               hands: true,
-              landmarks: false,
-              feet: false,
+              // Inner face points are 40 to 90; toes 17, 18, 20 and 21.
+              landmarks: (presets.landmarks ?? []).some(
+                ({ index }: IAutoMovieWholeBodyLandmark): boolean => index >= 40,
+              ),
+              feet: (presets.landmarks ?? []).some(
+                ({ index }: IAutoMovieWholeBodyLandmark): boolean =>
+                  index <= 22 && index !== 19 && index !== 22,
+              ),
             }
           : { pass, kind: "coco18", face: true, hands: true };
     case "albedo":

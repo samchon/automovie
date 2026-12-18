@@ -3,6 +3,7 @@ import type {
   AutoMovieInspectionPosePreset,
   IAutoMovieInspectionPickPoint,
   IAutoMovieDrawnSurfacePoint,
+  IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 
 /** How one delivered frame's guide passes are drawn and what it is asked. */
@@ -18,4 +19,10 @@ export interface IAutoMovieRenderDrawFrameOptions {
 
   /** Surface points the frame's first pass places as `tracked`. */
   track?: readonly IAutoMovieDrawnSurfacePoint[];
+
+  /**
+   * Whole-body keypoints bound to the figures' skins, which the frame's `pose`
+   * pass draws when `pose` is `coco-wholebody`.
+   */
+  landmarks?: readonly IAutoMovieWholeBodyLandmark[];
 }

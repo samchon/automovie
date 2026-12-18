@@ -1,4 +1,5 @@
 import type {
+  AutoMovieInspectionPosePreset,
   AutoMovieInspectionShade,
   IAutoMovieAssertProductionVideoProfileProps,
   IAutoMovieCapturePlanRequest,
@@ -19,6 +20,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieTrackSeed,
   IAutoMovieVideoEncodingError,
+  IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 import type {
   IAutoMovieRenderDrawActivity,
@@ -67,6 +69,15 @@ export namespace AutoMovieHostRender {
 
     /** Points followed through the film beside the guide passes. */
     tracks?: readonly IAutoMovieTrackSeed[];
+
+    /** What the pose pass draws; `coco18` when absent. */
+    pose?: AutoMovieInspectionPosePreset;
+
+    /**
+     * Figure surface points the `coco-wholebody` pose pass draws as feet and
+     * inner-face keypoints, reported per figure in the control record.
+     */
+    landmarks?: readonly IAutoMovieWholeBodyLandmark[];
 
     /** Whether the forward optical flow is written beside the guide passes. */
     flow?: boolean;
@@ -139,6 +150,18 @@ export namespace AutoMovieHostRender {
      * `<out>/controls/record.json`. They need at least one pass.
      */
     tracks?: readonly IAutoMovieTrackSeed[];
+    /**
+     * What the `pose` pass draws, written to its channel's convention record;
+     * `coco18` when absent.
+     */
+    pose?: AutoMovieInspectionPosePreset;
+    /**
+     * Figure surface points the `coco-wholebody` pose pass draws as feet and
+     * inner-face keypoints. Each landmark's drawn, hidden, unavailable and
+     * undrawn frames are written into `<out>/controls/record.json`. They need
+     * the `pose` pass with the `coco-wholebody` preset.
+     */
+    landmarks?: readonly IAutoMovieWholeBodyLandmark[];
     /**
      * Write the forward optical flow from each frame to the next into
      * `<out>/controls/`, as `IAutoMovieControlRecordFlow` states. It needs at
