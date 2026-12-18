@@ -240,6 +240,94 @@ describe("prepareCompiledModel", () => {
     );
   });
 
+  it("drives a chain of followers back to its first leader", () => {
+    // A screw's handle, the rise it drives and the tube that rests on it.
+    const shared = {
+      kind: "wheel",
+      carries: [],
+      at: { part: null },
+      travel: 100,
+    } as const;
+    const model: IAutoMovieCompiledModel = compile({
+      parts: [box("hub", 1, 1, 1)],
+      joints: [
+        { ...shared, id: "handle" },
+        {
+          ...shared,
+          id: "rise",
+          follows: { type: "ratio", id: "handle", ratio: 0.5, reversible: true },
+        },
+        {
+          ...shared,
+          id: "tube",
+          follows: { type: "ratio", id: "rise", ratio: -0.25, reversible: true },
+        },
+        {
+          ...shared,
+          id: "stiff",
+          follows: { type: "ratio", id: "rise", ratio: 1 },
+        },
+        {
+          ...shared,
+          id: "beyond",
+          follows: { type: "ratio", id: "stiff", ratio: 1, reversible: true },
+        },
+      ],
+    });
+    assert.deepEqual([...pose(model, { tube: 5 }).travels], [
+      ["handle", -40],
+      ["rise", -20],
+      ["tube", 5],
+      ["stiff", -20],
+      ["beyond", -20],
+    ]);
+    assert.deepEqual([...pose(model, { handle: -40, tube: 5 }).travels].at(2), [
+      "tube",
+      5,
+    ]);
+    // The handle and the tube at odds, and a chain with no way back past
+    // `stiff`, are refused.
+    assert.deepEqual(
+      refuse(model, { handle: 0, tube: 1 }).map(([axis]) => axis),
+      ["tube"],
+    );
+    assert.deepEqual(
+      refuse(model, { beyond: 1 }).map(([axis]) => axis),
+      ["stiff"],
+    );
+    // A follower stated past its own range is refused, not read back to the
+    // nearest place a table reaches.
+    const tabled: IAutoMovieCompiledModel = compile({
+      parts: [box("hub", 1, 1, 1)],
+      joints: [
+        { ...shared, id: "handle" },
+        {
+          ...shared,
+          id: "tube",
+          travel: 12,
+          follows: {
+            type: "table",
+            id: "handle",
+            table: [
+              { leader: -100, follower: -8 },
+              { leader: 0, follower: 0 },
+              { leader: 100, follower: 12 },
+            ],
+            reversible: true,
+          },
+        },
+      ],
+    });
+    assert.deepEqual([...pose(tabled, { tube: 12 }).travels], [
+      ["handle", 100],
+      ["tube", 12],
+    ]);
+    assert.deepEqual(
+      refuse(tabled, { tube: 13 }).map(([axis]) => axis),
+      ["tube"],
+    );
+  });
+
   it("carries a pedal round its crank with the plate level", () => {
     const model: IAutoMovieCompiledModel = compile({
       parts: [box("arm", 0.17, 0.02, 0.02), box("plate", 0.1, 0.02, 0.1)],
