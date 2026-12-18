@@ -812,15 +812,20 @@ export function prepareHumanFootwork<Instant extends string>(
       const local: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(frames.get(step.end)!)(
         target,
       );
+      // A kept footfall lands with the attitude the foot entered with, in the
+      // support frame; only the target's origin places it.
+      const rotation: IAutoMovieRigidTransform["rotation"] = step.kept
+        ? standing[side].rotation
+        : local.rotation;
       const next: IAutoMovieMotionHumanFoot.IPlacement = {
         ankle: AutoMovieCoreVector3.subtract(
           local.position,
           AutoMovieCoreQuaternion.rotateVector(
-            local.rotation,
+            rotation,
             offsets.get(step.point)!,
           ),
         ),
-        rotation: local.rotation,
+        rotation,
       };
       if (step.slide) {
         const change: number = lowest!(next) - lowest!(previous);
@@ -1257,6 +1262,7 @@ function resolveSteps<Instant extends string>(
       end: time,
       slide,
       target: step.target,
+      kept: step.kept === true,
       point: step.point ?? "ball",
       ...(rise === undefined ? {} : { rise }),
     });
@@ -1425,6 +1431,7 @@ interface IStep {
   end: number;
   slide: boolean;
   target: IAutoMovieMotionFrameTarget;
+  kept: boolean;
   point: NonNullable<IAutoMovieMotionHumanBase.IFootfall["point"]>;
 }
 

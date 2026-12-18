@@ -202,12 +202,15 @@ function declareFeet({ step, sameFoot, sink, air }: ICourtStrokeProfile): Act[] 
             leave: "stepStart",
             time: "plant",
             kept: true,
+            // Beside the entered ball in the body's heading: a foot site's
+            // own +Z runs across the foot.
             target: {
               type: "proportional",
-              of: entered,
+              of: { type: "root" },
               axes: "heading",
-              x: { shares: { stature: leftward(side) * step[0] } },
-              z: { shares: { stature: step[1] } },
+              x: { from: entered, shares: { stature: leftward(side) * step[0] } },
+              y: { from: entered },
+              z: { from: entered, shares: { stature: step[1] } },
             },
           },
         ]

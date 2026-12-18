@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
@@ -19,24 +20,29 @@ export function declareFootPattern<Instant extends string>(
         const [leads, lateral, forward, forefoot]: IAutoMovieMotionHumanFoot.IPatternStep =
           props.pattern[index % props.pattern.length]!;
         const side: AutoMovieHumanSide = leads ? props.lead : follow;
+        const sole: IAutoMovieMotionFrameTarget = {
+          type: "site",
+          site: side === "left" ? "soleLeft" : "soleRight",
+        };
         return {
           ...window,
           side,
           point: "sole",
           kept: true,
+          // Beside the entered sole in the body's heading: a foot site's own
+          // +Z runs across the foot.
           target: {
             type: "proportional",
-            of: {
-              type: "site",
-              site: side === "left" ? "soleLeft" : "soleRight",
-            },
+            of: { type: "root" },
             axes: "heading",
             x: {
+              from: sole,
               shares: {
                 shoulderHalfWidth: (props.lead === "right" ? 2 : -2) * lateral,
               },
             },
-            z: { shares: { shoulderHalfWidth: 2 * forward } },
+            y: { from: sole },
+            z: { from: sole, shares: { shoulderHalfWidth: 2 * forward } },
           },
           forefoot,
         };
