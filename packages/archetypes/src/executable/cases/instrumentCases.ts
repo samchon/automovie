@@ -93,7 +93,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         within: 1e-6,
       },
-      ...[1, 2, 7, 12, 20].map(
+      ...Array.from({ length: 20 }, (_, i) => i + 1).map(
         (n): IArchetypePromise => ({
           name: `fret${n}'s contact lies midway between fret ${n} and the one before it, below the nut`,
           read: {
