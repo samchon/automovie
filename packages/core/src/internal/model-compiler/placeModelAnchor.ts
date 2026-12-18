@@ -5,7 +5,8 @@ import type {
 
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import type { IModelContext } from "./IModelContext";
-import { locateModelAnchor, type IModelLocation } from "./locateModelAnchor";
+import type { IModelLocation } from "./IModelLocation";
+import { locateModelAnchor } from "./locateModelAnchor";
 
 /** An anchor's frame in the model, once its part is placed. */
 export function placeModelAnchor(

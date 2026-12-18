@@ -14,14 +14,15 @@ import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import type { IModelContext } from "../IModelContext";
 import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
-import { type IModelBlade, type IModelBladeStance, prepareModelBlade } from "./prepareModelBlade";
+import type { IModelBlade } from "./IModelBlade";
+import type { IModelBladeStance } from "./IModelBladeStance";
+import { prepareModelBlade } from "./prepareModelBlade";
 import { prepareModelDraw } from "./prepareModelDraw";
-import { type IModelShadedBlade, shadeModelBlades } from "./shadeModelBlades";
-import {
-  type IModelBladePlace,
-  type IModelBladePlaces,
-  standModelBlades,
-} from "./standModelBlades";
+import type { IModelShadedBlade } from "./IModelShadedBlade";
+import { shadeModelBlades } from "./shadeModelBlades";
+import type { IModelBladePlace } from "./IModelBladePlace";
+import type { IModelBladePlaces } from "./IModelBladePlaces";
+import { standModelBlades } from "./standModelBlades";
 
 /**
  * Builds a `foliage`: every blade of {@link standModelBlades}, varied by its own

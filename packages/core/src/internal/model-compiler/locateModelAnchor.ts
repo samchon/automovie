@@ -18,13 +18,13 @@ import { prepareFromEuler } from "../rotation/quaternion/prepareFromEuler";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { add } from "../vectors/vector3/add";
 import { length } from "../vectors/vector3/length";
-import { normalize as normalizeVector } from "../vectors/vector3/normalize";
 import { subtract } from "../vectors/vector3/subtract";
 import type { IModelBounds } from "./IModelBounds";
 import type { IModelContext } from "./IModelContext";
 import type { IModelMember } from "./IModelMember";
 import { MODEL_ORIGIN } from "./MODEL_ORIGIN";
-import { findModelMember, type IModelName } from "./findModelMember";
+import type { IModelName } from "./IModelName";
+import { findModelMember } from "./findModelMember";
 import { firstModelTurn } from "./firstModelTurn";
 import { keyModelRise } from "./keyModelRise";
 import { measureModelExtent } from "./measureModelExtent";
@@ -34,22 +34,15 @@ import { placeModelAnchor } from "./placeModelAnchor";
 import { centreModelPart } from "./properties/centreModelPart";
 import { placeModelSite } from "./properties/placeModelSite";
 import { queryModelAnchor } from "./properties/queryModelAnchor";
-import { readModelPart, type IModelPartReading } from "./readModelPart";
+import type { IModelPartReading } from "./IModelPartReading";
+import { readModelPart } from "./readModelPart";
 import { measureModelBounds } from "./shapes/measureModelBounds";
 import { spreadModelAnchor } from "./spreadModelAnchor";
 import { stateModelStation } from "./stateModelStation";
 import { stationModelAnchor } from "./stationModelAnchor";
 import { stationModelBar } from "./stationModelBar";
 import { touchModelPart } from "./touchModelPart";
-
-/** An anchor's frame, fixed to one part or to the model. */
-export interface IModelLocation {
-  /** The part or line the frame is fixed to, or `null` for the model. */
-  readonly member: IModelMember | null;
-
-  /** The frame in that part's, or in the model's. */
-  readonly frame: IAutoMovieRigidTransform;
-}
+import type { IModelLocation } from "./IModelLocation";
 
 /**
  * Compute an anchor's frame in its own part: the starting point, `spread`,

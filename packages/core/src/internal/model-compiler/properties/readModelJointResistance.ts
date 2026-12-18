@@ -11,10 +11,8 @@ import { length } from "../../vectors/vector3/length";
 import { subtract } from "../../vectors/vector3/subtract";
 import { createModelError } from "../createModelError";
 import { readModelJointMoment } from "./readModelJointMoment";
-import {
-  readModelTurningJoint,
-  type IModelTurningJoint,
-} from "./readModelTurningJoint";
+import type { IModelTurningJoint } from "./IModelTurningJoint";
+import { readModelTurningJoint } from "./readModelTurningJoint";
 
 /**
  * What resists a turning joint at rest: the moment of what it carries, and the

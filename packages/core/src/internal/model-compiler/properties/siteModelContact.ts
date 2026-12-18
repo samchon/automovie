@@ -100,6 +100,17 @@ export function siteModelContact(
         },
       };
     }
+    case "button":
+    case "cavity":
+    case "circular-aperture":
+    case "hinge":
+    case "hook":
+    case "knob":
+    case "slider":
+    case "socket":
+    case "stack-top":
+    case "trigger":
+      break;
   }
   return {
     success: true,

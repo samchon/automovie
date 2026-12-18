@@ -1,19 +1,10 @@
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshPartSkin,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IModelSkinMesh } from "./IModelSkinMesh";
-
-/** A published part a skin follows, at rest in the model. */
-export interface IModelSkinJoint {
-  /** The published id. */
-  readonly id: string;
-
-  /** Its frame. */
-  readonly frame: IAutoMovieRigidTransform;
-}
+import type { IModelSkinJoint } from "./IModelSkinJoint";
 
 /**
  * Bind a written skin to the parts its vertices follow, four places to a

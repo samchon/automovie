@@ -11,7 +11,7 @@ import { weldMeshCorners } from "../../mesh-topology/weldMeshCorners";
 import { weightBoneHeat } from "../../skinning/weightBoneHeat";
 import { dot } from "../../vectors/vector3/dot";
 import type { IModelSkinMesh } from "./IModelSkinMesh";
-import type { ModelSegment } from "./joinModelBars";
+import type { ModelSegment } from "./ModelSegment";
 
 /**
  * Write the convex hull of several solids' corners as one surface that follows

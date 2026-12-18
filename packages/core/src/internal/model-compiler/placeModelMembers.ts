@@ -19,21 +19,22 @@ import { clearModelParts } from "./clearModelParts";
 import { compileModelDeclaration } from "./compileModelDeclaration";
 import { createModelError } from "./createModelError";
 import { findModelMember } from "./findModelMember";
-import { formModelShape, type ModelOwnShape } from "./formModelShape";
+import type { ModelOwnShape } from "./ModelOwnShape";
+import { formModelShape } from "./formModelShape";
 import { keyModelRise } from "./keyModelRise";
 import { keyModelShape } from "./keyModelShape";
-import { laidModelService, type IModelLaying } from "./laidModelService";
-import { locateModelAnchor, type IModelLocation } from "./locateModelAnchor";
+import type { IModelLaying } from "./IModelLaying";
+import { laidModelService } from "./laidModelService";
+import type { IModelLocation } from "./IModelLocation";
+import { locateModelAnchor } from "./locateModelAnchor";
 import { lowestModelPoint } from "./lowestModelPoint";
 import { placeModelAnchor } from "./placeModelAnchor";
 import { raiseModelAnchor } from "./raiseModelAnchor";
 import { readModelAnchor } from "./readModelAnchor";
 import { scaleModelChain } from "./scaleModelChain";
 import { settleModel } from "./settleModel";
-import {
-  listModelShapeAnchors,
-  settleModelShape,
-} from "./shapes/settleModelShape";
+import { listModelShapeAnchors } from "./shapes/listModelShapeAnchors";
+import { settleModelShape } from "./shapes/settleModelShape";
 import { windModelTorus } from "./shapes/windModelTorus";
 
 /**

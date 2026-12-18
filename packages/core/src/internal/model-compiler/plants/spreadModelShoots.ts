@@ -2,15 +2,7 @@ import type { IAutoMovieModelShapeGrowth } from "@automovie/interface";
 
 import { prepareSlerp } from "../../rotation/quaternion/prepareSlerp";
 import type { IModelGrownLimb } from "./IModelGrownLimb";
-
-/** Where a limb bears a limb or a leaf. */
-export interface IModelShoot extends IModelGrownLimb.IRing {
-  /** Share of the bearing limb's length from its base. */
-  readonly at: number;
-
-  /** Turn about the bearing limb, degrees. */
-  readonly turn: number;
-}
+import type { IModelShoot } from "./IModelShoot";
 
 /**
  * Spread shoots along and round a limb.

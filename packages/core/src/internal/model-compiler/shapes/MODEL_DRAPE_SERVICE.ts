@@ -8,15 +8,15 @@ import type { IModelContext } from "../IModelContext";
 import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
 import type { IModelSolid } from "../IModelSolid";
-import { createModelBar, type IModelBar } from "./createModelBar";
+import type { IModelBar } from "./IModelBar";
+import { createModelBar } from "./createModelBar";
 import { createModelPrimitive } from "./createModelPrimitive";
 import { divideModelRoute } from "./divideModelRoute";
-import { type IModelDrapeRoute, routeModelDrape } from "./routeModelDrape";
-import {
-  type IModelPartSection,
-  liftModelSectionPoint,
-  sectionModelPart,
-} from "./sectionModelPart";
+import type { IModelDrapeRoute } from "./IModelDrapeRoute";
+import { routeModelDrape } from "./routeModelDrape";
+import type { IModelPartSection } from "./IModelPartSection";
+import { liftModelSectionPoint } from "./liftModelSectionPoint";
+import { sectionModelPart } from "./sectionModelPart";
 
 /**
  * Builds a `drape`: boxes of equal run along {@link routeModelDrape} half the

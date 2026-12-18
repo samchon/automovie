@@ -12,7 +12,8 @@ import { normalize } from "../../vectors/vector3/normalize";
 import type { IModelSolid } from "../IModelSolid";
 import { createModelCell } from "../shapes/createModelCell";
 import { createModelPrimitive } from "../shapes/createModelPrimitive";
-import { type IModelClip, clipModelSolid } from "./clipModelSolid";
+import type { IModelClip } from "./IModelClip";
+import { clipModelSolid } from "./clipModelSolid";
 import { projectModelSolid } from "./projectModelSolid";
 
 type Shape = Exclude<IAutoMoviePrimitiveShape, { type: "plane" }>;

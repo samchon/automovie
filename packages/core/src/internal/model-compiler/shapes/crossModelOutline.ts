@@ -5,24 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
-import { ANGULAR } from "./divideModelArc";
+import { ANGULAR } from "./ANGULAR";
 import { sizeModelArc } from "./sizeModelArc";
+import type { IModelChord } from "./IModelChord";
 
 /** An elliptic arc with both its semi-axes. */
 interface IModelSizedArc extends IAutoMovieModelEllipticArc {
   readonly radii: IAutoMovieProfilePoint;
-}
-
-/** One equally spaced line across an outline: where it enters and leaves. */
-export interface IModelChord {
-  /** Its constant coordinate. */
-  readonly at: number;
-
-  /** The lower end of the other coordinate. */
-  readonly low: number;
-
-  /** Its upper end. */
-  readonly high: number;
 }
 
 /**
@@ -72,24 +61,6 @@ export function crossModelOutline(
       ),
     ];
     return { at, low: Math.min(...met), high: Math.max(...met) };
-  });
-}
-
-/** An outline mirrored across the line `x = y`, where rows stand as columns. */
-export function transposeModelOutline(
-  outline: readonly IAutoMovieModelOutlinePoint[],
-): IAutoMovieModelOutlinePoint[] {
-  return outline.map((point): IAutoMovieModelOutlinePoint => {
-    if ("part" in point) return point;
-    if (!("center" in point)) return { x: point.y, y: point.x };
-    const radii: IAutoMovieProfilePoint = sizeModelArc(point.radii);
-    return {
-      ...point,
-      center: { x: point.center.y, y: point.center.x },
-      radii: { x: radii.y, y: radii.x },
-      from: 90 - point.from,
-      to: 90 - point.to,
-    };
   });
 }
 

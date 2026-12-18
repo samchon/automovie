@@ -15,7 +15,8 @@ import type { IModelCompilation } from "../IModelCompilation";
 import type { IModelContext } from "../IModelContext";
 import type { IModelWeight } from "../IModelWeight";
 import { createModelContext } from "../createModelContext";
-import { formModelShape, type ModelOwnShape } from "../formModelShape";
+import type { ModelOwnShape } from "../ModelOwnShape";
+import { formModelShape } from "../formModelShape";
 import { weighModel } from "./weighModel";
 
 /** A part and the place of its frame in the model. */

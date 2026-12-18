@@ -20,13 +20,15 @@ import { findModelMember } from "../findModelMember";
 import { placeModelAnchor } from "../placeModelAnchor";
 import { readModelAnchor } from "../readModelAnchor";
 import { readModelPart } from "../readModelPart";
-import { measureModelTorusSegment } from "../shapes/divideModelTorus";
+import { measureModelTorusSegment } from "../shapes/measureModelTorusSegment";
 import { measureModelBounds } from "../shapes/measureModelBounds";
 import { bearModelBar } from "./bearModelBar";
 import { clearModelSolid } from "./clearModelSolid";
-import { clipModelSolid, type IModelClip } from "./clipModelSolid";
+import type { IModelClip } from "./IModelClip";
+import { clipModelSolid } from "./clipModelSolid";
 import { coverModelFace } from "./coverModelFace";
-import { cornerModelSolid, readModelFaces } from "./readModelFaces";
+import { cornerModelSolid } from "./cornerModelSolid";
+import { readModelFaces } from "./readModelFaces";
 import { relateModelPart } from "./relateModelPart";
 
 /**

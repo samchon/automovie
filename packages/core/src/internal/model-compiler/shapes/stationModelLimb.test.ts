@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
-import { type IModelLimb, stationModelLimb } from "./stationModelLimb";
+import type { IModelLimb } from "./IModelLimb";
+import { stationModelLimb } from "./stationModelLimb";
 
 /** A window frame whose left post is 0.2 wide and its sill 0.1 high. */
 const FRAME: IAutoMovieModelShapeExtrusion = {

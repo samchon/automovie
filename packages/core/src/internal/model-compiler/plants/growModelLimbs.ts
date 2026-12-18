@@ -13,7 +13,8 @@ import type { IModelGrownLimb } from "./IModelGrownLimb";
 import type { IModelGrowth } from "./IModelGrowth";
 import { MODEL_PLANT_TRIANGLES } from "./MODEL_PLANT_TRIANGLES";
 import { prepareModelDraw } from "./prepareModelDraw";
-import { type IModelShoot, spreadModelShoots } from "./spreadModelShoots";
+import type { IModelShoot } from "./IModelShoot";
+import { spreadModelShoots } from "./spreadModelShoots";
 
 /** A limb whose growth waits. */
 interface ISeedling extends Pick<IModelGrownLimb, "key" | "parent" | "level" | "sides"> {

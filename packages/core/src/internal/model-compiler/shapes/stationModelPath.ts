@@ -7,7 +7,8 @@ import type {
 
 import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import { quaternionFromBasis } from "../../rotation/rotationOperations/quaternionFromBasis";
-import { type IModelArcReading, readModelArc } from "./readModelArc";
+import type { IModelArcReading } from "./IModelArcReading";
+import { readModelArc } from "./readModelArc";
 
 /**
  * The frame at an angle of one of a path's elliptic arcs: `+X` along the arc as

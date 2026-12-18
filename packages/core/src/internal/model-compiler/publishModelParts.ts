@@ -81,7 +81,7 @@ export function publishModelParts(context: IModelContext): IModelPublication {
         `its texture names "${texture}", which is none of the declaration's images`,
       );
     const material: IAutoMovieMaterial = paintModelPart(
-      member.element ?? member.line!,
+      (member.element ?? member.line)!,
       member.element?.shape.type === "foliage",
       member.element?.shape.type === "sheet",
     );

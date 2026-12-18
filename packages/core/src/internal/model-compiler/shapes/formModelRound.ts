@@ -12,7 +12,8 @@ import { UP } from "../../vectors/vector3/UP";
 import { ZERO } from "../../vectors/vector3/ZERO";
 import type { IModelSolid } from "../IModelSolid";
 import { createModelCell } from "./createModelCell";
-import { divideModelCircle, type IModelArc } from "./divideModelArc";
+import { divideModelCircle } from "./divideModelCircle";
+import type { IModelArc } from "./IModelArc";
 
 /**
  * The convex cells of a wall turned about local Y, by section and then by

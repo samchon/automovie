@@ -15,8 +15,10 @@ import type { IModelContacts } from "../IModelContacts";
 import type { IModelContext } from "../IModelContext";
 import type { IModelMember } from "../IModelMember";
 import { attemptModel } from "../attemptModel";
-import { locateModelAnchor, type IModelLocation } from "../locateModelAnchor";
-import { readModelPart, type IModelPartReading } from "../readModelPart";
+import type { IModelLocation } from "../IModelLocation";
+import { locateModelAnchor } from "../locateModelAnchor";
+import type { IModelPartReading } from "../IModelPartReading";
+import { readModelPart } from "../readModelPart";
 import { holdModelLine } from "./holdModelLine";
 
 /**

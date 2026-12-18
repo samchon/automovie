@@ -2,7 +2,8 @@ import type { IAutoMovieModelPhysics } from "@automovie/interface";
 
 import type { IModelBounds } from "../IModelBounds";
 import type { IModelContext } from "../IModelContext";
-import { readModelPart, type IModelPartReading } from "../readModelPart";
+import type { IModelPartReading } from "../IModelPartReading";
+import { readModelPart } from "../readModelPart";
 import { measureModelBounds } from "../shapes/measureModelBounds";
 import type { IModelLoad } from "./IModelLoad";
 

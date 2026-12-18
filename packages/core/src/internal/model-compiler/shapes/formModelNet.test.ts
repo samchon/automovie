@@ -7,7 +7,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { crossModelOutline, type IModelChord } from "./crossModelOutline";
+import type { IModelChord } from "./IModelChord";
+import { crossModelOutline } from "./crossModelOutline";
 import { formModelNet } from "./formModelNet";
 
 function mesh(shape: IAutoMovieModelShapeNet): IAutoMovieMesh {

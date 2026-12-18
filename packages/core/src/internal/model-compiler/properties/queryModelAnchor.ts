@@ -24,13 +24,13 @@ import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
 import { orientModelAnchor } from "../orientModelAnchor";
 import { placeModelAnchor } from "../placeModelAnchor";
 import { supportModelSolid } from "../shapes/supportModelSolid";
-import {
-  clipModelSolid,
-  type IModelClip,
-  type IModelCrossing,
-} from "./clipModelSolid";
-import { placeModelPart, type IModelPlacement } from "./placeModelPart";
-import { projectModelSolid, type IModelProjection } from "./projectModelSolid";
+import type { IModelClip } from "./IModelClip";
+import type { IModelCrossing } from "./IModelCrossing";
+import { clipModelSolid } from "./clipModelSolid";
+import type { IModelPlacement } from "./IModelPlacement";
+import { placeModelPart } from "./placeModelPart";
+import type { IModelProjection } from "./IModelProjection";
+import { projectModelSolid } from "./projectModelSolid";
 
 /** An anchor that starts at a `cast`, the `nearest` or the `farthest` point. */
 type IQuery = Pick<

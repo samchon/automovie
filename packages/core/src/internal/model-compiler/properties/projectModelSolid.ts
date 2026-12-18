@@ -1,6 +1,5 @@
 import type {
   IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalShapeNearest,
   IAutoMoviePrimitiveShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -11,12 +10,7 @@ import { subtract } from "../../vectors/vector3/subtract";
 import type { IModelSolid } from "../IModelSolid";
 import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
 import { readModelCollider } from "./readModelCollider";
-
-/** A solid's nearest surface point, all in the solid's frame. */
-export type IModelProjection = Pick<
-  IAutoMoviePhysicalShapeNearest.IResult,
-  "distance" | "point" | "normal"
->;
+import type { IModelProjection } from "./IModelProjection";
 
 /**
  * The point of a solid's surface nearest a point, with the outward normal

@@ -71,13 +71,13 @@ function shareModelRest(
       context,
       name,
     ).member;
-    if ((element ?? line!).share !== undefined)
+    if ((element ?? line)!.share !== undefined)
       throw new Error(`"${name}" states a share, which waits for this radius`);
     let volume: number = 0;
     for (const solid of form!.solids) volume += solid.volume;
     rest -=
       element?.mass ??
-      (volume * density * readDensity(element ?? line!)) / own;
+      (volume * density * readDensity((element ?? line)!)) / own;
   }
   return Math.max(0, rest) / parts.filter(sharesModelRest).length;
 }

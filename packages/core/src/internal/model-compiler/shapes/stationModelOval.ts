@@ -6,7 +6,7 @@ import type {
 import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import { quaternionFromBasis } from "../../rotation/rotationOperations/quaternionFromBasis";
 import { stationModelBar } from "../stationModelBar";
-import type { IModelOvalSize } from "./sizeModelOval";
+import type { IModelOvalSize } from "./IModelOvalSize";
 
 /**
  * The frame at a share of an oval bar's length, on its axis or at an angle on

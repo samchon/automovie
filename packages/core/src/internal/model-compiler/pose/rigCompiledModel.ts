@@ -6,9 +6,7 @@ import type {
 import { lowerArticulations } from "../../entity-preparation/lowerArticulations";
 import { lowerContacts } from "../../entity-preparation/lowerContacts";
 import { IDENTITY_TRANSFORM } from "../../keyframes/motion-sampling/IDENTITY_TRANSFORM";
-
-/** The link that no joint moves. */
-export const MODEL_ROOT_LINK = "";
+import { MODEL_ROOT_LINK } from "./MODEL_ROOT_LINK";
 
 /**
  * A compiled model's joints as Core's articulated rig: one link for each joint,

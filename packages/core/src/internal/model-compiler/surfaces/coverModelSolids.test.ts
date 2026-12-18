@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 
 import type { IModelSkinMesh } from "./IModelSkinMesh";
 import { coverModelSolids } from "./coverModelSolids";
-import type { ModelSegment } from "./joinModelBars";
+import type { ModelSegment } from "./ModelSegment";
 
 /** The corners of a box between two opposite corners. */
 function box(low: number, high: number): IAutoMovieVector3[] {

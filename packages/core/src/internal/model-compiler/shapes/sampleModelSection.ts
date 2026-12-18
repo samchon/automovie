@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
-import { ANGULAR, divideModelCircle, type IModelArc } from "./divideModelArc";
+import { ANGULAR } from "./ANGULAR";
+import { divideModelCircle } from "./divideModelCircle";
+import type { IModelArc } from "./IModelArc";
 import { readModelPoint } from "./readModelPoint";
 
 /**

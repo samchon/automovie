@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMoviePrimitiveShape,
   IAutoMovieVector3,
@@ -7,7 +8,7 @@ import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import { TRANSFORM_TOLERANCE } from "../../shot-contract/TRANSFORM_TOLERANCE";
 import { UP } from "../../vectors/vector3/UP";
 import { dot } from "../../vectors/vector3/dot";
-import type { IModelRelated } from "./relateModelPart";
+import type { IModelRelated } from "./IModelRelated";
 
 /**
  * The largest force across a bar at a site before it breaks at its root.
@@ -44,5 +45,5 @@ export function bearModelBar(
   const reach: number = Math.abs(dot(root, rotateVector(only![1].rotation, UP)));
   if (!(reach > TRANSFORM_TOLERANCE && reach < Infinity))
     throw new Error("the bar is fixed at the site itself, so no force bends it");
-  return (Math.PI * shape.radius ** 3 * rupture) / (4 * reach);
+  return (Math.PI * powBinary64(shape.radius, 3) * rupture) / (4 * reach);
 }

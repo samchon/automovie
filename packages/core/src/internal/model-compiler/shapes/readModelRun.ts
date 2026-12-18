@@ -7,19 +7,9 @@ import { cross } from "../../vectors/vector3/cross";
 import { subtract } from "../../vectors/vector3/subtract";
 import type { IModelContext } from "../IModelContext";
 import { placeModelAnchor } from "../placeModelAnchor";
-import { createModelBar, type IModelBar } from "./createModelBar";
-
-/** The line between two anchors, in the model. */
-export interface IModelRun {
-  readonly from: IAutoMovieVector3;
-  readonly to: IAutoMovieVector3;
-
-  /** Midway between them. */
-  readonly middle: IAutoMovieVector3;
-
-  /** Distance between them, metres. */
-  readonly length: number;
-}
+import type { IModelBar } from "./IModelBar";
+import { createModelBar } from "./createModelBar";
+import type { IModelRun } from "./IModelRun";
 
 /**
  * Read the line a part runs along whose X stays a stated direction.

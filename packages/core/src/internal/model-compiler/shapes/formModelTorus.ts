@@ -5,9 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IModelSolid } from "../IModelSolid";
-import { createModelBar, type IModelBar } from "./createModelBar";
+import type { IModelBar } from "./IModelBar";
+import { createModelBar } from "./createModelBar";
 import { createModelRod } from "./createModelRod";
-import { divideModelTorus, type IModelTorusDivision } from "./divideModelTorus";
+import type { IModelTorusDivision } from "./IModelTorusDivision";
+import { divideModelTorus } from "./divideModelTorus";
 import { formModelRound } from "./formModelRound";
 import { sampleModelArc } from "./sampleModelArc";
 

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieCompiledModel,
   IAutoMovieCompiledModelPose,
   IAutoMovieModelPart,
@@ -12,15 +11,11 @@ import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import { UP } from "../../vectors/vector3/UP";
 import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
 import { holdModelLine } from "../properties/holdModelLine";
-import { createModelBar, type IModelBar } from "../shapes/createModelBar";
+import type { IModelBar } from "../shapes/IModelBar";
+import { createModelBar } from "../shapes/createModelBar";
 import { spanModelLine } from "../spanModelLine";
 import { frameOfPart } from "./frameOfPart";
-
-/** Lays a model's lines again between ends that moved, in place. */
-export type ModelLineLayer = <Contact extends IAutoMovieAffordance>(
-  parts: IAutoMovieModelPart[],
-  affordances: Contact[],
-) => ReadonlyMap<string, IAutoMovieCompiledModelPose.ILine>;
+import type { ModelLineLayer } from "./ModelLineLayer";
 
 /**
  * Prepare a compiled model's lines: each after the lines its ends stand on.

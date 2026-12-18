@@ -14,7 +14,7 @@ import { bendModelBar } from "./bends/bendModelBar";
 import { layModelBar } from "./layModelBar";
 import { endModelBar } from "./endModelBar";
 import { solveModelRadius } from "./properties/solveModelRadius";
-import type { IModelRod } from "./shapes/createModelRod";
+import type { IModelRod } from "./shapes/IModelRod";
 import { MODEL_SHORTEST_BAR } from "./shapes/MODEL_SHORTEST_BAR";
 import { rimModelBar } from "./shapes/rimModelBar";
 

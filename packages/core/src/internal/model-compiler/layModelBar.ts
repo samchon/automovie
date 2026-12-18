@@ -1,8 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IModelLaidService } from "./IModelLaidService";
-import { createModelBar, type IModelBar } from "./shapes/createModelBar";
-import { createModelRod, type IModelRod } from "./shapes/createModelRod";
+import type { IModelBar } from "./shapes/IModelBar";
+import { createModelBar } from "./shapes/createModelBar";
+import type { IModelRod } from "./shapes/IModelRod";
+import { createModelRod } from "./shapes/createModelRod";
 
 /** A straight bar between two points of the model, as one solid. */
 export function layModelBar(

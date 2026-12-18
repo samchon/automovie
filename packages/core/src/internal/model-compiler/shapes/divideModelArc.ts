@@ -1,18 +1,6 @@
-import type { IAutoMovieModelShapeTube } from "@automovie/interface";
-
 import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
-
-/** Equal steps over a part of a circle. */
-export interface IModelArc {
-  /** The angle of each corner, radians; a whole circle does not repeat the first. */
-  readonly angles: readonly number[];
-
-  /** The signed step, radians. */
-  readonly step: number;
-
-  /** Whether the last corner is the first again. */
-  readonly full: boolean;
-}
+import type { IModelArc } from "./IModelArc";
+import { ANGULAR } from "./ANGULAR";
 
 /**
  * Divide a part of a circle into equal steps.
@@ -53,21 +41,3 @@ export function divideModelArc(
     full,
   };
 }
-
-/**
- * Divide the arc a turned shape states, the whole circle when it states none.
- *
- * @throws {Error} Also if the arc runs backwards.
- */
-export function divideModelCircle(
-  arc: IAutoMovieModelShapeTube.IArc | undefined,
-  segments: number,
-): IModelArc {
-  const { from, to }: IAutoMovieModelShapeTube.IArc = arc ?? { from: 0, to: 360 };
-  if (!(to > from))
-    throw new Error(`its arc from ${from} to ${to} degrees is no part of a circle`);
-  return divideModelArc(from, to, segments);
-}
-
-/** `Precision::Angular` of OCCT's `Precision.hxx`, radians. */
-export const ANGULAR: number = 1e-12;

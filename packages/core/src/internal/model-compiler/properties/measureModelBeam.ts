@@ -6,7 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IModelContext } from "../IModelContext";
-import { readModelPart, type IModelPartReading } from "../readModelPart";
+import type { IModelPartReading } from "../IModelPartReading";
+import { readModelPart } from "../readModelPart";
 
 /**
  * A hinge's limb as a beam: the round straight bar it carries, from the hinge

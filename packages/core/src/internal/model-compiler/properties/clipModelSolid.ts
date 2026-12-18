@@ -11,21 +11,8 @@ import { addScaled } from "../../vectors/vector3/addScaled";
 import { dot } from "../../vectors/vector3/dot";
 import { scale } from "../../vectors/vector3/scale";
 import type { IModelSolid } from "../IModelSolid";
-
-/** Where a line crosses a solid's surface. */
-export interface IModelCrossing {
-  /** Metres along the line from its point, negative behind it. */
-  readonly along: number;
-
-  /** Outward unit normal of the surface crossed, in the solid's frame. */
-  readonly normal: IAutoMovieVector3;
-}
-
-/** The part of a line that lies in a solid. */
-export interface IModelClip {
-  readonly enter: IModelCrossing;
-  readonly exit: IModelCrossing;
-}
+import type { IModelCrossing } from "./IModelCrossing";
+import type { IModelClip } from "./IModelClip";
 
 type IPlane = Pick<IAutoMoviePhysicalHullFaces.IFace, "normal" | "offset">;
 

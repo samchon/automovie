@@ -5,11 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type IModelHull,
-  type ModelCollider,
-  readModelCollider,
-} from "./readModelCollider";
+import type { IModelHull } from "./IModelHull";
+import type { ModelCollider } from "./ModelCollider";
+import { readModelCollider } from "./readModelCollider";
 
 /** The contact material every collider of a model cites. */
 const MATERIAL: string = "archetype";
@@ -99,6 +97,8 @@ function placeShape(
           (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
         ),
       };
+    case "capsule":
+    case "sphere":
     default:
       return { ...base, ...shape };
   }

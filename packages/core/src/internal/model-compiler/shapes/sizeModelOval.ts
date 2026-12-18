@@ -1,15 +1,7 @@
 import type { IAutoMovieModelOvalSection } from "@automovie/interface";
 
 import { ellipsePerimeterRamanujan1 } from "../../ellipse-atlas/ellipsePerimeterRamanujan1";
-
-/** The semi-axes of an oval section, metres. */
-export interface IModelOvalSize {
-  /** Along its X. */
-  readonly across: number;
-
-  /** Along its Z. */
-  readonly along: number;
-}
+import type { IModelOvalSize } from "./IModelOvalSize";
 
 /**
  * Compute an oval section's semi-axes from whichever pair it states.

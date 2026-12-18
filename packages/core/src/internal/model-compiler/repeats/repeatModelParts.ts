@@ -11,23 +11,15 @@ import type {
 
 import { attemptModel } from "../attemptModel";
 import { laidModelService } from "../laidModelService";
-import { copyModelEntry, type IModelCopy } from "./copyModelEntry";
-import {
-  frameModelCopies,
-  type IModelCourse,
-  type ModelCopyPlace,
-} from "./frameModelCopies";
-import { type IModelCopyEnds, nameModelCopies } from "./nameModelCopies";
+import type { IModelCopy } from "./IModelCopy";
+import { copyModelEntry } from "./copyModelEntry";
+import type { IModelCourse } from "./IModelCourse";
+import type { ModelCopyPlace } from "./ModelCopyPlace";
+import { frameModelCopies } from "./frameModelCopies";
+import type { IModelCopyEnds } from "./IModelCopyEnds";
+import { nameModelCopies } from "./nameModelCopies";
 import { numberModelCopies } from "./numberModelCopies";
-
-/** A declaration with every repeat written out. */
-export interface IModelRepetition {
-  /** The declaration with its parts, connections, joints, sites and mass. */
-  readonly declaration: IAutoMovieModelDeclaration;
-
-  /** The places of the copies, for their anchors only. */
-  readonly frames: readonly IAutoMovieModelSite[];
-}
+import type { IModelRepetition } from "./IModelRepetition";
 
 /**
  * Write out each repeat as parts, joints and sites of their own, before any id is

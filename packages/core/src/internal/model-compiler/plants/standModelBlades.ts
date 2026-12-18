@@ -11,39 +11,16 @@ import { cross, subtract } from "../../vectors/vector3";
 import type { IModelContext } from "../IModelContext";
 import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
 import { placeModelAnchor } from "../placeModelAnchor";
-import { type IModelPartReading, readModelPart } from "../readModelPart";
+import type { IModelPartReading } from "../IModelPartReading";
+import { readModelPart } from "../readModelPart";
 import type { IModelGrownLimb } from "./IModelGrownLimb";
 import { MODEL_PLANT_TRIANGLES } from "./MODEL_PLANT_TRIANGLES";
-import type { IModelBlade } from "./prepareModelBlade";
+import type { IModelBlade } from "./IModelBlade";
 import { prepareModelDraw } from "./prepareModelDraw";
-import { type IModelShoot, spreadModelShoots } from "./spreadModelShoots";
-
-/** Where one blade stands before it varies. */
-export interface IModelBladePlace {
-  /** Its base, whose `+Y` is the axis, twig or normal it leans off. */
-  readonly frame: IAutoMovieRigidTransform;
-
-  /** Turn about that, degrees; at 0 it leans to the frame's `+Z`. */
-  readonly turn: number;
-
-  /** Angle off it, degrees. */
-  readonly pitch: number;
-
-  /** Factor on its length and width. */
-  readonly size: number;
-}
-
-/** The places of a foliage's blades and the frame they are given in. */
-export interface IModelBladePlaces {
-  /** The foliage's frame in the model. */
-  readonly frame: IAutoMovieRigidTransform;
-
-  /** One entry per blade. */
-  readonly places: readonly IModelBladePlace[];
-
-  /** Metres per unit the blade is measured in. */
-  readonly scale: number;
-}
+import type { IModelShoot } from "./IModelShoot";
+import { spreadModelShoots } from "./spreadModelShoots";
+import type { IModelBladePlace } from "./IModelBladePlace";
+import type { IModelBladePlaces } from "./IModelBladePlaces";
 
 /**
  * Work out where a foliage's blades stand.

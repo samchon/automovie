@@ -25,10 +25,8 @@ import { nestModelAffordances } from "./nestModelAffordances";
 import { placeModelAnchor } from "./placeModelAnchor";
 import { completeModelSite } from "./properties/completeModelSite";
 import { measureModelBeam } from "./properties/measureModelBeam";
-import {
-  placeModelSite,
-  type IModelSitePlace,
-} from "./properties/placeModelSite";
+import type { IModelSitePlace } from "./properties/IModelSitePlace";
+import { placeModelSite } from "./properties/placeModelSite";
 import { readModelAnchor } from "./readModelAnchor";
 import { readModelPart } from "./readModelPart";
 

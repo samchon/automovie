@@ -6,7 +6,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { type IModelBladeStance, prepareModelBlade } from "./prepareModelBlade";
+import type { IModelBladeStance } from "./IModelBladeStance";
+import { prepareModelBlade } from "./prepareModelBlade";
 
 const LEAF: IAutoMovieModelBlade = {
   length: 0.1,

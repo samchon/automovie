@@ -3,7 +3,7 @@ import type { IAutoMovieModelShapeTorus } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { measureModelTorusSegment } from "./divideModelTorus";
+import { measureModelTorusSegment } from "./measureModelTorusSegment";
 import { formModelTorus } from "./formModelTorus";
 
 describe("measureModelTorusSegment", () => {

@@ -5,9 +5,10 @@ import type {
 
 import type { IModelSolid } from "../IModelSolid";
 import { createModelCell } from "./createModelCell";
-import { divideModelCircle, type IModelArc } from "./divideModelArc";
+import { divideModelCircle } from "./divideModelCircle";
+import type { IModelArc } from "./IModelArc";
 import { measureModelDome } from "./measureModelDome";
-import type { IModelOvalSize } from "./sizeModelOval";
+import type { IModelOvalSize } from "./IModelOvalSize";
 
 /**
  * An oval bar along local Y with domed or flat ends, as one convex cell centred

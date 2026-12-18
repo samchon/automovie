@@ -1,9 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { vectorClose } from "../../shot-contract/vectorClose";
-
-/** A bar from one point to another, metres. */
-export type ModelSegment = readonly [IAutoMovieVector3, IAutoMovieVector3];
+import type { ModelSegment } from "./ModelSegment";
 
 /**
  * The joints of bars that meet end to end, in order, whichever way each bar

@@ -8,14 +8,7 @@ import type { IModelCoursePlace } from "./IModelCoursePlace";
 import { checkModelCount } from "./checkModelCount";
 import { shareModelPlace } from "./shareModelPlace";
 import { stepsOn } from "./stepsOn";
-
-/** The copies on a line and the place one more step on. */
-export interface IModelLinePlaces {
-  readonly places: readonly IModelCoursePlace[];
-
-  /** The end of the last copy's step, or `null` where the length has none. */
-  readonly end: IModelCoursePlace | null;
-}
+import type { IModelLinePlaces } from "./IModelLinePlaces";
 
 /**
  * Place copies along a straight line.

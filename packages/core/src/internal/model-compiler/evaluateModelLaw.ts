@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IAutoMovieModelLaw } from "@automovie/interface";
 
 /**
@@ -40,11 +41,11 @@ export function evaluateModelLaw(
       if (power !== undefined)
         product *=
           typeof power === "number"
-            ? values[name]! ** power
-            : (values[name]! / power.per) ** power.power;
+            ? powBinary64(values[name]!, power)
+            : powBinary64((values[name]! / power.per), power.power);
     for (const [name, power] of Object.entries(cosines))
       if (power !== undefined)
-        product *= Math.cos((values[name]! * Math.PI) / 180) ** power;
+        product *= powBinary64(Math.cos((values[name]! * Math.PI) / 180), power);
     sum +=
       exponent === undefined
         ? product

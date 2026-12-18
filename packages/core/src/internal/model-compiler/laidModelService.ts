@@ -11,18 +11,7 @@ import { MODEL_OVAL_SERVICE } from "./shapes/MODEL_OVAL_SERVICE";
 import { MODEL_PLATE_SERVICE } from "./shapes/MODEL_PLATE_SERVICE";
 import { MODEL_STRAP_SERVICE } from "./shapes/MODEL_STRAP_SERVICE";
 import { MODEL_SKIN_SERVICE } from "./surfaces/MODEL_SKIN_SERVICE";
-
-/** A part laid by the parts it names, with its service bound to its shape. */
-export interface IModelLaying {
-  /** What it reads. */
-  readonly reads: IModelLaidService.IReads;
-
-  /** Whether it is left out, once those are placed. */
-  readonly leaves: (context: IModelContext) => boolean;
-
-  /** Computes it, once those are placed. */
-  readonly lay: (context: IModelContext) => IModelLaidService.ILaid;
-}
+import type { IModelLaying } from "./IModelLaying";
 
 /** The laying of a line or of a shape other parts place, or `null`. */
 export function laidModelService(member: IModelMember): IModelLaying | null {
@@ -43,6 +32,30 @@ export function laidModelService(member: IModelMember): IModelLaying | null {
       return bind(member, MODEL_DRAPE_SERVICE, shape);
     case "foliage":
       return bind(member, MODEL_FOLIAGE_SERVICE, shape);
+    case "assembly":
+    case "bar":
+    case "box":
+    case "capsule":
+    case "cone":
+    case "convex":
+    case "cylinder":
+    case "dome":
+    case "ellipsoid":
+    case "extrusion":
+    case "growth":
+    case "loft":
+    case "masonry":
+    case "net":
+    case "path":
+    case "revolution":
+    case "ring":
+    case "sheet":
+    case "sphere":
+    case "stone":
+    case "sweep":
+    case "torus":
+    case "track":
+    case "tube":
     default:
       return null;
   }

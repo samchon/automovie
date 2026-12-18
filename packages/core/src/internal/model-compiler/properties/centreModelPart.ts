@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoint } from "../../rigid-transforms/rigidTransform/preparePoint";
-import type { IModelPartReading } from "../readModelPart";
+import type { IModelPartReading } from "../IModelPartReading";
 import { averageModelPoints } from "./averageModelPoints";
 
 /**

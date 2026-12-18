@@ -2,20 +2,9 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { prepareCompose } from "../../rigid-transforms/rigidTransform/prepareCompose";
 import type { IModelContext } from "../IModelContext";
-import type { IModelSolid } from "../IModelSolid";
-import { readModelPart, type IModelPartReading } from "../readModelPart";
-
-/** A named part in the model. */
-export interface IModelPlacement {
-  /** Its frame. */
-  readonly frame: IAutoMovieRigidTransform;
-
-  /** Its solids, each with its frame. */
-  readonly solids: readonly (readonly [
-    IModelSolid,
-    IAutoMovieRigidTransform,
-  ])[];
-}
+import type { IModelPartReading } from "../IModelPartReading";
+import { readModelPart } from "../readModelPart";
+import type { IModelPlacement } from "./IModelPlacement";
 
 /**
  * Read a placed part's solids in the model.

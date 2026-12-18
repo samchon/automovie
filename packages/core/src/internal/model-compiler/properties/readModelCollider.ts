@@ -1,26 +1,14 @@
 import type {
   IAutoMovieCompiledModel,
   IAutoMovieGeometry,
-  IAutoMoviePhysicalHullFaces,
   IAutoMoviePrimitiveShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { buildPhysicalHullFaces } from "../../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { radialPrimitiveCorners } from "../../primitive-tessellation/radialPrimitiveCorners";
-
-/** A hull's corners and faces. */
-export interface IModelHull {
-  readonly points: readonly IAutoMovieVector3[];
-  readonly hull: IAutoMoviePhysicalHullFaces.IHull;
-}
-
-/** A solid's collider in its own frame, without a placement or a material. */
-export type ModelCollider =
-  | { kind: "box"; halfExtents: IAutoMovieVector3 }
-  | { kind: "sphere"; radius: number }
-  | { kind: "capsule"; radius: number; halfLength: number }
-  | ({ kind: "hull" } & IModelHull);
+import type { IModelHull } from "./IModelHull";
+import type { ModelCollider } from "./ModelCollider";
 
 /**
  * The collider of one solid, or `null` for a plane or a drawn surface.

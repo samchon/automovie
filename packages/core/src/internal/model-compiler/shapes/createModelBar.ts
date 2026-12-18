@@ -1,21 +1,10 @@
-import type {
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { shortestArcBetween } from "../../rotation/shortestArcBetween";
 import { distance } from "../../vectors/vector3/distance";
 import { subtract } from "../../vectors/vector3/subtract";
 import { MODEL_SHORTEST_BAR } from "./MODEL_SHORTEST_BAR";
-
-/** A bar's length and its frame: midway, with `+Y` from the first end on. */
-export interface IModelBar {
-  /** Distance between the ends, metres. */
-  readonly length: number;
-
-  /** The bar's frame in the space its ends are given in. */
-  readonly frame: IAutoMovieRigidTransform;
-}
+import type { IModelBar } from "./IModelBar";
 
 /**
  * The bar between two points: midpoint, length and the least turn from `+Y`.

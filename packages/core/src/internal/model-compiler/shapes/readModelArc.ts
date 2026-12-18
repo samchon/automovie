@@ -3,14 +3,10 @@ import type {
   IAutoMovieProfilePoint,
 } from "@automovie/interface";
 
-import { divideModelArc, type IModelArc } from "./divideModelArc";
+import type { IModelArc } from "./IModelArc";
+import { divideModelArc } from "./divideModelArc";
 import { sizeModelArc } from "./sizeModelArc";
-
-/** An elliptic arc's steps and the ellipse its corners lie on. */
-export interface IModelArcReading extends IModelArc {
-  /** Semi-axes of the ellipse through the corners, metres. */
-  readonly radii: IAutoMovieProfilePoint;
-}
+import type { IModelArcReading } from "./IModelArcReading";
 
 /**
  * Read an elliptic arc's corners as an ellipse and equal steps.

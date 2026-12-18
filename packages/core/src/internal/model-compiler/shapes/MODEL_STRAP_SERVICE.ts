@@ -10,16 +10,16 @@ import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
 import type { IModelSolid } from "../IModelSolid";
 import { placeModelAnchor } from "../placeModelAnchor";
-import { createModelBar, type IModelBar } from "./createModelBar";
+import type { IModelBar } from "./IModelBar";
+import { createModelBar } from "./createModelBar";
 import { createModelRod } from "./createModelRod";
 import { divideModelRoute } from "./divideModelRoute";
 import { inflateModelOutline } from "./inflateModelOutline";
-import { type IModelStrapRoute, routeModelStrap } from "./routeModelStrap";
-import {
-  type IModelPartSection,
-  liftModelSectionPoint,
-  sectionModelPart,
-} from "./sectionModelPart";
+import type { IModelStrapRoute } from "./IModelStrapRoute";
+import { routeModelStrap } from "./routeModelStrap";
+import type { IModelPartSection } from "./IModelPartSection";
+import { liftModelSectionPoint } from "./liftModelSectionPoint";
+import { sectionModelPart } from "./sectionModelPart";
 
 /**
  * Builds a `strap`: {@link routeModelStrap} round the part's cut a radius and the

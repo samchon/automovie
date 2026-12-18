@@ -5,7 +5,8 @@ import type {
 
 import type { IModelSolid } from "../IModelSolid";
 import { createModelCell } from "./createModelCell";
-import { divideModelCircle, type IModelArc } from "./divideModelArc";
+import { divideModelCircle } from "./divideModelCircle";
+import type { IModelArc } from "./IModelArc";
 
 /**
  * A flat-faced ellipsoid, or a sector of one, as one convex cell.

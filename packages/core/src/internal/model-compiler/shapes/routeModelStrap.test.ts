@@ -3,7 +3,8 @@ import type { IAutoMovieProfilePoint } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { type IModelStrapRoute, routeModelStrap } from "./routeModelStrap";
+import type { IModelStrapRoute } from "./IModelStrapRoute";
+import { routeModelStrap } from "./routeModelStrap";
 
 const CORNERS: number = 720;
 

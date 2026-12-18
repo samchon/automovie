@@ -1,17 +1,8 @@
-import type {
-  IAutoMovieModelShapeStrut,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IModelSolid } from "../IModelSolid";
 import { createModelPrimitive } from "./createModelPrimitive";
-
-/** A bar's thickness in metres and its ends. */
-export interface IModelRod {
-  readonly radius?: number | undefined;
-  readonly section?: IAutoMovieModelShapeStrut.ISection | undefined;
-  readonly round?: boolean | undefined;
-}
+import type { IModelRod } from "./IModelRod";
 
 /**
  * A straight bar along local Y, centred on its frame: a cylinder, a capsule whose

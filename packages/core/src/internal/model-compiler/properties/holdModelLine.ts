@@ -11,18 +11,7 @@ import { TRANSFORM_TOLERANCE } from "../../shot-contract/TRANSFORM_TOLERANCE";
 import { vectorClose } from "../../shot-contract/vectorClose";
 import { dot } from "../../vectors/vector3/dot";
 import { scale } from "../../vectors/vector3/scale";
-
-/** A taut line as a holding site meets it. */
-export interface IModelHeldLine {
-  /** Unit direction of the line, either way. */
-  readonly along: IAutoMovieVector3;
-
-  /** Its whole length, metres. */
-  readonly length: number;
-
-  /** Metres it runs on beyond the site. */
-  readonly overhang: number;
-}
+import type { IModelHeldLine } from "./IModelHeldLine";
 
 /**
  * Turn a site that holds a line so that its `+X` follows it.

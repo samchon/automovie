@@ -9,7 +9,9 @@ import { dot } from "../../vectors/vector3/dot";
 import { scale } from "../../vectors/vector3/scale";
 import type { IModelSolid } from "../IModelSolid";
 import { createModelCell } from "./createModelCell";
-import { ANGULAR, divideModelCircle, type IModelArc } from "./divideModelArc";
+import { ANGULAR } from "./ANGULAR";
+import { divideModelCircle } from "./divideModelCircle";
+import type { IModelArc } from "./IModelArc";
 
 /**
  * The convex cells of a wall between two ellipsoids, by band and then by sector.

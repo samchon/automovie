@@ -11,8 +11,10 @@ import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
 import { stateModelStation } from "../stateModelStation";
 import { formModelOval } from "./formModelOval";
-import { type IModelRun, readModelRun } from "./readModelRun";
-import { type IModelOvalSize, sizeModelOval } from "./sizeModelOval";
+import type { IModelRun } from "./IModelRun";
+import { readModelRun } from "./readModelRun";
+import type { IModelOvalSize } from "./IModelOvalSize";
+import { sizeModelOval } from "./sizeModelOval";
 import { stationModelOval } from "./stationModelOval";
 
 /**

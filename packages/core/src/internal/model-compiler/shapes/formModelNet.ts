@@ -8,11 +8,9 @@ import { readGeometryFailureReason } from "../../geometry-result/readGeometryFai
 import { buildPolyhedron } from "../../mesh-building/buildPolyhedron";
 import { canonicalRegion } from "../../planar-region/canonicalRegion";
 import type { IModelForm } from "../IModelForm";
-import {
-  crossModelOutline,
-  type IModelChord,
-  transposeModelOutline,
-} from "./crossModelOutline";
+import type { IModelChord } from "./IModelChord";
+import { transposeModelOutline } from "./transposeModelOutline";
+import { crossModelOutline } from "./crossModelOutline";
 import { isConvexRing } from "./isConvexRing";
 import { sampleModelOutline } from "./sampleModelOutline";
 

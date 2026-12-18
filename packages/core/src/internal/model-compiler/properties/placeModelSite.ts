@@ -10,15 +10,9 @@ import { subtract } from "../../vectors/vector3/subtract";
 import type { IModelContext } from "../IModelContext";
 import { orientModelAnchor } from "../orientModelAnchor";
 import { placeModelAnchor } from "../placeModelAnchor";
-import { createModelBar, type IModelBar } from "../shapes/createModelBar";
-
-/** Where a site lies in the model. */
-export interface IModelSitePlace {
-  readonly frame: IAutoMovieRigidTransform;
-
-  /** Distance between its two ends, metres, or `null` for a site at one. */
-  readonly span: number | null;
-}
+import type { IModelBar } from "../shapes/IModelBar";
+import { createModelBar } from "../shapes/createModelBar";
+import type { IModelSitePlace } from "./IModelSitePlace";
 
 /**
  * A site's frame in the model, midway between its ends when it has two.

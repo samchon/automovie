@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
 import type { AutoMovieModelSpace } from "@automovie/interface";
 
 /**
@@ -25,7 +26,7 @@ export function shareModelPlace(
     const { octave } = space;
     if (!(octave > 0 && octave < Infinity))
       throw new Error(`an octave cannot have ${octave} steps`);
-    return 1 - 2 ** (-index / octave);
+    return 1 - powBinary64(2, -index / octave);
   }
   switch (space) {
     case "start":

@@ -9,9 +9,10 @@ import { distance } from "../../vectors/vector3/distance";
 import { dot } from "../../vectors/vector3/dot";
 import { normalize } from "../../vectors/vector3/normalize";
 import { subtract } from "../../vectors/vector3/subtract";
-import { type IModelOvalSize, sizeModelOval } from "../shapes/sizeModelOval";
+import type { IModelOvalSize } from "../shapes/IModelOvalSize";
+import { sizeModelOval } from "../shapes/sizeModelOval";
 import type { IModelSkinSection } from "./IModelSkinSection";
-import type { ModelSegment } from "./joinModelBars";
+import type { ModelSegment } from "./ModelSegment";
 
 /**
  * The sections of a chain, from its first end to its last.

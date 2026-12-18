@@ -4,22 +4,13 @@ import type {
   IAutoMovieCompiledModel,
   IAutoMovieJoint,
   IAutoMovieResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { ARTICULATION_KINDS } from "../../affordance-admission/ARTICULATION_KINDS";
 import { articulationJoint } from "../../entity-preparation/articulationJoint";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import { createModelError } from "../createModelError";
-
-/** The line a joint turns about, in the model's space at rest. */
-export interface IModelTurningJoint {
-  /** A point of the line, metres. */
-  readonly point: IAutoMovieVector3;
-
-  /** Unit direction. */
-  readonly axis: IAutoMovieVector3;
-}
+import type { IModelTurningJoint } from "./IModelTurningJoint";
 
 /** Find a joint that turns about one axis, or refuse the name with them all. */
 export function readModelTurningJoint(

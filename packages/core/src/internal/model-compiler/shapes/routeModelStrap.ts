@@ -3,15 +3,7 @@ import type { IAutoMovieProfilePoint } from "@automovie/interface";
 import { outlineCentroid } from "../../planar-outline/outlineCentroid";
 import { prepareNearestOnSegment } from "../../planar-polygon-edges/prepareNearestOnSegment";
 import { clipConvexInterval } from "../../segment-geometry/clipConvexInterval";
-
-/** The way of a taut line round an outline. */
-export interface IModelStrapRoute {
-  /** Its corners, from the first end to the last. */
-  readonly points: readonly IAutoMovieProfilePoint[];
-
-  /** The number of the corner where it last touches, or `null` if none. */
-  readonly last: number | null;
-}
+import type { IModelStrapRoute } from "./IModelStrapRoute";
 
 /**
  * The shortest line between two ends that passes a convex outline on one side.

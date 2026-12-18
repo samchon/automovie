@@ -10,10 +10,8 @@ import { createModelError } from "../createModelError";
 import { combineModelBodies } from "./combineModelBodies";
 import { readModelBodies } from "./readModelBodies";
 import { readModelMoment } from "./readModelMoment";
-import {
-  readModelTurningJoint,
-  type IModelTurningJoint,
-} from "./readModelTurningJoint";
+import type { IModelTurningJoint } from "./IModelTurningJoint";
+import { readModelTurningJoint } from "./readModelTurningJoint";
 
 /**
  * The moment of inertia at rest, about a turning joint's own axis, of all it

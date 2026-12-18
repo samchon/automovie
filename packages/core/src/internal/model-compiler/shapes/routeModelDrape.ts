@@ -1,16 +1,9 @@
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
 import { outlineCentroid } from "../../planar-outline/outlineCentroid";
-import { type IModelInflatedPoint, inflateModelOutline } from "./inflateModelOutline";
-
-/** The way once round an outline from where a direction leaves it. */
-export interface IModelDrapeRoute {
-  /** Its points a distance outside the outline, with their run over it. */
-  readonly points: readonly IModelInflatedPoint[];
-
-  /** Whether it runs counterclockwise. */
-  readonly counterclockwise: boolean;
-}
+import type { IModelInflatedPoint } from "./IModelInflatedPoint";
+import { inflateModelOutline } from "./inflateModelOutline";
+import type { IModelDrapeRoute } from "./IModelDrapeRoute";
 
 /**
  * The way once round a convex outline a distance outside it.

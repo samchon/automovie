@@ -9,7 +9,7 @@ import type {
 import type { IModelCompilation } from "./IModelCompilation";
 import type { IModelSolid } from "./IModelSolid";
 import type { IModelGrowth } from "./plants/IModelGrowth";
-import type { IModelLimb } from "./shapes/stationModelLimb";
+import type { IModelLimb } from "./shapes/IModelLimb";
 
 /** A part's shape in its own frame, shared by every part of equal shape. */
 export interface IModelForm {

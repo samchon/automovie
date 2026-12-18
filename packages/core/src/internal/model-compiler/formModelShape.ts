@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieModelAnchor,
-  IAutoMovieModelShape,
-} from "@automovie/interface";
+import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import type { IModelForm } from "./IModelForm";
 import type { IModelSolid } from "./IModelSolid";
@@ -26,27 +23,13 @@ import { formModelTorus } from "./shapes/formModelTorus";
 import { formModelTrack } from "./shapes/formModelTrack";
 import { formModelTube } from "./shapes/formModelTube";
 import { readModelPoint } from "./shapes/readModelPoint";
-import { stationModelLimb, type IModelLimb } from "./shapes/stationModelLimb";
+import type { IModelLimb } from "./shapes/IModelLimb";
+import { stationModelLimb } from "./shapes/stationModelLimb";
 import { stationModelLoft } from "./shapes/stationModelLoft";
 import { stationModelPath } from "./shapes/stationModelPath";
 import { stationModelTaper } from "./shapes/stationModelTaper";
 import { stateModelStation } from "./stateModelStation";
-
-/** A shape whose form depends on nothing but itself. */
-export type ModelOwnShape = Exclude<
-  IAutoMovieModelShape,
-  {
-    type:
-      | "strut"
-      | "plate"
-      | "oval"
-      | "strap"
-      | "drape"
-      | "foliage"
-      | "skin"
-      | "assembly";
-  }
->;
+import type { ModelOwnShape } from "./ModelOwnShape";
 
 /**
  * Call the service of a shape that depends on nothing but itself.
@@ -113,6 +96,11 @@ export function formModelShape(
       return formModelGrowth(shape);
     case "masonry":
       return formModelMasonry(shape);
+    case "box":
+    case "capsule":
+    case "cone":
+    case "cylinder":
+    case "sphere":
     default:
       return solid([createModelPrimitive(shape)]);
   }

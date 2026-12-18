@@ -9,11 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { lowerArticulations } from "../entity-preparation/lowerArticulations";
-import {
-  lowerContacts,
-  type ILoweredContacts,
-  type ILoweredJoint,
-} from "../entity-preparation/lowerContacts";
+import type { ILoweredContacts } from "../entity-preparation/ILoweredContacts";
+import type { ILoweredJoint } from "../entity-preparation/ILoweredJoint";
+import { lowerContacts } from "../entity-preparation/lowerContacts";
 import { preparePlacedEntity } from "../entity-preparation/preparePlacedEntity";
 import { prepareLocalPoint } from "../rigid-transforms/rigidTransform/prepareLocalPoint";
 import { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelative";

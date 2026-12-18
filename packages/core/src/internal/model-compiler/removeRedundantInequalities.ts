@@ -28,7 +28,7 @@ export function removeRedundantInequalities(
       .map(([name, value]: [string, number]): string =>
         JSON.stringify([name, value / scale]),
       )
-      .sort()
+      .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0))
       .join();
     const constant: number = row.constant / scale;
     const known: { slot: number; constant: number } | undefined =

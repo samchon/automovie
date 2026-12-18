@@ -2,16 +2,9 @@ import type { IAutoMovieModelShapeTorus } from "@automovie/interface";
 
 import { FILM_REFINEMENT } from "../../film-tolerance/FILM_REFINEMENT";
 import { readGjkAdjacentDouble } from "../../physical-shape/gjk/readGjkAdjacentDouble";
-import { divideModelCircle, type IModelArc } from "./divideModelArc";
-
-/** The steps a torus is drawn with. */
-export interface IModelTorusDivision extends IModelArc {
-  /** Straight segments over its arc. */
-  readonly segments: number;
-
-  /** Distance of the corners of its bent centre line from its axis, metres. */
-  readonly reach: number;
-}
+import { divideModelCircle } from "./divideModelCircle";
+import type { IModelArc } from "./IModelArc";
+import type { IModelTorusDivision } from "./IModelTorusDivision";
 
 /**
  * Divide a torus into straight segments.
@@ -31,23 +24,6 @@ export function divideModelTorus(
         ? shape.radius / Math.cos(circle.step / 2)
         : shape.radius,
   };
-}
-
-/**
- * Length of each straight segment of a torus along its centre line, metres: the
- * run a hand finds straight on a gymnast's ring or a hoop.
- *
- * It is the chord between two of the circle's corners, the length of a geometry
- * between two points in MuJoCo `da8449a12f` (`mjCGeom::Compile`,
- * `src/user/user_objects.cc`).
- *
- * @throws {Error} If its arc is no part of a circle or a step is too wide.
- */
-export function measureModelTorusSegment(
-  shape: IAutoMovieModelShapeTorus,
-): number {
-  const { reach, step }: IModelTorusDivision = divideModelTorus(shape);
-  return 2 * reach * Math.sin(step / 2);
 }
 
 /**

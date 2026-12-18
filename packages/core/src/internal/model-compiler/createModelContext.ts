@@ -15,10 +15,8 @@ import { hingeModelBend } from "./bends/hingeModelBend";
 import { prepareModelBend } from "./bends/prepareModelBend";
 import { createModelError } from "./createModelError";
 import { shareModelPieces } from "./properties/shareModelPieces";
-import {
-  repeatModelParts,
-  type IModelRepetition,
-} from "./repeats/repeatModelParts";
+import type { IModelRepetition } from "./repeats/IModelRepetition";
+import { repeatModelParts } from "./repeats/repeatModelParts";
 
 /**
  * Index a declaration's parts, lines, joints and sites, refusing a repeated id

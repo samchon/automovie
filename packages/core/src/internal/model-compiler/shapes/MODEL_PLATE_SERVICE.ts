@@ -13,7 +13,8 @@ import type { IModelContext } from "../IModelContext";
 import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
 import { createModelPrimitive } from "./createModelPrimitive";
-import { type IModelRun, readModelRun } from "./readModelRun";
+import type { IModelRun } from "./IModelRun";
+import { readModelRun } from "./readModelRun";
 
 /**
  * Builds a `plate`.

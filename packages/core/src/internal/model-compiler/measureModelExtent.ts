@@ -1,7 +1,8 @@
 import type { IModelBounds } from "./IModelBounds";
 import type { IModelContext } from "./IModelContext";
 import { MODEL_ORIGIN } from "./MODEL_ORIGIN";
-import { relateModelPart, type IModelRelated } from "./properties/relateModelPart";
+import type { IModelRelated } from "./properties/IModelRelated";
+import { relateModelPart } from "./properties/relateModelPart";
 import { measureModelBounds } from "./shapes/measureModelBounds";
 
 /**

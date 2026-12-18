@@ -1,31 +1,16 @@
-import type {
-  IAutoMovieModelAnchor,
-  IAutoMovieModelRepeat,
-} from "@automovie/interface";
+import type { IAutoMovieModelRepeat } from "@automovie/interface";
 
 import type { IModelCoursePlace } from "./IModelCoursePlace";
 import { checkModelCount } from "./checkModelCount";
 import { placeModelCircle } from "./placeModelCircle";
 import { placeModelHelix } from "./placeModelHelix";
-import { type IModelLinePlaces, placeModelLine } from "./placeModelLine";
+import type { IModelLinePlaces } from "./IModelLinePlaces";
+import { placeModelLine } from "./placeModelLine";
 import { placeModelOffset } from "./placeModelOffset";
 import { placeModelOval } from "./placeModelOval";
 import { stepsOn } from "./stepsOn";
-
-/** What moves and turns a copy from the repeat's frame to its own. */
-export type ModelCopyPlace = Pick<
-  IAutoMovieModelAnchor,
-  "spread" | "offset" | "turn"
->;
-
-/** The copies of a repeat on its course. */
-export interface IModelCourse {
-  /** Where each copy stands; at least one. */
-  readonly places: readonly ModelCopyPlace[];
-
-  /** What follows the last copy: the first, one more step or nothing. */
-  readonly after: "first" | ModelCopyPlace | null;
-}
+import type { ModelCopyPlace } from "./ModelCopyPlace";
+import type { IModelCourse } from "./IModelCourse";
 
 /**
  * State where each copy of a repeat stands, from the repeat's frame.

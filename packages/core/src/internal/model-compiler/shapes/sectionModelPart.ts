@@ -12,26 +12,9 @@ import { preparePoint } from "../../rigid-transforms/rigidTransform/preparePoint
 import { prepareRelative } from "../../rigid-transforms/rigidTransform/prepareRelative";
 import type { IModelContext } from "../IModelContext";
 import { placeModelAnchor } from "../placeModelAnchor";
-import { readModelPart, type IModelPartReading } from "../readModelPart";
-
-/**
- * The cut of a convex part by a plane. Its points have the plane's Z as their
- * first coordinate and its X as their second, so they run counterclockwise about
- * the plane's `+Y`.
- */
-export interface IModelPartSection {
-  /** The plane's frame in the model. */
-  readonly frame: IAutoMovieRigidTransform;
-
-  /** The cut's corners, counterclockwise. */
-  readonly outline: readonly IAutoMovieProfilePoint[];
-
-  /** A point of the model brought square into the plane. */
-  readonly point: (point: IAutoMovieVector3) => IAutoMovieProfilePoint;
-
-  /** A direction of the model brought square into the plane. */
-  readonly direction: (direction: IAutoMovieVector3) => IAutoMovieProfilePoint;
-}
+import type { IModelPartReading } from "../IModelPartReading";
+import { readModelPart } from "../readModelPart";
+import type { IModelPartSection } from "./IModelPartSection";
 
 /**
  * Cut a convex part by the plane square to an anchor's `+Y`.
@@ -97,14 +80,6 @@ export function sectionModelPart(
       return { x: local.z, y: local.x };
     },
   };
-}
-
-/** A point of a section's plane, in the plane's frame. */
-export function liftModelSectionPoint({
-  x,
-  y,
-}: IAutoMovieProfilePoint): IAutoMovieVector3 {
-  return { x: y, y: 0, z: x };
 }
 
 /** `tol.merge` of trimesh's `constants.py`, metres. */

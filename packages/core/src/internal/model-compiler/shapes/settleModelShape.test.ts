@@ -14,7 +14,8 @@ import { describe, it } from "vitest";
 import { createModelCell } from "./createModelCell";
 import { formModelExtrusion } from "./formModelExtrusion";
 import { formModelPath } from "./formModelPath";
-import { listModelShapeAnchors, settleModelShape } from "./settleModelShape";
+import { listModelShapeAnchors } from "./listModelShapeAnchors";
+import { settleModelShape } from "./settleModelShape";
 
 /** Away from the model's origin, its +Z along the model's +X. */
 const TURNED: IAutoMovieRigidTransform = {

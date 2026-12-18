@@ -3,10 +3,9 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import { inverse } from "../../rigid-transforms/rigidTransform/inverse";
 import { prepareCompose } from "../../rigid-transforms/rigidTransform/prepareCompose";
 import type { IModelContext } from "../IModelContext";
-import { readModelPart, type IModelPartReading } from "../readModelPart";
-
-/** A part's shapes with their frames in a site's. */
-export type IModelRelated = Pick<IModelPartReading, "solids" | "drawn">;
+import type { IModelPartReading } from "../IModelPartReading";
+import { readModelPart } from "../readModelPart";
+import type { IModelRelated } from "./IModelRelated";
 
 /**
  * Read a placed part's shapes in a site's frame.

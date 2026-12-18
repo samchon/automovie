@@ -1,7 +1,8 @@
 import type { IAutoMovieModelShapeBar } from "@automovie/interface";
 
 import type { IModelSolid } from "../IModelSolid";
-import { createModelBar, type IModelBar } from "./createModelBar";
+import type { IModelBar } from "./IModelBar";
+import { createModelBar } from "./createModelBar";
 import { createModelRod } from "./createModelRod";
 import { curveModelTaper } from "./curveModelTaper";
 

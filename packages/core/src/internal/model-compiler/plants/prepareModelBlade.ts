@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMesh,
   IAutoMovieModelBlade,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -8,43 +7,8 @@ import type {
 import { axisAngle } from "../../rotation/quaternion/axisAngle";
 import { multiply } from "../../rotation/quaternion/multiply";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
-
-/** Where one blade stands and how it differs from the declared one. */
-export interface IModelBladeStance {
-  /** Its base, metres. */
-  readonly position: IAutoMovieVector3;
-
-  /** Turns `+Y` to its midrib at the base and `+Z` to its upper face. */
-  readonly rotation: IAutoMovieQuaternion;
-
-  /** Factor on its length and width. */
-  readonly size: number;
-
-  /** Its `bend`, degrees. */
-  readonly bend: number;
-}
-
-/** The surface of a declared blade, ready to write at any stance. */
-export interface IModelBlade {
-  /** One-sided area of a blade of size 1, flat, square metres. */
-  readonly area: number;
-
-  /** Corners of one blade. */
-  readonly vertices: number;
-
-  /** Triangles of one blade. */
-  readonly triangles: number;
-
-  /** Append a blade to a mesh's arrays. */
-  readonly write: (
-    out: Pick<IAutoMovieMesh, "positions"> & {
-      normals: number[];
-      uvs: number[];
-      indices: number[];
-    },
-    stance: IModelBladeStance,
-  ) => void;
-}
+import type { IModelBladeStance } from "./IModelBladeStance";
+import type { IModelBlade } from "./IModelBlade";
 
 /**
  * Prepare the surface of a blade: a left edge, a midrib and a right edge, joined

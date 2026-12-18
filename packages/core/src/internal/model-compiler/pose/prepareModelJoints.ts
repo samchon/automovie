@@ -3,8 +3,6 @@ import type {
   IAutoMovieArchetypeError,
   IAutoMovieArticulatedRigReader,
   IAutoMovieConstraintError,
-  IAutoMovieResult,
-  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import type { ITravels } from "../../articulated-rig/ITravels";
@@ -14,36 +12,9 @@ import { prepareArticulatedRigReader } from "../../articulated-rig/prepareArticu
 import { prepareResolveTravels } from "../../articulated-rig/prepareResolveTravels";
 import { createModelError } from "../createModelError";
 import { rigCompiledModel } from "./rigCompiledModel";
-
-/** The links by place, or the finding on the joint values. */
-type Placed = IAutoMovieResult<
-  readonly (IAutoMovieTransform | undefined)[],
-  IAutoMovieArchetypeError,
-  null
->;
-
-/** Places the links at the joint values a caller sets. */
-type Reader = (state: Readonly<Partial<Record<string, number>>>) => Placed;
-
-/** A compiled model's joints, ready to be set. */
-export interface IModelJoints {
-  /** The place of each joint's link. */
-  readonly links: ReadonlyMap<string, number>;
-
-  /** The joint that carries each part. */
-  readonly carriers: ReadonlyMap<string, string>;
-
-  /** Places every link. */
-  readonly read: Reader;
-
-  /** Prepares the placing of some links and those that carry them. */
-  readonly demand: (links: readonly number[]) => Reader;
-
-  /** Every joint's value at an admitted state. */
-  readonly travels: (
-    state: Readonly<Partial<Record<string, number>>>,
-  ) => ReadonlyMap<string, number>;
-}
+import type { Placed } from "./Placed";
+import type { Reader } from "./Reader";
+import type { IModelJoints } from "./IModelJoints";
 
 /** Prepare a model's joints as Core's articulated rig reads them. */
 export function prepareModelJoints(

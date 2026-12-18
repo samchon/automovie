@@ -17,8 +17,10 @@ import { prepareRelative } from "../../rigid-transforms/rigidTransform/prepareRe
 import { createModelError } from "../createModelError";
 import { prepareModelShapes } from "../properties/prepareModelShapes";
 import { frameOfPart } from "./frameOfPart";
-import { prepareModelJoints, type IModelJoints } from "./prepareModelJoints";
-import { prepareModelLines, type ModelLineLayer } from "./prepareModelLines";
+import type { IModelJoints } from "./IModelJoints";
+import { prepareModelJoints } from "./prepareModelJoints";
+import type { ModelLineLayer } from "./ModelLineLayer";
+import { prepareModelLines } from "./prepareModelLines";
 
 /** A part, joint or site as it stands on the link that moves it. */
 interface IHung {

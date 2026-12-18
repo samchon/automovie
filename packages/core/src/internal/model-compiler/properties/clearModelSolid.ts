@@ -10,7 +10,7 @@ import { preparePoint } from "../../rigid-transforms/rigidTransform/preparePoint
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import { UP } from "../../vectors/vector3/UP";
 import type { IModelSolid } from "../IModelSolid";
-import { cornerModelSolid } from "./readModelFaces";
+import { cornerModelSolid } from "./cornerModelSolid";
 
 /**
  * The distance from a site's origin to the part of its XZ plane that a solid

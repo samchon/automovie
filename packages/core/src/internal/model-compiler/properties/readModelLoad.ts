@@ -28,7 +28,7 @@ export function readModelLoad(
   dense: boolean,
 ): IModelLoad {
   const stated: IAutoMovieModelElement | IAutoMovieModelLine =
-    member.element ?? member.line!;
+    (member.element ?? member.line)!;
   const mass: number | undefined = member.element?.mass;
   const { share } = stated;
   const like: string | null =
