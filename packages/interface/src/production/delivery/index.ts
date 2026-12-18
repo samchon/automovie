@@ -4,6 +4,7 @@ export type * from "./IAutoMovieAssetConsumerModelResource";
 export type * from "./IAutoMovieCompileLaunch";
 export type * from "./IAutoMovieCompilePerformShotLaunches";
 export type * from "./IAutoMovieDecodedProductionAudioAsset";
+export type * from "./IAutoMovieDecodedScore";
 export type * from "./IAutoMovieDeriveSoundPropagation";
 export type * from "./IAutoMovieDerivedArtifactSource";
 export type * from "./IAutoMovieFilmSound";

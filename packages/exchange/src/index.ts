@@ -5,3 +5,4 @@ export * from "./font";
 export * from "./image";
 export * from "./model";
 export * from "./motion";
+export * from "./score";
