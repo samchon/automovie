@@ -76,6 +76,7 @@ import { mobilityCases } from "./mobilityCases";
 import { divingCases } from "./divingCases";
 import { personalCases } from "./personalCases";
 import { carrierCases } from "./carrierCases";
+import { furnishingCases } from "./furnishingCases";
 
 /**
  * Every model case that states a promise, by name.
@@ -163,5 +164,6 @@ export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
     ...divingCases,
     ...personalCases,
     ...carrierCases,
+    ...furnishingCases,
   };
 }
