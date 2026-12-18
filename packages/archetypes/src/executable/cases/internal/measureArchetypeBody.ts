@@ -25,6 +25,7 @@ export function measureArchetypeBody(
     // The whole body, so a dimension that moves mass without changing its
     // total still shows in the centre of mass and inertia.
     model.body,
+    model.properties?.inertia ?? null,
     model.affordances,
     model.parts,
     consumers?.(model) ?? null,
