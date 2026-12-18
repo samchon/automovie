@@ -1,14 +1,24 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanGetUp,
+  IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPartAdd,
   IAutoMovieMotionHumanPartPoseKeys,
   IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanPose,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanPostureHeading } from "../../../../internal/body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../../../internal/body-kinematics/humanPostureHeadingAngles";
+import { GET_UP_POSES } from "../../../../internal/floor-support/recovery/GET_UP_POSES";
+import { LIE_DOWN_POSES } from "../../../../internal/floor-support/recovery/LIE_DOWN_POSES";
+import { writeLyingOrientation } from "../../../../internal/floor-support/recovery/writeLyingOrientation";
 import { poseAdd } from "../../../../internal/pose/poseAdd";
 import { poseKeysResult } from "../../../../internal/pose/poseKeysResult";
 import { poseRoot } from "../../../../internal/pose/poseRoot";
@@ -81,7 +91,10 @@ export namespace AutoMovieMotionHumanPose {
    * Pass through body shapes stated over the entry, with or without supports.
    *
    * Declare a supported exercise as the action's base. Carry a load in the same
-   * action with `AutoMovieMotionHumanCustody.carry`.
+   * action with `AutoMovieMotionHumanCustody.carry`. Without supports, keys
+   * stated by their joints and lift are keyed over the entry root; a shape
+   * stated by its trunk and limbs, or the entered body, takes its place from
+   * what bears it, so it needs supports and is refused without them.
    *
    * @param props The shapes and the contacts that bear the body.
    * @returns The supported body, or the shapes alone when nothing bears them.
@@ -92,13 +105,17 @@ export namespace AutoMovieMotionHumanPose {
     | IAutoMovieMotionHumanPartSupport<Instant>
     | IAutoMovieMotionHumanPartPoseKeys<Instant> {
     const { keys, support }: typeof props = props;
-    if (support !== undefined)
-      return { type: "support", props: { ...support, keys } };
+    type Key = (typeof keys)[number];
+    type Keyed = Omit<Key, "posture"> & { posture: IAutoMovieMotionHumanExerciseKey.IKey };
+    const keyed = (key: Key): key is Keyed =>
+      typeof key.posture === "object" && "joints" in key.posture && "lift" in key.posture;
+    if (support !== undefined || !keys.every(keyed))
+      return { type: "support", props: { contacts: [], ...support, keys } };
     return {
       type: "poseKeys",
       props: {
         frame: "entry",
-        keys: keys.map(({ time, posture: { lift, ...shape }, stop }) => ({
+        keys: keys.map(({ time, posture: { lift, ...shape }, stop }: Keyed) => ({
           time,
           lift,
           stop,
@@ -208,5 +225,89 @@ export namespace AutoMovieMotionHumanPose {
     return args.length === 1
       ? { type: "poseKeys", props: { ...args[0], channels: ["root"] } }
       : poseRoot<Instant>(args[0], args[1]);
+  }
+
+  /**
+   * A posture's root rotation: its heading (`yaw`) about world +Y, then its
+   * `pitch` about the turned left axis and its `roll` about the turned forward
+   * axis, degrees.
+   *
+   * @param posture The posture's heading, pitch and roll, degrees.
+   * @returns The root's world rotation.
+   */
+  export function heading(
+    posture: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll">,
+  ): IAutoMovieQuaternion {
+    return humanPostureHeading(posture);
+  }
+
+  /**
+   * A root rotation's heading, pitch and roll, degrees, as `heading` composes
+   * them.
+   *
+   * @param rotation The root's world rotation.
+   * @returns Its `yaw`, `pitch` and `roll`, degrees.
+   */
+  export function angles(
+    rotation: IAutoMovieQuaternion,
+  ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
+    const { yaw, pitch, roll }: ReturnType<typeof humanPostureHeadingAngles> =
+      humanPostureHeadingAngles(rotation);
+    return { yaw, pitch, roll };
+  }
+
+  /**
+   * The rising key postures' joint angles, clinical degrees by bone, each a
+   * stage `AutoMovieMotionHumanBase.getUp` passes through: `sit`, `squat`,
+   * `prone`, `quadruped`, `halfKneel` (right knee leading; mirror it for the
+   * left) and `stood` (provisional angles).
+   *
+   * @returns Fresh angles by stage; editing them changes no other caller's.
+   */
+  export function risingAngles(): Record<
+    IAutoMovieMotionHumanGetUp.Stage,
+    IAutoMovieMotionHumanJoints.Angles
+  > {
+    return {
+      sit: structuredClone(GET_UP_POSES.sit.joints),
+      squat: structuredClone(GET_UP_POSES.squat.joints),
+      prone: structuredClone(GET_UP_POSES.prone.joints),
+      quadruped: structuredClone(GET_UP_POSES.quadruped.joints),
+      halfKneel: structuredClone(GET_UP_POSES.halfKneel.joints),
+      stood: structuredClone(GET_UP_POSES.stood.joints),
+    };
+  }
+
+  /**
+   * The lying key postures' joint angles: on the back (`supine`), on the front
+   * (`prone`) and on either side (`lateralLeft`, `lateralRight`), clinical
+   * degrees by bone, the postures `AutoMovieMotionHumanBase.lieDown` lays a
+   * body in (provisional angles).
+   *
+   * @returns Fresh angles by posture; editing them changes no other caller's.
+   */
+  export function lyingAngles(): Record<
+    "supine" | "prone" | "lateralLeft" | "lateralRight",
+    IAutoMovieMotionHumanJoints.Angles
+  > {
+    return {
+      supine: structuredClone(LIE_DOWN_POSES.supine.joints),
+      prone: structuredClone(LIE_DOWN_POSES.prone.joints),
+      lateralLeft: structuredClone(LIE_DOWN_POSES.lateralLeft.joints),
+      lateralRight: structuredClone(LIE_DOWN_POSES.lateralRight.joints),
+    };
+  }
+
+  /**
+   * The whole-body attitude of a lying body at a heading and a turn about its
+   * own long axis: `Ry(yaw) Rx(-90) Ry(turn)`, degrees.
+   *
+   * @param props The heading and the turn.
+   * @returns The posture's yaw, pitch and roll.
+   */
+  export function lying(
+    props: IAutoMovieMotionHumanPose.ILying,
+  ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
+    return writeLyingOrientation(props);
   }
 }

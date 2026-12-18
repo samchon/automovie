@@ -21,7 +21,7 @@ test("a scene-wide line instant is reported once, with the line's own name", ():
   const [warning] = self.diagnostics!;
   assert.equal(warning!.severity, "warning");
   assert.equal(warning!.axis, "event");
-  assert.equal(warning!.location.filmTime, 2.25);
+  assert.equal(warning!.location?.filmTime, 2.25);
   assert.match(warning!.fix, /"reply\/accent"/);
 });
 
