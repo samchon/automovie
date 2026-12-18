@@ -68,6 +68,18 @@ export namespace IAutoMovieMotionImprint {
     readonly stance: number;
   }
 
+  /**
+   * A press over one placed contact window of a person, such as a foot's
+   * support, from the window's start to its end.
+   */
+  export interface ISupport extends IPress {
+    /** The performer that makes the contact. */
+    readonly subject: string;
+
+    /** The window's `id` among the performance's placed contacts. */
+    readonly contact: number;
+  }
+
   /** A press of one wheel over a half-open film interval. */
   export interface IWheel extends IPress {
     /** The wheel's spin link. */
