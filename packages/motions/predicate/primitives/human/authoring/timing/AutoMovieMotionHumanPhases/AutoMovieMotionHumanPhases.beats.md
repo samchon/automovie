@@ -2,6 +2,4 @@
 
 ## @evidence ../../../../../../src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.ts#AutoMovieMotionHumanPhases.beats
 
-Motion primitive entry to the compiler's beat clock. It returns `IAutoMovieResult<IAutoMovieMotionHumanPhasesBeats, IAutoMovieMotionError, IAutoMovieMotionHumanPhasesBeats | null>` from `packages/motions/src/internal/beat-clock/prepareHumanBeatClock.ts#prepareHumanBeatClock` and computes nothing itself.
-
-The clock validates count, meter and accents and reads the beat seconds with `packages/motions/src/internal/beat-clock/readHumanBeatTimes.ts#readHumanBeatTimes`: a tempo's closed form, or the cue track of the action context, optionally evened between its first and last cue. The phase timing compiler reads beat-anchored lengths through that same reader, so a change to the cue track is read by the compiler, not held in the primitive.
+The primitive supplies IBeats to `src/primitives/compiler/AutoMovieMotionTimingCompiler.ts#AutoMovieMotionTimingCompiler.beats` and binds the occurrence. The compiler validates count, meter and accent positions and indexes the accents in `src/internal/beat-clock/compileHumanBeatClock.ts#compileHumanBeatClock`. Its binding invokes `src/internal/beat-clock/readHumanBeatTimes.ts#readHumanBeatTimes` on the occurrence, checks positive intervals and builds the bars, spans and accented times. The SDK returns the clock result including any usable prefix on refusal.

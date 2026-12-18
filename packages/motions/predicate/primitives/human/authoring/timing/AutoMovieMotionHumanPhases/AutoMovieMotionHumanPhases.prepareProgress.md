@@ -2,6 +2,4 @@
 
 ## @evidence ../../../../../../src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.ts#AutoMovieMotionHumanPhases.prepareProgress
 
-Motion primitive profile over a declared span. It returns `IAutoMovieResult<(value: number) => number, IAutoMovieMotionError, null>` and calls `packages/motions/src/internal/phase-clock/prepareHumanPhaseProgress.ts#prepareHumanPhaseProgress`, which refuses a span of equal ends and otherwise returns the reader of `packages/motions/src/internal/phase-clock/prepareScalarProgress.ts#prepareScalarProgress`.
-
-That reader clamps the share of the span to [0, 1] and applies the linear or Core minimum-jerk profile (`AutoMovieCoreMotionSampling.prepareMinimumJerk`). The compiler's own swim and fall services use the same profile. Only the span's two ends and shape enter, so no body or scene change requires a new computation here.
+This primitive gives the scalar ends and profile to `src/primitives/compiler/AutoMovieMotionTimingCompiler.ts#AutoMovieMotionTimingCompiler.progress` and returns its reader result. The compiler checks for coincident ends in `src/internal/phase-clock/prepareHumanPhaseProgress.ts#prepareHumanPhaseProgress`. The service `src/internal/phase-clock/prepareScalarProgress.ts#prepareScalarProgress` fixes the length and prepares the linear or minimum-jerk profile. Its reader clamps progress to the unit interval on each sample.

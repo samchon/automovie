@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { declareHumanBeatSequence } from "../../../../internal/beat-clock/declareHumanBeatSequence";
-import { prepareHumanBeatClock } from "../../../../internal/beat-clock/prepareHumanBeatClock";
+import { AutoMovieMotionTimingCompiler } from "../../../compiler/AutoMovieMotionTimingCompiler";
 import { prepareHumanBeatSequence } from "../../../../internal/beat-clock/prepareHumanBeatSequence";
 import { declareHumanReachPhases } from "../../../../internal/phase-clock/declareHumanReachPhases";
 import { declareRepeatedHumanPhases } from "../../../../internal/phase-clock/declareRepeatedHumanPhases";
@@ -18,8 +18,6 @@ import { fitHumanPhaseDuration } from "../../../../internal/phase-clock/fitHuman
 import { partitionHumanPhaseDuration } from "../../../../internal/phase-clock/partitionHumanPhaseDuration";
 import { prepareAuthoredHumanPhase } from "../../../../internal/phase-clock/prepareAuthoredHumanPhase";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../../../internal/phase-clock/prepareAuthoredHumanPhaseSequenceResult";
-import { prepareHumanPhaseProgress } from "../../../../internal/phase-clock/prepareHumanPhaseProgress";
-import { preparePacedHumanPhases } from "../../../../internal/motion-compiler/timing/preparePacedHumanPhases";
 import { readHumanPhasePause } from "../../../../internal/phase-clock/readHumanPhasePause";
 import { readHumanPhaseSpan } from "../../../../internal/phase-clock/readHumanPhaseSpan";
 import { repeatHumanPhases } from "../../../../internal/phase-clock/repeatHumanPhases";
@@ -257,7 +255,7 @@ export namespace AutoMovieMotionHumanPhases {
       scale: (seconds: number) => number,
     ) => IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback>,
   ): IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback | null> {
-    return preparePacedHumanPhases(context, prepare);
+    return AutoMovieMotionTimingCompiler.paced(prepare)(context);
   }
 
   /** Read the elapsed seconds between two named clock instants. */
@@ -349,7 +347,7 @@ export namespace AutoMovieMotionHumanPhases {
   export function prepareProgress(
     props: Omit<IAutoMovieMotionHumanPhases.IProgress, "value">,
   ): IAutoMovieResult<(value: number) => number, IAutoMovieMotionError, null> {
-    return prepareHumanPhaseProgress(props);
+    return AutoMovieMotionTimingCompiler.progress(props);
   }
 
   /**
@@ -379,7 +377,7 @@ export namespace AutoMovieMotionHumanPhases {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPhasesBeats | null
   > {
-    return prepareHumanBeatClock(context, props);
+    return AutoMovieMotionTimingCompiler.beats(props)(context);
   }
 
   /**

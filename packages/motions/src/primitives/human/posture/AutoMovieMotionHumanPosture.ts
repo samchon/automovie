@@ -7,8 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { compileHumanPoseQuery } from "../../../internal/motion-compiler/compileHumanPoseQuery";
-import { prepareDisplayHumanPosture } from "../../../internal/body-kinematics/prepareDisplayHumanPosture";
+import { AutoMovieMotionPoseCompiler } from "../../compiler/AutoMovieMotionPoseCompiler";
 
 /**
  * Read the pose a posture shows on a body, outside a performance.
@@ -56,7 +55,7 @@ export namespace AutoMovieMotionHumanPosture {
     body: IAutoMovieMotionHumanBody,
     base?: IAutoMoviePose,
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose {
-    return prepareDisplayHumanPosture(body, base);
+    return AutoMovieMotionPoseCompiler.compile({ type: "display" })(body, base);
   }
 
   /**
@@ -73,7 +72,7 @@ export namespace AutoMovieMotionHumanPosture {
   ): (
     bones: IAutoMovieResolvedBones,
   ) => IAutoMovieMotionHumanColliders.IPlaced[] {
-    return compileHumanPoseQuery("placement", body);
+    return AutoMovieMotionPoseCompiler.compile({ type: "placement" })(body);
   }
 
   /**
@@ -94,6 +93,6 @@ export namespace AutoMovieMotionHumanPosture {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ) => IAutoMovieMotionHumanColliders.IDistance {
-    return compileHumanPoseQuery("distance", body);
+    return AutoMovieMotionPoseCompiler.compile({ type: "distance" })(body);
   }
 }

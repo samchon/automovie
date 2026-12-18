@@ -2,4 +2,4 @@
 
 ## @evidence ../../../../../../src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.ts#AutoMovieMotionHumanPose.prepareCarry
 
-The carry request gives the original posture and the carrier origin to `src/internal/motion-compiler/compileHumanPoseQuery.ts#compileHumanPoseQuery`. The compiler stages `src/internal/body-kinematics/prepareCarryHumanPosture.ts#prepareCarryHumanPosture` at the origin and then at the posture. Its reader transforms the root, heading and world goals at each new frame while retaining bone attachments. The SDK returns that frame-to-posture reader directly.
+The primitive declares the carrier origin to `src/primitives/compiler/AutoMovieMotionPoseCompiler.ts#AutoMovieMotionPoseCompiler.compile`. The carry branch of `src/internal/motion-compiler/compileHumanPoseQuery.ts#compileHumanPoseQuery` uses `src/internal/body-kinematics/prepareCarryHumanPosture.ts#prepareCarryHumanPosture` to prepare the inverse and heading before the posture is supplied. The SDK binds the posture to this plan. The compiled frame reader transports the root and world goals while retaining bone attachments.

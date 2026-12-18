@@ -2,6 +2,4 @@
 
 ## @evidence ../../../../../../src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.ts#AutoMovieMotionHumanPose.prepareHips
 
-Motion primitive preparing a reader of the two hip joints of a posture. It binds the body to `packages/motions/src/internal/rider-placement/equestrian/prepareHipJoints.ts#prepareHipJoints`, a kinematics service of the motion compiler, and gives it the posture's root, the rotation of `packages/motions/src/internal/body-kinematics/humanPostureHeading.ts#humanPostureHeading` and the pelvis joint.
-
-Posing the thigh bones is the service's work; the primitive only composes the two calls and computes nothing.
+The primitive declares the hips query to `src/primitives/compiler/AutoMovieMotionPoseCompiler.ts#AutoMovieMotionPoseCompiler.compile` and supplies the occurrence to the resulting binding. The hips branch of `src/internal/motion-compiler/compileHumanPoseQuery.ts#compileHumanPoseQuery` prepares the body's joint reader in `src/internal/rider-placement/equestrian/prepareHipJoints.ts#prepareHipJoints`. At a posture it takes the root and pelvis joint and the rotation from `src/internal/body-kinematics/humanPostureHeading.ts#humanPostureHeading`. The compiler returns both world positions keyed by side. The primitive reads no bone or body measurement.

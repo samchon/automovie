@@ -1,11 +1,11 @@
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
+  IAutoMoviePose,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResult,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { prepareCarryHumanPosture } from "../body-kinematics/prepareCarryHumanPosture";
@@ -17,50 +17,67 @@ import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanColliderDistanceBody } from "../collider-distance/prepareHumanColliderDistanceBody";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 
-/** Compile only the requested posture reader. Bind fixed inputs before sampling. */
-export function compileHumanPoseQuery<K extends keyof Queries>(
-  kind: K,
-  ...args: Parameters<Queries[K]>
-): ReturnType<Queries[K]> {
-  const operations: { [P in keyof Queries]: (...inputs: Parameters<Queries[P]>) => ReturnType<Queries[P]> } = queries;
-  return operations[kind](...args);
+import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+
+/** Compile fixed inputs before any performer, support or sample is read. */
+export function compileHumanPoseQuery(query: IAutoMovieMotionHumanPose.IQuery) {
+  switch (query.type) {
+    case "placement":
+      return prepareHumanColliderPlacement;
+    case "distance":
+      return prepareHumanColliderDistanceBody;
+    case "display":
+      return prepareDisplayHumanPosture;
+    case "carry":
+      return prepareCarryHumanPosture(query.origin);
+    case "resolve":
+      return (context: IAutoMovieMotionHumanActionContext, base?: IAutoMoviePose) => {
+        const resolve = prepareResolveHumanPosture(context.body);
+        return (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose =>
+          resolve(posture, { base }).pose;
+      };
+    case "hips":
+      return (context: IAutoMovieMotionHumanActionContext) => {
+        const hips = prepareHipJoints(context.body);
+        return (posture: IAutoMovieMotionHumanPosture) =>
+          hips(posture.root, humanPostureHeading(posture), posture.joints.hips);
+      };
+    case "lower": {
+      const { knee } = query;
+      return (context: IAutoMovieMotionHumanActionContext) =>
+        prepareLowerHumanPosture(context.body)(knee);
+    }
+    case "trajectory": {
+      const props = query.window;
+      const fixed = {
+        start: props.start,
+        end: props.end,
+        tolerance: {
+          kind: "absolute" as const,
+          absolute: props.tolerance ?? AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
+        step: props.step ?? TRAJECTORY_STEP,
+        ...(props.marks === undefined ? {} : { marks: props.marks }),
+        ...(props.breaks === undefined ? {} : { breaks: props.breaks }),
+      };
+      return (sample: IAutoMovieMotionHumanPose.ITrajectory["sample"]) =>
+        prepareHumanSampledTrajectory({ ...fixed, sample });
+    }
+    case "rest": {
+      const { support } = query;
+      return (context: IAutoMovieMotionHumanActionContext): IAutoMovieResult<
+        (posture: IAutoMovieMotionHumanPosture) => number, IAutoMovieMotionError, null
+      > => {
+        const frame = prepareHumanFrame(context, support)().at(0);
+        if (!frame.success) return frame;
+        return {
+          ...frame,
+          value: prepareHumanFloorRestHeight(context.body, frame.value.position.y),
+        };
+      };
+    }
+  }
 }
-
-const queries = {
-  placement: prepareHumanColliderPlacement,
-  distance: prepareHumanColliderDistanceBody,
-  lower(context: IAutoMovieMotionHumanActionContext, knee?: number): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
-    return prepareLowerHumanPosture(context.body)(knee);
-  },
-  carry(posture: IAutoMovieMotionHumanPosture, origin: IAutoMovieRigidTransform): (now: IAutoMovieRigidTransform) => IAutoMovieMotionHumanPosture {
-    return prepareCarryHumanPosture(origin)(posture);
-  },
-  trajectory(props: IAutoMovieMotionHumanPose.ITrajectory): (t: number) => number[] {
-    return prepareHumanSampledTrajectory({
-      start: props.start,
-      end: props.end,
-      sample: props.sample,
-      tolerance: {
-        kind: "absolute",
-        absolute: props.tolerance ?? AutoMovieCoreFilmTolerance.REFINEMENT,
-      },
-      step: props.step ?? TRAJECTORY_STEP,
-      ...(props.marks === undefined ? {} : { marks: props.marks }),
-      ...(props.breaks === undefined ? {} : { breaks: props.breaks }),
-    });
-  },
-  rest(
-    context: IAutoMovieMotionHumanActionContext,
-    props: Omit<IAutoMovieMotionHumanPose.IRest, "posture">,
-  ): IAutoMovieResult<(posture: IAutoMovieMotionHumanPosture) => number, IAutoMovieMotionError, null> {
-    const support: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
-      prepareHumanFrame(context, props.support)().at(0);
-    if (!support.success) return support;
-    return {
-      ...support,
-      value: prepareHumanFloorRestHeight(context.body, support.value.position.y),
-    };
-  },
-};
-
-type Queries = typeof queries;

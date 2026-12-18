@@ -22,15 +22,13 @@ import type {
 import { baseSupport } from "../../../../internal/base/baseSupport";
 import { humanPostureHeading } from "../../../../internal/body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../../../internal/body-kinematics/humanPostureHeadingAngles";
-import { prepareResolveHumanPosture } from "../../../../internal/body-kinematics/prepareResolveHumanPosture";
 import { GET_UP_POSES } from "../../../../internal/floor-support/recovery/GET_UP_POSES";
 import { LIE_DOWN_POSES } from "../../../../internal/floor-support/recovery/LIE_DOWN_POSES";
 import { writeLyingOrientation } from "../../../../internal/floor-support/recovery/writeLyingOrientation";
-import { compileHumanPoseQuery } from "../../../../internal/motion-compiler/compileHumanPoseQuery";
+import { AutoMovieMotionPoseCompiler } from "../../../compiler/AutoMovieMotionPoseCompiler";
 import { poseAdd } from "../../../../internal/pose/poseAdd";
 import { poseKeysResult } from "../../../../internal/pose/poseKeysResult";
 import { poseRoot } from "../../../../internal/pose/poseRoot";
-import { prepareHipJoints } from "../../../../internal/rider-placement/equestrian/prepareHipJoints";
 
 /**
  * Declares whole-body shapes, angles added over the body, and the path of a
@@ -392,10 +390,7 @@ export namespace AutoMovieMotionHumanPose {
     context: IAutoMovieMotionHumanActionContext,
     base?: IAutoMoviePose,
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose {
-    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-      prepareResolveHumanPosture(context.body);
-    return (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose =>
-      resolve(posture, { base }).pose;
+    return AutoMovieMotionPoseCompiler.compile({ type: "resolve" })(context, base);
   }
 
   /**
@@ -415,7 +410,7 @@ export namespace AutoMovieMotionHumanPose {
     context: IAutoMovieMotionHumanActionContext,
     knee?: number,
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
-    return compileHumanPoseQuery("lower", context, knee);
+    return AutoMovieMotionPoseCompiler.compile({ type: "lower", knee })(context);
   }
 
   /**
@@ -434,7 +429,7 @@ export namespace AutoMovieMotionHumanPose {
     posture: IAutoMovieMotionHumanPosture,
     origin: IAutoMovieRigidTransform,
   ): (now: IAutoMovieRigidTransform) => IAutoMovieMotionHumanPosture {
-    return compileHumanPoseQuery("carry", posture, origin);
+    return AutoMovieMotionPoseCompiler.compile({ type: "carry", origin })(posture);
   }
 
   /**
@@ -451,13 +446,7 @@ export namespace AutoMovieMotionHumanPose {
   ): (
     posture: IAutoMovieMotionHumanPosture,
   ) => Record<AutoMovieHumanSide, IAutoMovieVector3> {
-    const hips: ReturnType<typeof prepareHipJoints> = prepareHipJoints(
-      context.body,
-    );
-    return (
-      posture: IAutoMovieMotionHumanPosture,
-    ): Record<AutoMovieHumanSide, IAutoMovieVector3> =>
-      hips(posture.root, humanPostureHeading(posture), posture.joints.hips);
+    return AutoMovieMotionPoseCompiler.compile({ type: "hips" })(context);
   }
 
   /**
@@ -476,7 +465,8 @@ export namespace AutoMovieMotionHumanPose {
   export function trajectory(
     props: IAutoMovieMotionHumanPose.ITrajectory,
   ): (t: number) => number[] {
-    return compileHumanPoseQuery("trajectory", props);
+    const { sample, ...window } = props;
+    return AutoMovieMotionPoseCompiler.compile({ type: "trajectory", window })(sample);
   }
 
   /**
@@ -493,6 +483,6 @@ export namespace AutoMovieMotionHumanPose {
     context: IAutoMovieMotionHumanActionContext,
     props: Omit<IAutoMovieMotionHumanPose.IRest, "posture">,
   ): IAutoMovieResult<(posture: IAutoMovieMotionHumanPosture) => number, IAutoMovieMotionError, null> {
-    return compileHumanPoseQuery("rest", context, props);
+    return AutoMovieMotionPoseCompiler.compile({ type: "rest", support: props.support })(context);
   }
 }
