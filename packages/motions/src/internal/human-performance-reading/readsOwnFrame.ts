@@ -6,7 +6,8 @@ import { readHumanPersonSite } from "../reference-frames/readHumanPersonSite";
  * Whether a frame target reads the acting performer's own body: one of its
  * frames names no entity, which is the acting one, or names them. A surface
  * patch centred on a person target reads that subject's body, as its region's
- * site does.
+ * site does. A target built on others reads the body when any of them does,
+ * and a meeting reads both partners, the acting one among them.
  */
 export function readsOwnFrame(
   target: IAutoMovieMotionFrameTarget,
@@ -18,12 +19,31 @@ export function readsOwnFrame(
     case "site":
     case "segment":
       return target.entity === undefined || target.entity === subject;
+    case "centre":
+    case "station":
+    case "string":
+      return target.entity === subject;
     case "held":
     case "worn":
+    case "meeting":
       return true;
     case "offset":
     case "ring":
+    case "extended":
+    case "scattered":
+    case "within":
       return readsOwnFrame(target.of, subject);
+    case "proportional":
+      return (
+        readsOwnFrame(target.of, subject) ||
+        (target.toward !== undefined && readsOwnFrame(target.toward, subject))
+      );
+    case "kept":
+      return (
+        readsOwnFrame(target.of, subject) ||
+        readsOwnFrame(target.from, subject) ||
+        readsOwnFrame(target.to, subject)
+      );
     case "surfacePatch":
       return (
         ("kind" in target.of

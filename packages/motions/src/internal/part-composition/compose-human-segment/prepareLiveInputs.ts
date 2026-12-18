@@ -30,12 +30,7 @@ export function prepareLiveInputs(
   const actors: Map<string, Map<number, IMember[]>> = new Map();
   for (const slot of used) {
     const { target, delay = 0 }: IAutoMovieMotionHumanPreparedInput = inputs[slot]!;
-    if (
-      target.type !== "site" &&
-      target.type !== "link" &&
-      target.type !== "segment"
-    )
-      continue;
+    if (!selectable(target)) continue;
     const entity: string | undefined = target.entity;
     if (entity === undefined || entity === context.subject) continue;
     const groups: Map<number, IMember[]> = actors.get(entity) ?? new Map();
@@ -101,11 +96,25 @@ export function prepareLiveInputs(
   ): void => {
     for (const batch of batches) batch(film, selected, frames);
   };
+
+  /**
+   * Whether the bone selector reads the target. A `down` face is chosen as the
+   * operation is entered, so its own reader keeps it.
+   */
+  function selectable(
+    target: IAutoMovieMotionFrameTarget,
+  ): target is IMember["target"] {
+    return (
+      target.type === "site" ||
+      target.type === "link" ||
+      (target.type === "segment" && target.face !== "down")
+    );
+  }
 }
 type Frames = (IAutoMovieMotionFrameSample | undefined)[];
 type Batch = (film: number, frames: Frames) => void;
 
 interface IMember {
   slot: number;
-  target: Extract<IAutoMovieMotionFrameTarget, { type: "site" | "link" | "segment" }>;
+  target: Parameters<typeof prepareHumanBoneSelector>[2];
 }

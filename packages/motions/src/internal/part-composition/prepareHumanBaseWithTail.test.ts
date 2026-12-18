@@ -9,7 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { motionCompilerEntry } from "../test/motions/motionCompilerEntry";
@@ -21,7 +21,7 @@ test("shared tails bind after their own base and preserve warnings across a refu
   type Outcome = IAutoMovieMotionHumanAuthoring.IPartOutcome;
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
   const phases: IAutoMovieMotionHumanPhases<"start" | "hold" | "end"> =
-    requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult<"hold">(context, {
+    requireMotionValue(prepareAuthoredHumanPhaseSequenceResult<"hold">(context, {
       phases: [{ name: "hold", length: 1, fixed: true, event: false }],
     }));
   const order: string[] = [];
@@ -52,7 +52,7 @@ test("shared tails bind after their own base and preserve warnings across a refu
         if (refuse) yield { success: false, errors: [failure], value: null };
         else yield prepareHumanPart({ events: [{ name: "release", time: 0.75 }] });
       }
-      const result: ReturnType<typeof prepare> = prepare<"hold">(entry, {
+      const result: ReturnType<typeof prepare> = prepare(entry, {
         clocks: [phases],
         get parts(): readonly Outcome[] {
           order.push("prepared");
