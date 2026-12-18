@@ -63,11 +63,9 @@ export function readModelAnchor(
     cast?.toward !== undefined && "to" in cast.toward
       ? cast.toward.to
       : undefined,
-    typeof stop === "object"
-      ? "plane" in stop
-        ? stop.plane
-        : stop.from
-      : undefined,
+    ...(typeof stop === "object" ? [stop].flat() : []).map((one) =>
+      "plane" in one ? one.plane : one.from,
+    ),
   ])
     if (other !== undefined) readModelAnchor(context, other, reads, trail);
   if (anchor.contact === undefined) return;

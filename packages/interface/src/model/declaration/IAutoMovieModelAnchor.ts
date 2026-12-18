@@ -395,11 +395,14 @@ export namespace IAutoMovieModelAnchor {
     /**
      * Where it ends: the first surface of the anchor's part that it enters, or
      * the last one it leaves, so that a line out of a hollow part ends on the
-     * outside. It may also end at a plane or at a distance.
+     * outside. It may also end at a plane or at a distance, or at whichever
+     * of several planes and distances it reaches first ahead of its start, as a
+     * rope hung from a height ends at its length or on the floor, whichever is
+     * nearer. Such a list states no `behind`.
      *
      * @default "enter"
      */
-    stop?: "enter" | "exit" | IPlane | IDistance;
+    stop?: "enter" | "exit" | IPlane | IDistance | (IPlane | IDistance)[];
   }
 
   /** The end of a line at a plane. */

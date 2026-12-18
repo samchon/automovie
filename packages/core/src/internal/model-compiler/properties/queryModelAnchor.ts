@@ -127,6 +127,38 @@ function castLine(
       );
     return face(part, found);
   }
+  // The first of several ends the line reaches, as Parry `b3c3584ce9`
+  // (`src/query/ray/ray_composite_shape.rs`, `cast_local_ray`) keeps the best
+  // time of impact over a composite's parts.
+  if (Array.isArray(stop)) {
+    if (stop.length === 0) throw new Error("its line lists no stop to end at");
+    let first: IAutoMovieRigidTransform | null = null;
+    let nearest: number = Infinity;
+    for (const one of stop) {
+      let reach: number | null;
+      let rotation: IAutoMovieQuaternion = part.frame.rotation;
+      if ("plane" in one) {
+        if (one.behind !== undefined)
+          throw new Error(
+            "a stop among several ends the line ahead of its start, so it states no `behind`",
+          );
+        const plane: IAutoMovieRigidTransform = placeModelAnchor(context, one.plane);
+        reach = aheadOfPlane(start.position, toward, plane);
+        rotation = plane.rotation;
+      } else
+        reach = aheadOfDistance(
+          start.position,
+          toward,
+          placeModelAnchor(context, one.from).position,
+          one.distance,
+        );
+      if (reach === null || !(reach < nearest)) continue;
+      nearest = reach;
+      first = { position: addScaled(start.position, toward, reach), rotation };
+    }
+    if (first === null) throw new Error("its line reaches none of its stops");
+    return first;
+  }
   if ("plane" in stop) {
     const plane: IAutoMovieRigidTransform = placeModelAnchor(
       context,
@@ -168,17 +200,36 @@ function reachPlane(
   plane: IAutoMovieRigidTransform,
   behind: boolean,
 ): number {
-  const normal: IAutoMovieVector3 = rotateVector(plane.rotation, UP);
-  const pace: number = dot(normal, toward);
-  const gap: number = dot(normal, subtract(plane.position, from));
-  if (Math.abs(pace) <= TRANSFORM_TOLERANCE)
+  const reach: number | null = acrossPlane(from, toward, plane);
+  if (reach === null)
     throw new Error("the line runs along the plane it should end at");
-  const reach: number = gap / pace;
   if (!behind && !(reach >= 0))
     throw new Error(
       "the plane the line should end at lies behind its start; state `behind` for the whole line",
     );
   return reach;
+}
+
+/** The signed reach of a line to a plane, or `null` along it. */
+function acrossPlane(
+  from: IAutoMovieVector3,
+  toward: IAutoMovieVector3,
+  plane: IAutoMovieRigidTransform,
+): number | null {
+  const normal: IAutoMovieVector3 = rotateVector(plane.rotation, UP);
+  const pace: number = dot(normal, toward);
+  if (Math.abs(pace) <= TRANSFORM_TOLERANCE) return null;
+  return dot(normal, subtract(plane.position, from)) / pace;
+}
+
+/** The reach of a line to a plane ahead of its start, or `null`. */
+function aheadOfPlane(
+  from: IAutoMovieVector3,
+  toward: IAutoMovieVector3,
+  plane: IAutoMovieRigidTransform,
+): number | null {
+  const reach: number | null = acrossPlane(from, toward, plane);
+  return reach !== null && reach >= 0 ? reach : null;
 }
 
 /**
@@ -191,6 +242,26 @@ function reachDistance(
   centre: IAutoMovieVector3,
   distance: number,
 ): number {
+  const reach: number | null = aheadOfDistance(from, toward, centre, distance);
+  if (reach === null) {
+    const away: IAutoMovieVector3 = subtract(from, centre);
+    const pace: number = dot(away, toward);
+    throw new Error(
+      `the line never lies ${distance} m from that point; it comes no nearer than ${length(
+        pace >= 0 ? away : addScaled(away, toward, -pace),
+      )} m`,
+    );
+  }
+  return reach;
+}
+
+/** The reach of a line to a distance from a point, or `null` if it never comes. */
+function aheadOfDistance(
+  from: IAutoMovieVector3,
+  toward: IAutoMovieVector3,
+  centre: IAutoMovieVector3,
+  distance: number,
+): number | null {
   if (!(distance > 0 && distance < Infinity))
     throw new Error(`a line cannot end ${distance} m from a point`);
   const away: IAutoMovieVector3 = subtract(from, centre);
@@ -202,13 +273,7 @@ function reachDistance(
   ).sort((a: number, b: number): number => a - b);
   const reach: number | undefined =
     first !== undefined && first > 0 ? first : (last ?? first);
-  if (reach === undefined || !(reach >= 0))
-    throw new Error(
-      `the line never lies ${distance} m from that point; it comes no nearer than ${length(
-        pace >= 0 ? away : addScaled(away, toward, -pace),
-      )} m`,
-    );
-  return reach;
+  return reach !== undefined && reach >= 0 ? reach : null;
 }
 
 /** The point where a line first enters or last leaves one solid. */

@@ -212,6 +212,39 @@ describe("queryModelAnchor", () => {
     assert.throws(() => cast());
   });
 
+  it("ends a line at the first of several stops it reaches", () => {
+    // A rope hung from a height ends at its length or on the floor.
+    const hang = (
+      height: number,
+      length: number,
+      stop?: IAutoMovieModelAnchor.ICast["stop"],
+    ): IAutoMovieRigidTransform =>
+      query({
+        part: null,
+        cast: {
+          from: at(1, height, 2),
+          toward: { x: 0, y: -1, z: 0 },
+          stop: stop ?? [
+            { distance: length, from: at(1, height, 2) },
+            { plane: { part: null } },
+          ],
+        },
+      });
+    for (const [height, length] of [[12, 4], [4, 12], [6, 6], [9.5, 4.25]] as const)
+      assert.ok(
+        vclose(hang(height, length).position, { x: 1, y: Math.max(0, height - length), z: 2 }, 1e-12),
+      );
+    // The floor's frame where it ends there.
+    assert.ok(vclose(axis(hang(4, 12), "y"), { x: 0, y: 1, z: 0 }, 1e-12));
+    // No stop, a plane behind among them, or none reached ahead is refused.
+    assert.throws(() => hang(4, 12, []), /no stop/);
+    assert.throws(
+      () => hang(4, 12, [{ plane: { part: null }, behind: true }]),
+      /no `behind`/,
+    );
+    assert.throws(() => hang(4, 12, [{ plane: at(0, 5, 0) }]), /none of its stops/);
+  });
+
   it("finds the nearest point of a part's surface", () => {
     const side: IAutoMovieRigidTransform = query({
       part: "trunk",
