@@ -88,6 +88,45 @@ function near(actual: number, expected: number, label: string): void {
   );
 }
 
+/**
+ * The New Jersey section: a 24 in base under a 3 in curb, the slope breaking
+ * 13 in above the ground at 10 in across, and a 6 in top 32 in high.
+ */
+const IN: number = 0.0254;
+
+describe("the Jersey barrier's section", (): void => {
+  for (const seed of [undefined, 1, 2, 3, 4, 5])
+    test(`stands each corner of both faces at its figure, seed ${seed}`, (): void => {
+      const barrier = build(seed);
+      const lower: IAutoMovieVector3[] = vertices(barrier, "lower");
+      const upper: IAutoMovieVector3[] = vertices(barrier, "upper");
+      const feet = span(ring(lower, "min"));
+      const middle: number = (feet.front + feet.back) / 2;
+      for (const [label, points, height, half] of [
+        ["feet", ring(lower, "min"), 3, 12],
+        ["lower head", ring(lower, "max"), 13, 5],
+        ["upper foot", ring(upper, "min"), 13, 5],
+        ["top", ring(upper, "max"), 32, 3],
+      ] as const) {
+        near(span(points).height, height * IN, `${label} height`);
+        // The break's 10 in across is rounded: 10 in of rise at 55 degrees
+        // from the 24 in base puts it 0.05 mm inside, so it is held to 0.1 mm.
+        const within: number = half === 5 ? 1e-4 : 1e-9;
+        // Every corner of a ring lies on one of the two faces.
+        for (const { z } of points)
+          assert.ok(
+            Math.abs(Math.abs(z - middle) - half * IN) < within,
+            `${label} corner: ${Math.abs(z - middle)}`,
+          );
+        assert.ok(
+          points.some(({ z }) => z > middle) &&
+            points.some(({ z }) => z < middle),
+          `${label} on both faces`,
+        );
+      }
+    });
+});
+
 describe("the Jersey barrier's upper faces", (): void => {
   for (const seed of [undefined, 1, 2, 3, 4, 5])
     test(`run from the lower faces to the top and its front edge, seed ${seed}`, (): void => {
