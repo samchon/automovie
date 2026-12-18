@@ -17,16 +17,16 @@ export interface IAutoMovieGarmentLimit {
     | IAutoMovieGarmentDeclaration.IWidth;
 
   /** The figure must be greater than this. */
-  readonly above?: number;
+  readonly above?: IAutoMovieGarmentDeclaration.Amount;
 
   /** The figure must be smaller than this. */
-  readonly below?: number;
+  readonly below?: IAutoMovieGarmentDeclaration.Amount;
 
   /** The figure must not be smaller than this. */
-  readonly minimum?: number;
+  readonly minimum?: IAutoMovieGarmentDeclaration.Amount;
 
   /** The figure must not be greater than this. */
-  readonly maximum?: number;
+  readonly maximum?: IAutoMovieGarmentDeclaration.Amount;
 
   /** Why the garment needs the range. */
   readonly reason: string;

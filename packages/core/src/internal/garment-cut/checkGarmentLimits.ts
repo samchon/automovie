@@ -11,9 +11,21 @@ export function checkGarmentLimits(
   declaration: Pick<IAutoMovieGarmentDeclaration, "name">,
   limits: readonly IAutoMovieGarmentLimit[],
   read: (value: IAutoMovieGarmentLimit["value"]) => number,
+  figures: Readonly<Record<string, number>> = {},
 ): IAutoMovieArchetypeError[] {
+  // A name reads the figure it names.
+  const bound = (value: IAutoMovieGarmentDeclaration.Amount | undefined): number | undefined =>
+    typeof value === "string" ? figures[value] ?? NaN : value;
   return limits.flatMap((limit) => {
-    const { path, above, below, minimum, maximum, reason } = limit;
+    const { path, reason } = limit;
+    // The references refuse a bound that names no figure.
+    if ([limit.above, limit.below, limit.minimum, limit.maximum].some((one) =>
+      typeof one === "string" && !Object.hasOwn(figures, one)))
+      return [];
+    const above: number | undefined = bound(limit.above);
+    const below: number | undefined = bound(limit.below);
+    const minimum: number | undefined = bound(limit.minimum);
+    const maximum: number | undefined = bound(limit.maximum);
     const value: number = read(limit.value);
     if (
       Number.isFinite(value) &&

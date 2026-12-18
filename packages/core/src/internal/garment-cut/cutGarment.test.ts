@@ -478,6 +478,15 @@ describe("cutGarment", () => {
     // The waist dips toward its middle, so both darts lean out to their sides.
     assert.ok(a!.apex.x > 0.2 && a!.apex.y < 0.3);
     refuse(declaration(0.61), "hip");
+    // A figure's name states the bound of a width as well.
+    const named = (least: number, minimum: string): Declaration => ({
+      ...declaration(0),
+      figures: [{ id: "least", value: least }],
+      limits: declaration(0).limits!.map((limit) => ({ ...limit, minimum })),
+    });
+    cut(named(0.6, "least"));
+    refuse(named(0.61, "least"), "hip");
+    refuse(named(0.6, "none"), "hip");
   });
 
   it("folds a dart over the whole of a run that is as long as its intake", () => {

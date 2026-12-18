@@ -172,7 +172,8 @@ export function checkGarmentReferences(
   for (const id of unknowns)
     if (solved.filter((one) => one === id).length !== 1)
       refuse("unknowns", id, `"${id}" is solved in exactly one step`);
-  for (const { path, value } of declaration.limits ?? [])
+  for (const { path, value, ...range } of declaration.limits ?? []) {
+    for (const one of [range.above, range.below, range.minimum, range.maximum]) amount(path, one);
     if (typeof value === "object" && "across" in value) {
       if (!value.across.length) refuse(path, value, "a width belongs to some pieces");
       for (const { piece, point } of value.across) {
@@ -182,6 +183,7 @@ export function checkGarmentReferences(
         else refuse(path, value, `"${piece}" is no piece of the garment`);
       }
     } else read(path, new Set()).figures(value);
+  }
   const openings: Set<string | undefined> = new Set(
     declaration.pieces.flatMap(({ runs }) => runs.map(({ opening }) => opening)),
   );

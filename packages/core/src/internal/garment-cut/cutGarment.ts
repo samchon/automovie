@@ -33,7 +33,8 @@ export function cutGarment(
   declared: IAutoMovieGarmentDeclaration,
 ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieArchetypeError, null> {
   const errors: IAutoMovieArchetypeError[] = [];
-  const stated = (limit: IAutoMovieGarmentLimit): boolean => typeof limit.value === "number";
+  const stated = (limit: IAutoMovieGarmentLimit): boolean => typeof limit.value === "number" &&
+    [limit.above, limit.below, limit.minimum, limit.maximum].every((one) => typeof one !== "string");
   // The figures decide which elements the garment is drawn with.
   const figures: Record<string, number> = evaluateGarmentFigures(declared, errors);
   if (errors.length) {
@@ -62,6 +63,7 @@ export function cutGarment(
       limits.filter(early),
       (value) => readGarmentFigure(value as IAutoMovieGarmentDeclaration.Coordinate, figures,
         () => ({ x: NaN, y: NaN })),
+      figures,
     ),
   );
   if (errors.length) return refused();
@@ -80,6 +82,7 @@ export function cutGarment(
           return sum + measureGarmentWidth(panels[i]!, drawings[i]!.point(point).y);
         }, 0)
       : readGarmentFigure(value, solution, () => ({ x: NaN, y: NaN })),
+    figures,
   ));
   if (errors.length) return refused();
   for (const seam of seams) if (seam.mark) panels = markGarmentSeam(panels, seam);
