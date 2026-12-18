@@ -52,7 +52,64 @@ export function percussionFeatures(): readonly IMotionFeatureCase[] {
         },
       ],
     },
+    {
+      name: "percussion-cymbal",
+      performers: [{ subject: "a", body: "m-average" }],
+      props: [cymbal(), stick()],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "strike",
+        template: AutoMovieMotionHumanPercussion.cymbalStrike,
+        params: { cymbal: "cymbal", stick: "stick", hand: "right" },
+      }).node,
+      promises: [
+        { type: "order", instants: ["contact1", "recover"] },
+        {
+          type: "meet",
+          a: { type: "site", prop: "stick", site: "face" },
+          b: { type: "site", prop: "cymbal", site: "edge" },
+          during: { type: "at", instants: ["contact1"] },
+        },
+        {
+          type: "apart",
+          a: { type: "site", prop: "stick", site: "face" },
+          b: { type: "site", prop: "cymbal", site: "edge" },
+          during: { type: "at", instants: ["recover"] },
+          minimum: AutoMovieCoreFilmTolerance.SITE,
+        },
+        {
+          type: "contact",
+          part: "rightHand",
+          kind: "grip",
+          with: "stick",
+          open: true,
+          during: { type: "at", instants: ["contact1", "recover"] },
+        },
+      ],
+    },
   ];
+}
+
+/** A mounted cymbal's level near edge, 1 m up before the right hand. */
+function cymbal(): IAutoMovieMotionHumanProp {
+  return {
+    subject: "cymbal",
+    frame: {
+      position: { x: -0.15, y: 1, z: 0.45 },
+      rotation: AutoMovieCoreQuaternion.identity(),
+    },
+    points: {},
+    fixed: true,
+    shapes: [],
+    affordances: [
+      toolCaseContact(
+        "edge",
+        "surface",
+        { x: 0, y: 0, z: 0 },
+        { x: 0, y: 1, z: 0 },
+        { x: 1, y: 0, z: 0 },
+      ),
+    ],
+  };
 }
 
 /** The drum on a fixed stand, its head 0.9 m up before the right hand. */
