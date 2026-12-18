@@ -55,7 +55,7 @@ function parcel(
 
 /** The parcel the public call declares, as the environment compiler places it. */
 function declare(recipe: IAutoMovieTerrainRecipe, seed?: number): IAutoMovieEnvironmentTerrain {
-  return requireArchetypeFixture(AutoMovieArchetypeEnvironment.terrain(recipe)(seed));
+  return requireArchetypeFixture(AutoMovieArchetypeEnvironment.terrain(recipe, seed));
 }
 
 function compile(recipe: IAutoMovieTerrainRecipe, seed?: number): IAutoMovieCompiledEnvironment {
@@ -70,7 +70,7 @@ function compile(recipe: IAutoMovieTerrainRecipe, seed?: number): IAutoMovieComp
 }
 
 function refuse(recipe: IAutoMovieTerrainRecipe): readonly IAutoMovieError[] {
-  const declared = AutoMovieArchetypeEnvironment.terrain(recipe)();
+  const declared = AutoMovieArchetypeEnvironment.terrain(recipe);
   if (!declared.success) return declared.errors;
   const result = AutoMovieCoreEnvironmentCompiler.compile({
     id: "yard",

@@ -2,12 +2,12 @@
 export interface IAutoMovieTerrainRecipeReliefNoise {
   /**
    * Seeded fractal gradient noise around a mean height, which does not
-   * repeat. The terrain module samples the engine's two-dimensional fractal
+   * repeat. The compiler samples the engine's two-dimensional fractal
    * noise at local plan coordinates divided by `wavelength`, seeded from the
-   * environment seed and the id `"terrain"`.
+   * entry's seed and the id `relief`.
    */
   kind: "noise";
-  /** Mean offset in metres from the module origin. The default is zero. */
+  /** Mean offset in metres from the terrain origin. The default is zero. */
   height?: number;
   /**
    * Greatest vertical deviation from the mean in metres, strictly positive.

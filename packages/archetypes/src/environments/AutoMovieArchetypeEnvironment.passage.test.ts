@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeStairs } from "../models/architecture/building/AutoMovieArchetypeStairs";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 
@@ -11,21 +12,23 @@ function span(
   to: IAutoMovieVector3,
   props: AutoMovieArchetypeEnvironment.IPassageProps,
 ) {
-  const post = AutoMovieArchetypeEnvironment.building({
-    type: "exterior",
-    footprint: {
-      type: "rectangle",
-      value: { x: 20, z: 0, width: 1, depth: 1 },
-    },
-    height: 1,
-  });
+  const post = requireArchetypeFixture(
+    AutoMovieArchetypeEnvironment.building({
+      type: "exterior",
+      footprint: {
+        type: "rectangle",
+        value: { x: 20, z: 0, width: 1, depth: 1 },
+      },
+      height: 1,
+    }),
+  );
   return AutoMovieArchetypeEnvironment.create({
     id: "town",
-    items: {
-      near: { at: from, use: post },
-      far: { at: to, use: post },
-      span: { use: AutoMovieArchetypeEnvironment.passage(props) },
-    },
+    entries: [
+      { id: "near", place: { offset: from }, content: post },
+      { id: "far", place: { offset: to }, content: post },
+      { id: "span", content: AutoMovieArchetypeEnvironment.passage(props) },
+    ],
   });
 }
 
@@ -77,53 +80,62 @@ describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
 
   test("meets an opening square and refuses an oblique approach", (): void => {
     // The doorway stands at (2, 0, 0) in the wall that faces -Z.
-    const hall = AutoMovieArchetypeEnvironment.building({
-      type: "levels",
-      levels: [
-        {
-          id: "ground",
-          rooms: {
-            hall: {
-              type: "rectangle",
-              value: { x: 0, z: 0, width: 4, depth: 4 },
+    const hall = requireArchetypeFixture(
+      AutoMovieArchetypeEnvironment.building({
+        type: "levels",
+        levels: [
+          {
+            id: "ground",
+            rooms: {
+              hall: {
+                type: "rectangle",
+                value: { x: 0, z: 0, width: 4, depth: 4 },
+              },
             },
+            openings: [
+              {
+                id: "door",
+                kind: "passage",
+                between: { from: "hall", to: null },
+                edge: { from: { x: 0, z: 0 }, to: { x: 4, z: 0 } },
+                width: 1,
+                height: 2.1,
+              },
+            ],
           },
-          openings: [
-            {
-              id: "door",
-              kind: "passage",
-              between: { from: "hall", to: null },
-              edge: { from: { x: 0, z: 0 }, to: { x: 4, z: 0 } },
-              width: 1,
-              height: 2.1,
-            },
-          ],
+        ],
+      }),
+    );
+    const post = requireArchetypeFixture(
+      AutoMovieArchetypeEnvironment.building({
+        type: "exterior",
+        footprint: {
+          type: "rectangle",
+          value: { x: 20, z: 0, width: 1, depth: 1 },
         },
-      ],
-    });
-    const post = AutoMovieArchetypeEnvironment.building({
-      type: "exterior",
-      footprint: {
-        type: "rectangle",
-        value: { x: 20, z: 0, width: 1, depth: 1 },
-      },
-      height: 1,
-    });
+        height: 1,
+      }),
+    );
     const bridge = (x: number) =>
       AutoMovieArchetypeEnvironment.create({
         id: "town",
-        items: {
-          house: { use: hall },
-          far: { at: { x, y: 0, z: -4 }, use: post },
-          span: {
-            use: AutoMovieArchetypeEnvironment.passage({
+        entries: [
+          { id: "house", content: hall },
+          {
+            id: "far",
+            place: { offset: { x, y: 0, z: -4 } },
+            content: post,
+          },
+          {
+            id: "span",
+            content: AutoMovieArchetypeEnvironment.passage({
               kind: "bridge",
               from: { opening: "house/ground/door" },
               to: "far",
               width: 0.8,
             }),
           },
-        },
+        ],
       });
     const square = bridge(2);
     assert.ok(square.success, square.success ? "" : JSON.stringify(square.errors));

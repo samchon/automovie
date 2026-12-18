@@ -2,7 +2,7 @@
 export interface IAutoMovieTerrainRecipeLocalHeight {
   /** Discriminant of the tagged terrain-local height. */
   type: "local";
-  /** Vertical offset in metres from the module origin. */
+  /** Vertical offset in metres from the terrain origin. */
   readonly height: number;
   /** Never present: a local height names no frame. */
   readonly anchor?: never;

@@ -25,7 +25,7 @@ function lift(
       gap: 0.05,
       landingDepth: 1.5,
       ...input,
-    })(),
+    }),
   );
 }
 
@@ -89,18 +89,23 @@ describe("a lift of the stock elevator", (): void => {
     const environment = requireArchetypeFixture(
       AutoMovieArchetypeEnvironment.create({
         id: "atrium",
-        items: {
-          lift: {
-            at: { x: 10, y: 2, z: 5 },
-            rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-            use: AutoMovieArchetypeEnvironment.lift({
-              stops: { lobby: 0, roof: 8, deck: 4 },
-              rest: { stop: "lobby", doors: "open" },
-              gap: 0.05,
-              landingDepth: 1.5,
-            }),
+        entries: [
+          {
+            id: "lift",
+            place: {
+              offset: { x: 10, y: 2, z: 5 },
+              turn: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+            },
+            content: requireArchetypeFixture(
+              AutoMovieArchetypeEnvironment.lift({
+                stops: { lobby: 0, roof: 8, deck: 4 },
+                rest: { stop: "lobby", doors: "open" },
+                gap: 0.05,
+                landingDepth: 1.5,
+              }),
+            ),
           },
-        },
+        ],
       }),
     );
     for (const [stop, height] of [

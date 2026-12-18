@@ -6,6 +6,8 @@ import type {
   IAutoMovieTrackedRide,
 } from "@automovie/interface";
 
+import { declareModelSource } from "./declareModelSource";
+
 /** The coarse rails' gauge unless the author states one, metres. */
 const GAUGE: number = 1.2;
 
@@ -55,7 +57,12 @@ export function declareEnvironmentRide({
         finish: { color: "#696f7d", roughness: 0.52 },
       },
       cars: [
-        { id: CAR, model: { type: "compiled", model: car }, boarding, rest },
+        {
+          id: CAR,
+          model: declareModelSource(car),
+          boarding,
+          rest,
+        },
       ],
       stations: Object.entries(stops).map(
         ([id, at]): IAutoMovieEnvironmentStation => ({

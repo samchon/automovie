@@ -8,7 +8,7 @@ import type { IAutoMovieSpace } from "../scene/IAutoMovieSpace";
 import type { IAutoMovieWallMount } from "./IAutoMovieWallMount";
 
 /**
- * A placed module's portable stage and world records, with named attachment
+ * A placed content's portable stage and world records, with named attachment
  * frames.
  */
 export interface IAutoMovieEnvironmentContribution extends Pick<

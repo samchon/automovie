@@ -3,9 +3,11 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 
-/** A finished model as the source of a piece. */
+import { declareModelSource } from "../environment-declaration/declareModelSource";
+
+/** A finished model or model source as the source of a piece. */
 export function furnishingSource(
-  model: IAutoMovieModel,
+  model: IAutoMovieModel | IAutoMovieEnvironmentModelSource,
 ): IAutoMovieEnvironmentModelSource {
-  return { type: "compiled", model };
+  return declareModelSource(model);
 }

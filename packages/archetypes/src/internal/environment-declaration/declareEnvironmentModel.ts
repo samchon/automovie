@@ -6,6 +6,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { declareModelName, declareModelSource } from "./declareModelSource";
 import { declareRigidFrame } from "./declareRigidFrame";
 
 /**
@@ -29,7 +30,7 @@ export function declareEnvironmentModel({
   const frames: Record<string, IAutoMovieRigidTransform> = {};
   for (const [name, frame] of Object.entries(anchors ?? {})) {
     const rigid: ReturnType<typeof declareRigidFrame> = declareRigidFrame(
-      model.id,
+      declareModelName(model),
       `anchors.${name}`,
       frame,
     );
@@ -41,7 +42,7 @@ export function declareEnvironmentModel({
     success: true,
     value: {
       type: "object",
-      model: { type: "compiled", model },
+      model: declareModelSource(model),
       ...(anchors === undefined ? {} : { anchors: frames }),
       ...(space === undefined ? {} : { space }),
       ...(prop === undefined ? {} : { prop }),

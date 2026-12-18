@@ -14,8 +14,8 @@ export interface IAutoMovieEnvironmentDeclaration {
   id: string;
 
   /**
-   * Seed of the noise and planting; 0 when absent. Every use draws its own
-   * stream from its names, so an edit to one entry changes no other.
+   * Seed of the noise and planting; 0 when absent. Every entry draws its own
+   * stream from its name, so an edit to one entry changes no other.
    */
   seed?: number;
 

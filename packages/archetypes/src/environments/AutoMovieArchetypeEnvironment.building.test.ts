@@ -8,10 +8,13 @@ import {
 } from "@automovie/core";
 import type {
   IAutoMovieEnvironment,
+  IAutoMovieEnvironmentContent,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { deriveArchetypeSeed } from "../internal/seeded-parameters/deriveArchetypeSeed";
+import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 
 /** Two rooms, a door standing open between them and a window outdoors. */
@@ -60,15 +63,24 @@ const HOUSE: AutoMovieArchetypeEnvironment.IBuildingLevelPlanProps = {
 };
 
 function compose(
-  items: Parameters<typeof AutoMovieArchetypeEnvironment.create>[0]["items"],
+  entries: Parameters<typeof AutoMovieArchetypeEnvironment.create>[0]["entries"],
 ) {
-  return AutoMovieArchetypeEnvironment.create({ id: "town", seed: 5, items });
+  return AutoMovieArchetypeEnvironment.create({ id: "town", seed: 5, entries });
+}
+
+function declare(
+  props: AutoMovieArchetypeEnvironment.IBuildingProps = HOUSE,
+): IAutoMovieEnvironmentContent {
+  return requireArchetypeFixture(
+    AutoMovieArchetypeEnvironment.building(
+      props,
+      deriveArchetypeSeed(5, "town/house"),
+    ),
+  );
 }
 
 function stand(): IAutoMovieEnvironment {
-  const result = compose({
-    house: { use: AutoMovieArchetypeEnvironment.building(HOUSE) },
-  });
+  const result = compose([{ id: "house", content: declare() }]);
   if (!result.success)
     assert.fail(
       result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
@@ -176,9 +188,9 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
 });
 
 describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
-  const house = AutoMovieArchetypeEnvironment.building(HOUSE);
+  const house = declare();
   const windowed = (height: number, width: number) =>
-    AutoMovieArchetypeEnvironment.building({
+    declare({
       type: "levels",
       levels: [
         {
@@ -203,14 +215,14 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
         },
       ],
     });
-  for (const [name, item] of [
-    ["a tilted placement", { use: house, rotation: tilt(5) }],
-    ["a window through the storey's clear height", { use: windowed(2, 1) }],
-    ["a window wider than its wall", { use: windowed(1, 4.1) }],
+  for (const [name, entry] of [
+    ["a tilted placement", { place: { turn: tilt(5) }, content: house }],
+    ["a window through the storey's clear height", { content: windowed(2, 1) }],
+    ["a window wider than its wall", { content: windowed(1, 4.1) }],
     [
       "a plan of no level",
       {
-        use: AutoMovieArchetypeEnvironment.building({
+        content: declare({
           type: "levels",
           levels: [],
         }),
@@ -218,7 +230,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
     ],
   ] as const) {
     test(`refuses ${name}`, (): void => {
-      const result = compose({ house: item });
+      const result = compose([{ id: "house", ...entry }]);
       assert.ok(!result.success, "admitted");
       assert.ok(
         result.errors.every(({ path }) => path.startsWith("entries.house")),
@@ -360,9 +372,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
     string,
   ][]) {
     test(`refuses ${name} by name`, (): void => {
-      const result = compose({
-        house: { use: AutoMovieArchetypeEnvironment.building(props) },
-      });
+      const result = compose([{ id: "house", content: declare(props) }]);
       assert.ok(!result.success, "admitted");
       assert.ok(
         result.errors.some(
@@ -374,18 +384,21 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
   }
 
   test("admits an exterior block turned about the vertical", (): void => {
-    const turned = compose({
-      house: {
-        use: AutoMovieArchetypeEnvironment.building({
+    const turned = compose([
+      {
+        id: "house",
+        content: declare({
           type: "exterior",
           footprint: HALL,
           height: 7,
         }),
-        rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
-          AutoMovieCoreVector3.create(0, 1, 0),
-        )(135),
+        place: {
+          turn: AutoMovieCoreQuaternion.prepareAxisAngle(
+            AutoMovieCoreVector3.create(0, 1, 0),
+          )(135),
+        },
       },
-    });
+    ]);
     assert.ok(turned.success);
     assert.equal(turned.value.builtEnvironments[0]!.id, "town/house");
   });

@@ -1,11 +1,13 @@
 import { AutoMovieArchetypeEnvironment } from "@automovie/archetypes";
-import { AutoMovieCoreSpace, AutoMovieCoreTransform } from "@automovie/core";
+import {
+  AutoMovieCoreRandom,
+  AutoMovieCoreSpace,
+  AutoMovieCoreTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieEnvironment,
-  IAutoMovieError,
   IAutoMovieInstanceSetDesign,
   IAutoMovieModel,
-  IAutoMovieResult,
   IAutoMovieSurface,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -17,13 +19,20 @@ import type { IWoodStudy } from "./structures/IWoodStudy";
 
 /** Place a wood study's trees, plants, rocks and figure on its ground. */
 export function prepareWoodStudy(study: IWoodStudy): prepareWoodStudy.IPlaced {
-  const built: IAutoMovieResult<IAutoMovieEnvironment, IAutoMovieError, IAutoMovieEnvironment | null> =
-    AutoMovieArchetypeEnvironment.create({
-      id: study.id,
-      seed: study.seed,
-      frame: { ...AutoMovieCoreTransform.identity(), translation: { ...study.origin } },
-      items: { terrain: { use: AutoMovieArchetypeEnvironment.terrain(study.terrain) } },
-    });
+  const terrain = AutoMovieArchetypeEnvironment.terrain(
+    study.terrain,
+    AutoMovieCoreRandom.deriveNumericSeed(study.seed, `${study.id}/terrain`),
+  );
+  if (!terrain.success) throw new Error(JSON.stringify(terrain.errors));
+  const built = AutoMovieArchetypeEnvironment.create({
+    id: study.id,
+    seed: study.seed,
+    frame: {
+      position: { ...study.origin },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+    entries: [{ id: "terrain", content: terrain.value }],
+  });
   if (!built.success) throw new Error(JSON.stringify(built.errors));
   const environment: IAutoMovieEnvironment = built.value;
   const ground: IAutoMovieSurface | undefined = environment.stage.space?.surfaces.find(

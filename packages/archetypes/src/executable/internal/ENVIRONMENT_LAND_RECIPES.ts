@@ -1,7 +1,9 @@
-import type { IAutoMovieEnvironmentRecipe } from "@automovie/interface";
+import type { IAutoMovieEnvironmentDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
+import { deriveArchetypeSeed } from "../../internal/seeded-parameters/deriveArchetypeSeed";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * The places on open ground that the capture module draws, by subject name.
@@ -13,94 +15,109 @@ import { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieA
  * platform, with the car between its two stations.
  */
 export const ENVIRONMENT_LAND_RECIPES: Readonly<
-  Record<string, IAutoMovieEnvironmentRecipe>
+  Record<string, IAutoMovieEnvironmentDeclaration>
 > = {
   "environment-land": {
     id: "slope",
     seed: 5,
-    items: {
-      ground: {
-        use: AutoMovieArchetypeEnvironment.terrain({
-          size: { width: 40, depth: 40 },
-          relief: { kind: "plane", slope: { risePerX: 0, risePerZ: 0.1 } },
-          pads: {
-            yard: {
-              height: 2.6,
-              outline: [
-                { x: 6, z: 22 },
-                { x: 6, z: 30 },
-                { x: 16, z: 30 },
-                { x: 16, z: 22 },
-              ],
+    entries: [
+      {
+        id: "ground",
+        content: requireArchetypeFixture(
+          AutoMovieArchetypeEnvironment.terrain(
+            {
+              size: { width: 40, depth: 40 },
+              relief: { kind: "plane", slope: { risePerX: 0, risePerZ: 0.1 } },
+              pads: {
+                yard: {
+                  height: 2.6,
+                  outline: [
+                    { x: 6, z: 22 },
+                    { x: 6, z: 30 },
+                    { x: 16, z: 30 },
+                    { x: 16, z: 22 },
+                  ],
+                },
+              },
+              paths: {
+                street: {
+                  points: [
+                    { x: 4, z: 4 },
+                    { x: 32, z: 8 },
+                    { x: 32, z: 26 },
+                    { x: 24, z: 36 },
+                  ],
+                  width: 3,
+                  maxSlope: 0.12,
+                },
+              },
+              water: {
+                pond: {
+                  height: 1.2,
+                  outline: [
+                    { x: 10, z: 11 },
+                    { x: 10, z: 16 },
+                    { x: 20, z: 16 },
+                    { x: 20, z: 12 },
+                  ],
+                },
+              },
             },
-          },
-          paths: {
-            street: {
-              points: [
-                { x: 4, z: 4 },
-                { x: 32, z: 8 },
-                { x: 32, z: 26 },
-                { x: 24, z: 36 },
-              ],
-              width: 3,
-              maxSlope: 0.12,
-            },
-          },
-          water: {
-            pond: {
-              height: 1.2,
-              outline: [
-                { x: 10, z: 11 },
-                { x: 10, z: 16 },
-                { x: 20, z: 16 },
-                { x: 20, z: 12 },
-              ],
-            },
-          },
-        }),
+            deriveArchetypeSeed(5, "slope/ground"),
+          ),
+        ),
       },
-    },
+    ],
   },
   "environment-lift": {
     id: "tower",
     seed: 5,
-    items: {
-      lift: {
-        use: AutoMovieArchetypeEnvironment.lift({
-          stops: { ground: 0, middle: 3.2, roof: 6.4 },
-          rest: { stop: "middle", doors: "open" },
-          gap: 0.035,
-          landingDepth: 1.6,
-        }),
+    entries: [
+      {
+        id: "lift",
+        content: requireArchetypeFixture(
+          AutoMovieArchetypeEnvironment.lift(
+            {
+              stops: { ground: 0, middle: 3.2, roof: 6.4 },
+              rest: { stop: "middle", doors: "open" },
+              gap: 0.035,
+              landingDepth: 1.6,
+            },
+            deriveArchetypeSeed(5, "tower/lift"),
+          ),
+        ),
       },
-    },
+    ],
   },
   "environment-ride": {
     id: "park",
     seed: 5,
-    items: {
-      ride: {
-        use: AutoMovieArchetypeEnvironmentRide.trackedRide({
-          path: {
-            points: [
-              { x: 0, y: 1, z: 0 },
-              { x: 0, y: 1, z: 12 },
-              { x: 0, y: 1, z: 18 },
-              { x: -8, y: 3, z: 26 },
-              { x: -16, y: 4, z: 18 },
-              { x: -16, y: 4, z: -6 },
-              { x: -8, y: 3, z: -14 },
-              { x: 0, y: 1, z: -6 },
-            ],
-            closed: true,
-            tilt: [0, 0, 0, -25, -25, -25, -25, 0],
-          },
-          car: AutoMovieArchetypeEnvironmentRide.coasterCar(),
-          boarding: "boarding",
-          rest: 10,
-          stops: { entry: 3, exit: 8 },
-        }),
+    entries: [
+      {
+        id: "ride",
+        content: requireArchetypeFixture(
+          AutoMovieArchetypeEnvironmentRide.trackedRide({
+            path: {
+              points: [
+                { x: 0, y: 1, z: 0 },
+                { x: 0, y: 1, z: 12 },
+                { x: 0, y: 1, z: 18 },
+                { x: -8, y: 3, z: 26 },
+                { x: -16, y: 4, z: 18 },
+                { x: -16, y: 4, z: -6 },
+                { x: -8, y: 3, z: -14 },
+                { x: 0, y: 1, z: -6 },
+              ],
+              closed: true,
+              tilt: [0, 0, 0, -25, -25, -25, -25, 0],
+            },
+            car: AutoMovieArchetypeEnvironmentRide.coasterCar(),
+            boarding: "boarding",
+            rest: 10,
+            stops: { entry: 3, exit: 8 },
+          }),
+        ),
       },
-    },
+    ],
   },
 };

@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieEnvironmentModule,
-  IAutoMovieEnvironmentRide,
-  IAutoMovieTrackedRide,
-} from "@automovie/interface";
+import type { IAutoMovieTrackedRide } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../models/core/AutoMovieArchetype";
 import { declareEnvironmentRide } from "../internal/environment-declaration/declareEnvironmentRide";
@@ -42,12 +38,12 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    *
    * @param input Path, rigid car with a named threshold and rider contact, rest
    *   distance and named stops.
-   * @returns The definition that an environment item uses. The environment
-   *   compiler reports invalid geometry.
+   * @returns The ride declaration. The environment compiler reports invalid
+   *   geometry.
    */
   export function trackedRide(
     input: IAutoMovieTrackedRide,
-  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentRide> {
-    return () => declareEnvironmentRide(input);
+  ): ReturnType<typeof declareEnvironmentRide> {
+    return declareEnvironmentRide(input);
   }
 }

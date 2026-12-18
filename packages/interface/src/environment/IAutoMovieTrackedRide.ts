@@ -1,18 +1,19 @@
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
 import type { IAutoMovieMotionSpatialPath } from "../motion/command/movement/IAutoMovieMotionSpatialPath";
+import type { IAutoMovieEnvironmentModelSource } from "./declaration/IAutoMovieEnvironmentModelSource";
 
-/** A path, its car at rest and its stations for a scoped scenic ride module. */
+/** A path, its car at rest and its stations for a scoped scenic ride declaration. */
 export interface IAutoMovieTrackedRide {
   /**
-   * The track in module-local metres, its banking as `tilt`. The motion that
+   * The track in ride-local metres, its banking as `tilt`. The motion that
    * carries the car runs on the same path.
    */
   path: IAutoMovieMotionSpatialPath;
   /**
    * Rigid generated model with a side-facing boarding support and a named seat
-   * or grip.
+   * or grip, or a compiled or declared source.
    */
-  car: IAutoMovieModel;
+  car: IAutoMovieModel | IAutoMovieEnvironmentModelSource;
   /** Threshold surface id of the car, off its centre on one side. */
   boarding: string;
   /**

@@ -5,7 +5,6 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
   IAutoMovieEnvironment,
-  IAutoMovieEnvironmentItem,
   IAutoMoviePropBox,
   IAutoMovieSpaceObservationStation,
   IAutoMovieSubjectBox,
@@ -18,6 +17,7 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
+import { deriveArchetypeSeed } from "../internal/seeded-parameters/deriveArchetypeSeed";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 
 type Views = Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawView>>;
@@ -38,33 +38,51 @@ function prepare() {
   // The bedroom spans x 5 to 9 and z 0 to 4 on 0.15 m wall centrelines, so the
   // wardrobe's box meets the inner faces of the +x and -z walls.
   const corner: IAutoMovieVector3 = { x: 9 - 0.075 - rest.max.x, y: 0, z: 0.075 - rest.min.z };
-  const house: IAutoMovieEnvironmentItem = {
-    at: { x: 0, y: 0, z: 0 },
-    use: AutoMovieArchetypeEnvironment.building({
-      type: "levels",
-      levels: [
-        {
-          id: "ground",
-          rooms: {
-            living: { type: "rectangle", value: { x: 0, z: 0, width: 5, depth: 4 } },
-            bedroom: { type: "rectangle", value: { x: 5, z: 0, width: 4, depth: 4 } },
-          },
-          openings: [
-            { id: "inner", kind: "door", between: { from: "living", to: "bedroom" } },
-            { id: "front", kind: "door", between: { from: "living", to: null }, edge: { from: { x: 0, z: 0 }, to: { x: 5, z: 0 } } },
-          ],
-        },
-      ],
-    }),
-  };
   const environment: IAutoMovieEnvironment = requireArchetypeFixture(AutoMovieArchetypeEnvironment.create({
     id: "set",
     seed: 5,
-    items: {
-      land: { at: { x: -10, y: 0, z: -10 }, use: AutoMovieArchetypeEnvironment.terrain({ size: { width: 30, depth: 30 } }) },
-      house,
-      wardrobe: { at: corner, use: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: wardrobe }) },
-    },
+    entries: [
+      {
+        id: "land",
+        place: { offset: { x: -10, y: 0, z: -10 } },
+        content: requireArchetypeFixture(
+          AutoMovieArchetypeEnvironment.terrain(
+            { size: { width: 30, depth: 30 } },
+            deriveArchetypeSeed(5, "set/land"),
+          ),
+        ),
+      },
+      {
+        id: "house",
+        place: { offset: { x: 0, y: 0, z: 0 } },
+        content: requireArchetypeFixture(
+          AutoMovieArchetypeEnvironment.building(
+            {
+              type: "levels",
+              levels: [
+                {
+                  id: "ground",
+                  rooms: {
+                    living: { type: "rectangle", value: { x: 0, z: 0, width: 5, depth: 4 } },
+                    bedroom: { type: "rectangle", value: { x: 5, z: 0, width: 4, depth: 4 } },
+                  },
+                  openings: [
+                    { id: "inner", kind: "door", between: { from: "living", to: "bedroom" } },
+                    { id: "front", kind: "door", between: { from: "living", to: null }, edge: { from: { x: 0, z: 0 }, to: { x: 5, z: 0 } } },
+                  ],
+                },
+              ],
+            },
+            deriveArchetypeSeed(5, "set/house"),
+          ),
+        ),
+      },
+      {
+        id: "wardrobe",
+        place: { offset: corner },
+        content: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: wardrobe }),
+      },
+    ],
   }));
   const building: IAutoMovieBuiltEnvironment = environment.builtEnvironments[0]!;
   const box: IAutoMovieSubjectBox = {

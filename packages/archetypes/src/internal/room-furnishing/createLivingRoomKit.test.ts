@@ -11,6 +11,8 @@ import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("createLivingRoomKit", (): void => {
   test("keeps the gap from the sofa to the table, again to the armchairs, and between them about the sofa", (): void => {
@@ -18,15 +20,17 @@ describe("createLivingRoomKit", (): void => {
       for (const seed of [1, 2, 3]) {
         const result = AutoMovieArchetypeEnvironment.create({
           id: "flat",
-          seed,
-          items: {
-            room: {
-              use: AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({
-                room: { width: 6, depth: 6 },
-                tableGap,
-              }),
+          entries: [
+            {
+              id: "room",
+              content: requireArchetypeFixture(
+                AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit(
+                  { room: { width: 6, depth: 6 }, tableGap },
+                  deriveArchetypeSeed(seed, "flat/room"),
+                ),
+              ),
             },
-          },
+          ],
         });
         assert.ok(result.success, JSON.stringify(result));
         // The sofa stands on the -z wall and faces +Z.

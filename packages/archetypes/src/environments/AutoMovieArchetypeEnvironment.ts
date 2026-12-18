@@ -1,14 +1,9 @@
+import { AutoMovieCoreEnvironmentCompiler } from "@automovie/core";
 import type {
-  IAutoMovieEnvironment,
-  IAutoMovieEnvironmentBuilding,
-  IAutoMovieEnvironmentLift,
-  IAutoMovieEnvironmentMass,
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentModel,
-  IAutoMovieEnvironmentModule,
-  IAutoMovieEnvironmentObject,
   IAutoMovieEnvironmentPassage,
-  IAutoMovieEnvironmentRecipe,
-  IAutoMovieEnvironmentTerrain,
   IAutoMovieError,
   IAutoMovieResult,
   IAutoMovieTerrainRecipe,
@@ -16,7 +11,6 @@ import type {
 
 import type { AutoMovieArchetypeDoor } from "../models/architecture/building/AutoMovieArchetypeDoor";
 import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
-import { composeEnvironment } from "../internal/environment-declaration/composeEnvironment";
 import { declareEnvironmentBuilding } from "../internal/environment-declaration/declareEnvironmentBuilding";
 import { declareEnvironmentLift } from "../internal/environment-declaration/declareEnvironmentLift";
 import { declareEnvironmentModel } from "../internal/environment-declaration/declareEnvironmentModel";
@@ -28,8 +22,8 @@ import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "./IAutoMovieAr
 /**
  * Places made of buildings, passages, lifts, ground and models.
  *
- * Each function but `create` returns a module: it states what stands at an item of
- * a recipe, or of any other declaration that the environment compiler reads.
+ * Each function declares environment content as plain data; `create` compiles a
+ * whole declaration with the Environment compiler.
  */
 export namespace AutoMovieArchetypeEnvironment {
   /** The room pair joined by an opening; `to` is null for outdoors. */
@@ -399,32 +393,25 @@ export namespace AutoMovieArchetypeEnvironment {
     | IPassageStairsProps;
 
   /**
-   * Place typed modules and prepare the stage and runtime pieces a shot uses.
+   * Compile a declared place in one call.
    *
-   * Item keys are stable within the recipe. References address an item's origin
-   * or its named anchors. Each module is called once, and the environment
-   * compiler orders and computes what the modules state. Emitted arrays keep
-   * source item order even when a reference is forward.
+   * Entry ids are stable within the declaration. References address an entry's
+   * origin or its named anchors. The environment compiler orders and computes
+   * what the entries state, and emitted arrays keep source entry order even
+   * when a reference is forward.
    *
-   * @param recipe Named items, optional seed and optional rigid world frame.
+   * @param declaration Entries, optional seed and optional rigid world frame.
    * @returns The stage set and space, compile runtime records, architectural
    *   records, named world frames, the support of every set piece, judged
    *   against the merged space, the other pieces, the walls furnishing
    *   relations hung pieces on and each building's own sweep at its placement
    *   height, and the clearance findings where each building opening's moving
-   *   leaf meets a staged piece.
-   *   A refused item is reported and left out with whatever stands on it, and
-   *   the environment of the others is given beside the findings. A failed
-   *   composition leaves no environment.
+   *   leaf meets a staged piece, or every finding.
    */
   export function create(
-    recipe: IAutoMovieEnvironmentRecipe,
-  ): IAutoMovieResult<
-    IAutoMovieEnvironment,
-    IAutoMovieError,
-    IAutoMovieEnvironment | null
-  > {
-    return composeEnvironment(recipe);
+    declaration: IAutoMovieEnvironmentDeclaration,
+  ): IAutoMovieResult<IAutoMovieCompiledEnvironment, IAutoMovieError, null> {
+    return AutoMovieCoreEnvironmentCompiler.compile(declaration);
   }
 
   /**
@@ -435,27 +422,24 @@ export namespace AutoMovieArchetypeEnvironment {
    * pointing from the first room toward the second or outdoors.
    *
    * @param props Floor plans or an exterior shell.
-   * @returns A reusable environment module. It reports a door that cannot be
-   *   drawn, and placement reports plan, opening and orientation findings.
+   * @param seed Draws the doors, each from its own name.
+   * @returns The building or mass declaration, or the findings of a door that
+   *   cannot be drawn. Placement reports plan, opening and orientation findings.
    */
   export function building(
     props: IBuildingProps,
-  ): IAutoMovieEnvironmentModule<
-    IAutoMovieEnvironmentBuilding | IAutoMovieEnvironmentMass
-  > {
-    return (
-      seed?: number,
-    ): ReturnType<typeof declareEnvironmentBuilding> =>
-      declareEnvironmentBuilding(props, seed);
+    seed?: number,
+  ): ReturnType<typeof declareEnvironmentBuilding> {
+    return declareEnvironmentBuilding(props, seed);
   }
 
   /**
    * Define a lift whose cab, door panels and stopped landings can be staged
-   * together. Local +Y is up and +Z points out of the cab. The module exports
-   * `<stop>` at the sill, `<stop>/approach` at the landing's outer edge and
-   * `<stop>/call` on the fixed button. The cab, prop `<lift>/cab`, and each
+   * together. Local +Y is up and +Z points out of the cab. The declaration
+   * exports `<stop>` at the sill, `<stop>/approach` at the landing's outer edge
+   * and `<stop>/call` on the fixed button. The cab, prop `<lift>/cab`, and each
    * landing, prop `<lift>/stops/<stop>/landing`, carry a `floor` and an
-   * aperture-width `sill` surface, where `<lift>` is the placed module's scoped
+   * aperture-width `sill` surface, where `<lift>` is the placed entry's scoped
    * id.
    *
    * The connector `travel` holds the cab's prismatic joint along +Y and the
@@ -467,15 +451,16 @@ export namespace AutoMovieArchetypeEnvironment {
    * volume and the environment's `clearance` findings read it.
    *
    * @param input The stops, the rest state and the clearances.
-   * @returns A module that supplies the shaft, the cab and its landings.
-   *   Placement reports findings on the dimensions, the stops and the rest
-   *   state.
+   * @param seed Draws what the car leaves free.
+   * @returns The lift declaration, or the findings of an elevator that cannot be
+   *   drawn. Placement reports findings on the dimensions, the stops and the
+   *   rest state.
    */
   export function lift(
     input: ILiftProps,
-  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentLift> {
-    return (seed?: number): ReturnType<typeof declareEnvironmentLift> =>
-      declareEnvironmentLift(input, seed);
+    seed?: number,
+  ): ReturnType<typeof declareEnvironmentLift> {
+    return declareEnvironmentLift(input, seed);
   }
 
   /**
@@ -489,56 +474,51 @@ export namespace AutoMovieArchetypeEnvironment {
    * A fitted opening requires a normal approach to its clear section.
    *
    * @param props Named endpoints and the connector's physical dimensions.
-   * @returns A module that supplies geometry, support and a route. When it
+   * @returns The passage declaration for geometry, support and a route. When it
    *   cannot connect the endpoints, placement reports anchor, landing,
    *   alignment or flight dimension findings.
    */
-  export function passage(
-    props: IPassageProps,
-  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentPassage> {
-    return (): ReturnType<
-      IAutoMovieEnvironmentModule<IAutoMovieEnvironmentPassage>
-    > => ({ success: true, value: declareEnvironmentPassage(props) });
+  export function passage(props: IPassageProps): IAutoMovieEnvironmentPassage {
+    return declareEnvironmentPassage(props);
   }
 
   /**
-   * Offer a supplied model as a reusable environment module.
+   * Declare a supplied model as an environment object.
    *
    * @param input Model and optional locally authored anchors, support and prop
    *   facts.
-   * @returns A definition that places those records in the scope and frame
-   *   assigned by the composer.
+   * @returns The object declaration, or a finding for each scaled anchor.
    */
   export function model(
     input: IAutoMovieEnvironmentModel,
-  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentObject> {
-    return (): ReturnType<typeof declareEnvironmentModel> =>
-      declareEnvironmentModel(input);
+  ): ReturnType<typeof declareEnvironmentModel> {
+    return declareEnvironmentModel(input);
   }
 
   /**
-   * Create a world-aligned terrain module with named placement and route
-   * frames.
+   * Declare a world-aligned terrain with named placement and route frames.
    *
-   * The module origin is its southwest plan corner. Resolve building elevations
-   * independently before placing pads or paths at those building frames. The
-   * returned support surfaces and world pieces use the same heights and area.
-   * Material regions replace the parent patch within their footprints. A cut
-   * excludes ground in both outputs, and still water uses its own nonwalkable
-   * patch. An optional tree disk produces a compact instance recipe, and an
-   * optional wood an explicit one whose trees each clear those features.
+   * The declaration origin is its southwest plan corner. Resolve building
+   * elevations independently before placing pads or paths at those building
+   * frames. The returned support surfaces and world pieces use the same heights
+   * and area. Material regions replace the parent patch within their footprints.
+   * A cut excludes ground in both outputs, and still water uses its own
+   * nonwalkable patch. An optional tree disk produces a compact instance set,
+   * and an optional wood an explicit one whose trees each clear those features.
    *
-   * The module exports the frames `paths/<path>/start`, `paths/<path>/end`,
-   * `pads/<pad>` and `amenities/<point>`, the surfaces `ground`, `paths/<id>` and
-   * `water/<id>`, and the planted sets `trees/<name>` and `woods/<name>`.
+   * The declaration publishes the frames `paths/<path>/start`,
+   * `paths/<path>/end`, `pads/<pad>` and `amenities/<point>`, the surfaces
+   * `ground`, `paths/<id>` and `water/<id>`, and the planted sets `trees/<name>`
+   * and `woods/<name>`.
    *
-   * @param recipe Extent, optional relief and features in module-local metres.
-   * @returns A definition to place in a composed environment.
+   * @param recipe Extent, optional relief and features in terrain-local metres.
+   * @param seed Draws the trees of its disks and woods.
+   * @returns The terrain declaration.
    */
   export function terrain(
     recipe: IAutoMovieTerrainRecipe,
-  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentTerrain> {
-    return (seed?: number): ReturnType<typeof declareEnvironmentTerrain> =>
-      declareEnvironmentTerrain(recipe, seed);
+    seed?: number,
+  ): ReturnType<typeof declareEnvironmentTerrain> {
+    return declareEnvironmentTerrain(recipe, seed);
   }
 }

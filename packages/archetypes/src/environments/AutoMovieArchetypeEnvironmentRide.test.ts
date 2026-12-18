@@ -36,7 +36,7 @@ function input(
 /** The ride the public call declares, as the environment compiler places it. */
 function declare(changes: Partial<IAutoMovieTrackedRide> = {}): IAutoMovieEnvironmentRide {
   return requireArchetypeFixture(
-    AutoMovieArchetypeEnvironmentRide.trackedRide(input(changes))(),
+    AutoMovieArchetypeEnvironmentRide.trackedRide(input(changes)),
   );
 }
 
@@ -60,7 +60,9 @@ function refuse(content: IAutoMovieEnvironmentRide): readonly IAutoMovieError[] 
 }
 
 function threshold(): IAutoMovieVector3 {
-  const site = input().car.affordances?.find(({ id }) => id === "boarding");
+  const site = AutoMovieArchetypeEnvironmentRide.coasterCar(
+    "car",
+  ).affordances?.find(({ id }) => id === "boarding");
   assert.ok(site !== undefined, "the car has a boarding threshold");
   return site.frame.translation;
 }
