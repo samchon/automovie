@@ -17,6 +17,7 @@ import { readMeetingFrame } from "./readMeetingFrame";
 test("an arm wrestler's elbow bears on its own pad, apart from the clasp and the rival's", async (): Promise<void> => {
   const entrance: IAutoMovieMotionHumanActionContext = motionActionContext(
     await humanFixtureBody("m-average"),
+    {},
   );
   type SiteReader = ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["prepareSite"]>>;
   const pads: Readonly<Record<string, IAutoMovieVector3>> = {
@@ -52,7 +53,7 @@ test("an arm wrestler's elbow bears on its own pad, apart from the clasp and the
   };
   for (const [role, point] of [["first", "near"], ["second", "far"]] as const) {
     const read = readMeetingFrame(context, { type: "meeting", meeting, role, contact: "elbow" }, "target");
-    assert.ok(read.success, JSON.stringify(read.errors));
+    if (!read.success) assert.fail(JSON.stringify(read.errors));
     const { x, y, z } = pads[point]!;
     assert.ok(
       nclose(read.value.position.x, x) && nclose(read.value.position.y, y) && nclose(read.value.position.z, z),

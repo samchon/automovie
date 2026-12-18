@@ -86,6 +86,7 @@ import { prepareHumanKeyedSupportContactParameter as parameter } from "./prepare
 import { prepareHumanKeyedSupportFlights as prepareFlights } from "./prepareHumanKeyedSupportFlights";
 import { prepareHumanKeyedSupportHand } from "./prepareHumanKeyedSupportHand";
 import { prepareHumanKeyedSupportPivot } from "./prepareHumanKeyedSupportPivot";
+import { prepareHumanKeyedSupportKnees } from "./prepareHumanKeyedSupportKnees";
 import { prepareHumanKeyedSupportRegistration } from "./prepareHumanKeyedSupportRegistration";
 import { prepareHumanKeyedSupportSwing } from "./prepareHumanKeyedSupportSwing";
 import { prepareHumanKeyedSupportSwingTimes } from "./prepareHumanKeyedSupportSwingTimes";
@@ -381,6 +382,8 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     prepareHumanKeyedSelfSupportSeed(body, resolve, frames);
   const register: ReturnType<typeof prepareHumanKeyedSupportRegistration> =
     prepareHumanKeyedSupportRegistration(resolve, frames);
+  const bendKnees: ReturnType<typeof prepareHumanKeyedSupportKnees> =
+    prepareHumanKeyedSupportKnees(resolve, frames);
   const prepareBearing: ReturnType<typeof prepareHumanKeyedSupportBearing> =
     prepareHumanKeyedSupportBearing(body);
   /** A fit that keeps the angles a shape leaves out within its share of their ranges. */
@@ -968,6 +971,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     if (palmJoints !== undefined) keySeed = { ...keySeed, joints: palmJoints };
     if (shape?.within !== undefined)
       keySeed = narrowSupportPosture(keySeed, shape.stated, shape.within);
+    keySeed = bendKnees(keySeed, settled);
     const former: IKey | undefined = before(time);
     const registered: IAutoMovieMotionHumanPosture = register(
       keySeed,
