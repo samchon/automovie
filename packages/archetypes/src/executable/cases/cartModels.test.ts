@@ -17,6 +17,10 @@ const BANDS = AutoMovieArchetypeCart.BANDS as unknown as Readonly<
   Record<string, Readonly<Record<string, { minimum: number; maximum: number }>>>
 >;
 
+const SHAFTS = AutoMovieArchetypeCart.MODELS.shafts as Readonly<
+  Record<string, unknown>
+>;
+
 function create(kind: string, model: string, params: Record<string, number>) {
   const given: Params = params;
   return AutoMovieArchetypeCart.create(
@@ -33,6 +37,30 @@ function create(kind: string, model: string, params: Record<string, number>) {
 function axes(refused: ReturnType<typeof create>): string[] {
   return refused.success ? [] : (refused.errors ?? []).map(({ axis }) => axis);
 }
+
+describe("a clearance stated with no model", () => {
+  for (const [kind, models] of Object.entries(FIGURES)) {
+    const taking: string[] = Object.keys(models).filter(
+      (model) => SHAFTS[model] === undefined,
+    );
+    if (taking.length === Object.keys(models).length) continue;
+    test(`picks only a ${kind} model that takes it`, () => {
+      const { minimum, maximum } = BANDS[kind]!["clearance"]!;
+      for (let seed: number = 0; seed < 20; ++seed) {
+        const built = AutoMovieArchetypeCart.create(
+          {
+            kind: kind as AutoMovieArchetypeCart.Kind,
+            clearance: (minimum + maximum) / 2,
+          },
+          seed,
+        );
+        assert.ok(built.success, `seed ${seed}`);
+        const model: string = String(built.value.provenance.models["model"]);
+        assert.ok(taking.includes(model), `seed ${seed}: ${model}`);
+      }
+    });
+  }
+});
 
 /**
  * A read cart model fixes the dimensions its source states and bounds the rest
@@ -75,6 +103,15 @@ describe.each(Object.entries(FIGURES))("a read %s model", (kind, models) => {
       const highest: number = Math.min(band.maximum, range?.maximum ?? Infinity);
       if (!(lowest <= highest)) continue;
       if (lowest === highest) continue;
+      // Read shafts settle the gap behind the horse, so such a model has none.
+      if (dimension === "clearance" && SHAFTS[model] !== undefined) {
+        test(`${model} refuses a clearance, which its shafts settle`, () => {
+          const refused = create(kind, model, { [dimension]: lowest });
+          assert.equal(refused.success, false, "clearance is admitted");
+          assert.ok(axes(refused).includes(dimension), axes(refused).join(", "));
+        });
+        continue;
+      }
       test(`${model} admits its free ${dimension} at both ends and builds a different body at each`, () => {
         const bodies: string[] = [lowest, highest].map((value: number): string => {
           const built = create(kind, model, { [dimension]: value });
