@@ -1,15 +1,17 @@
 import type {
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { extendHumanAuthoringContext } from "../part-composition/extendHumanAuthoringContext";
+import { reachPrepareArm } from "../reach/reachPrepareArm";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { gripOn } from "../grip/gripOn";
@@ -49,14 +51,39 @@ export function custodyMove<Instant extends string>(
   const last: IAutoMovieMotionHumanCustody.IKey<Instant> = props.path.at(-1)!;
   const upright: Instant = props.upright ?? last.time;
   const uprightTime: number = props.phases.time(upright);
-  const frameAt: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> | undefined =
+  const frameAt: ReturnType<typeof prepareReferenceFrameAt> | undefined =
     props.orientation === "upright"
-      ? AutoMovieMotionHumanFrame.prepareAt(context, { target: props.frame })
+      ? prepareReferenceFrameAt(context, { target: props.frame })
       : undefined;
   const stages: IAutoMovieMotionHumanReach.IStage<Instant>[] = [];
   const warnings: IAutoMovieMotionError[] = [...(grip.warnings ?? [])];
   const errors: IAutoMovieMotionError[] = [];
-  for (const key of props.path) {
+  for (const [index, key] of props.path.entries()) {
+    const pose: IAutoMovieRigidTransform | IAutoMovieMotionFrameTarget = key.pose;
+    if (isFrameTarget(pose)) {
+      // A place stated from other frames is the goal itself; what it reads of
+      // the moved prop is that prop as the action is entered, since the prop
+      // moves with the hand that seeks it.
+      if (frameAt !== undefined)
+        return withContactWarnings(humanValidationFailure(context, [{
+          kind: "parameter",
+          axis: `path[${index}].pose`,
+          value: pose,
+          reason: "an upright carriage turns a pose stated in the path's frame, not a place stated from other frames",
+          fix: "state the pose in the path's frame, or carry the prop as held",
+        }], props.phases.time(key.time)), { warnings });
+      stages.push({
+        type: "goal",
+        goal: {
+          effector: { type: "held", prop: props.prop },
+          target: enterMoved(pose, props.prop),
+          align: "frame",
+          track: "live",
+        },
+        start: key.time,
+      });
+      continue;
+    }
     const frame: ReturnType<NonNullable<typeof frameAt>> | undefined = frameAt?.(
       props.phases.time(key.time),
     );
@@ -73,8 +100,8 @@ export function custodyMove<Instant extends string>(
           type: "offset",
           of: props.frame,
           transform: frame === undefined
-            ? key.pose
-            : uprightPose(key.pose, frame.value.rotation),
+            ? pose
+            : uprightPose(pose, frame.value.rotation),
         },
         align: "frame",
         track: "live",
@@ -92,7 +119,7 @@ export function custodyMove<Instant extends string>(
       reason: "the upright instant precedes the last prop key",
       fix: "return the body at or after the last key",
     }], uprightTime), { warnings });
-  const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
+  const reached: ReturnType<typeof reachPrepareArm> = reachPrepareArm(
     context,
     {
       phases: { ...props.phases, end: uprightTime },
@@ -116,7 +143,7 @@ export function custodyMove<Instant extends string>(
   const support: ReturnType<typeof gripOn> | undefined = props.support === undefined
     ? undefined
     : gripOn(
-            AutoMovieMotionHumanAuthoring.over(context, [lead]),
+            extendHumanAuthoringContext(context, [lead]),
             {
               phases: props.phases,
               target: {
@@ -152,3 +179,39 @@ export function custodyMove<Instant extends string>(
         ...findings,
       };
 }
+
+/** Whether a key states a place from frames rather than a pose. */
+function isFrameTarget(
+  pose: IAutoMovieRigidTransform | IAutoMovieMotionFrameTarget,
+): pose is IAutoMovieMotionFrameTarget {
+  return typeof (pose as { type?: unknown }).type === "string";
+}
+
+/**
+ * The target with every frame read off the moved prop held where the prop
+ * stood as the action was entered: that frame's entered place kept beside the
+ * world's origin (`IAutoMovieMotionFrameTargetKept`).
+ */
+function enterMoved(
+  target: IAutoMovieMotionFrameTarget,
+  prop: string,
+): IAutoMovieMotionFrameTarget {
+  if ((target as { entity?: unknown }).entity === prop)
+    return { type: "kept", of: target, from: ORIGIN, to: ORIGIN };
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(target))
+    out[key] =
+      typeof value === "object" && value !== null && !Array.isArray(value) &&
+        typeof (value as { type?: unknown }).type === "string"
+        ? enterMoved(value as IAutoMovieMotionFrameTarget, prop)
+        : value;
+  return out as unknown as IAutoMovieMotionFrameTarget;
+}
+
+const ORIGIN: IAutoMovieMotionFrameTarget = {
+  type: "world",
+  transform: {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  },
+};
