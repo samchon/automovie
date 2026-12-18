@@ -35,6 +35,25 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  // A flight has 2 to 20 risers, a ladder 2 to 30 rungs, and ADA 405.2 lets a
+  // ramp rise no steeper than 1 in 12.
+  "stairs-of-one-riser": {
+    create: () => AutoMovieArchetypeStairs.create({ steps: 1 }),
+    refused: true,
+  },
+  "stairs-of-21-risers": {
+    create: () => AutoMovieArchetypeStairs.create({ steps: 21 }),
+    refused: true,
+  },
+  "ladder-of-31-rungs": {
+    create: () =>
+      AutoMovieArchetypeLadder.create({ kind: "leaning", rungs: 31 }),
+    refused: true,
+  },
+  "ramp-steeper-than-1-in-12": {
+    create: () => AutoMovieArchetypeRamp.create({ slope: 1 / 10 }),
+    refused: true,
+  },
   "ramp-slope": {
     create: () =>
       AutoMovieArchetypeRamp.create({

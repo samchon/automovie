@@ -62,6 +62,20 @@ describe("a clearance stated with no model", () => {
   }
 });
 
+test("refuses a model on a trolley and castors on a wagon, naming the option", () => {
+  for (const [option, params] of [
+    ["model", { kind: "trolley", model: "brewster" }],
+    ["castor", { kind: "wagon", castor: "mm100" }],
+  ] as const) {
+    const refused = AutoMovieArchetypeCart.create(
+      params as AutoMovieArchetypeCart.IParams,
+      1,
+    );
+    assert.equal(refused.success, false, `${option} is admitted`);
+    assert.ok(axes(refused).includes(option), axes(refused).join(", "));
+  }
+});
+
 /**
  * A read cart model fixes the dimensions its source states and bounds the rest
  * it was made for. The SDK refuses a value for a fixed dimension or one outside
