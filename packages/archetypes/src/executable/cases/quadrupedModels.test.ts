@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeCat } from "../../animals/domestic/AutoMovieArchetypeCat";
 import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
 import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
@@ -182,6 +183,14 @@ describe("a dog's cohort", (): void => {
       assert.ok(rows.includes(drawn.join()), drawn.join());
       assert.deepEqual(size(undefined, seed), drawn);
     }
+  });
+});
+
+describe("a cat", (): void => {
+  test("refuses a nonpositive mass on its field", (): void => {
+    assert.deepEqual(paths(AutoMovieArchetypeCat.create({ mass: 0 })), [
+      "$input.mass",
+    ]);
   });
 });
 
