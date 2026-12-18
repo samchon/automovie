@@ -13,10 +13,10 @@ import { inspectPredicateStatements } from "./src/evidence/inspectPredicateState
  * checker's code, or 1 when the checker passes and the policy does not. Only
  * an exit code of 0 counts as complete.
  */
-async function checkPredicate(root: string): Promise<number> {
+async function checkPackage(root: string, texts: Map<string, string>): Promise<number> {
   const analysis: IEvidenceCheckAnalysis = await EvidenceChecker.analyze(path.join(root, "evidence.config.ts"));
   process.stdout.write(`${EvidenceReporter.render(analysis.report, "text")}\n`);
-  const problems: string[] = inspectPredicateStatements(analysis, root);
+  const problems: string[] = inspectPredicateStatements(analysis, root, texts);
   process.stdout.write(
     problems.length === 0
       ? "Statement policy: no problem found.\n"
@@ -25,7 +25,16 @@ async function checkPredicate(root: string): Promise<number> {
   return analysis.report.exitCode !== 0 ? analysis.report.exitCode : problems.length === 0 ? 0 : 1;
 }
 
-checkPredicate(fs.realpathSync.native(process.cwd())).then(
+async function checkPredicate(): Promise<number> {
+  const root: string = fs.realpathSync.native(process.cwd());
+  const texts = new Map<string, string>();
+  let code: number = 0;
+  for (const name of ["archetypes", "motions"])
+    code = Math.max(code, await checkPackage(path.join(root, "packages", name), texts));
+  return code;
+}
+
+checkPredicate().then(
   (code: number): void => {
     process.exitCode = code;
   },

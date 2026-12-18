@@ -1,0 +1,5 @@
+# src/templates/activity/exercise/AutoMovieMotionHumanJuggling.ts#AutoMovieMotionHumanJuggling.juggle
+
+## @evidence ../../../../../src/templates/activity/exercise/AutoMovieMotionHumanJuggling.ts#AutoMovieMotionHumanJuggling.juggle
+
+Motion template for siteswap juggling. It declares a `prepare` and a `juggling` phase from the authored seconds, one limb operand through `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.juggle` starting at `juggling`, and the stored `JUGGLING_CUTS`, then calls `packages/motions/src/internal/layered-action/performLayered.ts#performLayered`. Throw times, hand paths and flights are computed by the compiler's juggle service.

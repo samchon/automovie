@@ -4,8 +4,6 @@ on:
     paths:
       - "packages/archetypes/**"
       - "packages/motions/**"
-      - "predicate/**"
-      - "evidence.config.ts"
       - "config/check-predicate.ts"
       - "config/src/evidence/**"
       - ".github/workflows/evidence.yml"
@@ -18,8 +16,6 @@ on:
     paths:
       - "packages/archetypes/**"
       - "packages/motions/**"
-      - "predicate/**"
-      - "evidence.config.ts"
       - "config/check-predicate.ts"
       - "config/src/evidence/**"
       - ".github/workflows/evidence.yml"

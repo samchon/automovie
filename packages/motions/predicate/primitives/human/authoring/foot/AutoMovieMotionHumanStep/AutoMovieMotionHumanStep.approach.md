@@ -1,0 +1,5 @@
+# src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.approach
+
+## @evidence ../../../../../../src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.approach
+
+Motion primitive. It declares walking up to a target and stopping short of it: a travel with a `gap` of the given distance (or `personal`) from a side, optional tracking and avoidance, and the pace and manner, where an `effort` is merged into the manner. It calls `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.travel` for the part and `packages/motions/src/internal/locomotion/declareTimedTravel.ts#declareTimedTravel` for a clock as long as that route. The target stays a reference. Reading its live position, avoiding people and the seconds needed belong to the motion compiler: `packages/motions/src/internal/base/baseTravel.ts#baseTravel` solves the route and `packages/motions/src/internal/motion-compiler/timing/timeHumanRoute.ts#timeHumanRoute` times it. It returns an `IAutoMovieMotionHumanTimedOperation` of `IAutoMovieMotionHumanPartTravel`.

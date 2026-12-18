@@ -9,7 +9,8 @@ import {
 } from "@wrtnlabs/evidence";
 import { afterEach, describe, it } from "vitest";
 
-import { PREDICATE_EVIDENCE_CONFIG } from "./PREDICATE_EVIDENCE_CONFIG";
+import archetypes from "../../../packages/archetypes/evidence.config";
+import motions from "../../../packages/motions/evidence.config";
 import { inspectPredicateStatements } from "./inspectPredicateStatements";
 
 /** Public functions of the fixture, by declaring address. */
@@ -48,7 +49,7 @@ const SOURCES: Record<string, string> = {
   ].join("\n"),
   "packages/archetypes/src/internal/chair/declareSeat.ts": "export function declareSeat(): void {}\n",
   "packages/archetypes/src/executable/capture.ts": "export function capture(): void {}\n",
-  "predicate/README.md": "# Predicates\n\nThe obligation.\n",
+
 };
 
 let root: string | undefined;
@@ -60,8 +61,9 @@ afterEach((): void => {
 
 describe("predicate statements", () => {
   it("enrolls exactly the public functions of the cleanup targets", async (): Promise<void> => {
-    const analysis: IEvidenceCheckAnalysis = await check({ [document(CHAIR)]: heading(CHAIR) });
-    assert.deepEqual(enrolled(analysis), [BOW, CHAIR, WAVE].sort());
+    const analysis: IEvidenceCheckAnalysis = await check({ [document(WAVE)]: heading(WAVE) });
+    assert.deepEqual(enrolled(analysis), [BOW, WAVE].sort());
+    assert.deepEqual(enrolled(await check(statements(), "archetypes")), [CHAIR]);
   });
 
   it("refuses an empty predicate folder as incomplete", async (): Promise<void> => {
@@ -71,16 +73,16 @@ describe("predicate statements", () => {
   });
 
   it("lists every function without a statement as pending", async (): Promise<void> => {
-    const analysis: IEvidenceCheckAnalysis = await check({ [document(CHAIR)]: heading(CHAIR) });
+    const analysis: IEvidenceCheckAnalysis = await check({ [document(WAVE)]: heading(WAVE) });
     assert.equal(analysis.report.exitCode, 1);
-    assert.equal(analysis.graph.claims[0]!.obligations[0]!.missingUnitIds.length, 3);
+    assert.equal(analysis.graph.claims[0]!.obligations[0]!.missingUnitIds.length, 2);
     assert.ok(codes(analysis).includes("graph-missing-acknowledgement"), codes(analysis).join());
   });
 
   it("passes one statement per function without a fingerprint", async (): Promise<void> => {
     const analysis: IEvidenceCheckAnalysis = await check(statements());
     assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
-    assert.deepEqual(inspectPredicateStatements(analysis, root!), []);
+    assert.deepEqual(inspectPredicateStatements(analysis, path.join(root!, "packages/motions")), []);
   });
 
   it("keeps the statement linked by address when the function changes", async (): Promise<void> => {
@@ -103,13 +105,13 @@ describe("predicate statements", () => {
   it("refuses a second statement of one function", async (): Promise<void> => {
     const analysis: IEvidenceCheckAnalysis = await check({
       ...statements(),
-      "predicate/archetypes/furniture/AutoMovieArchetypeChair/copy.md": statement(
+      "packages/archetypes/predicate/furniture/AutoMovieArchetypeChair/copy.md": statement(
         CHAIR,
         CHAIR,
         "A second account of the chair.",
-        "predicate/archetypes/furniture/AutoMovieArchetypeChair/copy.md",
+        "packages/archetypes/predicate/furniture/AutoMovieArchetypeChair/copy.md",
       ),
-    });
+    }, "archetypes");
     assert.equal(analysis.report.exitCode, 1, codes(analysis).join());
   });
 
@@ -125,8 +127,8 @@ describe("predicate statements", () => {
     const seat: string = "packages/archetypes/src/internal/chair/declareSeat.ts#declareSeat";
     const analysis: IEvidenceCheckAnalysis = await check({
       ...statements(),
-      "predicate/archetypes/internal/declareSeat.md": statement(seat, seat, "A private helper.", "predicate/archetypes/internal/declareSeat.md"),
-    });
+      "packages/archetypes/predicate/internal/declareSeat.md": statement(seat, seat, "A private helper.", "packages/archetypes/predicate/internal/declareSeat.md"),
+    }, "archetypes");
     assert.equal(analysis.report.exitCode, 2, codes(analysis).join());
   });
 
@@ -137,7 +139,7 @@ describe("predicate statements", () => {
       [document(BOW)]: statement(BOW, WAVE, "Wave declared through its helper."),
     });
     assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
-    const problems: string[] = inspectPredicateStatements(analysis, root!);
+    const problems: string[] = inspectPredicateStatements(analysis, path.join(root!, "packages/motions"));
     assert.equal(problems.length, 2, problems.join("\n"));
     assert.ok(problems.every((problem: string): boolean => problem.includes(" cites ")), problems.join("\n"));
   });
@@ -149,7 +151,7 @@ describe("predicate statements", () => {
       [document(WAVE)]: `${statement(WAVE, WAVE, "Wave declared through its helper.")}\n${statement(BOW, BOW, "Bow declared as one pose.", document(WAVE))}`,
     });
     assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
-    const problems: string[] = inspectPredicateStatements(analysis, root!);
+    const problems: string[] = inspectPredicateStatements(analysis, path.join(root!, "packages/motions"));
     assert.ok(problems.some((problem: string): boolean => problem.includes("states 2 functions")), problems.join("\n"));
   });
 
@@ -171,7 +173,7 @@ describe("predicate statements", () => {
     });
     const analysis: IEvidenceCheckAnalysis = await check(rest);
     assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
-    const problems: string[] = inspectPredicateStatements(analysis, root!);
+    const problems: string[] = inspectPredicateStatements(analysis, path.join(root!, "packages/motions"));
     assert.ok(problems.some((problem: string): boolean => problem.includes("in the source")), problems.join("\n"));
   });
 
@@ -182,24 +184,24 @@ describe("predicate statements", () => {
       [document(WAVE)]: statement(WAVE, WAVE, "Only declares; the compiler computes."),
     });
     assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
-    const problems: string[] = inspectPredicateStatements(analysis, root!);
+    const problems: string[] = inspectPredicateStatements(analysis, path.join(root!, "packages/motions"));
     assert.ok(problems.some((problem: string): boolean => problem.includes("repeats")), problems.join("\n"));
   });
 });
 
 /** Writes a fixture tree with the given statement documents and checks it. */
-async function check(documents: Record<string, string>): Promise<IEvidenceCheckAnalysis> {
+async function check(documents: Record<string, string>, owner = "motions"): Promise<IEvidenceCheckAnalysis> {
   if (root === undefined) {
     root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "automovie-predicate-")));
     write(SOURCES);
   }
   write(documents);
-  return analyze();
+  return analyze(owner);
 }
 
 /** Runs the repository's predicate configuration against the fixture tree. */
-function analyze(): Promise<IEvidenceCheckAnalysis> {
-  return EvidenceChecker.evaluate(createEvidenceConfigPlan(PREDICATE_EVIDENCE_CONFIG, path.join(root!, "evidence.config.ts")));
+function analyze(owner = "motions"): Promise<IEvidenceCheckAnalysis> {
+  return EvidenceChecker.evaluate(createEvidenceConfigPlan(owner === "motions" ? motions : archetypes, path.join(root!, "packages", owner, "evidence.config.ts")));
 }
 
 function write(files: Record<string, string>): void {
@@ -219,15 +221,15 @@ function statements(): Record<string, string> {
   };
 }
 
-/** The statement document of a function: `predicate/<package>/<path under src without .ts>/<accessor>.md`. */
+/** The statement document of a function: `packages/<package>/predicate/<path under src without .ts>/<accessor>.md`. */
 function document(address: string): string {
   const [file, accessor] = address.split("#") as [string, string];
   const [, owner, rest] = /^packages\/([^/]+)\/src\/(.+)\.ts$/.exec(file)!;
-  return `predicate/${owner}/${rest}/${accessor}.md`;
+  return `packages/${owner}/predicate/${rest}/${accessor}.md`;
 }
 
 function heading(address: string): string {
-  return `# ${address}\n`;
+  return `# ${address.replace(/^packages\/[^/]+\//, "")}\n`;
 }
 
 function statement(owner: string, cited: string, reason: string, file: string = document(owner)): string {

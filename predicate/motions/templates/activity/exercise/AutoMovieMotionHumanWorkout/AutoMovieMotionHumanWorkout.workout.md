@@ -1,5 +1,0 @@
-# packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanWorkout.ts#AutoMovieMotionHumanWorkout.workout
-
-## @evidence ../../../../../../packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanWorkout.ts#AutoMovieMotionHumanWorkout.workout
-
-Motion template for keyed rows and the wall sit. A wall sit goes to `packages/motions/src/internal/workout-planning/wallSit.ts#wallSit`, which declares enter, seated and release phases and a `AutoMovieMotionHumanBase.support` with both entry feet and the lower back on the wall. Any other row is read from `STANDING_WORKOUT_ROWS`, its moving seconds are restated by `packages/motions/src/internal/workout-planning/standing-workout/workoutSeconds.ts#workoutSeconds` as skill ranges (a declaration), and `packages/motions/src/internal/workout-planning/repeatStance.ts#repeatStance` declares the repetitions with `AutoMovieMotionHumanPhases.repeat`, contacts with `AutoMovieMotionHumanFoot.entryContact`, mirroring with `AutoMovieMotionHumanDominance.other` and a held load with `AutoMovieMotionHumanCustody.prepareCarry`. Both return the prepared result of `performLayered`.

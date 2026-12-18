@@ -1,0 +1,5 @@
+# src/templates/locomotion/floor/AutoMovieMotionHumanFloor.ts#AutoMovieMotionHumanFloor.sitSideways
+
+## @evidence ../../../../../src/templates/locomotion/floor/AutoMovieMotionHumanFloor.ts#AutoMovieMotionHumanFloor.sitSideways
+
+Motion template. It declares a seat with both legs folded to one side, held three seconds, by giving the `sitSide` route to `packages/motions/src/internal/floor/floorLieDown.ts#floorLieDown`; it returns the prepared action or its findings. The solving is `packages/motions/src/internal/base/baseLieDown.ts#baseLieDown`.

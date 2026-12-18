@@ -1,0 +1,7 @@
+# src/primitives/entity/machine/AutoMovieMotionMachine.ts#AutoMovieMotionMachine.stroke
+
+## @evidence ../../../../../src/primitives/entity/machine/AutoMovieMotionMachine.ts#AutoMovieMotionMachine.stroke
+
+Motion primitive for a motor joint moving between two stops. It returns an `IAutoMovieMotionMovementEntity` standing at its placement with one `track` travel whose profile is the authored stroke tagged `jerk-limited`, publishing `depart` and `arrive` when asked.
+
+It calls no function. The profile over time and the coupled followers are computed by the Motion compiler, `packages/motions/src/internal/motion-compiler/movement/travel/prepareMovementTravels.ts#prepareMovementTravels` under `packages/motions/src/internal/motion-compiler/movement/prepareEntityMovement.ts#prepareEntityMovement`.

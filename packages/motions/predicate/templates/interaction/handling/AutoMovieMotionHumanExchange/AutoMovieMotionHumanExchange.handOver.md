@@ -1,0 +1,5 @@
+# src/templates/interaction/handling/AutoMovieMotionHumanExchange.ts#AutoMovieMotionHumanExchange.handOver
+
+## @evidence ../../../../../src/templates/interaction/handling/AutoMovieMotionHumanExchange.ts#AutoMovieMotionHumanExchange.handOver
+
+Motion template. `handOver` returns a prepared-action result: it names the giver role and passes the parameters to `packages/motions/src/internal/partner-exchange/playHandover.ts#playHandover`, which shares a `handover` meeting, declares approach, contact and release phases and a `custodyGive` with the outcome. Where the hands meet and how they get there is computed by the compiler.

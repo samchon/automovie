@@ -1,5 +1,0 @@
-# packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.ts#AutoMovieMotionHumanCannon.ram
-
-## @evidence ../../../../../packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.ts#AutoMovieMotionHumanCannon.ram
-
-Motion template that rams the charge home. Paths are under `packages/motions/src/`. It states an `insert` of the rammer end into the muzzle with withdrawal and forwards to `primitives/affordance/AutoMovieMotionHumanAffordance.ts#AutoMovieMotionHumanAffordance.operate`, whose insertion is declared by `internal/affordance/prepareHumanInsertion.ts#prepareHumanInsertion` and run as `internal/affordance/OPERATE.ts#OPERATE`. The motion is computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.

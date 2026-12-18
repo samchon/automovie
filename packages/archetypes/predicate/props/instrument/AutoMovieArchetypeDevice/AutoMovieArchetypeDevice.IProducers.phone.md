@@ -1,0 +1,5 @@
+# src/props/instrument/AutoMovieArchetypeDevice.ts#AutoMovieArchetypeDevice.IProducers.phone
+
+## @evidence ../../../../src/props/instrument/AutoMovieArchetypeDevice.ts#AutoMovieArchetypeDevice.IProducers.phone
+
+This member only types the saved `phone` selector: the parameters, seed and construction of the smartphone producer. It runs nothing and computes nothing. `PRODUCERS.phone` in the same module holds `AutoMovieArchetypePhone.create`, whose own statement is separate.

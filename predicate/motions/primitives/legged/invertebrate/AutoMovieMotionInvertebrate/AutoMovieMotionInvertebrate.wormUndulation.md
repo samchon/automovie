@@ -1,7 +1,0 @@
-# packages/motions/src/primitives/legged/invertebrate/AutoMovieMotionInvertebrate.ts#AutoMovieMotionInvertebrate.wormUndulation
-
-## @evidence ../../../../../../packages/motions/src/primitives/legged/invertebrate/AutoMovieMotionInvertebrate.ts#AutoMovieMotionInvertebrate.wormUndulation
-
-Motion primitive for a nematode's lateral undulation. The type omits bias, and the function forwards the rest to the snake's serpentine wave.
-
-It calls `packages/motions/src/primitives/entity/animal/AutoMovieMotionSnake.ts#AutoMovieMotionSnake.serpentine`, a declaration builder for a `wave` travel. The wave along the body is computed by the Motion compiler from that declaration in `packages/motions/src/internal/motion-compiler/movement/travel/prepareMovementTravels.ts#prepareMovementTravels`.

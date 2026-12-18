@@ -1,0 +1,7 @@
+# src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.axeKick
+
+## @evidence ../../../../../src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.axeKick
+
+A raised rear heel dropped. Paths are under `packages/motions/src/`. It passes the row `axeKick` of `internal/striking-actions/STRIKE_ROWS.ts#STRIKE_ROWS` to `internal/striking-actions/playFootStrike.ts#playFootStrike`, which uses the heel for the `axe` technique.
+
+How high the leg can rise for this body is the compiler's to find.

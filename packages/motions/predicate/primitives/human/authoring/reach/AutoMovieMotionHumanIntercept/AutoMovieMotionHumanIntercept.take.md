@@ -1,0 +1,5 @@
+# src/primitives/human/authoring/reach/AutoMovieMotionHumanIntercept.ts#AutoMovieMotionHumanIntercept.take
+
+## @evidence ../../../../../../src/primitives/human/authoring/reach/AutoMovieMotionHumanIntercept.ts#AutoMovieMotionHumanIntercept.take
+
+Motion primitive. It declares a one-handed catch: it moves the side into a `grip` receiver and returns an `intercept` part with the prop, launch anchor and instants. Nothing of the flight or meeting is computed. There is no `intercept` case in `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`, so the catch is refused at present.

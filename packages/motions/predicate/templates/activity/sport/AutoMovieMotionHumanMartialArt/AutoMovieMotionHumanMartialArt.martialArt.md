@@ -1,0 +1,7 @@
+# src/templates/activity/sport/AutoMovieMotionHumanMartialArt.ts#AutoMovieMotionHumanMartialArt.martialArt
+
+## @evidence ../../../../../src/templates/activity/sport/AutoMovieMotionHumanMartialArt.ts#AutoMovieMotionHumanMartialArt.martialArt
+
+Motion template for a solo martial-art form. Paths are under `packages/motions/src/`. It returns `internal/martial-forms/playMartialArt.ts#playMartialArt`, which holds the forms' places and phrase data and declares them through `internal/martial-forms/holdForm.ts#holdForm` (a hand place in shares of the arm, measured from the shoulder) and `internal/martial-forms/stepStance.ts#stepStance` (a footwork declaration), plus the trunk and arm primitives, composed by `internal/layered-action/performLayered.ts#performLayered`.
+
+The stance, the punch paths and the weight shifts are computed by the compiler; nothing here reads the body.

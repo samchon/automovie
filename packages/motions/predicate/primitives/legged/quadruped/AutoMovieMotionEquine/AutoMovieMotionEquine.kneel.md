@@ -1,0 +1,7 @@
+# src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.kneel
+
+## @evidence ../../../../../src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.kneel
+
+Motion primitive for kneeling on both carpi. It holds the named `kneel` posture across the authored hold.
+
+It calls `packages/motions/src/internal/equine-posture/declareEquineAct.ts#declareEquineAct`. What a kneel is on this horse's rig is computed by the compiler, which has no `leggedPose` service yet.

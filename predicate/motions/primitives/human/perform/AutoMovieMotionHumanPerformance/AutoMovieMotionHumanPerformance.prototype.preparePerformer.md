@@ -1,7 +1,0 @@
-# packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.ts#AutoMovieMotionHumanPerformance.prototype.preparePerformer
-
-## @evidence ../../../../../../packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.ts#AutoMovieMotionHumanPerformance.prototype.preparePerformer
-
-Binding of one performer before bone demands. It returns the body and a preparation of displayed bones from `internal/performance-playback/prepareHumanDisplayedPerformer.ts#prepareHumanDisplayedPerformer`, which includes baked motion. Path under `packages/motions/src/`.
-
-An unknown subject is refused there.

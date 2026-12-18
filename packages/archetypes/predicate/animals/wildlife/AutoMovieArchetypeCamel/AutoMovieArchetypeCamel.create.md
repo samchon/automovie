@@ -1,0 +1,14 @@
+# src/animals/wildlife/AutoMovieArchetypeCamel.ts#AutoMovieArchetypeCamel.create
+
+## @evidence ../../../../src/animals/wildlife/AutoMovieArchetypeCamel.ts#AutoMovieArchetypeCamel.create
+
+`AutoMovieArchetypeCamel.create` is an archetype family producer. It forwards to `packages/archetypes/src/internal/quadruped-anatomy/createCamel.ts#createCamel`, which selects one dromedary reference's data and builds a model declaration for the Model compiler.
+
+- `quadruped-anatomy/admitQuadrupedInputs.ts#admitQuadrupedInputs` compares the authored mass, tempo, lead and pack sizes with their bounds. Findings come from `seeded-parameters/createArchetypeError.ts#createArchetypeError`, are wrapped by `seeded-parameters/refusedArchetypeConstruction.ts#refusedArchetypeConstruction`, and a refused collar width is named by `quadruped-anatomy/nameQuadrupedCollarWidth.ts#nameQuadrupedCollarWidth`.
+- `quadruped-anatomy/bandQuadrupedCollar.ts#bandQuadrupedCollar` declares the tempo and collar bands and `AutoMovieCoreModelCompiler.draw` chooses and admits the cohort.
+- `quadruped-anatomy/buildCamelBody.ts#buildCamelBody` and `buildQuadrupedBodyProfile.ts#buildQuadrupedBodyProfile` hold the cohort's measures and state them as proportions.
+- `quadruped-equipment/admitQuadrupedEquipmentFit.ts#admitQuadrupedEquipmentFit` refuses a pack the animal cannot carry. The compiler evaluates its limits: `AutoMovieCoreModelCompiler.derive` the sums, and `AutoMovieCoreModelCompiler.draw` the lesser pad width, as an option that narrows a band.
+- `quadruped-equipment/declareQuadrupedEquipment.ts#declareQuadrupedEquipment` with `declareQuadrupedPack.ts#declareQuadrupedPack`, `declareQuadrupedHook.ts#declareQuadrupedHook` and `vehicle-structures/declareBars.ts#declareBars` declare the pack; `quadruped-anatomy/declareQuadrupedLead.ts#declareQuadrupedLead` the collar, lead and hand site; the producer itself the hump's sphere and its place.
+- `quadruped-anatomy/declareQuadrupedAnimal.ts#declareQuadrupedAnimal`, `declareQuadrupedBody.ts#declareQuadrupedBody`, `declareQuadrupedLimb.ts#declareQuadrupedLimb`, `declareQuadrupedHead.ts#declareQuadrupedHead`, `declareQuadrupedSkin.ts#declareQuadrupedSkin`, `declareQuadrupedJoints.ts#declareQuadrupedJoints`, `rangesQuadrupedJoints.ts#rangesQuadrupedJoints`, `declareQuadrupedEntity.ts#declareQuadrupedEntity` and `soleQuadrupedLimb.ts#soleQuadrupedLimb` build parts, connections, joints, ranges and contact points.
+- `quadruped-anatomy/scaleQuadrupedMeasure.ts#scaleQuadrupedMeasure`, `ratioQuadrupedMeasure.ts#ratioQuadrupedMeasure`, `sumQuadrupedMeasures.ts#sumQuadrupedMeasures` and `model-assembly/sumArchetypeTerms.ts#sumArchetypeTerms` state each product, quotient and sum as a law that `AutoMovieCoreModelCompiler.derive` computes.
+- `core/AutoMovieArchetype.ts#AutoMovieArchetype.compile` hands the declaration to `AutoMovieCoreModelCompiler.compile`, which resolves the anchors, casts and reaches.

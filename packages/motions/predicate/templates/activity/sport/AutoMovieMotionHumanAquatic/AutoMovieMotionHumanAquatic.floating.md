@@ -1,0 +1,5 @@
+# src/templates/activity/sport/AutoMovieMotionHumanAquatic.ts#AutoMovieMotionHumanAquatic.floating
+
+## @evidence ../../../../../src/templates/activity/sport/AutoMovieMotionHumanAquatic.ts#AutoMovieMotionHumanAquatic.floating
+
+Motion template for a back float. The stroke is fixed to `float` and the authored water and cycles go to `aquaticSwim`, which declares the `swim` operand and its duration phase. Buoyant posture and drift belong to the compiler.

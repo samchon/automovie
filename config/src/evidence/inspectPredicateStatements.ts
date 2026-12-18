@@ -10,9 +10,9 @@ import type {
 
 /**
  * Finds the predicate statements that the Evidence checker accepts but the
- * repository's statement policy refuses.
+ * package's statement policy refuses.
  *
- * `PREDICATE_EVIDENCE_CONFIG` makes every public function of the cleanup
+ * `evidence.config.ts` makes every public function of the cleanup
  * targets host one statement that cites the function itself. The checker
  * proves coverage, uniqueness and refused exclusions. It
  * pools native JSDoc tags with separate documents and accepts any cited target
@@ -28,11 +28,12 @@ import type {
  * each group sorted by file. An analysis without the claim or its obligation
  * reports that alone, because no other rule can then be judged.
  *
- * @param analysis Analysis of the repository's `evidence.config.ts`.
- * @param root Repository root, as a long path, for the relative paths in the messages.
+ * @param analysis Analysis of the package's `evidence.config.ts`.
+ * @param root Package root, as a long path, for the relative paths in the messages.
+ * @param texts Statement owners shared across packages to detect duplicate prose.
  * @returns Problems in that order; empty when the policy holds.
  */
-export function inspectPredicateStatements(analysis: IEvidenceCheckAnalysis, root: string): string[] {
+export function inspectPredicateStatements(analysis: IEvidenceCheckAnalysis, root: string, texts = new Map<string, string>()): string[] {
   const claim: IEvidenceGraphClaim | undefined = analysis.graphInput.claims[0];
   const obligation: IEvidenceGraphObligation | undefined = analysis.graph.claims[0]?.obligations[0];
   if (claim === undefined || obligation === undefined)
@@ -82,12 +83,11 @@ export function inspectPredicateStatements(analysis: IEvidenceCheckAnalysis, roo
       problems.push(`${file}: holds ${document.statements} statements. Write one statement per function.`);
   }
 
-  const texts: Map<string, string> = new Map();
   for (const declaration of declarations) {
     const text: string = declaration.reason.replace(/\s+/g, " ").trim().toLowerCase();
     const first: string | undefined = texts.get(text);
-    if (first === undefined) texts.set(text, fileOf(declaration.hostId));
-    else if (first !== fileOf(declaration.hostId))
+    if (first === undefined) texts.set(text, hosts.get(declaration.hostId)!.file);
+    else if (first !== hosts.get(declaration.hostId)!.file)
       problems.push(
         `${fileOf(declaration.hostId)}: repeats the statement of ${first}. Write each statement from the function's own implementation.`,
       );
@@ -121,7 +121,7 @@ function describeUnit(inventory: IEvidenceInventory, unitId: string, root: strin
   return declaring === undefined ? unitId : `${relativePath(declaring.file, root)}#${declaring.segments.join(".")}`;
 }
 
-/** A path relative to the repository root, with forward slashes. */
+/** A path relative to the package root, with forward slashes. */
 function relativePath(file: string, root: string): string {
   const path: string = normalize(file);
   const base: string = normalize(root).replace(/\/?$/, "/");

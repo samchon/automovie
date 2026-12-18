@@ -1,0 +1,5 @@
+# src/templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks.ts#AutoMovieMotionHumanUtensilTasks.reseatWheel
+
+## @evidence ../../../../../src/templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks.ts#AutoMovieMotionHumanUtensilTasks.reseatWheel
+
+Motion template. `reseatWheel` returns a prepared-action result from `packages/motions/src/internal/workshop-actions/prepareHumanWheelReseat.ts#prepareHumanWheelReseat`: a two-handed `custodyPlace` onto the hub with a seated stage, a proportional goal held clear by the authored clearance and a supporting hand on the opposite side. The compiler resolves those goals.

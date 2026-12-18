@@ -1,0 +1,5 @@
+# src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.presentHand
+
+## @evidence ../../../../../src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.presentHand
+
+Motion template offering a hand; returns `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. `packages/motions/src/internal/apparel/presentHand.ts#presentHand` declares a proportional frame from constant body shares (`packages/motions/src/internal/apparel/present-hand/INWARD.ts#INWARD`, data) and a `reachArm` operand between two `transport` lengths. `packages/motions/src/internal/apparel/PRESENT_HAND.ts#PRESENT_HAND` (data composition, motion compiler through `prepareBuiltinMotion` and `AutoMovieMotionCompiler.human`) is applied to it. The motion compiler turns the shares into a position and solves the arm in `packages/motions/src/internal/reach/reachArm.ts#reachArm`, and times the travel in `packages/motions/src/internal/phase-clock/measurePhaseLength.ts#measurePhaseLength`.

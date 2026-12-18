@@ -1,0 +1,5 @@
+# src/vehicles/land/AutoMovieArchetypeBicycle.ts#AutoMovieArchetypeBicycle.vehicle
+
+## @evidence ../../../../src/vehicles/land/AutoMovieArchetypeBicycle.ts#AutoMovieArchetypeBicycle.vehicle
+
+This function reads a finished bicycle into an `IAutoMovieVehicleTwoWheel` sheet and builds no geometry. It only forwards to `packages/archetypes/src/internal/vehicle-structures/vehicleBicycleArchetype.ts#vehicleBicycleArchetype`, which takes the two axle positions from the compiled spin sites and the head angle from the model's dimensions, and refuses a bicycle without one with a `RangeError`. The wheelbase is the front axle's place less the rear axle's, a law that `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.derive` evaluates. What remains is declared in the reader: the root's distance from the rear axle is that axle's coordinate with its sign turned, the caster is the head angle's complement, each wheel's radius is its axle's height, the lean is the provisional `packages/archetypes/src/internal/vehicle-structures/BICYCLE_LEAN.ts#BICYCLE_LEAN`, and the chain names the crank and the rear spin with the caller's gears or 34 by 17.

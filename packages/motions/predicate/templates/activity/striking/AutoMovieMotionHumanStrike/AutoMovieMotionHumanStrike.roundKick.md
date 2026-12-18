@@ -1,0 +1,7 @@
+# src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.roundKick
+
+## @evidence ../../../../../src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.roundKick
+
+A round kick of the rear shin. Paths are under `packages/motions/src/`. The row `roundKick` of `internal/striking-actions/STRIKE_ROWS.ts#STRIKE_ROWS` goes to `internal/striking-actions/playKick.ts#playKick`, which strikes with the shin and pivots the support foot.
+
+A row of constants.
