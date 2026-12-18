@@ -326,6 +326,78 @@ describe("MODEL_FOLIAGE_SERVICE", () => {
     refuse({}, [image, { ...image, data: "AAAA" }], /two different images/);
   });
 
+  it("draws crossed square cards in the growth's unit with a masked image", () => {
+    // ez-tree `dcf309bd86` oak_medium's leaves: square cards of side 2.5 in the
+    // preset's unit, 18 to a twig from 0.16 at 42 degrees, double billboards.
+    const image = { id: "fixture-card", mimeType: "image/png", data: "iVBORw0KGgo=" } as const;
+    const side: number = 2.5;
+    const tree = model(
+      [
+        {
+          id: "wood",
+          shape: {
+            type: "growth",
+            seed: 3,
+            height: 4,
+            radius: 0.05,
+            habit: "leader",
+            levels: [
+              { length: 10, radius: 1, taper: 1, gnarl: 2, twist: 0, sections: 6, sides: 6, bears: { count: 12, start: 0.3, angle: 80 } },
+              { length: 4, radius: 0.4, taper: 1, gnarl: 2, twist: 0, sections: 3, sides: 4 },
+            ],
+          },
+        },
+        {
+          id: "leaves",
+          color: "#ffffff",
+          texture: { image: image.id },
+          shape: {
+            type: "foliage",
+            seed: 7,
+            blade: { length: side, widths: [{ at: 0, width: side }, { at: 1, width: side }], bend: 0, rows: 1, crossed: true },
+            place: { type: "twigs", part: "wood", count: 18, start: 0.16, pitch: 42, scaled: true },
+            vary: { size: 0.7 },
+          },
+        },
+      ],
+      { images: [image] },
+    );
+    const { positions, uvs, indices } = leaves(tree);
+    // Twelve twigs. Each card is two quads, each split along its midrib into
+    // four triangles over six corners.
+    const cards: number = 12 * 18;
+    assert.equal(indices!.length / 3, 8 * cards);
+    assert.equal(positions.length / 3, 12 * cards);
+    assert.ok(uvs!.every((value) => value === 0 || value === 0.5 || value === 1));
+    const at = (i: number): IAutoMovieVector3 => ({ x: positions[3 * i]!, y: positions[3 * i + 1]!, z: positions[3 * i + 2]! });
+    const less = (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+    const dot = (a: IAutoMovieVector3, b: IAutoMovieVector3): number => a.x * b.x + a.y * b.y + a.z * b.z;
+    const sides: number[] = [];
+    for (let card: number = 0; card < cards; ++card) {
+      // Corners run left, midrib, right at the base, then at the tip.
+      const first: number = 12 * card;
+      const along = less(at(first + 4), at(first + 1));
+      const across = less(at(first + 2), at(first));
+      const turned = less(at(first + 8), at(first + 6));
+      const size: number = Math.hypot(along.x, along.y, along.z);
+      sides.push(size);
+      assert.ok(nclose(Math.hypot(across.x, across.y, across.z), size, 1e-12), "square");
+      assert.ok(Math.abs(dot(along, across)) < 1e-12 * size * size);
+      assert.ok(Math.abs(dot(across, turned)) < 1e-12 * size * size, "crossed square to it");
+      assert.ok(Math.abs(dot(along, turned)) < 1e-12 * size * size);
+      assert.ok(nclose(Math.hypot(turned.x, turned.y, turned.z), size, 1e-12));
+    }
+    // Every card is the stated side in the growth's unit, varied by at most 0.7.
+    const unit: number = Math.max(...sides) / 1.7;
+    assert.ok(sides.every((size) => size >= 0.3 * unit - 1e-12 && size <= 1.7 * unit + 1e-12));
+    assert.ok(unit / side < 0.4, "a 10-unit trunk stood 4 m high is under 0.4 m a unit");
+    const material = tree.materials.find(({ id }) => id === tree.parts.find((part) => part.id === "leaves")!.material)!;
+    assert.equal(material.baseColorTexture, image.id);
+    assert.equal(material.alphaMode, "mask");
+    assert.equal(material.doubleSided, true);
+    assert.deepEqual(publishCompiledModel(tree).images, [image]);
+  });
+
   it("carries the stems to the model a scene reads, by the same part ids", () => {
     const leafy = model([{ id: "leaves", shape: { ...TUFT, stem: STEM } }]);
     assert.deepEqual(publishCompiledModel(leafy).stems, leafy.stems);
