@@ -9,6 +9,7 @@ import type {
   IAutoMovieModelLaw,
   IAutoMovieModelShapeLoft,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IModelCompilation } from "../internal/model-compiler/IModelCompilation";
@@ -119,6 +120,33 @@ export namespace AutoMovieCoreModelCompiler {
     values: Readonly<Record<Dimension, number>>,
   ): number {
     return deriveModelDimension(law, values);
+  }
+
+  /**
+   * Loft one polygon through a series of axis scales and translations.
+   *
+   * @param outline Corresponding corners in local units, in winding order.
+   * @param sections Signed metres per unit on each axis and the origin of each
+   *   section in metres. An omitted offset starts at the part origin.
+   * @returns A solid loft declaration with the corners in part space.
+   */
+  export function scaledLoft(
+    outline: readonly (readonly [x: number, y: number, z: number])[],
+    sections: readonly {
+      scale: IAutoMovieVector3;
+      offset?: Partial<IAutoMovieVector3>;
+    }[],
+  ): IAutoMovieModelShapeLoft {
+    return {
+      type: "loft",
+      outer: sections.map(({ scale, offset }) =>
+        outline.map(([x, y, z]) => ({
+          x: x * scale.x + (offset?.x ?? 0),
+          y: y * scale.y + (offset?.y ?? 0),
+          z: z * scale.z + (offset?.z ?? 0),
+        })),
+      ),
+    };
   }
 
   /**
