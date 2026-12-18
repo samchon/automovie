@@ -82,5 +82,5 @@ test("the order of the holds has no effect", (): void => {
       groupMotionTerms(moving, [...holds.slice(turn), ...holds.slice(0, turn)]),
       groups,
     );
-  assert.deepEqual(groupMotionTerms(moving, holds.toReversed()), groups);
+  assert.deepEqual(groupMotionTerms(moving, [...holds].reverse()), groups);
 });

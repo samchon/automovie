@@ -56,7 +56,8 @@ export function prepareHumanDriveKeys<Instant extends string>(
     ): AutoMovieCoreMotionKeyCurve.IKey => ({
       type: i === 0 || stop === true ? "stop" : "pass",
       time: phases.time(time),
-      value: rest + travel,
+      // `rest` is back at the articulation's own zero.
+      value: travel === "rest" ? 0 : rest + travel,
     }),
   );
   if (keys[0]!.time > 0) keys.unshift({ type: "stop", time: 0, value: rest });

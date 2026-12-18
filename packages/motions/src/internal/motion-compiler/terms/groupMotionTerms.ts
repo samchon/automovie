@@ -53,10 +53,14 @@ export function groupMotionTerms(
           .filter(({ start, end }): boolean => start <= second && until <= end)
           .map(({ ends }): readonly [number, number] => ends),
       );
-      for (const places of Map.groupBy(
-        least.keys(),
-        (place: number): number => least[place]!,
-      ).values()) {
+      // The places of each label, labels in the order they first appear.
+      const labelled: Map<number, number[]> = new Map();
+      for (const [place, label] of least.entries()) {
+        const list: number[] | undefined = labelled.get(label);
+        if (list === undefined) labelled.set(label, [place]);
+        else list.push(place);
+      }
+      for (const places of labelled.values()) {
         if (places.length === 1) continue;
         const key: string = places.join(",");
         const group: (typeof groups)[number] = before.get(key) ?? {

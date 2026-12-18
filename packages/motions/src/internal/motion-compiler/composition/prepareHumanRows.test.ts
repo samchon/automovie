@@ -676,14 +676,8 @@ test("native row refusals retain their own cause and the order of every independ
 test("handover and drop run after entry and a refused release still reaches the shaping hand", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
   const log: string[] = [];
-  const meeting: IAutoMovieMotionHumanMeeting.IShared = {
-    time: 0.5, frames: {},
-    meeting: {
-      kind: "handover", frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },
-      contacts: {}, instants: { ready: 0, stroke: 0.5, relax: 1 }, solid: false,
-      roles: [{ name: "giver", subject: "another" }],
-    },
-  };
+  // The meeting gives this performer no place, so the hand-over is refused at it.
+  const meeting = { frames: {} } as unknown as IAutoMovieMotionHumanMeeting.IShared;
   const run: ReturnType<typeof AutoMovieMotionCompiler.human<"contact" | "release">> =
     AutoMovieMotionCompiler.human<"contact" | "release">({
       type: "human", timing: { type: "sequence", props: { phases: [

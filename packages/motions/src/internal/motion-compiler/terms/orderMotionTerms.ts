@@ -38,10 +38,13 @@ export function orderMotionTerms(
       .filter((writer: number): boolean => writer !== at));
 
   const coupled: readonly number[] = AutoMovieCoreDependency.couple(rows);
-  const members: Map<number, number[]> = Map.groupBy(
-    coupled.keys(),
-    (at: number): number => coupled[at]!,
-  );
+  // The terms of each coupled label, labels in the order they first appear.
+  const members: Map<number, number[]> = new Map();
+  for (const [at, label] of coupled.entries()) {
+    const list: number[] | undefined = members.get(label);
+    if (list === undefined) members.set(label, [at]);
+    else list.push(at);
+  }
   const places: Map<number, number> = new Map(
     [...members.keys()].map((label: number, place: number): [number, number] =>
       [label, place]),

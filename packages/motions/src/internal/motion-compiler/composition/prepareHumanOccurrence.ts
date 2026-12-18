@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanComposition,
   IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -14,6 +13,7 @@ import { extendHumanAuthoringContext } from "../../part-composition/extendHumanA
 import { decideHumanChance } from "../occurrence/decideHumanChance";
 import { prepareDefaults } from "../occurrence/prepareDefaults";
 import type { IHumanOccurrence } from "./IHumanOccurrence";
+import { entersOneFooted } from "./entersOneFooted";
 import { humanOperandPath } from "./humanOperandPath";
 
 /**
@@ -35,7 +35,7 @@ export function prepareHumanOccurrence<Phase extends string, Alias extends strin
   type Instant = Phase | Alias | "start" | "end";
   const groups: number[] = [];
   const operands: number[] = [];
-  for (const part of program.parts as readonly IAutoMovieMotionHumanPart<Instant>[])
+  for (const part of program.parts)
     if (part.type === "inputs") groups.push(part.index);
     else if (part.type === "input" && part.operation === "defaults")
       operands.push(part.index);
@@ -49,11 +49,10 @@ export function prepareHumanOccurrence<Phase extends string, Alias extends strin
       let instead: IAutoMovieMotionHumanBinding["instead"] = binding?.instead;
       instead !== undefined;
     ) {
-      const chance: ReturnType<typeof decideHumanChance> = decideHumanChance(
-        context,
-        instead.when,
-        `${path}.when`,
-      );
+      const { when } = instead;
+      const chance: ReturnType<typeof decideHumanChance> = when.type === "oneFooted"
+        ? { success: true, value: { happens: entersOneFooted(context), uses: [] } }
+        : decideHumanChance(context, when, `${path}.when`);
       if (!chance.success) return chance;
       if (chance.value.uses.length !== 0)
         parts.push(prepareHumanPart({ variations: chance.value.uses }));
@@ -63,7 +62,7 @@ export function prepareHumanOccurrence<Phase extends string, Alias extends strin
       path += ".play.instead";
     }
     for (const index of operands)
-      replace(binding?.operands?.[index], humanOperandPath(index));
+      replace(binding?.operands?.[index], humanOperandPath(index, undefined));
     for (const group of groups)
       for (const [index, operand] of (binding?.groups?.[group] ?? []).entries())
         replace(operand, humanOperandPath(index, group));

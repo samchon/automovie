@@ -76,12 +76,22 @@ test("an articulation leaves from where it rests as the action is entered", (): 
   assert.deepEqual(asked, [3]);
 });
 
+test("a key at rest brings the articulation back to its own zero", (): void => {
+  const read: Read = travel(
+    { dip: 1, end: 2 },
+    [{ time: "dip", travel: 0 }, { time: "end", travel: "rest", stop: true }],
+    { rope: { crank: 90 } },
+    [],
+  );
+  checkSamples(read, [[0, 90], [1, 90], [1.5, 45], [2, 0], [3, 0]]);
+});
+
 test("a key without travel to leave from, a reversed clock and an absent prop never reach playback", (): void => {
   function refused(
     times: Readonly<Record<string, number>>,
     keys: readonly IAutoMovieMotionHumanDriveKey[],
     props: Scene = { rope: {} },
-  ): IAutoMovieMotionError[] {
+  ): readonly IAutoMovieMotionError[] {
     const result: ReturnType<typeof prepareHumanDriveKeys> = prepare(times, keys, props);
     assert.ok(!result.success);
     assert.equal(result.value, null);

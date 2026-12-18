@@ -202,10 +202,11 @@ test("a standing entry replays both plants and the timed grip without retaining 
     ...record, contacts: [...record.contacts].reverse(),
   }, fresh)[0]!, /^contacts\[0\]/);
   let reads: number = 0;
+  // Neither is a binding the replay can record: one is live, one holds a context.
   for (const binding of [
     { get lengths(): never { ++reads; throw new Error("live"); } },
     { partners: [{ context: contexts.get("actor")! }] },
-  ]) {
+  ] as unknown as IAutoMovieMotionHumanBinding<string, string>[]) {
     assert.throws((): unknown => recordMotionReplay(plain.value, {
       ...record, humans: [{ name: "actor", binding }],
     }, contexts), /Motion replay (cannot capture live bindings|requires plain binding data)/);
