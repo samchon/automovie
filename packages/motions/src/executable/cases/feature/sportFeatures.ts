@@ -18,7 +18,47 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * lands and ends low and to that side.
  */
 export function sportFeatures(): readonly IMotionFeatureCase[] {
-  return [kick(), dive("left"), dive("right"), sprintStart()];
+  return [
+    kick(),
+    dive("left"),
+    dive("right"),
+    sprintStart(),
+    mimed("dig"),
+    mimed("set"),
+    mimed("throwIn"),
+  ];
+}
+
+/** A team skill that needs no ball runs its stroke and ends standing. */
+function mimed(kind: "dig" | "set" | "throwIn"): IMotionFeatureCase {
+  const at = (event: string): IMotionFeatureCase.IEvent => ({
+    type: "event",
+    subject: "a",
+    event,
+    action: "ballSport",
+  });
+  return {
+    name: `sport-ball-${kind}`,
+    performers: [{ subject: "a", body: "m-average" }],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "ballSport",
+      template: AutoMovieMotionHumanSport.ballSport,
+      params: { kind },
+    }).node,
+    promises: [
+      {
+        type: "order",
+        instants: [
+          at("ready"),
+          at("strokeStart"),
+          at("stroke"),
+          at("strokeEnd"),
+          at("relax"),
+        ],
+      },
+      { type: "end", base: "standing" },
+    ],
+  };
 }
 
 /** A block start: on the marks, set, away at the gun. */
