@@ -117,6 +117,39 @@ describe("solveModelRadius", () => {
     assert.ok(nclose(Math.PI * radius ** 2 * height * 800, 0.6, 1e-12));
   });
 
+  it("weighs a bar after a head placed on that bar, and refuses two bars weighed after each other", () => {
+    // The head's volume, not its place, gives the bar what it leaves.
+    const head: IAutoMovieModelElement = {
+      id: "head",
+      shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 },
+    };
+    const shaft: IAutoMovieModelElement = bar("shaft", 0, 0.8, {
+      radius: { after: ["head"], density: STEEL },
+    });
+    const result = compileModelDeclaration({
+      ...declare([shaft, head], 10),
+      connections: [{ parent: { part: "shaft" }, child: { part: "head" } }],
+    });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    const { radius, height } = cylinder(result.value.model, "shaft");
+    assert.ok(nclose((0.001 + Math.PI * radius ** 2 * height) * STEEL, 10, 1e-9));
+    // Each of two bars weighed after the other is a circle still.
+    const refused = compileModelDeclaration(
+      declare(
+        [
+          bar("a", 0, 0.4, { radius: { after: ["b"], density: STEEL } }),
+          bar("b", 0.4, 0.8, { radius: { after: ["a"], density: STEEL } }),
+        ],
+        10,
+      ),
+    );
+    assert.equal(refused.success, false);
+    assert.deepEqual(
+      refused.success ? [] : refused.errors.map(({ axis }) => axis),
+      ["a > b > a"],
+    );
+  });
+
   it("refuses a weight that gives no radius, and round ends on one", () => {
     const wrong: Pick<IAutoMovieModelShapeStrut, "radius" | "round" | "length">[] =
       [

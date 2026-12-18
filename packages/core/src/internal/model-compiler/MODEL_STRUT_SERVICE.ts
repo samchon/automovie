@@ -22,10 +22,9 @@ export const MODEL_STRUT_SERVICE: IModelLaidService<IAutoMovieModelShapeStrut> =
   {
     reads: (shape: IAutoMovieModelShapeStrut): IModelLaidService.IReads => ({
       anchors: [shape.from, shape.to],
-      parts: [
-        ...(typeof shape.radius === "object" ? (shape.radius.after ?? []) : []),
-        ...(shape.clear?.parts ?? []),
-      ],
+      parts: shape.clear?.parts ?? [],
+      // A weight's rest reads the named parts' volumes and masses only.
+      forms: typeof shape.radius === "object" ? (shape.radius.after ?? []) : [],
     }),
     lay: (
       context: IModelContext,

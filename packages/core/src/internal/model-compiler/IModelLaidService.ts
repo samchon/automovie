@@ -41,6 +41,12 @@ export namespace IModelLaidService {
     /** Parts read by name. */
     readonly parts?: readonly string[];
 
+    /**
+     * Parts whose form alone it reads by name, never their frame: one formed
+     * apart from any anchor need not be placed first.
+     */
+    readonly forms?: readonly string[];
+
     /** Anchors. */
     readonly anchors?: readonly IAutoMovieModelAnchor[];
   }

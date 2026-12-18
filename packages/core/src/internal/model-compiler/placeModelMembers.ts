@@ -79,8 +79,20 @@ export function placeModelMembers(
       },
     );
 
+  // A part whose form alone is read, and which forms apart from any anchor or
+  // other part, is formed first and placed in its own turn: reading its form
+  // waits for no frame, so it closes no circle.
+  const early: Set<IModelMember> = new Set();
+  const formRows: number[][] = members.map((): number[] => []);
   const rows: number[][] = members.map((member, i: number): number[] => {
     const reads: Set<string> = new Set();
+    const formRead = (name: string): void => {
+      const read: IModelMember = findModelMember(context, name).member;
+      if (formsAlone(read)) {
+        early.add(read);
+        formRows[i]!.push(slots.get(read.id)!);
+      } else reads.add(read.id);
+    };
     attemptModel(context, "parameter", member.id, null, (): void => {
       const laying: IModelLaying | null = laid[i]!;
       if (laying !== null) {
@@ -88,6 +100,7 @@ export function placeModelMembers(
           readModelAnchor(context, anchor, reads);
         for (const name of laying.reads.parts ?? [])
           reads.add(findModelMember(context, name).member.id);
+        for (const name of laying.reads.forms ?? []) formRead(name);
         for (const name of clearOf(member)?.with ?? [])
           findModelMember(context, name);
         return;
@@ -95,8 +108,7 @@ export function placeModelMembers(
       const shape: IAutoMovieModelShape = member.element!.shape;
       // A coiled rope holds what the parts named have not used up.
       if (shape.type === "torus")
-        for (const name of shape.winds?.after ?? [])
-          reads.add(findModelMember(context, name).member.id);
+        for (const name of shape.winds?.after ?? []) formRead(name);
       for (const anchor of listModelShapeAnchors(shape))
         readModelAnchor(context, anchor, reads);
       const connection: IAutoMovieModelConnection | undefined =
@@ -138,6 +150,11 @@ export function placeModelMembers(
   );
   if (!order.success) return closing;
   const { value: dependencies } = plan;
+  for (const member of members)
+    if (early.has(member))
+      attemptModel(context, "parameter", member.id, member.element, (): void => {
+        member.form = formOf(context, member, member.element!.shape);
+      });
   const tried: Set<IModelMember> = new Set();
   const standing: [IModelMember, IAutoMovieModelAnchor.IStand][] = [];
   const scaled: [bar: IModelMember, last: string][] = [];
@@ -145,7 +162,10 @@ export function placeModelMembers(
     const member: IModelMember = members[i]!;
     tried.add(member);
     // A part that stands on a refused one has no finding of its own.
-    if (rows[i]!.some((slot: number): boolean => members[slot]!.frame === null))
+    if (
+      rows[i]!.some((slot: number): boolean => members[slot]!.frame === null) ||
+      formRows[i]!.some((slot: number): boolean => members[slot]!.form === null)
+    )
       continue;
     const stands: IAutoMovieModelAnchor.IStand | undefined = [
       ...(laid[i]?.reads.anchors ?? []),
@@ -236,6 +256,20 @@ export function placeModelMembers(
   );
   return closing;
 
+  /**
+   * Whether a part's form waits for nothing: no service lays it, no anchor
+   * shapes it and it winds after no other part.
+   */
+  function formsAlone(member: IModelMember): boolean {
+    const shape: IAutoMovieModelShape | undefined = member.element?.shape;
+    return (
+      shape !== undefined &&
+      laid[slots.get(member.id)!] === null &&
+      listModelShapeAnchors(shape).length === 0 &&
+      !(shape.type === "torus" && (shape.winds?.after?.length ?? 0) !== 0)
+    );
+  }
+
   /** What a placed part keeps its gap from. */
   function clearOf(
     member: IModelMember,
@@ -275,7 +309,7 @@ export function placeModelMembers(
       const { shape } = member.element!;
       // Points that anchors give lie in the part's frame, which comes first.
       const waits: boolean = listModelShapeAnchors(shape).length !== 0;
-      if (!waits) member.form = formOf(context, member, shape);
+      if (!waits && !early.has(member)) member.form = formOf(context, member, shape);
       if (!waits && member.form === null) return;
       const connection: IAutoMovieModelConnection | undefined =
         placing.get(member);
