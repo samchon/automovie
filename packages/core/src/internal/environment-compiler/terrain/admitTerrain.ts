@@ -297,7 +297,15 @@ export function admitTerrain(
         ranged("height", "");
         ranged("width", "");
         const { stature } = one;
-        if (stature !== undefined) number(`${at}.stature`, stature, SIZE);
+        if (stature !== undefined && number(`${at}.stature`, stature, SIZE))
+          if (one.heights === undefined)
+            report({
+              kind: "parameter",
+              axis: `${at}.stature`,
+              value: stature,
+              reason: 'only "heights" is read against it, and it states none',
+              fix: 'state "heights" or leave "stature" out',
+            });
         // A metre range is read over the model's own size, as a share.
         const share = (
           key: "heights" | "trunks",

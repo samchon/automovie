@@ -624,6 +624,8 @@ describe("draftEnvironmentTerrain", (): void => {
                     trunk: 0.4,
                     heights: { least: 6, most: 18 },
                   },
+                  // A stature that nothing is read against.
+                  { id: "ash", model: MODEL, trunk: 0.4, stature: 10 },
                 ],
               },
             ],
@@ -634,6 +636,7 @@ describe("draftEnvironmentTerrain", (): void => {
         "entries.land.content.plantings.woods.variation",
         "entries.land.content.plantings.woods.species.oak.heights",
         "entries.land.content.plantings.woods.species.fir.heights",
+        "entries.land.content.plantings.woods.species.ash.stature",
       ],
     );
   });
