@@ -68,7 +68,9 @@ function bench(): IAutoMovieMotionHumanProp {
       position: { x: 0, y: 0.42, z: -0.45 },
       rotation: AutoMovieCoreQuaternion.identity(),
     },
-    points: {},
+    points: {
+      edge: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
+    },
     shapes: [],
     affordances: [
       toolCaseContact(
