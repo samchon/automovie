@@ -1,0 +1,178 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanTemplate,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanFace } from "../../../templates/everyday/tasks/AutoMovieMotionHumanFace";
+import { AutoMovieMotionHumanRest } from "../../../templates/everyday/tasks/AutoMovieMotionHumanRest";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+/**
+ * A hand brought to the face reaches the place its habit names, a lighter stops
+ * short of the lips, a watch or a phone is raised, and resting hands stay where
+ * they were put.
+ */
+export function faceRestFeatures(): readonly IMotionFeatureCase[] {
+  return [
+    habit("face-rub-eyes", AutoMovieMotionHumanFace.rubEyes, "atEyes", [
+      meets("indexTipRight", "noseBridge", "atEyes"),
+    ]),
+    habit("face-apply-cream", AutoMovieMotionHumanFace.applyCream, "atFace", [
+      meets("palmRight", "cheekRight", "atFace"),
+      meets("palmLeft", "cheekLeft", "atFace"),
+    ]),
+    habit("face-blow-nose", AutoMovieMotionHumanFace.blowNose, "atNose", [
+      meets("palmRight", "nose", "atNose"),
+    ]),
+    habit(
+      "face-apply-lipstick",
+      AutoMovieMotionHumanFace.applyLipstick,
+      "atMouth",
+      [meets("indexTipRight", "mouth", "atMouth")],
+    ),
+    habit(
+      "face-light-cigarette",
+      AutoMovieMotionHumanFace.lightCigarette,
+      "atFlame",
+      [
+        {
+          type: "apart",
+          a: { type: "region", region: "palmRight" },
+          b: { type: "region", region: "mouth" },
+          during: { type: "at", instants: ["atFlame"] },
+          minimum: AutoMovieCoreFilmTolerance.SITE,
+        },
+      ],
+    ),
+    habit("face-check-watch", AutoMovieMotionHumanFace.checkWatch, "atWatch", [
+      raised("leftHand", "atWatch"),
+    ]),
+    habit("face-check-phone", AutoMovieMotionHumanFace.checkPhone, "atSheet", [
+      raised("rightHand", "atSheet"),
+    ]),
+    habit("face-selfie", AutoMovieMotionHumanFace.selfie, "atCamera", [
+      raised("rightHand", "atCamera"),
+    ]),
+    habit("face-fan-self", AutoMovieMotionHumanFace.fanSelf, undefined, []),
+    ...(["side", "pocket", "hip", "chinRest"] as const).map(
+      (place): IMotionFeatureCase =>
+        rest(`rest-${place}`, { left: place, right: place }),
+    ),
+    ...(["crossed", "claspedFront", "claspedBehind", "behindHead"] as const).map(
+      (place): IMotionFeatureCase =>
+        rest(`rest-${place}`, { left: place, right: place }),
+    ),
+  ];
+}
+
+/** One face habit from quiet standing, its arm coming back to where it was. */
+function habit<P extends object>(
+  name: string,
+  template: IAutoMovieMotionHumanTemplate<P>,
+  arrival: string | undefined,
+  promises: IMotionFeaturePromise[],
+): IMotionFeatureCase {
+  const composition: IMotionFeatureCase["composition"] =
+    AutoMovieMotionHumanChain.subject("a").play({
+      name: "habit",
+      template,
+      params: {} as P,
+    }).node;
+  return {
+    name,
+    performers: [PERFORMER],
+    composition,
+    promises: [
+      ...(arrival === undefined
+        ? []
+        : [
+            {
+              type: "order" as const,
+              instants: [
+                { type: "film" as const, bound: "start" as const },
+                arrival,
+                { type: "film" as const, bound: "end" as const },
+              ],
+            },
+          ]),
+      ...promises,
+      ...(["leftHand", "rightHand"] as const).map(
+        (bone): IMotionFeaturePromise => ({
+          type: "travel",
+          point: { type: "joint", bone },
+          from: { type: "film", bound: "start" },
+          to: { type: "film", bound: "end" },
+          measure: "distance",
+          maximum: AutoMovieCoreFilmTolerance.SITE,
+        }),
+      ),
+    ],
+  };
+}
+
+/** Hands brought to their places stay there to the end. */
+function rest(
+  name: string,
+  params: Parameters<typeof AutoMovieMotionHumanRest.rest>[0]["params"],
+): IMotionFeatureCase {
+  return {
+    name,
+    performers: [PERFORMER],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "rest",
+      template: AutoMovieMotionHumanRest.rest,
+      params: { ...params, hold: 1 },
+    }).node,
+    promises: [
+      ...(["leftHand", "rightHand"] as const).map(
+        (bone): IMotionFeaturePromise => ({
+          type: "travel",
+          point: { type: "joint", bone },
+          from: "placed",
+          to: { type: "film", bound: "end" },
+          measure: "distance",
+          maximum: AutoMovieCoreFilmTolerance.SITE,
+        }),
+      ),
+      { type: "end", base: "standing" },
+    ],
+  };
+}
+
+/** A region of a hand meets a region of the face. */
+function meets(
+  hand: AutoMovieHumanoidRegion,
+  face: AutoMovieHumanoidRegion,
+  instant: string,
+): IMotionFeaturePromise {
+  return {
+    type: "meet",
+    a: { type: "region", region: hand },
+    b: { type: "region", region: face },
+    during: { type: "at", instants: [instant] },
+  };
+}
+
+/** A hand is higher at an instant than it started. */
+function raised(
+  bone: "leftHand" | "rightHand",
+  instant: string,
+): IMotionFeaturePromise {
+  return {
+    type: "travel",
+    point: { type: "joint", bone },
+    from: { type: "film", bound: "start" },
+    to: instant,
+    measure: "height",
+    minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+  };
+}
+
+/** The one person. */
+const PERFORMER: IMotionFeatureCase.IPerformer = {
+  subject: "a",
+  body: "m-average",
+};
