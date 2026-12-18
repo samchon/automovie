@@ -4,13 +4,13 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
-import { prepareHumanReactionSeconds } from "./prepareHumanReactionSeconds";
-import { prepareHumanVariationDraw as prepareDraw } from "./prepareHumanVariationDraw";
-import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
+import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "../../seeded-variation/HUMAN_VARIATION_MECHANISMS";
+import { prepareHumanReactionSeconds } from "../../seeded-variation/prepareHumanReactionSeconds";
+import { prepareHumanVariationDraw as prepareDraw } from "../../seeded-variation/prepareHumanVariationDraw";
+import { readHumanVariationMechanisms as mechanisms } from "../../seeded-variation/readHumanVariationMechanisms";
 
 /** Read the seeded response delay for the supplied stimulus. */
-export function varyHumanReaction(
+export function varyReaction(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanVariation.IReaction,
 ): IAutoMovieMotionHumanVariation.IReacted {

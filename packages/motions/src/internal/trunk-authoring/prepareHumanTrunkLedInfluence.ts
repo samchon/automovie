@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionInfluence,
 } from "@automovie/interface";
 
-import { varyHumanAnticipation } from "../seeded-variation/varyHumanAnticipation";
+import { varyAnticipation as varyHumanAnticipation } from "../motion-compiler/variation/varyAnticipation";
 
 /**
  * An influence opened earlier by the performer's anticipatory postural lead.

@@ -6,16 +6,18 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { HUMAN_VARIATION_FREE as FREE } from "./HUMAN_VARIATION_FREE";
-import type { IHumanVariationFitts as IFitts } from "./IHumanVariationFitts";
-import { nonnegativeHumanVariationFinding } from "./nonnegativeHumanVariationFinding";
-import { prepareHumanVariationLaw as prepareLaw } from "./prepareHumanVariationLaw";
-import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
+import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { HUMAN_VARIATION_FREE as FREE } from "../../seeded-variation/HUMAN_VARIATION_FREE";
+import type { IHumanVariationFitts as IFitts } from "../../seeded-variation/IHumanVariationFitts";
+import { nonnegativeHumanVariationFinding } from "../../seeded-variation/nonnegativeHumanVariationFinding";
+import { prepareHumanVariationLaw as prepareLaw } from "../../seeded-variation/prepareHumanVariationLaw";
+import { readHumanVariationMechanisms as mechanisms } from "../../seeded-variation/readHumanVariationMechanisms";
 
-/** Read the movement time implied by distance and accuracy. */
-export function varyHumanTransport(
+/**
+ * Read the free-space movement time implied by distance following Fitts (1954).
+ */
+export function varyTransport(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanVariation.IAccuracy,
 ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IAccurate, IAutoMovieMotionError, null> {

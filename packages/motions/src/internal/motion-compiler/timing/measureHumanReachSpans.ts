@@ -14,7 +14,7 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
 import { measurePhaseTravel } from "../../phase-clock/measurePhaseTravel";
 import { prepareHumanReferenceDistance } from "../frame/prepareHumanReferenceDistance";
 import { humanStrokeTraceLoop } from "../../repeat-placement/humanStrokeTraceLoop";
-import { varyHumanTransport } from "../../seeded-variation/varyHumanTransport";
+import { varyTransport as varyHumanTransport } from "../variation/varyTransport";
 import { humanTracePathLayout } from "../../trace-timing/humanTracePathLayout";
 import type { IHumanOperationTiming } from "./IHumanOperationTiming";
 import type { IHumanReachSpans } from "./IHumanReachSpans";

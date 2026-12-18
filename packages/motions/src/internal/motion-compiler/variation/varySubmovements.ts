@@ -6,22 +6,30 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
-import { HUMAN_VARIATION_STROKES as STROKES } from "./HUMAN_VARIATION_STROKES";
-import type { IHumanSubmovementSpan } from "./IHumanSubmovementSpan";
-import type { IHumanVariationFitts as IFitts } from "./IHumanVariationFitts";
-import { humanSubmovement } from "./humanSubmovement";
-import { nonnegativeHumanVariationFinding } from "./nonnegativeHumanVariationFinding";
-import { positiveHumanVariationFinding } from "./positiveHumanVariationFinding";
-import { prepareHumanVariationInstance as prepareInstance } from "./prepareHumanVariationInstance";
-import { prepareHumanVariationLaw as prepareLaw } from "./prepareHumanVariationLaw";
-import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
-import { readHumanVariationRange as read } from "./readHumanVariationRange";
+import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "../../seeded-variation/HUMAN_VARIATION_MECHANISMS";
+import { HUMAN_VARIATION_STROKES as STROKES } from "../../seeded-variation/HUMAN_VARIATION_STROKES";
+import type { IHumanSubmovementSpan } from "../../seeded-variation/IHumanSubmovementSpan";
+import type { IHumanVariationFitts as IFitts } from "../../seeded-variation/IHumanVariationFitts";
+import { humanSubmovement } from "../../seeded-variation/humanSubmovement";
+import { nonnegativeHumanVariationFinding } from "../../seeded-variation/nonnegativeHumanVariationFinding";
+import { positiveHumanVariationFinding } from "../../seeded-variation/positiveHumanVariationFinding";
+import { prepareHumanVariationInstance as prepareInstance } from "../../seeded-variation/prepareHumanVariationInstance";
+import { prepareHumanVariationLaw as prepareLaw } from "../../seeded-variation/prepareHumanVariationLaw";
+import { readHumanVariationMechanisms as mechanisms } from "../../seeded-variation/readHumanVariationMechanisms";
+import { readHumanVariationRange as read } from "../../seeded-variation/readHumanVariationRange";
 
-/** Partition an admitted movement into timed correction strokes. */
-export function varyHumanSubmovements(
+/**
+ * Partition an admitted aimed movement into timed correction strokes.
+ *
+ * Aimed-movement timing and stochastic optimized-submovement spread follow
+ * Fitts (1954), "The information capacity of the human motor system in
+ * controlling the amplitude of movement", and Meyer, Abrams, Kornblum, Wright,
+ * Smith (1988), "Optimality in human motor performance: ideal control of rapid
+ * aimed movements", sampled from the compiler's deterministic RNG stream.
+ */
+export function varySubmovements(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanVariation.ISubmovements,
 ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IMovement, IAutoMovieMotionError, null> {
@@ -48,12 +56,6 @@ export function varyHumanSubmovements(
   ];
   if (props.distance === 0)
     return { success: true, value: humanSubmovement([{ amplitude: 0, duration: props.duration }], uses) };
-  // Each submovement aims at the error left, short by the undershoot and
-  // scattered by impulse variability, in the performer's own aimed time for
-  // that error, the primary as every correction (Meyer et al. 1988). Timed
-  // by the whole duration while its corrections took their own times, a
-  // primary was left the smaller share the shorter the duration: a held
-  // mug's 178 mm carry over 0.265 s got 59% of it.
   const durationOf: (distance: number) => number = fitts.prepareDuration(
     props.target,
   );
@@ -77,8 +79,6 @@ export function varyHumanSubmovements(
     left -= covered;
     if (Math.abs(left) <= goal) break;
   }
-  // A primary that already lands within the goal is the whole movement; a
-  // correction otherwise closes the residual on the goal.
   const last: IHumanSubmovementSpan = strokes.at(-1)!;
   const residual: number =
     props.distance -

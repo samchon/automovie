@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanVariationProfile } from "../../internal/seeded-variation/prepareHumanVariationProfile";
-import { varyHumanCoordination } from "../../internal/seeded-variation/varyHumanCoordination";
+import { prepareVariationProfile } from "../../internal/motion-compiler/variation/prepareVariationProfile";
+import { varyCoordination } from "../../internal/motion-compiler/variation/varyCoordination";
 
 /** Compile a variation request before the performer is known. */
 export namespace AutoMovieMotionVariationCompiler {
@@ -26,9 +26,9 @@ export namespace AutoMovieMotionVariationCompiler {
   ): IBinder<IAutoMovieMotionHumanVariationProfiled | IAutoMovieMotionHumanVariation.ICoordinated> {
     switch (query.type) {
       case "profile":
-        return (context) => prepareHumanVariationProfile(context.body, query.props);
+        return (context) => prepareVariationProfile(context.body, query.props);
       case "coordination":
-        return (context) => varyHumanCoordination(context, query.props);
+        return (context) => varyCoordination(context, query.props);
     }
   }
 

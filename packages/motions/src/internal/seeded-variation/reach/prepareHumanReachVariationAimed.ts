@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { defaultsValue } from "../../defaults/defaultsValue";
-import { varyHumanSubmovements } from "../varyHumanSubmovements";
+import { varySubmovements as varyHumanSubmovements } from "../../motion-compiler/variation/varySubmovements";
 import { HUMAN_REACH_VARIATION_LEAST } from "./HUMAN_REACH_VARIATION_LEAST";
 import type { IHumanReachVariationAimed } from "./IHumanReachVariationAimed";
 import { humanReachVariationKey } from "./humanReachVariationKey";

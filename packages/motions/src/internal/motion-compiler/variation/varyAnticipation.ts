@@ -4,12 +4,12 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
-import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
-import { readHumanVariationRange as read } from "./readHumanVariationRange";
+import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "../../seeded-variation/HUMAN_VARIATION_MECHANISMS";
+import { readHumanVariationMechanisms as mechanisms } from "../../seeded-variation/readHumanVariationMechanisms";
+import { readHumanVariationRange as read } from "../../seeded-variation/readHumanVariationRange";
 
 /** Read the preparation time before a planned movement. */
-export function varyHumanAnticipation(
+export function varyAnticipation(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanVariation.IAnticipation,
 ): IAutoMovieMotionHumanVariation.IAnticipated {

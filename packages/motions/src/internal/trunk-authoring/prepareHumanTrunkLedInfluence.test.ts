@@ -9,7 +9,7 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { varyHumanAnticipation } from "../seeded-variation/varyHumanAnticipation";
+import { varyAnticipation as varyHumanAnticipation } from "../motion-compiler/variation/varyAnticipation";
 import { resolve as resolveHumanSkill } from "../striking-timing/human-skill/resolve";
 import { prepareHumanTrunkLedInfluence } from "./prepareHumanTrunkLedInfluence";
 

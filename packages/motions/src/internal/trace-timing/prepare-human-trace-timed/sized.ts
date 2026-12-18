@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_VARIATION_STYLE } from "../../seeded-variation/HUMAN_VARIATION_STYLE";
-import { varyHumanQuantity } from "../../seeded-variation/varyHumanQuantity";
+import { varyQuantity as varyHumanQuantity } from "../../motion-compiler/variation/varyQuantity";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
 import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
 import type { IHumanTraceSize } from "../../trace-placement/IHumanTraceSize";

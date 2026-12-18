@@ -4,12 +4,12 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { prepareHumanVariationDraw as prepareDraw } from "./prepareHumanVariationDraw";
-import { readHumanVariationRange as read } from "./readHumanVariationRange";
-import { scatterHumanQuantity } from "./scatterHumanQuantity";
+import { prepareHumanVariationDraw as prepareDraw } from "../../seeded-variation/prepareHumanVariationDraw";
+import { readHumanVariationRange as read } from "../../seeded-variation/readHumanVariationRange";
+import { scatterHumanQuantity } from "../../seeded-variation/scatterHumanQuantity";
 
 /** Bind range and proficiency before sampling the seeded spread. */
-export function varyHumanQuantity(
+export function varyQuantity(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanVariation.IQuantity,
 ): IAutoMovieMotionHumanVariation.IQuantified {

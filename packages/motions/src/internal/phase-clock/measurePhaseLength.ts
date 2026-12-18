@@ -12,8 +12,8 @@ import { entersOneFooted } from "../motion-compiler/composition/entersOneFooted"
 import type { IHumanOperationScope } from "../motion-compiler/timing/IHumanOperationScope";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { settleHumanQuantity } from "../seeded-variation/settleHumanQuantity";
-import { varyHumanAccuracy } from "../seeded-variation/varyHumanAccuracy";
-import { varyHumanTransport } from "../seeded-variation/varyHumanTransport";
+import { varyAccuracy as varyHumanAccuracy } from "../motion-compiler/variation/varyAccuracy";
+import { varyTransport as varyHumanTransport } from "../motion-compiler/variation/varyTransport";
 import type { AnchoredPhaseLength } from "./AnchoredPhaseLength";
 import type { IPhaseTimingMeasured } from "./IPhaseTimingMeasured";
 import { admitPhaseDuration } from "./admitPhaseDuration";

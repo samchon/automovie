@@ -16,14 +16,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { WALK_STEPS_WIDTH } from "../locomotion/WALK_STEPS_WIDTH";
-import { walkWalking } from "../locomotion/walkWalking";
-import type { IHumanVariationProfileRow } from "./IHumanVariationProfileRow";
-import { humanVariationProfileRow } from "./humanVariationProfileRow";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { WALK_STEPS_WIDTH } from "../../locomotion/WALK_STEPS_WIDTH";
+import { walkWalking } from "../../locomotion/walkWalking";
+import type { IHumanVariationProfileRow } from "../../seeded-variation/IHumanVariationProfileRow";
+import { humanVariationProfileRow } from "../../seeded-variation/humanVariationProfileRow";
 
 /** Select a measured cohort and bind its comfortable gait to a canonical rig. */
-export function prepareHumanVariationProfile(
+export function prepareVariationProfile(
   body: IAutoMovieMotionHumanBody,
   props: IAutoMovieMotionHumanVariationProfile,
 ): IAutoMovieResult<IAutoMovieMotionHumanVariationProfiled, IAutoMovieMotionError, null> {
@@ -33,8 +33,6 @@ export function prepareHumanVariationProfile(
   if (!selected.success) return selected;
   const row: IHumanVariationProfileRow = selected.value;
   const m: IAutoMovieBodyMeasure = body.measure;
-  // Separate population means can round or average to different speeds. Keep
-  // the measured step and cadence coupled on the planner's one speed clock.
   const speed: number = (row.step * row.cadence) / 60;
   const froude: number =
     speed ** 2 / (AutoMovieCoreGravity.STANDARD * m.hipHeight);

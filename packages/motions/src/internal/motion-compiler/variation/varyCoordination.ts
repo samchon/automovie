@@ -6,15 +6,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
-import { positiveHumanVariationFinding } from "./positiveHumanVariationFinding";
-import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
-import { readHumanVariationRange as read } from "./readHumanVariationRange";
+import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "../../seeded-variation/HUMAN_VARIATION_MECHANISMS";
+import { positiveHumanVariationFinding } from "../../seeded-variation/positiveHumanVariationFinding";
+import { readHumanVariationMechanisms as mechanisms } from "../../seeded-variation/readHumanVariationMechanisms";
+import { readHumanVariationRange as read } from "../../seeded-variation/readHumanVariationRange";
 
 /** Derive coordination parameters from the selected mechanism range. */
-export function varyHumanCoordination(
+export function varyCoordination(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanVariation.ICoordination,
 ): IAutoMovieResult<IAutoMovieMotionHumanVariation.ICoordinated, IAutoMovieMotionError, null> {

@@ -11,7 +11,7 @@ import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { measureHumanReachMargin } from "../../reach-placement/measureHumanReachMargin";
 import { readHumanNumericDefault } from "../../reach-placement/readHumanNumericDefault";
 import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
-import { varyHumanTransport } from "../../seeded-variation/varyHumanTransport";
+import { varyTransport as varyHumanTransport } from "../variation/varyTransport";
 import type { IHumanOperationTiming } from "./IHumanOperationTiming";
 import type { IMotionSpan } from "./IMotionSpan";
 import { timeHumanInstants } from "./timeHumanInstants";

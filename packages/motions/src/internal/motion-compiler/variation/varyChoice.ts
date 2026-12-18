@@ -5,10 +5,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
-/** Select a legal authored choice using the occurrence seed. */
-export function chooseHumanVariation(
+/**
+ * Select a legal authored choice using the occurrence's deterministic RNG
+ * stream.
+ */
+export function varyChoice(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanVariation.IChoice,
 ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IQuantified, IAutoMovieMotionError, null> {
@@ -33,8 +36,6 @@ export function chooseHumanVariation(
   );
   const u: number =
     context.random(`variation/${props.key}/choice`).float(0) * total;
-  // The first option whose running weight passes the draw; the last when
-  // rounding leaves the draw at the total.
   let below: number = 0;
   let picked: IAutoMovieMotionHumanVariation.IOption =
     props.options[props.options.length - 1]!;

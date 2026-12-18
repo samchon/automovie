@@ -5,14 +5,17 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
-import { nonnegativeHumanVariationFinding } from "./nonnegativeHumanVariationFinding";
-import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
+import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
+import { nonnegativeHumanVariationFinding } from "../../seeded-variation/nonnegativeHumanVariationFinding";
+import { prepareHumanVariationDrawNormals } from "../../seeded-variation/prepareHumanVariationDrawNormals";
 
-/** Draw a deterministic displacement within the admitted extent. */
-export function varyHumanOffset(
+/**
+ * Draw a deterministic displacement within the admitted extent using the
+ * compiler's RNG stream.
+ */
+export function varyOffset(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanVariation.IOffset,
 ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IOffsetted, IAutoMovieMotionError, null> {

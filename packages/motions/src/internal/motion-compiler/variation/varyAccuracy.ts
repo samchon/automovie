@@ -6,17 +6,20 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
-import type { IHumanVariationFitts as IFitts } from "./IHumanVariationFitts";
-import { nonnegativeHumanVariationFinding } from "./nonnegativeHumanVariationFinding";
-import { prepareHumanVariationLaw as prepareLaw } from "./prepareHumanVariationLaw";
-import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
-import { readHumanVariationRange as read } from "./readHumanVariationRange";
+import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "../../seeded-variation/HUMAN_VARIATION_MECHANISMS";
+import type { IHumanVariationFitts as IFitts } from "../../seeded-variation/IHumanVariationFitts";
+import { nonnegativeHumanVariationFinding } from "../../seeded-variation/nonnegativeHumanVariationFinding";
+import { prepareHumanVariationLaw as prepareLaw } from "../../seeded-variation/prepareHumanVariationLaw";
+import { readHumanVariationMechanisms as mechanisms } from "../../seeded-variation/readHumanVariationMechanisms";
+import { readHumanVariationRange as read } from "../../seeded-variation/readHumanVariationRange";
 
-/** Read the admitted error bound for a movement. */
-export function varyHumanAccuracy(
+/**
+ * Read the admitted error bound and aimed movement time following Fitts (1954)
+ * and Meyer et al. (1988).
+ */
+export function varyAccuracy(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanVariation.IAccuracy,
 ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IAccurate, IAutoMovieMotionError, null> {

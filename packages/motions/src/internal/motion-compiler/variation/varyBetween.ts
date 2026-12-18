@@ -5,16 +5,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
- * Draw a bounded quantity evenly between its bounds, once per instance and
- * keyed like a choice's draw.
- * Parameter context: The occurrence's context, whose draws apply.
- * Parameter props: The key, the bounds and their source.
- * Returns: The value and its report entry, or a `parameter` finding for a maximum below the minimum.
+ * Draw a bounded quantity evenly between its bounds using the occurrence's
+ * deterministic RNG stream.
  */
-export function drawHumanVariationBetween(
+export function varyBetween(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanVariation.IBetween,
 ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IQuantified, IAutoMovieMotionError, null> {

@@ -9,7 +9,7 @@ import type {
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanQuantitySettled } from "./IHumanQuantitySettled";
 import { readHumanVariationRange } from "./readHumanVariationRange";
-import { varyHumanQuantity } from "./varyHumanQuantity";
+import { varyQuantity as varyHumanQuantity } from "../motion-compiler/variation/varyQuantity";
 
 /**
  * How strongly a declared fault shows: its weight at the performer's skill in

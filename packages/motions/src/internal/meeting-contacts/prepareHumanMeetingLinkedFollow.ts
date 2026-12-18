@@ -8,7 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { varyHumanReaction } from "../seeded-variation/varyHumanReaction";
+import { varyReaction as varyHumanReaction } from "../motion-compiler/variation/varyReaction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareStepFollowWindow } from "../secondary-follow/prepareStepFollowWindow";
