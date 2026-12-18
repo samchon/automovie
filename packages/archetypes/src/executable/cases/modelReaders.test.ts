@@ -65,6 +65,17 @@ test("breaks a bottle and a door only from their declared energy up", (): void =
     assert.ok(at(threshold)?.remainder, `${model.id} at ${threshold}`);
   }
 
+  // A blow cannot spend negative energy, nor carry more momentum than the
+  // energy it brings can move the pieces with.
+  for (const [energy, z] of [
+    [-1, 2],
+    [30, 1000],
+  ] as const)
+    assert.ok(
+      !bottle(1).broken({ energy, momentum: { x: 0, y: 0, z } }).success,
+      `${energy} J with ${z} kg m/s`,
+    );
+
   // What stays of the bottle keeps its grasp at the neck and loses the body's.
   const split = requireArchetypeFixture(
     bottle(1).broken({ energy: 30, momentum }),
