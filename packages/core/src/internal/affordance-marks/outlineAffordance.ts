@@ -35,9 +35,9 @@ export function outlineAffordance(
       return width === undefined || depth === undefined
         ? null
         : plate(width, 0, -depth);
+    // A cavity shows its floor.
     case "surface":
     case "pedal":
-    // A cavity shows its floor.
     case "cavity":
       return width === undefined || depth === undefined
         ? null
