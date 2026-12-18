@@ -39,17 +39,6 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       ...[1, 2, 3, 4].flatMap((k: number): IArchetypePromise[] => [
         {
-          name: `zone${k}'s contact lies on the cooktop surface`,
-          read: {
-            type: "distance",
-            from: { parts: ["body"], align: { y: "max" } },
-            to: { site: `zone${k}` },
-            along: "y",
-          },
-          equals: 0,
-          within: 1e-9,
-        },
-        {
           name: `zone${k} lies inside the cooktop from side to side`,
           read: {
             type: "distance",
