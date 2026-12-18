@@ -78,6 +78,7 @@ import { sportStrikeFeatures } from "./sportStrikeFeatures";
 import { selectiveSetDownFeatures } from "./selectiveSetDownFeatures";
 import { bringFeatures } from "./bringFeatures";
 import { sportFieldFeatures } from "./sportFieldFeatures";
+import { writingFeatures } from "./writingFeatures";
 
 /**
  * Every feature case, family by family. Each family states its cases in a file
@@ -190,6 +191,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["selectiveSetDown", selectiveSetDownFeatures],
     ["bring", bringFeatures],
     ["sportField", sportFieldFeatures],
+    ["writing", writingFeatures],
   ].map(([family, list]) => listFamily(family as string, list as Family));
 }
 
