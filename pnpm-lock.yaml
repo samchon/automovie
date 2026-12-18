@@ -300,6 +300,9 @@ importers:
       '@types/node':
         specifier: catalog:utils
         version: 22.19.20
+      '@wrtnlabs/evidence':
+        specifier: catalog:samchon
+        version: 0.11.1(ttsc@0.40.3(typescript@7.0.2))
       bumpp:
         specifier: catalog:utils
         version: 12.3.0
@@ -309,6 +312,9 @@ importers:
       ttsc:
         specifier: catalog:samchon
         version: 0.40.3(typescript@7.0.2)
+      typescript:
+        specifier: catalog:typescript
+        version: 7.0.2
 
   config:
     devDependencies:
@@ -321,6 +327,9 @@ importers:
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
+      '@wrtnlabs/evidence':
+        specifier: catalog:samchon
+        version: 0.11.1(ttsc@0.40.3(typescript@7.0.2))
       minimatch:
         specifier: catalog:utils
         version: 10.2.5

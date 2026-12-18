@@ -14,6 +14,8 @@
   "scripts": {
     "automovie": "ttsx --no-plugins -P packages/cli/tsconfig.json packages/cli/src/bin.ts",
     "build": "pnpm --filter=./packages/** -r build",
+    "evidence": "evidence",
+    "predicate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/check-predicate.ts",
     "test": "pnpm --filter @automovie/test start",
     "test:unit": "pnpm --filter=./config --filter=./packages/** --filter=./gallery -r --no-bail --no-sort test",
     "test:types:watch": "pnpm --filter @automovie/test exec ttsc --watch > type.watch.log 2>&1",
@@ -39,7 +41,9 @@
   "devDependencies": {
     "@automovie/host": "workspace:^",
     "@types/node": "catalog:utils",
+    "@wrtnlabs/evidence": "catalog:samchon",
     "bumpp": "catalog:utils",
-    "ttsc": "catalog:samchon"
+    "ttsc": "catalog:samchon",
+    "typescript": "catalog:typescript"
   }
 }
