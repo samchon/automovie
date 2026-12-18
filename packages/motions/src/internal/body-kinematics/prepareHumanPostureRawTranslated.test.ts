@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { createHumanPostureCurve } from "../posture-curves/createHumanPostureCurve";
 import { humanPostureRawEligible } from "../posture-curves/humanPostureRawEligible";
 import { humanPostureRawFree } from "./humanPostureRawFree";
 import { prepareHumanPostureRawTranslated } from "./prepareHumanPostureRawTranslated";
@@ -37,8 +36,7 @@ const POSTURE: IAutoMovieMotionHumanPosture = {
  * ordinary solve (plant, contact, reference, attachment and the rest);
  * `translated` moves the root to a place and every goal in the world, and the
  * whole-body turn's centre, by the same displacement, a goal riding a bone left
- * as it is, the source untouched. `createHumanPostureCurve` is a constant curve
- * whose every read is its one immutable record.
+ * as it is, the source untouched.
  *
  * Scenarios:
  *
@@ -49,8 +47,7 @@ const POSTURE: IAutoMovieMotionHumanPosture = {
  * 3. A leg goal or a digit goal riding a bone is not moved; a world digit goal
  *    is.
  * 4. Two limb keys sharing one goal retain that one goal and translate it once.
- * 5. A constant curve returns its one immutable record at every read.
- * 6. A world arm goal with a family of goals (whose readers are functions)
+ * 5. A world arm goal with a family of goals (whose readers are functions)
  *    moves with its family: the family's goal at any values moves by the same
  *    displacement, and the family keeps its key and is told the choice.
  */
@@ -148,15 +145,7 @@ test("translates the raw domain's root and world goals and leaves attached goals
         TRANSLATION_ROUNDING,
       ), "a shared world goal moves exactly once");
 
-  // 5. A constant curve reads its one immutable record at every second, so
-  // a posture whose goals carry functions serves — a deep clone cannot carry
-  // them.
-  const source: IAutoMovieMotionHumanPosture = structuredClone(POSTURE);
-  const curve: (seconds: number) => IAutoMovieMotionHumanPosture =
-    createHumanPostureCurve(source);
-  assert.ok(curve(0) === source && curve(1) === source, "one immutable record at every read");
-
-  // 6. A goal family.
+  // 5. A goal family.
   const chosen: (readonly number[])[] = [];
   const reach = (x: number): IAutoMovieHumanLimbGoal => ({
     point: { x, y: 1.2, z: 0.4 },

@@ -1,0 +1,9 @@
+# src/templates/locomotion/walking/AutoMovieMotionHumanLocomotion.ts#AutoMovieMotionHumanLocomotion.travel
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+Runs level travel through performWindowedTravel over an AutoMovieMotionHumanStep.locomote operation on the move to hold window, returning the prepared travel.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+travel builds the literal wait, move and hold phase window from authored seconds and delegates to performWindowedTravel, which compiles the composition selected by the travel operation type through prepareBuiltinMotion; no path or timing is solved here.

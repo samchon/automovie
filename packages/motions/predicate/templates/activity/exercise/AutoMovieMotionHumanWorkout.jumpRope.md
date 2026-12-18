@@ -1,0 +1,9 @@
+# src/templates/activity/exercise/AutoMovieMotionHumanWorkout.ts#AutoMovieMotionHumanWorkout.jumpRope
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+Skips a staged rope through skipRope, which declares turn, dip, takeoff, ropeUnder, landed, absorbed and release phases, footPlaces contacts, rope gripOn limbs and rotation drive keys for performLayered and returns the prepared result.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+skipRope divides the authored period and flight into literal phase lengths, builds drive key angles by multiples of 360 from authored count, uses Grip.on grips and compiles through performLayered with prepareBuiltinMotion; the compiler computes hops, rope clearance and grip motion.

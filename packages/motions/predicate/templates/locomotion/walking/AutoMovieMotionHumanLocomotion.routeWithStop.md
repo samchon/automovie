@@ -1,0 +1,9 @@
+# src/templates/locomotion/walking/AutoMovieMotionHumanLocomotion.ts#AutoMovieMotionHumanLocomotion.routeWithStop
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+Executes a two-leg route with a timed intermediate stop through performRouteWithStop, which declares first and resume phases and composes an AutoMovieMotionHumanBase.travel pass at the stop.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+performRouteWithStop only builds literal phase spans from firstSeconds and secondSeconds and carries the authored stop target and route fields into Base.travel before compiling through prepareBuiltinMotion; no route, stop time or posture is solved here.
