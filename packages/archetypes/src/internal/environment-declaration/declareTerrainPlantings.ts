@@ -1,7 +1,6 @@
 import type {
   IAutoMovieEnvironmentPlanting,
   IAutoMovieEnvironmentSpecies,
-  IAutoMovieModelBand,
   IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
 
@@ -33,7 +32,7 @@ export function declareTerrainPlantings(
           "whiteOak",
           1,
           scale ?? 1,
-          0,
+          false,
           deriveArchetypeSeed(seed, "trees", id),
         );
         return {
@@ -52,6 +51,9 @@ export function declareTerrainPlantings(
           area: { type: "polygon", vertices: wood.outline },
           spacing: wood.spacing,
           ...(wood.count === undefined ? {} : { count: wood.count }),
+          ...(wood.variation === undefined
+            ? {}
+            : { variation: wood.variation }),
           ...(wood.lean === undefined ? {} : { lean: wood.lean }),
           species: TREE_KINDS.flatMap((kind): IAutoMovieEnvironmentSpecies[] => {
             const weight: number | undefined = weights[kind];
@@ -62,7 +64,7 @@ export function declareTerrainPlantings(
                     kind,
                     weight,
                     wood.scale ?? 1,
-                    wood.variation ?? 1,
+                    wood.variation !== 0,
                     deriveArchetypeSeed(seed, "woods", id, kind),
                   ),
                 ];
@@ -76,43 +78,33 @@ export function declareTerrainPlantings(
 /**
  * A tree of the archetypes, its trunk as wide as at breast height.
  *
- * With `variation` above 0, each tree turns by its own angle and draws its
- * height and its width over the model's so that its height and trunk fall in
- * its kind's {@link TREE_BANDS}, the share between them and the model's own
- * narrowed by `variation`. That share is `1 + variation * (stature - 1)` of
- * `populate` in ProcThreeTree `68fe2ed` (`src/forest/plan.js`, MIT); its
- * hand-tuned spreads are not taken, the bands' sources give the ranges.
+ * A varied tree turns, and states its kind's {@link TREE_BANDS} as the heights
+ * and trunks its plants are drawn from, with the model's own as its stature;
+ * the compiler narrows them by the planting's variation. A tree that is not
+ * varied stands as its model stands.
  */
 function declareSpecies(
   kind: AutoMovieArchetypeTree.Kind,
   weight: number,
   scale: number,
-  variation: number,
+  varied: boolean,
   seed: number,
 ): IAutoMovieEnvironmentSpecies {
   const model = requireStockArchetype(createTreeArchetype({ kind }, seed));
-  const bands = TREE_BANDS[kind];
+  const { height, dbh } = model.dimensions;
   const species: IAutoMovieEnvironmentSpecies = {
     id: kind,
     model: { type: "compiled", model },
     weight,
-    trunk: model.dimensions.dbh!,
+    trunk: dbh!,
     scale,
   };
-  if (variation === 0) return { ...species, turn: false };
+  if (!varied) return { ...species, turn: false };
+  const bands = TREE_BANDS[kind];
   return {
     ...species,
-    height: range(bands.height, model.dimensions.height!),
-    width: range(bands.dbh, model.dimensions.dbh!),
+    stature: { height: height!, trunk: dbh! },
+    heights: { least: bands.height.minimum, most: bands.height.maximum },
+    trunks: { least: bands.dbh.minimum, most: bands.dbh.maximum },
   };
-
-  function range(
-    band: IAutoMovieModelBand,
-    own: number,
-  ): IAutoMovieEnvironmentSpecies.IRange {
-    return {
-      least: 1 + variation * (band.minimum / own - 1),
-      most: 1 + variation * (band.maximum / own - 1),
-    };
-  }
 }

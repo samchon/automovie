@@ -209,14 +209,8 @@ export function plantTerrain(
    * at the plant's point, so that none moves a place, a species or the order.
    */
   function shape(kind: ITerrainSpecies, at: number): IForm {
-    const {
-      scale: size = 1,
-      turn = true,
-      height,
-      width,
-      tints,
-      trunk,
-    } = kind.source;
+    const { scale: size = 1, turn = true, tints, trunk } = kind.source;
+    const { height, width } = kind;
     const tall: number = draw(streams.height, height);
     const wide: number = draw(streams.width, width);
     const yaw: IAutoMovieQuaternion = axisAngle(

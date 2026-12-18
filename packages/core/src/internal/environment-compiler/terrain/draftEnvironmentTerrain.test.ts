@@ -547,6 +547,91 @@ describe("draftEnvironmentTerrain", (): void => {
     );
   });
 
+  it("draws heights and trunks in metres, narrowed toward the model's by the variation", (): void => {
+    // The model stands 10 m with a trunk of 0.4 m; the bands are 6-18 m and 0.2-0.8 m.
+    const woods = (
+      variation?: number,
+      species: Partial<IAutoMovieEnvironmentSpecies> = {},
+    ): readonly IAutoMovieExplicitInstanceTransform[] => {
+      const place = compile([
+        {
+          id: "land",
+          content: terrain({
+            plantings: [
+              {
+                id: "woods",
+                area: box(1, 1, 38, 28),
+                spacing: 2,
+                ...(variation === undefined ? {} : { variation }),
+                species: [
+                  {
+                    id: "oak",
+                    model: MODEL,
+                    trunk: 0.4,
+                    stature: { height: 10, trunk: 0.4 },
+                    heights: { least: 6, most: 18 },
+                    trunks: { least: 0.2, most: 0.8 },
+                    ...species,
+                  },
+                ],
+              },
+            ],
+          }),
+        },
+      ]);
+      const [set] = place.runtime.world.instanceSets;
+      assert.ok(set!.layout.kind === "explicit");
+      return set!.layout.transforms;
+    };
+    const full = woods();
+    assert.ok(full.length > 50);
+    for (const { scale } of full) {
+      assert.ok(10 * scale.y >= 6 - 1e-9 && 10 * scale.y <= 18 + 1e-9);
+      assert.ok(0.4 * scale.x >= 0.2 - 1e-9 && 0.4 * scale.x <= 0.8 + 1e-9);
+    }
+    // The draws reach both ends of the band.
+    assert.ok(Math.min(...full.map(({ scale }) => 10 * scale.y)) < 7);
+    assert.ok(Math.max(...full.map(({ scale }) => 10 * scale.y)) > 17);
+    // At half the variation the band narrows halfway toward the model's own.
+    for (const { scale } of woods(0.5)) {
+      assert.ok(10 * scale.y >= 8 - 1e-9 && 10 * scale.y <= 14 + 1e-9);
+      assert.ok(0.4 * scale.x >= 0.3 - 1e-9 && 0.4 * scale.x <= 0.6 + 1e-9);
+    }
+    for (const { scale } of woods(0)) assert.deepEqual(scale, { x: 1, y: 1, z: 1 });
+    assert.deepEqual(
+      refuse([
+        {
+          id: "land",
+          content: terrain({
+            plantings: [
+              {
+                id: "woods",
+                area: box(1, 1, 38, 28),
+                spacing: 2,
+                variation: 2,
+                species: [
+                  {
+                    id: "oak",
+                    model: MODEL,
+                    trunk: 0.4,
+                    height: { least: 0.9, most: 1.1 },
+                    heights: { least: 6, most: 18 },
+                    trunks: { least: 0.2, most: 0.8 },
+                  },
+                ],
+              },
+            ],
+          }),
+        },
+      ]).map(({ path }): string => path),
+      [
+        "entries.land.content.plantings.woods.variation",
+        "entries.land.content.plantings.woods.species.oak.heights",
+        "entries.land.content.plantings.woods.species.oak.trunks",
+      ],
+    );
+  });
+
   it("gives a weighted form its share and keeps the plants a count leaves", (): void => {
     // A young form is a species of its own, a quarter of the weight here.
     const woods = (count?: number): readonly IAutoMovieExplicitInstanceTransform[] => {

@@ -253,6 +253,8 @@ export function admitTerrain(
         ...source.species.map(({ trunk, scale = 1 }): number => trunk * scale),
       );
     number(`${path}.spacing`, spacing, SIZE);
+    const variation: number = source.variation ?? 1;
+    number(`${path}.variation`, variation, { minimum: 0, maximum: 1, unit: "" });
     if (source.count !== undefined)
       number(`${path}.count`, source.count, {
         minimum: 1,
@@ -276,17 +278,62 @@ export function admitTerrain(
         number(`${at}.weight`, one.weight ?? 1, { ...SIZE, unit: "" });
         number(`${at}.scale`, one.scale ?? 1, { ...SIZE, unit: "" });
         number(`${at}.trunk`, one.trunk, LENGTH);
-        for (const key of ["height", "width"] as const) {
+        const ranged = (
+          key: "height" | "width" | "heights" | "trunks",
+          unit: string,
+        ): boolean => {
           const range: IAutoMovieEnvironmentSpecies.IRange | undefined =
             one[key];
-          if (range === undefined) continue;
-          if (number(`${at}.${key}.least`, range.least, SHARE))
-            number(`${at}.${key}.most`, range.most, {
-              minimum: range.least,
-              maximum: null,
-              unit: "",
-            });
+          return (
+            range === undefined ||
+            (number(`${at}.${key}.least`, range.least, { ...SHARE, unit }) &&
+              number(`${at}.${key}.most`, range.most, {
+                minimum: range.least,
+                maximum: null,
+                unit,
+              }))
+          );
+        };
+        ranged("height", "");
+        ranged("width", "");
+        const { stature } = one;
+        if (stature !== undefined) {
+          number(`${at}.stature.height`, stature.height, SIZE);
+          number(`${at}.stature.trunk`, stature.trunk, SIZE);
         }
+        // A metre range is read over the model's own size, as a share.
+        const share = (
+          key: "heights" | "trunks",
+          stated: "height" | "width",
+          own: number | undefined,
+        ): IAutoMovieEnvironmentSpecies.IRange | undefined => {
+          const range: IAutoMovieEnvironmentSpecies.IRange | undefined =
+            one[key];
+          if (range === undefined) return one[stated];
+          if (!ranged(key, "m")) return undefined;
+          if (one[stated] !== undefined || own === undefined || !(own > 0)) {
+            report({
+              kind: "parameter",
+              axis: `${at}.${key}`,
+              value: range,
+              reason:
+                one[stated] !== undefined
+                  ? `it states both "${stated}" and "${key}"`
+                  : `"${key}" is read against the model's own size, and it states no stature`,
+              fix:
+                one[stated] !== undefined
+                  ? `keep one of "${stated}" and "${key}"`
+                  : "state the model's own height and trunk as `stature`",
+            });
+            return undefined;
+          }
+          return {
+            least: 1 + variation * (range.least / own - 1),
+            most: 1 + variation * (range.most / own - 1),
+          };
+        };
+        const height = share("heights", "height", stature?.height);
+        const width = share("trunks", "width", stature?.trunk);
         if (one.tints !== undefined && one.tints.length === 0)
           report({
             kind: "parameter",
@@ -310,7 +357,9 @@ export function admitTerrain(
           `${at}.model`,
         );
         if (model === null) admitted = false;
-        return model === null ? [] : [{ source: one, model: model.model }];
+        return model === null
+          ? []
+          : [{ source: one, model: model.model, height, width }];
       },
     );
     if (source.lean !== undefined) {

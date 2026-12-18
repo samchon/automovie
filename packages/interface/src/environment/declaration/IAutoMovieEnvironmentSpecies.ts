@@ -58,6 +58,25 @@ export interface IAutoMovieEnvironmentSpecies {
   width?: IAutoMovieEnvironmentSpecies.IRange;
 
   /**
+   * The model's own height and trunk diameter, metres, which `heights` and
+   * `trunks` are read against.
+   */
+  stature?: IAutoMovieEnvironmentSpecies.IStature;
+
+  /**
+   * Each plant's height in metres, drawn evenly between the two after the
+   * planting's `variation` narrows them toward the model's own; in place of
+   * `height`, and only with `stature`.
+   */
+  heights?: IAutoMovieEnvironmentSpecies.IRange;
+
+  /**
+   * Each plant's trunk diameter in metres, drawn as `heights` is; its whole
+   * width follows its trunk. In place of `width`, and only with `stature`.
+   */
+  trunks?: IAutoMovieEnvironmentSpecies.IRange;
+
+  /**
    * Colours that multiply the model's, `#RRGGBB`, one drawn for each plant; the
    * model's own when absent. Near white keeps the model's colours near its own.
    *
@@ -67,7 +86,24 @@ export interface IAutoMovieEnvironmentSpecies {
 }
 
 export namespace IAutoMovieEnvironmentSpecies {
-  /** A share drawn evenly between two bounds. */
+  /** A model's own size. */
+  export interface IStature {
+    /**
+     * Its height, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    height: number;
+
+    /**
+     * Its trunk diameter, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    trunk: number;
+  }
+
+  /** Two bounds drawn evenly between, a share or metres as its field says. */
   export interface IRange {
     /**
      * The least.
