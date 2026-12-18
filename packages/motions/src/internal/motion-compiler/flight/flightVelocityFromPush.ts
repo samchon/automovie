@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { JUMP_PUSH_DESCENT } from "../jump/JUMP_PUSH_DESCENT";
-import { JUMP_PUSH_SPEED_LIMIT } from "../jump/JUMP_PUSH_SPEED_LIMIT";
-import { positive } from "./positive";
+import { positive } from "../../flight/positive";
+import { JUMP_PUSH_DESCENT } from "../../jump/JUMP_PUSH_DESCENT";
+import { JUMP_PUSH_SPEED_LIMIT } from "../../jump/JUMP_PUSH_SPEED_LIMIT";
 
 /** Share the airborne advance with the measured horizontal push distance. */
 export function flightVelocityFromPush(

@@ -227,6 +227,36 @@ describe("AutoMovieMotionHumanFlight on a prepared clock", () => {
     assert.equal(missed.errors[0]!.axis, "land");
   });
 
+  test("a solved flight carries the flying point onto its target by its apex or its time", () => {
+    const context = motionActionContext(body, {});
+    const g: number = AutoMovieCoreGravity.STANDARD;
+    const point = (x: number, y: number, z: number) => ({
+      type: "world",
+      transform: { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    }) as const;
+    const start = point(0, 1, 0);
+    const end = point(0.6, 1.2, 1.5);
+    const lands = (solved: { velocity: { x: number; y: number; z: number }; duration: number }): void => {
+      const t: number = solved.duration;
+      assert.ok(Math.abs(solved.velocity.x * t - 0.6) < 1e-12);
+      assert.ok(Math.abs(solved.velocity.z * t - 1.5) < 1e-12);
+      assert.ok(Math.abs(1 + solved.velocity.y * t - (g * t * t) / 2 - 1.2) < 1e-12);
+    };
+    const byApex = requireMotionValue(AutoMovieMotionHumanFlight.solve(context, { start, end, apex: APEX }));
+    assert.ok(Math.abs(byApex.velocity.y - Math.sqrt(2 * g * APEX)) < 1e-12);
+    lands(byApex);
+    lands(requireMotionValue(AutoMovieMotionHumanFlight.solve(context, { start, end, duration: 0.7 })));
+    const both = AutoMovieMotionHumanFlight.solve(context, { start, end, apex: APEX, duration: 0.7 });
+    if (both.success) assert.fail("a flight with both an apex and a time was not refused");
+    assert.equal(both.errors[0]!.axis, "apex");
+    const low = AutoMovieMotionHumanFlight.solve(context, { start, end, apex: 0.1 });
+    if (low.success) assert.fail("an apex below the rise was not refused");
+    assert.equal(low.errors[0]!.kind, "reach");
+    const pushed = requireMotionValue(AutoMovieMotionHumanFlight.velocityFromPush(byApex, PUSH));
+    assert.equal(pushed.y, byApex.velocity.y);
+    assert.ok(Math.abs(pushed.z) < Math.abs(byApex.velocity.z));
+  });
+
   test("a push off one foot is refused on the launch's own path", () => {
     const context = motionActionContext(body, {});
     const refused = AutoMovieMotionHumanFlight.takeoff(context, {

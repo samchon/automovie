@@ -13,11 +13,13 @@ import type {
 } from "@automovie/interface";
 
 import { FLIGHT_SHAPES } from "../../../../internal/aerial/FLIGHT_SHAPES";
+import { flightVelocityFromPush } from "../../../../internal/motion-compiler/flight/flightVelocityFromPush";
 import { prepareFlight } from "../../../../internal/motion-compiler/flight/prepareFlight";
 import { prepareFlightArc } from "../../../../internal/motion-compiler/flight/prepareFlightArc";
 import { prepareFlightFall } from "../../../../internal/motion-compiler/flight/prepareFlightFall";
 import { prepareFlightFallPlacement } from "../../../../internal/motion-compiler/flight/prepareFlightFallPlacement";
 import { prepareFlightLand } from "../../../../internal/motion-compiler/flight/prepareFlightLand";
+import { prepareFlightSolve } from "../../../../internal/motion-compiler/flight/prepareFlightSolve";
 import { prepareFlightTakeoff } from "../../../../internal/motion-compiler/flight/prepareFlightTakeoff";
 
 /**
@@ -33,6 +35,51 @@ import { prepareFlightTakeoff } from "../../../../internal/motion-compiler/fligh
  * trampoline.
  */
 export namespace AutoMovieMotionHumanFlight {
+  /**
+   * The take-off velocity of a ballistic flight from one point to another,
+   * given its apex or its time.
+   *
+   * With `apex`, the vertical take-off speed is `sqrt(2 g apex)` and the time
+   * is the later root of the height equation at `end`. With `duration`, the
+   * vertical speed is `(Δy + g T² / 2) / T`. Either way the horizontal speed
+   * covers the horizontal distance in that time. Both points are read at the
+   * action's start.
+   *
+   * @param context The occurrence's context.
+   * @param props The two points and the apex or the time.
+   * @returns The take-off velocity and the flight's seconds, or findings.
+   *   Returns `parameter` on `apex` when neither
+   *   or both of `apex` and `duration` are given (fix: give exactly one); on
+   *   `apex` or `seconds` when it is not positive (fix: give a positive
+   *   value). `reach`: on `apex` when it lies below the rise to `end`,
+   *   with `feasible` the heights from that rise up (fix: jump higher, or
+   *   aim lower).
+   */
+  export function solve(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.ISolve,
+  ): IAutoMovieResult<IAutoMovieMotionHumanFlight.ISolved, IAutoMovieMotionError, null> {
+    return prepareFlightSolve(context, props);
+  }
+
+  /**
+   * Share a two-foot jump's horizontal travel between propulsion and flight.
+   *
+   * The vertical take-off speed and flight duration stay those of the
+   * ballistic solution. The horizontal velocity covers the same distance
+   * across the stationary-start push's advance and the airborne interval.
+   *
+   * @param flight The ballistic course from the planted mark to the landing.
+   * @param seconds The actual duration from the start of the push to release.
+   * @returns The velocity at the end of the push and start of the flight.
+   */
+  export function velocityFromPush(
+    flight: IAutoMovieMotionHumanFlight.ISolved,
+    seconds: number,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+    return flightVelocityFromPush(flight, seconds);
+  }
+
   /**
    * Push off the bearing feet into a launch.
    *

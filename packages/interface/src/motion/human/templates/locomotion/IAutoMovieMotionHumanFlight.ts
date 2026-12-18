@@ -104,6 +104,51 @@ export namespace IAutoMovieMotionHumanFlight {
     share: number;
   }
 
+  /**
+   * The ballistic flight asked of `AutoMovieMotionHumanFlight.solve`: from
+   * one point to another, under standard gravity, with either the apex or the
+   * flight time stated (exactly one of the two).
+   */
+  export interface ISolve {
+    /**
+     * Where the flight leaves: the point that flies (the body's centre of
+     * mass, a hand), read at the action's start. Use "support" for the
+     * point under the entry root on the standing feet's level surface.
+     */
+    start: IAutoMovieMotionFrameTarget | "support";
+
+    /**
+     * Where the flight arrives, read at the action's start: a landing
+     * surface's point, a rim the hands reach.
+     */
+    end: IAutoMovieMotionFrameTarget;
+
+    /**
+     * The highest point's height above `from`, metres or a share of the
+     * performer's leg length; positive, and at least the rise to `to`.
+     * Absent when `duration` is given.
+     *
+     * @exclusiveMinimum 0
+     */
+    apex?: number | ILegApex;
+
+    /**
+     * The flight's seconds from `from` to `to`; positive. Absent when `apex`
+     * is given.
+     * @exclusiveMinimum 0
+     */
+    duration?: number;
+  }
+
+  /** A ballistic flight solved in closed form. */
+  export interface ISolved {
+    /** The take-off velocity, world metres per second, +Y up. */
+    velocity: IAutoMovieVector3;
+
+    /** The flight's seconds from `from` to `to`. */
+    duration: number;
+  }
+
   /** A take-off apex that also grows with how far the course travels level. */
   export interface ITravelApex {
     /** The variant's tag. */
