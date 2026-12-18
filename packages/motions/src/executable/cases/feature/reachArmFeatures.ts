@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -5,9 +6,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -94,6 +97,181 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           maximum: AutoMovieCoreFilmTolerance.REFINEMENT,
         },
       ],
+    },
+    {
+      // A point low ahead of the right side: the body crouches and leans to it
+      // with both soles staying where they stood.
+      name: "reach-arm-low-point-keeps-the-soles",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: reached(LOW, ["lower", "lean"]),
+      promises: [
+        ...landed(LOW),
+        ...(["soleLeft", "soleRight"] as const).map(
+          (region): IMotionFeaturePromise => ({
+            type: "travel",
+            point: { type: "region", subject: "a", region },
+            from: { type: "film", bound: "start" },
+            to: HOLD,
+            measure: "distance",
+            maximum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          }),
+        ),
+        {
+          type: "travel",
+          point: { type: "joint", subject: "a", bone: "hips" },
+          from: { type: "film", bound: "start" },
+          to: HOLD,
+          measure: "distance",
+          minimum: AutoMovieCoreFilmTolerance.SITE,
+        },
+      ],
+    },
+    {
+      name: "reach-arm-low-point-without-recourse",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: reached(LOW, []),
+      promises: [{ type: "refuse", axis: "stages[0].goal.target" }],
+    },
+    {
+      // A crouch alone cannot take the hand to the floor over planted feet.
+      name: "reach-arm-floor-point-past-the-ankles",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: reached(FLOOR, ["lower"]),
+      promises: [{ type: "refuse", axis: "stages[0].goal.target" }],
+    },
+    {
+      // Two identical low contacts are met from the same crouch.
+      name: "reach-arm-two-equal-contacts",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: sequenced([LOW, LOW], ["lower", "lean"]),
+      promises: [
+        ...landed(LOW),
+        {
+          type: "meet",
+          a: { type: "region", subject: "a", region: "palmRight" },
+          b: { type: "world", point: LOW },
+          during: { type: "at", instants: [LOWER] },
+          within: PALM,
+        },
+        {
+          type: "travel",
+          point: { type: "joint", subject: "a", bone: "hips" },
+          from: HOLD,
+          to: LOWER,
+          measure: "distance",
+          maximum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
+      ],
+    },
+    {
+      // A shallower contact and then a lower one: the crouch is shared and
+      // both goals are met.
+      name: "reach-arm-two-depths",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: sequenced([NEAR, LOW], ["lower", "lean"]),
+      promises: [
+        ...landed(NEAR),
+        {
+          type: "meet",
+          a: { type: "region", subject: "a", region: "palmRight" },
+          b: { type: "world", point: LOW },
+          during: { type: "at", instants: [LOWER] },
+          within: PALM,
+        },
+      ],
+    },
+    {
+      // A touching goal is met exactly, though its tolerance would allow the
+      // ball around the point.
+      name: "reach-arm-touch-is-exact",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: staged(
+        {
+          type: "goal",
+          goal: {
+            ...palmOn("right", NEAR),
+            tolerance: { position: { type: "ball", radius: PALM } },
+          },
+          start: "hold",
+          touch: true,
+        },
+        [],
+      ),
+      promises: [
+        {
+          type: "meet",
+          a: { type: "region", subject: "a", region: "palmRight" },
+          b: { type: "world", point: NEAR },
+          during: { type: "at", instants: [HOLD] },
+          within: AutoMovieCoreFilmTolerance.SITE,
+        },
+      ],
+    },
+    {
+      // A contact with a fixed wrist is met without recruiting the body.
+      name: "reach-arm-fixed-contact",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: staged(fixedStage(NEAR, "hold"), []),
+      promises: [
+        {
+          type: "meet",
+          a: { type: "region", subject: "a", region: "palmRight" },
+          b: { type: "world", point: NEAR },
+          during: { type: "at", instants: [HOLD] },
+          within: AutoMovieCoreFilmTolerance.SITE,
+        },
+      ],
+    },
+    {
+      // A fixed contact cannot replace the entry pose at the act's own start.
+      name: "reach-arm-fixed-contact-at-its-own-start",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: staged(fixedStage(NEAR, "start"), []),
+      promises: [{ type: "refuse", axis: "stages" }],
+    },
+    {
+      name: "reach-arm-no-stages",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: withStages([], []),
+      promises: [{ type: "refuse", axis: "stages" }],
+    },
+    {
+      name: "reach-arm-stages-out-of-clock-order",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: withStages(
+        [
+          { type: "goal", goal: palmOn("right", NEAR), start: "lower" },
+          { type: "goal", goal: palmOn("right", NEAR), start: "hold" },
+        ],
+        [],
+      ),
+      promises: [{ type: "refuse", axis: "stages" }],
+    },
+    {
+      // The left hand holds the cup, so the right arm cannot carry it.
+      name: "reach-arm-held-prop-of-the-other-hand",
+      performers: [{ subject: "a", body: "m-average" }],
+      props: [heldCup()],
+      composition: staged(
+        {
+          type: "goal",
+          goal: {
+            effector: { type: "held", prop: "cup" },
+            target: {
+              type: "world",
+              transform: {
+                position: NEAR,
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+            align: "frame",
+          },
+          start: "hold",
+          end: "lower",
+        },
+        ["lower"],
+      ),
+      promises: [{ type: "refuse", axis: "goal.effector.prop" }],
     },
     {
       // A margin the goal authors is the goal's to keep, though the arm holds
@@ -343,6 +521,67 @@ function staged(
     }).node;
 }
 
+/** Stand, then perform the whole stage list the test names. */
+function withStages(
+  stages: readonly object[],
+  recourse: readonly IAutoMovieMotionHumanDefault.Recourse[],
+): IMotionFeatureCase["composition"] {
+  return AutoMovieMotionHumanChain.subject("a")
+    .play({
+      name: "stand",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 0.3 },
+    })
+    .play({
+      name: "reach",
+      template: armTo,
+      params: { point: NEAR, recourse, stages },
+    }).node;
+}
+
+/** The right palm laid on one point at the hold and on the next at the lower. */
+function sequenced(
+  points: readonly [IAutoMovieVector3, IAutoMovieVector3],
+  recourse: readonly IAutoMovieMotionHumanDefault.Recourse[],
+): IMotionFeatureCase["composition"] {
+  return withStages(
+    [
+      { type: "goal", goal: palmOn("right", points[0]), start: "hold" },
+      { type: "goal", goal: palmOn("right", points[1]), start: "lower" },
+    ],
+    recourse,
+  );
+}
+
+/** A touching contact whose wrist is kept, at an instant. */
+function fixedStage(point: IAutoMovieVector3, start: string): object {
+  return {
+    type: "goal",
+    goal: {
+      ...palmOn("right", point),
+      freedom: { type: "fixed" },
+      margin: { type: "share", share: 1 },
+    },
+    start,
+    touch: true,
+    fixedWrist: true,
+  };
+}
+
+/** A cup the left hand holds as the film opens. */
+function heldCup(): NonNullable<IMotionFeatureCase["props"]>[number] {
+  return {
+    ...AutoMovieMotionHumanObject.prop(
+      "cup",
+      requireArchetypeFixture(
+        AutoMovieArchetypeDrinkware.create({ kind: "cup" }),
+      ),
+      { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
+    ),
+    held: { subject: "a", side: "left", site: "body" },
+  };
+}
+
 /** The grip met at the arm's own hang place, with the margin authored or not. */
 function hangStage(margin: object | undefined): object {
   return {
@@ -463,6 +702,9 @@ interface IReachParams {
   /** A stage of the test's own, in place of the palm-on-point stage. */
   stage?: object;
 
+  /** A whole stage list of the test's own, in place of the one stage. */
+  stages?: readonly object[];
+
   /** A whole reach part of the test's own, in place of the arm. */
   part?: object;
 }
@@ -471,7 +713,7 @@ interface IReachParams {
 function armTo(
   context: IAutoMovieMotionHumanActionContext<IReachParams>,
 ): ReturnType<typeof layers> {
-  const { point, recourse, track, stage, part } = context.params;
+  const { point, recourse, track, stage, stages, part } = context.params;
   return layers(context, {
     timing: {
       phases: [
@@ -487,8 +729,10 @@ function armTo(
         part ??
         AutoMovieMotionHumanReach.arm({
           side: "right",
-          ...(stage === undefined || "stroke" in stage ? {} : { upright: "hold" }),
-          stages: stage !== undefined ? [stage] : [
+          ...(stage === undefined || stages !== undefined || "stroke" in stage
+            ? {}
+            : { upright: "hold" }),
+          stages: stages ?? (stage !== undefined ? [stage] : [
             {
               type: "goal",
               goal: {
@@ -517,7 +761,7 @@ function armTo(
               start: "hold",
               end: "lower",
             },
-          ],
+          ]),
           start: "start",
           back: "end",
           recourse,
@@ -550,6 +794,20 @@ const HOLD: IMotionFeatureCase.IEvent = {
   event: "hold",
   action: "reach",
 };
+
+/** The second the arm reaches its second stage. */
+const LOWER: IMotionFeatureCase.IEvent = {
+  type: "event",
+  subject: "a",
+  event: "lower",
+  action: "reach",
+};
+
+/** A point low ahead of the right side, at knee height. */
+const LOW: IAutoMovieVector3 = { x: -0.2, y: 0.45, z: 0.45 };
+
+/** A point on the floor ahead of the right side. */
+const FLOOR: IAutoMovieVector3 = { x: -0.2, y: 0, z: 0.45 };
 
 /** A point ahead of the right shoulder and below it, within the arm. */
 const NEAR: IAutoMovieVector3 = { x: -0.2, y: 1.1, z: 0.45 };
