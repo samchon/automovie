@@ -35,6 +35,37 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "stairs-stated-flight": {
+    create: () =>
+      AutoMovieArchetypeStairs.create({
+        steps: 4,
+        occupancy: "over50",
+        riser: 0.15,
+        tread: 0.3,
+        railHeight: 0.9,
+        railDiameter: 0.04,
+        mass: 40,
+      }),
+    promises: [
+      {
+        name: "four risers of 40 kg weigh 160 kg",
+        read: { type: "mass" },
+        equals: 160,
+        within: 1e-9,
+      },
+      {
+        name: "the rail runs 12 in level past the top nosing",
+        read: {
+          type: "distance",
+          from: { site: "step4" },
+          to: { parts: ["post-high-left"] },
+          along: "z",
+        },
+        equals: 0.305,
+        within: 1e-9,
+      },
+    ],
+  },
   // A flight has 2 to 20 risers, a ladder 2 to 30 rungs, and ADA 405.2 lets a
   // ramp rise no steeper than 1 in 12.
   "stairs-of-one-riser": {
@@ -84,6 +115,22 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "rise" } },
         within: 1e-9,
       },
+      {
+        name: "the landing stands on the floor, as tall as the rise",
+        read: { type: "extent", parts: ["landing"], along: "y" },
+        equals: 0.6,
+        within: 1e-9,
+      },
+      {
+        name: "no corner of the incline goes under the floor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["incline"], align: { y: "min" } },
+          along: "y",
+        },
+        least: 0,
+      },
     ],
   },
   "ladder-leaning": {
@@ -97,6 +144,22 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
         mass: 1,
       }),
     promises: [
+      {
+        name: "eight rungs of 1 kg weigh 8 kg",
+        read: { type: "mass" },
+        equals: 8,
+        within: 1e-9,
+      },
+      {
+        name: "a rung's contact faces out of the ladder's plane",
+        read: {
+          type: "angle",
+          from: { site: "rung3", axis: "y" },
+          to: { from: { at: {} }, to: { site: "rung3" } },
+        },
+        equals: 90,
+        within: 1e-9,
+      },
       {
         name: "a rail runs nine spacings, one more than the rungs",
         read: { type: "size", site: "leftRail", of: "length" },
