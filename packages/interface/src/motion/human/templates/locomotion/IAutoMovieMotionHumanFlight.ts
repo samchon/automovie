@@ -7,12 +7,14 @@ import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotio
 import type { IAutoMovieMotionHumanBase } from "../../authoring/IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanContactWindowGround } from "../../contact/IAutoMovieMotionHumanContactWindowGround";
 import type { IAutoMovieMotionHumanContactWindowPropSupport } from "../../contact/IAutoMovieMotionHumanContactWindowPropSupport";
+import type { IAutoMovieMotionHumanPreparedPart } from "../../performance/IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieHumanPostureRotation } from "../../posture/IAutoMovieHumanPostureRotation";
 import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanExerciseKey } from "../activity/IAutoMovieMotionHumanExerciseKey";
 import type { IAutoMovieMotionHumanFlightCarried } from "./IAutoMovieMotionHumanFlightCarried";
 import type { IAutoMovieMotionHumanFlightCourse } from "./IAutoMovieMotionHumanFlightCourse";
+import type { IAutoMovieMotionHumanFlightFallen } from "./IAutoMovieMotionHumanFlightFallen";
 import type { IAutoMovieMotionHumanFlightImpulse } from "./IAutoMovieMotionHumanFlightImpulse";
 import type { IAutoMovieMotionHumanFlightMomentum } from "./IAutoMovieMotionHumanFlightMomentum";
 import type { IAutoMovieMotionHumanFlightRebound } from "./IAutoMovieMotionHumanFlightRebound";
@@ -614,5 +616,58 @@ export namespace IAutoMovieMotionHumanFlight {
      * second zero when absent.
      */
     release?: number;
+  }
+
+  /** A long fall, as `AutoMovieMotionHumanFlight.measureFall` takes it. */
+  export interface IMeasureFall {
+    /** The exit velocity, world metres per second; at rest when absent. */
+    velocity?: IAutoMovieVector3;
+
+    /** Frontal drag area `Cd A` of the falling shape, m². */
+    drag: number;
+
+    /** The canopy; none when absent. */
+    canopy?: ICanopy;
+
+    /** Where the body lands; the ground below the exit when absent. */
+    land?: IAutoMovieMotionFrameTarget;
+  }
+
+  /** `measureFall`'s result. */
+  export type IFallMeasure = IAutoMovieResult<IAutoMovieMotionHumanFlightFallen, IAutoMovieMotionError, null>;
+
+  /** The measured path and its placement on the prepared exit clock. */
+  export interface IPreparedFall {
+    /** Opening, landing and speed from the prepared exit. */
+    readonly measure: Readonly<IAutoMovieMotionHumanFlightFallen>;
+
+    /** Seconds between full canopy inflation and landing, zero without a canopy. */
+    readonly inflatedDuration: number;
+
+    /** Lay out the fall from its prepared exit and add the window's posture keys. */
+    place<Instant extends string>(
+      window: IFallWindow<Instant>,
+    ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null>;
+  }
+
+  /**
+   * The cues and posture keys for placing a prepared fall.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IFallWindow<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The canopy starts to inflate; required when the fall has a canopy. */
+    open?: Instant;
+
+    /** The feet touch. */
+    end: Instant;
+
+    /** Whole-body postures over the fall; the entry's when absent. */
+    keys?: readonly IAutoMovieMotionHumanBase.ISupportKey<Instant>[];
   }
 }

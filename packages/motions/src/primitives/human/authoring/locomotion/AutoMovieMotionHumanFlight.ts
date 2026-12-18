@@ -14,7 +14,9 @@ import type {
 
 import { FLIGHT_SHAPES } from "../../../../internal/aerial/FLIGHT_SHAPES";
 import { prepareFlight } from "../../../../internal/motion-compiler/flight/prepareFlight";
+import { prepareFlightArc } from "../../../../internal/motion-compiler/flight/prepareFlightArc";
 import { prepareFlightFall } from "../../../../internal/motion-compiler/flight/prepareFlightFall";
+import { prepareFlightFallPlacement } from "../../../../internal/motion-compiler/flight/prepareFlightFallPlacement";
 import { prepareFlightLand } from "../../../../internal/motion-compiler/flight/prepareFlightLand";
 import { prepareFlightTakeoff } from "../../../../internal/motion-compiler/flight/prepareFlightTakeoff";
 
@@ -123,8 +125,8 @@ export namespace AutoMovieMotionHumanFlight {
   /**
    * Prepare a flight without turning from its take-off velocity now.
    *
-   * The flying point must come down to `land`'s height at `end`; an arc with
-   * no `land` is caught by the hands, which the compiler does not serve yet.
+   * The flying point must come down to `land`'s height at `end`; an arc with a
+   * velocity, no `land` and the whole clock ends airborne.
    *
    * @param context The occurrence's context.
    * @param props The clock, the flying point, the velocity, gravity and the
@@ -159,11 +161,13 @@ export namespace AutoMovieMotionHumanFlight {
         type: "flight",
         props: first as Omit<IAutoMovieMotionHumanFlight.IAirborne<Instant>, "turns">,
       };
+    if (isArc(props))
+      return prepareFlightArc(first as IAutoMovieMotionHumanActionContext, props);
     const { phases, ...rest } = props;
     return prepareFlight(
       first as IAutoMovieMotionHumanActionContext,
       phases,
-      isArc(rest) ? declareArc(rest) : rest,
+      rest,
       undefined,
       "arc",
     );
@@ -293,6 +297,56 @@ export namespace AutoMovieMotionHumanFlight {
   }
 
   /**
+   * Measure opening and touchdown from the exit, in seconds.
+   *
+   * The displayed entry root is the exit. A `land` frame is fixed at action
+   * second zero; with no frame the landing is the ground below the exit. Exit
+   * velocity defaults to zero. Use the measured seconds to time `fall`.
+   *
+   * @param context The occurrence's context.
+   * @param props The drag, canopy and landing.
+   * @returns The measure, or the fall's findings.
+   */
+  export function measureFall(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IMeasureFall,
+  ): IAutoMovieMotionHumanFlight.IFallMeasure {
+    const prepared: ReturnType<typeof prepareFlightFallPlacement> =
+      prepareFlightFallPlacement(context, props, 0);
+    if (!prepared.success) return { ...prepared, value: null };
+    return {
+      success: true,
+      value: prepared.value.measure,
+      ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings }),
+    };
+  }
+
+  /**
+   * Prepare a fall before timing its opening and touchdown cues.
+   *
+   * Read the displayed root and landing frame once at `start`. Use the
+   * measured seconds for the phase clock, then place the same trajectory
+   * with its posture keys; placing it does not prepare the drag response
+   * again.
+   *
+   * @param context The occurrence's context.
+   * @param props The exit velocity, drag, canopy and landing frame.
+   * @param start The exit second on the action clock. Defaults to zero.
+   * @returns The measures and the placement, or the fall's findings.
+   */
+  export function prepareFall(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IMeasureFall,
+    start: number = 0,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanFlight.IPreparedFall,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
+    return prepareFlightFallPlacement(context, props, start);
+  }
+
+  /**
    * Absorb a touchdown and settle on what bears the body.
    *
    * @param props The bearing feet, back or chest, the ground, fixture or mat, the
@@ -379,31 +433,29 @@ export namespace AutoMovieMotionHumanFlight {
     return { ...push, launch: velocity };
   }
 
+  /**
+   * Whether a prepared arc is stated as `IArc`: it names no key that only an
+   * airborne declaration has, so an arc that worked at aae68a6b2c keeps its law.
+   */
   function isArc<Instant extends string>(
     props:
-      | Omit<IAutoMovieMotionHumanFlight.IAirborne<Instant>, "turns">
-      | Omit<IAutoMovieMotionHumanFlight.IArc<Instant>, "phases">,
-  ): props is Omit<IAutoMovieMotionHumanFlight.IArc<Instant>, "phases"> {
-    return "velocity" in props || "takeoff" in props;
+      | IPrepared<Omit<IAutoMovieMotionHumanFlight.IAirborne<Instant>, "turns">, Instant>
+      | IAutoMovieMotionHumanFlight.IArc<Instant>,
+  ): props is IAutoMovieMotionHumanFlight.IArc<Instant> {
+    return AIRBORNE_KEYS.every((key: string): boolean => !(key in props));
   }
 
-  /**
-   * The airborne declaration an arc states: the flying point lands on `land`'s
-   * height, and an arc with no `land` is caught by the hands.
-   */
-  function declareArc<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanFlight.IArc<Instant>, "phases">,
-  ): Omit<IAutoMovieMotionHumanFlight.IAirborne<Instant>, "turns"> {
-    const { takeoff, velocity, land, ...rest } = props;
-    return {
-      ...rest,
-      ...(takeoff === undefined ? {} : { point: takeoff }),
-      ...(velocity === undefined ? {} : { launch: velocity }),
-      ...(land === undefined
-        ? { landing: "hands" as const }
-        : { land, landing: "point" as const, landingPlacement: "height" as const }),
-    };
-  }
+  const AIRBORNE_KEYS: readonly string[] = [
+    "point",
+    "launch",
+    "landing",
+    "landingPlacement",
+    "shape",
+    "lift",
+    "closed",
+    "open",
+    "arrival",
+  ];
 
   /** The turning flight a velocity-stated rotation declares. */
   function declareVelocityRotate<Instant extends string>(

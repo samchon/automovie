@@ -106,6 +106,32 @@ describe("AutoMovieMotionHumanFlight on a prepared clock", () => {
     assert.ok(Math.abs(dropped - (AutoMovieCoreGravity.STANDARD * t * t) / 2) < 1e-6, `${dropped} m`);
   });
 
+  test("a measured and placed fall is the fall that the context form prepares", () => {
+    const context = motionActionContext(body, {}, { at: { x: 0, y: 6, z: 0 } });
+    const physics = { drag: 0.5, velocity: { x: 1, y: 0, z: 0 } };
+    const measured = requireMotionValue(AutoMovieMotionHumanFlight.measureFall(context, physics));
+    const phases = clock(context, [{ name: "drop", length: measured.land, event: false }]);
+    const fell = requireMotionValue(
+      AutoMovieMotionHumanFlight.fall(context, { ...physics, phases, start: "drop", end: "end" }),
+    );
+    assert.equal(fell.events.find(({ name }) => name === "touchdown")?.time, measured.land);
+    const prepared = requireMotionValue(AutoMovieMotionHumanFlight.prepareFall(context, physics));
+    assert.deepEqual(prepared.measure, measured);
+    assert.equal(prepared.inflatedDuration, 0);
+    const placed = requireMotionValue(prepared.place({ phases, end: "end" }));
+    assert.deepEqual(placed.events, fell.events);
+    for (const t of [0, measured.land / 2, measured.land]) {
+      const root = (part: IAutoMovieMotionHumanPreparedPart) =>
+        evaluatorPrepareRead(body, { ...preparedMotion.of(part.tracks), end: measured.land })(
+          t,
+          [],
+          undefined,
+          context.entry.posture,
+        ).root;
+      assert.deepEqual(root(placed), root(fell), `root at ${t} s`);
+    }
+  });
+
   test("a landing touches down on both feet and ends standing", () => {
     const context = motionActionContext(body, {}, {
       base: { kind: "airborne" },
@@ -159,15 +185,6 @@ describe("AutoMovieMotionHumanFlight on a prepared clock", () => {
     const beneath = { ...context, beneath: [requireMotionValue(pushed)] };
     const land = { type: "world", transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } as const;
     same(
-      AutoMovieMotionHumanFlight.arc(beneath, { phases, start: "air", end: "end", velocity, land }),
-      AutoMovieMotionHumanFlight.arc(beneath, {
-        phases, start: "air", end: "end", launch: velocity, land, landing: "point", landingPlacement: "height",
-      }),
-    );
-    const caught = AutoMovieMotionHumanFlight.arc(beneath, { phases, start: "air", end: "end", velocity });
-    if (caught.success) assert.fail("an arc with no landing was not refused");
-    assert.equal(caught.errors[0]!.axis, "arc.landing");
-    same(
       AutoMovieMotionHumanFlight.rotate(beneath, {
         phases, start: "air", end: "end", somersaults: 1, twists: 0.5, shape: "tuck", velocity, land,
       }),
@@ -175,6 +192,39 @@ describe("AutoMovieMotionHumanFlight on a prepared clock", () => {
         phases, start: "air", end: "end", turns: { somersaults: 1, twists: 0.5 }, shape: "tuck", launch: velocity, land,
       }),
     );
+  });
+
+  test("a velocity-stated arc ends airborne over its whole clock and lands only on its height", () => {
+    const context = motionActionContext(body, {});
+    const phases = clock(context, [{ name: "air", length: AIR, event: false }]);
+    const velocity = { x: 0, y: Math.sqrt(2 * AutoMovieCoreGravity.STANDARD * APEX), z: 0.5 };
+    const flown = requireMotionValue(
+      AutoMovieMotionHumanFlight.arc(context, { phases, start: "start", end: "end", velocity }),
+    );
+    assert.equal(flown.ends?.kind, "airborne");
+    assert.deepEqual(flown.events, []);
+    const root = evaluatorPrepareRead(body, { ...preparedMotion.of(flown.tracks), end: AIR })(
+      AIR,
+      [],
+      undefined,
+      context.entry.posture,
+    ).root;
+    const fallen: number = velocity.y * AIR - (AutoMovieCoreGravity.STANDARD * AIR * AIR) / 2;
+    assert.ok(Math.abs(root.y - context.entry.posture.root.y - fallen) < 1e-9, `${root.y} m`);
+    const at = (y: number) => ({
+      type: "world",
+      transform: { position: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    }) as const;
+    const landed = requireMotionValue(
+      AutoMovieMotionHumanFlight.arc(context, { phases, start: "start", end: "end", velocity, land: at(root.y) }),
+    );
+    assert.deepEqual(landed.events, [{ name: "land", time: AIR }]);
+    assert.equal(landed.ends, undefined);
+    const missed = AutoMovieMotionHumanFlight.arc(context, {
+      phases, start: "start", end: "end", velocity, land: at(root.y + 0.1),
+    });
+    if (missed.success) assert.fail("an arc that comes down off its landing was not refused");
+    assert.equal(missed.errors[0]!.axis, "land");
   });
 
   test("a push off one foot is refused on the launch's own path", () => {
