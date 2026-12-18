@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
+import { listUnnamedMeasures } from "./internal/listUnnamedMeasures";
 
 function quarters(value: number): AutoMovieArchetypeShirt.IQuarters {
   return {
@@ -64,6 +65,22 @@ describe("AutoMovieArchetypeShirt", (): void => {
     const first = AutoMovieArchetypeShirt.draft(params());
     const again = AutoMovieArchetypeShirt.draft(params());
     assert.deepEqual(first, again);
+  });
+
+  it("names each measure that is no number by its public field", (): void => {
+    assert.deepEqual(
+      listUnnamedMeasures(
+        params({
+          slope: 20,
+          spacing: 0.05,
+          levels: [
+            { drop: 0.3, arcs: quarters(0.23), ease: quarters(0.02) },
+          ],
+        }),
+        AutoMovieArchetypeShirt.draft,
+      ),
+      [],
+    );
   });
 
   it("refuses measures that cannot be a shirt", (): void => {

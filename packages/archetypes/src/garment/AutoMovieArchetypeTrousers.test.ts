@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
+import { listUnnamedMeasures } from "./internal/listUnnamedMeasures";
 
 function even(value: number): AutoMovieArchetypeTrousers.IQuarters {
   return {
@@ -69,6 +70,35 @@ describe("AutoMovieArchetypeTrousers", (): void => {
         left: { ...leg, inseam: -0.1 },
       }).success,
       false,
+    );
+  });
+
+  it("names each measure that is no number by its public field", (): void => {
+    assert.deepEqual(
+      listUnnamedMeasures(
+        {
+          ...params,
+          density: 0.2,
+          spacing: 0.05,
+          levels: [{ drop: 0.1, arcs: even(0.21), ease: even(0.01) }],
+        },
+        AutoMovieArchetypeTrousers.draft,
+      ),
+      [],
+    );
+  });
+
+  it("refuses a dart below the full seat with the depth it was given", (): void => {
+    const cut = AutoMovieArchetypeTrousers.draft({
+      ...params,
+      darts: [{ quarter: "backLeft", intake: 0.02, depth: 0.2, centre: 0.08 }],
+    });
+    assert.ok(!cut.success);
+    assert.deepEqual(
+      cut.errors.map((error) =>
+        "axis" in error ? [error.axis, error.value] : [error.path],
+      ),
+      [["darts[0].depth", 0.2]],
     );
   });
 
