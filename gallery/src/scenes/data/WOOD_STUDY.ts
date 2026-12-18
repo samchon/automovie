@@ -47,7 +47,7 @@ export const WOOD_STUDY: IWoodStudy = {
   ],
   // Provisional: ProcThreeTree 68fe2ed tunes the same share by hand (`populate` in src/forest/plan.js, MIT).
   sink: 0.12,
-  figure: { body: "f1", x: 0, z: -6.1, yaw: 0 },
+  figure: { body: "f1", x: 1.6, z: -6.2, yaw: 20 },
   sun: { elevation: 45, azimuth: -65 },
   views: {
     "wood/whole": {
@@ -56,7 +56,7 @@ export const WOOD_STUDY: IWoodStudy = {
     },
     "wood/edge": {
       position: { x: 5, y: 1.59, z: 2.12 },
-      target: { x: 0.4, y: 1.7, z: -6.5 },
+      target: { x: 1.4, y: 1.7, z: -6.6 },
     },
     "wood/inside": {
       position: { x: -1, y: 1.93, z: -10 },
