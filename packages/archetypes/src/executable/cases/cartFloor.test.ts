@@ -5,8 +5,10 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import { readArchetypeMeasure } from "./internal/readArchetypeMeasure";
 
-/** The kinds that ride on spoked road wheels. */
+/** Every kind that rolls on wheels or castors. */
 const KINDS: readonly AutoMovieArchetypeCart.Kind[] = [
+  "trolley",
+  "wheelbarrow",
   "cart",
   "rickshaw",
   "chariot",
@@ -38,7 +40,7 @@ describe("a cart's wheels rest on the floor", (): void => {
       );
       const wheels: string[] = cart.parts
         .map((part) => part.id)
-        .filter((id) => /wheel-(left|right)$/.test(id));
+        .filter((id) => /^wheel$|wheel-(left|right)$|^castor-/.test(id));
       assert.ok(wheels.length > 0, "no wheel is built");
       const off: string[] = wheels.flatMap((id): string[] => {
         const lowest: number = readArchetypeMeasure(cart, {
@@ -52,6 +54,30 @@ describe("a cart's wheels rest on the floor", (): void => {
           : [`${id} lowest at ${lowest.toFixed(4)} m`];
       });
       assert.deepEqual(off, []);
+
+      // Each road wheel sits on its own end of its axle, the left one toward
+      // +X.
+      const apart: string[] = wheels.flatMap((id): string[] => {
+        const found: RegExpExecArray | null = /^(.*)wheel-(left|right)$/.exec(
+          id,
+        );
+        if (found === null) return [];
+        const axle: string = `${found[1]}axle`;
+        const gap: number = readArchetypeMeasure(cart, {
+          type: "distance",
+          from: {
+            parts: [axle],
+            align: { x: found[2] === "left" ? "max" : "min" },
+          },
+          to: { parts: [id], align: { x: "center" } },
+          along: "x",
+        });
+        return Math.abs(gap) <= 0.001
+          ? []
+          : [`${id} stands ${gap.toFixed(4)} m off the end of ${axle}`];
+      });
+      assert.deepEqual(apart, []);
+      if (params.kind === "trolley" || params.kind === "wheelbarrow") return;
 
       // Each wheel's hub turns about the wheel's own middle.
       const middle = (id: string, along: "y" | "z"): number =>
