@@ -34,7 +34,7 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
+import { prepareGripFrame as prepareHumanGripFrame } from "../motion-compiler/grip/prepareGripFrame";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { preparePoseKeys } from "../motion-compiler/composition/preparePoseKeys";

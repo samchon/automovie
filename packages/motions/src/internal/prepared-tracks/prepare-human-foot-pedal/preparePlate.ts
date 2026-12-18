@@ -15,7 +15,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { readHumanObjectArticulateSite } from "../../object-articulation/readHumanObjectArticulateSite";
+import { readObjectArticulateSite as readHumanObjectArticulateSite } from "../../motion-compiler/film/readObjectArticulateSite";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { readHumanObjectArticulation } from "../../object-articulation/readHumanObjectArticulation";

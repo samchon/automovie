@@ -27,7 +27,7 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { readHumanHeldPoint } from "../held-prop/readHumanHeldPoint";
-import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
+import { prepareGripFrame as prepareHumanGripFrame } from "../motion-compiler/grip/prepareGripFrame";
 import { HELD_PHONE_ARM } from "./HELD_PHONE_ARM";
 import { HELD_PHONE_ROUNDING } from "./HELD_PHONE_ROUNDING";
 import type { IHeldPhoneCase } from "./IHeldPhoneCase";

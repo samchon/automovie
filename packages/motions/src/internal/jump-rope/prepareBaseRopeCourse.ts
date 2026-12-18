@@ -27,7 +27,7 @@ import type {
 import { readHumanEntrySupport } from "../action-entry/readHumanEntrySupport";
 import { defaultsNumber } from "../defaults/defaultsNumber";
 import { readHumanFrameBar } from "../reference-frames/readHumanFrameBar";
-import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
+import { prepareGripFrame as prepareHumanGripFrame } from "../motion-compiler/grip/prepareGripFrame";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";

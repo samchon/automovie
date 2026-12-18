@@ -1,10 +1,10 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { prepareHumanPropGripFit } from "../object-grips/prepareHumanPropGripFit";
-import { prepareHumanPropGripOffset } from "../object-grips/prepareHumanPropGripOffset";
+import { prepareHumanPropGripFit } from "../../object-grips/prepareHumanPropGripFit";
+import { prepareHumanPropGripOffset } from "../../object-grips/prepareHumanPropGripOffset";
 
 /** Prepare a rigid prop fit from two displayed grips and their fixed offsets. */
-export function prepareHumanObjectHeldFit(
+export function prepareObjectHeldFit(
   offsetA: IAutoMovieRigidTransform,
   offsetB: IAutoMovieRigidTransform,
 ): (

@@ -19,7 +19,7 @@ import { readMotionFinding } from "../test/motions/readMotionFinding";
 
 import { baseHang } from "../base/baseHang";
 import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
-import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
+import { prepareGripFrame as prepareHumanGripFrame } from "../motion-compiler/grip/prepareGripFrame";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";

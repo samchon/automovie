@@ -13,10 +13,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanObjectArticulateSite } from "../../../internal/object-articulation/readHumanObjectArticulateSite";
-import { prepareHumanGripFrame } from "../../../internal/object-grips/prepareHumanGripFrame";
-import { prepareHumanObstacleBlocking } from "../../../internal/object-obstacles/prepareHumanObstacleBlocking";
-import { prepareHumanObjectHeldFit } from "../../../internal/object-placement/prepareHumanObjectHeldFit";
+import { prepareObstacleBlocking } from "../../../internal/motion-compiler/certificate/prepareObstacleBlocking";
+import { readObjectArticulateSite } from "../../../internal/motion-compiler/film/readObjectArticulateSite";
+import { prepareGripFrame } from "../../../internal/motion-compiler/grip/prepareGripFrame";
+import { prepareObjectHeldFit } from "../../../internal/motion-compiler/grip/prepareObjectHeldFit";
 import { AutoMovieMotionObjectCompiler } from "../../compiler/AutoMovieMotionObjectCompiler";
 
 /**
@@ -168,7 +168,7 @@ export namespace AutoMovieMotionHumanObject {
     | IAutoMovieMotionFrameTarget
     | ((bones: IAutoMovieResolvedBones) => IAutoMovieRigidTransform) {
     if ("skeleton" in first)
-      return prepareHumanGripFrame(first, second as IAutoMovieMotionHumanObject.IGrip);
+      return prepareGripFrame(first, second as IAutoMovieMotionHumanObject.IGrip);
     const grip: IAutoMovieMotionHumanObject.IGrip = first;
     const performer: string | undefined = second as string | undefined;
     return grip.bone === undefined
@@ -190,7 +190,7 @@ export namespace AutoMovieMotionHumanObject {
   export function articulateSite(
     prop: Pick<IAutoMovieMotionHumanProp, "articulate" | "articulateSite">,
   ): IAutoMovieMotionHumanProp["articulateSite"] {
-    return readHumanObjectArticulateSite(prop);
+    return readObjectArticulateSite(prop);
   }
 
   /**
@@ -212,7 +212,7 @@ export namespace AutoMovieMotionHumanObject {
     handA: IAutoMovieRigidTransform,
     handB: IAutoMovieRigidTransform,
   ) => IAutoMovieRigidTransform {
-    return prepareHumanObjectHeldFit(offsetA, offsetB);
+    return prepareObjectHeldFit(offsetA, offsetB);
   }
 
   /**
@@ -232,6 +232,6 @@ export namespace AutoMovieMotionHumanObject {
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
   ) => IAutoMovieMotionHumanObstacle.IBlock | null {
-    return prepareHumanObstacleBlocking(obstacles, need);
+    return prepareObstacleBlocking(obstacles, need);
   }
 }

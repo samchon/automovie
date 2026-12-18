@@ -5,10 +5,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { bindHumanGripFrame } from "./bindHumanGripFrame";
+import { bindHumanGripFrame } from "../../object-grips/bindHumanGripFrame";
 
 /** Read a selected grip attachment from the resolved pose. */
-export function prepareHumanGripFrame(
+export function prepareGripFrame(
   body: IAutoMovieMotionHumanBody,
   grip: IAutoMovieMotionHumanObject.IGrip,
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieRigidTransform {

@@ -3,12 +3,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanObstacleSolid } from "./IHumanObstacleSolid";
-import { prepareHumanObstacleEntry } from "./prepareHumanObstacleEntry";
-import { prepareHumanObstacleJudgment } from "./prepareHumanObstacleJudgment";
+import type { IHumanObstacleSolid } from "../../object-obstacles/IHumanObstacleSolid";
+import { prepareHumanObstacleEntry } from "../../object-obstacles/prepareHumanObstacleEntry";
+import { prepareHumanObstacleJudgment } from "../../object-obstacles/prepareHumanObstacleJudgment";
 
-/** Bind an ordered obstacle check for the clearance a person requires. */
-export function prepareHumanObstacleBlocking(
+/**
+ * Bind an ordered obstacle clearance check for the breadth and height a person
+ * requires along a straight floor segment.
+ *
+ * Continuous interval clearance follows `ipc-sim/ipc-toolkit` commit
+ * `e1b30134a6c48cba47133780d1829b02c355f453`
+ * (`src/ipc/ccd/nonlinear_ccd.cpp`, `conservative_piecewise_linear_ccd`).
+ */
+export function prepareObstacleBlocking(
   obstacles: readonly IAutoMovieMotionHumanObstacle[],
   need: IAutoMovieMotionHumanObstacle.INeed,
 ): (
@@ -23,8 +30,6 @@ export function prepareHumanObstacleBlocking(
     .map(
       (obstacle: IAutoMovieMotionHumanObstacle): IHumanObstacleSolid => ({
         enters: prepareHumanObstacleEntry(obstacle.footprint),
-        // A solid that starts above the floor and below the body's height (a
-        // beam, a lintel) leaves too little headroom under it.
         judged:
           obstacle.bottom > 0
             ? (

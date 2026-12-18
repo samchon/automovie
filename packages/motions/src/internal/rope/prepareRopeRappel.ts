@@ -26,7 +26,7 @@ import { baseHang } from "../base/baseHang";
 import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { readHumanFrameBar } from "../reference-frames/readHumanFrameBar";
-import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
+import { prepareGripFrame as prepareHumanGripFrame } from "../motion-compiler/grip/prepareGripFrame";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
