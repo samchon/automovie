@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionAgenda,
   IAutoMovieMotionAgendaPlan,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanCue,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -30,9 +31,13 @@ const ACTOR: number = 1;
  * Stations' processes start first, in id order, then actors' in subject id
  * order, then authored order, so ties at one second resolve in that order.
  *
- * An actor walks each leg for the seconds the leg reader gives. A visit
- * requests its station, stays `dwell` and releases it; work stays `cycle`
- * times `repetitions`. A carry walks to `from`, gets the object from that
+ * An actor walks each leg for the seconds the leg reader gives. A visit or a
+ * queue requests its station, stays `dwell` and releases it; work stays
+ * `cycle` times `repetitions`. A resource grants its waiting requests in
+ * `PriorityRequest` key order, `(priority, request time)`, so actors are
+ * served first in, first out (SimPy `Resource._do_put` and `_do_get`), and
+ * the actors waiting at a station form its line; each station a queue names publishes a `release`
+ * instant at every reservation start, when the served actor leaves the head. A carry walks to `from`, gets the object from that
  * station's store, requests the station, stays, releases it, walks to `to`,
  * requests it, stays and puts the object in its store as it leaves. The actor
  * owns the object from the get until the put.
@@ -110,6 +115,35 @@ export function planAgenda(
     }
   }
 
+  reservations.sort(
+    (
+      a: IAutoMovieMotionAgendaPlan.IReservation,
+      b: IAutoMovieMotionAgendaPlan.IReservation,
+    ): number =>
+      compare(a.station, b.station) || a.start - b.start || compare(a.subject, b.subject),
+  );
+  // Each served actor leaves the head of the line as its reservation begins.
+  const queued: ReadonlySet<string> = new Set<string>(
+    agenda.actors.flatMap((actor: IAutoMovieMotionAgenda.IActor): string[] =>
+      actor.jobs.flatMap((job: IAutoMovieMotionAgenda.IJob): string[] =>
+        job.type === "queue" ? [job.station] : [],
+      ),
+    ),
+  );
+  const releases: Record<string, IAutoMovieMotionHumanCue.IInstants> = {};
+  for (const station of order(agenda.stations))
+    if (queued.has(station.id))
+      releases[station.id] = {
+        instants: reservations
+          .filter((r: IAutoMovieMotionAgendaPlan.IReservation): boolean => r.station === station.id)
+          .map(
+            (r: IAutoMovieMotionAgendaPlan.IReservation): IAutoMovieMotionHumanCue.IInstantsInstant => ({
+              label: "release",
+              time: r.start,
+            }),
+          ),
+      };
+
   return {
     success: true,
     value: {
@@ -119,19 +153,14 @@ export function planAgenda(
           (job: IAutoMovieMotionAgendaPlan.IJob | undefined): IAutoMovieMotionAgendaPlan.IJob => job!,
         ),
       })),
-      reservations: reservations.sort(
-        (
-          a: IAutoMovieMotionAgendaPlan.IReservation,
-          b: IAutoMovieMotionAgendaPlan.IReservation,
-        ): number =>
-          compare(a.station, b.station) || a.start - b.start || compare(a.subject, b.subject),
-      ),
+      reservations,
       owners: owners
         .map((owner: IOwner): IAutoMovieMotionAgendaPlan.IOwner => ({ ...owner }))
         .sort(
           (a: IAutoMovieMotionAgendaPlan.IOwner, b: IAutoMovieMotionAgendaPlan.IOwner): number =>
             compare(a.object, b.object) || a.start - b.start,
         ),
+      releases,
       counts,
     },
   };
@@ -217,10 +246,11 @@ export function planAgenda(
           break;
         }
         case "visit":
+        case "queue":
         case "work": {
           if (!(yield* walk(declared.station))) return;
           const length: number =
-            declared.type === "visit" ? declared.dwell : declared.cycle * declared.repetitions;
+            declared.type === "work" ? declared.cycle * declared.repetitions : declared.dwell;
           yield* stay(declared.station, length, sim.now());
           break;
         }

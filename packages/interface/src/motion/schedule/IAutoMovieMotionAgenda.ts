@@ -61,7 +61,7 @@ export namespace IAutoMovieMotionAgenda {
   }
 
   /** One job of an actor. */
-  export type IJob = IPatrol | IVisit | ICarry | IWork;
+  export type IJob = IPatrol | IVisit | IQueue | ICarry | IWork;
 
   /** Walk a loop of places a finite number of times, ending where it began. */
   export interface IPatrol {
@@ -89,6 +89,27 @@ export namespace IAutoMovieMotionAgenda {
   export interface IVisit {
     /** Visit discriminant. */
     readonly type: "visit";
+
+    /** The station's id. */
+    readonly station: string;
+
+    /**
+     * Seconds served there, positive.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly dwell: number;
+  }
+
+  /**
+   * Walk to a station, wait in its line and be served there a while, as a
+   * visit is. The plan publishes the station's releases, the seconds each
+   * served actor leaves the head of the line, as a cue track a staged
+   * `IAutoMovieMotionHumanQueueAdvance` names.
+   */
+  export interface IQueue {
+    /** Queue discriminant. */
+    readonly type: "queue";
 
     /** The station's id. */
     readonly station: string;

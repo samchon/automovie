@@ -1,4 +1,5 @@
 import type { IAutoMovieError } from "../../errors/IAutoMovieError";
+import type { IAutoMovieMotionHumanCue } from "../human/performance/IAutoMovieMotionHumanCue";
 import type { IAutoMovieMotionAgenda } from "./IAutoMovieMotionAgenda";
 
 /**
@@ -19,6 +20,14 @@ export interface IAutoMovieMotionAgendaPlan {
 
   /** Every object's owners, by object id, then start. */
   readonly owners: readonly IAutoMovieMotionAgendaPlan.IOwner[];
+
+  /**
+   * The release cue track of each station a `queue` job names, by station id:
+   * one instant labelled `release` at the start of every reservation of that
+   * station, in reservation order. Index `k` of the event is the `k`-th actor
+   * served, which leaves the head of the line then.
+   */
+  readonly releases: Readonly<Record<string, IAutoMovieMotionHumanCue.IInstants>>;
 
   /** The work the plan took. */
   readonly counts: IAutoMovieMotionAgendaPlan.ICounts;

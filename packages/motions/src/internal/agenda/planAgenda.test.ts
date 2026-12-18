@@ -93,6 +93,64 @@ describe("planAgenda", (): void => {
     // Walks: two for "a", one for "b", five for "w". Grant attempts: "b" at
     // 2 s; "a" at 2 s (full) and at 6 s; "a" at the exit.
     assert.deepEqual(value.counts, { legs: 8, checks: 4 });
+    // No job queues, so no station publishes releases.
+    assert.deepEqual(value.releases, {});
+  });
+
+  test("serves a line first in, first out and publishes each release", (): void => {
+    const queue = (subject: string): IAutoMovieMotionAgenda.IActor => ({
+      subject, from: "door", start: 0, jobs: [{ type: "queue", station: "counter", dwell: 2 }],
+    });
+    // "b" visits the exit, which no queue names.
+    const value: IAutoMovieMotionAgendaPlan = plan([
+      queue("q3"), queue("q1"), queue("q2"),
+      { subject: "b", from: "door", start: 0, jobs: [{ type: "visit", station: "exit", dwell: 1 }] },
+    ]);
+    // All three join the line at 2 s, in process order, which is subject
+    // order; each leaves the head as its two-second service begins.
+    assert.deepEqual(
+      value.actors.slice(0, 3).map(({ subject, jobs }) => {
+        const job = jobs[0]!;
+        assert.ok(job.status === "done");
+        return [subject, job.type, job.stays];
+      }),
+      [
+        ["q3", "queue", [{ station: "counter", arrive: 2, start: 6, end: 8 }]],
+        ["q1", "queue", [{ station: "counter", arrive: 2, start: 2, end: 4 }]],
+        ["q2", "queue", [{ station: "counter", arrive: 2, start: 4, end: 6 }]],
+      ],
+    );
+    assert.deepEqual(value.releases, {
+      counter: {
+        instants: [
+          { label: "release", time: 2 },
+          { label: "release", time: 4 },
+          { label: "release", time: 6 },
+        ],
+      },
+    });
+  });
+
+  test("refuses a queue at an unknown station or with no service time", (): void => {
+    const result = planAgenda(
+      {
+        stations: STATIONS,
+        actors: [{
+          subject: "q", from: "door", start: 0,
+          jobs: [
+            { type: "queue", station: "nowhere", dwell: 2 },
+            { type: "queue", station: "counter", dwell: 0 },
+          ],
+        }],
+        objects: {},
+      },
+      leg,
+    );
+    assert.equal(result.success, false);
+    assert.deepEqual(
+      result.success ? [] : result.errors.map(({ path }) => path),
+      ["actors[0].jobs[0].station", "actors[0].jobs[1].dwell"],
+    );
   });
 
   test("refuses a walk the leg reader times as negative, as data", (): void => {

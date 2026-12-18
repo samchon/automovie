@@ -93,6 +93,7 @@ export function admitAgenda(
           rounds(job.repetitions);
           break;
         case "visit":
+        case "queue":
           station(job.station, "station");
           positive(job.dwell, "dwell");
           break;
