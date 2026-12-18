@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelShape,
+  IAutoMovieModelShapeSkin,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -185,6 +186,64 @@ describe("MODEL_SKIN_SERVICE", () => {
       (_, i) => i % 3 === 1,
     );
     assert.ok(Math.abs(Math.min(...heights)) < 0.02, `${Math.min(...heights)}`);
+  });
+
+  test("reaches a share of the length a bar is laid at", () => {
+    const leg = (
+      reach: IAutoMovieModelShapeSkin.IBlend["reach"],
+    ): readonly number[] => {
+      const result = compileModelDeclaration({
+        ...coat({ type: "sphere", radius: 1 }),
+        parts: [
+          {
+            id: "upper",
+            shape: {
+              type: "strut",
+              radius: 0.05,
+              from: { part: null, offset: { y: 2 } },
+              to: { part: null, offset: { y: 1.2, z: 0.6 } },
+            },
+          },
+          {
+            id: "lower",
+            shape: {
+              type: "strut",
+              radius: 0.05,
+              from: { part: "upper", align: { y: "max" } },
+              to: { part: null, offset: { y: 0 } },
+            },
+          },
+          {
+            id: "coat",
+            shape: {
+              type: "skin",
+              tubes: [
+                {
+                  type: "chain",
+                  sides: 8,
+                  bars: ["upper", "lower"].map((part) => ({
+                    part,
+                    across: 0.05,
+                    along: 0.05,
+                  })),
+                  joints: [{ across: 0.05, along: 0.05, reach, steps: 2 }],
+                },
+              ],
+            },
+          },
+        ],
+      });
+      assert.ok(result.success, JSON.stringify(result));
+      const { geometry } = result.value.model.parts.find(({ id }) => id === "coat")!;
+      assert.ok(geometry.type === "mesh");
+      return geometry.mesh.positions;
+    };
+    // The upper bar runs 1 m from (0, 2, 0) to (0, 1.2, 0.6).
+    const shared: readonly number[] = leg({ share: 0.4, part: "upper" });
+    const stated: readonly number[] = leg(0.4);
+    assert.equal(shared.length, stated.length);
+    for (const [i, value] of shared.entries())
+      assert.ok(nclose(value, stated[i]!, 1e-12), `${i}: ${value} ${stated[i]}`);
   });
 
   test("refuses to cover a round part", () => {

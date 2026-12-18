@@ -8,6 +8,7 @@ import type {
 
 import { boxPrimitiveCorners } from "../../primitive-tessellation/boxPrimitiveCorners";
 import { prepareCompose } from "../../rigid-transforms/rigidTransform/prepareCompose";
+import { distance } from "../../vectors/vector3/distance";
 import type { IModelContext } from "../IModelContext";
 import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
@@ -41,6 +42,13 @@ export const MODEL_SKIN_SERVICE: IModelLaidService<IAutoMovieModelShapeSkin> = {
         parts.push(...tube.bars.map(({ part }): string => part));
         for (const end of [tube.before, tube.before?.within, tube.after])
           if (end !== undefined) parts.push(end.part);
+        // A reach stated as a share reads its bar's length.
+        for (const { reach } of [
+          ...(tube.joints ?? []),
+          ...(tube.before === undefined ? [] : [tube.before]),
+          ...(tube.after === undefined ? [] : [tube.after]),
+        ])
+          if (typeof reach !== "number") parts.push(reach.part);
       }
     return { parts, anchors };
   },
@@ -101,6 +109,7 @@ function sectionsOf(
     tube,
     joinModelBars(tube.bars.map(({ part }) => axisOf(context, part))),
     body === undefined ? null : axisOf(context, body),
+    (part: string): number => distance(...axisOf(context, part)),
   );
 }
 

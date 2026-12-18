@@ -29,15 +29,24 @@ import type { ModelSegment } from "./joinModelBars";
  *
  * @param nodes The joints of the bars, as `joinModelBars` orders them.
  * @param body The axis of the body that buries the first end, if one does.
- * @throws {Error} If the joints do not match the bars or two reaches meet.
+ * @param measure The length of a named bar, for a reach stated as its share.
+ * @throws {Error} If the joints do not match the bars, a reach is not above 0
+ *   or two reaches meet.
  */
 export function sectionModelChain(
   chain: Omit<IAutoMovieModelShapeSkin.IChain, "type" | "sides">,
   nodes: readonly IAutoMovieVector3[],
   body: ModelSegment | null,
+  measure: (part: string) => number,
 ): IModelSkinSection[] {
-  const { bars, before, after } = chain;
-  const joints: readonly IAutoMovieModelShapeSkin.IJoint[] = chain.joints ?? [];
+  const before: IMetred<IAutoMovieModelShapeSkin.IFirst> | undefined =
+    chain.before === undefined ? undefined : metre(chain.before);
+  const after: IMetred<IAutoMovieModelShapeSkin.IEnd> | undefined =
+    chain.after === undefined ? undefined : metre(chain.after);
+  const { bars } = chain;
+  const joints: readonly IMetred<IAutoMovieModelShapeSkin.IJoint>[] = (
+    chain.joints ?? []
+  ).map(metre);
   if (joints.length !== bars.length - 1)
     throw new Error(
       `a chain of ${bars.length} bars has ${bars.length - 1} joints, not ${joints.length}`,
@@ -75,10 +84,21 @@ export function sectionModelChain(
   else blend(bars.length, after, last, last.part, after.part);
   return sections;
 
+  /** A blend with its reach in metres. */
+  function metre<Blend extends IAutoMovieModelShapeSkin.IBlend>(
+    blend: Blend,
+  ): IMetred<Blend> {
+    const { reach } = blend;
+    return {
+      ...blend,
+      reach: typeof reach === "number" ? reach : reach.share * measure(reach.part),
+    };
+  }
+
   /** The sections of one joint, on each side that has a bar. */
   function blend(
     node: number,
-    { reach, steps }: IAutoMovieModelShapeSkin.IBlend,
+    { reach, steps }: IMetred<IAutoMovieModelShapeSkin.IBlend>,
     section: IAutoMovieModelShapeSkin.IOval,
     left: string,
     right: string,
@@ -114,6 +134,12 @@ export function sectionModelChain(
     }
   }
 }
+
+/** A blend whose reach is in metres. */
+type IMetred<Blend extends IAutoMovieModelShapeSkin.IBlend> = Omit<
+  Blend,
+  "reach"
+> & { readonly reach: number };
 
 /** The section at an end that passes into nothing. */
 function end(
