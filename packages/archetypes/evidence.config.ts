@@ -2,7 +2,7 @@ import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 
 const files: string[] = ["src/**/*.ts", "!src/internal/**", "!src/executable/**", "!src/**/*.test.ts"];
 
-export default {
+const config = {
   claims: [
     {
       name: "archetypes public functions",
@@ -22,3 +22,5 @@ export default {
   ],
   report: { limit: 50 },
 } satisfies IEvidenceConfig;
+
+export default config;

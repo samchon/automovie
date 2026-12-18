@@ -4,13 +4,10 @@ import os from "node:os";
 import path from "node:path";
 import {
   EvidenceChecker,
-  createEvidenceConfigPlan,
   type IEvidenceCheckAnalysis,
 } from "@wrtnlabs/evidence";
 import { afterEach, describe, it } from "vitest";
 
-import archetypes from "../../../packages/archetypes/evidence.config";
-import motions from "../../../packages/motions/evidence.config";
 import { inspectPredicateStatements } from "./inspectPredicateStatements";
 
 /** Public functions of the fixture, by declaring address. */
@@ -201,7 +198,10 @@ async function check(documents: Record<string, string>, owner = "motions"): Prom
 
 /** Runs the repository's predicate configuration against the fixture tree. */
 function analyze(owner = "motions"): Promise<IEvidenceCheckAnalysis> {
-  return EvidenceChecker.evaluate(createEvidenceConfigPlan(owner === "motions" ? motions : archetypes, path.join(root!, "packages", owner, "evidence.config.ts")));
+  const file: string = path.join("packages", owner, "evidence.config.ts");
+  const config: string = path.join(root!, file);
+  fs.copyFileSync(path.resolve(__dirname, "../../..", file), config);
+  return EvidenceChecker.analyze(config);
 }
 
 function write(files: Record<string, string>): void {

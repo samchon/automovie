@@ -2,7 +2,7 @@ import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 
 const files: string[] = ["src/index.ts", "src/primitives/**/*.ts", "!src/primitives/compiler/**", "src/templates/**/*.ts", "!src/**/*.test.ts"];
 
-export default {
+const config = {
   claims: [
     {
       name: "motions public functions",
@@ -22,3 +22,5 @@ export default {
   ],
   report: { limit: 50 },
 } satisfies IEvidenceConfig;
+
+export default config;
