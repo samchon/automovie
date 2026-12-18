@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionProjectile } from "../prop/AutoMovieMotionProjectile";
-import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 
 /** A cannon's carriage thrown back by its shot, and the shot's flight. */
 export namespace AutoMovieMotionCannon {
@@ -166,7 +165,7 @@ export namespace AutoMovieMotionCannon {
     const { entity, gun, site, at, speed, calibre, ground, end } = props;
     return AutoMovieMotionProjectile.bound({
       entity,
-      radius: AutoMovieMotionCompiler.measure({ kind: "radius", diameter: calibre }),
+      radius: calibre / 2,
       from: {
         source: gun,
         site: site ?? "muzzle",

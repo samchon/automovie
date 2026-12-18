@@ -14,7 +14,6 @@ import { EQUINE_HITCHES } from "../../../internal/equine-posture/EQUINE_HITCHES"
 import { EQUINE_LAMENESS } from "../../../internal/equine-posture/EQUINE_LAMENESS";
 import { EQUINE_LIMB_LINKS } from "../../../internal/equine-posture/EQUINE_LIMB_LINKS";
 import { EQUINE_STROKES } from "../../../internal/equine-posture/EQUINE_STROKES";
-import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 
 /**
  * What a horse does in its gaits: the `figures` and the `breath` of its legged
@@ -42,7 +41,7 @@ export namespace AutoMovieMotionEquineRide {
     return {
       type: "facing",
       ...window,
-      heading: AutoMovieMotionCompiler.measure({ kind: "axis", distance: angle, direction: toward === "left" ? "negative" : "positive" }),
+      heading: toward === "left" ? -angle : angle,
     };
   }
 
@@ -201,7 +200,7 @@ export namespace AutoMovieMotionEquineRide {
         stroke("rightFore", 0.5),
         stroke("leftHind", 0.5),
       ],
-      turns: { neck: [AutoMovieMotionCompiler.measure({ kind: "axis", distance: neck, direction: "negative" }), 0, 0] },
+      turns: { neck: [-neck, 0, 0] },
     };
   }
 
@@ -243,7 +242,7 @@ export namespace AutoMovieMotionEquineRide {
       trajectory: {
         type: "beside",
         leader: mare,
-        offset: { x: AutoMovieMotionCompiler.measure({ kind: "axis", distance: out, direction: side === "left" ? "positive" : "negative" }), z: AutoMovieMotionCompiler.measure({ kind: "axis", distance: back, direction: "negative" }) },
+        offset: { x: side === "left" ? out : -out, z: -back },
       },
     };
   }

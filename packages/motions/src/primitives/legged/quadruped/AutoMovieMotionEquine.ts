@@ -358,13 +358,13 @@ export namespace AutoMovieMotionEquine {
       body: props.body,
       ground: props.ground,
       trajectory: props.trajectory,
-      keys: AutoMovieMotionCompiler.schedulePoses([
+      keys: [
         { time: props.start, posture: "stand" },
-        { time: { from: props.start, duration: props.drop }, posture: side, stop: true },
-        { time: { from: landing.from, duration: props.still }, posture: side, stop: true },
-        { time: { ...landing, duration: props.rise, share: 0.5 }, posture: "lie" },
-        { time: { ...landing, duration: props.rise }, posture: "stand", stop: true },
-      ]),
+        { time: props.start + props.drop, posture: side, stop: true },
+        { time: landing.from + props.still, posture: side, stop: true },
+        { time: landing.from + landing.wait + props.rise * 0.5, posture: "lie" },
+        { time: landing.from + landing.wait + props.rise, posture: "stand", stop: true },
+      ],
     };
   }
 
@@ -378,7 +378,7 @@ export namespace AutoMovieMotionEquine {
       table: props.table,
       body: props.body,
       ground: props.ground,
-      keys: AutoMovieMotionCompiler.schedulePoses([
+      keys: [
         ...(props.side === undefined
           ? []
           : [
@@ -395,12 +395,12 @@ export namespace AutoMovieMotionEquine {
           time:
             props.side === undefined
               ? props.start
-              : { from: props.start, to: props.end },
+              : (props.start + props.end) / 2,
           posture: "lie",
           stop: props.side === undefined,
         },
         { time: props.end, posture: "stand", stop: true },
-      ]),
+      ],
     };
   }
 
@@ -632,10 +632,10 @@ export namespace AutoMovieMotionEquine {
     return {
       type: "leggedPose",
       ...subject,
-      keys: AutoMovieMotionCompiler.schedulePoses([
+      keys: [
         { time: start, posture: "stand", stop: true },
-        { time: { from: start, duration }, posture: "stand", stop: true },
-      ]),
+        { time: start + duration, posture: "stand", stop: true },
+      ],
       twitches: [
         {
           at,
@@ -714,7 +714,11 @@ export namespace AutoMovieMotionEquine {
     return {
       type: "hitch",
       ...rope,
-      passes: AutoMovieMotionCompiler.schedulePasses(start, pass, passes),
+      passes: passes.map((step, index: number): IAutoMovieMotionMovementHitch.IPass => ({
+        ...step,
+        start: start + index * pass,
+        end: start + (index + 1) * pass,
+      })),
     };
   }
 }

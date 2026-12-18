@@ -7,7 +7,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 
 /** Spacecraft launches, orbital coasts, landings, turns and docking. */
 export namespace AutoMovieMotionSpacecraft {
@@ -207,7 +206,7 @@ export namespace AutoMovieMotionSpacecraft {
         type: "states",
         states: [
           { time: start, ...from },
-          { time: touchdown, position: pad, velocity: { x: 0, y: AutoMovieMotionCompiler.measure({ kind: "axis", distance: sink, direction: "negative" }), z: 0 } },
+          { time: touchdown, position: pad, velocity: { x: 0, y: -sink, z: 0 } },
         ],
         pull: { type: "uniform", gravity },
         limits,

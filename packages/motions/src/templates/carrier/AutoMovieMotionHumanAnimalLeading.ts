@@ -8,7 +8,6 @@ import type {
 
 import { CARRIED_HANDS } from "../../internal/carrier/CARRIED_HANDS";
 import { handleGrip } from "../../internal/carrier/handleGrip";
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
 
 /** Handler motions that read an independently planned digital animal. */
 export namespace AutoMovieMotionHumanAnimalLeading {
@@ -46,7 +45,7 @@ export namespace AutoMovieMotionHumanAnimalLeading {
           { name: "approach", length: transition, fixed: true, event: false },
           {
             name: "hold",
-            length: AutoMovieMotionCompiler.measure({ kind: "plateau", duration, transition }),
+            length: duration - 2 * transition,
             fixed: true,
             event: false,
           },

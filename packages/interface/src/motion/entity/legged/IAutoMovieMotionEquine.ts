@@ -20,17 +20,6 @@ import type { IAutoMovieMotionLeggedTwitch } from "./IAutoMovieMotionLeggedTwitc
  * Lengths are metres, angles degrees and times film seconds.
  */
 export namespace IAutoMovieMotionEquine {
-  /** Film seconds, a midpoint, or a fraction of a duration after an optional wait. */
-  export type Instant =
-    | number
-    | { from: number; to: number }
-    | { from: number; wait?: number; duration: number; share?: number };
-
-  /** Keyed postures with times relative to authored film events. */
-  export type ScheduledKey = Omit<IAutoMovieMotionLegged.IPoseKey, "time"> & {
-    time: Instant;
-  };
-
   /** Compile a stand-to-stand act into timed posture keys before playback. */
   export type PoseProgram =
     | {

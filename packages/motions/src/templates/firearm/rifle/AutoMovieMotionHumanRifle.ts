@@ -25,7 +25,6 @@ import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
 
 /**
  * Infantry drill with a two-handed rifle, and the drum and orders of a line
@@ -366,7 +365,7 @@ export namespace AutoMovieMotionHumanRifle {
       "misfire",
       [
         { name: "press", length: 0.12, event: false },
-        { name: "misfire", length: AutoMovieMotionCompiler.measure({ kind: "finish", start: 0.36, duration: p.hold ?? 0 }), fixed: true },
+        { name: "misfire", length: 0.36 + (p.hold ?? 0), fixed: true },
       ],
       [lay(p, "misfire", "misfire"), lay(p, "aim", "end")],
     );
@@ -417,7 +416,7 @@ export namespace AutoMovieMotionHumanRifle {
           fall: 0,
           by: {
             type: "yaw",
-            degrees: AutoMovieMotionCompiler.measure({ kind: "axis", distance: RIFLE_BLADED_YAW, direction: hand === "right" ? "negative" : "positive" }),
+            degrees: hand === "right" ? -RIFLE_BLADED_YAW : RIFLE_BLADED_YAW,
             from: "hips",
           },
           righting: true,

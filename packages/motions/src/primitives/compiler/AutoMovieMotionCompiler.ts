@@ -1,7 +1,5 @@
 import type {
   IAutoMovieMotionEquine,
-  IAutoMovieMotionLegged,
-  IAutoMovieMotionMovementHitch,
   IAutoMovieMotionMovementLeggedPose,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -16,7 +14,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { MotionDeclarationCompiler } from "../../internal/motion-compiler/MotionDeclarationCompiler";
 import { compileMotionProgram } from "../../internal/motion-compiler/compileMotionProgram";
 import { compileLeggedPoseKeys } from "../../internal/motion-compiler/movement/compileLeggedPoseKeys";
 import { compileHumanComposition } from "../../internal/motion-compiler/composition/compileHumanComposition";
@@ -24,45 +21,6 @@ import { compileMotionFilm } from "../../internal/motion-compiler/film/compileMo
 
 /** Compile reusable motion declarations and bind their live inputs on demand. */
 export namespace AutoMovieMotionCompiler {
-  /** Fixed measurements on a signed axis, before a live occurrence is bound. */
-  export type Measure = MotionDeclarationCompiler.Measure;
-
-  /** Resolve signed distances, angular units and phase lengths from authored data. */
-  export function measure(input: Measure): number {
-    return MotionDeclarationCompiler.measure(input);
-  }
-
-  /** Resolve the hold interval once on the action clock. */
-  export function holdWindow(
-    phases: Pick<IAutoMovieMotionEquine.IPhases, "start" | "entry" | "hold">,
-  ): { start: number; end: number } {
-    return MotionDeclarationCompiler.holdWindow(phases);
-  }
-
-  /** Alternate a symmetric travel between its two physical stops. */
-  export function alternatingStops(
-    limit: number,
-    index: number,
-  ): { from: number; to: number } {
-    return MotionDeclarationCompiler.alternatingStops(limit, index);
-  }
-
-  /** Resolve relative posture instants on the film clock, preserving input order. */
-  export function schedulePoses(
-    keys: readonly IAutoMovieMotionEquine.ScheduledKey[],
-  ): IAutoMovieMotionLegged.IPoseKey[] {
-    return MotionDeclarationCompiler.schedulePoses(keys);
-  }
-
-  /** Assign successive rope passes equal durations in film seconds. */
-  export function schedulePasses(
-    start: number,
-    duration: number,
-    passes: readonly Omit<IAutoMovieMotionMovementHitch.IPass, "start" | "end">[],
-  ): IAutoMovieMotionMovementHitch.IPass[] {
-    return MotionDeclarationCompiler.schedulePasses(start, duration, passes);
-  }
-
   /**
    * Expand phase-relative poses or repeated steps into film-time keys.
    * This prepares the declaration only. It does not fit or play the pose.

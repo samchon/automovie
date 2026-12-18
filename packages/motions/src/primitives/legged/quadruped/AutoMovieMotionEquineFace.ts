@@ -7,7 +7,6 @@ import type {
 
 import { EQUINE_EARS } from "../../../internal/equine-posture/EQUINE_EARS";
 import { declareEquineAct } from "../../../internal/equine-posture/declareEquineAct";
-import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 
 /**
  * Acts of a halted horse's head: its ears, jaw, lips and muzzle.
@@ -58,7 +57,8 @@ export namespace AutoMovieMotionEquineFace {
               {
                 links: ["jaw"],
                 axis: "x",
-                ...AutoMovieMotionCompiler.holdWindow(props),
+                start: props.start + props.entry,
+                end: props.start + props.entry + props.hold,
                 rate: 47.1 / 60,
                 amplitude: 3,
               },
@@ -143,7 +143,7 @@ export namespace AutoMovieMotionEquineFace {
       ...(left === undefined ? {} : { leftEar: EQUINE_EARS[left] }),
       ...(right === undefined
         ? {}
-        : { rightEar: { ...EQUINE_EARS[right], x: AutoMovieMotionCompiler.measure({ kind: "axis", distance: EQUINE_EARS[right].x, direction: "negative" }) } }),
+        : { rightEar: { ...EQUINE_EARS[right], x: -EQUINE_EARS[right].x } }),
     };
   }
 }

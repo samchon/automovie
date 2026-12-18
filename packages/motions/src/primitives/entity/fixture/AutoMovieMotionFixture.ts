@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { CONVEYOR_RATINGS } from "../../../internal/entity-movement/CONVEYOR_RATINGS";
-import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 
 /**
  * Installed fixtures: an escalator or moving walkway running, a playground
@@ -149,7 +148,8 @@ export namespace AutoMovieMotionFixture {
           finish: "landed",
         },
         ...props.pushes.map((push: number, index: number): IAutoMovieMotionTravelTrack => {
-          const stops = AutoMovieMotionCompiler.alternatingStops(limit, index);
+          const from: number = index % 2 === 0 ? limit : -limit;
+          const stops = { from, to: -from };
           return {
             type: "track",
             link: beam,

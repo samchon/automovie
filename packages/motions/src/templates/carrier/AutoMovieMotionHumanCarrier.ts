@@ -16,7 +16,6 @@ import { approachCarrier } from "../../internal/carrier/approachCarrier";
 import { crossDock } from "../../internal/carrier/crossDock";
 import { handleGrip } from "../../internal/carrier/handleGrip";
 import { pushCarrier } from "../../internal/carrier/pushCarrier";
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
 
 /** Actions for a performer working with or crossing between carriers. */
 export namespace AutoMovieMotionHumanCarrier {
@@ -76,7 +75,7 @@ export namespace AutoMovieMotionHumanCarrier {
       timing: {
         phases: [
           { name: "reach", length: transition, fixed: true },
-          { name: "held", length: AutoMovieMotionCompiler.measure({ kind: "plateau", duration, transition }), still: true },
+          { name: "held", length: duration - 2 * transition, still: true },
           { name: "letGo", length: transition, fixed: true },
         ],
         names: { held: "handlesOn", letGo: "handlesOff" },

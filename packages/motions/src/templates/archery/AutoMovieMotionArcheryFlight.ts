@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionProjectile } from "../../primitives/entity/prop/AutoMovieMotionProjectile";
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
 
 /** An arrow in flight, and the target it stays in. */
 export namespace AutoMovieMotionArcheryFlight {
@@ -111,7 +110,7 @@ export namespace AutoMovieMotionArcheryFlight {
       carrier: flight.carrierVelocity,
       targets: flight.targets,
       floor: flight.floor,
-      end: AutoMovieMotionCompiler.measure({ kind: "finish", start: flight.start, duration: flight.duration }),
+      end: flight.start + flight.duration,
     });
   }
 }
