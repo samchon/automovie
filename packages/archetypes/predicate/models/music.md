@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+Delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -62,7 +62,7 @@ The call path holds the declaration, cited data and genuine model-compiler servi
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+Delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -72,7 +72,7 @@ The call path holds only declaration, dispatch and data helpers plus genuine mod
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+Delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -82,7 +82,7 @@ The call path holds only declaration, dispatch and data helpers plus genuine mod
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+Delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -92,7 +92,7 @@ The call path holds only declaration, dispatch and data helpers plus genuine mod
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+Delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

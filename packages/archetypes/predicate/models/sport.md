@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -22,7 +22,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -32,7 +32,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -42,7 +42,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -52,7 +52,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -62,7 +62,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -72,7 +72,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -82,7 +82,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -92,7 +92,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -102,7 +102,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -122,7 +122,7 @@ No helper on the call path is an old calculation moved into an internal folder. 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -132,7 +132,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -142,7 +142,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -152,7 +152,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -162,7 +162,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -172,7 +172,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -182,7 +182,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -192,7 +192,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -202,7 +202,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -212,7 +212,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -222,7 +222,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -232,7 +232,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -242,7 +242,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -252,7 +252,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -262,7 +262,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -272,7 +272,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -282,7 +282,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -292,7 +292,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -302,7 +302,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -312,7 +312,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -322,7 +322,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -332,7 +332,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -342,7 +342,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -352,7 +352,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -362,7 +362,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -372,7 +372,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -382,7 +382,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -392,7 +392,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -402,7 +402,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -412,7 +412,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -422,7 +422,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -432,7 +432,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -442,7 +442,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -452,7 +452,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -462,7 +462,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -472,7 +472,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -482,7 +482,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -492,7 +492,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -502,7 +502,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -512,7 +512,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -522,7 +522,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -532,7 +532,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -542,7 +542,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -552,7 +552,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -562,7 +562,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -582,7 +582,7 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws any bands and choices, computes shapes, placement, mass, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
