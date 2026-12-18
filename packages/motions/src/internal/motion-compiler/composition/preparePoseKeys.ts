@@ -15,6 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
 import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
@@ -22,7 +23,6 @@ import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHea
 import { prepareHumanFloorRest } from "../../body-kinematics/prepareHumanFloorRest";
 import { turnHumanPosture } from "../../body-kinematics/turnHumanPosture";
 import type { IPrepareHumanFloorRestRest } from "../../floor-support/IPrepareHumanFloorRestRest";
-import { writeLyingOrientation } from "../../floor-support/recovery/writeLyingOrientation";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IViaPoints } from "../../pose/IViaPoints";
@@ -123,7 +123,7 @@ export function preparePoseKeys<Instant extends string>(
     x: readonly number[],
   ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
     return lain
-      ? writeLyingOrientation({ yaw: x[3]!, turn: x[4]! })
+      ? AutoMovieMotionHumanPose.lying({ yaw: x[3]!, turn: x[4]! })
       : { yaw: x[3]!, pitch: x[4]!, roll: x[5]! };
   }
   function joints(

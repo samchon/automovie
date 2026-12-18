@@ -1,3 +1,4 @@
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -23,7 +24,6 @@ import { humanPostureHeading } from "../../../../internal/body-kinematics/humanP
 import { humanPostureHeadingAngles } from "../../../../internal/body-kinematics/humanPostureHeadingAngles";
 import { GET_UP_POSES } from "../../../../internal/floor-support/recovery/GET_UP_POSES";
 import { LIE_DOWN_POSES } from "../../../../internal/floor-support/recovery/LIE_DOWN_POSES";
-import { writeLyingOrientation } from "../../../../internal/floor-support/recovery/writeLyingOrientation";
 import { preparePoseAdd } from "../../../../internal/motion-compiler/composition/preparePoseAdd";
 import { preparePoseKeys } from "../../../../internal/motion-compiler/composition/preparePoseKeys";
 import { preparePoseRoot } from "../../../../internal/motion-compiler/composition/preparePoseRoot";
@@ -371,7 +371,14 @@ export namespace AutoMovieMotionHumanPose {
   export function lying(
     props: IAutoMovieMotionHumanPose.ILying,
   ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
-    return writeLyingOrientation(props);
+    const about: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    return angles(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(about(props.yaw), LAID_QUATERNION),
+        about(props.turn),
+      ),
+    );
   }
 
   /**
@@ -486,3 +493,6 @@ export namespace AutoMovieMotionHumanPose {
     return AutoMovieMotionPoseCompiler.compile({ type: "rest", support: props.support })(context);
   }
 }
+
+const LAID_QUATERNION: IAutoMovieQuaternion =
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90);
