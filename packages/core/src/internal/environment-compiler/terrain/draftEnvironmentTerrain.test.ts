@@ -484,6 +484,59 @@ describe("draftEnvironmentTerrain", (): void => {
     );
   });
 
+  it("gives a weighted form its share and keeps the plants a count leaves", (): void => {
+    // A young form is a species of its own, a quarter of the weight here.
+    const woods = (count?: number): readonly IAutoMovieExplicitInstanceTransform[] => {
+      const place = compile([
+        {
+          id: "land",
+          content: terrain({
+            plantings: [
+              {
+                id: "woods",
+                area: box(1, 1, 38, 28),
+                spacing: 0.8,
+                lean: { toward: 0, most: 4, spread: 30 },
+                ...(count === undefined ? {} : { count }),
+                species: [
+                  {
+                    id: "old",
+                    model: MODEL,
+                    weight: 3,
+                    stem: 0.05,
+                    height: { least: 0.8, most: 1.2 },
+                    width: { least: 0.9, most: 1.1 },
+                    tints: ["#f4f8f0", "#ffffff"],
+                  },
+                  { id: "young", model: MODEL, weight: 1, stem: 0.05 },
+                ],
+              },
+            ],
+          }),
+        },
+      ]);
+      const [set] = place.runtime.world.instanceSets;
+      assert.ok(set!.layout.kind === "explicit");
+      return set!.layout.transforms;
+    };
+    const all = woods();
+    const n: number = all.length;
+    assert.ok(n >= 1000, `${n} plants`);
+    // Equal stems keep the clearance from favouring either form, so each plant
+    // is young with chance 1/4: the share lies within four standard deviations
+    // of the binomial, sqrt(p (1 - p) / n), about 0.055 at n = 1000.
+    const share: number =
+      all.filter(({ prototype }): boolean => prototype === "young").length / n;
+    assert.ok(
+      Math.abs(share - 0.25) <= 4 * Math.sqrt((0.25 * 0.75) / n),
+      `young share ${share} of ${n}`,
+    );
+    // A smaller count keeps the first plants of the seeded order as they were,
+    // turn, size, tint and lean included.
+    for (const count of [1, 100, n - 1])
+      assert.deepEqual(woods(count), all.slice(0, count));
+  });
+
   it("refuses areas that leave no ground around them", (): void => {
     const errors = refuse([
       {
