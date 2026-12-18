@@ -1,3 +1,4 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -33,11 +34,12 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
       promises: [
         { type: "order", instants: ["takeoff", "touchdown"] },
         {
-          type: "meet",
-          a: { type: "joint", bone: "hips" },
-          b: { type: "world", point: { x: 0, y: 0.9, z: 0 } },
-          during: { type: "at", instants: ["takeoff"] },
-          on: "floor",
+          type: "travel",
+          point: { type: "joint", bone: "hips" },
+          from: { type: "film", bound: "start" },
+          to: "takeoff",
+          measure: "floor",
+          maximum: AutoMovieCoreFilmTolerance.SITE,
         },
         { type: "end", base: "standing" },
       ],
@@ -63,7 +65,7 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
         { type: "order", instants: ["takeoff", "touchdown"] },
         {
           type: "meet",
-          a: { type: "joint", bone: "hips" },
+          a: { type: "root" },
           b: { type: "world", point: SPOT },
           during: { type: "at", instants: ["touchdown"] },
           on: "floor",
@@ -122,7 +124,15 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
         }),
       ).node,
       promises: [
-        { type: "order", instants: ["start", "deploy", "full", "touchdown"] },
+        {
+          type: "order",
+          instants: [
+            { type: "film", bound: "start" },
+            "deploy",
+            "full",
+            "touchdown",
+          ],
+        },
         { type: "end", base: "standing" },
       ],
     },

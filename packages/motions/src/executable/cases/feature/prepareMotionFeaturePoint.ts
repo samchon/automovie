@@ -58,6 +58,12 @@ export function prepareMotionFeaturePoint(
       : film.performers.find(({ subject }) => subject === place.subject);
   if (person === undefined)
     return (): MotionFeaturePlace => `nobody is named "${place.subject}"`;
+  if (place.type === "root") {
+    const posture: ReturnType<typeof film.posture> = film.posture(
+      person.subject,
+    );
+    return (t: number): MotionFeaturePlace => ({ point: posture(t).root });
+  }
   const bones: ReturnType<typeof film.bones> = film.bones(person.subject);
   if (place.type === "joint") {
     const joint: number = AutoMovieCoreBoneIndex[place.bone];

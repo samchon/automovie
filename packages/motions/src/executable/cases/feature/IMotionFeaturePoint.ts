@@ -10,6 +10,7 @@ export type IMotionFeaturePoint =
   | IMotionFeaturePoint.IRegion
   | IMotionFeaturePoint.ISocket
   | IMotionFeaturePoint.IJoint
+  | IMotionFeaturePoint.IRoot
   | IMotionFeaturePoint.ISite
   | IMotionFeaturePoint.IWorld;
 
@@ -49,6 +50,18 @@ export namespace IMotionFeaturePoint {
 
     /** The bone that starts at the joint, such as `hips`. */
     bone: AutoMovieHumanoidBone;
+  }
+
+  /**
+   * The rig origin of a person's posture, which a destination such as a jump's
+   * `to` places. It faces nothing.
+   */
+  export interface IRoot {
+    /** A posture root. */
+    type: "root";
+
+    /** Whose; the first performer when absent. */
+    subject?: string;
   }
 
   /** A named site of a prop or entity, such as a cup's rim. */
