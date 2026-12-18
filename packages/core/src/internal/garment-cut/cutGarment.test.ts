@@ -544,6 +544,12 @@ describe("cutGarment", () => {
     assert.deepEqual(result.errors[2]!.feasible, {
       kind: "range", minimum: 0, maximum: 0.4, unit: "", open: "both",
     });
+    // A stated input's own range names it before the figures computed from it.
+    refuse({
+      ...sewn,
+      figures: [{ id: "half", value: { product: [NaN, 0.5] } }],
+      limits: [{ path: "length", value: NaN, above: 0, reason: "a measure is positive" }],
+    }, "length");
   });
 
   it("computes each figure from the ones before it and reads it by name", () => {
@@ -563,7 +569,11 @@ describe("cutGarment", () => {
       figures,
       pieces: tube.pieces.map((piece) => ({
         ...piece,
-        placement: { ...piece.placement!, pivot: at({ at: 0, plus: { width: 1 / 3 } }, height) },
+        placement: {
+          ...piece.placement!,
+          pivot: at({ at: 0, plus: { width: 1 / 3 } }, height),
+          translation: { ...piece.placement!.translation, x: { at: 0.01, plus: { width: 1 } } },
+        },
         runs: [
           { ...piece.runs[0]!, from: at(0, 0) },
           { ...piece.runs[1]!, from: at(width, 0) },
@@ -572,8 +582,16 @@ describe("cutGarment", () => {
         ],
       })),
     };
-    const { solution, outlines } = cut(drawn);
+    const { solution, outlines, placements } = cut(drawn);
     assert.ok(nclose(solution.width!, 0.3, 1e-15));
+    for (const { translation } of Object.values(placements)) assert.ok(nclose(translation.x, 0.31, 1e-15));
+    // A range on figures alone refuses before the unknowns are solved.
+    refuse({
+      ...drawn,
+      unknowns: [{ id: "spare", below: 1 }],
+      solve: [{ unknowns: ["spare"], lengths: [{ runs: [{ piece: "front", run: "hem" }], equals: 5 }] }],
+      limits: [{ path: "width", value: { at: 0, plus: { width: 1 } }, maximum: 0.2, reason: "a narrow tube" }],
+    }, "width");
     assert.ok(nclose(solution.height!, 0.4, 1e-15));
     assert.equal(solution.level, 2);
     for (const { grossArea } of outlines) assert.ok(nclose(grossArea, 0.12, 1e-15));

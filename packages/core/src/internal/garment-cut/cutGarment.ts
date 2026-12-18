@@ -2,6 +2,7 @@ import type {
   IAutoMovieArchetypeError,
   IAutoMovieGarmentCut,
   IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentLimit,
   IAutoMovieGarmentPanel,
   IAutoMovieGarmentTopology,
   IAutoMovieResult,
@@ -32,20 +33,35 @@ export function cutGarment(
   declared: IAutoMovieGarmentDeclaration,
 ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieArchetypeError, null> {
   const errors: IAutoMovieArchetypeError[] = [];
+  const stated = (limit: IAutoMovieGarmentLimit): boolean => typeof limit.value === "number";
   // The figures decide which elements the garment is drawn with.
   const figures: Record<string, number> = evaluateGarmentFigures(declared, errors);
-  if (errors.length) return refused();
+  if (errors.length) {
+    // A stated number reads no figure, so its own range names a bad input first.
+    const inputs = checkGarmentLimits(
+      declared,
+      (declared.limits ?? []).filter((limit) => stated(limit) && limit.when === undefined),
+      (value) => value as number,
+    );
+    if (inputs.length) errors.splice(0, errors.length, ...inputs);
+    return refused();
+  }
   const declaration: IAutoMovieGarmentDeclaration = selectGarmentDeclaration(declared, figures, errors);
   if (errors.length) return refused();
   const { name, pieces, seams, density, spacing } = declaration;
   const closures = declaration.closures ?? [];
   const limits = declaration.limits ?? [];
+  // A figure that reads no unknown, point or width is known before drawing.
+  const early = ({ value }: IAutoMovieGarmentLimit): boolean =>
+    typeof value === "number" || (!("across" in value) && !value.of?.length &&
+      Object.keys(value.plus ?? {}).every((id) => Object.hasOwn(figures, id)));
   errors.push(
     ...checkGarmentReferences(declaration),
     ...checkGarmentLimits(
       declaration,
-      limits.filter(({ value }) => typeof value === "number"),
-      (value) => value as number,
+      limits.filter(early),
+      (value) => readGarmentFigure(value as IAutoMovieGarmentDeclaration.Coordinate, figures,
+        () => ({ x: NaN, y: NaN })),
     ),
   );
   if (errors.length) return refused();
@@ -57,7 +73,7 @@ export function cutGarment(
     traceGarmentPiece(declaration, piece, drawings[i]!, errors));
   errors.push(...checkGarmentLimits(
     declaration,
-    limits.filter(({ value }) => typeof value !== "number"),
+    limits.filter((limit) => !early(limit)),
     (value) => typeof value === "object" && "across" in value
       ? value.across.reduce((sum, { piece, point }) => {
           const i: number = pieces.findIndex(({ id }) => id === piece);
@@ -121,9 +137,11 @@ export function cutGarment(
           if (!placement) return [];
           const { translation, turn, pivot = { x: 0, y: 0 } } = placement;
           const point = drawings[i]!.point(pivot);
+          const read = (value: IAutoMovieGarmentDeclaration.Coordinate): number =>
+            readGarmentFigure(value, solution, drawings[i]!.point);
           return [[id, {
             pivot: mirror ? mirrorGarmentPoint(point) : point,
-            translation,
+            translation: { x: read(translation.x), y: read(translation.y), z: read(translation.z) },
             turn: { y: turn?.y ?? 0, z: turn?.z ?? 0 },
           }]];
         }),

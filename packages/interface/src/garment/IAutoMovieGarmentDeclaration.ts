@@ -1,5 +1,4 @@
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
-import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
 import type { IAutoMovieGarmentLimit } from "./IAutoMovieGarmentLimit";
 import type { IAutoMovieGarmentNotch } from "./IAutoMovieGarmentNotch";
@@ -417,8 +416,15 @@ export namespace IAutoMovieGarmentDeclaration {
      */
     readonly pivot?: Point;
 
-    /** The pivot's place in the garment's frame. */
-    readonly translation: IAutoMovieVector3;
+    /**
+     * The pivot's place in the garment's frame. Each component reads the
+     * unknowns, the figures and this piece's points.
+     */
+    readonly translation: {
+      readonly x: Coordinate;
+      readonly y: Coordinate;
+      readonly z: Coordinate;
+    };
 
     /**
      * Turn about the pivot in degrees, by `y` about the garment's `Y` axis
