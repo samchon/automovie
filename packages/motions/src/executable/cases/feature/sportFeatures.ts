@@ -310,7 +310,7 @@ function dive(side: AutoMovieHumanSide): IMotionFeatureCase {
       { type: "order", instants: [at("flight"), at("touchdown")] },
       {
         type: "travel",
-        point: { type: "joint", subject: "a", joint: "hips" },
+        point: { type: "joint", subject: "a", bone: "hips" },
         from: start,
         to: at("touchdown"),
         measure: "height",
@@ -318,7 +318,7 @@ function dive(side: AutoMovieHumanSide): IMotionFeatureCase {
       },
       {
         type: "travel",
-        point: { type: "joint", subject: "a", joint: "hips" },
+        point: { type: "joint", subject: "a", bone: "hips" },
         from: start,
         to: at("touchdown"),
         measure: "floor",
