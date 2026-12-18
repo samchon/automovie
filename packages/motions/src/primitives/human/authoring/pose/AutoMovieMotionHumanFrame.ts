@@ -16,10 +16,7 @@ import type {
 import { AutoMovieMotionFrameCompiler } from "../../../compiler/AutoMovieMotionFrameCompiler";
 import { declareHumanTargetFrame } from "../../../../internal/reference-frames/declareHumanTargetFrame";
 import { humanFrameHeading } from "../../../../internal/reference-frames/humanFrameHeading";
-import { prepareExternalHumanFrame } from "../../../../internal/reference-frames/prepareExternalHumanFrame";
-import { prepareHumanReferenceDistance } from "../../../../internal/reference-frames/prepareHumanReferenceDistance";
 import { prepareHumanReferenceFloor } from "../../../../internal/reference-frames/prepareHumanReferenceFloor";
-import { prepareReferenceFrameAt } from "../../../../internal/reference-frames/prepareReferenceFrameAt";
 import { resolveRelativeHumanReferencePoint } from "../../../../internal/reference-frames/resolveRelativeHumanReferencePoint";
 
 /**
@@ -210,7 +207,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IDistanceProps, "from" | "to">,
   ): (t: number) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
-    return prepareHumanReferenceDistance(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "separation", args: [props] })(context);
   }
 
   /**
@@ -260,7 +257,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     t: number,
   ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-    return prepareReferenceFrameAt(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "at", args: [props] })(context);
   }
 
   /**
@@ -277,7 +274,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     t: number,
   ) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null> {
-    return prepareExternalHumanFrame(context, props.target, props.delay).sample;
+    return AutoMovieMotionFrameCompiler.compile({ type: "sample", args: [props] })(context);
   }
 
   /**

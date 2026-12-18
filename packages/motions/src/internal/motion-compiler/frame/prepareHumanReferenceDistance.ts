@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareReferenceFrameAt } from "./prepareReferenceFrameAt";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 
 /** Read the distance between two prepared frame origins at the same second. */
 export function prepareHumanReferenceDistance(

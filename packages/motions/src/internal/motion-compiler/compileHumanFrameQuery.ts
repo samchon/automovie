@@ -4,6 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { measureHumanReferenceDistance } from "../reference-frames/measureHumanReferenceDistance";
+import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
+import { prepareHumanReferenceDistance } from "./frame/prepareHumanReferenceDistance";
 import { prepareHumanOnTop } from "../reference-frames/prepareHumanOnTop";
 import { prepareHumanReferenceBodyHit } from "../reference-frames/prepareHumanReferenceBodyHit";
 import { prepareHumanReferenceFace } from "../reference-frames/prepareHumanReferenceFace";
@@ -27,6 +30,14 @@ function sampleBinding(
   return prepareReferenceBoardBindings(context, props)(props.time);
 }
 
+/** Read the frame and its rates of a target at the declared action-local instants. */
+function sampleExternalFrame(
+  context: IAutoMovieMotionHumanActionContext,
+  props: Pick<IAutoMovieMotionHumanFrame.IAt, "target" | "delay">,
+): IAutoMovieMotionHumanFrame.IOutputs["sample"] {
+  return prepareExternalHumanFrame(context, props.target, props.delay).sample;
+}
+
 const services = {
   target: resolveHumanReferenceTarget,
   distance: measureHumanReferenceDistance,
@@ -35,6 +46,9 @@ const services = {
   level: prepareHumanReferenceLevel,
   face: prepareHumanReferenceFace,
   relative: prepareRelativeReferenceFrame,
+  at: prepareReferenceFrameAt,
+  sample: sampleExternalFrame,
+  separation: prepareHumanReferenceDistance,
   hit: prepareHumanReferenceBodyHit,
   doorway: readHumanFrameDoorway,
   onTop: prepareHumanOnTop,

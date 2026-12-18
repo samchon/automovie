@@ -13,7 +13,7 @@ import type {
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { prepareHumanReferenceDistance } from "../reference-frames/prepareHumanReferenceDistance";
+import { prepareHumanReferenceDistance } from "../motion-compiler/frame/prepareHumanReferenceDistance";
 import { humanStrokeFramed } from "./humanStrokeFramed";
 import { humanStrokeNeeded } from "./humanStrokeNeeded";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";

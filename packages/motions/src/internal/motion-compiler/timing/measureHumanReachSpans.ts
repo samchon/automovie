@@ -12,7 +12,7 @@ import type {
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { measurePhaseTravel } from "../../phase-clock/measurePhaseTravel";
-import { prepareHumanReferenceDistance } from "../../reference-frames/prepareHumanReferenceDistance";
+import { prepareHumanReferenceDistance } from "../frame/prepareHumanReferenceDistance";
 import { humanStrokeTraceLoop } from "../../repeat-placement/humanStrokeTraceLoop";
 import { varyHumanTransport } from "../../seeded-variation/varyHumanTransport";
 import { humanTracePathLayout } from "../../trace-timing/humanTracePathLayout";

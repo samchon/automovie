@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanReachMeasuredTarget } from "../reach-placement/prepareHumanReachMeasuredTarget";
-import { prepareHumanReferenceDistance } from "../reference-frames/prepareHumanReferenceDistance";
+import { prepareHumanReferenceDistance } from "../motion-compiler/frame/prepareHumanReferenceDistance";
 
 /** A timed movement's distance, measured at the action's start when declared by reference. */
 export function measurePhaseTravel(

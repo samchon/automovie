@@ -5,6 +5,7 @@ import type { IAutoMovieRigidTransform } from "../../../../geometry/primitive/IA
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionFrameSample } from "../../../frame/IAutoMovieMotionFrameSample";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetSurfacePatch } from "../../../frame/IAutoMovieMotionFrameTargetSurfacePatch";
 import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
@@ -44,6 +45,12 @@ export namespace IAutoMovieMotionHumanFrame {
     face: [props: Pick<IFaceProps, "prop" | "site">];
     /** Moving target and its reference frame. */
     relative: [props: Pick<IRelative, "target" | "in">];
+    /** Target whose world frame is read at each second, and the reaction delay. */
+    at: [props: Pick<IAt, "target" | "delay">];
+    /** Target whose world frame and its rates are read at each second, and the reaction delay. */
+    sample: [props: Pick<IAt, "target" | "delay">];
+    /** The two targets whose origins are measured apart at each second. */
+    separation: [props: Pick<IDistanceProps, "from" | "to">];
     /** Cast constraints fixed across changing rays. */
     hit: [props: Pick<IHit, "entity" | "distance" | "links" | "delay">];
     /** Passage selection. */
@@ -85,6 +92,12 @@ export namespace IAutoMovieMotionHumanFrame {
     face: (t: number) => IAutoMovieResult<IFace | null, IAutoMovieMotionError, null>;
     /** Target transform in the reference frame. */
     relative: (t: number) => IPlaceResult;
+    /** World frame of the target. */
+    at: (t: number) => IPlaceResult;
+    /** World frame of the target with its velocity, angular velocity and acceleration. */
+    sample: (t: number) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null>;
+    /** Metres between the two origins. */
+    separation: (t: number) => IAutoMovieResult<number, IAutoMovieMotionError, null>;
     /** Contact frame from the supplied ray. */
     hit: (ray: Pick<IHit, "from" | "direction" | "time">) => IPlaceResult;
     /** Positioned passage. */
