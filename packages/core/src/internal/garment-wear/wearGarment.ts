@@ -209,8 +209,13 @@ export function wearGarment(
       const point = (p: IAutoMovieVector3 | null | undefined): string =>
         p ? `(${p.x.toFixed(3)}, ${p.y.toFixed(3)}, ${p.z.toFixed(3)})` : "none";
       const { leftUpperLeg, rightUpperLeg } = wearer.joints;
+      // Where its copies started and came to rest tells a seam placed across
+      // a limb from one drawn around it on the way.
+      const vertex = (p: ArrayLike<number>, i: number): string => point({ x: p[3 * i]!, y: p[3 * i + 1]!, z: p[3 * i + 2]! });
       const open: string = (opening
-        ? `; its seam at ${opening.place} stays ${opening.gap} m apart`
+        ? `; its seam at ${opening.place} stays ${opening.gap} m apart, its copies placed at ` +
+          `${vertex(start, opening.pair[0])} and ${vertex(start, opening.pair[1])} and resting at ` +
+          `${vertex(pose, opening.pair[0])} and ${vertex(pose, opening.pair[1])}`
         : "") + rested + `; placed at ${point(at)} with its left toward ${point(left.value)}` +
         ` between hips ${point(leftUpperLeg)} and ${point(rightUpperLeg)}`;
       if (extension > stretch)

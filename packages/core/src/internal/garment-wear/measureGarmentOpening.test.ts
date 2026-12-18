@@ -14,7 +14,7 @@ describe("measureGarmentOpening", (): void => {
 
   it("names the widest open seam by its first copy's piece and flat place", (): void => {
     const opening = measureGarmentOpening(topology, [[0, 2], [1, 3]], pose);
-    assert.deepEqual(opening, { gap: 0.03, place: "\"front\" at (0.000, 0.250)" });
+    assert.deepEqual(opening, { gap: 0.03, place: "\"front\" at (0.000, 0.250)", pair: [1, 3] });
   });
 
   it("finds nothing open without stitches", (): void => {

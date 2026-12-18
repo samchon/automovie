@@ -11,14 +11,14 @@ import type { IAutoMovieGarmentTopology } from "@automovie/interface";
  * place.
  *
  * @param stitches Pairs of particles of `topology` that the seams draw together.
- * @returns The gap in metres and where its first copy lies in the flat cloth, as
- *   a refusal names it, or null without stitches.
+ * @returns The gap in metres, where its first copy lies in the flat cloth, as a
+ *   refusal names it, and its stitch, or null without stitches.
  */
 export function measureGarmentOpening(
   topology: Pick<IAutoMovieGarmentTopology, "particles" | "flat" | "panels">,
   stitches: readonly (readonly [number, number])[],
   pose: ArrayLike<number>,
-): { gap: number; place: string } | null {
+): { gap: number; place: string; pair: readonly [number, number] } | null {
   let widest: readonly [number, number] | undefined;
   let gap: number = 0;
   for (const pair of stitches) {
@@ -39,5 +39,6 @@ export function measureGarmentOpening(
   return {
     gap,
     place: `"${topology.panels[vertex]}" at (${x.toFixed(3)}, ${y.toFixed(3)})`,
+    pair: widest,
   };
 }
