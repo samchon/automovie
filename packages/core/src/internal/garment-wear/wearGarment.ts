@@ -200,9 +200,9 @@ export function wearGarment(
       // The cloth lies at rest in its pieces, pulled tight over something.
       const { extension, place } = measureGarmentExtension(cloth, pattern, pose);
       const opening = measureGarmentOpening(cloth, stitches ?? [], pose);
-      const open: string = opening
+      const open: string = (opening
         ? `; its seam at ${opening.place} stays ${opening.gap} m apart`
-        : "";
+        : "") + ` after ${result.steps} steps and ${result.iterations} Newton steps`;
       if (extension > stretch)
         reject("stretch", stretch, `${place} must stretch by ${extension} before its seams meet${open}`);
       else reject("at", at, `the body keeps the seams from meeting${open}`);
