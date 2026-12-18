@@ -1,0 +1,5 @@
+# src/primitives/human/perform/AutoMovieMotionHumanObject.ts#AutoMovieMotionHumanObject.prepareBlocking
+
+## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionHumanObject.ts#AutoMovieMotionHumanObject.prepareBlocking
+
+This primitive returns the segment reader from `src/internal/object-obstacles/prepareHumanObstacleBlocking.ts#prepareHumanObstacleBlocking` with the declared obstacles and clearance need. The motion compiler also binds it in `src/internal/locomotion/walkClear.ts#walkClear`. The compiler selects solids by height, binds footprint entry through `src/internal/object-obstacles/prepareHumanObstacleEntry.ts#prepareHumanObstacleEntry` and passage criteria through `src/internal/object-obstacles/prepareHumanObstacleJudgment.ts#prepareHumanObstacleJudgment`. It chooses the nearest IBlock or returns null. The primitive performs no clearance check.

@@ -1,4 +1,3 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
@@ -15,6 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareStagedProp } from "../../../internal/motion-compiler/prepareStagedProp";
 import { readHumanObjectArticulateSite } from "../../../internal/object-articulation/readHumanObjectArticulateSite";
 import { prepareHumanGripFrame } from "../../../internal/object-grips/prepareHumanGripFrame";
 import { prepareHumanObstacleBlocking } from "../../../internal/object-obstacles/prepareHumanObstacleBlocking";
@@ -52,33 +52,7 @@ export namespace AutoMovieMotionHumanObject {
     placement: IAutoMovieMotionHumanObject.IPlacement,
     movement?: IAutoMovieMotionMovement,
   ): IAutoMovieMotionHumanProp {
-    const affordances: readonly IAutoMovieAffordance[] = model.affordances ?? [];
-    return {
-      subject,
-      model,
-      movement,
-      frame: stand(placement),
-      fixed: placement.fixed,
-      affordances,
-      points: Object.fromEntries(
-        affordances.map(
-          ({ id, frame }): [string, IAutoMovieMotionHumanProp.IPointsEntry] => [
-            id,
-            {
-              point: frame.translation,
-              normal: AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
-                x: 0,
-                y: 1,
-                z: 0,
-              }),
-            },
-          ],
-        ),
-      ),
-      shapes: model.shapes?.(),
-      body: model.body ?? undefined,
-      hasArticulations: model.hasArticulations,
-    };
+    return prepareStagedProp(subject, model, placement, movement);
   }
 
   /**
@@ -274,21 +248,5 @@ export namespace AutoMovieMotionHumanObject {
     to: IAutoMovieVector3,
   ) => IAutoMovieMotionHumanObstacle.IBlock | null {
     return prepareHumanObstacleBlocking(obstacles, need);
-  }
-
-  /** A placement as the world frame a prop states. */
-  function stand(
-    placement: IAutoMovieMotionHumanObject.IPlacement,
-  ): IAutoMovieRigidTransform {
-    return placement.position === undefined
-      ? {
-          position: placement.at,
-          rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
-            x: 0,
-            y: 1,
-            z: 0,
-          })(placement.yaw),
-        }
-      : { position: placement.position, rotation: placement.rotation };
   }
 }

@@ -15,6 +15,7 @@ import type {
   IAutoMovieCompiledModelPose,
   IAutoMovieCompiledModelReader,
   IAutoMovieEntity,
+  IAutoMovieHingeResistance,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelDeclaration,
@@ -495,6 +496,14 @@ export class AutoMovieArchetype<
    */
   public jointMoment(id: Id): AutoMovieArchetype.IAdmission<number> {
     return AutoMovieCoreCompiledModel.jointMoment(this.#rest, id);
+  }
+
+  /** Read the rest inertia and friction torque at a declared pull site. */
+  public jointResistance(
+    id: Id,
+    pull: IAutoMovieCompiledModel.IPull<Id>,
+  ): AutoMovieArchetype.IAdmission<IAutoMovieHingeResistance> {
+    return AutoMovieCoreCompiledModel.jointResistance(this.#rest, id, pull);
   }
 
   /**

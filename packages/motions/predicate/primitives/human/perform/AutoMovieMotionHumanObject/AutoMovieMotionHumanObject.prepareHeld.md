@@ -1,0 +1,5 @@
+# src/primitives/human/perform/AutoMovieMotionHumanObject.ts#AutoMovieMotionHumanObject.prepareHeld
+
+## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionHumanObject.ts#AutoMovieMotionHumanObject.prepareHeld
+
+The two authored offsets pass directly to `src/internal/object-placement/prepareHumanObjectHeldFit.ts#prepareHumanObjectHeldFit`, the motion compiler fit also used by `src/internal/human-contact-windows/human-performance-hold/preparePlaced.ts#preparePlaced`. The fit binds each fixed offset with `src/internal/object-grips/prepareHumanPropGripOffset.ts#prepareHumanPropGripOffset`. The compiler's `src/internal/object-grips/prepareHumanPropGripFit.ts#prepareHumanPropGripFit` resolves rotation and position from both displayed hands. The public return is that reader of IAutoMovieRigidTransform.
