@@ -2,6 +2,7 @@ import { AutoMovieArchetypeGuitar } from "../../music/AutoMovieArchetypeGuitar";
 import { AutoMovieArchetypeSideDrum } from "../../music/AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeViolin } from "../../music/AutoMovieArchetypeViolin";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
 
 /** The instruments played with the hands. */
 export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -92,6 +93,22 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         within: 1e-6,
       },
+      ...[1, 2, 7, 12, 20].map(
+        (n): IArchetypePromise => ({
+          name: `fret${n}'s contact lies midway between fret ${n} and the one before it, below the nut`,
+          read: {
+            type: "distance",
+            from: { site: `fret${n}` },
+            to: { parts: ["neck"], align: { x: "max" } },
+            along: "x",
+          },
+          equals: {
+            read: { type: "dimension", id: "scale" },
+            times: 1 - (2 ** (-n / 12) + 2 ** (-(n - 1) / 12)) / 2,
+          },
+          within: 1e-6,
+        }),
+      ),
       {
         name: "an outer string leans from the neck's line by under a degree",
         read: {
