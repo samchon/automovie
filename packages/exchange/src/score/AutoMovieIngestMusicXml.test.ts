@@ -25,6 +25,13 @@ describe("AutoMovieIngestMusicXml", () => {
       ],
     );
     assert.deepEqual(score.unsupported, []);
+    // Three quarters of 4/4 open the score, so it is a pickup on beats 2 to 4.
+    assert.deepEqual(score.beats, [
+      { tick: 0, second: 0, bar: 0, beat: 2 },
+      { tick: 2, second: 0.5, bar: 0, beat: 3 },
+      { tick: 4, second: 1, bar: 0, beat: 4 },
+      { tick: 6, second: 1.5, bar: 1, beat: 1 },
+    ]);
 
     // The same music as a MIDI file: 500000 and 333333 microseconds per
     // quarter note, two ticks per quarter.
@@ -42,6 +49,9 @@ describe("AutoMovieIngestMusicXml", () => {
     // Divisions 2 and then 3 meet on a grid of 6 ticks per quarter.
     assert.equal(score.division, 6);
     assert.deepEqual(score.meters, [{ tick: 0, numerator: 6, denominator: 8 }]);
+    // 3+3/8 beats once per group of three eighths; the short last bar keeps
+    // only its downbeat.
+    assert.deepEqual(score.beats.map(({ tick, bar, beat }) => [tick, bar, beat]), [[0, 0, 1], [9, 0, 2], [18, 1, 1]]);
     assert.deepEqual(
       score.notes.map(({ pitch, onset, duration, staff, voice, fingering }) => [pitch, onset, duration, staff, voice, fingering]),
       [
@@ -76,6 +86,14 @@ describe("AutoMovieIngestMusicXml", () => {
     assert.deepEqual(score.notes.map(({ pitch, onset, seconds }) => [pitch, onset, seconds]), [
       [67, 0, { start: 0, end: 1 }],
       [72, 4, { start: 4, end: 7 }],
+    ]);
+    // The fermata adds no time; it is reported for the author to time.
+    assert.deepEqual(score.unsupported.map(({ kind, tick }) => [kind, tick]), [["fermata", 4]]);
+    // The pickup is the third beat of 3/4, and the empty bar beats in full.
+    assert.deepEqual(score.beats.map(({ tick, second, bar, beat }) => [tick, second, bar, beat]), [
+      [0, 0, 0, 3],
+      [1, 1, 1, 1], [2, 2, 1, 2], [3, 3, 1, 3],
+      [4, 4, 2, 1], [5, 5, 2, 2], [6, 6, 2, 3],
     ]);
   });
 
@@ -178,5 +196,5 @@ const PICKUP: string = document(`
 </measure>
 <measure number="1"></measure>
 <measure number="2">
-  ${note("C", 5, 3, finger(1))}
+  ${note("C", 5, 3, `<fermata/>${finger(1)}`)}
 </measure>`);

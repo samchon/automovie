@@ -107,6 +107,24 @@ describe("AutoMovieIngestMidi.read", (): void => {
     ]);
   });
 
+  test("beats bars from each meter to the last release: 6/8 twice a bar, 3/4 three times", (): void => {
+    // Two ticks a quarter: a 6/8 bar is 6 ticks, beating each dotted quarter
+    // (music21's fast 6/8); 3/4 from tick 12 beats each quarter.
+    const score: IAutoMovieDecodedScore = AutoMovieIngestMidi.read(file(0, 2, [
+      0x00, 0xff, 0x58, 0x04, 6, 3, 24, 8,
+      0x00, ...tempo(500_000),
+      0x00, 0x90, 60, 90,
+      0x0c, 0xff, 0x58, 0x04, 3, 2, 24, 8,
+      0x04, 0x80, 60, 0, ...END,
+    ]));
+    assert.deepEqual(score.beats.map(({ tick, second, bar, beat }) => [tick, second, bar, beat]), [
+      [0, 0, 0, 1], [3, 0.75, 0, 2],
+      [6, 1.5, 1, 1], [9, 2.25, 1, 2],
+      // The last bar ends at the release, four ticks in: two of its beats.
+      [12, 3, 2, 1], [14, 3.5, 2, 2],
+    ]);
+  });
+
   test("refuses what music21 guesses at, and malformed files", (): void => {
     const cases: readonly [Uint8Array, RegExp][] = [
       [file(2, 96, END), /format 2/],

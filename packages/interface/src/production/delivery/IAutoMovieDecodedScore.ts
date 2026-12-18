@@ -29,6 +29,12 @@ export interface IAutoMovieDecodedScore {
   /** The meter changes in tick order; empty when the file states none. */
   readonly meters: readonly IAutoMovieDecodedScore.IMeter[];
 
+  /**
+   * The beats in tick order, as the meters divide the bars: none before the
+   * first meter, and none in a file that states no meter.
+   */
+  readonly beats: readonly IAutoMovieDecodedScore.IBeat[];
+
   /** The notes, by onset, then track, channel and pitch. */
   readonly notes: readonly IAutoMovieDecodedScore.INote[];
 
@@ -76,6 +82,42 @@ export namespace IAutoMovieDecodedScore {
      * @type uint
      */
     readonly denominator: number;
+  }
+
+  /**
+   * One beat of a bar. A simple meter beats its denominator's note value (3/4
+   * three quarter notes); a compound one, whose numerator is a multiple of 3
+   * from 6 over an eighth or shorter, beats three of them at once (6/8 two
+   * dotted quarter notes, 3/8 one); an added meter such as 3+2/8 beats each
+   * group. A pickup bar beats from where a full bar would start, so its first
+   * note may fall on a later beat.
+   */
+  export interface IBeat {
+    /**
+     * Tick it falls on.
+     *
+     * @type uint
+     */
+    readonly tick: number;
+
+    /** Score seconds it falls on; null when no tempo is set at or before it. */
+    readonly second: number | null;
+
+    /**
+     * Zero-based bar it falls in: the MusicXML `measure` in document order, or
+     * the MIDI bar counted from the first meter.
+     *
+     * @type uint
+     */
+    readonly bar: number;
+
+    /**
+     * Its place in the bar, from 1 for the downbeat.
+     *
+     * @type uint
+     * @minimum 1
+     */
+    readonly beat: number;
   }
 
   /** One sounded note. */
@@ -163,7 +205,8 @@ export namespace IAutoMovieDecodedScore {
      * What it is: a MIDI note-on never released; no tempo at tick 0; a
      * MusicXML repeat or ending, which is not expanded; a grace, cue or
      * unpitched note, or one with a microtonal alteration, which is left out;
-     * an ornament, which is not played out; a fingering that is not one finger
+     * an ornament or a fermata, which is not played out, so a fermata adds no
+     * time and its pause is the author's to give; a fingering that is not one finger
      * from 1 to 5, or a note with none written; a tempo given as a metric
      * modulation; a meter that is not one fraction; or a direction moved by an
      * `offset`, which is placed without it.
@@ -177,6 +220,7 @@ export namespace IAutoMovieDecodedScore {
       | "unpitchedNote"
       | "microtone"
       | "ornament"
+      | "fermata"
       | "fingering"
       | "missingFingering"
       | "metricModulation"

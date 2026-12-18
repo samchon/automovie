@@ -1,7 +1,9 @@
 import type { IAutoMovieDecodedScore } from "@automovie/interface";
 import { SaxesParser } from "saxes";
 
+import type { IScoreBar } from "../score/IScoreBar";
 import type { IScoreTempoMap } from "../score/IScoreTempoMap";
+import { placeScoreBeats } from "../score/placeScoreBeats";
 import { prepareScoreTempoMap } from "../score/prepareScoreTempoMap";
 
 /**
@@ -27,7 +29,9 @@ import { prepareScoreTempoMap } from "../score/prepareScoreTempoMap";
  * order (`xmlRootToScore`). Seconds per quarter note are `60 / per-minute /
  * beat`, the beat in quarter notes, as `MetronomeMark.secondsPerQuarter` of
  * `music21/tempo.py`. A note's key number is `12 * (octave + 1)` plus its step
- * and `alter` in semitones, middle C 60.
+ * and `alter` in semitones, middle C 60. The first part's measures are the
+ * bars whose beats `placeScoreBeats` places, a short first one padded as a
+ * pickup (`Measure.padAsAnacrusis`). A fermata is reported, not timed.
  *
  * Where music21 keeps each tied note apart, this reader sounds a note tied to
  * the last one of its pitch in its part as one note, as the MusicXML `tie`
@@ -58,11 +62,13 @@ export function decodeMusicXmlScore(text: string): IAutoMovieDecodedScore {
   const meters: IAutoMovieDecodedScore.IMeter[] = [];
   const notes: IDraft[] = [];
   const unsupported: IAutoMovieDecodedScore.IUnsupported[] = [];
+  const bars: IScoreBar[] = [];
   let order: number = 0;
 
   parts.forEach((part: IElement, track: number): void => {
     let scale: number | null = null;
     let bar: number | null = null;
+    let meter: Pick<IScoreBar, "numerator" | "denominator" | "groups"> | null = null;
     let start: number = 0;
     const tied: Map<number, IDraft> = new Map();
     const report = (kind: IAutoMovieDecodedScore.IUnsupported["kind"], tick: number, reason: string): void => {
@@ -78,7 +84,7 @@ export function decodeMusicXmlScore(text: string): IAutoMovieDecodedScore {
       return value;
     };
 
-    for (const measure of all(part, "measure")) {
+    for (const [index, measure] of all(part, "measure").entries()) {
       let offset: number = 0;
       let highest: number = 0;
       let filled: boolean = false;
@@ -100,6 +106,8 @@ export function decodeMusicXmlScore(text: string): IAutoMovieDecodedScore {
               continue;
             }
             bar = (numerator * 4 * division) / denominator;
+            const groups: number[] = beats[0]!.split("+").map(Number);
+            meter = { numerator, denominator, groups: groups.length > 1 ? groups : null };
             if (!meters.some((meter) => meter.tick === at() && meter.numerator === numerator && meter.denominator === denominator))
               meters.push({ tick: at(), numerator, denominator });
           }
@@ -148,6 +156,8 @@ export function decodeMusicXmlScore(text: string): IAutoMovieDecodedScore {
           const notations: readonly IElement[] = all(element, "notations");
           if (notations.some((notation) => first(notation, "ornaments") !== undefined))
             report("ornament", tick, "an ornament is not played out; the written note is read");
+          if (notations.some((notation) => first(notation, "fermata") !== undefined))
+            report("fermata", tick, "a fermata adds no time; give its pause where the score is placed");
           const ties: readonly string[] = all(element, "tie").map(({ attributes }) => attributes.type ?? "");
           const held: IDraft | undefined = tied.get(pitch);
           if (ties.includes("stop") && held !== undefined && held.onset + held.duration === tick) {
@@ -214,7 +224,12 @@ export function decodeMusicXmlScore(text: string): IAutoMovieDecodedScore {
             report("repeat", at(), "a repeat or ending is kept as written, not expanded");
         }
       }
-      start += filled ? highest : (bar ?? 0);
+      const length: number = filled ? highest : (bar ?? 0);
+      // The first part's measures are the score's bars; a short first one is
+      // a pickup (`padAsAnacrusis`).
+      if (track === 0 && meter !== null && bar !== null)
+        bars.push({ tick: start, length, ...meter, padding: index === 0 && length < bar ? bar - length : 0 });
+      start += length;
     }
 
     /** A `sound`'s `tempo`, in quarter notes per minute. */
@@ -235,11 +250,15 @@ export function decodeMusicXmlScore(text: string): IAutoMovieDecodedScore {
   meters.sort((a, b): number => a.tick - b.tick);
   const map: IScoreTempoMap = prepareScoreTempoMap(division, tempos);
   if (map.missing !== null) unsupported.push(map.missing);
+  const beats: IAutoMovieDecodedScore.IBeat[] = placeScoreBeats(division, bars, map.seconds, (bar: IScoreBar, reason: string): void => {
+    unsupported.push({ kind: "meter", track: 0, tick: bar.tick, reason });
+  });
   return {
     format: "musicxml",
     division,
     tempos: map.tempos,
     meters,
+    beats,
     notes: notes
       .sort((a, b): number => a.onset - b.onset || a.track - b.track || a.pitch - b.pitch)
       .map((note): IAutoMovieDecodedScore.INote => {

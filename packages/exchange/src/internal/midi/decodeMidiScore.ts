@@ -1,6 +1,8 @@
 import type { IAutoMovieDecodedScore } from "@automovie/interface";
 
+import type { IScoreBar } from "../score/IScoreBar";
 import type { IScoreTempoMap } from "../score/IScoreTempoMap";
+import { placeScoreBeats } from "../score/placeScoreBeats";
 import { prepareScoreTempoMap } from "../score/prepareScoreTempoMap";
 
 /**
@@ -172,11 +174,29 @@ export function decodeMidiScore(bytes: Uint8Array): IAutoMovieDecodedScore {
   if (map.missing !== null) unsupported.push(map.missing);
   const seconds: IScoreTempoMap["seconds"] = map.seconds;
 
+  // Bars run from each meter to the next, the last to the last release.
+  const last: number = notes.reduce((end: number, note): number => Math.max(end, note.onset + note.duration), 0);
+  const bars: IScoreBar[] = [];
+  meters.forEach(({ tick, numerator, denominator }, i: number): void => {
+    const until: number = meters[i + 1]?.tick ?? last;
+    const length: number = (numerator * 4 * division) / denominator;
+    if (!Number.isInteger(length)) {
+      unsupported.push({ kind: "meter", track: null, tick, reason: `a bar of ${numerator}/${denominator} is not a whole number of ${division} ticks per quarter note` });
+      return;
+    }
+    for (let at: number = tick; at < until; at += length)
+      bars.push({ tick: at, length: Math.min(length, until - at), numerator, denominator, groups: null, padding: 0 });
+  });
+  const beats: IAutoMovieDecodedScore.IBeat[] = placeScoreBeats(division, bars, seconds, (bar: IScoreBar, reason: string): void => {
+    unsupported.push({ kind: "meter", track: null, tick: bar.tick, reason });
+  });
+
   return {
     format: "midi",
     division,
     tempos: map.tempos,
     meters: meters.map(({ tick, numerator, denominator }): IAutoMovieDecodedScore.IMeter => ({ tick, numerator, denominator })),
+    beats,
     notes: notes
       .sort(
         (a, b): number =>
