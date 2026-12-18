@@ -54,8 +54,9 @@ const SMALL_TURN: number = 0.4 / AutoMovieCoreQuaternion.DEG2RAD;
  * @param rig The moved entity's joints.
  * @param root The root's motion; a branch's rest is read where it stands first.
  * @param start The film second the root is read at.
- * @returns One move for each hinge and one part for each placed branch, or the
- *   finding of a branch, of the wind or of a hinge that cannot bend with it.
+ * @returns One move for each hinge, one part for each placed branch and the
+ *   authored wind, or the finding of a branch, of the wind or of a hinge that
+ *   cannot bend with it.
  */
 export function prepareSwayTravel(
   travel: IAutoMovieMotionTravelSway,
@@ -235,7 +236,7 @@ export function prepareSwayTravel(
   }
   return {
     success: true,
-    value: { moves, ...(parts.length === 0 ? {} : { parts }) },
+    value: { moves, ...(parts.length === 0 ? {} : { parts }), wind },
   };
 
   function load(

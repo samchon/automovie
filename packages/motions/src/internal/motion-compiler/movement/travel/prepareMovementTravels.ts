@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieMotionMovementEntity,
   IAutoMovieMotionTravel,
+  IAutoMovieWind,
 } from "@automovie/interface";
 
 import type { IMovementRoot } from "../IMovementRoot";
@@ -48,6 +49,9 @@ export interface IMovementTravels {
 
   /** World frames of the parts without a rig; empty to show the root. */
   readonly parts: NonNullable<IMovementTravel["parts"]>;
+
+  /** The one wind its sways bend in, as the first authored it; none without a sway. */
+  readonly wind: IAutoMovieWind | undefined;
 }
 
 /**
@@ -82,14 +86,15 @@ export function prepareMovementTravels(
   const spans: IAutoMovieMotionInterval[] = [];
   const parts: NonNullable<IMovementTravel["parts"]>[number][] = [];
   let lead: IMovementTravel["lead"];
+  let wind: IAutoMovieWind | undefined;
 
   if (course?.type === "sail" && course.boom !== undefined)
-    add(swingBoom(course.boom));
+    add(swingBoom(course.boom), "$input.course.boom");
   // A wheel rolls over what its slide travels, so the slides stand first.
   for (const rolling of [false, true])
     for (const [i, travel] of travels.entries())
       if ((travel.type === "roll") === rolling)
-        add(prepare(travel, `$input.travels[${i}]`));
+        add(prepare(travel, `$input.travels[${i}]`), `$input.travels[${i}]`);
   if (errors.length !== 0)
     return {
       success: false,
@@ -116,6 +121,7 @@ export function prepareMovementTravels(
     cycles,
     lead,
     parts,
+    wind,
     values: (t: number): Readonly<Record<string, number>> =>
       Object.fromEntries([...readers].map(([link, { at }]) => [link, at(t)])),
   };
@@ -216,13 +222,31 @@ export function prepareMovementTravels(
   }
 
   /** Add one travel's moves after the ones its links already have. */
-  function add(result: MovementResult<IMovementTravel>): void {
+  function add(result: MovementResult<IMovementTravel>, path: string): void {
     warnings.push(...(result.warnings ?? []));
     if (!result.success) {
       errors.push(...result.errors);
       return;
     }
     const { value }: typeof result = result;
+    if (value.wind !== undefined) {
+      if (wind === undefined) wind = value.wind;
+      else if (!sameValue(wind, value.wind))
+        errors.push(
+          refuseMovement(
+            {
+              kind: "physics",
+              path: `${path}.wind`,
+              value: value.wind,
+              expected: "the wind every other sway of the movement bends in",
+              reason: "One movement bends in one wind, and this sway names another.",
+              fix: "Give every sway of the movement the same wind, or move the plants in separate movements.",
+              location,
+            },
+            null,
+          ).errors[0]!,
+        );
+    }
     for (const move of value.moves ?? []) {
       const list: IMovementMove[] = lists.get(move.link) ?? [];
       const last: IMovementMove | undefined = list[list.length - 1];
@@ -287,4 +311,18 @@ export function prepareMovementTravels(
       ).errors[0];
     return undefined;
   }
+}
+
+/** Whether two authored values are equal field by field: numbers, strings, arrays and plain objects. */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys: string[] = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every(
+    (key: string): boolean =>
+      Object.hasOwn(b, key) &&
+      sameValue((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+  );
 }

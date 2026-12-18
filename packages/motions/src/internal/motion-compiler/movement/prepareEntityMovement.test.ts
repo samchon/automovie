@@ -405,6 +405,32 @@ describe("prepareEntityMovement", () => {
     }
   });
 
+  test("a sway's movement carries the wind it bent in, and two sways bend in one wind", () => {
+    const sway: IAutoMovieMotionTravelSway = {
+      type: "sway",
+      wind: { mean: { x: 8, y: 0, z: 0 }, gusts: { intensity: 0.2, length: 20, seed: "grove" } },
+      branches: [{ base: ORIGIN.position, direction: { x: 0, y: 1, z: 0 }, branch: BRANCH }],
+    };
+    // The same object the author gave, so a drawn leaf turns in the limbs' air.
+    assert.equal(value(play(undefined, [sway])).wind, sway.wind);
+    // A second sway in an equal wind, written out again, is the same wind.
+    const again: IAutoMovieMotionTravelSway = {
+      ...sway,
+      wind: { mean: { x: 8, y: 0, z: 0 }, gusts: { intensity: 0.2, length: 20, seed: "grove" } },
+      branches: [{ base: { x: 1, y: 0, z: 0 }, direction: { x: 0, y: 1, z: 0 }, branch: BRANCH }],
+    };
+    assert.equal(value(play(undefined, [sway, again])).wind, sway.wind);
+    // Another gust seed is another wind.
+    const other: MovementError = finding(play(undefined, [
+      sway,
+      { ...again, wind: { ...again.wind, gusts: { intensity: 0.2, length: 20, seed: "glade" } } },
+    ]));
+    assert.equal(other.path, "$input.travels[1].wind");
+    assert.equal(other.kind, "physics");
+    // A movement with no sway reads no wind.
+    assert.equal("wind" in value(play(undefined, [])), false);
+  });
+
   test("cars follow one another along the path the first one runs on", () => {
     const { bodies } = value(prepareEntityMovement(
       {

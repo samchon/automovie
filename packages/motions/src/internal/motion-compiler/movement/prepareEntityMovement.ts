@@ -213,11 +213,15 @@ export function prepareEntityMovement(
   }
   const noted: { readonly warnings?: MovementError[] } =
     warnings.length === 0 ? {} : { warnings };
+  const value: IAutoMovieMotionMoved = {
+    bodies,
+    ...(joints?.wind === undefined ? {} : { wind: joints.wind }),
+  };
   return errors.length === 0
-    ? { success: true, value: { bodies }, ...noted }
+    ? { success: true, value, ...noted }
     : {
         success: false,
-        value: { bodies },
+        value,
         errors,
         ...noted,
       };

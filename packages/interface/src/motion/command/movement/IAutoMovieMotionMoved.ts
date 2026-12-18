@@ -3,6 +3,7 @@ import type { IAutoMovieFluidSpraySample } from "../../../fluid/IAutoMovieFluidS
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMesh } from "../../../model/IAutoMovieMesh";
+import type { IAutoMovieWind } from "../../../physics/IAutoMovieWind";
 import type { IAutoMovieMotionEntityPlan } from "../../entity/prop/IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionHumanSheath } from "../../human/templates/interaction/IAutoMovieMotionHumanSheath";
 
@@ -34,6 +35,12 @@ export interface IAutoMovieMotionMoved {
 
   /** The carrier and the blade seated in it. Absent unless one is mated. */
   readonly sheath?: IAutoMovieMotionHumanSheath.IStaging;
+
+  /**
+   * The authored wind the movement's sways bend its branches in, so a drawn
+   * leaf can turn in the same air. Absent when the movement has no sway.
+   */
+  readonly wind?: IAutoMovieWind;
 }
 
 /** Readers of {@link IAutoMovieMotionMoved}. */

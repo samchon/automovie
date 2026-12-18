@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionInterval,
   IAutoMovieRigidTransform,
+  IAutoMovieWind,
 } from "@automovie/interface";
 
 import type { IMovementMove } from "./IMovementMove";
@@ -29,4 +30,7 @@ export interface IMovementTravel {
    * movement in place of the root.
    */
   readonly parts?: readonly ((t: number) => IAutoMovieRigidTransform)[];
+
+  /** The authored wind its branches bend in; absent when it reads none. */
+  readonly wind?: IAutoMovieWind;
 }
