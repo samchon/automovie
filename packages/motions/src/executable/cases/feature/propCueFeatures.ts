@@ -1,4 +1,7 @@
-import { AutoMovieArchetypePourVessel } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeMotorcycle,
+  AutoMovieArchetypePourVessel,
+} from "@automovie/archetypes";
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
@@ -19,18 +22,7 @@ export function propCueFeatures(): readonly IMotionFeatureCase[] {
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 1.2, y: 0, z: 1.5 }, yaw: 180 },
       ],
-      props: [
-        {
-          ...AutoMovieMotionHumanObject.prop(
-            "cup",
-            requireArchetypeFixture(
-              AutoMovieArchetypePourVessel.create({ kind: "cup", id: "cup" }),
-            ),
-            { at: { x: -0.2, y: 1, z: 0.2 }, yaw: 0 },
-          ),
-          held: { subject: "a", side: "right", site: "handle" },
-        },
-      ],
+      props: [heldCup()],
       composition: composed(),
       promises: [
         {
@@ -56,7 +48,90 @@ export function propCueFeatures(): readonly IMotionFeatureCase[] {
         },
       ],
     },
+    mountedDisplay(),
   ];
+}
+
+/**
+ * A rider with one hand on the motorcycle shows the prop in the other on the
+ * accent and keeps hold of it.
+ */
+function mountedDisplay(): IMotionFeatureCase {
+  const model = requireArchetypeFixture(
+    AutoMovieArchetypeMotorcycle.create({ kind: "motorcycle", id: "bike" }),
+  );
+  const seat = AutoMovieMotionHumanObject.prepareSeat(model, "seat", "bike");
+  const shown = AutoMovieMotionHumanScene.mountedPropDisplay(
+    AutoMovieMotionHumanChain.subject("a"),
+    {
+      mount: { seat, hold: 0.25 },
+      ride: {
+        on: "bike",
+        duration: 6,
+        seat: "seat",
+        hands: { left: "leftGrip" },
+        feet: { left: "leftFootrest", right: "rightFootrest" },
+      },
+      display: {
+        prop: "cup",
+        hand: "right",
+        pose: {
+          position: { x: -0.2, y: 1.3, z: 0.4 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        approach: 1,
+        hold: 1,
+        recover: 1,
+      },
+    },
+  );
+  if (!shown.success) throw new Error(JSON.stringify(shown.errors));
+  return {
+    name: "scene-mounted-prop-display",
+    performers: [
+      { subject: "a", body: "m-average", at: { x: 0.25, y: 0, z: 0.2 } },
+    ],
+    props: [
+      AutoMovieMotionHumanObject.prop("bike", model, {
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+      }),
+      heldCup(),
+    ],
+    composition: shown.value.node,
+    promises: [
+      { type: "order", instants: ["accent", "restore"] },
+      {
+        type: "contact",
+        part: "rightHand",
+        kind: "grip",
+        with: "cup",
+        open: true,
+        during: { type: "at", instants: ["accent", "restore"] },
+      },
+      {
+        type: "contact",
+        part: "leftHand",
+        with: "bike",
+        open: true,
+        during: { type: "at", instants: ["accent"] },
+      },
+    ],
+  };
+}
+
+/** A cup held in the actor's right hand from the film's start. */
+function heldCup() {
+  return {
+    ...AutoMovieMotionHumanObject.prop(
+      "cup",
+      requireArchetypeFixture(
+        AutoMovieArchetypePourVessel.create({ kind: "cup", id: "cup" }),
+      ),
+      { at: { x: -0.2, y: 1, z: 0.2 }, yaw: 0 },
+    ),
+    held: { subject: "a", side: "right" as const, site: "handle" },
+  };
 }
 
 function composed(): IMotionFeatureCase["composition"] {
