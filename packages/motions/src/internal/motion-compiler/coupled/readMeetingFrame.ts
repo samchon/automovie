@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetMeeting,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmWrestle,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionMeeting,
@@ -36,7 +37,8 @@ import { createMeetingDemand } from "./createMeetingDemand";
  * @param path The target's address, for the findings.
  * @returns The contact's world frame, its +Y out of the role's contacting
  *   surface and its +Z along a hand's fingers. A thing held between the two
- *   stands upright, with its +Z at the partner.
+ *   stands upright, with its +Z at the partner. An elbow's is its pad's face
+ *   frame at the declared point.
  */
 export function readMeetingFrame(
   context: IAutoMovieMotionHumanActionContext,
@@ -54,6 +56,28 @@ export function readMeetingFrame(
     path,
   );
   if (refusal !== undefined) return refusal;
+  // An elbow bears on its role's still pad: the pad's own face frame at its
+  // declared point, as the tabletop contact seated it at aae68a6b2c.
+  if (target.contact === "elbow") {
+    if (meeting.kind !== "armWrestle")
+      return refuseHumanMotion(
+        {
+          performer: context.subject,
+          kind: "parameter",
+          axis: `${path}.contact`,
+          value: target.contact,
+          feasible: { kind: "alternatives", values: ["partner"] },
+          reason: `a ${meeting.kind} states no elbows`,
+          fix: "name the partner contact",
+        },
+        context.offset,
+      );
+    const pad: IAutoMovieMotionHumanArmWrestle.IParamsPad =
+      meeting.elbows[role as keyof typeof meeting.elbows];
+    return prepareReferenceFrameAt(context, {
+      target: { type: "site", entity: pad.prop, site: pad.point },
+    })(0);
+  }
 
   const sides: Record<string, AutoMovieHumanSide> = {};
   for (const [i, { name, subject, side }] of meeting.roles.entries()) {
