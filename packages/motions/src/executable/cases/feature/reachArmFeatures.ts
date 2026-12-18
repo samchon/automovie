@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
@@ -258,6 +258,89 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       name: "reach-arm-fixed-contact-at-its-own-start",
       performers: [{ subject: "a", body: "m-average" }],
       composition: staged(fixedStage(NEAR, "start"), []),
+      promises: [{ type: "refuse", axis: "stages" }],
+    },
+    {
+      // A goal, strokes from and back to it, and the goal again join without a
+      // jump at the two instants they share.
+      name: "reach-arm-stroke-joins-the-goals-at-its-ends",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: withStages(
+        [
+          { type: "goal", goal: palmOn("right", NEAR), start: "hold" },
+          strokeFrom(NEAR, "hold", "lower"),
+          { type: "goal", goal: palmOn("right", NEAR), start: "lower" },
+        ],
+        [],
+      ),
+      promises: [
+        ...landed(NEAR),
+        {
+          type: "meet",
+          a: { type: "region", subject: "a", region: "palmRight" },
+          b: { type: "world", point: NEAR },
+          during: { type: "at", instants: [LOWER] },
+          within: PALM,
+        },
+      ],
+    },
+    {
+      name: "reach-arm-stage-opening-away-from-the-end",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: withStages(
+        [
+          strokeFrom(NEAR, "hold", "lower"),
+          { type: "goal", goal: palmOn("right", LEFT_OF_NEAR), start: "lower" },
+        ],
+        [],
+      ),
+      promises: [{ type: "refuse", axis: "stages" }],
+    },
+    {
+      // The goal meets the stroke's last point in a hand turned 50 degrees.
+      name: "reach-arm-stage-turned-otherwise-at-the-same-point",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: withStages(
+        [
+          strokeFrom(NEAR, "hold", "lower"),
+          { type: "goal", goal: turnedOn(NEAR, 50), start: "lower" },
+        ],
+        [],
+      ),
+      promises: [{ type: "refuse", axis: "stages" }],
+    },
+    {
+      name: "reach-arm-two-goals-sharing-an-instant",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: withStages(
+        [
+          {
+            type: "goal",
+            goal: palmOn("right", NEAR),
+            start: "hold",
+            end: "lower",
+          },
+          { type: "goal", goal: palmOn("right", NEAR), start: "lower" },
+        ],
+        [],
+      ),
+      promises: [{ type: "refuse", axis: "stages" }],
+    },
+    {
+      name: "reach-arm-stages-overlapping",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: withStages(
+        [
+          {
+            type: "goal",
+            goal: palmOn("right", NEAR),
+            start: "hold",
+            end: "relax",
+          },
+          strokeFrom(NEAR, "lower", "relax"),
+        ],
+        [],
+      ),
       promises: [{ type: "refuse", axis: "stages" }],
     },
     {
@@ -666,6 +749,44 @@ function hangStage(margin: object | undefined): object {
   };
 }
 
+/** A right palm on a point with the hand turned about world +Y. */
+function turnedOn(point: IAutoMovieVector3, degrees: number): object {
+  return {
+    ...palmOn("right", point),
+    target: {
+      type: "world",
+      transform: {
+        position: point,
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
+          x: 0,
+          y: 1,
+          z: 0,
+        })(degrees),
+      },
+    },
+  };
+}
+
+/** Two right-palm strokes from a point 4 cm to the left and back. */
+function strokeFrom(
+  point: IAutoMovieVector3,
+  start: string,
+  end: string,
+): object {
+  return {
+    type: "stroke",
+    stroke: {
+      type: "between",
+      from: palmOn("right", point),
+      to: palmOn("right", { ...point, x: point.x + 0.04 }),
+    },
+    effector: { type: "hand", side: "right" },
+    count: 2,
+    start,
+    end,
+  };
+}
+
 /** A stroke between a point within the arm and one past it. */
 function betweenStage(): object {
   const palm = { type: "hand", side: "right" };
@@ -882,6 +1003,9 @@ const FLOOR: IAutoMovieVector3 = { x: -0.2, y: 0, z: 0.45 };
 
 /** A point ahead of the right shoulder and below it, within the arm. */
 const NEAR: IAutoMovieVector3 = { x: -0.2, y: 1.1, z: 0.45 };
+
+/** A point 20 cm to the performer's left of {@link NEAR}. */
+const LEFT_OF_NEAR: IAutoMovieVector3 = { x: 0, y: 1.1, z: 0.45 };
 
 /** A point ahead of the left shoulder and below it, within the arm. */
 const LEFT_POINT: IAutoMovieVector3 = { x: 0.2, y: 1.1, z: 0.45 };
