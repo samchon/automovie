@@ -6,7 +6,7 @@
 
 It calls `packages/archetypes/src/internal/passenger-conveyance/createEscalatorArchetype.ts#createEscalatorArchetype`, which calls:
 
-- `packages/archetypes/src/internal/passenger-conveyance/inclinesEscalator.ts#inclinesEscalator`, which lists the offered inclinations with their ratings and radii as data, leaving out 35 degrees where the source disallows it.
+- `packages/archetypes/src/internal/passenger-conveyance/inclinesEscalator.ts#inclinesEscalator`, which lists the offered inclinations with their ratings and radii as data, using `AutoMovieCoreModelCompiler.fits` to offer 35 degrees only at 0.5 m/s and a rise at most 6 m. An unspecified rise is drawn within that band.
 - `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` (model compiler), which admits the authored values and draws the rest.
 - `packages/archetypes/src/internal/passenger-conveyance/createEscalatorArchetype.ts#declareEscalator`, which states the count of horizontal steps as a threshold law, the flat run, rail offset, sides, inclined reach and upper centre as laws of `AutoMovieCoreModelCompiler.derive` (model compiler), and the upper transition as a ray that the compiler stops on a plane.
 - `packages/archetypes/src/internal/vehicle-structures/declareBoxes.ts#declareBoxes` and `packages/archetypes/src/internal/vehicle-structures/declareBars.ts#declareBars`, which turn the plate and rail lists into parts and connections.

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../architecture/building/AutoMovieArchetypeEscalator";
@@ -29,7 +30,9 @@ export function inclinesEscalator(
   rise: number | undefined,
 ): Record<`${AutoMovieArchetypeEscalator.Incline}`, Option> {
   const value = `${speed}` as const;
-  const steep: boolean = speed === 0.5 && !(rise !== undefined && rise > 6);
+  const steep: boolean =
+    AutoMovieCoreModelCompiler.fits(speed, { minimum: 0.5, maximum: 0.5 }) &&
+    (rise === undefined || AutoMovieCoreModelCompiler.fits(rise, { maximum: 6 }));
   return {
     "27.3": {
       figures: { incline: 27.3 },

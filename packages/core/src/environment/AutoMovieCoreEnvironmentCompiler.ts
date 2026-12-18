@@ -2,15 +2,39 @@ import type {
   IAutoMovieCompiledEnvironment,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieError,
+  IAutoMovieFurnishingRelation,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IEnvironmentMemory } from "../internal/environment-compiler/IEnvironmentMemory";
+import { checkFurnishingRelations } from "../internal/environment-compiler/checkFurnishingRelations";
 import { compileEnvironment } from "../internal/environment-compiler/compileEnvironment";
 import { createEnvironmentMemory } from "../internal/environment-compiler/createEnvironmentMemory";
 
 /** Computes places from what their authors declare. */
 export namespace AutoMovieCoreEnvironmentCompiler {
+  /** A relation that cannot be translated into a placement. */
+  export interface IRelationFinding {
+    readonly kind: "parameter";
+    readonly axis: string;
+    readonly value: unknown;
+    readonly reason: string;
+    readonly fix: string;
+  }
+
+  /**
+   * Check references, wall continuity and distances before resolving placements.
+   * @param pieces Room pieces in authoring order.
+   * @param overrides Absolute replacements keyed by role.
+   * @returns Every conflict in the relations still in effect.
+   */
+  export function checkRelations(
+    pieces: Readonly<Record<string, { readonly place: IAutoMovieFurnishingRelation }>>,
+    overrides: Readonly<Record<string, unknown>>,
+  ): IRelationFinding[] {
+    return checkFurnishingRelations(pieces, overrides);
+  }
+
   /**
    * Compute a declared place.
    *

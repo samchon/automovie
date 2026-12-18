@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieEnvironmentArea,
@@ -40,7 +41,9 @@ export function declareFurnishing(
   const { width, depth } = layout.room;
   const aisle: number = furnishingAisle(layout);
   const found: Omit<IArchetypeErrorInput, "archetype">[] = [...refusals];
-  if (!(width > 0 && depth > 0 && aisle > 0))
+  if (![width, depth, aisle].every((value) =>
+    AutoMovieCoreModelCompiler.fits(value, { minimum: 0, open: "minimum" }),
+  ))
     found.push({
       kind: "parameter",
       axis: "room",
@@ -143,8 +146,10 @@ function findMember(
       if (
         `${number}` === ordinal &&
         Number.isSafeInteger(number) &&
-        number >= 1 &&
-        number <= row.count
+        AutoMovieCoreModelCompiler.fits(number, {
+          minimum: 1,
+          maximum: row.count,
+        })
       )
         return { row: row.id, number, piece };
     }
