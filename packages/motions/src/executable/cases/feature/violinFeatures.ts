@@ -1,0 +1,69 @@
+import {
+  AutoMovieArchetypeInstrument,
+  AutoMovieArchetypeViolin,
+} from "@automovie/archetypes";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+
+import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanMusic } from "../../../templates/performance/music/AutoMovieMotionHumanMusic";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+
+/**
+ * A held bow is drawn along the outer string from its first sound to its lift,
+ * with the right hand keeping the bow.
+ */
+export function violinFeatures(): readonly IMotionFeatureCase[] {
+  return (["down", "up"] as const).map(
+    (direction): IMotionFeatureCase => ({
+      name: `violin-bow-${direction}`,
+      performers: [{ subject: "a", body: "m-average" }],
+      props: [
+        AutoMovieMotionHumanObject.prop(
+          "violin",
+          requireArchetypeFixture(AutoMovieArchetypeViolin.create()),
+          { at: { x: 0.15, y: 1.42, z: 0.2 }, yaw: 0, fixed: true },
+        ),
+        {
+          ...AutoMovieMotionHumanObject.prop(
+            "bow",
+            requireArchetypeFixture(
+              AutoMovieArchetypeInstrument.createViolinBow(),
+            ),
+            { at: { x: -0.2, y: 1.35, z: 0.25 }, yaw: 0 },
+          ),
+          held: { subject: "a", side: "right", site: "grip" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "bow",
+        template: AutoMovieMotionHumanMusic.bowViolin,
+        params: {
+          bow: "bow",
+          violin: "violin",
+          string: "string1",
+          direction,
+        },
+      }).node,
+      promises: [
+        { type: "order", instants: ["contact", "lift"] },
+        {
+          type: "travel",
+          point: { type: "site", prop: "bow", site: "hairFrog" },
+          from: "contact",
+          to: "lift",
+          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
+        {
+          type: "contact",
+          part: "rightHand",
+          kind: "grip",
+          with: "bow",
+          open: true,
+          during: { type: "at", instants: ["contact", "lift"] },
+        },
+      ],
+    }),
+  );
+}
