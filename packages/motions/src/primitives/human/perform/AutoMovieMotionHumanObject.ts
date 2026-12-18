@@ -2,14 +2,23 @@ import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPartKeepClear,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSoftTextile,
   IAutoMovieMotionMovement,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { readHumanObjectArticulateSite } from "../../../internal/object-articulation/readHumanObjectArticulateSite";
+import { prepareHumanGripFrame } from "../../../internal/object-grips/prepareHumanGripFrame";
+import { prepareHumanObstacleBlocking } from "../../../internal/object-obstacles/prepareHumanObstacleBlocking";
+import { prepareHumanObjectHeldFit } from "../../../internal/object-placement/prepareHumanObjectHeldFit";
 
 /**
  * Stage a model in a performance so that actions can name its affordances.
@@ -174,7 +183,35 @@ export namespace AutoMovieMotionHumanObject {
   export function prepareGrip(
     grip: IAutoMovieMotionHumanObject.IGrip,
     performer?: string,
-  ): IAutoMovieMotionFrameTarget {
+  ): IAutoMovieMotionFrameTarget;
+
+  /**
+   * Bind a prop attachment to its displayed bone.
+   *
+   * The reader requires this body's resolved bones with the selected slot
+   * present. A grip socket places its local point on its declared bone and
+   * uses that bone's world rotation. Each result owns its position and
+   * rotation.
+   *
+   * @param body The performer's body.
+   * @param grip The hand or the bone.
+   * @returns The reader of the attachment's world frame from resolved bones.
+   */
+  export function prepareGrip(
+    body: IAutoMovieMotionHumanBody,
+    grip: IAutoMovieMotionHumanObject.IGrip,
+  ): (bones: IAutoMovieResolvedBones) => IAutoMovieRigidTransform;
+
+  export function prepareGrip(
+    first: IAutoMovieMotionHumanObject.IGrip | IAutoMovieMotionHumanBody,
+    second?: string | IAutoMovieMotionHumanObject.IGrip,
+  ):
+    | IAutoMovieMotionFrameTarget
+    | ((bones: IAutoMovieResolvedBones) => IAutoMovieRigidTransform) {
+    if ("skeleton" in first)
+      return prepareHumanGripFrame(first, second as IAutoMovieMotionHumanObject.IGrip);
+    const grip: IAutoMovieMotionHumanObject.IGrip = first;
+    const performer: string | undefined = second as string | undefined;
     return grip.bone === undefined
       ? {
           type: "site",
@@ -182,6 +219,61 @@ export namespace AutoMovieMotionHumanObject {
           site: grip.side === "left" ? "gripLeft" : "gripRight",
         }
       : { type: "link", entity: performer, link: grip.bone };
+  }
+
+  /**
+   * Resolve a prop's explicit site reader or the narrow projection prepared
+   * from its bound articulation provider.
+   *
+   * @param prop The prop's articulation provider and site reader.
+   * @returns The site reader, or none.
+   */
+  export function articulateSite(
+    prop: Pick<IAutoMovieMotionHumanProp, "articulate" | "articulateSite">,
+  ): IAutoMovieMotionHumanProp["articulateSite"] {
+    return readHumanObjectArticulateSite(prop);
+  }
+
+  /**
+   * Bind the fixed offsets for a two-handed prop fit.
+   *
+   * For each grip, take `inverse(handWorld) · propWorld` at closure. The fit
+   * centers the prop's grip points on the socket midpoint and preserves their
+   * spacing.
+   *
+   * @param offsetA The first hand's fixed offset.
+   * @param offsetB The second hand's fixed offset.
+   * @returns A reader from the two displayed world grip frames, in offset
+   *   order, to a fresh world prop frame.
+   */
+  export function prepareHeld(
+    offsetA: IAutoMovieRigidTransform,
+    offsetB: IAutoMovieRigidTransform,
+  ): (
+    handA: IAutoMovieRigidTransform,
+    handB: IAutoMovieRigidTransform,
+  ) => IAutoMovieRigidTransform {
+    return prepareHumanObjectHeldFit(offsetA, offsetB);
+  }
+
+  /**
+   * The first obstacle that blocks a straight stretch of floor path for a body
+   * of the given size, if any.
+   *
+   * @param obstacles The scene's obstacles.
+   * @param need The breadth and height the body needs to pass, metres.
+   * @returns The reader of a stretch, from where it starts on the floor to
+   *   where it ends, world metres: the nearest block along it, or `null` when
+   *   it is free.
+   */
+  export function prepareBlocking(
+    obstacles: readonly IAutoMovieMotionHumanObstacle[],
+    need: IAutoMovieMotionHumanObstacle.INeed,
+  ): (
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ) => IAutoMovieMotionHumanObstacle.IBlock | null {
+    return prepareHumanObstacleBlocking(obstacles, need);
   }
 
   /** A placement as the world frame a prop states. */
