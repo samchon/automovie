@@ -33,6 +33,36 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         equals: { read: { type: "dimension", id: "length" } },
       },
+      {
+        name: "the left handle stands half the spread to the left",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "leftHandle" },
+          along: "x",
+        },
+        equals: 0.3,
+      },
+      {
+        name: "the handles stand the spread apart",
+        read: {
+          type: "distance",
+          from: { site: "rightHandle" },
+          to: { site: "leftHandle" },
+          along: "x",
+        },
+        equals: 0.6,
+      },
+      {
+        name: "the handles stand at their stated height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "rightHandle" },
+          along: "y",
+        },
+        equals: 0.9,
+      },
     ],
   },
   "dragged-log": {
@@ -65,6 +95,26 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "size", site: "bed", of: "depth" },
         equals: { read: { type: "dimension", id: "length" }, times: 0.9 },
       },
+      {
+        name: "the bed spans the sledge's width",
+        read: { type: "size", site: "bed", of: "width" },
+        equals: { read: { type: "dimension", id: "width" } },
+      },
+      {
+        name: "the bed lies at the sledge's height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "bed" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" } },
+      },
     ],
+  },
+  "dragged-harrow-of-no-width": {
+    create: () =>
+      AutoMovieArchetypeDragged.create({ kind: "harrow", width: 0 }),
+    refused: true,
   },
 };
