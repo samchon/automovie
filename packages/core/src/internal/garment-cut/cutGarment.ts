@@ -33,17 +33,23 @@ export function cutGarment(
   declared: IAutoMovieGarmentDeclaration,
 ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieArchetypeError, null> {
   const errors: IAutoMovieArchetypeError[] = [];
-  const stated = (limit: IAutoMovieGarmentLimit): boolean => typeof limit.value === "number" &&
-    [limit.above, limit.below, limit.minimum, limit.maximum].every((one) => typeof one !== "string");
   // The figures decide which elements the garment is drawn with.
   const figures: Record<string, number> = evaluateGarmentFigures(declared, errors);
-  if (errors.length) {
-    // A stated number reads no figure, so its own range names a bad input first.
-    const inputs = checkGarmentLimits(
-      declared,
-      (declared.limits ?? []).filter((limit) => stated(limit) && limit.when === undefined),
-      (value) => value as number,
+  // A figure that reads no unknown, point or width is known before drawing.
+  const early = ({ value }: IAutoMovieGarmentLimit): boolean =>
+    typeof value === "number" || (!("across" in value) && !value.of?.length &&
+      Object.keys(value.plus ?? {}).every((id) => Object.hasOwn(figures, id)));
+  const known = (declaration: IAutoMovieGarmentDeclaration, limits: readonly IAutoMovieGarmentLimit[]) =>
+    checkGarmentLimits(
+      declaration,
+      limits.filter(early),
+      (value) => readGarmentFigure(value as IAutoMovieGarmentDeclaration.Coordinate, figures,
+        () => ({ x: NaN, y: NaN })),
+      figures,
     );
+  if (errors.length) {
+    // A family's own range names the parameter a failed figure came from.
+    const inputs = known(declared, (declared.limits ?? []).filter(({ when }) => when === undefined));
     if (inputs.length) errors.splice(0, errors.length, ...inputs);
     return refused();
   }
@@ -52,20 +58,7 @@ export function cutGarment(
   const { name, pieces, seams, density, spacing } = declaration;
   const closures = declaration.closures ?? [];
   const limits = declaration.limits ?? [];
-  // A figure that reads no unknown, point or width is known before drawing.
-  const early = ({ value }: IAutoMovieGarmentLimit): boolean =>
-    typeof value === "number" || (!("across" in value) && !value.of?.length &&
-      Object.keys(value.plus ?? {}).every((id) => Object.hasOwn(figures, id)));
-  errors.push(
-    ...checkGarmentReferences(declaration),
-    ...checkGarmentLimits(
-      declaration,
-      limits.filter(early),
-      (value) => readGarmentFigure(value as IAutoMovieGarmentDeclaration.Coordinate, figures,
-        () => ({ x: NaN, y: NaN })),
-      figures,
-    ),
-  );
+  errors.push(...checkGarmentReferences(declaration), ...known(declaration, limits));
   if (errors.length) return refused();
 
   const solution: Record<string, number> = solveGarmentUnknowns(declaration, errors, figures);

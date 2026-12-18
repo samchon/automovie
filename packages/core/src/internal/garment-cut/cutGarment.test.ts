@@ -609,6 +609,20 @@ describe("cutGarment", () => {
     refuse({ ...drawn, figures: [{ id: "early", value: "late" }, ...figures] }, "figures[early]");
     refuse({ ...drawn, figures: [...figures, { id: "none", value: { least: [] } }] }, "figures[none]");
     refuse({ ...drawn, figures: [...figures, { id: "none", value: { leastBy: [] } }] }, "figures[none]");
+    // A failed figure is named once, by the family's range that reads it where there is one.
+    const failed: Declaration = {
+      ...drawn,
+      figures: [
+        { id: "drop", value: { sum: [NaN, 1] } },
+        { id: "half", value: { product: ["drop", 0.5] } },
+        ...figures,
+      ],
+    };
+    refuse(failed, "figures[drop]");
+    refuse({
+      ...failed,
+      limits: [{ path: "hipDrop", value: { at: 0, plus: { drop: 1 } }, above: 0, reason: "the hip lies below the waist" }],
+    }, "hipDrop");
     refuse({
       ...drawn,
       unknowns: [{ id: "width", below: 1 }],

@@ -17,7 +17,8 @@ import { createGarmentError } from "./createGarmentError";
  * states them.
  *
  * @returns Every figure's value by id. A figure that reads one not before it,
- *   or has no finite value, is refused.
+ *   or has no finite value of its own, is refused; one that fails only through
+ *   a failed figure it reads is not named again.
  */
 export function evaluateGarmentFigures(
   declaration: IAutoMovieGarmentDeclaration,
@@ -26,11 +27,13 @@ export function evaluateGarmentFigures(
   const values: Record<string, number> = {};
   for (const { id, value } of declaration.figures ?? []) {
     const missing: string[] = [];
+    // A figure that reads a failed one fails with it; only the first is named.
+    let inherited: boolean = false;
     const result: number = evaluate(value);
     if (missing.length)
       errors.push(createGarmentError(declaration, `figures[${id}]`, value,
         `${missing.map((name) => `"${name}"`).join(", ")} is no figure before "${id}"`));
-    else if (!Number.isFinite(result))
+    else if (!Number.isFinite(result) && !inherited)
       errors.push(createGarmentError(declaration, `figures[${id}]`, value,
         `"${id}" has no finite value`));
     values[id] = result;
@@ -38,7 +41,10 @@ export function evaluateGarmentFigures(
     function evaluate(formula: IAutoMovieGarmentDeclaration.Formula): number {
       if (typeof formula === "number") return formula;
       if (typeof formula === "string") {
-        if (Object.hasOwn(values, formula)) return values[formula]!;
+        if (Object.hasOwn(values, formula)) {
+          if (!Number.isFinite(values[formula]!)) inherited = true;
+          return values[formula]!;
+        }
         missing.push(formula);
         return NaN;
       }
