@@ -73,6 +73,24 @@ describe("an ox's yoke and pack", (): void => {
     }
   });
 
+  test("carries a yoke down to the least neck place its refusal states", (): void => {
+    const behind = ox({ yoke: { ...YOKE, neckAt: 0.02 } });
+    assert.ok(!behind.success);
+    const range = behind.errors.find(({ path }) =>
+      path.endsWith("yoke.neckAt"),
+    )?.feasible;
+    assert.ok(range?.kind === "range" && range.minimum !== null);
+    const least: number = range.minimum;
+    assert.equal(
+      ox({ yoke: { ...YOKE, neckAt: least + 1e-6 } }).success,
+      true,
+    );
+    assert.equal(
+      ox({ yoke: { ...YOKE, neckAt: least - 1e-6 } }).success,
+      false,
+    );
+  });
+
   test("refuses a pack the barrel cannot carry, naming the field", (): void => {
     for (const [pack, field] of [
       [{ ...PACK, width: 10 }, "width"],
