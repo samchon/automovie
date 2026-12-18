@@ -167,6 +167,97 @@ describe("draftEnvironmentPassage", (): void => {
     assert.equal(error!.value, "east/ground/gate");
     assert.equal(rest.length, 0);
   });
+
+  it("refuses non-finite and non-positive sizes and step limits", (): void => {
+    const cases: readonly [IAutoMovieEnvironmentPassage, string, number][] = [
+      [
+        {
+          ...span("low", "high", { type: "bridge", thickness: 0.2 }),
+          width: Number.NaN,
+        },
+        "width",
+        Number.NaN,
+      ],
+      [
+        {
+          ...span("low", "high", { type: "bridge", thickness: 0.2 }),
+          width: 0,
+        },
+        "width",
+        0,
+      ],
+      [
+        {
+          ...span("low", "high", { type: "bridge", thickness: 0.2 }),
+          width: undefined as unknown as number,
+        },
+        "width",
+        undefined as unknown as number,
+      ],
+      [
+        {
+          ...span("low", "high", { type: "bridge", thickness: 0.2 }),
+          headroom: Number.POSITIVE_INFINITY,
+        },
+        "headroom",
+        Number.POSITIVE_INFINITY,
+      ],
+      [
+        {
+          ...span("low", "high", { type: "bridge", thickness: 0.2 }),
+          headroom: 0,
+        },
+        "headroom",
+        0,
+      ],
+      [
+        span("low", "high", { type: "bridge", thickness: Number.NaN }),
+        "form.thickness",
+        Number.NaN,
+      ],
+      [
+        span("low", "high", { type: "ramp", thickness: 0, maximumSlope: 0.5 }),
+        "form.thickness",
+        0,
+      ],
+      [
+        span("low", "high", {
+          type: "ramp",
+          thickness: 0.2,
+          maximumSlope: Number.NaN,
+        }),
+        "form.maximumSlope",
+        Number.NaN,
+      ],
+      [
+        span("low", "high", { type: "ramp", thickness: 0.2, maximumSlope: 0 }),
+        "form.maximumSlope",
+        0,
+      ],
+      [
+        span("low", "high", {
+          type: "stairs",
+          steps: { count: 4, maximumRiser: 0 },
+        }),
+        "form.steps.maximumRiser",
+        0,
+      ],
+      [
+        span("low", "high", { type: "stairs", steps: { count: 0 } }),
+        "form.steps.count",
+        0,
+      ],
+    ];
+    for (const [content, axis, value] of cases) {
+      const errors = refuse(content);
+      assert.equal(errors.length, 1, `${axis}: ${JSON.stringify(errors)}`);
+      assert.equal(errors[0]!.path, `entries.span.content.${axis}`);
+      assert.ok(
+        Object.is(errors[0]!.value, value),
+        `${String(errors[0]!.value)} is not ${String(value)}`,
+      );
+    }
+  });
 });
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {

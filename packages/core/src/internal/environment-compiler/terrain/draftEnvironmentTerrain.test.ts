@@ -4,6 +4,7 @@ import { describe, it } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
 import type {
   IAutoMovieCompiledEnvironment,
+  IAutoMovieEnvironmentBuilding,
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentGrade,
   IAutoMovieEnvironmentMass,
@@ -20,6 +21,8 @@ import { AutoMovieCoreSpace } from "../../../space/AutoMovieCoreSpace";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import { compileEnvironment } from "../compileEnvironment";
 import { createEnvironmentMemory } from "../createEnvironmentMemory";
+import { TERRAIN_CELL_LIMIT } from "./TERRAIN_CELL_LIMIT";
+import { TERRAIN_PLANT_LIMIT } from "./TERRAIN_PLANT_LIMIT";
 
 describe("draftEnvironmentTerrain", (): void => {
   it("levels the ground beneath an entry and stands others on it", (): void => {
@@ -966,6 +969,201 @@ describe("draftEnvironmentTerrain", (): void => {
         ["regions.lawn", "holes.one"],
         ["regions.bed", "holes.one"],
       ],
+    );
+  });
+
+  it("refuses a pad with holes", (): void => {
+    const errors = refuse([
+      {
+        id: "land",
+        content: terrain({
+          pads: [
+            {
+              id: "yard",
+              area: {
+                type: "outline",
+                outline: {
+                  type: "polygon",
+                  vertices: [
+                    { x: 5, z: 5 },
+                    { x: 15, z: 5 },
+                    { x: 15, z: 15 },
+                    { x: 5, z: 15 },
+                  ],
+                  holes: [
+                    [
+                      { x: 8, z: 8 },
+                      { x: 12, z: 8 },
+                      { x: 12, z: 12 },
+                      { x: 8, z: 12 },
+                    ],
+                  ],
+                },
+              },
+              grade: GRADE,
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      ["entries.land.content.pads.yard.area.outline.holes"],
+    );
+    assert.match(errors[0]!.reason, /a pad has no holes/);
+  });
+
+  it("levels the ground under a building's footprint", (): void => {
+    const house: IAutoMovieEnvironmentBuilding = {
+      type: "building",
+      wallThickness: 0.2,
+      slabThickness: 0.1,
+      finish: { color: "#c0c0c0" },
+      levels: [
+        {
+          id: "ground",
+          height: 2.5,
+          rooms: [{ id: "hall", outline: box(10, 10, 4, 3) }],
+        },
+      ],
+    };
+    const place = compile([
+      { id: "house", content: house },
+      {
+        id: "land",
+        content: terrain({
+          pads: [
+            {
+              id: "yard",
+              area: { type: "entry", entry: "house" },
+              grade: GRADE,
+              open: true,
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.ok(
+      vclose(at(place, "land/pads/yard"), { x: 12, y: 0, z: 11.5 }),
+    );
+    const land = {
+      id: "land",
+      surfaces: place.stage.space!.surfaces.filter(({ id }) =>
+        id.startsWith("yard/land/"),
+      ),
+      walkable: place.stage.space!.walkable.filter((id) =>
+        id.startsWith("yard/land/"),
+      ),
+    };
+    const heightAt = AutoMovieCoreSpace.prepareHeightAt(land);
+    assert.equal(heightAt(12, 11.5), null);
+    assert.ok(nclose(heightAt(5, 5)!, 0, 1e-9));
+  });
+
+  it("names a terrain anchor that no entry gives", (): void => {
+    const errors = refuse([
+      {
+        id: "land",
+        content: terrain({
+          pads: [
+            {
+              id: "p",
+              area: {
+                type: "outline",
+                outline: box(2, 2, 2, 2),
+                on: "ghost",
+              },
+              grade: GRADE,
+            },
+            {
+              id: "q",
+              area: { type: "outline", outline: box(6, 2, 2, 2) },
+              height: { type: "anchor", anchor: "ghost" },
+              grade: GRADE,
+            },
+          ],
+          paths: [
+            {
+              id: "way",
+              points: [
+                { type: "anchor", anchor: "ghost" },
+                { type: "local", x: 20, z: 10, height: 0 },
+              ],
+              width: 1,
+              grade: GRADE,
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [
+        ["entries.land.content.pads.p.area.on", "ghost"],
+        ["entries.land.content.pads.q.height.anchor", "ghost"],
+        ["entries.land.content.paths.way.points.0", "ghost"],
+      ],
+    );
+  });
+
+  it("refuses a planting whose search needs too many cells", (): void => {
+    const spacing: number = 0.04;
+    const errors = refuse([
+      {
+        id: "land",
+        content: terrain({
+          plantings: [
+            {
+              id: "woods",
+              area: box(1, 1, 38, 28),
+              spacing,
+              species: [{ id: "oak", model: MODEL, trunk: 0.1 }],
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [["entries.land.content.plantings.woods.spacing", spacing]],
+    );
+    assert.match(
+      errors[0]!.reason,
+      new RegExp(`more than ${TERRAIN_CELL_LIMIT}`),
+    );
+  });
+
+  it("refuses a planting count above the plant limit", (): void => {
+    const count: number = TERRAIN_PLANT_LIMIT + 1;
+    const errors = refuse([
+      {
+        id: "land",
+        content: terrain({
+          plantings: [
+            {
+              id: "woods",
+              area: box(1, 1, 38, 28),
+              spacing: 2,
+              count,
+              species: [{ id: "oak", model: MODEL, trunk: 0.1 }],
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [["entries.land.content.plantings.woods.count", count]],
+    );
+    assert.deepEqual(
+      "feasible" in errors[0]! && errors[0]!.feasible,
+      {
+        kind: "range",
+        minimum: 1,
+        maximum: TERRAIN_PLANT_LIMIT,
+        unit: "",
+        whole: true,
+      },
     );
   });
 });

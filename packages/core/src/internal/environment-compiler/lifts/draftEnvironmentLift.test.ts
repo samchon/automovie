@@ -397,6 +397,63 @@ describe("draftEnvironmentLift", (): void => {
       ["entries.lift.content.stops.roof.at", "entries.lift.content.gap"],
     );
   });
+
+  it("refuses an invalid landing or shaft finish", (): void => {
+    const errors = refuse([
+      {
+        id: "lift",
+        content: lift({
+          landing: { ...LANDING, finish: { color: "red" } },
+          shaft: { ...SHAFT, finish: { color: "red" } },
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      [
+        "entries.lift.content.landing.finish",
+        "entries.lift.content.shaft.finish",
+      ],
+    );
+  });
+
+  it("refuses a landing that states no thickness", (): void => {
+    const errors = refuse([
+      {
+        id: "lift",
+        content: lift({
+          landing: {
+            ...LANDING,
+            thickness: undefined as unknown as number,
+          },
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      ["entries.lift.content.landing.thickness"],
+    );
+  });
+
+  it("refuses two stops with one name", (): void => {
+    const errors = refuse([
+      {
+        id: "lift",
+        content: lift({
+          stops: [
+            { id: "lobby", at: { type: "local", height: 0 } },
+            { id: "lobby", at: { type: "local", height: 7 } },
+          ],
+          rest: { stop: "lobby", doors: "closed" },
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [["entries.lift.content.stops.lobby", "lobby"]],
+    );
+    assert.match(errors[0]!.reason, /already has a stop "lobby"/);
+  });
 });
 
 const QUARTER: IAutoMovieQuaternion = {

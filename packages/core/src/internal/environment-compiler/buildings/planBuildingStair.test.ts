@@ -74,6 +74,39 @@ describe("planBuildingStair", (): void => {
       ["stairs.stair.run.from.z", "stairs.stair.run.to.x"],
     );
   });
+
+  it("refuses a flight whose storey or room is missing", (): void => {
+    const stair: IAutoMovieEnvironmentStair = {
+      id: "stair",
+      from: { level: "attic", room: "a" },
+      to: { level: "ground", room: "cellar" },
+      run: {
+        type: "going",
+        from: { x: 1, z: 0.5 },
+        heading: 90,
+        going: 0.17,
+      },
+      width: 0.8,
+      steps: { count: 14 },
+    };
+    const findings: IEnvironmentFinding[] = [];
+    assert.equal(
+      planBuildingStair(
+        BUILDING,
+        [0, 2.7],
+        stair,
+        "stairs.stair",
+        (finding) => findings.push(finding),
+      ),
+      null,
+    );
+    assert.deepEqual(
+      findings.map(({ axis }) => axis),
+      ["stairs.stair.from", "stairs.stair.to"],
+    );
+    assert.match(findings[0]!.reason, /no storey "attic"/);
+    assert.match(findings[1]!.reason, /storey "ground" has no room "cellar"/);
+  });
 });
 
 const BUILDING: IAutoMovieEnvironmentBuilding = {

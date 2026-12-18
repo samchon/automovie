@@ -3,6 +3,7 @@ import { describe, it } from "vitest";
 
 import type { IAutoMovieFurnishingRelation } from "@automovie/interface";
 
+import { AutoMovieCoreEnvironmentCompiler } from "../../environment/AutoMovieCoreEnvironmentCompiler";
 import { checkFurnishingRelations } from "./checkFurnishingRelations";
 
 describe("checkFurnishingRelations", (): void => {
@@ -75,6 +76,19 @@ describe("checkFurnishingRelations", (): void => {
     assert.deepEqual(
       found.map(({ axis }) => axis),
       ["cup.place.distance", "board.place.elevation"],
+    );
+  });
+
+  it("reports the same findings through the public checkRelations wrapper", (): void => {
+    const content = pieces([
+      ["sofa", { kind: "at", at: { x: 0, z: 0 } }],
+      ["cup", { kind: "facing", target: "sofa", distance: -2 }],
+    ]);
+    const direct = checkFurnishingRelations(content, {});
+    assert.ok(direct.length > 0);
+    assert.deepEqual(
+      AutoMovieCoreEnvironmentCompiler.checkRelations(content, {}),
+      direct,
     );
   });
 });

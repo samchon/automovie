@@ -17,7 +17,7 @@ describe("findBuildingWalls", (): void => {
       (finding) => findings.push(finding),
     );
     assert.ok(plan !== null);
-    assert.deepEqual(findings, []);
+    assert.equal(findings.length, 0);
     assert.deepEqual(
       findBuildingWalls(
         plan,
@@ -36,7 +36,7 @@ describe("findBuildingWalls", (): void => {
         plan.points[to]!.y === 0,
       )],
     );
-    assert.deepEqual(findings, []);
+    assert.equal(findings.length, 0);
     assert.deepEqual(
       findBuildingWalls(
         plan,

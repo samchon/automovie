@@ -51,6 +51,55 @@ describe("draftEnvironmentObject", (): void => {
       ["entries.room.content.anchors.seat"],
     );
   });
+
+  it("refuses non-unit and non-finite anchor rotations", (): void => {
+    for (const rotation of [
+      { x: 0, y: 0, z: 0, w: 2 },
+      { x: Number.NaN, y: 0, z: 0, w: 1 },
+    ]) {
+      const content: IAutoMovieEnvironmentObject = {
+        type: "object",
+        model: { type: "compiled", model: MODEL },
+        anchors: {
+          seat: { position: { x: 0, y: 0, z: 0 }, rotation },
+        },
+      };
+      const result = compileEnvironment(
+        { id: "yard", entries: [{ id: "room", content }] },
+        createEnvironmentMemory(),
+      );
+      assert.ok(!result.success);
+      assert.deepEqual(
+        result.errors.map(({ path }) => path),
+        ["entries.room.content.anchors.seat"],
+      );
+      assert.match(result.errors[0]!.reason, /rotation|finite/);
+    }
+  });
+
+  it("refuses non-unit and non-finite object place turns", (): void => {
+    const content: IAutoMovieEnvironmentObject = {
+      type: "object",
+      model: { type: "compiled", model: MODEL },
+    };
+    for (const turn of [
+      { x: 0, y: 0, z: 0, w: 2 },
+      { x: Number.NaN, y: 0, z: 0, w: 1 },
+    ]) {
+      const result = compileEnvironment(
+        {
+          id: "yard",
+          entries: [{ id: "room", content, place: { turn } }],
+        },
+        createEnvironmentMemory(),
+      );
+      assert.ok(!result.success);
+      assert.deepEqual(
+        result.errors.map(({ path }) => path),
+        ["entries.room.place.turn"],
+      );
+    }
+  });
 });
 
 function block(): IAutoMovieModel {

@@ -253,6 +253,75 @@ describe("draftEnvironmentRide", (): void => {
       ["entries.coaster.content.rail.width"],
     );
   });
+
+  it("refuses a car with no measured part", (): void => {
+    const empty: IAutoMovieModel = {
+      id: "empty",
+      name: "empty",
+      origin: "generated",
+      parts: [],
+      skeleton: null,
+      body: null,
+      materials: [],
+      asset: null,
+    };
+    const errors = refuse([
+      {
+        id: "coaster",
+        content: ride({
+          cars: [
+            FRONT,
+            { ...REAR, model: { type: "compiled", model: empty } },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [["entries.coaster.content.cars.rear.model", "empty"]],
+    );
+    assert.match(errors[0]!.reason, /no measured part/);
+  });
+
+  it("refuses a boarding site that names no side", (): void => {
+    const centered: IAutoMovieModel = {
+      ...CAR,
+      affordances: CAR.affordances!.map((site) =>
+        site.id === "board"
+          ? {
+              ...site,
+              frame: {
+                ...site.frame,
+                translation: { ...site.frame.translation, x: 0 },
+              },
+            }
+          : site,
+      ),
+    };
+    for (const [model, boarding] of [
+      [CAR, "ghost"],
+      [centered, "board"],
+    ] as const) {
+      const errors = refuse([
+        {
+          id: "coaster",
+          content: ride({
+            cars: [
+              {
+                ...FRONT,
+                boarding,
+                model: { type: "compiled", model },
+              },
+            ],
+          }),
+        },
+      ]);
+      assert.deepEqual(
+        errors.map(({ path, value }) => [path, value]),
+        [["entries.coaster.content.cars.front.boarding", boarding]],
+      );
+    }
+  });
 });
 
 const LINE: IAutoMovieVector3[] = [

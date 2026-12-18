@@ -4,7 +4,9 @@ import { describe, it } from "vitest";
 import type {
   IAutoMovieEnvironmentBuilding,
   IAutoMovieEnvironmentLevel,
+  IAutoMovieEnvironmentOpeningFill,
   IAutoMovieEnvironmentOutline,
+  IAutoMovieModel,
 } from "@automovie/interface";
 
 import { compileEnvironment } from "../compileEnvironment";
@@ -137,6 +139,143 @@ describe("draftEnvironmentBuilding validation", (): void => {
     assert.equal(errors[2]!.value, -1);
     assert.ok(Number.isNaN(Number(errors[3]!.value)));
     assert.ok(Number.isNaN(Number(errors[4]!.value)));
+  });
+
+  it("refuses duplicate wall thickness and finish overrides", (): void => {
+    const south = {
+      from: { x: 0, z: 0 },
+      to: { x: 4, z: 0 },
+    } as const;
+    const base = building([room("a")]);
+    const errors = refuse({
+      ...base,
+      levels: [
+        {
+          ...base.levels[0]!,
+          walls: [
+            {
+              from: "a",
+              to: null,
+              edge: south,
+              thickness: 0.25,
+              finish: { color: "#808080" },
+            },
+            {
+              from: "a",
+              to: null,
+              edge: south,
+              thickness: 0.3,
+              finish: { color: "#909090" },
+            },
+          ],
+        },
+      ],
+    });
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      [
+        "entries.house.content.levels.ground.walls.1.thickness",
+        "entries.house.content.levels.ground.walls.1.finish",
+      ],
+    );
+  });
+
+  it("refuses an invalid wall override finish", (): void => {
+    const base = building([room("a")]);
+    const errors = refuse({
+      ...base,
+      levels: [
+        {
+          ...base.levels[0]!,
+          walls: [
+            {
+              from: "a",
+              to: null,
+              edge: { from: { x: 0, z: 0 }, to: { x: 4, z: 0 } },
+              finish: { color: "red" },
+            },
+          ],
+        },
+      ],
+    });
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      ["entries.house.content.levels.ground.walls.0.finish"],
+    );
+    assert.match(errors[0]!.reason, /sRGB color/);
+  });
+
+  it("refuses invalid void and model opening fills and invalid fill branches", (): void => {
+    const south = {
+      from: { x: 0, z: 0 },
+      to: { x: 4, z: 0 },
+    } as const;
+    const empty: IAutoMovieModel = {
+      id: "empty",
+      name: "empty",
+      origin: "generated",
+      parts: [],
+      skeleton: null,
+      body: null,
+      materials: [],
+      asset: null,
+    };
+    const errors = refuse(
+      building([room("a")], [
+        {
+          id: "void",
+          kind: "passage",
+          wall: { from: "a", to: null, edge: south },
+          fill: { type: "void", width: 0, height: -1 },
+        },
+        {
+          id: "model",
+          kind: "window",
+          wall: { from: "a", to: null, edge: south },
+          fill: {
+            type: "model",
+            model: { type: "compiled", model: empty },
+          },
+        },
+        {
+          id: "branch",
+          kind: "window",
+          wall: { from: "a", to: null, edge: south },
+          fill: {
+            type: "sliding",
+            width: 1,
+            height: 2,
+          } as unknown as IAutoMovieEnvironmentOpeningFill,
+        },
+      ]),
+    );
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      [
+        "entries.house.content.levels.ground.openings.void.fill.width",
+        "entries.house.content.levels.ground.openings.void.fill.height",
+        "entries.house.content.levels.ground.openings.model.fill.model",
+        "entries.house.content.levels.ground.openings.branch.fill.type",
+      ],
+    );
+    assert.equal(errors[0]!.value, 0);
+    assert.equal(errors[1]!.value, -1);
+    assert.equal(errors[2]!.value, "empty");
+    assert.equal(errors[3]!.value, "sliding");
+  });
+
+  it("refuses a building with no rooms or levels", (): void => {
+    const noRooms = refuse(building([]));
+    assert.deepEqual(
+      noRooms.map(({ path }) => path),
+      ["entries.house.content.levels.ground.rooms"],
+    );
+    const base = building([room("a")]);
+    const noLevels = refuse({ ...base, levels: [] });
+    assert.deepEqual(
+      noLevels.map(({ path }) => path),
+      ["entries.house.content.levels"],
+    );
   });
 });
 

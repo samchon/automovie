@@ -669,6 +669,90 @@ describe("draftEnvironmentFurnishing", (): void => {
     assert.equal(new Set(result.value.stage.set.map(({ model }) => model)).size, 1);
     stands(result.value, "two/sofa", { x: 9, y: 0, z: -1 });
   });
+
+  it("refuses non-finite at, gap and heading values", (): void => {
+    const errors = refuse(
+      room([
+        piece("sofa", SOFA, { type: "wall", wall: "-z" }),
+        piece("table", TABLE, {
+          type: "beside",
+          piece: "sofa",
+          side: "front",
+          gap: Number.NaN,
+        }),
+        piece("cup", CUP, {
+          type: "on",
+          piece: "table",
+          site: "top",
+          at: { x: Number.NaN, z: Number.POSITIVE_INFINITY },
+          heading: Number.NEGATIVE_INFINITY,
+        }),
+        piece("lamp", CUP, {
+          type: "at",
+          at: { x: 0, z: 0 },
+          heading: Number.POSITIVE_INFINITY,
+        }),
+      ]),
+    );
+    assert.deepEqual(
+      errors.map(({ path, value }) => [
+        path.slice("entries.room.content.pieces.".length),
+        value,
+      ]),
+      [
+        ["table.relation.gap", Number.NaN],
+        ["cup.relation.heading", Number.NEGATIVE_INFINITY],
+        ["cup.relation.at.x", Number.NaN],
+        ["cup.relation.at.z", Number.POSITIVE_INFINITY],
+        ["lamp.relation.heading", Number.POSITIVE_INFINITY],
+      ],
+    );
+  });
+
+  it("refuses a free space that states both width and minimumWidth", (): void => {
+    const errors = refuse(
+      room([
+        {
+          ...piece("sofa", SOFA, { type: "at", at: { x: 0, z: 0 } }),
+          clear: [
+            {
+              name: "reach",
+              side: "front",
+              depth: 0.5,
+              width: 1,
+              minimumWidth: 0.8,
+            },
+          ],
+        },
+      ]),
+    );
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [["entries.room.content.pieces.sofa.clear.reach.minimumWidth", 0.8]],
+    );
+  });
+
+  it("refuses two keepClear areas with one name", (): void => {
+    const errors = refuse({
+      type: "furnishing",
+      room: { type: "size", width: 3.8, depth: 3 },
+      keepClear: [
+        {
+          id: "door",
+          outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 },
+        },
+        {
+          id: "door",
+          outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 },
+        },
+      ],
+    });
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [["entries.room.content.keepClear.door", "door"]],
+    );
+    assert.match(errors[0]!.reason, /two areas are named "door"/);
+  });
 });
 
 /** Where a frame stands and which way its front looks. */
