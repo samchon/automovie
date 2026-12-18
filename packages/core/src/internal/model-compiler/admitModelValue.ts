@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { createModelError } from "./createModelError";
+import { fitsModelValue } from "./fitsModelValue";
 
 /** Refuse an author's value outside its band, or `null` when it lies inside. */
 export function admitModelValue(
@@ -12,13 +13,7 @@ export function admitModelValue(
   value: number,
   band: IAutoMovieModelBand,
 ): IAutoMovieArchetypeError | null {
-  if (
-    Number.isFinite(value) &&
-    value >= band.minimum &&
-    value <= band.maximum &&
-    (band.whole !== true || Number.isInteger(value))
-  )
-    return null;
+  if (fitsModelValue(value, band)) return null;
   return createModelError({
     kind: "parameter",
     archetype: family,

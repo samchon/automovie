@@ -15,10 +15,46 @@ import type { IModelCompilation } from "../internal/model-compiler/IModelCompila
 import { compileModelDeclaration } from "../internal/model-compiler/compileModelDeclaration";
 import { deriveModelDimension } from "../internal/model-compiler/deriveModelDimension";
 import { drawModel } from "../internal/model-compiler/drawModel";
+import { fitsModelValue } from "../internal/model-compiler/fitsModelValue";
 import { spreadModelFigures } from "../internal/model-compiler/spreadModelFigures";
 
 /** Computes models from what their families declare. */
 export namespace AutoMovieCoreModelCompiler {
+  /**
+   * Check a dimension against the limits imposed by other parts.
+   *
+   * @param value Dimension in the same unit as the limits.
+   * @param range Optional bounds, inclusive unless marked open.
+   * @returns Whether the value is finite and meets every stated restriction.
+   */
+  export function fits(
+    value: number,
+    range: {
+      minimum?: number;
+      maximum?: number;
+      open?: "minimum" | "maximum" | "both";
+      whole?: boolean;
+    },
+  ): boolean {
+    return fitsModelValue(value, range);
+  }
+
+  /**
+   * Form a single-value band from a measurement subject to a lower limit.
+   * A draw compares the original input with this band and refuses a shortfall.
+   *
+   * @param measurement Measured dimension in the band's unit.
+   * @param band Lower limit, unit and source of the measurement.
+   * @returns A band fixed at the greater of the measurement and the limit.
+   */
+  export function fixedBand(
+    measurement: number,
+    band: Omit<IAutoMovieModelBand, "maximum">,
+  ): IAutoMovieModelBand {
+    const value: number = Math.max(measurement, band.minimum);
+    return { ...band, minimum: value, maximum: value };
+  }
+
   /**
    * Decide a variant's dimensions and choices.
    *
