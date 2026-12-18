@@ -17,8 +17,125 @@ export function reactionFeatures(): readonly IMotionFeatureCase[] {
     ...THREATS.map(([label, at]) => flinch(label, at)),
     ...THREATS.map(([label, at]) => stagger(label, at)),
     knockdown(),
+    ...THREATS.map(([label, at]) =>
+      single(
+        `reaction-startle-${label}`,
+        {
+          name: "startle",
+          template: AutoMovieMotionHumanReaction.startle,
+          params: { target: from(at) },
+        },
+        [{ type: "order", instants: [START, "stroke", "relax"] }],
+      ),
+    ),
+    ...THREATS.map(([label, at]) =>
+      single(
+        `reaction-grabbed-${label}`,
+        {
+          name: "grabbed",
+          template: AutoMovieMotionHumanReaction.grabbed,
+          params: { target: from(at) },
+        },
+        [{ type: "order", instants: ["strokeStart", "stroke", "relax"] }],
+      ),
+    ),
+    ...THREATS.map(([label, at]) =>
+      single(
+        `reaction-shoved-${label}`,
+        {
+          name: "shoved",
+          template: AutoMovieMotionHumanReaction.shoved,
+          params: { target: from(at) },
+        },
+        [{ type: "order", instants: ["tipped", "caught"] }],
+      ),
+    ),
+    single(
+      "reaction-duck",
+      {
+        name: "duck",
+        template: AutoMovieMotionHumanReaction.duck,
+        params: {},
+      },
+      [
+        { type: "order", instants: ["descend", "lowest", "ascend"] },
+        {
+          // The hips sink under the threat's line.
+          type: "travel",
+          point: { type: "joint", bone: "hips" },
+          from: START,
+          to: "lowest",
+          measure: "height",
+          maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
+        { type: "end", base: "standing" },
+      ],
+    ),
+    single(
+      "reaction-dive-for-cover",
+      {
+        name: "dive",
+        template: AutoMovieMotionHumanReaction.diveForCover,
+        params: {},
+      },
+      [{ type: "end", base: "lying" }],
+    ),
+    ...(["left", "right"] as const).map((side) =>
+      single(
+        `reaction-slip-on-ice-${side}`,
+        {
+          name: "slip",
+          template: AutoMovieMotionHumanReaction.slipOnIce,
+          params: { side, travel: SLIP, slip: 0.3, recover: 1, lean: 15 },
+        },
+        [
+          { type: "order", instants: ["slipped", "caught", "recovered"] },
+          {
+            // The slipping heel slides ahead by the distance asked.
+            type: "travel",
+            point: { type: "joint", bone: `${side}Foot` },
+            from: START,
+            to: "caught",
+            measure: "floor",
+            minimum: SLIP - AutoMovieCoreFilmTolerance.SITE,
+            maximum: SLIP + AutoMovieCoreFilmTolerance.SITE,
+          },
+          { type: "end", base: "standing" },
+        ],
+      ),
+    ),
+    single(
+      "reaction-balance-recovery",
+      {
+        name: "recovery",
+        template: AutoMovieMotionHumanReaction.balanceRecovery,
+        params: { impulse: { x: 0, y: 0, z: -30 }, wait: 0.3, recover: 1.5 },
+      },
+      [
+        { type: "order", instants: [START, "disturbed", END] },
+        { type: "end", base: "standing" },
+      ],
+    ),
   ];
 }
+
+/** One reaction played by one standing performer. */
+function single<P extends object>(
+  name: string,
+  play: Parameters<ReturnType<typeof AutoMovieMotionHumanChain.subject>["play"]>[0] &
+    object & { params?: P },
+  promises: IMotionFeatureCase["promises"],
+): IMotionFeatureCase {
+  return {
+    name,
+    performers: [{ subject: "a", body: "m-average" }],
+    composition: AutoMovieMotionHumanChain.subject("a").play(play).node,
+    promises,
+  };
+}
+
+/** The distance the slipping heel is asked to slide, metres. */
+const SLIP: number = 0.3;
 
 /** A flinch from a threat. */
 function flinch(label: string, at: IAutoMovieVector3): IMotionFeatureCase {
