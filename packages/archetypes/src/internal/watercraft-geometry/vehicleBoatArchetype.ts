@@ -2,7 +2,6 @@ import type { IAutoMovieVehicleHull } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { readHullOar } from "./readHullOar";
 
 /** The boat's waterline, and a rowboat's one rower with their two oars. */
@@ -13,10 +12,10 @@ export function vehicleBoatArchetype(
   >,
 ): IAutoMovieVehicleHull<AutoMovieArchetypeBoat.Affordance> {
   const { length, beam, bladeLength } = boat.dimensions;
-  const half: number = sumArchetypeTerms([0.5, length!]);
-  const side: number = sumArchetypeTerms([0.5, beam!]);
-  const aft: number = sumArchetypeTerms([-1, half]);
-  const starboard: number = sumArchetypeTerms([-1, side]);
+  const half: number = 0.5 * length!;
+  const side: number = 0.5 * beam!;
+  const aft: number = -half;
+  const starboard: number = -side;
   return {
     type: "hull",
     samples: [

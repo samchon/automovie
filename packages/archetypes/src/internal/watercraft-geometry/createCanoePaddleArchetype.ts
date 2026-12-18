@@ -6,7 +6,6 @@ import type {
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCanoePaddle } from "../../vehicles/water/AutoMovieArchetypeCanoePaddle";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { CANOE_PADDLE_BANDS } from "./CANOE_PADDLE_BANDS";
 import { CANOE_PADDLE_UNITS } from "./CANOE_PADDLE_UNITS";
 import { declarePaddleBlade } from "./declarePaddleBlade";
@@ -45,9 +44,9 @@ function declareCanoePaddle(
   const wood: string = "#b7854d";
   const shaft: number = 0.0155;
   const grip = { radius: 0.017, length: 0.11 };
-  const tip: number = sumArchetypeTerms([-0.5, d.length]);
-  const shoulder: number = sumArchetypeTerms([1, tip], [1, d.bladeLength]);
-  const top: number = sumArchetypeTerms([0.5, d.length], [-grip.radius]);
+  const tip: number = -0.5 * d.length;
+  const shoulder: number = (tip + d.bladeLength);
+  const top: number = (0.5 * d.length - grip.radius);
   return {
     id,
     name: "canoe paddle",
@@ -88,7 +87,7 @@ function declareCanoePaddle(
         id: "shaftGrip",
         kind: "handle",
         symmetry: "round",
-        at: { part: null, offset: { x: sumArchetypeTerms([1, shoulder], [0.24]) } },
+        at: { part: null, offset: { x: (shoulder + 0.24) } },
         grip: "power",
         aperture: 2 * shaft,
         length: 0.14,
@@ -114,7 +113,7 @@ function declareCanoePaddle(
           offset: { x: tip },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        width: sumArchetypeTerms([0.66, d.bladeWidth]),
+        width: 0.66 * d.bladeWidth,
         depth: 0.009,
       },
     ],

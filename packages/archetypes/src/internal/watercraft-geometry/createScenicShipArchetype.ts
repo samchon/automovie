@@ -11,7 +11,6 @@ import type { AutoMovieArchetypeScenicShip } from "../../vehicles/water/AutoMovi
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { SCENIC_SHIP_PASSAGE } from "./SCENIC_SHIP_PASSAGE";
 import { SCENIC_SHIP_PROFILES } from "./SCENIC_SHIP_PROFILES";
 import { SCENIC_SHIP_UNITS } from "./SCENIC_SHIP_UNITS";
@@ -70,21 +69,18 @@ function declareScenicShip(
   const { kind } = dimensions.choices;
   const d = dimensions.values as Readonly<Record<Dimension, number>>;
   const { gap, width, rail, radius } = SCENIC_SHIP_PASSAGE;
-  const half: number = sumArchetypeTerms([0.5, d.beam]);
+  const half: number = 0.5 * d.beam;
   const deck: number = d.freeboard;
-  const helm: number = sumArchetypeTerms([
-    kind === "wheelhouse" ? 0.16 : -0.322,
-    d.length,
-  ]);
+  const helm: number = (kind === "wheelhouse" ? 0.16 : -0.322) * d.length;
   // Station and the deck's half-width there.
   const sections: readonly (readonly [number, number])[] = [
     [
-      sumArchetypeTerms([-0.5, d.length]),
-      sumArchetypeTerms([SCENIC_SHIP_PROFILES[kind].stern, half]),
+      -0.5 * d.length,
+      SCENIC_SHIP_PROFILES[kind].stern * half,
     ],
-    [sumArchetypeTerms([-1 / 3, d.length]), half],
-    [sumArchetypeTerms([1 / 3, d.length]), half],
-    [sumArchetypeTerms([0.5, d.length]), sumArchetypeTerms([0.035, half])],
+    [(-1 / 3) * d.length, half],
+    [(1 / 3) * d.length, half],
+    [0.5 * d.length, 0.035 * half],
   ];
   const tone: string = "#beac8d";
   const railing = (
@@ -92,8 +88,8 @@ function declareScenicShip(
     stations: readonly (readonly [number, number])[],
   ): IAutoMovieVector3[] =>
     stations.map(([z, x]) => ({
-      x: sumArchetypeTerms([sign, x]),
-      y: sumArchetypeTerms([1, deck], [rail]),
+      x: sign * x,
+      y: (deck + rail),
       z,
     }));
   // The port rail stops at the two edges of the boarding gap.
@@ -118,7 +114,7 @@ function declareScenicShip(
       size: [0.36, 0.9, 0.24],
       on: {
         part: null,
-        offset: { y: deck, z: sumArchetypeTerms([1, helm], [0.6]) },
+        offset: { y: deck, z: (helm + 0.6) },
       },
       by: { y: "min" },
       color: "#695442",
@@ -133,7 +129,7 @@ function declareScenicShip(
         [
           [
             "hull-bottom",
-            sumArchetypeTerms([-1, d.draft]),
+            -d.draft,
             0.44,
             0,
             0.87,
@@ -154,10 +150,10 @@ function declareScenicShip(
           shape: {
             type: "loft",
             outer: sections.map(([z, x]) => [
-              { x: sumArchetypeTerms([-lower, x]), y: low, z },
-              { x: sumArchetypeTerms([-upper, x]), y: high, z },
-              { x: sumArchetypeTerms([upper, x]), y: high, z },
-              { x: sumArchetypeTerms([lower, x]), y: low, z },
+              { x: -lower * x, y: low, z },
+              { x: -upper * x, y: high, z },
+              { x: upper * x, y: high, z },
+              { x: lower * x, y: low, z },
             ]),
           },
           color,
@@ -189,17 +185,17 @@ function declareScenicShip(
         kind: "surface",
         at: {
           part: null,
-          offset: { x: sumArchetypeTerms([1, half], [-width / 2]), y: deck },
+          offset: { x: (half - width / 2), y: deck },
         },
         width,
-        depth: sumArchetypeTerms([2 / 3, d.length]),
+        depth: (2 / 3) * d.length,
       },
       {
         id: "boarding",
         kind: "surface",
         at: {
           part: null,
-          offset: { x: sumArchetypeTerms([1, half], [-width / 2]), y: deck },
+          offset: { x: (half - width / 2), y: deck },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         width: gap - 2 * radius,
@@ -210,10 +206,10 @@ function declareScenicShip(
         kind: "surface",
         at: {
           part: null,
-          offset: { y: deck, z: sumArchetypeTerms([-0.24, d.length]) },
+          offset: { y: deck, z: -0.24 * d.length },
         },
-        width: sumArchetypeTerms([0.38, d.beam]),
-        depth: sumArchetypeTerms([0.07, d.length]),
+        width: 0.38 * d.beam,
+        depth: 0.07 * d.length,
       },
       {
         id: "helm",
@@ -238,8 +234,8 @@ function wheelhouse(
 ): IBoxRow[] {
   const wall = { thickness: 0.12, height: 1.05 };
   const opening: number = 2.15 - wall.height;
-  const width: number = sumArchetypeTerms([0.49, d.beam]);
-  const length: number = sumArchetypeTerms([0.23, d.length]);
+  const width: number = 0.49 * d.beam;
+  const length: number = 0.23 * d.length;
   const paint = { color: "#d8dadd" };
   const sides = [
     [-1, "min"],
@@ -251,7 +247,7 @@ function wheelhouse(
       size: [width, 0.14, length],
       on: {
         part: null,
-        offset: { y: sumArchetypeTerms([1, d.freeboard], [2.15]), z: helm },
+        offset: { y: (d.freeboard + 2.15), z: helm },
       },
       ...paint,
     },
@@ -262,7 +258,7 @@ function wheelhouse(
         part: null,
         offset: {
           y: d.freeboard,
-          z: sumArchetypeTerms([1, helm], [0.5, length]),
+          z: (helm + 0.5 * length),
         },
       },
       by: { y: "min", z: "max" },
@@ -286,7 +282,7 @@ function wheelhouse(
         on: {
           part: null,
           offset: {
-            x: sumArchetypeTerms([0.5 * side, width]),
+            x: 0.5 * side * width,
             y: d.freeboard,
             z: helm,
           },
