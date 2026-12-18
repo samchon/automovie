@@ -43,7 +43,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       ...upright("length"),
       {
         name: "the head sweeps a 30 cm width",
-        read: { type: "extent", parts: null, along: "x" },
+        read: { type: "extent", along: "x" },
         equals: 0.3,
         within: 1e-9,
       },
@@ -122,7 +122,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         name: "the default s154 bat is 35.2 in long",
-        read: { type: "extent", parts: null, along: "y" },
+        read: { type: "extent", along: "y" },
         equals: 35.2 * 0.0254,
         within: 1e-9,
       },

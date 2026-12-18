@@ -23,7 +23,7 @@ const LAMP: readonly IArchetypePromise[] = [
   ON_FLOOR,
   {
     name: "the lamp is as tall as its overall height",
-    read: { type: "extent", parts: null, along: "y" },
+    read: { type: "extent", along: "y" },
     equals: { read: { type: "dimension", id: "overall" } },
     within: 1e-9,
   },
@@ -123,7 +123,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
       ON_FLOOR,
       {
         name: "the default candle is 25.5 cm tall",
-        read: { type: "extent", parts: null, along: "y" },
+        read: { type: "extent", along: "y" },
         equals: 0.255,
         within: 1e-9,
       },
@@ -157,19 +157,19 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
       ON_FLOOR,
       {
         name: "the default closed book is 13.3 cm wide",
-        read: { type: "extent", parts: null, along: "x" },
+        read: { type: "extent", along: "x" },
         equals: 0.133,
         within: 1e-9,
       },
       {
         name: "it is 20.6 cm long",
-        read: { type: "extent", parts: null, along: "z" },
+        read: { type: "extent", along: "z" },
         equals: 0.206,
         within: 1e-9,
       },
       {
         name: "its two boards and leaf make 2.4 cm",
-        read: { type: "extent", parts: null, along: "y" },
+        read: { type: "extent", along: "y" },
         equals: 0.024,
         within: 1e-9,
       },

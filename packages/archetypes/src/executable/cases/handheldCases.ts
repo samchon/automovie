@@ -28,7 +28,7 @@ function spans(
 ): IArchetypePromise {
   return {
     name,
-    read: { type: "extent", parts: null, along },
+    read: { type: "extent", along },
     equals: size,
     within: 1e-9,
   };
@@ -125,7 +125,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
       stands("the blade's cutting edge is at the origin", "face", "y", 0),
       {
         name: "the shovel is as long as its length",
-        read: { type: "extent", parts: null, along: "y" },
+        read: { type: "extent", along: "y" },
         equals: { read: { type: "dimension", id: "length" } },
         within: 1e-9,
       },

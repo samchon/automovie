@@ -27,7 +27,7 @@ function measures(
 ): IArchetypePromise {
   return {
     name: `the model spans its ${dimension} along ${along}`,
-    read: { type: "extent", parts: null, along },
+    read: { type: "extent", along },
     equals: { read: { type: "dimension", id: dimension } },
     within: 1e-9,
   };
@@ -54,7 +54,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
       TOP_AT_HEIGHT,
       {
         name: "the default platter is 27 cm long, its long side along X",
-        read: { type: "extent", parts: null, along: "x" },
+        read: { type: "extent", along: "x" },
         equals: 0.27,
         within: 1e-9,
       },

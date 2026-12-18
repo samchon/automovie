@@ -75,7 +75,7 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
       ...HANDLED_LENGTH,
       {
         name: "the default spoon is 15 cm long",
-        read: { type: "extent", parts: null, along: "y" },
+        read: { type: "extent", along: "y" },
         equals: 0.15,
         within: 1e-9,
       },
