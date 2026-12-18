@@ -2,7 +2,47 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeJerseyBarrier } from "../../architecture/structure/AutoMovieArchetypeJerseyBarrier";
+import { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
+
+test("parts a broken bottle and door into pieces that keep the mass and the blow's momentum", (): void => {
+  const momentum = { x: 0, y: 0, z: 2 };
+  for (const [model, energy] of [
+    [
+      requireArchetypeFixture(
+        AutoMovieArchetypeDrinkware.create({ kind: "beerBottle", fill: 1 }),
+      ),
+      30,
+    ],
+    [
+      requireArchetypeFixture(
+        AutoMovieArchetypeDoor.create({ kind: "hinged" }),
+      ),
+      80,
+    ],
+  ] as const) {
+    const split = requireArchetypeFixture(
+      model.broken({ energy, momentum }),
+    )!;
+    const pieces = [
+      split.remainder!,
+      ...split.fragments.map(({ archetype }) => archetype),
+    ];
+    near(
+      pieces.reduce((sum, piece) => sum + piece.body.mass, 0),
+      model.body.mass,
+      `${model.id} mass`,
+    );
+    assert.deepEqual(
+      pieces.flatMap(({ parts }) => parts.map(({ id }) => id)).sort(),
+      model.parts.map(({ id }) => id).sort(),
+    );
+    // Every piece leaves with one velocity, so together they carry the blow.
+    near(split.velocity.x, 0, `${model.id} across`);
+    near(split.velocity.z * model.body.mass, momentum.z, `${model.id} along`);
+  }
+});
 
 /** A barrier: one top surface of a stated size and a stated mass. */
 function barrier() {

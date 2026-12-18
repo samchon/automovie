@@ -84,6 +84,44 @@ describe("a lift of the stock elevator", (): void => {
     );
   });
 
+  test("anchors each sill on the shaft axis and its approach a gap and a landing out along the turned +Z", (): void => {
+    // A quarter turn about +Y carries local +Z to world +X.
+    const environment = requireArchetypeFixture(
+      AutoMovieArchetypeEnvironment.create({
+        id: "atrium",
+        items: {
+          lift: {
+            at: { x: 10, y: 2, z: 5 },
+            rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+            use: AutoMovieArchetypeEnvironment.lift({
+              stops: { lobby: 0, roof: 8, deck: 4 },
+              rest: { stop: "lobby", doors: "open" },
+              gap: 0.05,
+              landingDepth: 1.5,
+            }),
+          },
+        },
+      }),
+    );
+    for (const [stop, height] of [
+      ["lobby", 0],
+      ["deck", 4],
+      ["roof", 8],
+    ] as const)
+      for (const [name, out] of [
+        [stop, 0],
+        [`${stop}/approach`, 1.55],
+      ] as const) {
+        const { translation } = environment.anchors[`lift/${name}`]!;
+        assert.ok(
+          nclose(translation.x, 10 + out) &&
+            nclose(translation.y, 2 + height) &&
+            nclose(translation.z, 5),
+          `${name}: ${JSON.stringify(translation)}`,
+        );
+      }
+  });
+
   test("refuses a gap under the car leaf's depth", (): void => {
     const errors = refuse(lift({ gap: 0.02 }));
     assert.ok(errors.some(({ path }) => path.endsWith("gap")), JSON.stringify(errors));

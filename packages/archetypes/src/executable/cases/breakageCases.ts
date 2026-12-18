@@ -2,7 +2,10 @@ import { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArc
 import { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
-/** The models that break at a calibrated energy. */
+/**
+ * The models that break at a calibrated energy. `modelReaders.test.ts` holds
+ * what the pieces conserve.
+ */
 export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
   "breakage-beer-bottle-empty": {
     create: () =>
