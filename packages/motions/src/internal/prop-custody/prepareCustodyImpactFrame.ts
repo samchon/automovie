@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { held } from "../reach-placement/prepare-human-reach-trajectory-arm/held";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
@@ -23,6 +24,14 @@ export function prepareCustodyImpactFrame(
   time: number,
   hand?: AutoMovieHumanSide,
 ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+  if (effector.type === "implied")
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis: "effector",
+      value: effector,
+      reason: "a mimed tool has no material impact frame",
+      fix: "name a held tool or a body surface",
+    }, context.offset + time);
   const observation: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> =
     prepareHumanBeneathObservation(context)(time);
   if (!observation.success) return observation;
@@ -59,7 +68,7 @@ export function prepareCustodyImpactFrame(
   );
 
   function target(
-    effector: Exclude<IAutoMovieMotionHumanCustody.StrikeEffector, IAutoMovieMotionHumanEffectorHeld>,
+    effector: Exclude<IAutoMovieMotionHumanCustody.StrikeEffector, IAutoMovieMotionHumanEffectorHeld | { type: "implied" }>,
   ): IAutoMovieMotionFrameTarget {
     switch (effector.type) {
       case "segment":

@@ -90,7 +90,7 @@ export function prepareMechanismSite(
     success: true,
     value: {
       context: overlaid(FREE, {
-        prop: { subject: FREE, frame, points: { [FREE]: { point: ZERO } } },
+        prop: { subject: FREE, frame, points: { [FREE]: { point: ZERO, normal: UP } } },
         frame: (film: number): IAutoMovieRigidTransform => {
           const shown: ReturnType<typeof read> = read(film);
           return shown.value ?? frame;

@@ -5,9 +5,9 @@ import type { OperatePhase } from "./OperatePhase";
 
 /** One hand works a mechanism from the entered support and returns. */
 export const OPERATE: ReturnType<
-  typeof AutoMovieMotionCompiler.human<OperatePhase, "stroke">
-> = prepareBuiltinMotion<OperatePhase, "stroke">(() =>
-  AutoMovieMotionCompiler.human<OperatePhase, "stroke">({
+  typeof AutoMovieMotionCompiler.human<OperatePhase, "ready" | "strokeEnd" | "stroke">
+> = prepareBuiltinMotion<OperatePhase, "ready" | "strokeEnd" | "stroke">(() =>
+  AutoMovieMotionCompiler.human<OperatePhase, "ready" | "strokeEnd" | "stroke">({
     type: "human",
     timing: { type: "input" },
     base: { type: "entered", props: {} },

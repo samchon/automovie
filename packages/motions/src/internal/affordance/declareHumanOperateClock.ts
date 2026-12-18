@@ -40,7 +40,7 @@ export function declareHumanOperateClock(props: {
         ? [
             {
               name: "ready" as const,
-              length: { type: "default" as const, key: "grip.closure" },
+              length: { type: "default" as const, key: "grip.closure" as const },
               still: true,
             },
           ]

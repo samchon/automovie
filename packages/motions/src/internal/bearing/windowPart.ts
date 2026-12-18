@@ -21,6 +21,7 @@ export function windowPart(
   effector: IAutoMovieMotionHumanEffector,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedContact["part"], IAutoMovieMotionError, null> {
   switch (effector.type) {
+    case "implied":
     case "hand":
       return { success: true, value: `${effector.side}Hand` };
     case "foot":

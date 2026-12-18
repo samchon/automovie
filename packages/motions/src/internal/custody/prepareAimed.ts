@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { aimHumanCustodyAngle } from "../prop-custody/aimHumanCustodyAngle";
@@ -63,6 +64,14 @@ export function prepareAimed(
         const frame: ReturnType<typeof aimed> = aimed(t);
         if (!frame.success) return frame;
         const target: IAutoMovieVector3 = frame.value.position;
+        if (typeof aim.elevation !== "number")
+          return refuseHumanMotion({
+            kind: "parameter",
+            axis: "aim.elevation",
+            value: aim.elevation,
+            reason: "the launch angle needs a resolved elevation",
+            fix: "give the elevation in degrees",
+          }, context.offset + t);
         const angle: IAutoMovieMotionPropLaunchAimAngle = {
           type: "angle",
           point: target,

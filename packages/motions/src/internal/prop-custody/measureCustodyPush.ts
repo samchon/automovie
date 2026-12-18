@@ -120,7 +120,16 @@ export function measureCustodyPush(
   if (resistance.type === "force") newtons = resistance.newtons;
   else {
     for (const field of ["load", "coefficient"] as const) {
-      if (resistance[field] < 0)
+      const amount: typeof resistance[typeof field] = resistance[field];
+      if (typeof amount !== "number")
+        refuse({
+          kind: "parameter",
+          axis: `resistance.${field}`,
+          value: amount,
+          reason: "weight-based resistance needs a resolved load and coefficient",
+          fix: "give the load in kilograms and a numeric coefficient",
+        });
+      else if (amount < 0)
         refuse({
           kind: "parameter",
           axis: `resistance.${field}`,
@@ -146,6 +155,8 @@ export function measureCustodyPush(
       });
     else if (
       reader?.prop.body !== undefined &&
+      typeof resistance.load === "number" &&
+      typeof resistance.coefficient === "number" &&
       resistance.load >= 0 &&
       resistance.coefficient >= 0
     )

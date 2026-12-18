@@ -54,7 +54,7 @@ export function prepareHeldToolWritingAction(
               lifted,
             ],
           },
-          passes: [
+          times: [
             "start",
             ...stroke.map(({ name }: IAutoMovieMotionHumanPhases.IPhase): string => name),
             "strokeEnd",

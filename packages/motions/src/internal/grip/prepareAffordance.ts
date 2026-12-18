@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
@@ -53,7 +54,7 @@ import { roundGripApproach } from "./roundGripApproach";
  */
 export function prepareAffordance<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+  props: IAutoMovieMotionHumanGrip.IOn<Instant> & { target: IAutoMovieMotionFrameTargetSite },
   reader: IAutoMovieMotionHumanPropReader,
   start: number,
   take: boolean,

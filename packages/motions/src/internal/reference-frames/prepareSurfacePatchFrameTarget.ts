@@ -19,7 +19,7 @@ export function prepareSurfacePatchFrameTarget(
   function patch(
     base: IAutoMovieMotionFrameTarget.IEntity,
     point: IAutoMovieMotionFrameTarget.IEntity | undefined,
-  ): IAutoMovieMotionFrameTargetSurfacePatch<IAutoMovieMotionFrameTarget.IEntity> {
+  ): IAutoMovieMotionFrameTarget.IEntity {
     return {
       type: "surfacePatch",
       of: base,

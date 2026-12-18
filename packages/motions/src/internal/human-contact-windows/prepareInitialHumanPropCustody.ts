@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
@@ -27,11 +26,12 @@ export function prepareInitialHumanPropCustody(
     !props.some(({ held }: IAutoMovieMotionHumanProp): boolean => held !== undefined)
   )
     return { props, holds, diagnostics };
-  const people: ReadonlyMap<string, IAutoMovieMotionHumanPerformer> = new Map(
+  type Performer = (typeof input.performers)[number];
+  const people: ReadonlyMap<string, Performer> = new Map(
     input.performers.map(
       (
-        performer: IAutoMovieMotionHumanPerformer,
-      ): [string, IAutoMovieMotionHumanPerformer] =>
+        performer: Performer,
+      ): [string, Performer] =>
         [performer.subject, performer],
     ),
   );
@@ -62,7 +62,7 @@ export function prepareInitialHumanPropCustody(
   }
   const admitted: Set<string> = new Set();
   for (const [subject, own] of byHolder) {
-    const performer: IAutoMovieMotionHumanPerformer = people.get(subject)!;
+    const performer: Performer = people.get(subject)!;
     const fitted: ReturnType<typeof prepareInitialPropHolds> = prepareInitialPropHolds(
       performer.body,
       subject,
@@ -82,7 +82,7 @@ export function prepareInitialHumanPropCustody(
           subject,
           act: "initial",
           filmTime: finding.location?.filmTime ?? 0,
-          point: finding.location?.point ?? performer.at,
+          point: finding.location?.point ?? ("at" in performer ? performer.at : undefined),
         },
       });
     }

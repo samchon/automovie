@@ -69,7 +69,7 @@ export function mechanismAmount(
   }
 
   /** The site's frame as the mechanism starts to move. */
-  function site(): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError> {
+  function site(): ReturnType<IDriven["frame"]> {
     return driven === undefined
       ? prepareReferenceFrameAt(context, { target: props.target })(time)
       : driven.frame(0, film);

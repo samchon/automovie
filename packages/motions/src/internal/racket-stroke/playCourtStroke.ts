@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhasesScaled,
   IAutoMovieMotionHumanSideRule,
+  IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -301,7 +302,7 @@ function declareLaunch(
 function declareTrunk(
   [heading, chest, pitch]: CourtStrokeOffset,
   over: Pick<
-    Parameters<typeof AutoMovieMotionHumanTrunk.turn<Instant>>[0],
+    IAutoMovieMotionHumanTrunk.ITurn<Instant>,
     "start" | "end" | "rise" | "fall"
   >,
 ): Act[] {

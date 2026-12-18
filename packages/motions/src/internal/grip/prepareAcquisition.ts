@@ -7,6 +7,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
@@ -31,7 +32,7 @@ import { readGripSocket } from "./readGripSocket";
 /** Bind one closure frame across candidate wrists and the pinned retry. */
 export function prepareAcquisition<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+  props: IAutoMovieMotionHumanGrip.IOn<Instant> & { target: IAutoMovieMotionFrameTargetSite },
   closed: number,
 ): IAutoMovieResult<IAcquisitionFrame, IAutoMovieMotionError, null> {
   const { body } = context;

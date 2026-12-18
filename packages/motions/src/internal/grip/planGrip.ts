@@ -60,10 +60,22 @@ import { refuseAcquisition } from "./refuseAcquisition";
 /** Static pickup owns a verified material receipt before taking custody. */
 export function planGrip<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanGrip.IOn<Instant> & { [HUMAN_REACH_APPROACH_SCALE]?: number },
+  input: IAutoMovieMotionHumanGrip.IOn<Instant> & { [HUMAN_REACH_APPROACH_SCALE]?: number },
   verifyAcquisition: boolean,
   others?: readonly IAutoMovieCurlChainUntilContact.ICollider[],
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  if (input.target.type === "material")
+    return humanValidationFailure(context, [{
+      kind: "parameter",
+      axis: "target",
+      value: input.target,
+      reason: "a material particle has no named grip site",
+      fix: "name a prop affordance or a body site",
+    }], input.phases.time(input.time));
+  const props: typeof input & { target: typeof input.target } = {
+    ...input,
+    target: input.target,
+  };
   const duration: number = props.phases.end;
   const start: number =
     props.start === undefined ? 0 : props.phases.time(props.start);

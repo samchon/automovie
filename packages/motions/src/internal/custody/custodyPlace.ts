@@ -52,6 +52,18 @@ export function custodyPlace<Instant extends string>(
       reason: "only a worn prop keeps a tie after it is placed",
       fix: "wear the prop to tie it, or drop the bond",
     }]);
+  if ((props.setback !== undefined && typeof props.setback !== "number") ||
+      (props.retreat !== undefined && typeof props.retreat !== "number")) {
+    const axis: "setback" | "retreat" =
+      typeof props.setback === "object" ? "setback" : "retreat";
+    return humanValidationFailure(context, [{
+      kind: "parameter",
+      axis,
+      value: props[axis],
+      reason: "the placement path needs a resolved distance",
+      fix: "give the distance in metres",
+    }]);
+  }
   const read: IAutoMovieMotionHumanDefault.INumbered | undefined =
     props.setback === undefined
       ? defaulted(context, "place.setback")

@@ -499,6 +499,15 @@ export function prepareStrokeRead(
         }) };
       }));
     }
+    case "orbit":
+      return refuseHumanMotion({
+        performer: context.subject,
+        kind: "parameter",
+        axis: "stroke",
+        value: stroke,
+        reason: "the arm stroke reader cannot resolve an orbit",
+        fix: "state the path as a trace",
+      }, context.offset + props.start);
     case "joint":
       return refuseHumanMotion({
         performer: context.subject,

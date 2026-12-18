@@ -25,6 +25,7 @@ export function roleOf(
     case "forearm":
     case "head":
     case "chest":
+    case "implied":
     case "held":
     case "worn":
       // A prop's point pressed on the site leans on it, as a cane's tip or a

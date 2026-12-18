@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
@@ -42,7 +43,7 @@ import { prepareHumanReachTrajectoryArmResult } from "./prepareHumanReachTraject
  */
 export function prepareHumanGripBodyGoal<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+  props: IAutoMovieMotionHumanGrip.IOn<Instant> & { target: IAutoMovieMotionFrameTargetSite },
   time: number,
 ): IAutoMovieResult<IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionError, null> {
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
@@ -50,6 +51,14 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   const on: AutoMovieHumanoidBone | undefined =
     humanReachTrajectoryOwn(context, props.target);
+  if (props.offset?.type === "shift")
+    return humanValidationFailure(context, [{
+      kind: "parameter",
+      axis: "offset",
+      value: props.offset,
+      reason: "a surface patch needs a resolved site offset",
+      fix: "give a surface offset in metres",
+    }], time);
   const base: IAutoMovieMotionHumanEffectorGoal = {
     effector: { type: "hand", side, surface: "palm" },
     target:
