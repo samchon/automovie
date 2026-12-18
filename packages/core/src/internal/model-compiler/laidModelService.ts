@@ -17,6 +17,9 @@ export interface IModelLaying {
   /** What it reads. */
   readonly reads: IModelLaidService.IReads;
 
+  /** Whether it is left out, once those are placed. */
+  readonly leaves: (context: IModelContext) => boolean;
+
   /** Computes it, once those are placed. */
   readonly lay: (context: IModelContext) => IModelLaidService.ILaid;
 }
@@ -52,6 +55,8 @@ function bind<Shape>(
 ): IModelLaying {
   return {
     reads: service.reads(shape),
+    leaves: (context: IModelContext): boolean =>
+      service.leaves?.(context, member, shape) ?? false,
     lay: (context: IModelContext): IModelLaidService.ILaid =>
       service.lay(context, member, shape),
   };

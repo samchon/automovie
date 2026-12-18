@@ -14,8 +14,11 @@ export interface IModelContext {
   /** The declared model. */
   readonly declaration: IAutoMovieModelDeclaration;
 
-  /** The parts, then the lines, by id. */
-  readonly members: ReadonlyMap<string, IModelMember>;
+  /** The parts, then the lines, by id; a part once left out is gone. */
+  readonly members: Map<string, IModelMember>;
+
+  /** The ids of the bars left out where their anchors meet. */
+  readonly left: Set<string>;
 
   /**
    * What an anchor's `contact` names: the joints and sites by id, and of a ball

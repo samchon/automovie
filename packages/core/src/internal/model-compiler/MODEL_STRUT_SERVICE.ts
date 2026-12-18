@@ -15,6 +15,7 @@ import { layModelBar } from "./layModelBar";
 import { endModelBar } from "./endModelBar";
 import { solveModelRadius } from "./properties/solveModelRadius";
 import type { IModelRod } from "./shapes/createModelRod";
+import { MODEL_SHORTEST_BAR } from "./shapes/MODEL_SHORTEST_BAR";
 import { rimModelBar } from "./shapes/rimModelBar";
 
 /** Builds a `strut`. */
@@ -26,6 +27,25 @@ export const MODEL_STRUT_SERVICE: IModelLaidService<IAutoMovieModelShapeStrut> =
       // A weight's rest reads the named parts' volumes and masses only.
       forms: typeof shape.radius === "object" ? (shape.radius.after ?? []) : [],
     }),
+    leaves: (
+      context: IModelContext,
+      member: IModelMember,
+      shape: IAutoMovieModelShapeStrut,
+    ): boolean => {
+      if (shape.vanish !== true) return false;
+      if (
+        typeof shape.radius === "object" ||
+        [shape.length, shape.rim, shape.scale, shape.clear].some(
+          (field): boolean => field !== undefined,
+        )
+      )
+        throw new Error(
+          "a bar left out where its anchors meet states a radius in metres or a section, and no length, rim, scale or clear",
+        );
+      const [from, to]: readonly [IAutoMovieVector3, IAutoMovieVector3] =
+        endModelBar(context, member.id, shape);
+      return !(length(subtract(to, from)) >= MODEL_SHORTEST_BAR);
+    },
     lay: (
       context: IModelContext,
       member: IModelMember,

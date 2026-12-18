@@ -431,6 +431,77 @@ describe("compileModelDeclaration", () => {
     );
   });
 
+  it("leaves out a bar whose anchors meet, and its group's mass goes to the rest", () => {
+    /** A shaft from the hand at 0.3 m to a collar `gap` beyond it. */
+    function shaft(
+      gap: number,
+      changes: Partial<IAutoMovieModelDeclaration> = {},
+      rim?: "from" | "to",
+    ) {
+      const along = (x: number): IAutoMovieModelAnchor => ({ part: null, offset: { x } });
+      return compileModelDeclaration({
+        ...DOOR,
+        connections: [],
+        joints: [],
+        physics: { material: "steel", shares: [{ parts: ["grip", "end"], mass: 20 }] },
+        ...changes,
+        parts: [
+          {
+            id: "grip",
+            shape: { type: "strut", radius: 0.0125, from: along(-0.3), to: along(0.3) },
+          },
+          {
+            id: "end",
+            shape: {
+              type: "strut",
+              radius: 0.0125,
+              from: along(0.3),
+              to: { part: null, offset: { x: 0.3 }, reach: { x: gap } },
+              vanish: true,
+              ...(rim === undefined ? {} : { rim }),
+            },
+          },
+          ...(changes.parts ?? []),
+        ],
+      });
+    }
+    const long = shaft(0.1);
+    assert.ok(long.success);
+    assert.deepEqual(long.value.model.parts.map(({ id }) => id), ["grip", "end"]);
+    assert.ok(nclose(long.value.model.masses.grip! + long.value.model.masses.end!, 20, 1e-12));
+    const met = shaft(0);
+    assert.ok(met.success);
+    assert.deepEqual(met.value.model.parts.map(({ id }) => id), ["grip"]);
+    assert.ok(nclose(met.value.model.masses.grip!, 20, 1e-12));
+    assert.equal(met.value.model.masses.end, undefined);
+
+    const reasons = (result: ReturnType<typeof shaft>): string[] =>
+      result.success ? [] : result.errors.map(({ reason }) => reason);
+    // A part placed on it, and a site on it, are refused.
+    assert.match(
+      reasons(
+        shaft(0, {
+          parts: [{ id: "cap", shape: { type: "sphere", radius: 0.02 } }],
+          connections: [{ parent: { part: "end" }, child: { part: "cap" } }],
+        }),
+      ).join("\n"),
+      /reads "end", which is left out where its anchors meet/,
+    );
+    assert.match(
+      reasons(
+        shaft(0, {
+          sites: [{ id: "tip", kind: "handle", at: { part: "end" } }],
+        }),
+      ).join("\n"),
+      /"end" is left out where its anchors meet, so nothing may name it/,
+    );
+    // Only a bar whose length its anchors give alone may be left out.
+    assert.match(
+      reasons(shaft(0.1, {}, "to")).join("\n"),
+      /states a radius in metres or a section, and no length, rim, scale or clear/,
+    );
+  });
+
   it("reports the same model for the same declaration", () => {
     assert.deepEqual(compile(), compile());
   });

@@ -13,7 +13,7 @@ import { nameModelSolids } from "./nameModelSolids";
  * stated total.
  *
  * @returns The loads in their order, every part of a group with its own mass or
- *   share.
+ *   share; a bar left out where its anchors meet is passed over.
  * @throws {Error} If a group states both or neither, or names a part twice, one
  *   with a weight of its own or none that weighs anything.
  */
@@ -33,9 +33,10 @@ export function shareModelLoads(
       throw new Error("parts weighed together state one of mass and share");
     if (!(amount >= 0 && amount < Infinity))
       throw new Error(`a group's ${amount} is negative or not finite`);
+    // A bar left out where its anchors meet takes nothing of its group.
     const names: ReadonlySet<string> = nameModelSolids(
       context,
-      parts,
+      parts.filter((name: string): boolean => !context.left.has(name)),
       "a group of its mass",
     );
     let weight: number = 0;

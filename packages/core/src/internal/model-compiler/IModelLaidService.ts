@@ -21,6 +21,14 @@ export interface IModelLaidService<Shape> {
   reads(shape: Shape): IModelLaidService.IReads;
 
   /**
+   * Whether the part is left out of the model, once the parts it reads are
+   * placed; it is laid when absent.
+   *
+   * @throws {Error} As `lay` does.
+   */
+  leaves?(context: IModelContext, member: IModelMember, shape: Shape): boolean;
+
+  /**
    * Compute the form and the frame.
    *
    * Read another part by `readModelPart` and an anchor by `placeModelAnchor`.

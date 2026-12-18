@@ -6,6 +6,7 @@ import type {
 import { shortestArcBetween } from "../../rotation/shortestArcBetween";
 import { distance } from "../../vectors/vector3/distance";
 import { subtract } from "../../vectors/vector3/subtract";
+import { MODEL_SHORTEST_BAR } from "./MODEL_SHORTEST_BAR";
 
 /** A bar's length and its frame: midway, with `+Y` from the first end on. */
 export interface IModelBar {
@@ -31,7 +32,7 @@ export function createModelBar(
   to: IAutoMovieVector3,
 ): IModelBar {
   const length: number = distance(from, to);
-  if (!(length >= MINIMUM_LENGTH && length < Infinity))
+  if (!(length >= MODEL_SHORTEST_BAR && length < Infinity))
     throw new Error(`its ends lie ${length} m apart`);
   return {
     length,
@@ -48,6 +49,3 @@ export function createModelBar(
     },
   };
 }
-
-/** `mjEPS` of MuJoCo's `src/user/user_util.h`. */
-const MINIMUM_LENGTH: number = 1e-14;

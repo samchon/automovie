@@ -116,6 +116,7 @@ export function createModelContext(
   return {
     declaration: { ...whole, joints, physics },
     members,
+    left: new Set(),
     contacts,
     bends,
     forms,

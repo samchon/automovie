@@ -20,7 +20,7 @@ export interface IModelName {
  * Nested names join by `/`, as `Assembly._flatten` of CadQuery `037c089c89`
  * (`cadquery/assembly.py`) joins them.
  *
- * @throws {Error} If no part has the name.
+ * @throws {Error} If no part has the name, or the bar of that name is left out.
  */
 export function findModelMember(
   context: IModelContext,
@@ -29,6 +29,10 @@ export function findModelMember(
   const { members } = context;
   const exact: IModelMember | undefined = members.get(name);
   if (exact !== undefined) return { member: exact, cell: null, inner: null };
+  if (context.left.has(name))
+    throw new Error(
+      `"${name}" is left out where its anchors meet, so nothing may name it`,
+    );
   const dash: number = name.lastIndexOf("-");
   const digits: string = name.slice(dash + 1);
   if (dash > 0 && /^\d+$/.test(digits)) {

@@ -161,6 +161,21 @@ export function placeModelMembers(
   for (const i of order.value) {
     const member: IModelMember = members[i]!;
     tried.add(member);
+    // A part read by one left out where its anchors meet is refused.
+    const gone: number | undefined =
+      context.left.size === 0
+        ? undefined
+        : [...rows[i]!, ...formRows[i]!].find((slot: number): boolean =>
+            context.left.has(members[slot]!.id),
+          );
+    if (gone !== undefined) {
+      attemptModel(context, "parameter", member.id, member.element, (): void => {
+        throw new Error(
+          `it reads "${members[gone]!.id}", which is left out where its anchors meet`,
+        );
+      });
+      continue;
+    }
     // A part that stands on a refused one has no finding of its own.
     if (
       rows[i]!.some((slot: number): boolean => members[slot]!.frame === null) ||
@@ -234,6 +249,7 @@ export function placeModelMembers(
     for (const one of along) one.frame = null;
   }
   if (context.errors.length !== 0) return closing;
+  for (const id of context.left) context.members.delete(id);
   for (const [member, stands] of standing)
     attemptModel(context, "parameter", member.id, stands, (): void => {
       const { y } = placeModelAnchor(context, stands).position;
@@ -301,6 +317,10 @@ export function placeModelMembers(
         throw new Error("only an extrusion is drawn as one surface");
       const laying: IModelLaying | null = laid[slots.get(member.id)!]!;
       if (laying !== null) {
+        if (laying.leaves(context)) {
+          context.left.add(member.id);
+          return;
+        }
         const { form, frame } = laying.lay(context);
         member.form = form;
         member.frame = frame;
