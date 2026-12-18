@@ -12,8 +12,12 @@ export function compileLeggedPoseKeys(
   program: IAutoMovieMotionEquine.PoseProgram,
 ): IAutoMovieMotionMovementLeggedPose {
   if (program.type === "steps") return stepsOverEntry(props, program);
+  if (program.type === "alternating")
+    return compileLeggedPoseKeys(props, alternate(program));
   const { keys, gather, end } = program;
   const held: number = props.start + props.entry;
+  const release: number = held + props.hold;
+  const finish: number = release + props.exit;
   return {
     type: "leggedPose",
     entity: props.entity,
@@ -33,11 +37,52 @@ export function compileLeggedPoseKeys(
       ),
       {
         ...end,
-        time: held + props.hold + props.exit,
+        time: finish,
         posture: "stand",
         stop: true,
       },
     ],
+    ...(program.shakes === undefined ? {} : {
+      shakes: program.shakes.map(({ window, ...shake }) => ({
+        ...shake,
+        start: window === "hold" ? held : props.start,
+        end: window === "hold" ? release : finish,
+      })),
+    }),
+  };
+}
+
+/** Distribute complete pairs, or pairs with one final landing, across the hold. */
+function alternate(
+  program: Extract<IAutoMovieMotionEquine.PoseProgram, { type: "alternating" }>,
+): Extract<IAutoMovieMotionEquine.PoseProgram, { type: "keyed" }> {
+  const { pair, count, finish, advance, downward, gather } = program;
+  const last: number = 2 * count - (finish === "first" ? 2 : finish === "second" ? 1 : 0);
+  function reaches(limbs: readonly string[], z: number): IAutoMovieMotionLegged.IPoseReach[] {
+    return limbs.map((effector: string) => ({
+      effector,
+      point: { x: 0, y: 0, z },
+      frame: "rest",
+    }));
+  }
+  return {
+    type: "keyed",
+    gather,
+    keys: Array.from({ length: last + 1 }, (_, index: number) => ({
+      ...(index % 2 === 0
+        ? {
+            ...pair[0],
+            ...(downward === undefined ? {} : { pitch: -downward }),
+            ...(advance === undefined ? {} : {
+              reaches: reaches(advance.landing, advance.length * (index / 2)),
+            }),
+          }
+        : pair[1]),
+      share: last === 0 ? 0.5 : index / last,
+    })),
+    end: advance === undefined ? undefined : {
+      reaches: reaches(advance.end, advance.length * count),
+    },
   };
 }
 

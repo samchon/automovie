@@ -20,6 +20,17 @@ import type { IAutoMovieMotionLeggedTwitch } from "./IAutoMovieMotionLeggedTwitc
  * Lengths are metres, angles degrees and times film seconds.
  */
 export namespace IAutoMovieMotionEquine {
+  /** Film seconds, a midpoint, or a fraction of a duration after an optional wait. */
+  export type Instant =
+    | number
+    | { from: number; to: number }
+    | { from: number; wait?: number; duration: number; share?: number };
+
+  /** Keyed postures with times relative to authored film events. */
+  export type ScheduledKey = Omit<IAutoMovieMotionLegged.IPoseKey, "time"> & {
+    time: Instant;
+  };
+
   /** Compile a stand-to-stand act into timed posture keys before playback. */
   export type PoseProgram =
     | {
@@ -30,6 +41,26 @@ export namespace IAutoMovieMotionEquine {
         gather?: Omit<IAutoMovieMotionLegged.IPoseKey, "time">;
         /** Optional reaches retained in the final stand. */
         end?: Pick<IAutoMovieMotionLegged.IPoseKey, "reaches">;
+        /** Oscillations over the hold or over the entire act. */
+        shakes?: readonly (Omit<IAutoMovieMotionLegged.IPoseShake, "start" | "end"> & {
+          window: "hold" | "act";
+        })[];
+      }
+    | {
+        type: "alternating";
+        /** Number of pairs and whether the sequence ends on the first pose. */
+        count: number;
+        finish: "first" | "second" | "nextFirst";
+        pair: readonly [
+          Omit<IAutoMovieMotionLegged.IPoseKey, "time">,
+          Omit<IAutoMovieMotionLegged.IPoseKey, "time">,
+        ];
+        /** Optional positive nose-down angle in degrees on the first pose. */
+        downward?: number;
+        /** Optional forward reach from rest, in metres per completed pair. */
+        advance?: { length: number; landing: readonly string[]; end: readonly string[] };
+        /** Optional preparation halfway through entry. */
+        gather?: Omit<IAutoMovieMotionLegged.IPoseKey, "time">;
       }
     | {
         type: "steps";

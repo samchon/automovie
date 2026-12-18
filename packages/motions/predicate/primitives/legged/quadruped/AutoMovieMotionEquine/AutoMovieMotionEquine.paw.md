@@ -4,4 +4,4 @@
 
 Motion primitive for pawing. It alternates one forehoof between 0.12 m ahead and 0.08 m behind its rest place, unloaded, over the authored strokes spread evenly across the hold.
 
-It calls `packages/motions/src/internal/equine-posture/declareEquineAct.ts#declareEquineAct`. The compiler rejects `leggedPose` before solving the scrape or balancing on three legs.
+`src/primitives/compiler/AutoMovieMotionCompiler.ts#AutoMovieMotionCompiler.leggedPose` receives both reaches and the stroke count. `src/internal/motion-compiler/movement/compileLeggedPoseKeys.ts#compileLeggedPoseKeys` calls `alternate` to space both keys of every stroke. The resulting `IAutoMovieMotionMovementLeggedPose` has no solver for the scrape or balance.

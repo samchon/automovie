@@ -1,5 +1,7 @@
 import type {
   IAutoMovieMotionEquine,
+  IAutoMovieMotionLegged,
+  IAutoMovieMotionMovementHitch,
   IAutoMovieMotionMovementLeggedPose,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -21,6 +23,33 @@ import { compileMotionFilm } from "../../internal/motion-compiler/film/compileMo
 
 /** Compile reusable motion declarations and bind their live inputs on demand. */
 export namespace AutoMovieMotionCompiler {
+  /** Resolve relative posture instants on the film clock, preserving input order. */
+  export function schedulePoses(
+    keys: readonly IAutoMovieMotionEquine.ScheduledKey[],
+  ): IAutoMovieMotionLegged.IPoseKey[] {
+    return keys.map(({ time, ...key }) => ({
+      ...key,
+      time: typeof time === "number"
+        ? time
+        : "to" in time
+          ? (time.from + time.to) / 2
+          : time.from + (time.wait ?? 0) + time.duration * (time.share ?? 1),
+    }));
+  }
+
+  /** Assign successive rope passes equal durations in film seconds. */
+  export function schedulePasses(
+    start: number,
+    duration: number,
+    passes: readonly Omit<IAutoMovieMotionMovementHitch.IPass, "start" | "end">[],
+  ): IAutoMovieMotionMovementHitch.IPass[] {
+    return passes.map((step, index: number) => ({
+      ...step,
+      start: start + index * duration,
+      end: start + (index + 1) * duration,
+    }));
+  }
+
   /**
    * Expand phase-relative poses or repeated steps into film-time keys.
    * This prepares the declaration only. It does not fit or play the pose.

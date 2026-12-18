@@ -4,4 +4,4 @@
 
 Motion primitive for getting up from a side or the chest. It declares the side rest when a side is named, the chest posture at the middle of the window, or at its start without a side, and the stand at the end.
 
-It calls `packages/motions/src/internal/equine-posture/declareEquineAct.ts#declareEquineAct`. No `leggedPose` service interpolates the rise.
+`src/primitives/compiler/AutoMovieMotionCompiler.ts#AutoMovieMotionCompiler.schedulePoses` resolves the midpoint when the horse begins on its side. The `IAutoMovieMotionMovementLeggedPose` carries timed keys without playback support.

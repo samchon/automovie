@@ -4,4 +4,4 @@
 
 Motion primitive for turning in place. It declares the total heading change, a 15 degree round limit, the pivot hooves and the step order from the outside fore.
 
-The sign of the turn picks which side is outside; no step is computed. It calls `packages/motions/src/internal/equine-posture/declareEquineAct.ts#declareEquineAct` for the entity and ground, and replaces the keys. Splitting the turn into rounds and placing hooves is the compiler's work, not yet served for `leggedPose`.
+The turn sign selects the outside hooves. `src/internal/equine-posture/declareEquineAct.ts#declareEquineAct` requests the heading at hold share zero through `src/primitives/compiler/AutoMovieMotionCompiler.ts#AutoMovieMotionCompiler.leggedPose`. `src/internal/motion-compiler/movement/compileLeggedPoseKeys.ts#compileLeggedPoseKeys` times this key in the `IAutoMovieMotionMovementLeggedPose`. No playback service splits the turn into steps.

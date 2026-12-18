@@ -4,4 +4,4 @@
 
 Motion primitive for a whole-body shake. It declares neck and trunk oscillations at 3 cycles a second, 25 and 6 degrees, over the act's authored window.
 
-It calls `packages/motions/src/internal/equine-posture/declareEquineAct.ts#declareEquineAct`. No `leggedPose` service evaluates the oscillation at playback.
+`src/primitives/compiler/AutoMovieMotionCompiler.ts#AutoMovieMotionCompiler.leggedPose` receives both shake requests. `src/internal/motion-compiler/movement/compileLeggedPoseKeys.ts#compileLeggedPoseKeys` assigns the full entry through exit interval to each. The compiler does not play the resulting `IAutoMovieMotionMovementLeggedPose`.
