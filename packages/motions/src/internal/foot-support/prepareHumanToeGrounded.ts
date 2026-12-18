@@ -1,23 +1,32 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
+
+/** The toes' flexion axis in the foot's frame (`HUMAN_FOOT_OFFSET_FLEXION`). */
+const AXIS: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
+
+/** The world's up, the support's normal. */
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /**
  * The toe flexion that keeps a turned foot's toe tip on a level support, as the
  * toes stay flat on the ground while the heel rises about the forefoot (Perry
  * and Burnfield, Gait Analysis, 2nd ed., terminal stance, the forefoot rocker).
  *
- * The toes turn about one axis of the foot (`HUMAN_FOOT_OFFSET_FLEXION`), so the
- * tip's height is a sinusoid `c + a cos θ + b sin θ` of the flexion: three reads
- * give it and the support's height is met in closed form. Of the two angles that
- * meet it, the one nearer `near` is taken; a support the tip cannot meet takes
- * the nearest height, and toes that do not carry the tip keep `near`.
+ * The tip turns with the toes about one axis through the toe joint, so the
+ * flexion that sets it at the support's height is the circle-and-plane
+ * subproblem `hᵀ rot(k, θ) p = d`: `sp_4` of `rpiRobotics/ik-geo` at a3a1675e1f,
+ * `matlab/+subproblem/sp_4.m` (Elias and Wen, IK-Geo, arXiv:2211.05737,
+ * subproblem 4), with `h` the support's normal, `k` the toes' world axis, `p`
+ * the tip from the joint and `d` the tip's height above the joint. Of its two
+ * solutions the one nearer `near` is taken; its least-squares solution stands
+ * for a support the tip cannot meet. Toes that do not carry the tip keep `near`.
  *
  * @param body The body that owns the foot.
  * @param side The foot.
@@ -34,28 +43,42 @@ export function prepareHumanToeGrounded(
   ground: number,
   near: number,
 ) => number {
-  const tip: (toes?: number) => IAutoMovieVector3 = prepareHumanFootOffset(
-    body,
-    side,
-    "toe",
+  const carried: boolean =
+    body.surfaces.sockets[side === "left" ? "toeLeft" : "toeRight"].bone ===
+    `${side}Toes`;
+  const joint: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "mtp")();
+  const tip: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    prepareHumanFootOffset(body, side, "toe")(0),
+    joint,
   );
   const DEG: number = AutoMovieCoreQuaternion.DEG2RAD;
   return (rotation, ankle, ground, near) => {
-    const height = (toes: number): number =>
-      ankle.y + AutoMovieCoreQuaternion.rotateVector(rotation, tip(toes)).y;
-    const zero: number = height(0);
-    const half: number = height(180);
-    const c: number = (zero + half) / 2;
-    const a: number = (zero - half) / 2;
-    const b: number = height(90) - c;
-    const radius: number = Math.hypot(a, b);
-    if (radius === 0) return near;
-    const phase: number = Math.atan2(b, a);
-    const spread: number = Math.acos(Math.min(1, Math.max(-1, (ground - c) / radius)));
+    if (!carried) return near;
+    const k: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(rotation, AXIS);
+    const p: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(rotation, tip);
+    const d: number =
+      ground - ankle.y - AutoMovieCoreQuaternion.rotateVector(rotation, joint).y;
+    // sp_4: A_1 = [k × p, -k × (k × p)], A = hᵀ A_1, b = d - hᵀ k (kᵀ p).
+    const sine: IAutoMovieVector3 = AutoMovieCoreVector3.cross(k, p);
+    const cosine: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.cross(k, sine),
+      -1,
+    );
+    const a1: number = AutoMovieCoreVector3.dot(UP, sine);
+    const a2: number = AutoMovieCoreVector3.dot(UP, cosine);
+    const b: number =
+      d - AutoMovieCoreVector3.dot(UP, k) * AutoMovieCoreVector3.dot(k, p);
+    const square: number = a1 * a1 + a2 * a2;
+    if (square === 0) return near;
+    // x_ls = A_1ᵀ h b, the least-squares (sin, cos) up to |A|².
+    const s: number = a1 * b;
+    const c: number = a2 * b;
     const closest = (angle: number): number =>
       angle / DEG + 360 * Math.round((near - angle / DEG) / 360);
-    const one: number = closest(phase + spread);
-    const two: number = closest(phase - spread);
+    if (square <= b * b) return closest(Math.atan2(s, c));
+    const xi: number = Math.sqrt(square - b * b);
+    const one: number = closest(Math.atan2(s + xi * a2, c - xi * a1));
+    const two: number = closest(Math.atan2(s - xi * a2, c + xi * a1));
     return Math.abs(one - near) <= Math.abs(two - near) ? one : two;
   };
 }
