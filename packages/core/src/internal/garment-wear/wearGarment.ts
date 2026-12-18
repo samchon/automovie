@@ -6,6 +6,7 @@ import type {
   IAutoMovieGarmentTopology,
   IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieCoreGarmentContact as Contact } from "../../garment/AutoMovieCoreGarmentContact";
@@ -203,9 +204,15 @@ export function wearGarment(
       // The cloth lies at rest in its pieces, pulled tight over something.
       const { extension, place, yarns } = measureGarmentExtension(cloth, pattern, pose);
       const opening = measureGarmentOpening(cloth, stitches ?? [], pose);
+      // Where the pieces were placed, so that a seam held apart by a limb can
+      // be told from one placed across it.
+      const point = (p: IAutoMovieVector3 | null | undefined): string =>
+        p ? `(${p.x.toFixed(3)}, ${p.y.toFixed(3)}, ${p.z.toFixed(3)})` : "none";
+      const { leftUpperLeg, rightUpperLeg } = wearer.joints;
       const open: string = (opening
         ? `; its seam at ${opening.place} stays ${opening.gap} m apart`
-        : "") + rested;
+        : "") + rested + `; placed at ${point(at)} with its left toward ${point(left.value)}` +
+        ` between hips ${point(leftUpperLeg)} and ${point(rightUpperLeg)}`;
       if (extension > stretch)
         reject("stretch", stretch, `${place} must stretch by ${extension}${yarns} before its seams meet${open}`);
       else reject("at", at, `the body keeps the seams from meeting${open}`);
