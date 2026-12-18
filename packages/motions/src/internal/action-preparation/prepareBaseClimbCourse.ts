@@ -13,6 +13,7 @@ import { prepareLadderCourse } from "../climbing/prepareLadderCourse";
 import { prepareLadderDescent } from "../climbing/prepareLadderDescent";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { planRopeTraverse } from "../jump-rope/prepareBaseRopeTraverse";
 import { prepareBaseRopeCourse } from "../jump-rope/prepareBaseRopeCourse";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { planLadderAccess } from "../support-contacts/planLadderAccess";
@@ -135,14 +136,26 @@ function prepareCourse(
       );
       return course.success ? course.value : course;
     }
-    case "line":
-      return refuseHumanMotion({
-        kind: "affordance",
-        axis: "route.type",
-        value: route.type,
-        reason: "the climb course cannot prepare a level line traverse",
-        fix: "use a route with individual handholds for a hand-over-hand climb",
-      }, at.offset);
+    case "line": {
+      if (route.line.entity === undefined || (route.line.along ?? 0) !== 0)
+        return refuseHumanMotion({
+          kind: "affordance", axis: "route.line", value: route.line.site,
+          reason: "a level crossing needs a named rope and the centre of its bar",
+          fix: "name the rope entity and use route.along for travel",
+        }, at.offset);
+      const course = planRopeTraverse(at, {
+        kind: "traverse",
+        rope: route.line.entity,
+        line: route.line.site,
+        along: route.along,
+        ...(route.style === undefined ? {} : { style: route.style }),
+        ...(route.style === "monkey" && at.entry.base.kind === "hanging"
+          ? { style: "monkey", entry: "hanging" }
+          : {}),
+      });
+      if (!course.success && course.value === null) return { ...course, value: null };
+      return { ...course, value: course.value!.motion };
+    }
     case "rope": {
       return prepareBaseRopeCourse(
         context,

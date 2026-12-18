@@ -36,6 +36,9 @@ import type { IAutoMovieMotionHumanPartDrive } from "./IAutoMovieMotionHumanPart
 import type { IAutoMovieMotionHumanPartExertForce } from "./IAutoMovieMotionHumanPartExertForce";
 import type { IAutoMovieMotionHumanPartFlight } from "./IAutoMovieMotionHumanPartFlight";
 import type { IAutoMovieMotionHumanPartFlightFall } from "./IAutoMovieMotionHumanPartFlightFall";
+import type { IAutoMovieMotionHumanPartFlightImpact } from "./IAutoMovieMotionHumanPartFlightImpact";
+import type { IAutoMovieMotionHumanPartFlightBounce } from "./IAutoMovieMotionHumanPartFlightBounce";
+import type { IAutoMovieMotionHumanPartWalkSchedule } from "./IAutoMovieMotionHumanPartWalkSchedule";
 import type { IAutoMovieMotionHumanPartFlightLand } from "./IAutoMovieMotionHumanPartFlightLand";
 import type { IAutoMovieMotionHumanPartFlightTakeoff } from "./IAutoMovieMotionHumanPartFlightTakeoff";
 import type { IAutoMovieMotionHumanPartFly } from "./IAutoMovieMotionHumanPartFly";
@@ -164,6 +167,9 @@ export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartStanceSupport
   | IAutoMovieMotionHumanPartBrace<Instant>
   | IAutoMovieMotionHumanPartGlide<Instant>
+  | IAutoMovieMotionHumanPartFlightImpact<Instant>
+  | IAutoMovieMotionHumanPartFlightBounce<Instant>
+  | IAutoMovieMotionHumanPartWalkSchedule
   | IAutoMovieMotionHumanPartFlightLand<Instant>
   | IAutoMovieMotionHumanPartTravel<Instant>
   | IAutoMovieMotionHumanPartStepLocomote<Instant>

@@ -17,6 +17,7 @@ import { walkWalking } from "../locomotion/walkWalking";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareHumanTravelAvoidance } from "../travel-clearance/prepareHumanTravelAvoidance";
+import { admitUnsteadyWalk } from "./admitUnsteadyWalk";
 import { prepareLocomotion } from "./prepareLocomotion";
 import { stepGait } from "./stepGait";
 
@@ -26,7 +27,9 @@ import { stepGait } from "./stepGait";
 export function bindWalkRoute(
   props: IAutoMovieMotionHumanWalkParams,
 ): (context: IAutoMovieMotionHumanActionContext) => WalkResult {
-  const gait = props.limp !== undefined ||
+  const admitted = admitUnsteadyWalk(props);
+  if (!admitted.success) return () => admitted;
+  const gait: boolean = props.limp !== undefined ||
     props.width !== undefined ||
     props.unevenness !== undefined ||
     props.manner !== undefined ||

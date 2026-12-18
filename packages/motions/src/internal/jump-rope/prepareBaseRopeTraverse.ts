@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRopeTraverseRope,
   IAutoMovieResult,
@@ -74,7 +73,23 @@ export function prepareBaseRopeTraverse(
   context: IAutoMovieMotionHumanActionContext,
   p: IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation,
 ): IAutoMovieResult<IAutoMovieMotionHumanBase.IPreparedRopeTraverse, IAutoMovieMotionError, IAutoMovieMotionHumanBase.IPreparedRopeTraverse | null> {
-  const prepared: IAutoMovieResult<ReturnType<typeof prepareBaseRopeTraverse>, IAutoMovieMotionError, null> =
+  const course = planRopeTraverse(context, p);
+  if (!course.success && course.value === null) return { ...course, value: null };
+  const { phases, motion } = course.value!;
+  return { ...course, value: { phases, base: prepareHumanPlan(motion) } };
+}
+
+interface ITraversePlan {
+  phases: IAutoMovieMotionHumanBase.IPreparedRopeTraverse["phases"];
+  motion: IHumanPlan;
+}
+
+/** Bind the course before either climb placement or standalone track preparation. */
+export function planRopeTraverse(
+  context: IAutoMovieMotionHumanActionContext,
+  p: IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation,
+): IAutoMovieResult<ITraversePlan, IAutoMovieMotionError, ITraversePlan | null> {
+  const prepared: IAutoMovieResult<ReturnType<typeof plan>, IAutoMovieMotionError, null> =
     readHumanValidation(context, (): ReturnType<typeof plan> =>
       plan(context, p),
     );
@@ -84,7 +99,7 @@ export function prepareBaseRopeTraverse(
 function plan(
   context: IAutoMovieMotionHumanActionContext,
   p: IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation,
-): ReturnType<typeof prepareBaseRopeTraverse> {
+): ReturnType<typeof planRopeTraverse> {
   const monkey: boolean = p.style === "monkey";
   const fromHanging: boolean = "entry" in p && p.entry === "hanging";
   if (monkey) {
@@ -396,13 +411,12 @@ function plan(
   );
   const motion: IHumanPlan | null = prepared.value;
   if (motion === null) return noHumanMotionValue(prepared);
-  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(motion);
-  const value: IAutoMovieMotionHumanBase.IPreparedRopeTraverse = {
+  const value: ITraversePlan = {
     phases: clock.phases,
-    base: {
-      ...base,
-      defaults: [...base.defaults, stepped.use, beat.use, hooked.use],
-      ...(monkey && prepared.success ? { ends: { kind: "hanging" } } : {}),
+    motion: {
+      ...motion,
+      defaults: [...(motion.defaults ?? []), stepped.use, beat.use, hooked.use],
+      ...(monkey && prepared.success ? { base: { kind: "hanging" } } : {}),
     },
   };
   return { ...prepared, value };

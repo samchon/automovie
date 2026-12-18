@@ -11,6 +11,8 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { entersOneFooted } from "../composition/entersOneFooted";
 import { readHumanSide } from "../composition/readHumanSide";
+import { bindWalkRoute } from "../../step/stepPrepareWalk";
+import { measureFlightBounce } from "../flight/bounce/measureFlightBounce";
 import { measureFlight } from "../flight/measureFlight";
 import { measureFlightFall } from "../flight/measureFlightFall";
 import { measureFlightTakeoffRelease } from "../flight/measureFlightTakeoffRelease";
@@ -143,6 +145,17 @@ export function timeHumanOperation(
       return timeHumanScoot(context, operation.props.by);
     case "stanceSupport":
       return timeHumanStances(context, operation.props);
+    case "walkSchedule": {
+      const walked = bindWalkRoute(operation.props)(context);
+      if (!walked.success) return { ...walked, value: null };
+      const { phases, base } = walked.value;
+      return { ...walked, value: { seconds: phases.end, events: base.events, uses: base.variations ?? [] } };
+    }
+    case "flightBounce": {
+      const measured = measureFlightBounce(context.body.massModel.mass, operation.props);
+      if (!measured.success) return measured;
+      return { ...measured, value: { seconds: measured.value.duration, events: [], uses: [] } };
+    }
     case "travel":
       return timeHumanRoute(context, operation.props);
     case "stepLocomote":
@@ -227,6 +240,7 @@ export function timeHumanOperation(
     case "drawAcross":
     case "drive":
     case "exertForce":
+    case "flightImpact":
     case "flightLand":
     case "flightTakeoff":
     case "fly":

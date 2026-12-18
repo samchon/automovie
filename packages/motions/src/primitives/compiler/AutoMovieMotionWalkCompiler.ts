@@ -7,7 +7,6 @@ import type {
 import { prepareBaseRopeTraverse } from "../../internal/jump-rope/prepareBaseRopeTraverse";
 import { measureFlightBounce } from "../../internal/motion-compiler/flight/bounce/measureFlightBounce";
 import { prepareFlightImpact } from "../../internal/motion-compiler/flight/impact/prepareFlightImpact";
-import { admitUnsteadyWalk } from "../../internal/step/admitUnsteadyWalk";
 import { bindWalkRoute } from "../../internal/step/stepPrepareWalk";
 
 /**
@@ -44,11 +43,8 @@ export namespace AutoMovieMotionWalkCompiler {
     request: Walk | Traverse | Bounced | Impact<Instant>,
   ): Bound<IWalkResult | ITraverseResult | ReturnType<typeof measureFlightBounce> | ReturnType<typeof prepareFlightImpact>> {
     switch (request.type) {
-      case "walk": {
-        const admitted = admitUnsteadyWalk(request.props);
-        if (!admitted.success) return () => admitted;
+      case "walk":
         return bindWalkRoute(request.props);
-      }
       case "traverse":
         return (context) => prepareBaseRopeTraverse(context, request.props);
       case "bounced":

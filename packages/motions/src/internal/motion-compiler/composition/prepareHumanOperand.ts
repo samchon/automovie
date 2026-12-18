@@ -92,6 +92,9 @@ import { prepareMeetingPose } from "../coupled/prepareMeetingPose";
 import { measureFlightTakeoffRelease } from "../flight/measureFlightTakeoffRelease";
 import { prepareFlight } from "../flight/prepareFlight";
 import { prepareFlightFall } from "../flight/prepareFlightFall";
+import { bindWalkRoute } from "../../step/stepPrepareWalk";
+import { prepareFlightBounce } from "../flight/bounce/prepareFlightBounce";
+import { prepareFlightImpact } from "../flight/impact/prepareFlightImpact";
 import { prepareFlightLand } from "../flight/prepareFlightLand";
 import { prepareFlightTakeoff } from "../flight/prepareFlightTakeoff";
 import { prepareCustodyBend } from "../grip/prepareCustodyBend";
@@ -354,6 +357,24 @@ export function prepareHumanOperand<Instant extends string>(
         return baseGlide(context, { ...operand.props, phases });
       case "follow":
         return prepareFollow(context, phases, operand.props, path);
+      case "walkSchedule": {
+        const walked = bindWalkRoute(operand.props)(context);
+        if (!walked.success && walked.value === null) return { ...walked, value: null };
+        const { phases: clock, base } = walked.value!;
+        if (clock.end !== phases.end)
+          return refuseHumanMotion({
+            kind: "parameter",
+            axis: path,
+            value: phases.end,
+            reason: "the walking schedule must span its natural clock",
+            fix: "use the walk schedule as the action's sole fixed phase length",
+          }, context.offset);
+        return { ...walked, value: base };
+      }
+      case "flightBounce":
+        return prepareFlightBounce(context, { ...operand.props, phases });
+      case "flightImpact":
+        return prepareFlightImpact(context, { ...operand.props, phases });
       case "flightLand":
         return prepareFlightLand(context, phases, operand.props, path);
       case "flightFall":
