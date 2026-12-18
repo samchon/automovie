@@ -186,9 +186,11 @@ export function plantTerrain(
     anchor: { x: origin.x, y: 0, z: origin.z },
     facingDeg: 0,
     seed: random.stream("slots").uint32(0),
+    // A species' tints multiply its model's colours, and white keeps them.
     variation: {
       scale: { min: 1, max: 1 },
       palette: ["#ffffff"],
+      tint: true,
       traits: [],
     },
   };

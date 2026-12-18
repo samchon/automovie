@@ -12,11 +12,15 @@ import { isMeshToonMaterial } from "../three-kinds/isMeshToonMaterial";
 /**
  * Instance colors multiply the material's diffuse color in Three.js. General
  * instance palettes are exact overrides, so instance-only materials use white
- * as the neutral multiplier while retaining roughness and other channels.
+ * as the neutral multiplier while retaining roughness and other channels. A
+ * tint set's palette multiplies the material's own color, which then stays.
+ *
+ * @param tint Whether the set's palette is a tint (`variation.tint`).
  */
 export function exactPaletteMaterial(
   material: THREE.Material,
   borrowed: boolean,
+  tint: boolean = false,
 ): THREE.Material {
   // The mesh materials that carry a diffuse `color` are told by their class
   // flags; any other material has no diffuse channel to neutralize.
@@ -29,11 +33,12 @@ export function exactPaletteMaterial(
   )
     addRenderShaderPatch(clone, ABSORBING_CHANNEL_PATCH);
   if (
-    isMeshStandardMaterial(clone) ||
+    !tint &&
+    (isMeshStandardMaterial(clone) ||
     isMeshBasicMaterial(clone) ||
     isMeshLambertMaterial(clone) ||
     isMeshPhongMaterial(clone) ||
-    isMeshToonMaterial(clone)
+      isMeshToonMaterial(clone))
   )
     clone.color.set(0xffffff);
   return clone;

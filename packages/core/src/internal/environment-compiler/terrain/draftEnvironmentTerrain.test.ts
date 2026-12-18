@@ -281,6 +281,8 @@ describe("draftEnvironmentTerrain", (): void => {
     };
     const place = compile([{ id: "land", content }]);
     const all = plants(place);
+    // Its tints multiply each part's colours, so a bark and a leaf keep theirs.
+    assert.equal(place.runtime.world.instanceSets[0]!.variation.tint, true);
     const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
     all.forEach(({ translation: { x, y, z }, scale, prototype }, i): void => {
       assert.ok(nclose(heightAt(x, z)!, y));

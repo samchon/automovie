@@ -97,7 +97,8 @@ export function prepareInstanceSetPrototypeRepresentation(
           geometry: representation.geometry,
           ...(representation.parts === undefined ? {} : { parts: representation.parts }),
           materials: representation.materials.map(
-            (material: THREE.Material): THREE.Material => own(exactPaletteMaterial(material, loaded !== undefined)),
+            (material: THREE.Material): THREE.Material => own(exactPaletteMaterial(
+              material, loaded !== undefined, input.instanceSet.variation.tint === true)),
           ),
         };
         created.set(source, tier);
