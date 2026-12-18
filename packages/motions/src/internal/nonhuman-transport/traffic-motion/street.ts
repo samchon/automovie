@@ -3,7 +3,8 @@ import {
   AutoMovieCoreMotionTraffic,
 } from "@automovie/core";
 
-import type { AutoMovieMotionTraffic } from "../../../primitives/entity/vehicle/AutoMovieMotionTraffic";
+import type { ITrajectoryLane } from "./ITrajectoryLane";
+import type { ITrajectoryStreet } from "./ITrajectoryStreet";
 
 /**
  * Stage traffic on the routes of existing lane trajectories.
@@ -12,11 +13,11 @@ import type { AutoMovieMotionTraffic } from "../../../primitives/entity/vehicle/
  * @see {@link https://dev.epicgames.com/documentation/en-us/unreal-engine/city-sample-project-unreal-engine-demonstration | Unreal City Sample, traffic on a lane network}
  */
 export function street(
-  props: AutoMovieMotionTraffic.IStreet,
-): AutoMovieMotionTraffic.IResult {
+  props: ITrajectoryStreet,
+): ReturnType<typeof AutoMovieCoreMotionTraffic.prepare> {
   const lanes: AutoMovieCoreMotionTraffic.ILane[] = props.lanes.map(
     (
-      { trajectory, ...lane }: AutoMovieMotionTraffic.ILane,
+      { trajectory, ...lane }: ITrajectoryLane,
     ): AutoMovieCoreMotionTraffic.ILane => ({
       ...lane,
       path: AutoMovieCoreMotionPath.fromPlan(trajectory),

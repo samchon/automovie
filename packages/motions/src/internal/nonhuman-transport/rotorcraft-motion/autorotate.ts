@@ -4,7 +4,10 @@ import {
 } from "@automovie/core";
 import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
 
-import type { AutoMovieMotionRotorcraft } from "../../../primitives/entity/aircraft/AutoMovieMotionRotorcraft";
+import type { IAutorotation } from "./IAutorotation";
+import type { IRotorBindingError } from "./IRotorBindingError";
+import type { IRotorcraftError } from "./IRotorcraftError";
+import type { IRotorcraftResult } from "./IRotorcraftResult";
 import { bindEntityRootMotion } from "../bindEntityRootMotion";
 import { holdEntityPlan } from "../holdEntityPlan";
 import { bind } from "./bind";
@@ -16,11 +19,11 @@ import { bind } from "./bind";
  * @see {@link https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/helicopter_flying_handbook/hfh_ch11.pdf#page=4 | FAA Helicopter Flying Handbook, chapter 11}
  */
 export function autorotate<Link extends string>(
-  props: AutoMovieMotionRotorcraft.IAutorotation<Link>,
-): AutoMovieMotionRotorcraft.IResult<Link> {
-  const { entity, rotor, descent }: AutoMovieMotionRotorcraft.IAutorotation<Link> = props;
+  props: IAutorotation<Link>,
+): IRotorcraftResult<Link> {
+  const { entity, rotor, descent }: IAutorotation<Link> = props;
   const joint = entity.rig.bones.find(({ bone }) => bone === rotor)?.joint;
-  const binding: AutoMovieMotionRotorcraft.IBindingError | undefined =
+  const binding: IRotorBindingError | undefined =
     joint?.type !== "continuous" ||
     joint.coupling !== undefined ||
     joint.interlock !== undefined
@@ -60,7 +63,7 @@ export function autorotate<Link extends string>(
       ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings }),
     };
   }
-  const errors: AutoMovieMotionRotorcraft.IError[] = prepared.errors.map(
+  const errors: IRotorcraftError[] = prepared.errors.map(
     (error) => {
       const index: string | undefined = /^keys\[(\d+)\]/u.exec(error.axis)?.[1];
       const point = index === undefined

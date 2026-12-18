@@ -4,6 +4,7 @@ import {
 } from "@automovie/core";
 
 import type { AutoMovieMotionRotorcraft } from "../../../primitives/entity/aircraft/AutoMovieMotionRotorcraft";
+import type { IRotorcraftResult } from "./IRotorcraftResult";
 import { holdEntityPlan } from "../holdEntityPlan";
 import { bind } from "./bind";
 
@@ -14,7 +15,7 @@ import { bind } from "./bind";
  */
 export function flight<Link extends string>(
   props: AutoMovieMotionRotorcraft.IFlight<Link>,
-): AutoMovieMotionRotorcraft.IResult<Link> {
+): IRotorcraftResult<Link> {
   const { entity, start, course }: AutoMovieMotionRotorcraft.IFlight<Link> = props;
   const flight: ReturnType<typeof AutoMovieCoreMotionRotorcraft.prepare> =
     AutoMovieCoreMotionRotorcraft.prepare(course);

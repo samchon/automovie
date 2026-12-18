@@ -1,6 +1,7 @@
 import { AutoMovieCoreMotionFlight } from "@automovie/core";
 
 import type { AutoMovieMotionAircraft } from "../../../primitives/entity/aircraft/AutoMovieMotionAircraft";
+import type { IAircraftResult } from "./IAircraftResult";
 import { bindFlight } from "./bindFlight";
 import { preparePropellerTurn } from "./preparePropellerTurn";
 
@@ -13,7 +14,7 @@ import { preparePropellerTurn } from "./preparePropellerTurn";
  */
 export function flight<Link extends string>(
   props: AutoMovieMotionAircraft.IFlight<Link>,
-): AutoMovieMotionAircraft.IResult<Link> {
+): IAircraftResult<Link> {
   const { entity, course, propeller }: AutoMovieMotionAircraft.IFlight<Link> = props;
   return bindFlight(
     entity,
