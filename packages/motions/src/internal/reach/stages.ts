@@ -387,8 +387,13 @@ export function stages(
         stage.goal.effector.type === "held" &&
         (stage.goal.setback ?? 0) === 0 &&
         entryRotation !== undefined;
+      // A first goal held from the action's start keeps the limb where it was
+      // entered (a guard taken before the action), admitted below only where
+      // the entered effector already stands on it.
+      const entered: boolean =
+        i === 0 && reachTime === start && previous === start && !enteredKey;
       const ordered: boolean =
-        (previous < reachTime || enteredKey || continues) &&
+        (previous < reachTime || enteredKey || continues || entered) &&
         reachTime <= leaveTime &&
         (leaveTime < next || joined || (last && back === undefined));
       if (!ordered)
@@ -495,6 +500,22 @@ export function stages(
             reason: "the first held key at the action start changes the entered wrist pose",
             fix: "use the entered pose for this key or schedule time to reach it",
           });
+      }
+      if (entered) {
+        const gap: number = AutoMovieCoreVector3.distance(entry, arrival);
+        const turn: number =
+          entryRotation === undefined || reachedGoal.rotation === undefined
+            ? 0
+            : AutoMovieCoreQuaternion.angle(entryRotation, reachedGoal.rotation) *
+              (180 / Math.PI);
+        if (gap > AutoMovieCoreFilmTolerance.SITE || turn > AutoMovieCoreFilmTolerance.SITE_ATTITUDE)
+          return refuseHumanMotion({
+            kind: "parameter",
+            axis: "stages",
+            value: `${i}: ${stage.start}`,
+            reason: `stage ${i} is held from the action's start, but the entered ${limb} stands ${gap.toFixed(3)} m and ${turn.toFixed(1)} degrees from it`,
+            fix: "raise the guard first, or give the guard a ready instant",
+          }, context.offset + start, arrival);
       }
       // A touch is met exactly at its instant: its endpoint draws no scatter,
       // and the arm planner meets the site there to the touch's precision
