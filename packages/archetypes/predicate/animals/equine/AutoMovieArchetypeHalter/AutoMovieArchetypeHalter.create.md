@@ -6,7 +6,7 @@
 
 It calls `packages/archetypes/src/internal/equine-equipment/createHalter.ts#createHalter`, which builds the request from the head's measures:
 
-- `packages/archetypes/src/internal/equine-equipment/fitEquineTack.ts#fitEquineTack` holds the family's data: a band of the one measured length, positive values only, made by `packages/archetypes/src/core/AutoMovieArchetypeBand.ts#AutoMovieArchetypeBand.metres`.
+- `packages/archetypes/src/internal/equine-equipment/fitEquineTack.ts#fitEquineTack` passes the head measurement and the smallest positive metre value to `AutoMovieCoreModelCompiler.fixedBand`. The draw checks the original measurement against that single-value band.
 - `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` belongs to the model compiler and admits the two measures.
 - `packages/archetypes/src/internal/equine-equipment/declareHalter.ts#declareHalter` builds the declaration. It turns its box rows into parts and connections with `packages/archetypes/src/internal/vehicle-structures/declareBoxes.ts#declareBoxes`, which only rearranges the rows.
 - `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile` hands the declaration to `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.compile` (model compiler). The archetype it constructs prepares a reader with `AutoMovieCoreCompiledModel.prepare`, unwraps the rest pose with `packages/archetypes/src/internal/seeded-parameters/readArchetypeOperation.ts#readArchetypeOperation` and copies the body records with `packages/archetypes/src/internal/model-assembly/createArchetypeBody.ts#createArchetypeBody`.

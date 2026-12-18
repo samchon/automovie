@@ -36,7 +36,13 @@ export function admitQuadrupedEquipmentFit(
     limit: number,
     reason: string,
   ): void => {
-    if (side === "least" ? value >= limit : value <= limit) return;
+    if (
+      AutoMovieCoreModelCompiler.fits(
+        value,
+        side === "least" ? { minimum: limit } : { maximum: limit },
+      )
+    )
+      return;
     errors.push(
       createArchetypeError({
         kind: "parameter",

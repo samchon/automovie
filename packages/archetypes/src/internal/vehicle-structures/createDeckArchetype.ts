@@ -60,7 +60,7 @@ function admitDeckSite(
   breadth: number | undefined,
 ): IAutoMovieArchetypeError[] {
   const errors: IAutoMovieArchetypeError[] = [];
-  if (!Number.isFinite(length) || length <= 0)
+  if (!AutoMovieCoreModelCompiler.fits(length, { minimum: 0, open: "minimum" }))
     errors.push(
       createArchetypeError({
         kind: "parameter",
@@ -81,8 +81,10 @@ function admitDeckSite(
   const stanchions: number | undefined =
     breadth === undefined ? undefined : sumArchetypeTerms([2, breadth]);
   if (
-    !Number.isFinite(beam) ||
-    (stanchions !== undefined && beam <= stanchions)
+    !AutoMovieCoreModelCompiler.fits(
+      beam,
+      stanchions === undefined ? {} : { minimum: stanchions, open: "minimum" },
+    )
   )
     errors.push(
       createArchetypeError({

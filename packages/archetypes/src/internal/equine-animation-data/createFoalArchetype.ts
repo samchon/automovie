@@ -28,7 +28,12 @@ export function createFoalArchetype(
   AutoMovieArchetypeEquine.Affordance,
   AutoMovieArchetypeEquine.Dimension
 > {
-  if (!(age >= 0 && age <= AutoMovieArchetypeFoal.WEANING))
+  if (
+    !AutoMovieCoreModelCompiler.fits(age, {
+      minimum: 0,
+      maximum: AutoMovieArchetypeFoal.WEANING,
+    })
+  )
     return refuseArchetypeOperation({
       kind: "parameter",
       archetype: "foal",

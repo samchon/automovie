@@ -10,7 +10,7 @@ What `createHobble` reaches:
 
 | Callee | Role |
 | --- | --- |
-| `packages/archetypes/src/internal/equine-equipment/fitEquineTack.ts#fitEquineTack` | Data: the band of one fitted, positive length, through `AutoMovieArchetypeBand.metres` |
+| `packages/archetypes/src/internal/equine-equipment/fitEquineTack.ts#fitEquineTack` | `AutoMovieCoreModelCompiler.fixedBand` sets the measured length's two endpoints subject to a positive lower bound |
 | `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` | Model compiler: admits both lengths and the declared row that the strap clears two cannons by both cuffs |
 | `packages/archetypes/src/internal/equine-equipment/declareHobble.ts#declareHobble` | Builds the declaration |
 | `packages/archetypes/src/internal/equine-equipment/shapeAnnularFitting.ts#shapeAnnularFitting` | Builds the tube declaration of one cuff from radii and width |

@@ -2,7 +2,7 @@
 
 ## @evidence ../../../../src/animals/equine/AutoMovieArchetypeFoal.ts#AutoMovieArchetypeFoal.create
 
-The foal producer returns an equine `IConstruction` from `src/internal/equine-animation-data/createFoalArchetype.ts#createFoalArchetype`. It defaults to birth and bare tack and routes an age outside birth through weaning to `src/internal/seeded-parameters/refuseArchetypeOperation.ts#refuseArchetypeOperation`.
+The foal producer returns an equine `IConstruction` from `src/internal/equine-animation-data/createFoalArchetype.ts#createFoalArchetype`. It defaults to birth and bare tack. `AutoMovieCoreModelCompiler.fits` checks the inclusive age range from birth through weaning. The producer routes an invalid age to `src/internal/seeded-parameters/refuseArchetypeOperation.ts#refuseArchetypeOperation`.
 
 `src/internal/equine-animation-data/growthFoalArchetype.ts#growthFoalArchetype` supplies the endpoints of the height, distal and trunk laws to `AutoMovieCoreModelCompiler.derive`. The same compiler operation evaluates HEIGHT from mature stature and growth. In `src/internal/equine-animation-data/profileFoalArchetype.ts#profileFoalArchetype`, local `scale` preserves the first two limb fractions and selects the distal ones for `grow`, which also supplies the trunk law to `derive`.
 
