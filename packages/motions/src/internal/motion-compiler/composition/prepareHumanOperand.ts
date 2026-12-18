@@ -107,6 +107,7 @@ import { prepareBalanceLeanInto } from "../physics/prepareBalanceLeanInto";
 import { prepareFollow } from "../physics/prepareFollow";
 import { prepareAim } from "../reach/prepareAim";
 import { entersOneFooted } from "./entersOneFooted";
+import { holdsEntryProp } from "./holdsEntryProp";
 import { humanOperandPath } from "./humanOperandPath";
 import { prepareEnteredStandingBase } from "./prepareEnteredStandingBase";
 import { prepareHumanClosure } from "./prepareHumanClosure";
@@ -159,7 +160,10 @@ export function prepareHumanOperand<Instant extends string>(
           ? nested(operand.operation, `${path}.operation`)
           : prepareHumanPart({});
       case "holdsProp":
-        return chosen(context.entry.holds[operand.side] === operand.prop, operand);
+        return chosen(
+          holdsEntryProp(context.entry.holds, operand.prop, operand.side),
+          operand,
+        );
       case "oneFooted":
         return chosen(entersOneFooted(context), operand);
       case "jointLimits":
