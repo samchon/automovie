@@ -210,6 +210,21 @@ describe("refineSubdivisionCage", () => {
       }
   });
 
+  test("reuses one creased table after a cage edit with exact limit positions", () => {
+    const cage = cube(2.5);
+    const table = refineSubdivisionCage({ cage, levels: 2 });
+    const moved: IAutoMovieSubdivisionCage = {
+      ...cage,
+      positions: cage.positions.map((value: number, i: number): number =>
+        i % 3 === 0 ? 1.3 * value + 0.1 : 0.9 * value,
+      ),
+    };
+    const positions = new Float64Array(3 * table.refinedVertexCount);
+    evaluateSubdivisionStencilTable(table, moved.positions, positions);
+    const direct = subdivideSurface({ cage: moved, levels: 2 });
+    near(positions, direct.limitPositions, 1e-10, "edited creased limit");
+  });
+
   test("returns refined control positions when limit projection is disabled", () => {
     const cage = cube();
     const table = refineSubdivisionCage({
