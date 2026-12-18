@@ -24,9 +24,14 @@ export function faceRestFeatures(): readonly IMotionFeatureCase[] {
       meets("palmRight", "cheekRight", "atFace"),
       meets("palmLeft", "cheekLeft", "atFace"),
     ]),
-    habit("face-blow-nose", AutoMovieMotionHumanFace.blowNose, "atNose", [
-      meets("palmRight", "nose", "atNose"),
-    ]),
+    habit(
+      "face-blow-nose",
+      AutoMovieMotionHumanFace.blowNose,
+      "atNose",
+      [meets("palmRight", "nose", "atNose")],
+      // The head bow is the author's to give.
+      { head: 20 },
+    ),
     habit(
       "face-apply-lipstick",
       AutoMovieMotionHumanFace.applyLipstick,
@@ -74,12 +79,13 @@ function habit<P extends object>(
   template: IAutoMovieMotionHumanTemplate<P>,
   arrival: string | undefined,
   promises: IMotionFeaturePromise[],
+  params: Partial<P> = {},
 ): IMotionFeatureCase {
   const composition: IMotionFeatureCase["composition"] =
     AutoMovieMotionHumanChain.subject("a").play({
       name: "habit",
       template,
-      params: {} as P,
+      params: params as P,
     }).node;
   return {
     name,
