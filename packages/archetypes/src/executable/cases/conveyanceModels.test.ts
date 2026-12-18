@@ -147,6 +147,7 @@ describe("an escalator", (): void => {
       [0.5, 4, 2, 1, 1],
       [0.5, 8, 3, 1, 1],
       [0.65, 4, 3, 1.5, 1],
+      [0.65, 8, 3, 1.5, 1],
       [0.75, 4, 4, 2.6, 2],
     ] as const) {
       const { dimensions } = requireArchetypeFixture(
