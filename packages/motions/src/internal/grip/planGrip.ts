@@ -390,6 +390,7 @@ export function planGrip<Instant extends string>(
       ...(props.back === undefined ? {} : { back: props.back }),
       ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
       ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
+      carrierRecourse: props.carrierRecourse,
       ...(props.beneath === undefined ? {} : { beneath: props.beneath }),
     });
   const approached: ReturnType<typeof arm> = arm(stages);

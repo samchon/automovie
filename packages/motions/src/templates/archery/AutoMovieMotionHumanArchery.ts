@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPartCustodyCarry,
   IAutoMovieMotionHumanPartLookAt,
@@ -284,7 +283,7 @@ export namespace AutoMovieMotionHumanArchery {
                   },
                 ]
               : [],
-            recourse: context.carrier === undefined ? undefined : ["turn"],
+            carrierRecourse: ["turn"],
           }),
         ],
         effects: bow === undefined ? [] : [keep(bow, hand)],
@@ -379,7 +378,7 @@ export namespace AutoMovieMotionHumanArchery {
                 end: "end",
               },
             ],
-            recourse: borne(context),
+            carrierRecourse: [],
           }),
           AutoMovieMotionHumanReach.arm({
             side: hand,
@@ -396,7 +395,7 @@ export namespace AutoMovieMotionHumanArchery {
                 end: "release",
               },
             ],
-            recourse: borne(context),
+            carrierRecourse: [],
           }),
         ],
         effects: [
@@ -453,7 +452,7 @@ export namespace AutoMovieMotionHumanArchery {
           ],
         },
         body: [sideOn(hand, target, "draw"), sight(hand, target, "draw")],
-        limbs: [aimBow(context, bow, hand, target, "draw")],
+        limbs: [aimBow(bow, hand, target, "draw")],
         effects: [
           keep(bow, hand),
           AutoMovieMotionHumanGrip.drive({
@@ -527,7 +526,7 @@ export namespace AutoMovieMotionHumanArchery {
       },
       body: [sideOn(hand, target, "release"), sight(hand, target, "release")],
       limbs: [
-        aimBow(context, bow, hand, target, "release"),
+        aimBow(bow, hand, target, "release"),
         AutoMovieMotionHumanReach.arm({
           side: hand,
           start: "release",
@@ -549,7 +548,7 @@ export namespace AutoMovieMotionHumanArchery {
               start: "end",
             },
           ],
-          recourse: borne(context),
+          carrierRecourse: [],
         }),
       ],
       effects: [
@@ -637,7 +636,6 @@ export namespace AutoMovieMotionHumanArchery {
 
   /** Hold the bow upright on the line of aim at the bow arm's length. */
   function aimBow<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
     bow: string,
     hand: AutoMovieHumanSide,
     target: IAutoMovieMotionTarget | undefined,
@@ -665,15 +663,8 @@ export namespace AutoMovieMotionHumanArchery {
           end: "end",
         },
       ],
-      recourse: borne(context),
+      carrierRecourse: [],
     });
-  }
-
-  /** A mounted archer's arms take no help from the body, which the mount moves. */
-  function borne(
-    context: IAutoMovieMotionHumanActionContext,
-  ): readonly IAutoMovieMotionHumanDefault.Recourse[] | undefined {
-    return context.carrier === undefined ? undefined : [];
   }
 
   /** The other side. */

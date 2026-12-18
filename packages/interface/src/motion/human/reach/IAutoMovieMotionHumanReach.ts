@@ -122,6 +122,11 @@ export namespace IAutoMovieMotionHumanReach {
     /** The recruitment ladder; the defaults key `reach.recourse` when absent. */
     recourse?: readonly IAutoMovieMotionHumanDefault.Recourse[];
     /**
+     * Body assistance while a carrier moves the performer. An empty list
+     * disables assistance. When absent, the ordinary recourse still applies.
+     */
+    carrierRecourse?: readonly IAutoMovieMotionHumanDefault.Recourse[];
+    /**
      * The instant the recruited body is back on its base; it stays recruited
      * when absent.
      */

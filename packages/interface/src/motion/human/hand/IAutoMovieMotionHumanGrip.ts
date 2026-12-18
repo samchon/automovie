@@ -148,6 +148,11 @@ export namespace IAutoMovieMotionHumanGrip {
     /** The reach's allowed body recourse, or the reach defaults when absent. */
     recourse?: readonly IAutoMovieMotionHumanDefault.Recourse[];
     /**
+     * Body assistance while a carrier moves the performer. An empty list
+     * disables assistance. When absent, the ordinary recourse still applies.
+     */
+    carrierRecourse?: readonly IAutoMovieMotionHumanDefault.Recourse[];
+    /**
      * The posture beneath the arm at an action second, the act's base as the law
      * builds it before its parts, which the reach's recourse judges the grasp's
      * reach on; the entry posture when absent.
