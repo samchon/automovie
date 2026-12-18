@@ -63,6 +63,7 @@ import { benchFeatures } from "./benchFeatures";
 import { pourFeatures } from "./pourFeatures";
 import { utensilFeatures } from "./utensilFeatures";
 import { sceneFeatures } from "./sceneFeatures";
+import { conditioningMachineFeatures } from "./conditioningMachineFeatures";
 
 /**
  * Every feature case, family by family. Each family states its cases in a file
@@ -160,6 +161,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["music", musicFeatures],
     ["bench", benchFeatures],
     ["scene", sceneFeatures],
+    ["machine", conditioningMachineFeatures],
   ].map(([family, list]) => listFamily(family as string, list as Family));
 }
 
