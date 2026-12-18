@@ -11,7 +11,9 @@ import { admitEnvironmentNumber } from "./admitEnvironmentNumber";
  * Without a count it takes the fewest steps that keep the greatest riser, at
  * least two, with the rounding allowance of `planStairSizing` in
  * pascalorg/editor `d1a23f1` (`packages/core/src/systems/stair/stair-sizing.ts`,
- * MIT, Copyright (c) 2026 Pascal Group Inc.).
+ * MIT, Copyright (c) 2026 Pascal Group Inc.). A count outside a stated least or
+ * greatest count is refused, as `createPassage` of automovie `aae68a6b2c` refused
+ * stairs outside 2 to `STAIRS_STEPS`.
  *
  * @param steps What the author states.
  * @param rise Height to climb, metres; above zero.
@@ -43,15 +45,21 @@ export function sizeEnvironmentFlight(
         report,
       ),
   );
-  if (steps.count !== undefined)
-    admitted.push(
-      admitEnvironmentNumber(
-        `${path}.count`,
-        steps.count,
-        { minimum: 1, maximum: null, unit: "", whole: true },
-        report,
-      ),
-    );
+  const { minimumCount, maximumCount } = steps;
+  for (const [name, value] of Object.entries({
+    count: steps.count,
+    minimumCount,
+    maximumCount,
+  }))
+    if (value !== undefined)
+      admitted.push(
+        admitEnvironmentNumber(
+          `${path}.${name}`,
+          value,
+          { minimum: 1, maximum: null, unit: "", whole: true },
+          report,
+        ),
+      );
   if (admitted.includes(false)) return null;
   if (steps.count === undefined && maximumRiser === undefined) {
     report({
@@ -64,6 +72,26 @@ export function sizeEnvironmentFlight(
     return null;
   }
   const count: number = steps.count ?? fewest(rise / maximumRiser!);
+  if (
+    (minimumCount !== undefined && count < minimumCount) ||
+    (maximumCount !== undefined && count > maximumCount)
+  ) {
+    report({
+      kind: "parameter",
+      axis: steps.count === undefined ? path : `${path}.count`,
+      value: count,
+      reason: `a flight of ${count} steps lies outside ${minimumCount ?? 1} to ${maximumCount ?? "any number of"} steps`,
+      fix: "change the number of steps, or join taller flights at a landing",
+      feasible: {
+        kind: "range",
+        minimum: minimumCount ?? 1,
+        maximum: maximumCount ?? null,
+        unit: "",
+        whole: true,
+      },
+    });
+    return null;
+  }
   const flight: IEnvironmentFlight = {
     count,
     riser: rise / count,
