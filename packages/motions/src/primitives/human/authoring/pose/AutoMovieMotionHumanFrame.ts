@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { compileHumanFrameQuery } from "../../../../internal/motion-compiler/compileHumanFrameQuery";
+import { AutoMovieMotionFrameCompiler } from "../../../compiler/AutoMovieMotionFrameCompiler";
 import { declareHumanTargetFrame } from "../../../../internal/reference-frames/declareHumanTargetFrame";
 import { humanFrameHeading } from "../../../../internal/reference-frames/humanFrameHeading";
 import { prepareExternalHumanFrame } from "../../../../internal/reference-frames/prepareExternalHumanFrame";
@@ -75,7 +75,7 @@ export namespace AutoMovieMotionHumanFrame {
     | IAutoMovieMotionFrameTarget
     | IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
     if (props !== undefined)
-      return compileHumanFrameQuery(first as IAutoMovieMotionHumanActionContext, "target", props);
+      return AutoMovieMotionFrameCompiler.compile({ type: "target", args: [props] })(first as IAutoMovieMotionHumanActionContext);
     const declared: IAutoMovieMotionHumanFrame.IOf =
       first as IAutoMovieMotionHumanFrame.IOf;
     const target: IAutoMovieMotionFrameTarget = declareHumanTargetFrame(
@@ -118,7 +118,7 @@ export namespace AutoMovieMotionHumanFrame {
     measure: "stature" | "hand" | "arm",
     share: number,
   ): number {
-    return compileHumanFrameQuery(context, "distance", measure, share);
+    return AutoMovieMotionFrameCompiler.compile({ type: "distance", args: [measure, share] })(context);
   }
 
   /**
@@ -136,7 +136,7 @@ export namespace AutoMovieMotionHumanFrame {
     share: IAutoMovieVector3,
     radius: number | undefined = undefined,
   ): IAutoMovieVector3 {
-    return compileHumanFrameQuery(context, "armOffset", side, share, radius);
+    return AutoMovieMotionFrameCompiler.compile({ type: "armOffset", args: [side, share, radius] })(context);
   }
 
   /**
@@ -165,7 +165,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IAffordsProps,
   ): boolean {
-    return compileHumanFrameQuery(context, "affords", props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "affords", args: [props] })(context);
   }
 
   /**
@@ -225,7 +225,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.ILevelProps, "target">,
   ): (t: number) => IAutoMovieResult<boolean, IAutoMovieMotionError, null> {
-    return compileHumanFrameQuery(context, "level", props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "level", args: [props] })(context);
   }
 
   /**
@@ -244,7 +244,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     t: number,
   ) => IAutoMovieResult<IAutoMovieMotionHumanFrame.IFace | null, IAutoMovieMotionError, null> {
-    return compileHumanFrameQuery(context, "face", props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "face", args: [props] })(context);
   }
 
   /**
@@ -294,7 +294,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     t: number,
   ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-    return compileHumanFrameQuery(context, "relative", props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "relative", args: [props] })(context);
   }
 
   /**
@@ -314,7 +314,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     ray: Pick<IAutoMovieMotionHumanFrame.IHit, "from" | "direction" | "time">,
   ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-    return compileHumanFrameQuery(context, "hit", props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "hit", args: [props] })(context);
   }
 
   /**
@@ -328,7 +328,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IDoorwayProps,
   ): IAutoMovieMotionHumanFrame.IDoorwayResult {
-    return compileHumanFrameQuery(context, "doorway", props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "doorway", args: [props] })(context);
   }
 
   /**
@@ -344,7 +344,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     query: IAutoMovieMotionHumanFrame.IOnTopQuery,
   ) => IAutoMovieResult<boolean, IAutoMovieMotionError, boolean | null> {
-    return compileHumanFrameQuery(context, "onTop", props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "onTop", args: [props] })(context);
   }
 
   /**
@@ -358,7 +358,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IBindingProps,
   ): IAutoMovieMotionHumanFrame.IBindingResult {
-    return compileHumanFrameQuery(context, "binding", props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "binding", args: [props] })(context);
   }
 
   /**
@@ -372,7 +372,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IBindingProps, "board">,
   ): (t: number) => IAutoMovieMotionHumanFrame.IBindingResult {
-    return compileHumanFrameQuery(context, "bindings", props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "bindings", args: [props] })(context);
   }
 
   /**
@@ -388,7 +388,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     query: IAutoMovieMotionHumanFrame.IBoardEdgeQuery,
   ) => IAutoMovieResult<boolean, IAutoMovieMotionError, null> {
-    return compileHumanFrameQuery(context, "boardEdge", props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "boardEdge", args: [props] })(context);
   }
 
   /**
@@ -402,7 +402,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IBarProps,
   ): IAutoMovieMotionHumanFrame.IPlaceResult {
-    return compileHumanFrameQuery(context, "bar", props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "bar", args: [props] })(context);
   }
 
   /**
@@ -416,7 +416,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IWallProps,
   ): IAutoMovieMotionHumanFrame.IPlaceResult {
-    return compileHumanFrameQuery(context, "wall", props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "wall", args: [props] })(context);
   }
 
   /**
@@ -430,6 +430,6 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IBeyondProps,
   ): IAutoMovieMotionHumanFrame.IPlaceResult {
-    return compileHumanFrameQuery(context, "beyond", props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "beyond", args: [props] })(context);
   }
 }

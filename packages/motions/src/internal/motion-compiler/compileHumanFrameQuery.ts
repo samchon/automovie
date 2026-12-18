@@ -46,25 +46,19 @@ const services = {
   binding: sampleBinding,
 };
 
-type Services = typeof services;
-type Inputs = {
-  [K in keyof Services]: Parameters<Services[K]> extends [unknown, ...infer P] ? P : never;
-};
-type Outputs = { [K in keyof Services]: ReturnType<Services[K]> };
+type Inputs = IAutoMovieMotionHumanFrame.IInputs;
+type Outputs = IAutoMovieMotionHumanFrame.IOutputs;
 type Readers = {
-  [K in keyof Services]: (context: IAutoMovieMotionHumanActionContext, ...args: Inputs[K]) => Outputs[K];
+  [K in keyof Inputs]: (context: IAutoMovieMotionHumanActionContext, ...args: Inputs[K]) => Outputs[K];
 };
 
-/**
- * Resolve one frame query against the entered action. Keep the live context
- * separate from the operand list. A prepared query binds its fixed inputs
- * here and reads the changing scene only when sampled.
- */
-export function compileHumanFrameQuery<K extends keyof Services>(
-  context: IAutoMovieMotionHumanActionContext,
-  type: K,
-  ...args: Inputs[K]
-): Outputs[K] {
+/** Select the service at compile time and bind live dependencies per occurrence. */
+export function compileHumanFrameQuery<K extends keyof Inputs>(
+  query: IAutoMovieMotionHumanFrame.IQuery<K>,
+): (context: IAutoMovieMotionHumanActionContext) => Outputs[K] {
   const readers: Readers = services;
-  return readers[type](context, ...args);
+  const reader: Readers[K] = readers[query.type];
+  const args: Inputs[K] = query.args;
+  return (context: IAutoMovieMotionHumanActionContext): Outputs[K] =>
+    reader(context, ...args);
 }
