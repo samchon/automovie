@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanOperand,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import type { IMutualAction } from "./IMutualAction";
 
 /**
@@ -14,7 +14,7 @@ import type { IMutualAction } from "./IMutualAction";
 export function performMutual<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   action: IMutualAction<Instant>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<ReturnType<typeof AutoMovieMotionCompiler.human<string, string>>> {
   const {
     timing,
     overlay = false,
@@ -23,22 +23,18 @@ export function performMutual<Instant extends string>(
     effects = [],
     ...policy
   }: typeof action = action;
-  return AutoMovieMotionHumanAuthoring.prepareResult<string, string>(
-    context,
-    {
-      type: "human",
-      timing: { type: "agreed", ...timing },
-      base: { type: "entered", props: {} },
-      parts: [
-        { type: "inputs", index: 0, over: [0] },
-        { type: "inputs", index: 1, over: [0, 1] },
-        { type: "inputs", index: 2, over: [0, 1, 2] },
-      ],
-      policy: overlay ? { overlay } : {},
-    },
-    {
-      ...policy,
-      groups: [body, limbs, effects] as readonly (readonly IAutoMovieMotionHumanOperand[])[],
-    },
-  );
+  return AutoMovieMotionCompiler.human<string, string>({
+    type: "human",
+    timing: { type: "agreed", ...timing },
+    base: { type: "entered", props: {} },
+    parts: [
+      { type: "inputs", index: 0, over: [0] },
+      { type: "inputs", index: 1, over: [0, 1] },
+      { type: "inputs", index: 2, over: [0, 1, 2] },
+    ],
+    policy: overlay ? { overlay } : {},
+  })(context, {
+    ...policy,
+    groups: [body, limbs, effects] as readonly (readonly IAutoMovieMotionHumanOperand[])[],
+  });
 }

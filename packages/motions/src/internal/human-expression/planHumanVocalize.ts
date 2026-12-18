@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import type { AutoMovieMotionHumanExpression } from "../../templates/everyday/tasks/AutoMovieMotionHumanExpression";
 import { VOCAL_PROGRAMS } from "./VOCAL_PROGRAMS";
 
@@ -21,7 +21,7 @@ import { VOCAL_PROGRAMS } from "./VOCAL_PROGRAMS";
  */
 export function planHumanVocalize(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpression.IVocalize>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<ReturnType<typeof AutoMovieMotionCompiler.human<string, string>>> {
   const { kind, hold }: AutoMovieMotionHumanExpression.IVocalize = context.params;
   return VOCAL_PROGRAMS[kind](context, hold);
 }

@@ -1051,7 +1051,7 @@ function measureOfficeControl(
   const input = { seed: String(seed), performers, actions: 40, spanSeconds: 1 };
   function stand(
     context: IAutoMovieMotionHumanActionContext,
-  ): ReturnType<typeof motions.AutoMovieMotionHumanAuthoring.prepareResult> {
+  ): ReturnType<ReturnType<typeof motions.AutoMovieMotionCompiler.human<"opening" | "middle">>> {
     const clock: ReturnType<typeof motions.AutoMovieMotionHumanPhases.sequenceResult<"opening" | "middle">> =
       motions.AutoMovieMotionHumanPhases.sequenceResult(context, {
         phases: [
@@ -1074,12 +1074,14 @@ function measureOfficeControl(
         ],
       },
     );
-    const plan: ReturnType<typeof motions.AutoMovieMotionHumanAuthoring.prepareResult> =
-      motions.AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
+    const plan: ReturnType<ReturnType<typeof motions.AutoMovieMotionCompiler.human<"opening" | "middle">>> =
+      motions.AutoMovieMotionCompiler.human<"opening" | "middle">({
+        type: "human",
+        timing: { type: "prepared", index: 0 },
+        base: { type: "prepared", index: 0 },
         parts: [],
-      });
+        policy: {},
+      })(context, { clocks: [phases], parts: [base] });
     return clock.warnings === undefined
       ? plan
       : { ...plan, warnings: [...clock.warnings, ...(plan.warnings ?? [])] };
@@ -1577,7 +1579,7 @@ function measurePackedDisplay(
   ) as AutoMovieHumanoidBone[];
   function slideTemplate(
     context: IAutoMovieMotionHumanActionContext,
-  ): ReturnType<typeof motions.AutoMovieMotionHumanAuthoring.prepareResult> {
+  ): ReturnType<ReturnType<typeof motions.AutoMovieMotionCompiler.human<"move">>> {
     const clock: ReturnType<typeof motions.AutoMovieMotionHumanPhases.sequenceResult<"move">> =
       motions.AutoMovieMotionHumanPhases.sequenceResult(context, {
         phases: [{ name: "move", length: duration, fixed: true, event: false }],
@@ -1597,19 +1599,21 @@ function measurePackedDisplay(
         ],
       },
     );
-    const plan: ReturnType<typeof motions.AutoMovieMotionHumanAuthoring.prepareResult> =
-      motions.AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
+    const plan: ReturnType<ReturnType<typeof motions.AutoMovieMotionCompiler.human<"move">>> =
+      motions.AutoMovieMotionCompiler.human<"move">({
+        type: "human",
+        timing: { type: "prepared", index: 0 },
+        base: { type: "prepared", index: 0 },
         parts: [],
-      });
+        policy: {},
+      })(context, { clocks: [phases], parts: [base] });
     return clock.warnings === undefined
       ? plan
       : { ...plan, warnings: [...clock.warnings, ...(plan.warnings ?? [])] };
   }
   function standTemplate(
     context: IAutoMovieMotionHumanActionContext,
-  ): ReturnType<typeof motions.AutoMovieMotionHumanAuthoring.prepareResult> {
+  ): ReturnType<ReturnType<typeof motions.AutoMovieMotionCompiler.human<"held">>> {
     const clock: ReturnType<typeof motions.AutoMovieMotionHumanPhases.sequenceResult<"held">> =
       motions.AutoMovieMotionHumanPhases.sequenceResult(context, {
         phases: [{ name: "held", length: duration, fixed: true, event: false }],
@@ -1629,12 +1633,14 @@ function measurePackedDisplay(
         ],
       },
     );
-    const plan: ReturnType<typeof motions.AutoMovieMotionHumanAuthoring.prepareResult> =
-      motions.AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
+    const plan: ReturnType<ReturnType<typeof motions.AutoMovieMotionCompiler.human<"held">>> =
+      motions.AutoMovieMotionCompiler.human<"held">({
+        type: "human",
+        timing: { type: "prepared", index: 0 },
+        base: { type: "prepared", index: 0 },
         parts: [],
-      });
+        policy: {},
+      })(context, { clocks: [phases], parts: [base] });
     return clock.warnings === undefined
       ? plan
       : { ...plan, warnings: [...clock.warnings, ...(plan.warnings ?? [])] };

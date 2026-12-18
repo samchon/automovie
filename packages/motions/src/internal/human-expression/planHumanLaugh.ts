@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { LAUGH_PREPARE } from "./LAUGH_PREPARE";
 import { compileVocalEffort } from "./compileVocalEffort";
 
@@ -19,7 +19,7 @@ import { compileVocalEffort } from "./compileVocalEffort";
  */
 export const planHumanLaugh: (
   context: IAutoMovieMotionHumanActionContext,
-) => ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = compileVocalEffort(
+) => ReturnType<ReturnType<typeof AutoMovieMotionCompiler.human<string, string>>> = compileVocalEffort(
   "laugh",
   { rise: LAUGH_PREPARE, hold: 1.26, angles: { head: [-6, 0, 0] } },
   [

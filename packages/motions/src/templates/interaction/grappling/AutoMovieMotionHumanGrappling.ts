@@ -14,10 +14,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { playClinch } from "../../../internal/clinch/playClinch";
 import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
@@ -138,38 +138,34 @@ export namespace AutoMovieMotionHumanGrappling {
               shape: "flat",
             }),
           ];
-    return AutoMovieMotionHumanAuthoring.prepareResult<string, string>(
-      context,
-      {
-        type: "human",
-        timing: {
-          type: "agreed",
-          act: "grapple",
-          role,
-          roles: {
-            initiator: timed("initiator"),
-            receiver: timed("receiver"),
-          },
+    return AutoMovieMotionCompiler.human<string, string>({
+      type: "human",
+      timing: {
+        type: "agreed",
+        act: "grapple",
+        role,
+        roles: {
+          initiator: timed("initiator"),
+          receiver: timed("receiver"),
         },
-        base: { type: "entered", props: {} },
-        parts: [
-          { type: "inputs", index: 0, over: [0] },
-          { type: "inputs", index: 1, over: [0, 1] },
-          { type: "inputs", index: 2, over: [0, 1, 2] },
-        ],
-        policy: {},
       },
-      {
-        family: "grapple",
-        decisive: "accent",
-        partners: [{ role: other, subject: partner }],
-        groups: [
-          body,
-          limbs,
-          [],
-        ] as readonly (readonly IAutoMovieMotionHumanOperand[])[],
-      },
-    );
+      base: { type: "entered", props: {} },
+      parts: [
+        { type: "inputs", index: 0, over: [0] },
+        { type: "inputs", index: 1, over: [0, 1] },
+        { type: "inputs", index: 2, over: [0, 1, 2] },
+      ],
+      policy: {},
+    })(context, {
+      family: "grapple",
+      decisive: "accent",
+      partners: [{ role: other, subject: partner }],
+      groups: [
+        body,
+        limbs,
+        [],
+      ] as readonly (readonly IAutoMovieMotionHumanOperand[])[],
+    });
   }
 
   /**

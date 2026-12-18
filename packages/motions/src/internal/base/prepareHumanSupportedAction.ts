@@ -7,9 +7,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
+
+type PreparedResult = IAutoMovieResult<
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPrepared | null
+>;
 
 /** Build dependent action parts only after support is admitted. */
 export function prepareHumanSupportedAction(
@@ -17,18 +22,18 @@ export function prepareHumanSupportedAction(
   phases: IAutoMovieMotionHumanPhases<string>,
   support: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null>,
   prepare: (base: IAutoMovieMotionHumanPreparedPart) =>
-    IAutoMovieMotionHumanPrepared | ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+    IAutoMovieMotionHumanPrepared | PreparedResult,
+): PreparedResult {
   if (support.success) {
     const base: IAutoMovieMotionHumanPreparedPart = support.value;
     const supplied: IAutoMovieResult<
-      IAutoMovieMotionHumanPrepared | ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult>,
+      IAutoMovieMotionHumanPrepared | PreparedResult,
       IAutoMovieMotionError,
       null
     > = readHumanValidation(context, (): ReturnType<typeof prepare> =>
       prepare(base),
     );
-    const placed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = !supplied.success
+    const placed: PreparedResult = !supplied.success
       ? supplied
       : "success" in supplied.value
         ? supplied.value
@@ -37,7 +42,7 @@ export function prepareHumanSupportedAction(
       ...(support.warnings ?? []),
       ...(placed.warnings ?? []),
     ];
-    const result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = warnings.length === 0
+    const result: PreparedResult = warnings.length === 0
       ? placed
       : { ...placed, warnings };
     if (result.success || result.value !== null) return result;
@@ -50,7 +55,7 @@ export function prepareHumanSupportedAction(
     failure: IAutoMovieResult.IFailure<unknown, IAutoMovieMotionError>,
     base: IAutoMovieMotionHumanPreparedPart & Partial<Pick<IAutoMovieMotionHumanPrepared, "end">>,
   ): IAutoMovieResult.IFailure<IAutoMovieMotionHumanPrepared | null, IAutoMovieMotionError> {
-    const displayed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = prepareHumanAuthoringResult(
+    const displayed: PreparedResult = prepareHumanAuthoringResult(
       context,
       {
         phases: {

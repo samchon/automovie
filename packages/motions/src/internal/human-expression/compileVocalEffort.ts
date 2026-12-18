@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import type { AutoMovieMotionHumanExpression } from "../../templates/everyday/tasks/AutoMovieMotionHumanExpression";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { IHumanVocalEffort } from "./IHumanVocalEffort";
@@ -19,7 +18,7 @@ export function compileVocalEffort(
 ): (
   context: IAutoMovieMotionHumanActionContext,
   hold?: number,
-) => ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+) => ReturnType<ReturnType<typeof AutoMovieMotionCompiler.human<string, string>>> {
   type Phase = "prepare" | "voice" | "recover";
   const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<Phase>> =
     prepareBuiltinMotion<Phase>(() =>
@@ -55,7 +54,7 @@ export function compileVocalEffort(
   return (
     context: IAutoMovieMotionHumanActionContext,
     hold?: number,
-  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
+  ): ReturnType<ReturnType<typeof AutoMovieMotionCompiler.human<string, string>>> =>
     prepare(context, {
       interrupts: RECOVERY_CUTS,
       ...(hold === undefined || hold === null ? {} : { lengths: { voice: hold } }),

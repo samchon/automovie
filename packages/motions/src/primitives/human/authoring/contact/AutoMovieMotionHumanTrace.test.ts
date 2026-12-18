@@ -22,13 +22,13 @@ import { describe, test } from "vitest";
 import { heldToolContext } from "../../../../internal/test/motions/heldToolContext";
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";
+import { prepareHumanAuthoringResult } from "../../../../internal/part-composition/prepareHumanAuthoringResult";
 import { preparedMotion } from "../../../../internal/test/motions/preparedMotion";
 import { readMotionFinding } from "../../../../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { AutoMovieMotionHumanHandFrame } from "../hand/AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanAuthoring } from "../pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
@@ -65,7 +65,7 @@ function show(
   part: IAutoMovieMotionHumanPreparedPart,
 ) {
   const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    prepareHumanAuthoringResult(context, {
       phases,
       base: preparedMotion.part(),
       parts: [part],
