@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBench,
+  AutoMovieArchetypeSphericalBall,
+} from "@automovie/archetypes";
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
@@ -29,7 +32,64 @@ export function sportFeatures(): readonly IMotionFeatureCase[] {
     slidingTackle(),
     fielding("catcherCrouch"),
     fielding("groundBall"),
+    stepVault(),
   ];
+}
+
+/**
+ * A step vault bears on the left palm and the right foot on a low top, crosses
+ * it and stands beyond.
+ */
+function stepVault(): IMotionFeatureCase {
+  const at = (event: string): IMotionFeatureCase.IEvent => ({
+    type: "event",
+    subject: "a",
+    event,
+    action: "parkourVault",
+  });
+  return {
+    name: "sport-step-vault",
+    performers: [{ subject: "a", body: "m-average" }],
+    props: [
+      AutoMovieMotionHumanObject.prop(
+        "bench",
+        requireArchetypeFixture(AutoMovieArchetypeBench.create({})),
+        // Its length across the path, just ahead.
+        { at: { x: 0, y: 0, z: 0.6 }, yaw: 90, fixed: true },
+      ),
+    ],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "parkourVault",
+      template: AutoMovieMotionHumanSport.parkourVault,
+      params: { kind: "vault", over: { prop: "bench", point: "surface" } },
+    }).node,
+    promises: [
+      {
+        type: "order",
+        instants: [
+          at("palmBearing"),
+          at("stepBearing"),
+          at("throughLanded"),
+          at("vaultStood"),
+        ],
+      },
+      {
+        type: "contact",
+        part: "leftHand",
+        open: true,
+        during: { type: "at", instants: [at("stepBearing")] },
+      },
+      {
+        type: "travel",
+        point: { type: "joint", subject: "a", bone: "hips" },
+        from: { type: "film", bound: "start" },
+        to: at("vaultStood"),
+        measure: "floor",
+        minimum: 0.6,
+      },
+      { type: "end", base: "standing" },
+    ],
+  };
 }
 
 /** A forward hip slide from a push off both feet lands low and travels. */
