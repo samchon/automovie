@@ -1,0 +1,97 @@
+import { AutoMovieArchetypeMotorcycle } from "@automovie/archetypes";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+
+import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
+import { AutoMovieMotionHumanVehicleRiding } from "../../../templates/carrier/AutoMovieMotionHumanVehicleRiding";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+
+/**
+ * A rider sits astride a motorcycle, takes both grips and goes where the
+ * motorcycle goes.
+ */
+export function rideFeatures(): readonly IMotionFeatureCase[] {
+  return [motorcycle()];
+}
+
+/** A motorcycle that stands while its rider mounts, then pulls away. */
+function motorcycle(): IMotionFeatureCase {
+  const model = requireArchetypeFixture(
+    AutoMovieArchetypeMotorcycle.create({ kind: "motorcycle", id: "bike" }),
+  );
+  const placed: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+    "bike",
+    model,
+    { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
+  );
+  // The gallery's authored departure: at 4.6 s, 0.6 m/s² up to 0.5 m/s.
+  const departure: number = 4.6;
+  const acceleration: number = 0.6;
+  const cruise: number = 0.5;
+  const ramp: number = cruise / acceleration;
+  const bike: IAutoMovieMotionHumanProp = {
+    ...placed,
+    motion: (t: number) => {
+      const s: number = Math.max(0, t - departure);
+      const run: number =
+        s < ramp
+          ? (acceleration * s * s) / 2
+          : (cruise * ramp) / 2 + cruise * (s - ramp);
+      return {
+        position: { ...placed.frame.position, z: placed.frame.position.z + run },
+        rotation: placed.frame.rotation,
+      };
+    },
+  };
+  const seat = AutoMovieMotionHumanObject.prepareSeat(model, "seat", "bike");
+  const end: IMotionFeatureCase.IFilm = { type: "film", bound: "end" };
+  return {
+    name: "ride-motorcycle-seated",
+    performers: [
+      { subject: "a", body: "m-average", at: { x: 0.25, y: 0, z: 0.2 } },
+    ],
+    props: [bike],
+    composition: AutoMovieMotionHumanChain.subject("a")
+      .play({
+        name: "sit",
+        template: AutoMovieMotionHumanEveryday.sit,
+        params: { seat, hold: 0.25 },
+      })
+      .play({
+        name: "rideSeated",
+        template: AutoMovieMotionHumanVehicleRiding.rideSeated,
+        params: {
+          on: "bike",
+          duration: 10,
+          seat: "seat",
+          hands: { left: "leftGrip", right: "rightGrip" },
+          feet: { left: "leftFootrest", right: "rightFootrest" },
+        },
+      }).node,
+    promises: [
+      {
+        type: "travel",
+        point: { type: "joint", subject: "a", bone: "hips" },
+        from: { type: "event", subject: "a", event: "end", action: "sit" },
+        to: end,
+        measure: "floor",
+        minimum: AutoMovieCoreFilmTolerance.SITE,
+      },
+      ...(["left", "right"] as const).map(
+        (side): IMotionFeatureCase["promises"][number] => ({
+          type: "meet",
+          a: {
+            type: "socket",
+            subject: "a",
+            socket: side === "left" ? "gripLeft" : "gripRight",
+          },
+          b: { type: "site", prop: "bike", site: `${side}Grip` },
+          during: { type: "at", instants: [end] },
+        }),
+      ),
+    ],
+  };
+}
