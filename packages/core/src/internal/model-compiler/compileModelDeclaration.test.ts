@@ -2,6 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import type {
   IAutoMovieAffordance,
   IAutoMovieCompiledModel,
+  IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
@@ -432,6 +433,58 @@ describe("compileModelDeclaration", () => {
 
   it("reports the same model for the same declaration", () => {
     assert.deepEqual(compile(), compile());
+  });
+
+  it("slopes a face at a stated angle, the setback found by a line to a plane", () => {
+    // A curb, and above it a block whose front face leans back at 55 degrees
+    // from the ground for a height of 0.25 m: the face's top corners are where a
+    // line from the curb's front edge at that angle meets the face's top.
+    const [width, depth, curb, face] = [1, 0.6, 0.08, 0.25];
+    const corner = (x: "min" | "max", z: "min" | "max") =>
+      ({ part: "curb", align: { x, y: "max", z } }) as const;
+    const top = (x: "min" | "max"): IAutoMovieModelAnchor => ({
+      part: "curb",
+      cast: {
+        from: corner(x, "max"),
+        toward: { to: { ...corner(x, "max"), turn: { x: 55 - 90 }, reach: { y: 1 } } },
+        stop: { plane: { part: "curb", align: { y: "max" }, offset: { y: face } } },
+      },
+    });
+    const result = compileModelDeclaration({
+      name: "barrier",
+      dimensions: DOOR.dimensions,
+      parts: [
+        { id: "curb", shape: { type: "box", width, height: curb, depth } },
+        {
+          id: "lower",
+          shape: {
+            type: "convex",
+            points: [
+              corner("min", "min"),
+              corner("max", "min"),
+              corner("min", "max"),
+              corner("max", "max"),
+              { ...corner("min", "min"), offset: { y: face } },
+              { ...corner("max", "min"), offset: { y: face } },
+              top("min"),
+              top("max"),
+            ],
+          },
+        },
+      ],
+      connections: [
+        { parent: { part: null }, child: { part: "curb", align: { y: "min" } } },
+        { parent: { part: null }, child: { part: "lower" } },
+      ],
+      physics: null,
+    });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    const cell = result.value.model.cells.get("lower")!;
+    const front: number = Math.max(...cell.points.map(({ z }) => z));
+    const high = cell.points.filter(({ y }) => nclose(y, curb + face));
+    assert.equal(high.length, 4);
+    // The top's front lies face / tan(55 degrees) behind the curb's front.
+    assert.ok(nclose(Math.max(...high.map(({ z }) => z)), front - face / Math.tan((55 * Math.PI) / 180)));
   });
 
   it("gives every part of one shape its own data", () => {
