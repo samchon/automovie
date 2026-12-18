@@ -1,4 +1,4 @@
-import { prepareScalarProgress } from "../phase-clock/prepareScalarProgress";
+import { prepareScalarProgress } from "../../../phase-clock/prepareScalarProgress";
 
 /**
  * A rock's angle at a second: risen to its peak, held, and fallen flat again.

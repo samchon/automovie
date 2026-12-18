@@ -44,7 +44,7 @@ import { prepareCustodyCarry } from "../../custody/prepareCustodyCarry";
 import { prepareHumanSeparatingZip } from "../../fastening/prepareHumanSeparatingZip";
 import { prepareBaseCrawlDescent } from "../../floor-support/crawl/prepareBaseCrawlDescent";
 import { footBounce } from "../../foot/footBounce";
-import { footPlant } from "../../foot/footPlant";
+import { prepareFootPlant } from "../support/prepareFootPlant";
 import { footSlide } from "../../foot/footSlide";
 import { prepareHumanLookAt } from "../../gaze/prepareHumanLookAt";
 import { prepareHumanLookTilt } from "../../gaze/prepareHumanLookTilt";
@@ -531,7 +531,7 @@ export function prepareHumanOperand<Instant extends string>(
       case "gripOn":
         return gripOn(context, { ...operand.props, phases });
       case "footPlant":
-        return footPlant(context, { ...operand.props, phases });
+        return prepareFootPlant(context, { ...operand.props, phases });
       case "lookTilt":
         return prepareHumanLookTilt(context, { ...operand.props, phases });
       case "lookAt":

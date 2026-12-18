@@ -7,13 +7,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
+import { humanValidationFailure } from "../../../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Refuses a planted ankle farther from the hip than the straight leg: the
  * hip's place on the entry pose against the leg's rest length from hip to
  * ankle.
+ *
+ * Follows the limb-reachability bound used in two-bone leg IK
+ * (`guillaumeblanc/ozz-animation` commit `744eb9d99f606eda849acb0b1204f7a3dc20bca1`,
+ * `src/animation/runtime/ik_two_bone_job.cc`, `IKTwoBoneJob`) and Unreal
+ * `FindPelvisOffsetRangeForLimb` (reachability of each planted leg).
  */
 export function prepareReachable(
   context: IAutoMovieMotionHumanActionContext,

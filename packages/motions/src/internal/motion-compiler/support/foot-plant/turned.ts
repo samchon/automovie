@@ -15,22 +15,28 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { HumanFootRotation } from "../foot-support/HumanFootRotation";
-import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
-import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
-import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
+import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
+import { footCommandContact } from "../../../foot/footCommandContact";
+import { HumanFootRotation } from "../../../foot-support/HumanFootRotation";
+import { humanFootHeadingPitch } from "../../../foot-support/humanFootHeadingPitch";
+import { humanValidationFailure } from "../../../human-refusal-diagnostics/humanValidationFailure";
+import { prepareHumanFootOffset } from "../../../jump/prepareHumanFootOffset";
+import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../../pool-transitions/prepareLiveHumanLegGoal";
+import type { IHumanLimbKey } from "../../../prepared-tracks/IHumanLimbKey";
+import { prepareHumanLimbTrackResult } from "../../../prepared-tracks/prepareHumanLimbTrackResult";
 import type { ITurning } from "./ITurning";
-import { footCommandContact } from "./footCommandContact";
 import { prepareSplit } from "./prepareSplit";
 
 /**
  * A planted foot turned about one sole socket, as a leg track keyed in the
  * world: the socket kept on its entry floor point, one attitude axis turned
  * by `turn` from the entry's and the other kept at the entry's.
+ *
+ * Foot-contact locking follows Kovar, Schreiner, Gleicher (2002), "Footskate
+ * Cleanup for Motion Capture Editing" (SCA), solved by two-bone leg IK
+ * (`guillaumeblanc/ozz-animation` commit `744eb9d99f606eda849acb0b1204f7a3dc20bca1`,
+ * `src/animation/runtime/ik_two_bone_job.cc`, `IKTwoBoneJob`, and
+ * `samples/two_bone_ik/sample_two_bone_ik.cc`).
  *
  * Keys stand at the turn's stops. The ankle swings on an arc about the
  * socket, which a curve through two keys follows along their chord, so each

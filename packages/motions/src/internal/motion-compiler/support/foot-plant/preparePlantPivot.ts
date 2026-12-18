@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanLimits,
 } from "@automovie/interface";
 
-import { readHumanLimits } from "../reach-range/readHumanLimits";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { forward } from "./forward";
+import { forward } from "../../../foot/forward";
+import { humanValidationFailure } from "../../../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanLimits } from "../../../reach-range/readHumanLimits";
 import { prepareRocked } from "./prepareRocked";
 import { turned } from "./turned";
 

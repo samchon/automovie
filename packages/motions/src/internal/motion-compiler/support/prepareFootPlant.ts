@@ -16,28 +16,35 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
-import { readHumanPhaseSpan } from "../phase-clock/readHumanPhaseSpan";
-import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
-import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
-import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
-import { forward } from "./forward";
-import { preparePlantPivot } from "./preparePlantPivot";
-import { preparePlantRock } from "./preparePlantRock";
-import { prepareReachable } from "./prepareReachable";
-import { support as supportInternal } from "./support";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+import { humanInfluenceKeys } from "../../motion-influence/humanInfluenceKeys";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../pool-transitions/prepareLiveHumanLegGoal";
+import { readHumanPhaseSpan } from "../../phase-clock/readHumanPhaseSpan";
+import type { IHumanLimbKey } from "../../prepared-tracks/IHumanLimbKey";
+import { prepareHumanLimbTrackResult } from "../../prepared-tracks/prepareHumanLimbTrackResult";
+import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
+import { forward } from "../../foot/forward";
+import { preparePlantPivot } from "./foot-plant/preparePlantPivot";
+import { preparePlantRock } from "./foot-plant/preparePlantRock";
+import { prepareReachable } from "./foot-plant/prepareReachable";
+import { support as supportInternal } from "./foot-plant/support";
 
 /**
  * Puts a foot down on a surface and keeps it there over a window: bearing on
  * the ball, the heel, the toe or the whole sole, the sole laid along the
  * surface.
+ *
+ * Foot-contact locking follows Kovar, Schreiner, Gleicher (2002), "Footskate
+ * Cleanup for Motion Capture Editing" (SCA), solved by two-bone leg IK
+ * (`guillaumeblanc/ozz-animation` commit `744eb9d99f606eda849acb0b1204f7a3dc20bca1`,
+ * `src/animation/runtime/ik_two_bone_job.cc`, `IKTwoBoneJob`, and
+ * `samples/two_bone_ik/sample_two_bone_ik.cc`), with per-leg reachability
+ * following Unreal `FindPelvisOffsetRangeForLimb`.
  */
-export function footPlant<Instant extends string>(
+export function prepareFootPlant<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFoot.IPlant<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
