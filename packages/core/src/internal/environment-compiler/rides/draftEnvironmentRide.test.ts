@@ -72,6 +72,18 @@ describe("draftEnvironmentRide", (): void => {
     assert.ok(vclose(at(place, "coaster/stops/gate"), { x: 0.5, y: 0.4, z: 12 }));
   });
 
+  it("lays a platform along the whole threshold even when stated shorter", (): void => {
+    // The boarding site is 0.8 m deep about z 12, and the station states 0.3 m.
+    const place = compile([
+      { id: "coaster", content: ride({ stations: [{ ...GATE, length: 0.3 }] }) },
+    ]);
+    const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
+    for (const z of [11.61, 12, 12.39])
+      assert.ok(nclose(heightAt(1.7, z)!, 0.4));
+    assert.equal(heightAt(1.7, 11.59), null);
+    assert.equal(heightAt(1.7, 12.41), null);
+  });
+
   it("builds one platform for a loop's start and finish, and none of another look", (): void => {
     const side: number = 40;
     const path: IAutoMovieEnvironmentRide["path"] = {

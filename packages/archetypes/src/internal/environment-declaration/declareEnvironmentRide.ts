@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieArchetypeError,
   IAutoMovieEnvironmentRide,
   IAutoMovieEnvironmentStation,
@@ -43,9 +42,6 @@ export function declareEnvironmentRide({
   IAutoMovieArchetypeError,
   null
 > {
-  const threshold: IAutoMovieAffordance | undefined = car.affordances?.find(
-    ({ id }): boolean => id === boarding,
-  );
   return {
     success: true,
     value: {
@@ -66,7 +62,7 @@ export function declareEnvironmentRide({
           id,
           car: CAR,
           at,
-          length: Math.max(PLATFORM_LENGTH, threshold?.depth ?? 0),
+          length: PLATFORM_LENGTH,
           width: PLATFORM_WIDTH,
           thickness: PLATFORM_THICKNESS,
           finish: { color: "#b9b4a9" },

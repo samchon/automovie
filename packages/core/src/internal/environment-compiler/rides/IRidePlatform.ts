@@ -7,7 +7,7 @@ import type { IOrientedBox } from "../../mesh-separation/IOrientedBox";
 
 /** A station's platform in the ride's frame. */
 export interface IRidePlatform {
-  /** The station. */
+  /** The station, its length raised to the boarding site's depth. */
   readonly station: IAutoMovieEnvironmentStation;
 
   /** The middle of its face, `+Y` up and `+Z` along the track. */

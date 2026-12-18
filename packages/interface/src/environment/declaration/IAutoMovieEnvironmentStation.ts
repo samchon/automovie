@@ -27,6 +27,9 @@ export interface IAutoMovieEnvironmentStation {
   /**
    * Size along the track about the threshold's middle, metres.
    *
+   * The platform is never shorter than the car's boarding site, so a smaller
+   * size is raised to that site's depth.
+   *
    * @exclusiveMinimum 0
    */
   length: number;

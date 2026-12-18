@@ -36,7 +36,10 @@ export function planRidePlatform(
   boarding: IAutoMovieAffordance,
   report: (finding: IEnvironmentFinding) => void,
 ): IRidePlatform | null {
-  const { length, width, thickness } = station;
+  const { width, thickness } = station;
+  // The platform reaches along the whole threshold, so it is never shorter than
+  // the boarding site. The archetypes' ride declaration raised it so before.
+  const length: number = Math.max(station.length, boarding.depth!);
   const site: IAutoMovieVector3[] = corners(
     boarding.width!,
     boarding.depth!,
@@ -91,7 +94,7 @@ export function planRidePlatform(
   }
   return level
     ? {
-        station,
+        station: length === station.length ? station : { ...station, length },
         frame,
         threshold,
         box: orientBox(
