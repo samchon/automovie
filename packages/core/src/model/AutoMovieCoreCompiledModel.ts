@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareCompiledModel } from "../internal/model-compiler/pose/prepareCompiledModel";
+import { measureModelAxle } from "../internal/model-compiler/properties/measureModelAxle";
 import { prepareModelCavity } from "../internal/model-compiler/properties/prepareModelCavity";
 import { prepareModelSweep } from "../internal/model-compiler/properties/prepareModelSweep";
 import { readModelJointMoment } from "../internal/model-compiler/properties/readModelJointMoment";
@@ -110,6 +111,28 @@ export namespace AutoMovieCoreCompiledModel {
     v?: number,
   ): IAutoMovieResult<IAutoMovieTransform, IAutoMovieArchetypeError, null> {
     return siteModelContact(archetype, affordance, u, v);
+  }
+
+  /**
+   * The middle of the axle two wheels share, at the pose they are given in.
+   *
+   * Each wheel spins on a knob whose local Y lies along the model's X, with its
+   * centre above the floor, and the two centres differ in X alone. A steering
+   * site, when given, lies on the axle's middle.
+   *
+   * @param archetype The family's name, which refusals carry.
+   * @param left The left wheel's spin.
+   * @param right The right wheel's spin, which a skewed pair is reported on.
+   * @param pivot The site the axle turns about, when it steers.
+   * @returns The axle's middle, or every finding on the sites.
+   */
+  export function axle(
+    archetype: string,
+    left: IAutoMovieAffordance,
+    right: IAutoMovieAffordance,
+    pivot?: IAutoMovieAffordance,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieArchetypeError, null> {
+    return measureModelAxle(archetype, left, right, pivot);
   }
 
   /**
