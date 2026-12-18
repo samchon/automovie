@@ -370,6 +370,25 @@ describe("a motorcycle's seating and models", (): void => {
   });
 });
 
+describe("a car offered on one tyre", (): void => {
+  test("refuses a stated tyre at tyre", (): void => {
+    for (const kind of ["sedan", "hatchback"] as const) {
+      const result = AutoMovieArchetypeCar.create({
+        kind,
+        tyre: "r16c",
+      } as unknown as AutoMovieArchetypeCar.IParams);
+      assert.ok(!result.success, `${kind} admitted`);
+      assert.deepEqual(
+        result.errors.map((error) =>
+          "axis" in error ? error.axis : error.path,
+        ),
+        ["tyre"],
+        kind,
+      );
+    }
+  });
+});
+
 describe("a motorcycle's running gear", (): void => {
   test("centres its root between its axles, with no turning fork to caster", (): void => {
     for (const params of [

@@ -1,0 +1,324 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieArchetypeWall } from "../../architecture/building/AutoMovieArchetypeWall";
+import { AutoMovieArchetypeCrosstie } from "../../architecture/structure/AutoMovieArchetypeCrosstie";
+import { AutoMovieArchetypeRopeStanchions } from "../../architecture/structure/AutoMovieArchetypeRopeStanchions";
+import { AutoMovieArchetypeSandbag } from "../../architecture/structure/AutoMovieArchetypeSandbag";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { readArchetypeDirection } from "./internal/readArchetypeDirection";
+import { spanArchetypeParts } from "./internal/spanArchetypeParts";
+
+const INCH: number = AutoMovieArchetypeUnits.INCH;
+// A millimetre, the tolerance of a placed contact.
+const MM: number = 1e-3;
+
+type Model = Parameters<typeof spanArchetypeParts>[0];
+
+const near = (
+  actual: number,
+  expected: number,
+  label: string,
+  within: number = MM,
+): void =>
+  assert.ok(
+    Math.abs(actual - expected) <= within,
+    `${label}: ${actual} is not ${expected}`,
+  );
+
+const span = (
+  model: Model,
+  along: "x" | "y" | "z",
+  parts: readonly string[] | null = null,
+): readonly [number, number] =>
+  spanArchetypeParts(model, parts, readArchetypeDirection(model, along));
+
+describe("a wall", (): void => {
+  /** A full wall with a breach four courses high in its middle. */
+  const BREACHING = {
+    kind: "full",
+    height: 2.5,
+    length: 2.4384,
+    thickness: 0.2,
+    breach: { centre: 0, bottom: 0.8, width: 0.9, height: 0.85 },
+    fractureEnergy: 2000,
+  } satisfies AutoMovieArchetypeWall.IParams;
+  const momentum = { x: 0, y: 0, z: -400 };
+
+  const rectangle = (model: Model, id: string) => {
+    const [left, right] = span(model, "x", [id]);
+    const [low, high] = span(model, "y", [id]);
+    const [back, front] = span(model, "z", [id]);
+    return { left, right, low, high, depth: front - back };
+  };
+
+  test("faces +Z half a thickness out, halfway up", (): void => {
+    for (const height of [0.8, 1]) {
+      const face = requireArchetypeFixture(
+        AutoMovieArchetypeWall.create({
+          kind: "low",
+          height,
+          length: 2,
+          thickness: 0.3,
+        }),
+      ).affordance("face");
+      assert.equal(face.width, 2);
+      assert.equal(face.depth, height);
+      assert.deepEqual(face.frame.translation, {
+        x: 0,
+        y: height / 2,
+        z: 0.15,
+      });
+      near(
+        AutoMovieArchetypeFrame.axis(face.frame, "y").z,
+        1,
+        "face normal",
+        1e-12,
+      );
+    }
+  });
+
+  test("lays a breaking wall in half-bond courses that tile its face", (): void => {
+    const wall = requireArchetypeFixture(
+      AutoMovieArchetypeWall.create(BREACHING),
+    );
+    const { length, height, thickness } = BREACHING;
+    const faces = wall.parts.map(({ id }) => rectangle(wall, id));
+    for (const box of faces) {
+      assert.ok(box.left >= -length / 2 - 1e-12);
+      assert.ok(box.right <= length / 2 + 1e-12);
+      assert.ok(box.low >= -1e-12 && box.high <= height + 1e-12);
+      near(box.depth, thickness, "block depth", 1e-12);
+    }
+    near(
+      faces.reduce(
+        (sum, box): number =>
+          sum + (box.right - box.left) * (box.high - box.low),
+        0,
+      ),
+      length * height,
+      "tiled area",
+      1e-9,
+    );
+    faces.forEach((a, i): void =>
+      faces.slice(i + 1).forEach((b): void => {
+        const across: number =
+          Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const up: number = Math.min(a.high, b.high) - Math.max(a.low, b.low);
+        assert.ok(across <= 1e-12 || up <= 1e-12, "parts overlap");
+      }),
+    );
+  });
+
+  test("breaks each breached block off as its own fragment at its calibrated energy", (): void => {
+    const wall = requireArchetypeFixture(
+      AutoMovieArchetypeWall.create(BREACHING),
+    );
+    assert.equal(
+      requireArchetypeFixture(wall.broken({ energy: 1999.9, momentum })),
+      null,
+    );
+    const pieces = requireArchetypeFixture(
+      wall.broken({ energy: 2000, momentum }),
+    );
+    assert.ok(pieces !== null && pieces.remainder !== null);
+    // Courses 4 to 7 have their middles inside the breach: two blocks in each even course, three in each odd one.
+    assert.equal(pieces.fragments.length, 10);
+    const { breach } = BREACHING;
+    const blocks = pieces.fragments.map(({ archetype }) => {
+      assert.equal(archetype.parts.length, 1);
+      return rectangle(archetype, archetype.parts[0]!.id);
+    });
+    for (const block of blocks) {
+      assert.ok(
+        Math.abs((block.left + block.right) / 2 - breach.centre) <=
+          breach.width / 2,
+      );
+      const middle: number = (block.low + block.high) / 2;
+      assert.ok(
+        middle >= breach.bottom && middle <= breach.bottom + breach.height,
+      );
+      near(
+        block.right - block.left,
+        AutoMovieArchetypeWall.MODULE.length,
+        "block length",
+        1e-12,
+      );
+      near(
+        block.high - block.low,
+        AutoMovieArchetypeWall.MODULE.height,
+        "block height",
+        1e-12,
+      );
+    }
+    // Each course's head joints fall over the middles of the blocks below.
+    for (const lower of blocks)
+      for (const upper of blocks.filter(
+        (block) => Math.abs(block.low - lower.high) <= 1e-12,
+      )) {
+        const shift: number =
+          (upper.left - lower.left) /
+          (AutoMovieArchetypeWall.MODULE.length / 2);
+        near(Math.abs(shift % 2), 1, "half bond", 1e-9);
+      }
+    assert.equal(
+      pieces.remainder.parts.length + blocks.length,
+      wall.parts.length,
+    );
+  });
+
+  test("keeps a wall without a breach one slab that does not break", (): void => {
+    const wall = requireArchetypeFixture(
+      AutoMovieArchetypeWall.create({ kind: "low" }, 5),
+    );
+    assert.deepEqual(
+      wall.parts.map(({ id }) => id),
+      ["wall"],
+    );
+    assert.equal(
+      requireArchetypeFixture(wall.broken({ energy: 1e6, momentum })),
+      null,
+    );
+  });
+
+  const refuses = (
+    params: AutoMovieArchetypeWall.IParams,
+    axis: string,
+  ): void => {
+    const refused = AutoMovieArchetypeWall.create(params);
+    assert.ok(!refused.success, JSON.stringify(params));
+    assert.deepEqual(
+      refused.errors.map((error) =>
+        "axis" in error ? error.axis : error.path,
+      ),
+      [axis],
+      JSON.stringify(params),
+    );
+  };
+
+  test("refuses a calibration that is not positive by the parameter's name", (): void => {
+    for (const energy of [0, -1, Infinity, NaN])
+      refuses({ ...BREACHING, fractureEnergy: energy }, "fractureEnergy");
+  });
+
+  test("refuses a breach without its calibration and one off the face or holding no block", (): void => {
+    const { breach, fractureEnergy, ...whole } = BREACHING;
+    refuses({ ...whole, breach }, "fractureEnergy");
+    refuses({ ...whole, fractureEnergy }, "breach");
+    for (const off of [
+      { ...breach, bottom: -0.1 },
+      { ...breach, bottom: 2, height: 0.6 },
+      { ...breach, centre: 1, width: 0.5 },
+      { ...breach, width: 0 },
+      { ...breach, height: NaN },
+      // Below the first course's middle, so no block's centre lies inside.
+      { ...breach, bottom: 0, height: 0.05 },
+    ])
+      refuses({ ...BREACHING, breach: off }, "breach");
+  });
+});
+
+describe("a crosstie", (): void => {
+  test("lies on the ground before the origin with its top and front ledge on its upper face", (): void => {
+    for (const seed of [1, 2, 3]) {
+      const tie = requireArchetypeFixture(
+        AutoMovieArchetypeCrosstie.create({}, seed),
+      );
+      const { length, height, width } = tie.dimensions;
+      const [left, right] = span(tie, "x");
+      const [low, high] = span(tie, "y");
+      const [back, front] = span(tie, "z");
+      near(right - left, length!, "length", 1e-12);
+      near(low, 0, "ground", 1e-12);
+      near(high, height!, "height", 1e-12);
+      near(back, 0, "back face", 1e-12);
+      near(front, width!, "width", 1e-12);
+      const top = tie.affordance("top");
+      near(top.frame.translation.y, height!, "top height", 1e-12);
+      assert.equal(top.depth, width);
+      const edge = tie.affordance("edge");
+      near(edge.frame.translation.z, width!, "ledge at the front", 1e-12);
+      assert.equal(edge.length, length);
+    }
+  });
+});
+
+describe("rope stanchions", (): void => {
+  // Lavi's stanchion: 40 in posts 6 ft apart on 14.5 in bases with a 1.5 in rope.
+  const LENGTH: number = 72 * INCH;
+  const HEIGHT: number = 40 * INCH;
+  const POST: number = 2.75 * INCH;
+  const BASE: number = 14.5 * INCH;
+  const ROPE: number = 1.5 * INCH;
+
+  test("stand their posts on their bases and grip each shaft at mid height", (): void => {
+    const stanchions = requireArchetypeFixture(
+      AutoMovieArchetypeRopeStanchions.create({}, 3),
+    );
+    const thickness: number = AutoMovieArchetypeRopeStanchions.BASE_THICKNESS;
+    for (const [id, x] of [
+      ["leftPost", LENGTH / 2],
+      ["rightPost", -LENGTH / 2],
+    ] as const) {
+      const [baseLow, baseHigh] = span(stanchions, "y", [`${id}-base`]);
+      near(baseLow, 0, `${id} on the ground`);
+      near(baseHigh, thickness, `${id} base thickness`);
+      const [left, right] = span(stanchions, "x", [`${id}-base`]);
+      near(right - left, BASE, `${id} base diameter`);
+      near((left + right) / 2, x, `${id} base centre`);
+      const [low, high] = span(stanchions, "y", [`${id}-post`]);
+      near(low, thickness, `${id} post foot`);
+      near(high, HEIGHT, `${id} post top`);
+      const [inner, outer] = span(stanchions, "x", [`${id}-post`]);
+      near(outer - inner, POST, `${id} post diameter`);
+      const grip = stanchions.affordance(id);
+      near(grip.frame.translation.x, x, `${id} grip x`);
+      near(grip.frame.translation.y, HEIGHT / 2, `${id} grip height`);
+      near(grip.frame.translation.z, BASE / 2, `${id} grip z`);
+      near(grip.aperture!, POST, `${id} aperture`);
+      near(grip.length!, HEIGHT, `${id} grip length`);
+    }
+  });
+
+  test("hang the rope with its top at the post tops between the shafts", (): void => {
+    const stanchions = requireArchetypeFixture(
+      AutoMovieArchetypeRopeStanchions.create({}, 3),
+    );
+    const [left, right] = span(stanchions, "x", ["rope"]);
+    near(right - left, LENGTH - POST, "rope run");
+    near(span(stanchions, "y", ["rope"])[1], HEIGHT, "rope top");
+    const rope = stanchions.affordance("rope");
+    near(rope.frame.translation.x, 0, "rope x");
+    near(rope.frame.translation.y, HEIGHT - ROPE / 2, "rope y");
+    near(rope.frame.translation.z, BASE / 2, "rope z");
+    near(rope.length!, LENGTH - POST, "rope length");
+    near(rope.aperture!, ROPE, "rope aperture");
+  });
+});
+
+describe("a sandbag", (): void => {
+  test("lies on the ground with a carrying handle across each end's top", (): void => {
+    for (const seed of [1, 2]) {
+      const bag = requireArchetypeFixture(
+        AutoMovieArchetypeSandbag.create({}, seed),
+      );
+      const { length, height, width } = bag.dimensions;
+      near(span(bag, "y")[0], 0, "ground");
+      for (const [id, sign] of [
+        ["leftEnd", 1],
+        ["rightEnd", -1],
+      ] as const) {
+        const handle = bag.affordance(id);
+        assert.deepEqual(handle.frame.translation, {
+          x: (sign * length!) / 2,
+          y: height,
+          z: width! / 2,
+        });
+        assert.equal(handle.length, width);
+      }
+      assert.equal(bag.affordance("top").frame.translation.y, height);
+    }
+  });
+});

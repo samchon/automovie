@@ -1,0 +1,179 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
+import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+
+const COLLAR = {
+  width: 0.02,
+  thickness: 0.003,
+  leadLength: 0.6,
+  leadRadius: 0.004,
+} as const;
+
+const ids = (parts: readonly { id: string }[]): Set<string> =>
+  new Set(parts.map(({ id }) => id));
+
+const paths = (result: {
+  success: boolean;
+  errors?: readonly { path: string }[];
+}): string[] => {
+  assert.equal(result.success, false);
+  return result.errors!.map(({ path }) => path).sort();
+};
+
+describe("a deer", (): void => {
+  test("grows symmetric antlers and tines on an adult male unless disabled", (): void => {
+    const buck = ids(
+      requireArchetypeFixture(
+        AutoMovieArchetypeDeer.create({ cohort: "boso-adult-male" }),
+      ).parts,
+    );
+    const tines = (side: string): number =>
+      [...buck].filter((id) => id.startsWith(`${side}AntlerTine`)).length;
+    assert.ok(buck.has("leftAntler") && buck.has("rightAntler"));
+    assert.ok(tines("left") > 0);
+    assert.equal(tines("left"), tines("right"));
+
+    const shed = requireArchetypeFixture(
+      AutoMovieArchetypeDeer.create({
+        cohort: "boso-adult-male",
+        antlers: false,
+      }),
+    );
+    assert.ok(!shed.parts.some(({ id }) => id.includes("Antler")));
+  });
+
+  test("refuses antlers on a female and a lead without authored mass together", (): void => {
+    assert.deepEqual(
+      paths(
+        AutoMovieArchetypeDeer.create({
+          cohort: "boso-adult-female",
+          antlers: true,
+          lead: {
+            width: 0.04,
+            thickness: 0.004,
+            leadLength: 1.2,
+            leadRadius: 0.005,
+          },
+        }),
+      ),
+      ["$input.antlers", "$input.mass"],
+    );
+  });
+});
+
+describe("a dog", (): void => {
+  test("keeps its trunk and hindquarters cells, a collar adding the lead contact and its cells", (): void => {
+    const bare = requireArchetypeFixture(
+      AutoMovieArchetypeDog.create({ mass: 22, cohort: "pet" }, 43),
+    );
+    assert.deepEqual([...bare.convexCells.keys()].sort(), [
+      "hindquarters",
+      "trunk",
+    ]);
+    assert.ok(!bare.affordances.some(({ id }) => id === "lead"));
+
+    const led = requireArchetypeFixture(
+      AutoMovieArchetypeDog.create(
+        { mass: 22, cohort: "pet", collar: COLLAR },
+        43,
+      ),
+    );
+    assert.ok(led.convexCells.has("trunk"));
+    assert.ok(led.convexCells.has("hindquarters"));
+    assert.equal(led.convexCells.size, 2 + 32);
+    assert.equal(led.affordances[0]?.id, "lead");
+    assert.ok(["leftEar", "rightEar"].every((id) => ids(bare.parts).has(id)));
+  });
+
+  test("refuses a nonpositive mass, collar dimension and tempo, each on its field", (): void => {
+    assert.deepEqual(
+      paths(
+        AutoMovieArchetypeDog.create({
+          mass: 0,
+          collar: { width: 0, thickness: 0, leadLength: 0, leadRadius: 0 },
+          tempo: 10,
+        }),
+      ),
+      [
+        "$input.collar.leadLength",
+        "$input.collar.leadRadius",
+        "$input.collar.thickness",
+        "$input.collar.width",
+        "$input.mass",
+        "$input.tempo",
+      ],
+    );
+  });
+
+  test("keeps an unrepresentable grip beside the other findings", (): void => {
+    for (const mass of [22, 0]) {
+      assert.deepEqual(
+        paths(
+          AutoMovieArchetypeDog.create({
+            mass,
+            collar: { ...COLLAR, leadRadius: Number.MAX_VALUE },
+          }),
+        ),
+        mass === 0
+          ? ["$input.collar.leadRadius", "$input.mass"]
+          : ["$input.collar.leadRadius"],
+      );
+    }
+  });
+});
+
+describe("an ox", (): void => {
+  test("lays symmetric horns and ears", (): void => {
+    const parts = ids(
+      requireArchetypeFixture(AutoMovieArchetypeOx.create({ mass: 450 })).parts,
+    );
+    for (const id of ["leftHorn", "rightHorn", "leftEar", "rightEar"])
+      assert.ok(parts.has(id), id);
+  });
+
+  test("reports independent yoke and pack fields with an invalid lead and mass", (): void => {
+    const hook = { radius: 0.01, opening: 0.06, depth: 0.05 };
+    const found = new Set(
+      paths(
+        AutoMovieArchetypeOx.create({
+          mass: 0,
+          lead: {
+            width: 0.03,
+            thickness: 0,
+            leadLength: 0.7,
+            leadRadius: 0.005,
+          },
+          equipment: {
+            yoke: {
+              width: 0,
+              radius: 0.03,
+              neckAt: 0.1,
+              clearance: 0.01,
+              hook,
+            },
+            pack: {
+              length: 0,
+              width: 0.1,
+              thickness: 0,
+              railRadius: 0.015,
+              clearance: 0.01,
+              hook,
+            },
+          },
+        }),
+      ),
+    );
+    for (const path of [
+      "$input.mass",
+      "$input.lead.thickness",
+      "$input.equipment.yoke.width",
+      "$input.equipment.pack.length",
+      "$input.equipment.pack.thickness",
+    ])
+      assert.ok(found.has(path), path);
+  });
+});
