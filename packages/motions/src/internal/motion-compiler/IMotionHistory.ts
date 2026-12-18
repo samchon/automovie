@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionCommand } from "@automovie/interface";
 
 import type { IMotionFrameProjection } from "./IMotionFrameProjection";
+import type { IAgendaGeneration } from "./agenda/IAgendaGeneration";
 import type { IFlightHistory } from "./flight/IFlightHistory";
 import type { IAckermannGeneration } from "./transport/IAckermannGeneration";
 import type { ILeggedSupportGeneration } from "./transport/ILeggedSupportGeneration";
@@ -16,4 +17,5 @@ export interface IMotionHistory {
   flight?: IFlightHistory;
   timing?: Map<string, ILeggedTimingGeneration>;
   support?: Map<string, ILeggedSupportGeneration>;
+  agendas?: Map<string, IAgendaGeneration>;
 }

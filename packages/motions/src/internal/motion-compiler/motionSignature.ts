@@ -160,6 +160,14 @@ export function motionSignature(
         effect: command.count.type === "slot",
         result: command.carry === undefined ? "output" : "scalar",
       };
+    case "agenda":
+      return {
+        operands: [],
+        inputs: [[command.routes, "agendaRoutes", "routes", "prepare"]],
+        effect: false,
+        result: "output",
+        outcome: true,
+      };
     case "solve": {
       const law: typeof command.law = command.law;
       switch (law.type) {

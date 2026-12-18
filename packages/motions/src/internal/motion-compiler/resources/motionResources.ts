@@ -277,6 +277,14 @@ export function motionResources(
         "iteration",
         "call",
       );
+    case "agenda":
+      // The plan reads its routes once at preparation and nothing live.
+      return plan(
+        [input(command.routes, "agendaRoutes", "record", "mixed", "trajectory")],
+        result("outcome", "record", "trajectory", "mixed"),
+        "publication",
+        "outcome",
+      );
     case "solve": {
       const law: typeof command.law = command.law;
       switch (law.type) {

@@ -96,6 +96,7 @@ export function traceMotionOutput(
       }
       break;
     case "frame":
+    case "agenda":
     case "ackermannDrive":
     case "animalDraft":
     case "emit":

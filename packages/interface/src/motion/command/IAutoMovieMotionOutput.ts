@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionAckermannDriveOutput } from "./IAutoMovieMotionAckermannDriveOutput";
+import type { IAutoMovieMotionAgendaOutput } from "./IAutoMovieMotionAgendaOutput";
 import type { IAutoMovieMotionAnimalDraftOutput } from "./IAutoMovieMotionAnimalDraftOutput";
 import type { IAutoMovieMotionClockOutput } from "./IAutoMovieMotionClockOutput";
 import type { IAutoMovieMotionEmitOutput } from "./IAutoMovieMotionEmitOutput";
@@ -17,6 +18,7 @@ import type { IAutoMovieMotionMovementOutput } from "./movement/IAutoMovieMotion
 export type IAutoMovieMotionOutput =
   | IAutoMovieMotionClockOutput
   | IAutoMovieMotionAckermannDriveOutput
+  | IAutoMovieMotionAgendaOutput
   | IAutoMovieMotionAnimalDraftOutput
   | IAutoMovieMotionEmitOutput
   | IAutoMovieMotionFlightContinuationOutput

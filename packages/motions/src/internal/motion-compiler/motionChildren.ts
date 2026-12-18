@@ -29,6 +29,7 @@ export function motionChildren(
     case "emit":
     case "opaque":
     case "compose":
+    case "agenda":
     case "solve":
       return [];
   }

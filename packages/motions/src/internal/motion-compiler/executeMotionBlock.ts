@@ -17,6 +17,8 @@ import type {
 } from "@automovie/interface";
 
 import { finishAnimalDraft } from "../animal-leading/finishAnimalDraft";
+import type { IAgendaGeneration } from "./agenda/IAgendaGeneration";
+import { prepareAgendaGeneration } from "./agenda/prepareAgendaGeneration";
 import type { IMotionAddress } from "./IMotionAddress";
 import type { IMotionArgumentSource } from "./IMotionArgumentSource";
 import type { IMotionBlock } from "./IMotionBlock";
@@ -878,6 +880,42 @@ export function executeMotionBlock(
             if (!result.success) recordRefusal(slot);
             if (publish)
               outputs.set(slot, [{ type: "human", occurrence: motionOccurrence(scope, slot), value: result }]);
+            break;
+          }
+          case "agenda": {
+            const routes: IAutoMovieMotionBinding = env.get(command.routes)!;
+            if (routes.type !== "agendaRoutes") break;
+            const generation: number = routes.generation;
+            if (!Number.isFinite(generation)) {
+              refuse(
+                slot,
+                generation,
+                "The routes generation is not finite.",
+                "Supply a finite revision.",
+                ".routes.generation",
+              );
+              break;
+            }
+            observations?.input(command.routes, routes, generation);
+            const address: IAutoMovieMotionOccurrence = motionOccurrence(scope, slot);
+            const key: string = `${address.root}:${address.path.join(".")}:${address.iterations.join(".")}`;
+            const previous: IAgendaGeneration | undefined = run.previous.agendas?.get(key);
+            const planned: IAgendaGeneration = prepareAgendaGeneration(
+              command.agenda,
+              routes,
+              previous,
+            );
+            if (planned === previous)
+              run.trace?.({
+                type: "shared", slot, canonical: slot, versions: [generation],
+                generation: run.generation, execution: execution(slot),
+              });
+            else if (run.trace !== undefined)
+              countMotionWork(run.trace, run.generation, address, "prepare");
+            (run.next.agendas ??= new Map()).set(key, planned);
+            if (!planned.result.success) recordRefusal(slot);
+            if (publish)
+              outputs.set(slot, [{ type: "agenda", occurrence: address, value: planned.result }]);
             break;
           }
           case "solve": {
