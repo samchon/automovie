@@ -42,6 +42,12 @@ const VARIANTS: Readonly<
     plate: { hardware: "plate" },
     sliding: { kind: "sliding" },
   },
+  AutoMovieArchetypeHandgun: {
+    fullSize: { frame: "fullSize" },
+    compact: { frame: "compact" },
+    revolver: { frame: "revolver" },
+    flintlock: { frame: "flintlock" },
+  },
   AutoMovieArchetypeThrowingCircle: {
     shot: { event: "shot" },
     hammer: { event: "hammer" },
