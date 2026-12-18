@@ -103,3 +103,9 @@ test("a dog's or cat's tempo places its walk stride within the measured spread",
     assert.ok(strideTime(kind, -1) < usual, kind);
   }
 });
+
+test("a camel's walk, with no measured spread, keeps its stride time at any tempo", (): void => {
+  const usual: number = strideTime("camel", 0);
+  assert.equal(strideTime("camel", 1), usual);
+  assert.equal(strideTime("camel", -1), usual);
+});
