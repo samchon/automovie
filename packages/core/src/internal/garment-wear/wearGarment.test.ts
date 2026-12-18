@@ -418,10 +418,10 @@ describe("wearGarment", () => {
     });
     // The cut line crosses the mouth, so the waist may have an allowance.
     assert.ok(cutGarment(folding(0.01)).success);
-    const extension = (input: IAutoMovieGarmentDeclaration): number => {
+    const extension = (input: IAutoMovieGarmentDeclaration, waist: number = 0.1): number => {
       const fit = wearGarment(cut({ ...input, spacing: 0.03 }), {
         ...support, stretch: 1,
-        wearer: body(24, [[0, 0.75, 0.15, 0.15, 0.15], [0, 1, 0.1, 0.1, 0.1], [0, 1.1, 0.1, 0.1, 0.1]]),
+        wearer: body(24, [[0, 0.75, 0.15, 0.15, 0.15], [0, 1, waist, waist, waist], [0, 1.1, waist, waist, waist]]),
       });
       assert.ok(fit.success, JSON.stringify(fit));
       return fit.value.extension;
@@ -437,8 +437,14 @@ describe("wearGarment", () => {
     ];
     // A straight waist kinks where the closed dart meets it, whether the compiler
     // folds the dart or its legs are a seam, and the strain gathers there.
-    const [folded, sewn, square, across] = shapes.map(extension);
+    const [folded, sewn, square, across] = shapes.map((shape) => extension(shape));
     assert.ok(Math.max(square!, across!) < Math.min(folded!, sewn!), `${square} and ${across} of ${folded} and ${sewn}`);
+    // FreeSewing penelope `shape.mjs` and titan `back.mjs` admit no waist ease
+    // (`waistEase` min 0): the closed waist then meets the body clear of it.
+    const sides: number = 24 * 2 * Math.sin(Math.PI / 24);
+    const tight: number = 4 * (half! - intake! / 2) / sides - support.clearance;
+    const close = extension(shapes[2]!, tight);
+    assert.ok(close <= 0.08, `${close} on a waist of ${tight} against ${square} with ease`);
   });
 
   it("rests trousers of four quarters on a trunk with two legs", () => {
