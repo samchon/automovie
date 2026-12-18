@@ -97,6 +97,49 @@ describe("a moving walkway", (): void => {
   });
 });
 
+describe("an escalator's moving tread", (): void => {
+  test("is one 0.4 m step under its origin, a handrail grip 0.1 m outside each edge", (): void => {
+    const escalator = requireArchetypeFixture(
+      AutoMovieArchetypeEscalator.create({ width: 1, handrail: 0.9 }, 6),
+    );
+    const tread = AutoMovieArchetypeEscalator.tread(escalator);
+    assert.deepEqual(
+      [
+        tread.dimensions.width,
+        tread.dimensions.depth,
+        tread.dimensions.mass,
+        tread.body.mass,
+      ],
+      [1, 0.4, 15, 15],
+    );
+
+    const [low, high] = span(tread, "y", "tread");
+    near(high, 0, "top");
+    near(high - low, 0.05, "plate");
+    const [left, right] = span(tread, "x", "tread");
+    near(right - left, 1, "across");
+
+    const top = tread.affordance("tread");
+    assert.equal(top.kind, "surface");
+    near(top.frame.translation.y, 0, "surface height");
+    near(top.width!, 1, "surface width");
+    near(top.depth!, 0.4, "surface depth");
+
+    for (const [id, x] of [
+      ["leftRail", 0.6],
+      ["rightRail", -0.6],
+    ] as const) {
+      const rail = tread.affordance(id);
+      assert.equal(rail.kind, "handle");
+      near(rail.frame.translation.x, x, `${id} beside`);
+      near(rail.frame.translation.y, 0.9, `${id} height`);
+      near(rail.frame.translation.z, 0, `${id} along`);
+      near(rail.length!, 0.4, `${id} length`);
+      near(rail.aperture!, 0.08, `${id} round`);
+    }
+  });
+});
+
 describe("an escalator", (): void => {
   // EN 115-1's speed and rise steps.
   test("sizes its transitions by speed and rise", (): void => {
