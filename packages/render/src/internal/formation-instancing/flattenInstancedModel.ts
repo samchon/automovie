@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderBakeFormationCycleProps } from "../../scene/formation/IAutoMovieRenderBakeFormationCycleProps";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "../../scene/formation/IAutoMovieRenderFormationCycleTake";
+import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { buildSceneModel } from "../scene-assembly/buildSceneModel";
 import { collectOwnedResources } from "../scene-assembly/collectOwnedResources";
@@ -41,14 +42,18 @@ import { flattenRigidParts } from "./flattenRigidParts";
  * inputs and retire after successful merge/bake; materials and emitted tables
  * transfer to the returned representation. Refusal independently rolls back all
  * acquisitions that this child completed before its parent receives a result.
+ *
+ * `resolveTexture` gives the materials their bound textures, as
+ * `buildSceneModel` takes it; without it a bound slot stays empty.
  */
 export function flattenInstancedModel(
   model: IAutoMovieModel,
   owner: string = `Instanced runtime model "${model.id}"`,
   bake?: Pick<IAutoMovieRenderBakeFormationCycleProps, "samples" | "takes">,
   path?: string,
+  resolveTexture?: AutoMovieRenderTextureResolver,
 ): IAutoMovieResult<IInstancedModelRepresentation, IAutoMovieConstraintError, IInstancedModelRepresentation | null> {
-  const built: ReturnType<typeof buildSceneModel> = buildSceneModel(model);
+  const built: ReturnType<typeof buildSceneModel> = buildSceneModel(model, resolveTexture);
   const sourceResources: readonly IOwnedResource[] =
     collectOwnedResources(built.object);
   const temporary: Set<THREE.BufferGeometry | THREE.Skeleton> = new Set();
