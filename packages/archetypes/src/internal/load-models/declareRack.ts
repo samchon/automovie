@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRack } from "../../gym/AutoMovieArchetypeRack";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { RACK_HOOK } from "./RACK_HOOK";
 import { RACK_LIP } from "./RACK_LIP";
 import { RACK_POST } from "./RACK_POST";
@@ -27,8 +26,8 @@ export function declareRack(
     Record<AutoMovieArchetypeRack.Dimension, number>
   >;
   const sides = [
-    { name: "left", x: sumArchetypeTerms([0.5, width]) },
-    { name: "right", x: sumArchetypeTerms([-0.5, width]) },
+    { name: "left", x: 0.5 * width },
+    { name: "right", x: -0.5 * width },
   ] as const;
   return {
     id,

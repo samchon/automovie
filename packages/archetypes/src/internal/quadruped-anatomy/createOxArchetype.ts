@@ -3,7 +3,6 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { admitQuadrupedEquipmentFit } from "../quadruped-equipment/admitQuadrupedEquipmentFit";
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
@@ -76,8 +75,7 @@ export function createOxArchetype(
     });
     if (unfit.length > 0) return refusedArchetypeConstruction(unfit);
   }
-  const ofHeight = (share: number): number =>
-    sumArchetypeTerms([1, share, withers]);
+  const ofHeight = (share: number): number => share * withers;
   return AutoMovieArchetype.compile(
     declareQuadrupedAnimal<CreateCohortQuadrupedAffordance>({
       id: params.id,

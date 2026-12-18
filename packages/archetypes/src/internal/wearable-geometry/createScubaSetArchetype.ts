@@ -2,7 +2,6 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeScubaSet } from "../../props/equipment/AutoMovieArchetypeScubaSet";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { SCUBA_SET_BANDS } from "./SCUBA_SET_BANDS";
 import { SCUBA_SET_UNITS } from "./SCUBA_SET_UNITS";
 
@@ -40,7 +39,7 @@ export function createScubaSetArchetype(
         id: "cylinder",
         shape: {
           type: "cylinder",
-          radius: sumArchetypeTerms([0.5, diameter]),
+          radius: 0.5 * diameter,
           height: length,
         },
         color: "#c8cdd1",

@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageFootwear } from "../../props/equipment/AutoMovieArchetypeStageFootwear";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IStageFootwearProfile } from "./IStageFootwearProfile";
 import { STAGE_FOOTWEAR_HEEL_SEAT } from "./STAGE_FOOTWEAR_HEEL_SEAT";
 import { STAGE_FOOTWEAR_PROFILES } from "./STAGE_FOOTWEAR_PROFILES";
@@ -32,8 +31,8 @@ export function declareStageFootwear(
     tint: color,
     mass,
   }: IStageFootwearProfile = STAGE_FOOTWEAR_PROFILES[kind];
-  const outer: number = sumArchetypeTerms([1, length], [2, wall]);
-  const heelSeat = sumArchetypeTerms([1, wall], [1, STAGE_FOOTWEAR_HEEL_SEAT]);
+  const outer: number = length + 2 * wall;
+  const heelSeat: number = wall + STAGE_FOOTWEAR_HEEL_SEAT;
   const uppers = [
     { id: "left-upper", side: "max", grip: "heelLeft", out: 1 },
     { id: "right-upper", side: "min", grip: "heelRight", out: -1 },
@@ -61,7 +60,7 @@ export function declareStageFootwear(
         color,
         shape: {
           type: "box",
-          width: sumArchetypeTerms([1, width], [2, wall]),
+          width: width + 2 * wall,
           height: wall,
           depth: outer,
         },

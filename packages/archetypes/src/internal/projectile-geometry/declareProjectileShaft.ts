@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { PROJECTILE_STEEL_OVER_ASH } from "../stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
 import { STAGE_SHAFT_TOKEN_PINCH } from "../stage-prop-geometry/STAGE_SHAFT_TOKEN_PINCH";
 import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
@@ -43,7 +42,7 @@ export function declareProjectileShaft(
     },
     { length, head },
   );
-  const radius: number = sumArchetypeTerms([0.5, diameter]);
+  const radius: number = 0.5 * diameter;
   const pinched = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
@@ -72,7 +71,7 @@ export function declareProjectileShaft(
               surface: "steel",
               shape: {
                 type: "cylinder",
-                radius: sumArchetypeTerms([0.5, headWidth]),
+                radius: 0.5 * headWidth,
                 height: head,
               },
             },

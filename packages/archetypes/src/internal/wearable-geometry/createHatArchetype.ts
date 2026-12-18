@@ -2,7 +2,6 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeHat } from "../../props/equipment/AutoMovieArchetypeHat";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IWornPropDrawParams } from "./IWornPropDrawParams";
 import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
 import { drawWearable } from "./drawWearable";
@@ -36,7 +35,7 @@ export function createHatArchetype(
         id: "brim",
         shape: {
           type: "strut",
-          radius: sumArchetypeTerms([0.5, width]),
+          radius: 0.5 * width,
           from: { part: null },
           to: { part: null, offset: { y: WORN_PROP_DRAW_THIN } },
         },
@@ -46,7 +45,7 @@ export function createHatArchetype(
         id: "crown",
         shape: {
           type: "strut",
-          radius: sumArchetypeTerms([0.5, depth]),
+          radius: 0.5 * depth,
           from: { part: "brim", align: { y: "max" } },
           to: { part: null, offset: { y: height } },
         },

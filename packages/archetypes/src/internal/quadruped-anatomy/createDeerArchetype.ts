@@ -4,7 +4,6 @@ import type { IAutoMovieModelOption } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { CREATE_COHORT_QUADRUPED_TEMPO } from "../quadruped-placement/CREATE_COHORT_QUADRUPED_TEMPO";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
@@ -82,7 +81,7 @@ export function createDeerArchetype(
       ...bandQuadrupedCollar(
         CREATE_COHORT_QUADRUPED_TEMPO,
         lead,
-        sumArchetypeTerms([DEER_BODY_CONSTRUCTION.neckLength, withers]),
+        DEER_BODY_CONSTRUCTION.neckLength * withers,
       ),
     };
   };
@@ -129,20 +128,11 @@ export function createDeerArchetype(
       foot: "hoof",
       fragments: [
         ...(stag && antlers !== false
-          ? [
-              declareDeerAntlers(
-                sumArchetypeTerms([1, body.head.radius, withers]),
-              ),
-            ]
+          ? [declareDeerAntlers(body.head.radius * withers)]
           : []),
         ...(lead === undefined
           ? []
-          : [
-              declareQuadrupedLead(
-                lead,
-                sumArchetypeTerms([1, body.neck.radius, withers]),
-              ),
-            ]),
+          : [declareQuadrupedLead(lead, body.neck.radius * withers)]),
       ],
     }),
   );

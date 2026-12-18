@@ -2,7 +2,6 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypePendantLamp } from "../../props/household/AutoMovieArchetypePendantLamp";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { LIGHT_CORD } from "./LIGHT_CORD";
 import { drawLight } from "./drawLight";
 
@@ -21,8 +20,8 @@ export function createPendantLampArchetype(
   const { cord, height, shade, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypePendantLamp.Dimension, number>
   >;
-  const mouth: number = sumArchetypeTerms([-1, cord], [-1, height]);
-  const hung: number = sumArchetypeTerms([-1, cord]);
+  const mouth: number = -cord - height;
+  const hung: number = -cord;
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "pendant",
@@ -43,7 +42,7 @@ export function createPendantLampArchetype(
         id: "shade",
         shape: {
           type: "strut",
-          radius: sumArchetypeTerms([0.5, shade]),
+          radius: 0.5 * shade,
           from: { part: null, offset: { y: mouth } },
           to: { part: null, offset: { y: hung } },
         },

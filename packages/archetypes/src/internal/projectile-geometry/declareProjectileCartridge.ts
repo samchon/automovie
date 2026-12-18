@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
 
 /** A paper cartridge upright on its ball end, its powder end on top. */
@@ -28,7 +27,7 @@ export function declareProjectileCartridge(
         color: "#d8cfb8",
         shape: {
           type: "cylinder",
-          radius: sumArchetypeTerms([0.5, diameter]),
+          radius: 0.5 * diameter,
           height: length,
         },
       },

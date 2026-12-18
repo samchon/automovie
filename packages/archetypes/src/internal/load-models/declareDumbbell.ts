@@ -6,7 +6,6 @@ import type {
 
 import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
 import type { AutoMovieArchetypeDumbbell } from "../../gym/AutoMovieArchetypeDumbbell";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { DUMBBELL_SQUAT } from "./DUMBBELL_SQUAT";
 
 /**
@@ -30,7 +29,7 @@ export function declareDumbbell(
   const { handle, diameter, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeDumbbell.Dimension, number>
   >;
-  const slim: number = sumArchetypeTerms([0.5, diameter]);
+  const slim: number = 0.5 * diameter;
   return {
     id,
     name: "dumbbell",
@@ -44,9 +43,9 @@ export function declareDumbbell(
           radius: slim,
           from: {
             part: null,
-            offset: { x: sumArchetypeTerms([-0.5, handle]) },
+            offset: { x: -0.5 * handle },
           },
-          to: { part: null, offset: { x: sumArchetypeTerms([0.5, handle]) } },
+          to: { part: null, offset: { x: 0.5 * handle } },
         },
       },
       ...([
@@ -67,11 +66,11 @@ export function declareDumbbell(
             // The head stands on the handle's end and runs away from its middle.
             from: {
               part: null,
-              offset: { x: sumArchetypeTerms([0.5 * side, handle]) },
+              offset: { x: 0.5 * side * handle },
             },
             to: {
               part: null,
-              offset: { x: sumArchetypeTerms([side, handle]) },
+              offset: { x: side * handle },
             },
           },
         }),

@@ -4,7 +4,6 @@ import type { IAutoMovieModelOption } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { admitQuadrupedEquipmentFit } from "../quadruped-equipment/admitQuadrupedEquipmentFit";
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
@@ -99,19 +98,12 @@ export function createCamel(
     });
     if (unfit.length > 0) return refusedArchetypeConstruction(unfit);
   }
-  const hump: number = sumArchetypeTerms([
-    CAMEL_CONSTRUCTION.humpRadius,
-    withers,
-  ]);
+  const hump: number = CAMEL_CONSTRUCTION.humpRadius * withers;
   const station = {
-    y: sumArchetypeTerms([1, body.back, withers]),
-    z: sumArchetypeTerms([
-      -CAMEL_CONSTRUCTION.humpBehind,
-      body.lengths.trunk,
-      withers,
-    ]),
+    y: body.back * withers,
+    z: -CAMEL_CONSTRUCTION.humpBehind * body.lengths.trunk * withers,
   };
-  const neck: number = sumArchetypeTerms([1, body.neck.radius, withers]);
+  const neck: number = body.neck.radius * withers;
   return AutoMovieArchetype.compile(
     declareQuadrupedAnimal<CreateCohortQuadrupedAffordance>({
       id: params.id,

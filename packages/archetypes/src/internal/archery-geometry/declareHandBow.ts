@@ -9,7 +9,6 @@ import type {
 
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import type { AutoMovieArchetypeStageHandBowProp } from "../../weapons/AutoMovieArchetypeStageHandBowProp";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { BOW_BRACE } from "../stage-prop-geometry/BOW_BRACE";
 import { BOW_DRAW_LENGTH } from "../stage-prop-geometry/BOW_DRAW_LENGTH";
 import { BOW_RISER } from "../stage-prop-geometry/BOW_RISER";
@@ -40,7 +39,7 @@ export function declareHandBow(
       { terms: [{ factor: BOW_BRACE, powers: { length: 1 } }] },
       { length },
     );
-  const radius: number = sumArchetypeTerms([0.5, depth]);
+  const radius: number = 0.5 * depth;
   // The string stands the brace height beyond the stave's face.
   const string: number = AutoMovieCoreModelCompiler.derive(
     {
@@ -72,7 +71,7 @@ export function declareHandBow(
     { string },
   );
   const wood = longbow ? ({ surface: "wood" } as const) : {};
-  const lowerHinge: number = sumArchetypeTerms([-1, hinge]);
+  const lowerHinge: number = -hinge;
   const limbs = [
     { id: "lowerLimb", line: "string-lower", side: -1, hinge: lowerHinge },
     { id: "upperLimb", line: "string-upper", side: 1, hinge },
@@ -110,7 +109,7 @@ export function declareHandBow(
             from: { part: "grip", offset: { y: limb.hinge } },
             to: {
               part: "nockingPoint",
-              offset: { y: sumArchetypeTerms([limb.side * 0.5, length]) },
+              offset: { y: limb.side * 0.5 * length },
             },
           },
         }),

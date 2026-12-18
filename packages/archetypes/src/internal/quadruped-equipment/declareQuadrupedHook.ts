@@ -2,7 +2,6 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IQuadrupedFragment } from "../quadruped-anatomy/IQuadrupedFragment";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -44,7 +43,7 @@ export function declareQuadrupedHook(
     part: from,
     axes: "model",
     offset: at,
-    reach: { z: sumArchetypeTerms([end, half]) },
+    reach: { z: end * half },
   });
   return {
     parts: declareBars([

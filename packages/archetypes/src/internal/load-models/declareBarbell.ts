@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBarbell } from "../../gym/AutoMovieArchetypeBarbell";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { BARBELL_BETWEEN } from "./BARBELL_BETWEEN";
 import { BARBELL_DISC } from "./BARBELL_DISC";
 import { BARBELL_HAND } from "./BARBELL_HAND";
@@ -40,11 +39,9 @@ export function declareBarbell(
   >;
   const collar: number = BARBELL_BETWEEN / 2;
   /** Where each hand takes the shaft, and each sleeve's end. */
-  const held = (side: 1 | -1): number =>
-    sumArchetypeTerms([0.5 * side, grip]);
-  const tip = (side: 1 | -1): number =>
-    sumArchetypeTerms([0.5 * side, length]);
-  const radius: number = sumArchetypeTerms([0.5, diameter]);
+  const held = (side: 1 | -1): number => 0.5 * side * grip;
+  const tip = (side: 1 | -1): number => 0.5 * side * length;
+  const radius: number = 0.5 * diameter;
   const along = (x: number): IAutoMovieModelAnchor => ({
     part: null,
     offset: { x },
@@ -119,7 +116,7 @@ export function declareBarbell(
           // Never past the sleeve's end.
           stop: [
             {
-              distance: sumArchetypeTerms([BARBELL_THICK, load]),
+              distance: BARBELL_THICK * load,
               from: shoulder,
             },
             {

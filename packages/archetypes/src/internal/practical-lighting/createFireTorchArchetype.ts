@@ -2,7 +2,6 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFireTorch } from "../../props/equipment/AutoMovieArchetypeFireTorch";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { drawLight } from "./drawLight";
 
 /** A period torch standing upright, its wick head round the shaft's top. */
@@ -38,7 +37,7 @@ export function createFireTorchArchetype(
         id: "shaft",
         shape: {
           type: "strut",
-          radius: sumArchetypeTerms([0.5, diameter]),
+          radius: 0.5 * diameter,
           from: { part: null },
           to: { part: null, offset: { y: length } },
         },
@@ -48,7 +47,7 @@ export function createFireTorchArchetype(
         id: "head",
         shape: {
           type: "strut",
-          radius: sumArchetypeTerms([0.5, headDiameter]),
+          radius: 0.5 * headDiameter,
           from: { part: null, offset: { y: held } },
           to: { part: null, offset: { y: length } },
         },
@@ -62,7 +61,7 @@ export function createFireTorchArchetype(
         symmetry: "round",
         at: {
           part: null,
-          offset: { y: sumArchetypeTerms([0.5, length]) },
+          offset: { y: 0.5 * length },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",

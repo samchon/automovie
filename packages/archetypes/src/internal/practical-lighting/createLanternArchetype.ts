@@ -2,7 +2,6 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLantern } from "../../props/equipment/AutoMovieArchetypeLantern";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { LIGHT_GLOBE_TOP } from "./LIGHT_GLOBE_TOP";
 import { LIGHT_LANTERN_ESTIMATES } from "./LIGHT_LANTERN_ESTIMATES";
 import { drawLight } from "./drawLight";
@@ -32,9 +31,9 @@ export function createLanternArchetype(
     { terms: [{ factor: 1, powers: { height: 1 } }, { factor: fount }] },
     { height },
   );
-  const side: number = sumArchetypeTerms([0.5, base]);
-  const other: number = sumArchetypeTerms([-1, side]);
-  const globed: number = sumArchetypeTerms([0.5, shade]);
+  const side: number = 0.5 * base;
+  const other: number = -side;
+  const globed: number = 0.5 * shade;
   // The raised height is read at the top of the wire.
   const hang: number = AutoMovieCoreModelCompiler.derive(
     { terms: [{ factor: 1, powers: { bail: 1 } }, { factor: -wire / 2 }] },

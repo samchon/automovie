@@ -3,7 +3,6 @@ import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
@@ -60,18 +59,14 @@ export function admitQuadrupedEquipmentFit(
       }),
     );
   };
-  const neckRadius: number = sumArchetypeTerms([1, body.neck.radius, withers]);
+  const neckRadius: number = body.neck.radius * withers;
   const { yoke, pack } = equipment;
   if (yoke !== undefined) {
     bound(
       "least",
       "yoke.width",
       yoke.width,
-      sumArchetypeTerms(
-        [2, neckRadius],
-        [2, yoke.radius],
-        [2, yoke.clearance],
-      ),
+      2 * (neckRadius + yoke.radius + yoke.clearance),
       "the beam spans the neck and its clearance",
     );
     bound("most", "yoke.neckAt", yoke.neckAt, neck, "the beam lies on the neck");
@@ -101,12 +96,9 @@ export function admitQuadrupedEquipmentFit(
     );
   }
   if (pack !== undefined) {
-    const depth: number = sumArchetypeTerms([1, body.section.along, girth]);
-    const middle: number = sumArchetypeTerms(
-      [1, body.back, withers],
-      [-1, depth],
-    );
-    const trunk: number = sumArchetypeTerms([1, body.lengths.trunk, withers]);
+    const depth: number = body.section.along * girth;
+    const middle: number = body.back * withers - depth;
+    const trunk: number = body.lengths.trunk * withers;
     // The compiler keeps the lesser of the two heights the pads' side allows.
     const side = AutoMovieCoreModelCompiler.draw<"width">({
       family: archetype,
@@ -114,7 +106,7 @@ export function admitQuadrupedEquipmentFit(
       bands: {
         width: {
           minimum: 0,
-          maximum: sumArchetypeTerms([2, depth]),
+          maximum: 2 * depth,
           unit: "m",
           source: "the barrel's depth",
         },
@@ -126,7 +118,7 @@ export function admitQuadrupedEquipmentFit(
               narrows: {
                 width: {
                   minimum: 0,
-                  maximum: sumArchetypeTerms([2, middle]),
+                  maximum: 2 * middle,
                   unit: "m",
                   source: "the barrel's height above the ground",
                 },
@@ -148,18 +140,14 @@ export function admitQuadrupedEquipmentFit(
       "most",
       "pack.length",
       pack.length,
-      sumArchetypeTerms(
-        [1, trunk],
-        [-2, neckRadius],
-        [-2, pack.railRadius],
-      ),
+      trunk - 2 * neckRadius - 2 * pack.railRadius,
       "the pads and their rails fit the trunk behind the neck",
     );
     bound(
       "most",
       "pack.railRadius",
       pack.railRadius,
-      sumArchetypeTerms([0.5, pack.thickness]),
+      0.5 * pack.thickness,
       "a rail is no thicker than its pad",
     );
     bound(
@@ -173,7 +161,7 @@ export function admitQuadrupedEquipmentFit(
       "most",
       "pack.hook.opening",
       pack.hook.opening,
-      sumArchetypeTerms([1, pack.length], [-4, pack.hook.radius]),
+      pack.length - 4 * pack.hook.radius,
       "a load hook's opening fits within the pad's length",
     );
   }

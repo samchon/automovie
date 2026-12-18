@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFish } from "../../animals/aquatic/AutoMovieArchetypeFish";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { FISH_SEGMENTS } from "./FISH_SEGMENTS";
 
 /**
@@ -26,16 +25,16 @@ export function declareFish(
   const { length } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeFish.DrawnDimension, number>
   >;
-  const step: number = sumArchetypeTerms([PEDUNCLE / FISH_SEGMENTS, length]);
-  const axis: number = sumArchetypeTerms([DEPTH / 2, length]);
-  const depths: readonly number[] = PROFILE.map((share: number): number =>
-    sumArchetypeTerms([share, axis]),
+  const step: number = (PEDUNCLE / FISH_SEGMENTS) * length;
+  const axis: number = (DEPTH / 2) * length;
+  const depths: readonly number[] = PROFILE.map(
+    (share: number): number => share * axis,
   );
-  const widths: readonly number[] = PROFILE.map((share: number): number =>
-    sumArchetypeTerms([(share * WIDTH) / 2, length]),
+  const widths: readonly number[] = PROFILE.map(
+    (share: number): number => ((share * WIDTH) / 2) * length,
   );
-  const thickness: number = sumArchetypeTerms([FIN_THICKNESS, length]);
-  const aft: number = sumArchetypeTerms([-1, step]);
+  const thickness: number = FIN_THICKNESS * length;
+  const aft: number = -step;
   const parts: IAutoMovieModelElement[] = [];
   const connections: IAutoMovieModelConnection[] = [];
   const joints: IAutoMovieModelJoint<AutoMovieArchetypeFish.Affordance>[] = [];
@@ -79,8 +78,8 @@ export function declareFish(
 
   // The median fins' outlines run back from their roots and up.
   const peduncle: number = depths[FISH_SEGMENTS]!;
-  const tail: number = sumArchetypeTerms([1 - PEDUNCLE, length]);
-  const spread: number = sumArchetypeTerms([CAUDAL_SPREAD / 2, length]);
+  const tail: number = (1 - PEDUNCLE) * length;
+  const spread: number = (CAUDAL_SPREAD / 2) * length;
   parts.push(
     {
       id: "dorsal-fin",
@@ -91,8 +90,8 @@ export function declareFish(
           { x: 0, y: depths[DORSAL]! },
           { x: step, y: depths[DORSAL + 1]! },
           {
-            x: sumArchetypeTerms([0.3, step]),
-            y: sumArchetypeTerms([1, depths[DORSAL]!], [FIN_HEIGHT, length]),
+            x: 0.3 * step,
+            y: depths[DORSAL]! + FIN_HEIGHT * length,
           },
         ],
         holes: [],
@@ -105,8 +104,8 @@ export function declareFish(
       shape: {
         type: "extrusion",
         outer: [
-          { x: 0, y: sumArchetypeTerms([-1, peduncle]) },
-          { x: tail, y: sumArchetypeTerms([-1, spread]) },
+          { x: 0, y: -peduncle },
+          { x: tail, y: -spread },
           { x: tail, y: spread },
           { x: 0, y: peduncle },
         ],
@@ -131,10 +130,10 @@ export function declareFish(
   );
 
   // The pectoral fins lie behind the gills, on the head.
-  const pectoral: number = sumArchetypeTerms([PECTORAL, length]);
-  const down: number = sumArchetypeTerms([-0.5, depths[1]!]);
+  const pectoral: number = PECTORAL * length;
+  const down: number = -0.5 * depths[1]!;
   for (const [side, x] of SIDES) {
-    const out: number = sumArchetypeTerms([x, pectoral]);
+    const out: number = x * pectoral;
     parts.push({
       id: `${side}-pectoral-fin`,
       color: FIN,
@@ -147,7 +146,7 @@ export function declareFish(
       parent: {
         part: "segment-0",
         align: { z: "min" },
-        offset: { x: sumArchetypeTerms([x, widths[1]!]), y: down },
+        offset: { x: x * widths[1]!, y: down },
       },
       child: { part: `${side}-pectoral-fin` },
     });

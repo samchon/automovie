@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { BOW_CROSSBOW } from "../stage-prop-geometry/BOW_CROSSBOW";
 import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
 
@@ -102,7 +101,7 @@ export function declareCrossbow(
             },
             to: {
               part: "nockingPoint",
-              offset: { x: sumArchetypeTerms([limb.side * 0.5, length]) },
+              offset: { x: limb.side * 0.5 * length },
             },
           },
         }),
