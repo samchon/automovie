@@ -7,7 +7,16 @@ import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { TRAVERSE_CUTS } from "./TRAVERSE_CUTS";
 import { TRAVERSE_YIELDS } from "./TRAVERSE_YIELDS";
 
-/** Take each authored footfall as the one before it ends, then stand. */
+/**
+ * Take each authored footfall as the one before it ends, then stand.
+ *
+ * A swing that follows the other foot's footfall leaves from a stance, so its
+ * heel rises over the planted forefoot before the toe leaves, as in terminal
+ * stance and pre-swing (Perry and Burnfield 2010, Gait Analysis, 2nd ed.,
+ * chapter 4: heel rise from 31 % of the stride, ankle plantar flexion at toe
+ * off). The first footfall and a foot that steps twice in a row have no such
+ * stance, and a slide keeps the sole on the ground.
+ */
 export function performTraverse(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTerrain.ITraverse>,
 ): ReturnType<typeof prepare> {
@@ -32,6 +41,9 @@ export function performTraverse(
         steps: steps.map(({ seconds: _seconds, ...step }, index) => ({
           ...step,
           time: index + 1 === steps.length ? "arrived" : `step${index + 2}`,
+          ...(step.slide !== true && index > 0 && steps[index - 1]!.side !== step.side
+            ? { forefoot: true }
+            : {}),
         })),
         lift,
         on,

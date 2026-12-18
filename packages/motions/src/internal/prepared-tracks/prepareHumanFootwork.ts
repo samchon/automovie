@@ -31,16 +31,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanPathError } from "../action-preparation/prepareHumanPathError";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareSolveHumanPostureReach } from "../body-kinematics/prepareSolveHumanPostureReach";
 import { PUSH as FOREFOOT_PUSH } from "../body-kinematics/step-over/PUSH";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { HUMAN_FOOT_RELAX_PASSES } from "../foot-support/HUMAN_FOOT_RELAX_PASSES";
 import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { humanFootSwingRest } from "../foot-support/humanFootSwingRest";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { humanFootRoll } from "../foot-support/humanFootRoll";
 import { prepareHumanFootLowest } from "../foot-support/prepareHumanFootLowest";
@@ -199,7 +201,7 @@ export function prepareHumanFootwork<Instant extends string>(
   const swings: boolean = steps.some((step: IStep): boolean => !step.slide);
   const lift: IAutoMovieMotionHumanDefault.INumbered | undefined =
     props.lift === undefined && swings
-      ? AutoMovieMotionHumanDefaults.number(context, { key: "step.clearance" })
+      ? defaultsNumber(context, { key: "step.clearance" })
       : undefined;
   const clearance: number = props.lift ?? lift?.value ?? 0;
   if (clearance < 0 || (clearance === 0 && swings))
@@ -335,7 +337,11 @@ export function prepareHumanFootwork<Instant extends string>(
 
   // The ball of the foot stays put. The toe joint above it drops from h
   // to h cos(pitch), so the toe tip must turn up slightly more than the
-  // foot turns down. Release that extension over the swing.
+  // foot turns down. Release that extension as the swing releases the roll:
+  // the roll holds until the sole has risen past its bearing height and
+  // travels, and ends where the travel ends (`prepareHumanFootSwingTiming`).
+  // A released extension under a held roll would carry the toe tip below the
+  // ball while the foot still travels.
   function toeTracks(
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanPreparedTrack[] {
@@ -354,12 +360,20 @@ export function prepareHumanFootwork<Instant extends string>(
     const extension: number = FOREFOOT_PUSH +
       (Math.atan2(drop, reach) -
         Math.asin(height / Math.hypot(drop, reach))) * 180 / Math.PI;
+    const rest: number = humanFootSwingRest(clearance, SWING_BEARING);
     for (const move of feet[side].moves) {
       if (move.rise === undefined || move.rise >= through) continue;
       if (angles.at(-1)?.time !== move.rise)
         angles.push({ type: "stop", time: move.rise, value: { x, y, z } });
+      const held: number = rest * (move.end - move.start);
       angles.push(
         { type: "stop", time: move.start, value: { x: x + extension, y, z } },
+        ...(held > 0
+          ? [
+              { type: "stop" as const, time: move.start + held, value: { x: x + extension, y, z } },
+              { type: "stop" as const, time: move.end - held, value: { x, y, z } },
+            ]
+          : []),
         { type: "stop", time: move.end, value: { x, y, z } },
       );
     }
@@ -807,7 +821,7 @@ export function prepareHumanFootwork<Instant extends string>(
             previous,
             next,
             clearance,
-            0,
+            SWING_BEARING,
             demand,
             step.rise === undefined
               ? undefined
@@ -1381,6 +1395,15 @@ interface IWindow {
 }
 
 const INPUT: string = "footwork.support";
+
+/**
+ * The rise a swinging sole makes before it travels, and below which it has
+ * stopped: past the height the audit still reads a foot as bearing, so no sole
+ * slides on its support at lift-off or touch-down
+ * (`prepareHumanFootSwingTiming`, as the shuffle's swing uses it).
+ */
+const SWING_BEARING: number =
+  HUMAN_FOOT_BEARING + AutoMovieCoreFilmTolerance.REFINEMENT;
 const WORLD: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: AutoMovieCoreQuaternion.identity(),

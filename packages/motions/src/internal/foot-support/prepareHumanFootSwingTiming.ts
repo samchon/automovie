@@ -1,5 +1,7 @@
 import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
+import { humanFootSwingRest } from "./humanFootSwingRest";
+
 /**
  * How far a stepping foot has travelled and its sole has risen through a swing.
  *
@@ -22,12 +24,7 @@ export function prepareHumanFootSwingTiming(
   const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const rests: boolean = bearing > 0;
-  const clearAt: number =
-    rests && bearing < clearance
-      ? AutoMovieCoreMotionSampling.prepareMinimumJerkTime()(
-          bearing / clearance,
-        ) / 2
-      : 0;
+  const clearAt: number = humanFootSwingRest(clearance, bearing);
   const width: number = 1 - 2 * clearAt;
   return (ratio) => {
     const u: number = Math.min(1, Math.max(0, ratio));
