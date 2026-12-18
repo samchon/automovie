@@ -60,6 +60,8 @@ import { playFeatures } from "./playFeatures";
 import { surfaceFeatures } from "./surfaceFeatures";
 import { musicFeatures } from "./musicFeatures";
 import { benchFeatures } from "./benchFeatures";
+import { pourFeatures } from "./pourFeatures";
+import { sceneFeatures } from "./sceneFeatures";
 
 /**
  * Every feature case, family by family. Each family states its cases in a file
@@ -140,6 +142,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["touch", touchFeatures],
     ["social", socialFeatures],
     ["handling", handlingFeatures],
+    ["pour", pourFeatures],
     ["strike", strikeFeatures],
     ["lead", leadFeatures],
     ["grappling", grapplingFeatures],
@@ -154,6 +157,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["surface", surfaceFeatures],
     ["music", musicFeatures],
     ["bench", benchFeatures],
+    ["scene", sceneFeatures],
   ].map(([family, list]) => listFamily(family as string, list as Family));
 }
 
