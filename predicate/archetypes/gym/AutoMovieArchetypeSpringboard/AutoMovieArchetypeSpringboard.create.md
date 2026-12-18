@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeSpringboard.ts#AutoMovieArchetypeSpringboard.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeSpringboard.ts#AutoMovieArchetypeSpringboard.create #747f86d Opened the function, createSpringboardArchetype, declareSpringboard, SPRINGBOARD_BANDS, SPRINGBOARD_UNITS and the archetype compile path. -->
-
 `create` is an archetype family. It declares a vault springboard: one board on the floor, its top `surface` and its mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/training-apparatus/createSpringboardArchetype.ts#createSpringboardArchetype`, which calls:

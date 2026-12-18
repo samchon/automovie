@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypePlankCoffer.ts#AutoMovieArchetypePlankCoffer.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypePlankCoffer.ts#AutoMovieArchetypePlankCoffer.create #13faa2f Opened the public file, createPlankCofferArchetype with its plank table and lid share, drawScenicContainer, declareScenicSupport and the archetype compile path. -->
-
 `create` is an archetype of a closed plank coffer. It declares three stacked planks, an overhanging lid, the `top` support, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/container-geometry/createPlankCofferArchetype.ts#createPlankCofferArchetype`, which calls:

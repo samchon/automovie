@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/music/AutoMovieArchetypeSideDrum.ts#AutoMovieArchetypeSideDrum.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/music/AutoMovieArchetypeSideDrum.ts#AutoMovieArchetypeSideDrum.create #6afa519 Opened the function, createSideDrumArchetype, drawInstrument, INSTRUMENT_BANDS, INSTRUMENT_BUILD_UNITS and the archetype compile path. -->
-
 `create` is an archetype family. It declares a side drum on its bottom head: one round shell, the batter `head` surface, the `sling` hook and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/instrument-construction/createSideDrumArchetype.ts#createSideDrumArchetype`, which calls:

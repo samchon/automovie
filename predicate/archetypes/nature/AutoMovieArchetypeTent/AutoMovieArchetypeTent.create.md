@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/nature/AutoMovieArchetypeTent.ts#AutoMovieArchetypeTent.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/nature/AutoMovieArchetypeTent.ts#AutoMovieArchetypeTent.create #8b3c834 Opened the function, createTentArchetype, declareTent, TENT_BANDS, TENT_UNHCR, TENT_SLAB, TENT_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a relief family tent. It declares the walls' box, two roof slabs, a vestibule box at each end, their connections, the four door apertures, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/outdoor-structures/createTentArchetype.ts#createTentArchetype`, which calls:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypeWaterPoloGoal.ts#AutoMovieArchetypeWaterPoloGoal.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypeWaterPoloGoal.ts#AutoMovieArchetypeWaterPoloGoal.create #b25842b Opened the function, createWaterPoloGoalArchetype, declareWaterPoloGoal, WATER_POLO_GOAL_BANDS, WATER_POLO_GOAL_UNITS, WATER_POLO_GOAL_FRAME, WATER_POLO_GOAL_NET, AutoMovieArchetypeBand, createArchetypeBand and the archetype compile path. -->
-
 A floating water polo goal is declared as two posts and a crossbar between two floats, stay rods, a cord net whose repeated cords close the pocket, the `mouth` aperture and a mass. It states no floating or netting motion, and returns `AutoMovieArchetype.IConstruction`.
 
 `create` only calls `packages/archetypes/src/internal/field-and-court/createWaterPoloGoalArchetype.ts#createWaterPoloGoalArchetype`. Followed to the end:

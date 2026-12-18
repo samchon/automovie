@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/nature/AutoMovieArchetypeFireRing.ts#AutoMovieArchetypeFireRing.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/nature/AutoMovieArchetypeFireRing.ts#AutoMovieArchetypeFireRing.create #0ba9c36 Opened the function, createFireRingArchetype, declareFireRing, the band, unit and source data, the band builder and the archetype compile path. -->
-
 `create` is an archetype family. It declares a campground fire ring: one steel tube of flat plates, its connection to the origin, the `rim` and `fire` sites, the mass and the material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/outdoor-structures/createFireRingArchetype.ts#createFireRingArchetype`, which follows one path:

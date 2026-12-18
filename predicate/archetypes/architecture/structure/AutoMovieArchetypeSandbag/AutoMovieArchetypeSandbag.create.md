@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeSandbag.ts#AutoMovieArchetypeSandbag.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeSandbag.ts#AutoMovieArchetypeSandbag.create #bb77942 Opened the function, createSandbagArchetype, declareSandbag, the bag's bands and source text and the archetype compile path. -->
-
 `create` is an archetype family for a filled sandbag laid flat: one box with its `top` surface, its front `edge` ledge, a handle at each end, its mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createSandbagArchetype.ts#createSandbagArchetype`, which calls:

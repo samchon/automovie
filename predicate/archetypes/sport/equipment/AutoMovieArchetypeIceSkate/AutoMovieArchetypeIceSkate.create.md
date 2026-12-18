@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeIceSkate.ts#AutoMovieArchetypeIceSkate.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeIceSkate.ts#AutoMovieArchetypeIceSkate.create #27316e9 Opened the function, createIceSkateArchetype, declareIceSkate, ICE_SKATE_GEOMETRY, ICE_SKATE_FIT, AutoMovieArchetypeBand, createArchetypeBand and the archetype compile path. -->
-
 A hockey skate is declared as a boot, an ankle shell, two holders and one steel runner, with sites for the foot, the blade and its two edges, and a mass. It states no motion. The return type is `AutoMovieArchetype.IConstruction`.
 
 `create` only calls `packages/archetypes/src/internal/sport-implements/createIceSkateArchetype.ts#createIceSkateArchetype`. Followed to the end:

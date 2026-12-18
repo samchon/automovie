@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypePadelCourt.ts#AutoMovieArchetypePadelCourt.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypePadelCourt.ts#AutoMovieArchetypePadelCourt.create #f0b6e45 Opened the function, createPadelCourtArchetype, declarePadelCourt and the archetype compile path. -->
-
 A padel court is one fixed archetype family without free dimensions: net, two back walls, four pairs of side panels, three sockets and a nominal mass. `create` returns `AutoMovieArchetype.IConstruction` and states no motion.
 
 The call chain is `packages/archetypes/src/internal/sport-implements/createPadelCourtArchetype.ts#createPadelCourtArchetype`, then:

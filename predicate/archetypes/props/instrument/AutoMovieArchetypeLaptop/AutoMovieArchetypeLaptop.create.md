@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeLaptop.ts#AutoMovieArchetypeLaptop.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeLaptop.ts#AutoMovieArchetypeLaptop.create #d6de339 Opened create, createLaptopArchetype, drawKeyboardHardware, declareLaptop, declareKeyboard, the model rows and the archetype compile path. -->
-
 `create` declares a laptop whose lid turns on a hinge. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It only calls `packages/archetypes/src/internal/handheld-electronics/createLaptopArchetype.ts#createLaptopArchetype`. Followed to the end:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeBed.ts#AutoMovieArchetypeBed.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeBed.ts#AutoMovieArchetypeBed.create #c447159 Opened the function, createBedArchetype, createMattressArchetype, createHospitalBedArchetype, createGurneyArchetype, createCribArchetype, createBunkBedArchetype, createPlatformBedArchetype, drawBed, declareBedSites and the archetype compile path. -->
-
 `create` is an archetype family that replays a saved bed variant. It declares nothing of its own: the declaration is the one of the factory the `kind` names. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/bed-geometry/createBedArchetype.ts#createBedArchetype`, which calls one of:

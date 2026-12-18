@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeHeavyBag.ts#AutoMovieArchetypeHeavyBag.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeHeavyBag.ts#AutoMovieArchetypeHeavyBag.create #22200a7 Opened the function, createHeavyBagArchetype, declareHeavyBag, HEAVY_BAG_BANDS, HEAVY_BAG_UNITS and the archetype compile path. -->
-
 `create` is an archetype family. It declares a hanging heavy bag: one cylinder below its hanging point, the `target` surface, the `hook` and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/training-apparatus/createHeavyBagArchetype.ts#createHeavyBagArchetype`, which calls:

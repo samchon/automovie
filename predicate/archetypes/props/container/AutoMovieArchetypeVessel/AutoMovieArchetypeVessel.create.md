@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeVessel.ts#AutoMovieArchetypeVessel.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeVessel.ts#AutoMovieArchetypeVessel.create #3394ddb Opened the public file, createVesselArchetype, createCookingPotArchetype, createVaseArchetype, createDishArchetype, drawVessel, declareVesselWell and the archetype compile path. -->
-
 `create` replays a saved vessel: a bowl, ashtray, saucepan, stockpot or vase. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/container-geometry/createVesselArchetype.ts#createVesselArchetype`, which selects by kind one of:

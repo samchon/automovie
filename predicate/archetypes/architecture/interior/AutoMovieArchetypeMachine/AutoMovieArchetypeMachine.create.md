@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeMachine.ts#AutoMovieArchetypeMachine.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeMachine.ts#AutoMovieArchetypeMachine.create #1cf2707 Opened the function, createMachineArchetype, the vending machine, pay station and cash machine producers, drawMachine, declareServiceCabinet and the archetype compile path. -->
-
 `create` reads a saved machine recipe. It declares nothing itself, states no motion and returns the `AutoMovieArchetype.IConstruction` of the recipe's kind.
 
 It calls `packages/archetypes/src/internal/cabinet-and-appliance/createMachineArchetype.ts#createMachineArchetype`, which only selects by `params.kind` one of `createVendingMachineArchetype.ts#createVendingMachineArchetype`, `createPayStationArchetype.ts#createPayStationArchetype` and `createAtmArchetype.ts#createAtmArchetype` beside it.

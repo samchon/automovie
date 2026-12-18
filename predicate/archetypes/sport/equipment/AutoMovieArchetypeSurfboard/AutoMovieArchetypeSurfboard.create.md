@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeSurfboard.ts#AutoMovieArchetypeSurfboard.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeSurfboard.ts#AutoMovieArchetypeSurfboard.create #2502c05 Opened the function, createSurfboardArchetype, SURFBOARD_BANDS, SURFBOARD_MODELS, SURFBOARD_UNITS and the archetype compile path. -->
-
 `create` is an archetype family. It declares a shortboard lying flat: one composite box, the deck, paddling and stance surfaces, the carry grip, the two lower rail ledges and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/wearable-geometry/createSurfboardArchetype.ts#createSurfboardArchetype`, which calls:

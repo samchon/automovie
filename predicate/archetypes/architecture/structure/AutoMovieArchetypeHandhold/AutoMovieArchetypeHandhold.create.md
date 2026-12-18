@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeHandhold.ts#AutoMovieArchetypeHandhold.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeHandhold.ts#AutoMovieArchetypeHandhold.create #596ab07 Opened the function, createHandholdArchetype, declareHandhold, the handhold's bands with their shared rows, straps, units, loop, estimates and source texts, the unit constants and the archetype compile path. -->
-
 `create` is an archetype family for what a standing passenger holds: an upright pole, or a tape strap hanging from a short overhead rail, with bar and handle sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/building-access/createHandholdArchetype.ts#createHandholdArchetype`, which calls:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeWashingMachine.ts#AutoMovieArchetypeWashingMachine.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeWashingMachine.ts#AutoMovieArchetypeWashingMachine.create #f7de3ed Opened the function, createWashingMachineArchetype, declareWashingMachine, drawAppliance, APPLIANCE_BANDS, APPLIANCE_UNITS, APPLIANCE_LOOK and the archetype compile path. -->
-
 `create` is an archetype family. It declares a front-loading washing machine: the back block, the drum and lip extrusions with their openings, the door, its handle and the dial, the `door` hinge, the drum, handle and top sites, its mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/cabinet-and-appliance/createWashingMachineArchetype.ts#createWashingMachineArchetype`, which holds the drum's, lip's and handle's sizes and calls:

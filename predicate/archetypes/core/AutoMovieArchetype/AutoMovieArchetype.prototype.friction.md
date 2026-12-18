@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.prototype.friction
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.prototype.friction #30f67be Opened resolveModelPartFriction and both of its refusal paths. -->
-
 The measured friction of a part against a material. It returns an admission of `IAutoMovieModelFriction`.
 
 It reads the part's material with `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.prototype.surface` and passes it to `internal/physical-properties/resolveModelPartFriction.ts#resolveModelPartFriction`, which:

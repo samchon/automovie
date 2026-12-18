@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeToilet.ts#AutoMovieArchetypeToilet.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeToilet.ts#AutoMovieArchetypeToilet.create #10603d0 Opened the function, createToiletArchetype with its declareToilet, drawSanitary, SANITARY_BANDS, SANITARY_UNITS, SANITARY_CONSTRUCTION_ESTIMATES, SANITARY_CONSTRUCTION_CHINA, SANITARY_CONSTRUCTION_LIFT and the archetype compile path. -->
-
 `create` is an archetype family. It declares a wall-backed toilet: the bowl standing off the wall, the seat ring, the lid standing open and the tank, the `lid` hinge, the `seat` offer, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/plumbing-fixtures/createToiletArchetype.ts#createToiletArchetype`, which calls:

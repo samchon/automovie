@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeBarbell.ts#AutoMovieArchetypeBarbell.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeBarbell.ts#AutoMovieArchetypeBarbell.create #413063b Opened create, createBarbellArchetype, declareBarbell, the barbell bands, units and constants and the archetype compile path. -->
-
 `create` is an archetype family. It declares a weightlifting barbell: the shaft in pieces, a sleeve at each end, the loaded discs, the two hand sites and the steel mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It only calls `packages/archetypes/src/internal/load-models/createBarbellArchetype.ts#createBarbellArchetype`. Followed to the end:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeBeerTap.ts#AutoMovieArchetypeBeerTap.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeBeerTap.ts#AutoMovieArchetypeBeerTap.create #eef5951 Opened the function, createBeerTap, BEER_TAP_BANDS, BEER_TAP_UNITS and the archetype compile path. -->
-
 `create` is an archetype family. It declares a two-faucet beer tower: a base and column, a tee head, each faucet's body, spout and lever stud, the spout sockets and lever handles, its mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/plumbing-fixtures/createBeerTap.ts#createBeerTap`, which holds the tower's and faucet's read sizes and calls:

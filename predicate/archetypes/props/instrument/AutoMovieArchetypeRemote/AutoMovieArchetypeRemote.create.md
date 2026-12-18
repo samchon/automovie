@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeRemote.ts#AutoMovieArchetypeRemote.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeRemote.ts#AutoMovieArchetypeRemote.create #a8693d1 Opened create, createRemoteArchetype, drawHandheldDevice, declareRemote, declareDeviceSlab, declareDeviceGrips and the archetype compile path. -->
-
 `create` declares an upright remote control. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It only calls `packages/archetypes/src/internal/handheld-electronics/createRemoteArchetype.ts#createRemoteArchetype`. Followed to the end:

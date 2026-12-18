@@ -2,6 +2,4 @@
 
 ## @evidence ../../../../../../../packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight.ts#AutoMovieMotionHumanFlight.takeoff
 
-<!-- @evidenceReview ../../../../../../../packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight.ts#AutoMovieMotionHumanFlight.takeoff #e8ea30e Read the Flight primitive file, declareVelocityTakeoff and prepareFlightTakeoff in full, and the compiler's dispatch of flightTakeoff. -->
-
 Motion primitive. With one argument, `takeoff` returns the `flightTakeoff` operation holding the caller's props. With a context, it takes the clock out of the props and passes the context, clock and declaration to `packages/motions/src/internal/motion-compiler/flight/prepareFlightTakeoff.ts#prepareFlightTakeoff` under the address `takeoff`, returning an `IAutoMovieResult` of the prepared part. A push stated by `velocity` is first rewritten by the local `declareVelocityTakeoff`, which only moves that vector to the `launch` field. `prepareFlightTakeoff` belongs to the motion compiler, which calls it for the same operation in `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`; it plans the push and builds the tracks, contacts and event. The primitive derives no value.

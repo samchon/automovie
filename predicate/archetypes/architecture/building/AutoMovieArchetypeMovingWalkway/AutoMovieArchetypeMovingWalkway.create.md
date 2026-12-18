@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeMovingWalkway.ts#AutoMovieArchetypeMovingWalkway.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeMovingWalkway.ts#AutoMovieArchetypeMovingWalkway.create #3c39ab1 Opened the function, createMovingWalkwayArchetype, declareMovingWalkway, declareBoxes, declareBars, the walkway's bands, units, plate, landing and rail offset and the archetype compile path. -->
-
 `create` is an archetype family. It declares a level moving walkway: two landing plates, the band's top, two handrails, the landing, band and handrail sites, its mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/passenger-conveyance/createMovingWalkwayArchetype.ts#createMovingWalkwayArchetype`, which declares the walkway and calls:

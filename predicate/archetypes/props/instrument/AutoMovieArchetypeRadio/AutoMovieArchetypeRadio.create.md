@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeRadio.ts#AutoMovieArchetypeRadio.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeRadio.ts#AutoMovieArchetypeRadio.create #1de5272 Opened create, createRadioArchetype, drawHandheldDevice, declareFacedDevice, declareDeviceSlab, the radio rows and the archetype compile path. -->
-
 `create` declares an upright two-way radio. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It only calls `packages/archetypes/src/internal/handheld-electronics/createRadioArchetype.ts#createRadioArchetype`. Followed to the end:

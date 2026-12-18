@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypeFieldGoal.ts#AutoMovieArchetypeFieldGoal.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypeFieldGoal.ts#AutoMovieArchetypeFieldGoal.create #ff84622 Opened the function, createFieldGoalArchetype, drawGoal, refuseArchetypeVariant, declareFieldGoal, GOAL_BANDS, GOAL_BUILD_UNITS, GOAL_BUILD_NAMES, FIELD_GOAL_KINDS, AutoMovieArchetypeBand, createArchetypeBand and the archetype compile path. -->
-
 One family declares the five rectangular goals: two posts and a crossbar, round struts for ice hockey and lacrosse and square bars otherwise, with grips on the three pieces, the mouth aperture and a mass. No motion is stated. The return type is `AutoMovieArchetype.IConstruction`.
 
 `create` only calls `packages/archetypes/src/internal/field-and-court/createFieldGoalArchetype.ts#createFieldGoalArchetype`. Followed to the end:

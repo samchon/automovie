@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/music/AutoMovieArchetypeBugle.ts#AutoMovieArchetypeBugle.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/music/AutoMovieArchetypeBugle.ts#AutoMovieArchetypeBugle.create #9887792 Opened the function, createBugleArchetype, drawInstrument, INSTRUMENT_BANDS, INSTRUMENT_BUILD_UNITS, MARCHING_CONSTRUCTION_ESTIMATES and the archetype compile path. -->
-
 `create` is an archetype family. It declares a bugle lying flat: two runs of tube, two round elbows, the bell, the `grip`, the `mouthpiece` socket and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/instrument-construction/createBugleArchetype.ts#createBugleArchetype`, which calls:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/nature/AutoMovieArchetypeShrub.ts#AutoMovieArchetypeShrub.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/nature/AutoMovieArchetypeShrub.ts#AutoMovieArchetypeShrub.create #f4ef122 Opened the function, createShrub, declareShrub, SHRUB_PROPORTIONS, SHRUB_BANDS, SHRUB_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a common boxwood. It declares three stems, each with a hidden third of the crown's ellipsoid, one skin covering the thirds, one hinge per stem, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/plant-geometry/createShrub.ts#createShrub`, which calls:

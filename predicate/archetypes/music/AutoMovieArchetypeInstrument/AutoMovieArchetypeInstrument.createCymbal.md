@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createCymbal
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createCymbal #eddeabc Opened the function, the percussion createCymbal and the archetype compile path. -->
-
 `createCymbal` is an archetype family. It declares a mounted crash cymbal: the plate, the bell, the mast, three repeated legs, the `edge` and `bell` surfaces and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` to `packages/archetypes/src/internal/percussion-geometry/createCymbal.ts#createCymbal`, which calls:

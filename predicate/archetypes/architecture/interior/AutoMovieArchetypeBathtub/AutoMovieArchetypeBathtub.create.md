@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeBathtub.ts#AutoMovieArchetypeBathtub.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeBathtub.ts#AutoMovieArchetypeBathtub.create #ec80399 Opened the function, createBathtubArchetype, declareBathtub, drawSanitary, SANITARY_BANDS, SANITARY_UNITS, the china colour and the archetype compile path. -->
-
 `create` is an archetype family. It declares a wall-backed bathtub: a floor slab and four walls as boxes, their anchors, the `rim`, `edge`, `top`, `bottom`, `seat` and `backrest` sites, its mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/plumbing-fixtures/createBathtubArchetype.ts#createBathtubArchetype`, which declares the bath and calls:

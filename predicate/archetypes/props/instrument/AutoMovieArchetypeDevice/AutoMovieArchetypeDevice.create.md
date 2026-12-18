@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeDevice.ts#AutoMovieArchetypeDevice.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeDevice.ts#AutoMovieArchetypeDevice.create #0204cfd Opened create, createDeviceArchetype, drawHandheldDevice, the five device declarations they reach, the model rows and the archetype compile path. -->
-
 `create` declares a saved phone, camera, remote, tablet or two-way radio. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It only calls `packages/archetypes/src/internal/handheld-electronics/createDeviceArchetype.ts#createDeviceArchetype`. Followed to the end:

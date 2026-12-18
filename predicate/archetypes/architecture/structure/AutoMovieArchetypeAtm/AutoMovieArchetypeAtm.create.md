@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeAtm.ts#AutoMovieArchetypeAtm.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeAtm.ts#AutoMovieArchetypeAtm.create #b425b5a Opened the function, createAtmArchetype, drawMachine, declareServiceCabinet, the service cabinet's bands, models and units and the archetype compile path. -->
-
 `create` is an archetype family. It declares a cash machine: the cabinet with its `front` and `side` surfaces, a shelf, the `key5` button, the card, cash and receipt sockets, the `screen` surface, its mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/cabinet-and-appliance/createAtmArchetype.ts#createAtmArchetype`, which holds NCR's read heights and depths and calls:

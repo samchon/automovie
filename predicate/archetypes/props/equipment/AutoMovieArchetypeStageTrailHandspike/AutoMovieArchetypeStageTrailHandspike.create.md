@@ -2,6 +2,4 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeStageTrailHandspike.ts#AutoMovieArchetypeStageTrailHandspike.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeStageTrailHandspike.ts#AutoMovieArchetypeStageTrailHandspike.create #66f10c9 Opened the handspike factory, long tool options, both rod declarations and model adapter. -->
-
 The handspike family calls `internal/hand-tool-geometry/createStageTrailHandspikeArchetype.ts#createStageTrailHandspikeArchetype`. In that directory `drawLongImplement.ts#drawLongImplement` packages `trailHandspike` bands through `option` for `AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw`. The sibling `declareStageTrailHandspike.ts#declareStageTrailHandspike` describes the foot and lever by their mean radii. It passes both to `declareStageFieldImplement.ts#declareStageFieldImplement` for end connections and a two-hand bar. The model compiler evaluates lever height and bar aperture with `AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.derive`. The family’s `AutoMovieArchetype.IConstruction` comes through `core/AutoMovieArchetype.ts#AutoMovieArchetype.compile` from `AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.compile`, which places the lever, resolves the face and bar and computes mass properties.

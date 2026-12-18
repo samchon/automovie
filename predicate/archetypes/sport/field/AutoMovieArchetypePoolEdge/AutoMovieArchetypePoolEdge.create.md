@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypePoolEdge.ts#AutoMovieArchetypePoolEdge.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypePoolEdge.ts#AutoMovieArchetypePoolEdge.create #9f56181 Opened the function, createPoolEdgeArchetype, declarePoolEdge, POOL_EDGE_BANDS, POOL_EDGE_WALL, POOL_EDGE_UNITS, POOL_EDGE_ESTIMATES, AutoMovieArchetypeBand, createArchetypeBand and the archetype compile path. -->
-
 The pool edge family declares a length of end wall with its deck lip and rest ledge, and for a starting platform also a pedestal, a sloped top and a backstroke grip, with the surfaces, ledges, bar and mass a swimmer contacts. It states no motion; the return is `AutoMovieArchetype.IConstruction`.
 
 `create` only calls `packages/archetypes/src/internal/field-and-court/createPoolEdgeArchetype.ts#createPoolEdgeArchetype`. Followed to the end:

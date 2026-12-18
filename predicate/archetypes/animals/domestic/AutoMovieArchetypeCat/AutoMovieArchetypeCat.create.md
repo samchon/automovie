@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/animals/domestic/AutoMovieArchetypeCat.ts#AutoMovieArchetypeCat.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/animals/domestic/AutoMovieArchetypeCat.ts#AutoMovieArchetypeCat.create #807af45 Opened the method, the internal producer, the profile and declaration builders and the law helpers, to the end. -->
-
 `AutoMovieArchetypeCat.create` is an archetype family producer. It forwards to `packages/archetypes/src/internal/quadruped-anatomy/createCatArchetype.ts#createCatArchetype`, which holds the reference cat's height, girth and mass and builds a model declaration for the Model compiler.
 
 - `quadruped-anatomy/admitQuadrupedInputs.ts#admitQuadrupedInputs` compares an authored mass with zero and builds findings with `seeded-parameters/createArchetypeError.ts#createArchetypeError`; `seeded-parameters/refusedArchetypeConstruction.ts#refusedArchetypeConstruction` wraps them.

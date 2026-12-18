@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeMedal.ts#AutoMovieArchetypeMedal.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeMedal.ts#AutoMovieArchetypeMedal.create #12bc7b7 Opened the function, createMedalArchetype, its band and unit tables and AutoMovieArchetype.compile. -->
-
 A ribbon medal family: a ribbon box, a disc drawn as a short strut under it, the ribbon's hanging connection, a `hold` pinch and a rear `wear` socket, with the whole mass in steel. It returns `AutoMovieArchetype.IConstruction` and states no motion.
 
 `create` passes its two arguments to `packages/archetypes/src/internal/wearable-geometry/createMedalArchetype.ts#createMedalArchetype`. That function calls `@automovie/core#AutoMovieCoreModelCompiler.draw` (model compiler) over `MEDAL_BANDS` and `MEDAL_UNITS`, which admits or draws disc diameter, ribbon length and mass; then `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`, which passes the declaration to `AutoMovieCoreModelCompiler.compile` (model compiler).

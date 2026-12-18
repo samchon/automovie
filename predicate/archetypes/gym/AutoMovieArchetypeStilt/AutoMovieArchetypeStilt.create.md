@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeStilt.ts#AutoMovieArchetypeStilt.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeStilt.ts#AutoMovieArchetypeStilt.create #58eb1cf Opened create, createStilt and declareStilt. -->
-
 The stilt family declares a pole on its tip, a foot platform on top, the sole surface, the tip surface and a wooden mass.
 
 `create` calls `packages/archetypes/src/internal/balance-apparatus/createStilt.ts#createStilt`, which asks `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` for height, platform length and mass, hands them to `packages/archetypes/src/internal/balance-apparatus/declareStilt.ts#declareStilt`, and compiles with `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`.

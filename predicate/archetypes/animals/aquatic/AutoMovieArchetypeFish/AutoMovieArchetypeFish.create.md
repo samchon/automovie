@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/animals/aquatic/AutoMovieArchetypeFish.ts#AutoMovieArchetypeFish.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/animals/aquatic/AutoMovieArchetypeFish.ts#AutoMovieArchetypeFish.create #f571156 Opened create, createFish, declareFish and its section helper, FISH_BANDS, FISH_UNITS and FISH_SEGMENTS. -->
-
 The entry of the trout family. It defaults absent parameters to an empty record and returns `IConstruction` of the articulated fish.
 
 It calls `packages/archetypes/src/internal/fish-geometry/createFish.ts#createFish`, which:

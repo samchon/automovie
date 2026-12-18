@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/garment/AutoMovieArchetypeSkirt.ts#AutoMovieArchetypeSkirt.draft
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/garment/AutoMovieArchetypeSkirt.ts#AutoMovieArchetypeSkirt.draft #82a7e03 Opened draft, declareSkirt, skirtTop, skirtPoints with its dart, share and third helpers, sewRuns, garmentLimits, the quarter and stand tables, AutoMovieCoreGarmentCompiler.cut, cutGarment, evaluateGarmentFigures and selectGarmentDeclaration. -->
-
 A garment family: a skirt of a front and a back with a dart in each quarter that leaves cloth for one.
 
 The function passes its input to `packages/archetypes/src/internal/garment-skirt/declareSkirt.ts#declareSkirt`, which builds an `IAutoMovieGarmentDeclaration` of two pieces, four waist unknowns with the lengths they fit, two eased side seams, the held waist and the admitted ranges.

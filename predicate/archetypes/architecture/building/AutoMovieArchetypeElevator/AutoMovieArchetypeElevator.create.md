@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeElevator.ts#AutoMovieArchetypeElevator.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeElevator.ts#AutoMovieArchetypeElevator.create #cacd1d8 Opened the function, createElevatorArchetype, drawElevator, declareElevatorCab, declareElevatorLeaves, declareElevatorCall, declareBoxes, the lift's bands, cars, doors, units, wall and leaf constants and the archetype compile path. -->
-
 `create` is an archetype family. It declares a lift car at a landing: floor, roof, walls, header and returns, two sliding door leaves, a landing call button, the `entrance` and `floor` sites, its mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/passenger-conveyance/createElevatorArchetype.ts#createElevatorArchetype`, which computes no value and calls:

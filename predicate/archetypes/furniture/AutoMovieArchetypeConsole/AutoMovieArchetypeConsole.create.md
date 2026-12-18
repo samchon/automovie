@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeConsole.ts#AutoMovieArchetypeConsole.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeConsole.ts#AutoMovieArchetypeConsole.create #61b6b20 Opened the function, createConsoleArchetype with declareConsole, CONSOLE_BANDS, CONSOLE_SIZES, CONSOLE_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a control console. It declares the work surface, two end panels, the equipment body, their connections, the `surface` and `edge` sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/table-geometry/createConsoleArchetype.ts#createConsoleArchetype`, which states the draw data with the catalogue widths and calls:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeBarrel.ts#AutoMovieArchetypeBarrel.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeBarrel.ts#AutoMovieArchetypeBarrel.create #512a1d9 Opened the function, createBarrelArchetype with drawBarrel and declareBarrel, BARREL_BANDS, BARREL_DRUMS, BARREL_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for an upright empty steel drum or beer keg. It declares one cylinder, its ground connection, the two rim grips, the `top` stacking site, mass, steel material and resting surface. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/furniture-geometry/createBarrelArchetype.ts#createBarrelArchetype`, which calls:

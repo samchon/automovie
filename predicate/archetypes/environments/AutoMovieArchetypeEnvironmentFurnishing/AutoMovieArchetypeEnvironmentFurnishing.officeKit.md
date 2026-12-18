@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.officeKit
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.officeKit #0000000 Opened the public file, createOfficeKit, declareFurnishing and its helpers, the clearance table, the seed helpers and the four producers. -->
-
 `officeKit` returns a room module that declares rows of desks with chairs, a filing cabinet and a bookcase as `IAutoMovieEnvironmentFurnishing`.
 
 The module calls `packages/archetypes/src/internal/room-furnishing/createOfficeKit.ts#createOfficeKit`, which seeds with `packages/archetypes/src/internal/seeded-parameters/deriveArchetypeSeed.ts#deriveArchetypeSeed` and unwraps with `packages/archetypes/src/internal/seeded-parameters/requireStockArchetype.ts#requireStockArchetype` these models:

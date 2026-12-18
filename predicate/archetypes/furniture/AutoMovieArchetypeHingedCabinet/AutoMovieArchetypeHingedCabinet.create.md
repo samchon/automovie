@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeHingedCabinet.ts#AutoMovieArchetypeHingedCabinet.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeHingedCabinet.ts#AutoMovieArchetypeHingedCabinet.create #7602d84 Opened the function, createHingedCabinetArchetype, declareWardrobe, declareLocker, drawStorage, declareStorageFaces, STORAGE_BANDS, STORAGE_MODELS, STORAGE_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a two-door wardrobe or a single-tier locker. It declares the body and leaves, door hinges, pull handles or the hat shelf, the `push` and `top` faces, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/storage-mechanisms/createHingedCabinetArchetype.ts#createHingedCabinetArchetype`, which calls:

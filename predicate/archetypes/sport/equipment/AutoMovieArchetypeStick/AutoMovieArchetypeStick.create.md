@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.create #90f8d41 Opened the function, createStickArchetype, STICK_PRODUCERS, the four producers and the refusal helpers to the end. -->
-
 This function of the stick archetype family builds nothing of its own: it reads a saved recipe's `kind` and hands the recipe to that stick's producer. It states no motion.
 
 It calls `packages/archetypes/src/internal/sport-implements/createStickArchetype.ts#createStickArchetype`, which has two outcomes.

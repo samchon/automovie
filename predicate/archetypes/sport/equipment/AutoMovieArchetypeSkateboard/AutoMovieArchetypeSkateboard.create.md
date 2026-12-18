@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeSkateboard.ts#AutoMovieArchetypeSkateboard.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeSkateboard.ts#AutoMovieArchetypeSkateboard.create #4ccc428 Opened the function, createSkateboardArchetype, declareSkateboard, SKATEBOARD_BANDS, SKATEBOARD_MODELS, SKATEBOARD_UNITS, SKATEBOARD_ESTIMATES, AutoMovieArchetypeBand, AutoMovieArchetypeUnits, createArchetypeBand and the archetype compile path. -->
-
 The skateboard family declares a deck box, two truck blocks and four wheel struts that the model stands on, contact sites for the rider's feet, the deck's ends and each wheel's line, and a mass. It states no motion; rolling and popping are not declared. The return is `AutoMovieArchetype.IConstruction`.
 
 `create` only calls `packages/archetypes/src/internal/sport-implements/createSkateboardArchetype.ts#createSkateboardArchetype`. Followed to the end:

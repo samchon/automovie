@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/garment/AutoMovieArchetypeShirt.ts#AutoMovieArchetypeShirt.draft
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/garment/AutoMovieArchetypeShirt.ts#AutoMovieArchetypeShirt.draft #5ab7ba1 Opened draft, declareShirt with its figures, pieces, limits, sewSide, sewArmhole and figure helpers, shirtWidths, shirtNeck, shirtCap, shirtArmhole, sewRuns, garmentLimits, the block, quarter and stand tables, and AutoMovieCoreGarmentCompiler.cut. -->
-
 A garment family: an open-front shirt with a facing, a front, a back, two sleeve halves and two cuff halves on each side.
 
 The function passes its input to `packages/archetypes/src/internal/garment-shirt/declareShirt.ts#declareShirt`, which builds an `IAutoMovieGarmentDeclaration` of the pieces, one cap unknown per side with the length it fits, the seams, the button closures, the cuff passages and the admitted ranges.

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/nature/AutoMovieArchetypeFlower.ts#AutoMovieArchetypeFlower.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/nature/AutoMovieArchetypeFlower.ts#AutoMovieArchetypeFlower.create #c4dd10d Opened the function, createFlower, declareFlower, FLOWER_PROPORTIONS, FLOWER_BANDS, FLOWER_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for an oxeye daisy. It declares the stem, rays, disc and repeated basal leaf, their connections, the `stem` hinge with its travel, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/plant-geometry/createFlower.ts#createFlower`, which calls:

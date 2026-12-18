@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeRoundabout.ts#AutoMovieArchetypeRoundabout.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeRoundabout.ts#AutoMovieArchetypeRoundabout.create #278985f Opened the function, createRoundaboutArchetype, declareRoundabout, the deck thickness, the roundabout's bands, units and estimate source and the archetype compile path. -->
-
 `create` is an archetype family for a playground roundabout's fixed part: the spindle under the deck and the `ground` square riders use, its mass and steel. The turning disc is another function. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createRoundaboutArchetype.ts#createRoundaboutArchetype`, which calls:

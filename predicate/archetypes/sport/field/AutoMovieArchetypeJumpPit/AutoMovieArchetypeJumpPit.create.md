@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypeJumpPit.ts#AutoMovieArchetypeJumpPit.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypeJumpPit.ts#AutoMovieArchetypeJumpPit.create #a5a544e Opened create, createJumpPitArchetype and declareJumpPit. -->
-
 The long jump pit is a family of two boxes, a take-off board and a bed of sand, with a surface site on each. The function returns that construction.
 
 It delegates to `packages/archetypes/src/internal/track-apparatus/createJumpPitArchetype.ts#createJumpPitArchetype`, which asks `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` for the six figures, passes them to `packages/archetypes/src/internal/track-apparatus/declareJumpPit.ts#declareJumpPit` and compiles with `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`.

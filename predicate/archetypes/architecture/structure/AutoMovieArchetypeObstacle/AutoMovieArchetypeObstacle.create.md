@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/index.ts#AutoMovieArchetypeObstacle.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/index.ts#AutoMovieArchetypeObstacle.create #aec6db5 Opened the public file, createObstacleArchetype with its refusal helpers and constants, the five producers, their declarations and the archetype compile path. -->
-
 `create` replays a saved obstacle of five kinds. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createObstacleArchetype.ts#createObstacleArchetype`, which looks the kind up in `OBSTACLE_PRODUCERS` and refuses an unknown kind with `packages/archetypes/src/internal/seeded-parameters/refuseArchetypeVariant.ts#refuseArchetypeVariant`, or another kind's dimension with `packages/archetypes/src/internal/seeded-parameters/createArchetypeError.ts#createArchetypeError`, whose message comes from `packages/archetypes/src/internal/seeded-parameters/describeArchetypeFeasibility.ts#describeArchetypeFeasibility`, and `packages/archetypes/src/internal/seeded-parameters/refusedArchetypeConstruction.ts#refusedArchetypeConstruction`. It then calls one of:

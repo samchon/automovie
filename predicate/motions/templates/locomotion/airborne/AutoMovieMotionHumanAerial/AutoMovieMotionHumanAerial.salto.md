@@ -2,6 +2,4 @@
 
 ## @evidence ../../../../../../packages/motions/src/templates/locomotion/airborne/AutoMovieMotionHumanAerial.ts#AutoMovieMotionHumanAerial.salto
 
-<!-- @evidenceReview ../../../../../../packages/motions/src/templates/locomotion/airborne/AutoMovieMotionHumanAerial.ts#AutoMovieMotionHumanAerial.salto #0a8af44 Read the template, aerialSalto, aerialCourse, the rotate primitive and prepareHumanOperand. -->
-
 Motion template. It declares a somersaulting or twisting jump and returns the prepared action or its findings. `packages/motions/src/internal/aerial/aerialSalto.ts#aerialSalto` states the same course and push as a jump, using `packages/motions/src/internal/aerial/aerialCourse.ts#aerialCourse` and `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight.ts#AutoMovieMotionHumanFlight.takeoff`, and replaces the plain arc with `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight.ts#AutoMovieMotionHumanFlight.rotate` carrying the authored turns and shape. The momentum, the closing and opening of the body and the timing are the compiler's: `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` serves the flight from the push under it, after `packages/motions/src/internal/motion-compiler/timing/timeHumanOperation.ts#timeHumanOperation` gives its length.

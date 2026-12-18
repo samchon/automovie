@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypePaper.ts#AutoMovieArchetypePaper.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypePaper.ts#AutoMovieArchetypePaper.create #7666318 Opened the overloads and implementation, createPaperArchetype, drawStationery, refuseArchetypeVariant, the Core law evaluator and AutoMovieArchetype.compile. -->
-
 A paper family with two formats, a loose sheet and a map with one folding panel. It declares the layer or layers, the map's hinge with its axis, travel and carried part, the pinches, the writing `face` and a paper mass, and returns `AutoMovieArchetype.IConstruction`. The hinge is a declared freedom; nothing turns it here.
 
 All overloads share one body that forwards to `packages/archetypes/src/internal/handheld-accessories/createPaperArchetype.ts#createPaperArchetype`. An unknown format is refused through `seeded-parameters/refuseArchetypeVariant.ts#refuseArchetypeVariant`, which only builds the finding. Otherwise the helper calls `handheld-accessories/drawStationery.ts#drawStationery` (request data), `@automovie/core#AutoMovieCoreModelCompiler.draw` (model compiler) for width, length, thickness and mass, `@automovie/core#AutoMovieCoreModelCompiler.derive` (model compiler) for half the closed thickness and for the near pinch's place along the sheet, and `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`, which calls `AutoMovieCoreModelCompiler.compile` (model compiler).

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypePoloMallet.ts#AutoMovieArchetypePoloMallet.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypePoloMallet.ts#AutoMovieArchetypePoloMallet.create #3ecaecf Opened the function, createPoloMalletArchetype, declarePoloMallet, POLO_MALLET_BANDS and the archetype compile path. -->
-
 The polo mallet's archetype family. `create` states a cigar head across a cane, a wrapped grip, a wrist sling, the sites `grip`, `sling`, `head` and `face`, and a mass, as `AutoMovieArchetype.IConstruction` without any stroke or motion.
 
 It calls `packages/archetypes/src/internal/sport-implements/createPoloMalletArchetype.ts#createPoloMalletArchetype`, whose draw of length, head length, head and grip diameters and mass is `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` (model compiler) over `POLO_MALLET_BANDS`.

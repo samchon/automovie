@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeHighChair.ts#AutoMovieArchetypeHighChair.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeHighChair.ts#AutoMovieArchetypeHighChair.create #0b840fc Opened the function, createHighChairArchetype with declareHighChair, HIGH_CHAIR_BANDS, HIGH_CHAIR_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a high chair. It declares four splayed legs, the seat shell, the back, their connections, the `seat` contact, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/seat-geometry/createHighChairArchetype.ts#createHighChairArchetype`, which calls:

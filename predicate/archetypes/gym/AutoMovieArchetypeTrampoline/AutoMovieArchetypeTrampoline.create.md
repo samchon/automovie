@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeTrampoline.ts#AutoMovieArchetypeTrampoline.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeTrampoline.ts#AutoMovieArchetypeTrampoline.create #dc10db1 Opened the function, createTrampolineArchetype, declareTrampoline, TRAMPOLINE_BANDS, TRAMPOLINE_UNITS, TRAMPOLINE_BED, TRAMPOLINE_MARGIN, TRAMPOLINE_RAIL and the archetype compile path. -->
-
 `create` is an archetype family. It declares a trampoline: the bed, four legs, four rails between their tops, the `bed` surface and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/training-apparatus/createTrampolineArchetype.ts#createTrampolineArchetype`, which calls:

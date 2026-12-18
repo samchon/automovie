@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeTennisNet.ts#AutoMovieArchetypeTennisNet.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeTennisNet.ts#AutoMovieArchetypeTennisNet.create #c62c51b Opened the function, createTennisNetArchetype, drawGoal, declareTennisNet, GOAL_BANDS, GOAL_BUILD_UNITS, GOAL_BUILD_NAMES, TENNIS_NET_CORD, TENNIS_NET_POST_ABOVE, TENNIS_NET_STRAP, TENNIS_NET_THICKNESS, TENNIS_NET_PITCH, TENNIS_NET_TAPE, TENNIS_NET_TWINE, AutoMovieArchetypeBand, createArchetypeBand and the archetype compile path. -->
-
 A tennis net is declared as two square posts, a sagging cord, two collision panels, the knotted netting, the white tape and centre strap, the post grips, the net's top ledge and a mass. The family declares no motion of the net. It returns `AutoMovieArchetype.IConstruction`.
 
 `create` only calls `packages/archetypes/src/internal/field-and-court/createTennisNetArchetype.ts#createTennisNetArchetype`. Followed to the end:

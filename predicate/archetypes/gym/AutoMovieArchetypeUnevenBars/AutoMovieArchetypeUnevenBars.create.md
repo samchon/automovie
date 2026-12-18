@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeUnevenBars.ts#AutoMovieArchetypeUnevenBars.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeUnevenBars.ts#AutoMovieArchetypeUnevenBars.create #fb4c135 Opened create, createUnevenBarsArchetype and declareUnevenBars. -->
-
 Declared here: a low and a high rail on four posts and two foot plates, with a grip bar on each rail. The function returns it compiled.
 
 It only calls `packages/archetypes/src/internal/suspended-apparatus/createUnevenBarsArchetype.ts#createUnevenBarsArchetype`. That draws with `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw`, declares with `packages/archetypes/src/internal/suspended-apparatus/declareUnevenBars.ts#declareUnevenBars` and compiles with `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`.

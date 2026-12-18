@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/animals/domestic/AutoMovieArchetypeDog.ts#AutoMovieArchetypeDog.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/animals/domestic/AutoMovieArchetypeDog.ts#AutoMovieArchetypeDog.create #0ab502b Opened the method, the internal producer, the cohort data, the profile, fragment and declaration builders and the law helpers, to the end. -->
-
 `AutoMovieArchetypeDog.create` is an archetype family producer. It forwards to `packages/archetypes/src/internal/quadruped-anatomy/createDogArchetype.ts#createDogArchetype`, which selects one Husky cohort's data and builds a model declaration for the Model compiler.
 
 - `quadruped-anatomy/admitQuadrupedInputs.ts#admitQuadrupedInputs` compares the authored mass and collar sizes with their bounds and builds findings with `seeded-parameters/createArchetypeError.ts#createArchetypeError`; `seeded-parameters/refusedArchetypeConstruction.ts#refusedArchetypeConstruction` wraps them, and `quadruped-anatomy/nameQuadrupedCollarWidth.ts#nameQuadrupedCollarWidth` names a refused collar width by its field.

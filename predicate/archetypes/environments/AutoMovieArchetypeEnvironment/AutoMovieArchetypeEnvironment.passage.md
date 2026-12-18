@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.passage
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.passage #0000000 Opened the public file, declareEnvironmentPassage with readAnchor and declareForm, and its two constants. -->
-
 `passage` returns a module that declares a bridge, ramp or flight of stairs between two named anchors as `IAutoMovieEnvironmentPassage`. It computes no run, rise or slope.
 
 The module calls `packages/archetypes/src/internal/environment-declaration/declareEnvironmentPassage.ts#declareEnvironmentPassage`, which:

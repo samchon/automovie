@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeSki.ts#AutoMovieArchetypeSki.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeSki.ts#AutoMovieArchetypeSki.create #a8283f1 Opened the function, createSkiArchetype, declareSki, SKI_BANDS, SKI_LENGTHS, SKI_UNITS, SKI_STANCE, SKI_WIDTH, AutoMovieArchetypeBand, AutoMovieArchetypeUnits, createArchetypeBand and the archetype compile path. -->
-
 An alpine ski is declared as a forebody and an afterbody box meeting at the waist, with the stance, the base contact, two edge ledges and a mass. The family states no motion, and the function returns `AutoMovieArchetype.IConstruction`.
 
 `create` only calls `packages/archetypes/src/internal/sport-implements/createSkiArchetype.ts#createSkiArchetype`. Followed to the end:

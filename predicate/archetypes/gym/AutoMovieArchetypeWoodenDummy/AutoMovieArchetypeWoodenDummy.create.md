@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeWoodenDummy.ts#AutoMovieArchetypeWoodenDummy.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeWoodenDummy.ts#AutoMovieArchetypeWoodenDummy.create #38075fa Opened the function, createWoodenDummyArchetype, declareWoodenDummy, WOODEN_DUMMY_BANDS, WOODEN_DUMMY_UNITS, WOODEN_DUMMY_UPPER_TO_MIDDLE, WOODEN_DUMMY_MIDDLE_TO_LEG and the archetype compile path. -->
-
 `create` is an archetype family. It declares a wing chun wooden dummy: the trunk, three arms, a bent leg, the five strike surfaces and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/training-apparatus/createWoodenDummyArchetype.ts#createWoodenDummyArchetype`, which calls:

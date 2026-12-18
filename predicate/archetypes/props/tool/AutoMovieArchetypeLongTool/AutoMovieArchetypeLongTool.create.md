@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/tool/AutoMovieArchetypeLongTool.ts#AutoMovieArchetypeLongTool.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/tool/AutoMovieArchetypeLongTool.ts#AutoMovieArchetypeLongTool.create #11b8795 Opened create, createLongToolArchetype, the ten kind creators, drawLongImplement, declareGroundTool, the field-implement, throwing and fishing rod declarations and the archetype compile path. -->
-
 `create` reads a saved long implement recipe and builds the tool of its `kind`: a broom, mop, shovel, forest axe, fishing rod, sponge and rammer, worm, trail handspike, sling or atlatl. It returns `IConstruction` and states no motion.
 
 It only calls `packages/archetypes/src/internal/hand-tool-geometry/createLongToolArchetype.ts#createLongToolArchetype`, which refuses an unknown kind through `packages/archetypes/src/internal/seeded-parameters/refuseArchetypeVariant.ts#refuseArchetypeVariant` and otherwise calls that kind's creator: `createBroomArchetype`, `createMopArchetype`, `createShovelArchetype`, `createForestAxeArchetype`, `createFishingRodArchetype`, `createStageSpongeRammerArchetype`, `createStageWormArchetype`, `createStageTrailHandspikeArchetype`, `createStageSlingArchetype` or `createStageAtlatlArchetype`, all in `packages/archetypes/src/internal/hand-tool-geometry/`. Followed to the end:

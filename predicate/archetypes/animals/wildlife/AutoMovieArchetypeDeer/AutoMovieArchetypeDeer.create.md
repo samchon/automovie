@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/animals/wildlife/AutoMovieArchetypeDeer.ts#AutoMovieArchetypeDeer.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/animals/wildlife/AutoMovieArchetypeDeer.ts#AutoMovieArchetypeDeer.create #6cb3b96 Opened the method, the internal producer, the cohort data, the profile, fragment and declaration builders and the law helpers, to the end. -->
-
 `AutoMovieArchetypeDeer.create` is an archetype family producer. It forwards to `packages/archetypes/src/internal/quadruped-anatomy/createDeerArchetype.ts#createDeerArchetype`, which selects one Boso sika cohort's data and builds a model declaration for the Model compiler.
 
 - `quadruped-anatomy/admitQuadrupedInputs.ts#admitQuadrupedInputs` compares the authored mass and lead sizes with their bounds; the producer also refuses a lead without a mass and antlers on the female reference. Findings come from `seeded-parameters/createArchetypeError.ts#createArchetypeError`, are wrapped by `seeded-parameters/refusedArchetypeConstruction.ts#refusedArchetypeConstruction`, and a refused collar width is named by `quadruped-anatomy/nameQuadrupedCollarWidth.ts#nameQuadrupedCollarWidth`.

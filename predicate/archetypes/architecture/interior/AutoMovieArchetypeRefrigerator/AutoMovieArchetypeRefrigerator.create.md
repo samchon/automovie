@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeRefrigerator.ts#AutoMovieArchetypeRefrigerator.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeRefrigerator.ts#AutoMovieArchetypeRefrigerator.create #33892a5 Opened the function, createRefrigeratorArchetype, declareRefrigerator, drawAppliance, APPLIANCE_BANDS, APPLIANCE_UNITS, APPLIANCE_LOOK, ADA_RANGES and the archetype compile path. -->
-
 `create` is an archetype family. It declares a fridge-freezer: the freezer block, the fridge's walls, a shelf repeated four times, two hinged doors with handle bars, the handle and shelf sites, its mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/cabinet-and-appliance/createRefrigeratorArchetype.ts#createRefrigeratorArchetype`, which holds the freezer's share, the shelf count and the door's opening and calls:

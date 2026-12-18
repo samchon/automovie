@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeSwing.ts#AutoMovieArchetypeSwing.seat
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeSwing.ts#AutoMovieArchetypeSwing.seat #167b9ed Opened the function, seatSwingArchetype, declareSwingSeat, requireStockArchetype and the archetype compile path. -->
-
 `seat` builds the hanging seat of one swing as a separate rigid model, from the swing's own dimensions: the seat, two chain links, the `seat` offer and the two chain handles, mass and material. It states no motion and returns an `AutoMovieArchetype`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/seatSwingArchetype.ts#seatSwingArchetype`, which calls:

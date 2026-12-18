@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeRamp.ts#AutoMovieArchetypeRamp.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeRamp.ts#AutoMovieArchetypeRamp.create #2e385ed Opened the function, createRampArchetype, declareRamp, RAMP_BANDS, RAMP_LANDING and the archetype compile path. -->
-
 `create` is an archetype family. It declares a straight ramp: the inclined slab, the block under its upper half, the landing, the `slope` surface, `top` ledge and `landing` surface, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/building-access/createRampArchetype.ts#createRampArchetype`, which calls:

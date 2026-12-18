@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeRhythmicBall.ts#AutoMovieArchetypeRhythmicBall.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeRhythmicBall.ts#AutoMovieArchetypeRhythmicBall.create #b6bd7d6 Opened the function, createRhythmicBallArchetype, declareRhythmicBall, RHYTHMIC_BALL_BANDS, RHYTHMIC_BALL_UNITS and the archetype compile path. -->
-
 `create` is an archetype family. It declares a rhythmic gymnastics ball: one rubber sphere resting on the floor, the `grip` through its centre, the `palm` contact at its lower pole and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/training-apparatus/createRhythmicBallArchetype.ts#createRhythmicBallArchetype`, which calls:

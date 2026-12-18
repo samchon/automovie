@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeShower.ts#AutoMovieArchetypeShower.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeShower.ts#AutoMovieArchetypeShower.create #2a7c53d Opened the function, createShowerArchetype with its declareShower, drawSanitary, SANITARY_BANDS, SANITARY_CONSTRUCTION_ESTIMATES, SANITARY_CONSTRUCTION_CHINA, SANITARY_CONSTRUCTION_CHROME and the archetype compile path. -->
-
 `create` is an archetype family. It declares a transfer shower: tray, three walls, the folding seat and the valve, the `control` knob, the `tray`, `threshold`, `entry` and `seat` sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/plumbing-fixtures/createShowerArchetype.ts#createShowerArchetype`, which calls:

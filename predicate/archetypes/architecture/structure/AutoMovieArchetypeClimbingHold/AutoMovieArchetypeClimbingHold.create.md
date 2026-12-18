@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeClimbingHold.ts#AutoMovieArchetypeClimbingHold.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeClimbingHold.ts#AutoMovieArchetypeClimbingHold.create #e122b36 Opened the function, createClimbingHoldArchetype, declareClimbingHold, the hold's bands, units and profile text and the archetype compile path. -->
-
 `create` is an archetype family for a wall ledge a climber hooks and stands on: one box with its hooked lip `grip` and its `toe` surface, its mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createClimbingHoldArchetype.ts#createClimbingHoldArchetype`, which calls:

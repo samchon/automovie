@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/tool/AutoMovieArchetypeSpinningRod.ts#AutoMovieArchetypeSpinningRod.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/tool/AutoMovieArchetypeSpinningRod.ts#AutoMovieArchetypeSpinningRod.create #a93f5c8 Opened create, createSpinningRodArchetype, the spinning rod band, unit and grip tables and the archetype compile path. -->
-
 `create` declares a spinning rod on its butt: the rod, its reel, the reel's arm and knob on a `crank` joint, the `grip`, `tip` and `handle` contacts and a mass. It returns `IConstruction` and states no motion.
 
 It only calls `packages/archetypes/src/internal/handheld-accessories/createSpinningRodArchetype.ts#createSpinningRodArchetype`. That producer asks `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` (model compiler) for length, crank, retrieve and mass from the sourced bands, and hands its declaration to `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`, which ends in `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.compile` (model compiler).

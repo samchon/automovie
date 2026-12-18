@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeRelayBaton.ts#AutoMovieArchetypeRelayBaton.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeRelayBaton.ts#AutoMovieArchetypeRelayBaton.create #295c198 Opened the function, createRelayBatonArchetype, declareRelayBaton, the family's bands and units and the archetype compile path. -->
-
 `create` is an archetype family returning `AutoMovieArchetype.IConstruction`. Its declaration of a relay baton is one upright cylinder with a `grip` along it, `front` and `back` surfaces at its ends and an aluminium mass. No motion is stated.
 
 The body is one call to `packages/archetypes/src/internal/sport-implements/createRelayBatonArchetype.ts#createRelayBatonArchetype`. That producer reaches three functions:

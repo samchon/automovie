@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeFieldHockeyStick.ts#AutoMovieArchetypeFieldHockeyStick.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeFieldHockeyStick.ts#AutoMovieArchetypeFieldHockeyStick.create #fc26a74 Opened the function, createFieldHockeyStickArchetype, drawStick, declareFieldHockeyStick, the stick bands and units and the archetype compile path. -->
-
 As the archetype family of field hockey sticks, `create` declares the head box and its toe, the round heel and shaft, `grip` and `blade` contacts and a mass. It returns `AutoMovieArchetype.IConstruction`, motionless.
 
 Its one call is `packages/archetypes/src/internal/sport-implements/createFieldHockeyStickArchetype.ts#createFieldHockeyStickArchetype`, and these are reached from it:

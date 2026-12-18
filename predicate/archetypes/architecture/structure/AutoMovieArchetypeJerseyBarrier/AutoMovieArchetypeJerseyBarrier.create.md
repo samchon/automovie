@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/index.ts#AutoMovieArchetypeJerseyBarrier.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/index.ts#AutoMovieArchetypeJerseyBarrier.create #56e9285 Opened the public file, createJerseyBarrierArchetype, declareJerseyBarrier, the lower-face constant and the archetype compile path. -->
-
 `create` is an archetype of a concrete road barrier. It declares the curb, the sloped lower faces and the upper faces as convex blocks, the `top` surface, the `edge` ledge, mass per metre and concrete. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/street-fixtures/createJerseyBarrierArchetype.ts#createJerseyBarrierArchetype`, which calls:

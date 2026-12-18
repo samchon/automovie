@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeAshtray.ts#AutoMovieArchetypeAshtray.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeAshtray.ts#AutoMovieArchetypeAshtray.create #21c887a Opened the public file, createDishArchetype, drawVessel with dish, declareVesselWell and the archetype compile path. -->
-
 `create` is an archetype of a glass ashtray. It declares a round floor, four walls, the `rim` and `inside` surfaces and a precision `body` pinch under the floor. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/container-geometry/createDishArchetype.ts#createDishArchetype` with `ashtray`, which calls:

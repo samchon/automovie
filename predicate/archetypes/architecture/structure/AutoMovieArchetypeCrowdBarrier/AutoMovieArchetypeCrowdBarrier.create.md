@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeCrowdBarrier.ts#AutoMovieArchetypeCrowdBarrier.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeCrowdBarrier.ts#AutoMovieArchetypeCrowdBarrier.create #0fe13a4 Opened the function, createCrowdBarrierArchetype, declareCrowdBarrier, its estimates, the crowdBarrier bands and the archetype compile path. -->
-
 `create` is an archetype family for a steel crowd barrier. It declares two feet, two posts, a top and a bottom rail as struts, a picket repeated along the bottom rail, a `rail` grip, the mass and the material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 The function calls `packages/archetypes/src/internal/street-fixtures/createCrowdBarrierArchetype.ts#createCrowdBarrierArchetype`, which calls:

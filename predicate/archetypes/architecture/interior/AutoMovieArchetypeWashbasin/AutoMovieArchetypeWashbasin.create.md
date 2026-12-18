@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeWashbasin.ts#AutoMovieArchetypeWashbasin.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeWashbasin.ts#AutoMovieArchetypeWashbasin.create #d72b6e4 Opened the function, createWashbasinArchetype with its declareWashbasin, drawSanitary, SANITARY_BANDS, SANITARY_TAP, TAP_BANDS, TAP_SPOUT, SANITARY_CONSTRUCTION_CHINA, SANITARY_CONSTRUCTION_CHROME and the archetype compile path. -->
-
 `create` is an archetype family. It declares a pedestal washbasin with a single-lever mixer: basin, pedestal, tap body, spout and lever, the `tap` knob and the `lift` hinge riding it, the `rim`, `bowl` and `spout` sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/plumbing-fixtures/createWashbasinArchetype.ts#createWashbasinArchetype`, which calls:

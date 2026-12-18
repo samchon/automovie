@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../../../packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.ts#AutoMovieMotionHumanPhases.of
 
-<!-- @evidenceReview ../../../../../../../packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.ts#AutoMovieMotionHumanPhases.of #c9d8343 Opened both overloads, declareHumanReachPhases.ts, prepareAuthoredHumanPhase.ts, admitPhaseDuration.ts, readMotionManner.ts, readScaledPhaseLength.ts, preparePhaseTiming.ts, motionClockPhrase.ts, motionMannerTimeResult.ts, prepareHumanPhaseAliases.ts, readAuthoredHumanPhases.ts and resolveHumanCompositionTiming.ts. -->
-
 Motion primitive for one reach to a contact and back: a clock of an optional wait, the approach, a hold and the release. The one-argument form returns the declaration `IAutoMovieMotionHumanSequenceTiming` built by `packages/motions/src/internal/phase-clock/declareHumanReachPhases.ts#declareHumanReachPhases`, which lists eight named phases with the given lengths, manner and names and computes nothing.
 
 The context form returns `IAutoMovieResult<IAutoMovieMotionHumanPhases, IAutoMovieMotionError, null>` from `packages/motions/src/internal/phase-clock/prepareAuthoredHumanPhase.ts#prepareAuthoredHumanPhase`, the motion compiler's timing kernel for a reach. The method computes nothing.

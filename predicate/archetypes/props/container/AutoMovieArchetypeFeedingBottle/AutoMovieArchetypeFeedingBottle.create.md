@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeFeedingBottle.ts#AutoMovieArchetypeFeedingBottle.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeFeedingBottle.ts#AutoMovieArchetypeFeedingBottle.create #87f6d37 Opened the public file, createFeedingBottleArchetype with the barrel and teat constants, and the archetype compile path. -->
-
 `create` is an archetype of a feeding bottle. It declares the barrel, the teat on it, a `grip` handle, a `teat` socket, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/container-geometry/createFeedingBottleArchetype.ts#createFeedingBottleArchetype`, which calls:

@@ -2,6 +2,4 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeStageSpongeRammer.ts#AutoMovieArchetypeStageSpongeRammer.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeStageSpongeRammer.ts#AutoMovieArchetypeStageSpongeRammer.create #1b81582 Read the rammer draw, rod stack, hidden wooden head and mass declarations through the model adapter. -->
-
 The sponge rammer family routes `spongeRammer` through `internal/hand-tool-geometry/createStageSpongeRammerArchetype.ts#createStageSpongeRammerArchetype` and `drawLongImplement.ts#drawLongImplement` with its local band and figure builder `option`. The compiler’s `AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` admits the measures. In the same directory `declareStageSpongeRammer.ts#declareStageSpongeRammer` adds the undrawn wooden head to the stack from `declareStageFieldImplement.ts#declareStageFieldImplement`. They use `AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.derive` for staff dimensions and aperture and state wool mass and wood densities separately. The `AutoMovieArchetype.IConstruction` from `core/AutoMovieArchetype.ts#AutoMovieArchetype.compile` uses `AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.compile` for rod placement, contact frames and mass distribution.

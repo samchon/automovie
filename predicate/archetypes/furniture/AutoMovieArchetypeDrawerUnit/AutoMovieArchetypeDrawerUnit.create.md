@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeDrawerUnit.ts#AutoMovieArchetypeDrawerUnit.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeDrawerUnit.ts#AutoMovieArchetypeDrawerUnit.create #cf4a060 Opened the function, createDrawerUnitArchetype with declareDrawerUnit, drawStorage, declareStorageFaces, STORAGE_BANDS, STORAGE_MODELS, STORAGE_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a chest of drawers or a filing cabinet. It declares the carcass, repeated drawer boxes and fronts, a chest's pulls, one slider joint per drawer with its travel, the pull handles, the `push` and `top` faces, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/storage-mechanisms/createDrawerUnitArchetype.ts#createDrawerUnitArchetype`, which calls:

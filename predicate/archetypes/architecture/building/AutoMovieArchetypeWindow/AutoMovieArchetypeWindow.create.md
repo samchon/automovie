@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeWindow.ts#AutoMovieArchetypeWindow.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeWindow.ts#AutoMovieArchetypeWindow.create #9894f07 Opened the function, createWindowArchetype, declareWindow, WINDOW_BANDS, WINDOW_SHARED, WINDOW_HANDLE, WINDOW_UNITS, WINDOW_SASH and the archetype compile path. -->
-
 `create` is an archetype family. It declares a window: a wall up to the sill, jambs and head, a sash of four rails round a pane with its handle, the `sash` hinge or slider, the `handle`, `sill` and `aperture` sites, a breakable pane, its mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/building-openings/createWindowArchetype.ts#createWindowArchetype`, which computes no value, states the choice of sash kind over `WINDOW_BANDS` and calls:

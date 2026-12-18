@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/tool/AutoMovieArchetypeShavingRazor.ts#AutoMovieArchetypeShavingRazor.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/tool/AutoMovieArchetypeShavingRazor.ts#AutoMovieArchetypeShavingRazor.create #21c7904 Opened create, createShavingRazorArchetype, drawCareItem, the cartridge constants and the archetype compile path. -->
-
 `create` declares a razor of one of the two read models: a round handle, its cartridge, a power `grip`, the shaving `face` and a mass. It returns `IConstruction` and states no motion.
 
 It only calls `packages/archetypes/src/internal/handheld-accessories/createShavingRazorArchetype.ts#createShavingRazorArchetype`. Followed to the end:

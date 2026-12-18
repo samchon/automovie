@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeHighJump.ts#AutoMovieArchetypeHighJump.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeHighJump.ts#AutoMovieArchetypeHighJump.create #67c4f22 Opened create, createHighJumpArchetype, declareHighJump and declarePoleVaultBox. -->
-
 An archetype family function for the two vertical jumps. It declares uprights, a crossbar with its `bar` contact and the mass, and for a pole vault two arms, a sloping box floor, a stop board and the planting socket, returning an `IConstruction`.
 
 `create` only forwards to `packages/archetypes/src/internal/track-apparatus/createHighJumpArchetype.ts#createHighJumpArchetype`. That reads the kind, lets `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` choose the dimensions from the kind's bands, calls `packages/archetypes/src/internal/track-apparatus/declareHighJump.ts#declareHighJump` and hands the declaration to `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`, the model compiler. `declareHighJump` calls `packages/archetypes/src/internal/track-apparatus/declarePoleVaultBox.ts#declarePoleVaultBox` for a vault.

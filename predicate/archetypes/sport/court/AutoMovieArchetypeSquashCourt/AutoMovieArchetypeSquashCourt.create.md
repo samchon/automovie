@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeSquashCourt.ts#AutoMovieArchetypeSquashCourt.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeSquashCourt.ts#AutoMovieArchetypeSquashCourt.create #cc95ce0 Opened the function, createSquashCourtArchetype, declareSquashCourt and the archetype compile path. -->
-
 `create` declares the singles squash court of its archetype family: four walls, the tin, the `front`, `back`, `tin` and `t` sockets and a nominal mass, returned as `AutoMovieArchetype.IConstruction`. No rally or other motion is stated.
 
 It hands off to `packages/archetypes/src/internal/sport-implements/createSquashCourtArchetype.ts#createSquashCourtArchetype`. There is nothing to draw but the recipe itself, which `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` (model compiler) records.

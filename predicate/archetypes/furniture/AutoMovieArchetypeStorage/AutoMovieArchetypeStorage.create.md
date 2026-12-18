@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeStorage.ts#AutoMovieArchetypeStorage.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeStorage.ts#AutoMovieArchetypeStorage.create #5741e3f Opened the function, createStorageArchetype, createBookcaseArchetype, createDrawerUnitArchetype, createHingedCabinetArchetype, declareWardrobe, declareLocker, declareStorageFaces, drawStorage and the archetype compile path. -->
-
 `create` is an archetype family that replays a saved storage selector. It declares nothing of its own: the declaration is the one of the bookcase, drawer unit or hinged cabinet the `kind` names. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/storage-mechanisms/createStorageArchetype.ts#createStorageArchetype`, which calls one of:

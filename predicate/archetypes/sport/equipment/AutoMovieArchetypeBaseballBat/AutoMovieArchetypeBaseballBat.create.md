@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeBaseballBat.ts#AutoMovieArchetypeBaseballBat.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeBaseballBat.ts#AutoMovieArchetypeBaseballBat.create #5ff1d20 Opened create, createBaseballBatArchetype, declareBaseballBat, the club build constants and the archetype compile path. -->
-
 `create` is an archetype family for a wooden bat: knob, handle, three taper steps and barrel, the two-hand `grip` with its halves, the `strike` surface and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/stage-prop-geometry/createBaseballBatArchetype.ts#createBaseballBatArchetype`. That has `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` (model compiler) select one of the four measured profiles and the free diameters, calls `packages/archetypes/src/internal/stage-prop-geometry/declareBaseballBat.ts#declareBaseballBat`, and passes the declaration to `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`.

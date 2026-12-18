@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/animals/equine/AutoMovieArchetypeGroomingBrush.ts#AutoMovieArchetypeGroomingBrush.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/animals/equine/AutoMovieArchetypeGroomingBrush.ts#AutoMovieArchetypeGroomingBrush.create #db2c9e2 Followed createGroomingBrushArchetype into its band and unit tables and declareGroomingBrush. -->
-
 This family states a body brush: a box of bristles standing on the origin, a box back seated on the bristles, a `grip` on the back's top, a working `face` under the bristles, a mass and a wood material.
 
 Its single call is `packages/archetypes/src/internal/animal-care-props/createGroomingBrushArchetype.ts#createGroomingBrushArchetype`, which

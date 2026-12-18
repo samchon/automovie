@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeLacrosseCrosse.ts#AutoMovieArchetypeLacrosseCrosse.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeLacrosseCrosse.ts#AutoMovieArchetypeLacrosseCrosse.create #70608b2 Opened the function, createLacrosseCrosseArchetype, drawStick, declareLacrosseCrosse, the stick bands and units and the archetype compile path. -->
-
 The lacrosse crosse's archetype family: shaft, oval rim, six mesh cords, `pocket`, `scoop`, `grip` and `blade` sites and a mass, as `AutoMovieArchetype.IConstruction` with no motion in it.
 
 `create` calls `packages/archetypes/src/internal/sport-implements/createLacrosseCrosseArchetype.ts#createLacrosseCrosseArchetype`. The draw of length, head length, head width, shaft diameter and mass from the `lacrosse` bands is `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` (model compiler), on the request `packages/archetypes/src/internal/sport-implements/drawStick.ts#drawStick` states with every stick kind's bands as data.

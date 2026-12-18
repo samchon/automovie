@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeFood.ts#AutoMovieArchetypeFood.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeFood.ts#AutoMovieArchetypeFood.create #46d2675 Opened the public file, createFoodArchetype with drawFood, declareBread, declareApple, declareDrumstick and declareBite, sumArchetypeTerms and the archetype compile path. -->
-
 `create` is an archetype of a loaf, an apple or a drumstick. It declares their parts, the loaf's `tear` slider, the holds and the `bite` place, mass and food material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/handheld-accessories/createFoodArchetype.ts#createFoodArchetype`, which calls:

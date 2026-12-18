@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeHatch.ts#AutoMovieArchetypeHatch.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeHatch.ts#AutoMovieArchetypeHatch.create #8ba26ee Opened the function, createHatchArchetype, declareHatch, HATCH_DATA_HATCH, HATCH_BANDS and the archetype compile path. -->
-
 `create` is an archetype family with one drawn dimension, its mass. It declares a curb of four walls, a cover, the `hinge` joint, the `push` surface and the `opening` aperture, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/building-openings/createHatchArchetype.ts#createHatchArchetype`, which calls:

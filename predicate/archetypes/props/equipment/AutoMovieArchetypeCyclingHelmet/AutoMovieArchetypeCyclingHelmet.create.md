@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeCyclingHelmet.ts#AutoMovieArchetypeCyclingHelmet.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeCyclingHelmet.ts#AutoMovieArchetypeCyclingHelmet.create #f5be0ae Opened the function, createCyclingHelmetArchetype with its local helpers, drawWearable, the shell constants, the Core law evaluator and AutoMovieArchetype.compile. -->
-
 A cycling helmet family. It declares a cap loft and a walled shell loft from stated cross sections, the `hold`, `brace` and `wear` sites and the mass, and returns `AutoMovieArchetype.IConstruction`. It holds no motion.
 
 `create` forwards to `packages/archetypes/src/internal/wearable-geometry/createCyclingHelmetArchetype.ts#createCyclingHelmetArchetype`, which calls:

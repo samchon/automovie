@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeStillRings.ts#AutoMovieArchetypeStillRings.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeStillRings.ts#AutoMovieArchetypeStillRings.create #21dea5d Opened create, createStillRingsArchetype and declareStillRings. -->
-
 The still rings family declares a beam on two braced posts, two cables, straps and wooden rings, a pivot hinge per ring and a grip per ring. The hinges state travel limits, not motion.
 
 `create` delegates to `packages/archetypes/src/internal/suspended-apparatus/createStillRingsArchetype.ts#createStillRingsArchetype`, which draws with `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw`, declares with `packages/archetypes/src/internal/suspended-apparatus/declareStillRings.ts#declareStillRings` and compiles with `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`.

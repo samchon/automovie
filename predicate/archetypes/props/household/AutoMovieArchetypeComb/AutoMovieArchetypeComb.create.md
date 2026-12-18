@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeComb.ts#AutoMovieArchetypeComb.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeComb.ts#AutoMovieArchetypeComb.create #09bb5c9 Opened the public file, createCombArchetype, drawCareItem and the archetype compile path. -->
-
 `create` is an archetype of a pocket comb. It declares a spine over one block of teeth, the lateral `grip`, the `face` ledge, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/handheld-accessories/createCombArchetype.ts#createCombArchetype`, which calls:

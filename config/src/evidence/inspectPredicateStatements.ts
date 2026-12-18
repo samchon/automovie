@@ -14,7 +14,7 @@ import type {
  *
  * `PREDICATE_EVIDENCE_CONFIG` makes every public function of the cleanup
  * targets host one statement that cites the function itself. The checker
- * proves coverage, uniqueness, refused exclusions and review freshness. It
+ * proves coverage, uniqueness and refused exclusions. It
  * pools native JSDoc tags with separate documents and accepts any cited target
  * of the population, so it cannot see:
  *

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.kitchenKit
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.kitchenKit #0000000 Opened the public file, createKitchenKit, declareFurnishing and its helpers, the clearance table, the refusal and seed helpers and the three producers. -->
-
 `kitchenKit` returns a room module that declares a wall run of refrigerator, counter, range and counter as `IAutoMovieEnvironmentFurnishing`.
 
 The module calls `packages/archetypes/src/internal/room-furnishing/createKitchenKit.ts#createKitchenKit`, which refuses a cook count other than one or two with `packages/archetypes/src/internal/seeded-parameters/createArchetypeError.ts#createArchetypeError` and `packages/archetypes/src/internal/seeded-parameters/refusedArchetypeConstruction.ts#refusedArchetypeConstruction`, and picks the aisle from `packages/archetypes/src/internal/room-furnishing/ROOM_CLEARANCES.ts#ROOM_CLEARANCES`.

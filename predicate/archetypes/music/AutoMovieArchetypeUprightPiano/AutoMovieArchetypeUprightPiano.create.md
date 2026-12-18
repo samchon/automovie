@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/music/AutoMovieArchetypeUprightPiano.ts#AutoMovieArchetypeUprightPiano.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/music/AutoMovieArchetypeUprightPiano.ts#AutoMovieArchetypeUprightPiano.create #73d7d9b Opened create, createUprightPianoArchetype, drawInstrument, declareUprightPiano, the keyboard and pedal constants and the archetype compile path. -->
-
 `create` declares an upright piano with its keys, fallboard and damper pedal. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It only calls `packages/archetypes/src/internal/instrument-construction/createUprightPianoArchetype.ts#createUprightPianoArchetype`. Followed to the end:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeFork.ts#AutoMovieArchetypeFork.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeFork.ts#AutoMovieArchetypeFork.create #eab3588 Opened the public file, createForkArchetype, drawHandTool, declareToolHandle and the archetype compile path. -->
-
 `create` is an archetype of a steel fork. It declares the handle, the tines on its end, the precision `grip`, the tip `face`, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/hand-tool-geometry/createForkArchetype.ts#createForkArchetype`, which calls:

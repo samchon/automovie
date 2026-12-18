@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeEscalator.ts#AutoMovieArchetypeEscalator.tread
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeEscalator.ts#AutoMovieArchetypeEscalator.tread #462b2f4 Opened the function, treadEscalatorArchetype, declareBoxes, readArchetypeOperation, the pitch, plate and rail offset constants and the archetype compile path. -->
-
 `tread` is an archetype family for an escalator's moving step. It declares one tread box with a `tread` surface and the `leftRail` and `rightRail` handles, and states no motion: the motion compiler carries it along the step band. It returns `AutoMovieArchetype<TreadAffordance, TreadDimension>`.
 
 It calls `packages/archetypes/src/internal/passenger-conveyance/treadEscalatorArchetype.ts#treadEscalatorArchetype`, which reads the given escalator's compiled `width` and `handrail`, states the step's mass and pitch, and calls:

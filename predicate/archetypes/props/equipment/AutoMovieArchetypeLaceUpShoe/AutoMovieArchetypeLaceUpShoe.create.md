@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeLaceUpShoe.ts#AutoMovieArchetypeLaceUpShoe.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeLaceUpShoe.ts#AutoMovieArchetypeLaceUpShoe.create #7e67d72 Opened the function, createLaceUpShoeArchetype with its local point builder and constants, the band constructors, the Core draw and derive and AutoMovieArchetype.compile. -->
-
 A practice shoe family with a drawn footprint and three open eyelets a side. It declares the sole, upper, tongue, rails and eyelet rings, two lace apertures and the mass, returning `AutoMovieArchetype.IConstruction`; lacing it is left to motion elsewhere.
 
 The method forwards to `packages/archetypes/src/internal/wearable-geometry/createLaceUpShoeArchetype.ts#createLaceUpShoeArchetype`. Its bands come from `packages/archetypes/src/core/AutoMovieArchetypeBand.ts#AutoMovieArchetypeBand.metres`, which records a range, and length and width are drawn by `@automovie/core#AutoMovieCoreModelCompiler.draw` (model compiler).

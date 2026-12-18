@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeSeat.ts#AutoMovieArchetypeSeat.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeSeat.ts#AutoMovieArchetypeSeat.create #770496e Opened the function, createSeat with drawSeat, declareSeat, declareOfficeBase, declareFootrests and declareBack, SEAT_BANDS, CREATE_SEAT_UNITS and the archetype compile path. -->
-
 `create` is an archetype family of chairs, stools, benches and sofas. It declares the seat, its legs, base, back, arms and footrest, the seat, back, grip, arm, footrest and lying sites, mass, material and, for an authored fracture energy, the pieces that break off. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/seat-geometry/createSeat.ts#createSeat`, which calls:

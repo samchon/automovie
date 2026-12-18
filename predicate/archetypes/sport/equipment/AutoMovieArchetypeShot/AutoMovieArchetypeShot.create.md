@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeShot.ts#AutoMovieArchetypeShot.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeShot.ts#AutoMovieArchetypeShot.create #352a929 Opened the function, createShotArchetype, declareShot, SHOT_BANDS, SHOT_UNITS and the archetype compile path. -->
-
 `create` is an archetype family. It declares a competition shot: one iron sphere resting on the floor, a `grip` site at its centre and its mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/sport-implements/createShotArchetype.ts#createShotArchetype`, which calls:

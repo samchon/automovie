@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeDiscus.ts#AutoMovieArchetypeDiscus.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeDiscus.ts#AutoMovieArchetypeDiscus.create #10bc181 Opened the function, createDiscusArchetype, declareDiscus, DISCUS_BANDS, DISCUS_UNITS and the archetype compile path. -->
-
 A discus is declared by this archetype family as a flat cylinder lying on the floor, with a `grip` hooked over its thickness, a `rim` ledge and its mass. The function states no motion; its result is `AutoMovieArchetype.IConstruction`.
 
 `create` only calls `packages/archetypes/src/internal/sport-implements/createDiscusArchetype.ts#createDiscusArchetype`. Followed to the end:

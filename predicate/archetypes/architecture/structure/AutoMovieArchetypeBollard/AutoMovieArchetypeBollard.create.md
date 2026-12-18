@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeBollard.ts#AutoMovieArchetypeBollard.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeBollard.ts#AutoMovieArchetypeBollard.create #9956895 Opened the function, createBollardArchetype, drawStreetFixture, declareBollard, the bollard's bands and models and the archetype compile path. -->
-
 `create` is an archetype family. It declares a steel pipe bollard: one upright cylinder standing on the origin, the `post` and `top` sites, its mass and materials. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/street-fixtures/createBollardArchetype.ts#createBollardArchetype`, which names the kind and calls:

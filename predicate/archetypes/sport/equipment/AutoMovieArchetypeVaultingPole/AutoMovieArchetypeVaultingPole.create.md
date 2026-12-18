@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeVaultingPole.ts#AutoMovieArchetypeVaultingPole.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeVaultingPole.ts#AutoMovieArchetypeVaultingPole.create #e225d70 Opened the function, createVaultingPoleArchetype, declareVaultingPole, VAULTING_POLE_BANDS and the archetype compile path. -->
-
 `create` declares a vaulting pole in its archetype family: one tube that bends between the plant end and the upper hand, the `tip`, two grip bands and the whole-shaft bar, and a mass. It returns `AutoMovieArchetype.IConstruction` and states the bend's joints only, no vault.
 
 The single call is `packages/archetypes/src/internal/sport-implements/createVaultingPoleArchetype.ts#createVaultingPoleArchetype`:

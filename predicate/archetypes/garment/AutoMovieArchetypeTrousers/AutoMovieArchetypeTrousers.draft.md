@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/garment/AutoMovieArchetypeTrousers.ts#AutoMovieArchetypeTrousers.draft
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/garment/AutoMovieArchetypeTrousers.ts#AutoMovieArchetypeTrousers.draft #f0d8e02 Opened draft, declareTrousers with its piece, mouthWidth, waistRuns, quarters, wideWaist, drawn, inseam, outseam and limits helpers, trouserFigures, trouserPoints with its waistHandles, sideHandle, share, handle and dartPoints helpers, sewRuns, garmentLimits, the Titan, body, quarter and stand tables, and AutoMovieCoreGarmentCompiler.cut. -->
-
 A garment family: trousers of four quarters with a cut-on waistband, with an optional dart in each quarter.
 
 The function passes its input to `packages/archetypes/src/internal/garment-trousers/declareTrousers.ts#declareTrousers`, which builds an `IAutoMovieGarmentDeclaration` of the four pieces, the fork, waist, raise and turn unknowns with the lengths they fit, the seams, the held waist, the cuff passages and the admitted ranges.

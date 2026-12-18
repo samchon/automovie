@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypePullUpBar.ts#AutoMovieArchetypePullUpBar.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypePullUpBar.ts#AutoMovieArchetypePullUpBar.create #3573889 Opened the function, createPullUpBarArchetype, declarePullUpBar, PULL_UP_BAR_BANDS, PULL_UP_BAR_UNITS, PULL_UP_BAR_UPRIGHT and the archetype compile path. -->
-
 `create` is an archetype family. It declares a pull-up bar or horizontal bar: a level round bar, two uprights, the `bar` contact and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/training-apparatus/createPullUpBarArchetype.ts#createPullUpBarArchetype`, which calls:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeCleaning.ts#AutoMovieArchetypeCleaning.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeCleaning.ts#AutoMovieArchetypeCleaning.create #5a3fe0b Opened the public file, createCleaningArchetype and the archetype compile path. -->
-
 `create` is an archetype of a folded cloth or a sponge. It declares one box, its `grip` hold, the downward `face`, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/handheld-accessories/createCleaningArchetype.ts#createCleaningArchetype`, which calls:

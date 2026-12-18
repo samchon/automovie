@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeCloth.ts#AutoMovieArchetypeCloth.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeCloth.ts#AutoMovieArchetypeCloth.create #f0475c2 Opened the public file, createCloth with loose, flag and the staff density and corner constants, sumArchetypeTerms and the archetype compile path. -->
-
 `create` is an archetype of a towel, a sheet or a flag on its staff. It declares the panel, four corner pinches or the staff and its `grip`, mass by area or density and fabric. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/textile-geometry/createCloth.ts#createCloth`, which calls:

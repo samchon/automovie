@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeTableware.ts#AutoMovieArchetypeTableware.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeTableware.ts#AutoMovieArchetypeTableware.create #bc221d8 Opened the public file, createTablewareArchetype with drawTableware and the rim table, and the archetype compile path. -->
-
 `create` is an archetype of a plate, platter or saucer. It declares one slab, its `top`, two rim pinches, the `underside`, mass and ceramic material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/tableware-geometry/createTablewareArchetype.ts#createTablewareArchetype`, which calls:

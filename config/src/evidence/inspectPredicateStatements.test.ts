@@ -6,7 +6,6 @@ import {
   EvidenceChecker,
   createEvidenceConfigPlan,
   type IEvidenceCheckAnalysis,
-  type IEvidenceGraphEdge,
 } from "@wrtnlabs/evidence";
 import { afterEach, describe, it } from "vitest";
 
@@ -78,28 +77,21 @@ describe("predicate statements", () => {
     assert.ok(codes(analysis).includes("graph-missing-acknowledgement"), codes(analysis).join());
   });
 
-  it("passes one reviewed statement per function", async (): Promise<void> => {
-    const analysis: IEvidenceCheckAnalysis = await reviewed(statements());
+  it("passes one statement per function without a fingerprint", async (): Promise<void> => {
+    const analysis: IEvidenceCheckAnalysis = await check(statements());
     assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
     assert.deepEqual(inspectPredicateStatements(analysis, root!), []);
   });
 
-  it("refuses a statement without a review", async (): Promise<void> => {
-    const analysis: IEvidenceCheckAnalysis = await check(statements());
-    assert.equal(analysis.report.exitCode, 1);
-    assert.ok(codes(analysis).includes("graph-missing-review"), codes(analysis).join());
-  });
-
-  it("expires a statement when its function changes", async (): Promise<void> => {
-    await reviewed(statements());
+  it("keeps the statement linked by address when the function changes", async (): Promise<void> => {
+    await check(statements());
     write({ [WAVE_FILE]: SOURCES[WAVE_FILE]!.replace('declareWave("right")', 'declareWave("left")') });
     const analysis: IEvidenceCheckAnalysis = await analyze();
-    assert.equal(analysis.report.exitCode, 1);
-    assert.ok(codes(analysis).includes("graph-stale-review"), codes(analysis).join());
+    assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
   });
 
   it("keeps a statement current when only a private helper changes", async (): Promise<void> => {
-    await reviewed(statements());
+    await check(statements());
     write({
       "packages/motions/src/internal/gesture/declareWave.ts":
         'export function declareWave(side: string): object { return { kind: "wave", side, height: 1 }; }\n',
@@ -109,7 +101,7 @@ describe("predicate statements", () => {
   });
 
   it("refuses a second statement of one function", async (): Promise<void> => {
-    const analysis: IEvidenceCheckAnalysis = await reviewed({
+    const analysis: IEvidenceCheckAnalysis = await check({
       ...statements(),
       "predicate/archetypes/furniture/AutoMovieArchetypeChair/copy.md": statement(
         CHAIR,
@@ -122,7 +114,7 @@ describe("predicate statements", () => {
   });
 
   it("refuses an exclusion in place of a statement", async (): Promise<void> => {
-    const analysis: IEvidenceCheckAnalysis = await reviewed({
+    const analysis: IEvidenceCheckAnalysis = await check({
       ...statements(),
       [document(BOW)]: `${heading(BOW)}\n## @evidenceExclude ${target(document(BOW), BOW)}\n\nNot applicable.\n`,
     });
@@ -139,7 +131,7 @@ describe("predicate statements", () => {
   });
 
   it("finds crossed statements that the checker accepts", async (): Promise<void> => {
-    const analysis: IEvidenceCheckAnalysis = await reviewed({
+    const analysis: IEvidenceCheckAnalysis = await check({
       ...statements(),
       [document(WAVE)]: statement(WAVE, BOW, "Bow declared through the hip hinge."),
       [document(BOW)]: statement(BOW, WAVE, "Wave declared through its helper."),
@@ -152,7 +144,7 @@ describe("predicate statements", () => {
 
   it("finds two functions stated in one document", async (): Promise<void> => {
     const { [document(BOW)]: _bow, ...rest } = statements();
-    const analysis: IEvidenceCheckAnalysis = await reviewed({
+    const analysis: IEvidenceCheckAnalysis = await check({
       ...rest,
       [document(WAVE)]: `${statement(WAVE, WAVE, "Wave declared through its helper.")}\n${statement(BOW, BOW, "Bow declared as one pose.", document(WAVE))}`,
     });
@@ -163,9 +155,7 @@ describe("predicate statements", () => {
 
   it("finds a statement written in the source instead of its document", async (): Promise<void> => {
     const { [document(BOW)]: _bow, ...rest } = statements();
-    const fingerprint: string | undefined = fingerprints(await check(statements())).get(BOW);
-    assert.ok(fingerprint !== undefined);
-    fs.rmSync(path.join(root!, document(BOW)));
+    await check(rest);
     const cited: string = "./AutoMovieMotionWave.ts#AutoMovieMotionWave.bow";
     write({
       [WAVE_FILE]: SOURCES[WAVE_FILE]!.replace(
@@ -175,19 +165,18 @@ describe("predicate statements", () => {
           "   * Declares a bow from the hips.",
           "   *",
           `   * @evidence ${cited} Returns one bow declaration.`,
-          `   * @evidenceReview ${cited} #${fingerprint} Opened the function.`,
           "   */",
         ].join("\n"),
       ),
     });
-    const analysis: IEvidenceCheckAnalysis = await reviewed(rest);
+    const analysis: IEvidenceCheckAnalysis = await check(rest);
     assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
     const problems: string[] = inspectPredicateStatements(analysis, root!);
     assert.ok(problems.some((problem: string): boolean => problem.includes("in the source")), problems.join("\n"));
   });
 
   it("finds one text repeated for two functions", async (): Promise<void> => {
-    const analysis: IEvidenceCheckAnalysis = await reviewed({
+    const analysis: IEvidenceCheckAnalysis = await check({
       ...statements(),
       [document(BOW)]: statement(BOW, BOW, "Only declares; the compiler computes."),
       [document(WAVE)]: statement(WAVE, WAVE, "Only declares; the compiler computes."),
@@ -205,22 +194,6 @@ async function check(documents: Record<string, string>): Promise<IEvidenceCheckA
     write(SOURCES);
   }
   write(documents);
-  return analyze();
-}
-
-/** Checks the documents, then adds each statement's review at its current fingerprint and checks again. */
-async function reviewed(documents: Record<string, string>): Promise<IEvidenceCheckAnalysis> {
-  const first: IEvidenceCheckAnalysis = await check(documents);
-  const updated: Record<string, string> = {};
-  for (const [file, text] of Object.entries(documents))
-    updated[file] = text.replace(/^## @evidence (\S+)\n/gm, (line: string, cited: string): string => {
-      const address: string = path.posix.normalize(path.posix.join(path.posix.dirname(file), cited));
-      const fingerprint: string | undefined = fingerprints(first).get(address);
-      return fingerprint === undefined
-        ? line
-        : `${line}\n<!-- @evidenceReview ${cited} #${fingerprint} Opened the function and every helper it calls. -->\n`;
-    });
-  write(updated);
   return analyze();
 }
 
@@ -269,19 +242,6 @@ function target(file: string, cited: string): string {
 
 function codes(analysis: IEvidenceCheckAnalysis): string[] {
   return analysis.report.diagnostics.map((diagnostic: { code: string }): string => diagnostic.code);
-}
-
-/** The scope fingerprint of every function, by each of its relative addresses. */
-function fingerprints(analysis: IEvidenceCheckAnalysis): Map<string, string> {
-  const units: Map<string, string> = new Map();
-  for (const edge of analysis.graph.claims[0]!.obligations[0]!.edges as IEvidenceGraphEdge[])
-    units.set(edge.targetUnitId, edge.fingerprint);
-  const result: Map<string, string> = new Map();
-  for (const address of analysis.graphInput.claims[0]!.inventory.addresses) {
-    const fingerprint: string | undefined = units.get(address.unitId);
-    if (fingerprint !== undefined) result.set(`${relative(address.file)}#${address.segments.join(".")}`, fingerprint);
-  }
-  return result;
 }
 
 /** Declaring addresses of the functions the claim enrolls, sorted. */

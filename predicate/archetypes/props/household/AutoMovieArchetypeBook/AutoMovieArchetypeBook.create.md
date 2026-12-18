@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeBook.ts#AutoMovieArchetypeBook.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeBook.ts#AutoMovieArchetypeBook.create #c644908 Opened the public file, createBookArchetype with its leaf constant, drawStationery, sumArchetypeTerms and the archetype compile path. -->
-
 `create` is an archetype of a closed book. It declares back and front covers with one leaf between them, the cover `hinge` and leaf `page` joints, the `page-edge`, `grip`, `face` and `edge` sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/handheld-accessories/createBookArchetype.ts#createBookArchetype`, which calls:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeBunkBed.ts#AutoMovieArchetypeBunkBed.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeBunkBed.ts#AutoMovieArchetypeBunkBed.create #39b8d24 Opened the function, createBunkBedArchetype with declareBunkBed, drawBed, declareBedSites, BED_BANDS, BED_CORNERS, BED_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a bunk bed. It declares four posts, two supports with their mattresses, the two upper guardrails, the `guard` bar, the `upper` surface, the lower mattress's sites, mass, material and resting surface. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/bed-geometry/createBunkBedArchetype.ts#createBunkBedArchetype`, which calls:

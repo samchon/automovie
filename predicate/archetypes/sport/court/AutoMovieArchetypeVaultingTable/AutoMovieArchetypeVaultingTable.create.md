@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeVaultingTable.ts#AutoMovieArchetypeVaultingTable.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeVaultingTable.ts#AutoMovieArchetypeVaultingTable.create #c0e76a6 Opened the function, createVaultingTableArchetype, declareVaultingTable, VAULTING_TABLE_BANDS and the archetype compile path. -->
-
 An archetype family for the vaulting table: base plate, column and padded top, one `surface` site and a mass. The return is `AutoMovieArchetype.IConstruction`, with no motion.
 
 `create` only calls `packages/archetypes/src/internal/sport-implements/createVaultingTableArchetype.ts#createVaultingTableArchetype`. That draws the men's or women's height, length, width and mass through `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` (model compiler) from `VAULTING_TABLE_BANDS`.

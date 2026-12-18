@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeLiddedCase.ts#AutoMovieArchetypeLiddedCase.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeLiddedCase.ts#AutoMovieArchetypeLiddedCase.create #0b4dad3 Opened the public file, createLiddedCaseArchetype with within and board and the stop constant, and the archetype compile path. -->
-
 `create` is an archetype of a lidded plywood case. It declares six boards, the lid's `hinge` joint with its stop, the gated `inside` cavity, the `top`, `label`, `lid`, `left` and `right` sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/container-geometry/createLiddedCaseArchetype.ts#createLiddedCaseArchetype`, which calls:

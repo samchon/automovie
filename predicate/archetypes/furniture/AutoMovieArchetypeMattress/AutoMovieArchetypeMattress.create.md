@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeMattress.ts#AutoMovieArchetypeMattress.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeMattress.ts#AutoMovieArchetypeMattress.create #ae85f5a Opened the function, createMattressArchetype, drawBed, declareBedSites, BED_BANDS, MATTRESS_SIZES, BED_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a loose mattress. It declares one box, its ground connection, the `surface` and the two long-edge seats, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/bed-geometry/createMattressArchetype.ts#createMattressArchetype`, which calls:

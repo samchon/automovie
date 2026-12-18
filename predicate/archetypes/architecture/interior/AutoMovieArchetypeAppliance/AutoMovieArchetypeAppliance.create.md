@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeAppliance.ts#AutoMovieArchetypeAppliance.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeAppliance.ts#AutoMovieArchetypeAppliance.create #7c2f1d8 Opened the function, createApplianceArchetype and the four producers it selects with their declarations, drawAppliance, APPLIANCE_BANDS, APPLIANCE_LOOK and the archetype compile path. -->
-
 `create` reads a saved appliance recipe. It declares nothing of its own and states no motion; it returns the `AutoMovieArchetype.IConstruction` of the recipe's kind.
 
 It calls `packages/archetypes/src/internal/cabinet-and-appliance/createApplianceArchetype.ts#createApplianceArchetype`, which only selects a producer by `params.kind`:

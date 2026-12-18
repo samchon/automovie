@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeVolleyballNet.ts#AutoMovieArchetypeVolleyballNet.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeVolleyballNet.ts#AutoMovieArchetypeVolleyballNet.create #bbfb7a6 Opened the function, createVolleyballNetArchetype, drawGoal, declareVolleyballNet, GOAL_BANDS, GOAL_BUILD_UNITS, GOAL_BUILD_NETS, GOAL_BUILD_NAMES, VOLLEYBALL_NET_ESTIMATES, VOLLEYBALL_NET_SIDE, VOLLEYBALL_NET_ANTENNA_ABOVE, AutoMovieArchetypeBand, createArchetypeBand and the archetype compile path. -->
-
 A volleyball net is declared as the net panel hung at its class's height, an antenna over each side line, two posts, the top ledge, post grips and a mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 `create` only calls `packages/archetypes/src/internal/field-and-court/createVolleyballNetArchetype.ts#createVolleyballNetArchetype`. Followed to the end:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.create #0000000 Opened the public file, composeEnvironment with its private helpers, declareRigidFrame and deriveArchetypeSeed. -->
-
 `create` hands a recipe of environment modules to the environment compiler and returns its result, an `IAutoMovieResult` of `IAutoMovieEnvironment`. It lays out nothing itself.
 
 It calls `packages/archetypes/src/internal/environment-declaration/composeEnvironment.ts#composeEnvironment`, which:

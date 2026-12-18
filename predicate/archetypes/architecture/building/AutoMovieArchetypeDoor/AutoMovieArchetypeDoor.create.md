@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeDoor.ts#AutoMovieArchetypeDoor.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeDoor.ts#AutoMovieArchetypeDoor.create #c0e5ce7 Opened the function, createDoorArchetype, declareDoor, DOOR_BANDS, DOOR_LEAF, DOOR_SWING, DOOR_SIZES, DOOR_UNITS, the door's measure constants, DOOR_BAR and the archetype compile path. -->
-
 `create` is an archetype family. It declares a framed door: jambs, head and leaf, a lever, knob, push plate or pull bar on each face, the hinge or slide, the latch spindle, the aperture and hand sites, a fragment for a hinged leaf, its mass and materials. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/building-openings/createDoorArchetype.ts#createDoorArchetype`, which computes no value. It states the choices of hinge side, nominal sizes, kind, hardware, backset and lever style over the data of `DOOR_SIZES` and `DOOR_BANDS`, and calls:

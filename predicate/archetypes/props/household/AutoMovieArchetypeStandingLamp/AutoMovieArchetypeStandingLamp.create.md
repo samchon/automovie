@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeStandingLamp.ts#AutoMovieArchetypeStandingLamp.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeStandingLamp.ts#AutoMovieArchetypeStandingLamp.create #e11b343 Opened the public file, createStandingLampArchetype, drawLight, sumArchetypeTerms and the archetype compile path. -->
-
 `create` is an archetype of a table or floor lamp. It declares the base plate, stem and shade with its own mass, the `grip` and `light` sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/practical-lighting/createStandingLampArchetype.ts#createStandingLampArchetype`, which calls:

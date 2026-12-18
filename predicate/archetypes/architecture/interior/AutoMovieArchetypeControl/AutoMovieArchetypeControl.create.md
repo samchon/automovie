@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeControl.ts#AutoMovieArchetypeControl.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeControl.ts#AutoMovieArchetypeControl.create #1384035 Opened the function, createControlArchetype, declareControl, the control's bands, units, levers, controlLeverRow, selector and rise, and the archetype compile path. -->
-
 `create` is an archetype family. It declares a panel control: a ball lever's hub, arm and ball with its shaft joint and `knob` site, or a selector dial's head with its joint, and the mass and materials. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createControlArchetype.ts#createControlArchetype`, which states the choice of kind and lever and calls:

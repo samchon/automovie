@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypeCricketWicket.ts#AutoMovieArchetypeCricketWicket.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypeCricketWicket.ts#AutoMovieArchetypeCricketWicket.create #992f0cf Opened the function, createCricketWicketArchetype, declareCricketWicket, the diameter band and the archetype compile path. -->
-
 `create` belongs to an archetype family and declares a wicket: three stumps, two bails with their spigots, a socket site on each and a provisional assembly mass. The result is `AutoMovieArchetype.IConstruction`; nothing moves.
 
 It calls `packages/archetypes/src/internal/sport-implements/createCricketWicketArchetype.ts#createCricketWicketArchetype`. The one free dimension, the stump diameter, is drawn by `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` (model compiler) from a band the producer states with `packages/archetypes/src/core/AutoMovieArchetypeBand.ts#AutoMovieArchetypeBand.metres`, which records it through `packages/archetypes/src/internal/seeded-parameters/createArchetypeBand.ts#createArchetypeBand`.

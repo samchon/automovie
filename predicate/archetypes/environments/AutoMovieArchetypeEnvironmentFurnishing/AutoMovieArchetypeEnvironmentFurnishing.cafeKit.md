@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.cafeKit
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.cafeKit #0000000 Opened the public file, createCafeKit, declareFurnishing and its helpers, the seed helpers, and the table and seat producers. -->
-
 `cafeKit` returns a room module that declares a service counter and rows of one table and two chairs as `IAutoMovieEnvironmentFurnishing`.
 
 The module calls `packages/archetypes/src/internal/room-furnishing/createCafeKit.ts#createCafeKit`, which:

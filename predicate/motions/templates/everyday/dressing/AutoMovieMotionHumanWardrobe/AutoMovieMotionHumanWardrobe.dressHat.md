@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../../packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.dressHat
 
-<!-- @evidenceReview ../../../../../../packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.dressHat #0067885 Opened wardrobeHeadwear.ts, declareHeadwearPlace.ts, declareHeadwearSteady.ts, declareHeldTravel.ts, HEADWEAR_SITES.ts, WARDROBE_HEADWEAR.ts, AutoMovieMotionHumanPhases.ts, readHumanPhasePause.ts, HUMAN_TIMING_PAUSES.ts, defineHumanCuts.ts, defineHumanCutRow.ts, HUMAN_CUT_WINDOWS.ts, readHumanCutBlendSeconds.ts, the whole of HUMAN_DEFAULT_ENTRIES.ts, prepareHumanOperand.ts and measurePhaseLength.ts. -->
-
 Motion template putting a held hat on; returns `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. Paths are under `packages/motions/src/internal/`.
 
 - `wardrobe/wardrobeHeadwear.ts#wardrobeHeadwear` with `"hat"` builds the declarations.

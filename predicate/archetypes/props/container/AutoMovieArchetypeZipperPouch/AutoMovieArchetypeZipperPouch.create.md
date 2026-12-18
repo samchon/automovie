@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeZipperPouch.ts#AutoMovieArchetypeZipperPouch.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeZipperPouch.ts#AutoMovieArchetypeZipperPouch.create #b9fc145 Opened the public file, createZipperPouchArchetype with its constants, readArchetypeOperation and the archetype compile path. -->
-
 `create` is an archetype of one zipper pouch. It declares the pouch boards, the slider and tab, four lips a side as repeats whose hinges follow the passing slider, the `zipper` slider, the `thumb`, `index` and `brace` surfaces, mass and material. It states no motion and returns the built `AutoMovieArchetype`.
 
 It calls `packages/archetypes/src/internal/handheld-accessories/createZipperPouchArchetype.ts#createZipperPouchArchetype`, which calls:

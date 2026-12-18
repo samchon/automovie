@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeKeyboard.ts#AutoMovieArchetypeKeyboard.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeKeyboard.ts#AutoMovieArchetypeKeyboard.create #48be363 Opened create, createKeyboardArchetype, drawKeyboardHardware, declareKeyboard, declareLaptop, the model rows and key rows and the archetype compile path. -->
-
 `create` declares a saved desktop keyboard or open laptop. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It only calls `packages/archetypes/src/internal/handheld-electronics/createKeyboardArchetype.ts#createKeyboardArchetype`. Followed to the end:

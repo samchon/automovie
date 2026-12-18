@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/tool/AutoMovieArchetypeStageHammerProp.ts#AutoMovieArchetypeStageHammerProp.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/tool/AutoMovieArchetypeStageHammerProp.ts#AutoMovieArchetypeStageHammerProp.create #14238bf Opened create, createStageHammerPropArchetype, createStageWeaponPropArchetype, declareStageWeaponProp, declareStageHammerHead and the archetype compile path. -->
-
 `create` declares a padded offset stage hammer. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It only calls `packages/archetypes/src/internal/stage-prop-geometry/createStageHammerPropArchetype.ts#createStageHammerPropArchetype`, which fixes the kind. Followed to the end:

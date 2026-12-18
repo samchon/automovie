@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeGate.ts#AutoMovieArchetypeGate.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeGate.ts#AutoMovieArchetypeGate.create #0bf4ad2 Opened the function, createGateArchetype, declareGate, GATE_BANDS, GATE_PASSAGES, GATE_ESTIMATES, GATE_WING_FOOT and the archetype compile path. -->
-
 `create` is an archetype family of two kinds. It declares a turnstile with one cabinet and an arm, or a speed gate with two cabinets and wings, the `passage` aperture and `top` surface, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/building-openings/createGateArchetype.ts#createGateArchetype`, which states the kind and lane choices over `GATE_BANDS` and `GATE_PASSAGES` and calls:

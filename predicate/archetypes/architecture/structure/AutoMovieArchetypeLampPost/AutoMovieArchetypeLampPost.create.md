@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeLampPost.ts#AutoMovieArchetypeLampPost.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeLampPost.ts#AutoMovieArchetypeLampPost.create #8dfad4f Opened the function, createLampPostArchetype, drawStreetFixture, declareLampPost and the archetype compile path. -->
-
 `create` is an archetype family for a street lamp post. It declares three stacked cylinders (base, shaft and luminaire), how each stands on the one below, a `post` grip on the shaft, the mass and materials. It carries no light behaviour and no motion, and returns `AutoMovieArchetype.IConstruction`.
 
 The path is `packages/archetypes/src/internal/street-fixtures/createLampPostArchetype.ts#createLampPostArchetype`:

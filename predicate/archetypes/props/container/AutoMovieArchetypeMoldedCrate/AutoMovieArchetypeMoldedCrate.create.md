@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeMoldedCrate.ts#AutoMovieArchetypeMoldedCrate.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeMoldedCrate.ts#AutoMovieArchetypeMoldedCrate.create #7330125 Opened the public file, createMoldedCrateArchetype with its law, rib and short helpers and rib counts, drawScenicContainer, declareScenicSupport and the archetype compile path. -->
-
 `create` is an archetype of a molded crate. It declares the floor, the rim rails, ribbed walls as repeats, the `inside` support, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/container-geometry/createMoldedCrateArchetype.ts#createMoldedCrateArchetype`, which calls:

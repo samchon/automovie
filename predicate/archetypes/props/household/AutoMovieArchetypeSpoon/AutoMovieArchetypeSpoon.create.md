@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeSpoon.ts#AutoMovieArchetypeSpoon.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeSpoon.ts#AutoMovieArchetypeSpoon.create #27c4a37 Opened the public file, createSpoonArchetype, drawHandTool, declareToolHandle and the archetype compile path. -->
-
 `create` is an archetype of a steel spoon. It declares the handle, a disc bowl past its end, the precision `grip`, the bowl `face`, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/hand-tool-geometry/createSpoonArchetype.ts#createSpoonArchetype`, which calls:

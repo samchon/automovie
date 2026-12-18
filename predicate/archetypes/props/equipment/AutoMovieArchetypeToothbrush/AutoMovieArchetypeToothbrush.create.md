@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeToothbrush.ts#AutoMovieArchetypeToothbrush.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeToothbrush.ts#AutoMovieArchetypeToothbrush.create #d56ea1c Opened the function, createToothbrushArchetype, drawCareItem, the Core derive entry and AutoMovieArchetype.compile. -->
-
 A toothbrush family. It declares a handle strut, a bristle head box joined at the handle's far end, a `grip` and a `face` contact site and the mass, material and sound of the object, and it returns `AutoMovieArchetype.IConstruction`. It declares no motion.
 
 The method only forwards to `packages/archetypes/src/internal/handheld-accessories/createToothbrushArchetype.ts#createToothbrushArchetype`. That helper reaches:

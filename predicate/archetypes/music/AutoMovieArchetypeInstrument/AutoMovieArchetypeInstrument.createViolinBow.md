@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createViolinBow
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createViolinBow #f76958d Opened the function, createViolinBow and the archetype compile path. -->
-
 `createViolinBow` is an archetype family. It declares a full-size bow: stick, frog, head and hair ribbon, the `grip`, the two hair contacts and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` to `packages/archetypes/src/internal/stringed-instruments/createViolinBow.ts#createViolinBow`, which calls:

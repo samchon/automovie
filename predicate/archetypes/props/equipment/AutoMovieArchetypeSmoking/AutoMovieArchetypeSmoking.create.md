@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeSmoking.ts#AutoMovieArchetypeSmoking.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeSmoking.ts#AutoMovieArchetypeSmoking.create #f4d1344 Opened the function, createSmokingArchetype, SMOKING_PRODUCERS, the cigarette and lighter producers, refuseArchetypeVariant and AutoMovieArchetype.compile. -->
-
 A replay entry with two kinds, cigarette and lighter. It returns the chosen producer's `AutoMovieArchetype.IConstruction` and declares nothing itself; lighting and smoking are motions elsewhere.
 
 The method forwards to `packages/archetypes/src/internal/handheld-accessories/createSmokingArchetype.ts#createSmokingArchetype`. Any other kind is refused by `internal/seeded-parameters/refuseArchetypeVariant.ts#refuseArchetypeVariant` (error data). `handheld-accessories/SMOKING_PRODUCERS.ts` (data) names `createCigaretteArchetype` and `createLighterArchetype`.

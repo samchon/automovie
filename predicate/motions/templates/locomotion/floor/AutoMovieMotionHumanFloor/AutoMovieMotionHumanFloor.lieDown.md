@@ -2,6 +2,4 @@
 
 ## @evidence ../../../../../../packages/motions/src/templates/locomotion/floor/AutoMovieMotionHumanFloor.ts#AutoMovieMotionHumanFloor.lieDown
 
-<!-- @evidenceReview ../../../../../../packages/motions/src/templates/locomotion/floor/AutoMovieMotionHumanFloor.ts#AutoMovieMotionHumanFloor.lieDown #ff964dd Read the template, floorLieDown, lieDownRoutes, baseLieDown and measurePhaseLength. -->
-
 Motion template. It declares going down to the floor into a position and holding it, and returns the prepared action or its findings. `packages/motions/src/internal/floor/floorLieDown.ts#floorLieDown` picks the ordered postures of the position from `packages/motions/src/internal/floor/lieDownRoutes.ts#lieDownRoutes`, drops the kneel for a low entry, gives each stage the same provisional ranged seconds, states the route with `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.lieDown`, and names the cuts with `packages/motions/src/internal/action-cuts/defineHumanCuts.ts#defineHumanCuts`. `packages/motions/src/internal/floor/prepareFloorBase.ts#prepareFloorBase` makes the route the base. The compiler settles the ranges in `packages/motions/src/internal/phase-clock/measurePhaseLength.ts#measurePhaseLength` and builds the descent in `packages/motions/src/internal/base/baseLieDown.ts#baseLieDown`.

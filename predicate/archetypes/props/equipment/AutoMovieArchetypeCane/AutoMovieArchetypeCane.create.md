@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeCane.ts#AutoMovieArchetypeCane.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeCane.ts#AutoMovieArchetypeCane.create #e11971f Opened the public method, createCaneArchetype, drawMobilityAid, the cane bands and the archetype constructor. -->
-
 An offset walking cane is an Archetype family: two struts for shaft and handle, a power grip along the handle, a floor tip surface and composite mass, returned as `AutoMovieArchetype.IConstruction<Affordance, Dimension>`. It declares no gait or motion.
 
 `internal/mobility-aid-geometry/createCaneArchetype.ts#createCaneArchetype` calls `internal/mobility-aid-geometry/drawMobilityAid.ts#drawMobilityAid`, which writes the draw request by mobility-aid kind. `CANE_BANDS` records sourced ranges through `core/AutoMovieArchetypeBand.ts#AutoMovieArchetypeBand.metres`, `#AutoMovieArchetypeBand.of` and `internal/seeded-parameters/createArchetypeBand.ts#createArchetypeBand`; `CANE_HANDLE` and `mobilityAidConstructionMetal` are data. The tube radius is asked of `internal/model-assembly/sumArchetypeTerms.ts#sumArchetypeTerms`, a law of one half-factor term that `AutoMovieCoreModelCompiler.derive` (model compiler) evaluates.

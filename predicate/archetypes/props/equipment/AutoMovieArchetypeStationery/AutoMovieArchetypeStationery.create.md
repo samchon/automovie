@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeStationery.ts#AutoMovieArchetypeStationery.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeStationery.ts#AutoMovieArchetypeStationery.create #76f572f Opened the function, createStationeryArchetype, STATIONERY_PRODUCERS, the book, paper, pen and clipboard producers and AutoMovieArchetype.compile. -->
-
 A replay entry for saved stationery: a book, a loose sheet, a pen, a clipboard or a folded map. It chooses a producer by the saved `kind` and returns that producer's `AutoMovieArchetype.IConstruction`, with no geometry and no motion here.
 
 The method forwards to `packages/archetypes/src/internal/handheld-accessories/createStationeryArchetype.ts#createStationeryArchetype`. An unknown kind goes to `internal/seeded-parameters/refuseArchetypeVariant.ts#refuseArchetypeVariant` (error data). `paper` and `map` go to `handheld-accessories/createPaperArchetype.ts#createPaperArchetype` with the format named in `STATIONERY_PRODUCER_VARIANTS` (data). The rest are read from `STATIONERY_PRODUCERS`: `createBookArchetype`, `createPenArchetype` and `createClipboardArchetype`.

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeRoundabout.ts#AutoMovieArchetypeRoundabout.disc
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeRoundabout.ts#AutoMovieArchetypeRoundabout.disc #c628943 Opened the function, discRoundaboutArchetype, declareRoundaboutDisc, the deck, bar and inboard constants, requireStockArchetype and the archetype compile path. -->
-
 `disc` is an archetype family for the turning deck of a roundabout: a platform, one upright post copied round a circle with a grip site each, the `platform` surface, mass and steel. It takes the radius and height the base model holds, states no motion and returns `AutoMovieArchetype`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/discRoundaboutArchetype.ts#discRoundaboutArchetype`, which calls:

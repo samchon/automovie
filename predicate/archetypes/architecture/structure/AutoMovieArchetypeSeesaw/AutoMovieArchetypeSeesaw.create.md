@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeSeesaw.ts#AutoMovieArchetypeSeesaw.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeSeesaw.ts#AutoMovieArchetypeSeesaw.create #6af3c90 Opened the function, createSeesawArchetype, declareSeesaw, the seesaw's bands, units and estimate source and the archetype compile path. -->
-
 `create` is an archetype family for the fixed post of a playground seesaw: one box, the `ground` surface under the beam, its mass and steel. The rocking beam is another function. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createSeesawArchetype.ts#createSeesawArchetype`, which calls:

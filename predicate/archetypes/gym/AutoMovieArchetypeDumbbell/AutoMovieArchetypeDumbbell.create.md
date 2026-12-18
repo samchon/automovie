@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeDumbbell.ts#AutoMovieArchetypeDumbbell.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeDumbbell.ts#AutoMovieArchetypeDumbbell.create #64b23e2 Opened create, createDumbbellArchetype, declareDumbbell, the steel density constant and the archetype compile path. -->
-
 This family function declares a dumbbell, a steel handle with a cylinder head at each end, one `grip` and a mass, and returns it as an `IConstruction`. It holds no motion.
 
 The body forwards to `packages/archetypes/src/internal/load-models/createDumbbellArchetype.ts#createDumbbellArchetype`. That function lets `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` (model compiler) pick the handle's length, its thickness and the mass, has `packages/archetypes/src/internal/load-models/declareDumbbell.ts#declareDumbbell` write the declaration, and passes it to `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`, which calls the model compiler.

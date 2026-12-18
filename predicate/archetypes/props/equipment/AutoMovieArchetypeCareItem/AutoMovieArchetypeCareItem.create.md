@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeCareItem.ts#AutoMovieArchetypeCareItem.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeCareItem.ts#AutoMovieArchetypeCareItem.create #12042c5 Opened the function, createCareItemArchetype, the six producers, refuseArchetypeVariant and AutoMovieArchetype.compile. -->
-
 A replay entry for six saved personal-care props. It selects the producer of the saved `kind` and returns its `AutoMovieArchetype.IConstruction`; the only change it makes to the recipe is leaving out `model` for the four kinds that have none.
 
 The method forwards to `packages/archetypes/src/internal/seeded-parameters/createCareItemArchetype.ts#createCareItemArchetype`, whose table names `createTissueArchetype`, `createCombArchetype`, `createToothbrushArchetype`, `createSqueezeTubeArchetype`, `createShavingRazorArchetype` and `createLipstickArchetype`, all in `internal/handheld-accessories/`. A kind outside the table is refused by `seeded-parameters/refuseArchetypeVariant.ts#refuseArchetypeVariant` (error data).

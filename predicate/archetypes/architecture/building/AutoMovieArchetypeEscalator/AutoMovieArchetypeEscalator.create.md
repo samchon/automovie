@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeEscalator.ts#AutoMovieArchetypeEscalator.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeEscalator.ts#AutoMovieArchetypeEscalator.create #196c6bf Opened the public file, createEscalatorArchetype with declareEscalator, inclinesEscalator, the escalator constants, declareBoxes, declareBars and the archetype compile path. -->
-
 `create` is an archetype of an escalator's fixed structure. It declares the two landing plates, the coarse step band in three lofts, both handrails, the landing surfaces, the handrail holds, mass and steel. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/passenger-conveyance/createEscalatorArchetype.ts#createEscalatorArchetype`, which calls:

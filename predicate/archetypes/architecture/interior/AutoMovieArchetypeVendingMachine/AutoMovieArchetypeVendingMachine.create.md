@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeVendingMachine.ts#AutoMovieArchetypeVendingMachine.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeVendingMachine.ts#AutoMovieArchetypeVendingMachine.create #9aa6da4 Opened the function, createVendingMachineArchetype, drawMachine, declareServiceCabinet, the service cabinet's bands, models and units and the archetype compile path. -->
-
 `create` is an archetype family. It declares a vending machine as one cabinet box on the floor with the `front` and `side` surfaces, its mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/cabinet-and-appliance/createVendingMachineArchetype.ts#createVendingMachineArchetype`, which computes no value and calls:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeSanitary.ts#AutoMovieArchetypeSanitary.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeSanitary.ts#AutoMovieArchetypeSanitary.create #247d046 Opened the function, createSanitaryArchetype and the four producers it selects: createWashbasinArchetype, createToiletArchetype, createBathtubArchetype and createShowerArchetype. -->
-
 `create` is an archetype family read from a saved recipe. Its `kind` selects a washbasin, toilet, bathtub or shower, and it returns that family's `AutoMovieArchetype.IConstruction`. It computes no value.
 
 It calls `packages/archetypes/src/internal/plumbing-fixtures/createSanitaryArchetype.ts#createSanitaryArchetype`, which holds the choice and calls one of:

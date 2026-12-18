@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeCarryBasket.ts#AutoMovieArchetypeCarryBasket.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeCarryBasket.ts#AutoMovieArchetypeCarryBasket.create #3987158 Opened the public file, createCarryBasketArchetype with its bar declaration, drawTray, declareTrayWell and the archetype compile path. -->
-
 `create` is an archetype of a carry basket. It declares the floor, walls, a bar on two posts over the walls, the `inside` surface and the `handle` bar, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/tableware-geometry/createCarryBasketArchetype.ts#createCarryBasketArchetype`, which calls:

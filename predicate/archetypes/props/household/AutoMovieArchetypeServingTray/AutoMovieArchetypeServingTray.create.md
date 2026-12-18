@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeServingTray.ts#AutoMovieArchetypeServingTray.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeServingTray.ts#AutoMovieArchetypeServingTray.create #6b20b99 Opened the public file, createServingTrayArchetype, drawTray, declareTrayWell and the archetype compile path. -->
-
 `create` is an archetype of a serving tray. It declares the floor, walls, the `inside` surface, two end hooks, the `palm` hold, the `rest` socket, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/tableware-geometry/createServingTrayArchetype.ts#createServingTrayArchetype`, which calls:

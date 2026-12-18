@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeBellFrame.ts#AutoMovieArchetypeBellFrame.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeBellFrame.ts#AutoMovieArchetypeBellFrame.create #15ae2fe Opened the function, createBellFrameArchetype, declareBellFrame, BELL_FRAME_BANDS, deriveModelDimension and the archetype compile path. -->
-
 `create` is an archetype family. It declares a bell in an open timber frame on a plinth: posts, beams, a gable roof, the bell and its clapper, the `step` surface, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createBellFrameArchetype.ts#createBellFrameArchetype`, which calls:

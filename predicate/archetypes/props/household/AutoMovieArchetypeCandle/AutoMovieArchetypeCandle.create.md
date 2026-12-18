@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeCandle.ts#AutoMovieArchetypeCandle.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeCandle.ts#AutoMovieArchetypeCandle.create #6bc4a4b Opened the public file, createCandleArchetype, drawLight, sumArchetypeTerms and the archetype compile path. -->
-
 `create` is an archetype of a taper candle. It declares the shaft, the `grip` halfway up, the `light` socket, mass and wax. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/practical-lighting/createCandleArchetype.ts#createCandleArchetype`, which calls:

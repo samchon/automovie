@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeStairs.ts#AutoMovieArchetypeStairs.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeStairs.ts#AutoMovieArchetypeStairs.create #bb46e2b Opened the function, createStairsArchetype, declareStairs, STAIRS_BANDS, STAIRS_OCCUPANCIES, STAIRS_LANDING, STAIRS_CLEARANCE, STAIRS_EXTENSION, deriveModelDimension and the archetype compile path. -->
-
 `create` is an archetype family. It declares a straight flight: a repeated step, the top landing, the chosen handrails with their posts, the nosing, `landing` and rail sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/building-access/createStairsArchetype.ts#createStairsArchetype`, which states the default riser count and the occupancy and rail choices and calls:

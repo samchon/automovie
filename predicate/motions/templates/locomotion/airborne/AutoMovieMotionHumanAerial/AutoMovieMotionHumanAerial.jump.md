@@ -2,6 +2,4 @@
 
 ## @evidence ../../../../../../packages/motions/src/templates/locomotion/airborne/AutoMovieMotionHumanAerial.ts#AutoMovieMotionHumanAerial.jump
 
-<!-- @evidenceReview ../../../../../../packages/motions/src/templates/locomotion/airborne/AutoMovieMotionHumanAerial.ts#AutoMovieMotionHumanAerial.jump #a9ada1e Read the template, aerialJump, aerialCourse, the takeoff and arc primitives and prepareFlightTakeoff. -->
-
 Motion template. It declares a two-foot jump, straight up or to a spot, and returns the prepared action or its findings. `packages/motions/src/internal/aerial/aerialJump.ts#aerialJump` states the course with `packages/motions/src/internal/aerial/aerialCourse.ts#aerialCourse` (the authored apex, and the spot when given), a push of the authored seconds, a flight as long as its arc takes, the push from `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight.ts#AutoMovieMotionHumanFlight.takeoff` and the path from `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight.ts#AutoMovieMotionHumanFlight.arc`. The push solve is `packages/motions/src/internal/motion-compiler/flight/prepareFlightTakeoff.ts#prepareFlightTakeoff`, and `packages/motions/src/internal/motion-compiler/timing/timeHumanOperation.ts#timeHumanOperation` reads the flight's duration.

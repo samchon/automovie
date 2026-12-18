@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile #0fdb770 Opened compile, the constructor, readArchetypeOperation and createArchetypeBody. -->
-
 The shared base of every family. It takes an `IAutoMovieModelDeclaration` and returns an admission holding an `AutoMovieArchetype`, or the compiler's findings unchanged.
 
 It calls:

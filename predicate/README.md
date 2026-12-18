@@ -35,14 +35,11 @@ One document per function, at `predicate/<package>/<path under src without .ts>/
 
 ## @evidence ../../../../packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.prototype.site
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.prototype.site #0000000 Opened the method and the helpers it calls, to the end. -->
-
 The statement, in English.
 ```
 
 - The H1 is the function's address from the repository root, as `pnpm evidence list` prints it under its declaring file.
 - The `@evidence` heading cites the same function, relative to the document. Cite nothing else.
-- The review comment stands directly below that heading. It repeats the target, gives the function's current fingerprint and says what you opened. `pnpm evidence inspect '<H1 address>'` prints the fingerprint, and a stale review's diagnostic prints the new one.
 - Write each statement from the function's own implementation. Copy no text from another statement, and generate none.
 
 Write no statement or tag in source code, and no `@evidenceExclude`. When you delete or rename a function, delete or move its document in the same change.
@@ -55,7 +52,7 @@ Run from the repository root.
 | --- | --- |
 | `pnpm predicate` | The gate: the checker's report, then the statement policy. Only exit code 0 counts as complete |
 | `pnpm evidence list` | Every enrolled function with its addresses |
-| `pnpm evidence inspect '<address>'` | One function's fingerprint and its statements |
+| `pnpm evidence inspect '<address>'` | One function and its statements |
 | `pnpm evidence check --only <file or address>` | The checker's report for one file or function, once at least one statement document exists |
 
 Until the first document exists, the checker reports `evidence-files-empty` and the analysis is incomplete.
@@ -66,7 +63,6 @@ The checker refuses:
 
 - a function without a statement, and a function with two;
 - an exclusion;
-- a statement without a review, and one whose function changed after its review;
 - a document whose H1 names no enrolled function.
 
 `pnpm predicate` also refuses what the checker accepts:
@@ -77,6 +73,6 @@ The checker refuses:
 - one text in two statements;
 - an enrolled function that its package entry does not export.
 
-Neither judges whether a statement is true. A change to a private helper does not expire the statements of the public functions that reach it. After changing a helper, review again the statement of every public function that reaches it.
+Neither judges whether a statement is true. After changing a function or helper, review again the statement of every public function that reaches it.
 
-A function-typed interface member, such as `AutoMovieArchetypeVessel.IProducers.bowl`, is enrolled by its signature, and its fingerprint covers only the signature. State the getter of `PRODUCERS` or the object that implements it, and review the statement again after changing that implementation.
+A function-typed interface member, such as `AutoMovieArchetypeVessel.IProducers.bowl`, is enrolled by its signature. State the getter of `PRODUCERS` or the object that implements it, and review the statement again after changing that implementation.

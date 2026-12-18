@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeLoadingTower.ts#AutoMovieArchetypeLoadingTower.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeLoadingTower.ts#AutoMovieArchetypeLoadingTower.create #049becc Opened the function, createLoadingTowerArchetype, declareLoadingTower, LOADING_TOWER_BANDS and the archetype compile path. -->
-
 `create` is an archetype family. It declares a timber loading tower: floors, panels, the doorway and gangway, fixed wheel faces, the `boarding`, `platform` and `gangway` surfaces and the `door` aperture, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createLoadingTowerArchetype.ts#createLoadingTowerArchetype`, which calls:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeSnowboard.ts#AutoMovieArchetypeSnowboard.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeSnowboard.ts#AutoMovieArchetypeSnowboard.create #69c39e9 Opened the function, createSnowboardArchetype, declareSnowboard, SNOWBOARD_SIZE, SNOWBOARD_FORM, AutoMovieArchetypeBand, createArchetypeBand and the archetype compile path. -->
-
 A snowboard is declared as a deck lofted through five stated sections, a binding pad at each foot, sites for the deck, bindings and edges, and a mass. It states no motion and returns `AutoMovieArchetype.IConstruction` with mass as its only dimension.
 
 `create` only calls `packages/archetypes/src/internal/sport-implements/createSnowboardArchetype.ts#createSnowboardArchetype`. Followed to the end:

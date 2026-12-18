@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/nature/AutoMovieArchetypeGrass.ts#AutoMovieArchetypeGrass.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/nature/AutoMovieArchetypeGrass.ts#AutoMovieArchetypeGrass.create #1431f1f Opened the function, createGrass, declareGrass, GRASS_PROPORTIONS, GRASS_BANDS, GRASS_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a little bluestem clump. It declares a repeated leaf blade, repeated culms with their racemes, one hinge per culm, the blades' connection to the crown's edge, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/plant-geometry/createGrass.ts#createGrass`, which calls:

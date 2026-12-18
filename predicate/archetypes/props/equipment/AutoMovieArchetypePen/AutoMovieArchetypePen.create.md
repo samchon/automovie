@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypePen.ts#AutoMovieArchetypePen.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypePen.ts#AutoMovieArchetypePen.create #9fe92ec Opened the function, createPenArchetype, drawStationery and AutoMovieArchetype.compile. -->
-
 A pen family. One barrel strut along `+Z` with a `grip` near its tip, a writing `face` and a composite mass form the declaration, and the result is `AutoMovieArchetype.IConstruction`. Writing itself is not stated here.
 
 `create` hands its arguments to `packages/archetypes/src/internal/handheld-accessories/createPenArchetype.ts#createPenArchetype`, which uses:

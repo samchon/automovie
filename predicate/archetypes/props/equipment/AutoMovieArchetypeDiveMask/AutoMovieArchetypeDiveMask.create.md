@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeDiveMask.ts#AutoMovieArchetypeDiveMask.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeDiveMask.ts#AutoMovieArchetypeDiveMask.create #6fa810c Opened the public method, createDiveMaskArchetype, the dive mask bands and the archetype constructor. -->
-
 The diving mask is an Archetype family: a lens box and a strap box, one offset connection between them, a face socket, a nose socket and rubber mass, returned as `AutoMovieArchetype.IConstruction<Affordance, Dimension>` with no motion.
 
 `internal/wearable-geometry/createDiveMaskArchetype.ts#createDiveMaskArchetype` reads `DIVE_MASK_UNITS` and `DIVE_MASK_BANDS`, both data, the latter recorded with `core/AutoMovieArchetypeBand.ts#AutoMovieArchetypeBand.metres` and `#AutoMovieArchetypeBand.of` over `internal/seeded-parameters/createArchetypeBand.ts#createArchetypeBand`. It writes the parts, connection and sites.

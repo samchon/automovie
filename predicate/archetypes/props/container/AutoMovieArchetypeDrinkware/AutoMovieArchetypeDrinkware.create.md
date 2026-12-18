@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeDrinkware.ts#AutoMovieArchetypeDrinkware.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeDrinkware.ts#AutoMovieArchetypeDrinkware.create #d45ba76 Opened the public file, createDrinkwareArchetype with drawDrinkware, declareDrinkware, declareHandle, declareStem and declareNeck and their constants, sumArchetypeTerms and the archetype compile path. -->
-
 `create` is an archetype family of seven drinking vessels. It declares the body, a mug's or cup's handle, a wine glass's foot and stem or a bottle's neck, the grip, `lip` and `mouth` sites, a beer bottle's shards and fracture energy, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/tableware-geometry/createDrinkwareArchetype.ts#createDrinkwareArchetype`, which calls:

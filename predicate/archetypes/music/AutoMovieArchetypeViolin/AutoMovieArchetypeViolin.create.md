@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/music/AutoMovieArchetypeViolin.ts#AutoMovieArchetypeViolin.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/music/AutoMovieArchetypeViolin.ts#AutoMovieArchetypeViolin.create #198037e Opened the function, createViolinArchetype, drawInstrument, declareViolin, declareStrings, INSTRUMENT_BANDS, INSTRUMENT_BUILD_UNITS, the stringed construction constants and the archetype compile path. -->
-
 `create` is an archetype family. It declares a violin on its back: three body boxes, the neck, the scroll, the four strings and the neck as bars, and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/instrument-construction/createViolinArchetype.ts#createViolinArchetype`, which calls:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeLoad.ts#AutoMovieArchetypeLoad.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeLoad.ts#AutoMovieArchetypeLoad.create #362036f Opened the function, createLoadArchetype with drawLoad and declareLoad, LOAD_BANDS, LOAD_CONTENTS, LOAD_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a crate or a sack. It declares one box, its ground connection, the `left` and `right` end grips, the `top` stacking site, gross mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/furniture-geometry/createLoadArchetype.ts#createLoadArchetype`, which calls:

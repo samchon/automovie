@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeBoxingGlove.ts#AutoMovieArchetypeBoxingGlove.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeBoxingGlove.ts#AutoMovieArchetypeBoxingGlove.create #a1c3a54 Opened the function, createBoxingGloveArchetype, declareBoxingGlove, BOXING_GLOVE_BANDS, BOXING_GLOVE_WEIGHTS, BOXING_GLOVE_UNITS, BOXING_GLOVE_CUFF and the archetype compile path. -->
-
 `create` is an archetype family. It declares a boxing glove lying on its palm: a fist box and a narrower cuff box behind it, the `wear` socket, the striking `face` and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/training-apparatus/createBoxingGloveArchetype.ts#createBoxingGloveArchetype`, which calls:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeExerciseBike.ts#AutoMovieArchetypeExerciseBike.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeExerciseBike.ts#AutoMovieArchetypeExerciseBike.create #80d276e Opened the function, createExerciseBikeArchetype, declareExerciseBike, EXERCISE_BIKE_BANDS, EXERCISE_BIKE_UNITS, the bike's constants and the archetype compile path. -->
-
 `create` is an archetype family. It declares an indoor cycle: base, posts, down tube, saddle, handlebar, two cranks and pedals, the crank and pedal joints, the saddle and grip sites and the mass. Joints state how parts may turn, not a motion. It returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/training-apparatus/createExerciseBikeArchetype.ts#createExerciseBikeArchetype`, which calls:

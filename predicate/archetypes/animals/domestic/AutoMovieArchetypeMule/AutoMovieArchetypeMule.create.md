@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/animals/domestic/AutoMovieArchetypeMule.ts#AutoMovieArchetypeMule.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/animals/domestic/AutoMovieArchetypeMule.ts#AutoMovieArchetypeMule.create #826398b Opened the method, the mule producer and profiles, the ear helpers, the equid producer, every tack, site and placement declaration and the shared body declaration, sumArchetypeTerms and derive, to the end. -->
-
 `AutoMovieArchetypeMule.create` is an archetype family producer. It forwards to `packages/archetypes/src/internal/quadruped-anatomy/createMuleArchetype.ts#createMuleArchetype`, which offers a female and a male profile and leaves the choice of sex to `AutoMovieCoreModelCompiler.draw` when none is authored.
 
 The profiles come from `quadruped-anatomy/profileMuleRecipe.ts#profileMuleRecipe`: the sex's read figures and mass, `HORSE_BODY` (whose ears are built by `equine-animation-data/horseEquineEarProfiles.ts#horseEquineEarProfiles`) and `equine-animation-data/muleEquineEarProfiles.ts#muleEquineEarProfiles`, both ending in `profileEquineEarProfiles.ts#profileEquineEarProfiles`.

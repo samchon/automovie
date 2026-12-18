@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeBookcase.ts#AutoMovieArchetypeBookcase.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeBookcase.ts#AutoMovieArchetypeBookcase.create #2caea79 Opened the function, createBookcaseArchetype with declareBookcase, drawStorage, declareStorageFaces, STORAGE_BANDS, STORAGE_MODELS, STORAGE_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for an open floor bookcase. It declares two sides, a back, a plinth, a roof, five evenly spaced shelves with their `shelf<k>` sites, the `push` and `top` faces, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/storage-mechanisms/createBookcaseArchetype.ts#createBookcaseArchetype`, which calls:

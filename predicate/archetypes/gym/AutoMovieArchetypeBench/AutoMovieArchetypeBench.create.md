@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeBench.ts#AutoMovieArchetypeBench.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeBench.ts#AutoMovieArchetypeBench.create #c55198b Opened the function, createBenchArchetype, declareBench, BENCH_BANDS, BENCH_UNITS, BENCH_PAD, BENCH_LEG, BENCH_INSET, BENCH_SEAT and the archetype compile path. -->
-
 `create` is an archetype family. It declares a flat weight bench: the padded top, four legs, the `surface`, `seat` and `edge` contacts and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/load-models/createBenchArchetype.ts#createBenchArchetype`, which calls:

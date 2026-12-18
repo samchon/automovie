@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeScenicContainer.ts#AutoMovieArchetypeScenicContainer.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeScenicContainer.ts#AutoMovieArchetypeScenicContainer.create #0c849de Opened the public file, createScenicContainer, the cargo pod, plank coffer, molded crate and scenic basket factories, drawScenicContainer, declareScenicStack, declareScenicSupport and the archetype compile path. -->
-
 `create` replays a saved scenic container of five kinds. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/container-geometry/createScenicContainer.ts#createScenicContainer`, which selects by kind one of:

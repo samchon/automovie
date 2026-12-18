@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeIceHockeyStick.ts#AutoMovieArchetypeIceHockeyStick.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeIceHockeyStick.ts#AutoMovieArchetypeIceHockeyStick.create #1ca455f Opened the function, createIceHockeyStickArchetype, drawStick, declareIceHockeyStick, the stick bands and units and the archetype compile path. -->
-
 The function declares an ice hockey stick through the archetype family of sticks: a thin blade, a rectangular shaft standing on its heel, a `grip`, a `blade` contact and a mass. It returns `AutoMovieArchetype.IConstruction` and states no motion.
 
 `packages/archetypes/src/internal/sport-implements/createIceHockeyStickArchetype.ts#createIceHockeyStickArchetype` is its single call. That producer draws length, blade height, reach, shaft section and mass through `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` (model compiler) from the `iceHockey` bands, which are the family's data, on the request `packages/archetypes/src/internal/sport-implements/drawStick.ts#drawStick` states with every stick kind's bands.

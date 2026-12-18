@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypePlyoBox.ts#AutoMovieArchetypePlyoBox.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypePlyoBox.ts#AutoMovieArchetypePlyoBox.create #d79a67f Opened the function, createPlyoBoxArchetype, declarePlyoBox, PLYO_BOX_BANDS, PLYO_BOX_UNITS and the archetype compile path. -->
-
 `create` is an archetype family. It declares a plyometric box: one wooden box on the floor, the `surface` on its top, the mass and the wood it rests on. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/training-apparatus/createPlyoBoxArchetype.ts#createPlyoBoxArchetype`, which calls:

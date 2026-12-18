@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeExerciseMat.ts#AutoMovieArchetypeExerciseMat.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeExerciseMat.ts#AutoMovieArchetypeExerciseMat.create #3e5947b Opened the function, createExerciseMat, declareExerciseMat, EXERCISE_MAT_BANDS, EXERCISE_MAT_SIZES, EXERCISE_MAT_UNITS and the archetype compile path. -->
-
 `create` is an archetype family. It declares an exercise mat lying flat: one foam slab, the `surface` on its top and its mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/training-apparatus/createExerciseMat.ts#createExerciseMat`, which calls:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeCellFront.ts#AutoMovieArchetypeCellFront.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeCellFront.ts#AutoMovieArchetypeCellFront.create #2e0bbf6 Opened the public file, createCellFrontArchetype, declareCellFront, its bands and estimate, the line course contract with placeModelLine, and the archetype compile path. -->
-
 `create` is an archetype of a cell's barred front. It declares one upright round bar and one flat bar, their repeats across the width and up the height, a `bar` hold on every upright, mass per bar and steel. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createCellFrontArchetype.ts#createCellFrontArchetype`, which calls:

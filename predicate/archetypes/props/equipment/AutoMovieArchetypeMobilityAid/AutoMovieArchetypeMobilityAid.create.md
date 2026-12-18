@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeMobilityAid.ts#AutoMovieArchetypeMobilityAid.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeMobilityAid.ts#AutoMovieArchetypeMobilityAid.create #9f65ca7 Opened the function, createMobilityAidArchetype, the cane, walker and infusion stand producers and AutoMovieArchetype.compile. -->
-
 A replay entry for a saved walking aid. It picks the cane, walker or infusion stand producer by `kind` and returns that `AutoMovieArchetype.IConstruction`; it has no size, contact or motion of its own.
 
 The method forwards to `packages/archetypes/src/internal/mobility-aid-geometry/createMobilityAidArchetype.ts#createMobilityAidArchetype`. A kind without a band row is refused through `internal/seeded-parameters/refuseArchetypeVariant.ts#refuseArchetypeVariant` (error data). The three branches call `createCaneArchetype`, `createWalkerArchetype` and `createInfusionStandArchetype` in the same folder.

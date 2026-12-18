@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeSwitch.ts#AutoMovieArchetypeSwitch.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeSwitch.ts#AutoMovieArchetypeSwitch.create #7f99c35 Opened the function, createSwitchArchetype, declareSwitch, the switch's bands, units, travel text and reach ranges and the archetype compile path. -->
-
 `create` is an archetype family for a wall rocker switch or a round call button: a plate, a moving face, one `press` button joint, its mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createSwitchArchetype.ts#createSwitchArchetype`, which calls:

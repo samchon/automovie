@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeCargoPod.ts#AutoMovieArchetypeCargoPod.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeCargoPod.ts#AutoMovieArchetypeCargoPod.create #da269c9 Opened the public file, createCargoPodArchetype, drawScenicContainer, declareScenicStack, declareScenicSupport and the archetype compile path. -->
-
 `create` is an archetype of a fictional cargo pod. It declares three tapered eight-sided sections, the `top` support, the bottom `mount` socket, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/container-geometry/createCargoPodArchetype.ts#createCargoPodArchetype`, which calls:

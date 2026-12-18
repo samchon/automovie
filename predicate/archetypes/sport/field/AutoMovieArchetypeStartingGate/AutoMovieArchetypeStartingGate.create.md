@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypeStartingGate.ts#AutoMovieArchetypeStartingGate.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypeStartingGate.ts#AutoMovieArchetypeStartingGate.create #4395795 Opened create, createStartingGateArchetype and declareStartingGate. -->
-
 This function builds the horse-racing gate: beams, partitions with their posts, front leaves and rear doors with hinge joints, and a standing surface in each stall. The return is an `IConstruction` of one gate.
 
 Behind it, `packages/archetypes/src/internal/track-apparatus/createStartingGateArchetype.ts#createStartingGateArchetype` fills in the stall count when none is given, draws the free figures with `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw`, declares with `packages/archetypes/src/internal/track-apparatus/declareStartingGate.ts#declareStartingGate` and compiles with `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`.

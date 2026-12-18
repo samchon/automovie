@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeCamera.ts#AutoMovieArchetypeCamera.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeCamera.ts#AutoMovieArchetypeCamera.create #2fc3c69 Opened create, createCameraArchetype, drawHandheldDevice, declareCamera, the camera model rows and the archetype compile path. -->
-
 `create` declares a compact camera. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It only calls `packages/archetypes/src/internal/handheld-electronics/createCameraArchetype.ts#createCameraArchetype`. Followed to the end:

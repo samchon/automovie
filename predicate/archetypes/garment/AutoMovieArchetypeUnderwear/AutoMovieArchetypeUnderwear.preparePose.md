@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/garment/AutoMovieArchetypeUnderwear.ts#AutoMovieArchetypeUnderwear.preparePose
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/garment/AutoMovieArchetypeUnderwear.ts#AutoMovieArchetypeUnderwear.preparePose #289d415 Opened preparePose, declareUnderwear, declareBra, declareBriefs, declareBoxerBriefs, briefsFigures, briefsPoints, share, sewMirrored, sewRuns, garmentLimits, AutoMovieCoreGarmentCompiler.layer and layerGarments. -->
-
 A garment family: it declares the chosen bra, briefs or boxer briefs and hands them to the garment compiler to wear.
 
 It calls two functions. `packages/archetypes/src/internal/underwear/declareUnderwear.ts#declareUnderwear` returns an `IAutoMovieGarmentStretchSet`: one layer for each garment that is not `none`, the lower one first, with its colour, its support and the fixed coverage regions. It calls one of three declaration builders, each returning an `IAutoMovieGarmentDeclaration`:

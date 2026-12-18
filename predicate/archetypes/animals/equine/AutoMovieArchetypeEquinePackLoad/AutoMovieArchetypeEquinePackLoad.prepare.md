@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/animals/equine/AutoMovieArchetypeEquinePackLoad.ts#AutoMovieArchetypeEquinePackLoad.prepare
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/animals/equine/AutoMovieArchetypeEquinePackLoad.ts#AutoMovieArchetypeEquinePackLoad.prepare #1bf76c8 Opened prepareEquinePackLoadArchetype with its declaration, the horse's affordance reader and the compile path. -->
-
 A shared base of tack: it declares the box that hangs on each side of a pack saddle, with its mass, material and one `base` site, and returns the same compiled model for both sides.
 
 `prepare` calls `packages/archetypes/src/internal/equine-body-placement/prepareEquinePackLoadArchetype.ts#prepareEquinePackLoadArchetype`, which reaches:

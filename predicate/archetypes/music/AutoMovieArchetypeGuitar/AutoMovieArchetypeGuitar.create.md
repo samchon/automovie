@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/music/AutoMovieArchetypeGuitar.ts#AutoMovieArchetypeGuitar.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/music/AutoMovieArchetypeGuitar.ts#AutoMovieArchetypeGuitar.create #5cab262 Opened the function, createGuitarArchetype, drawInstrument, GUITAR_LAWS, declareGuitar, declareStrings, the stringed construction constants and the archetype compile path. -->
-
 `create` is an archetype family. It declares a steel-string guitar: body, neck, headstock, six strings, twenty repeated frets, the body, neck, lap and strap contacts and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/instrument-construction/createGuitarArchetype.ts#createGuitarArchetype`, which calls:

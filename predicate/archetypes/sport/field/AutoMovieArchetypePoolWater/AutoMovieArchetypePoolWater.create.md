@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypePoolWater.ts#AutoMovieArchetypePoolWater.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypePoolWater.ts#AutoMovieArchetypePoolWater.create #aa616a0 Opened the function, createPoolWaterArchetype, declarePoolWater, POOL_WATER_BANDS, POOL_WATER_UNITS, AutoMovieArchetypeBand, createArchetypeBand and the archetype compile path. -->
-
 The pool water surface is declared as one translucent sheet with a `water` affordance and no physics. It is a visual model: no waves, flow or buoyancy are stated here. The function returns an `AutoMovieArchetype.IAdmission` with null physical properties.
 
 `create` only calls `packages/archetypes/src/internal/field-and-court/createPoolWaterArchetype.ts#createPoolWaterArchetype`. Followed to the end:

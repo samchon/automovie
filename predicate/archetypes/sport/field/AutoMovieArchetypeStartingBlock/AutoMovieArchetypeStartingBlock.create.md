@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypeStartingBlock.ts#AutoMovieArchetypeStartingBlock.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypeStartingBlock.ts#AutoMovieArchetypeStartingBlock.create #1792015 Opened create, createStartingBlockArchetype, declareStartingBlock and the setting bands. -->
-
 The starting block family declares a centre rail, two tilted foot plates joined to its sides and a surface site on each plate, and returns the compiled block.
 
 `create` passes its arguments to `packages/archetypes/src/internal/track-apparatus/createStartingBlockArchetype.ts#createStartingBlockArchetype`. That function has `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` choose the maker's model and the three settings, calls `packages/archetypes/src/internal/track-apparatus/declareStartingBlock.ts#declareStartingBlock`, and compiles the result through `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`.

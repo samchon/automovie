@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeRopeStanchions.ts#AutoMovieArchetypeRopeStanchions.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeRopeStanchions.ts#AutoMovieArchetypeRopeStanchions.create #8f286b7 Opened the function, createRopeStanchionsArchetype, declareRopeStanchions, OBSTACLE_BANDS, ROPE_STANCHIONS_BASE_THICKNESS and the archetype compile path. -->
-
 `create` is an archetype family. It declares two stanchions on round bases and a straight rope between them, three bar sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createRopeStanchionsArchetype.ts#createRopeStanchionsArchetype`, which states the units and the draw over the rope's bands and calls:

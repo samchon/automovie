@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeLandingMat.ts#AutoMovieArchetypeLandingMat.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeLandingMat.ts#AutoMovieArchetypeLandingMat.create #c83b97a Opened the function, createLandingMatArchetype, declareLandingMat, LANDING_MAT_BANDS, LANDING_MAT_LAYOUTS, LANDING_MAT_UNITS, AutoMovieArchetypeBand, createArchetypeBand and the archetype compile path. -->
-
 A landing mat is declared as one foam box on the floor with its top as a `surface` site and a mass. It states no motion and no response to a landing. The return is `AutoMovieArchetype.IConstruction`.
 
 `create` only calls `packages/archetypes/src/internal/sport-implements/createLandingMatArchetype.ts#createLandingMatArchetype`. Followed to the end:

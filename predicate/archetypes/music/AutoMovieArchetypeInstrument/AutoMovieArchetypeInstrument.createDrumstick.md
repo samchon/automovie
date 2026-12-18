@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createDrumstick
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createDrumstick #1179489 Opened the function, the percussion createDrumstick and the archetype compile path. -->
-
 `createDrumstick` is an archetype family. It declares a wooden drumstick: shaft, tapered neck and bead, the `grip`, the bead's `face` and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` to `packages/archetypes/src/internal/percussion-geometry/createDrumstick.ts#createDrumstick`, which calls:

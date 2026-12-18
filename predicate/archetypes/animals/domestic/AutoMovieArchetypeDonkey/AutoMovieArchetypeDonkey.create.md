@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/animals/domestic/AutoMovieArchetypeDonkey.ts#AutoMovieArchetypeDonkey.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/animals/domestic/AutoMovieArchetypeDonkey.ts#AutoMovieArchetypeDonkey.create #f65402f Opened the method, the donkey profile with its bone and ear helpers, the equid producer, every tack, site and placement declaration and the shared body declaration, to the end. -->
-
 `AutoMovieArchetypeDonkey.create` is an archetype family producer. It forwards to `packages/archetypes/src/internal/quadruped-anatomy/createDonkeyArchetype.ts#createDonkeyArchetype`, which gives the donkey's profile to `packages/archetypes/src/internal/equine-equipment/createEquidArchetype.ts#createEquidArchetype`. The result is a model declaration for the Model compiler.
 
 - The profile `quadruped-anatomy/DONKEY_PROFILE.ts` holds data. Its bones and ears come from `equine-body-placement/lengthsEquineIndices.ts#lengthsEquineIndices`, `equine-animation-data/donkeyEquineEarProfiles.ts#donkeyEquineEarProfiles`, `horseEquineEarProfiles.ts#horseEquineEarProfiles` through `HORSE_BODY`, and `profileEquineEarProfiles.ts#profileEquineEarProfiles`.

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeSaloonDoor.ts#AutoMovieArchetypeSaloonDoor.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeSaloonDoor.ts#AutoMovieArchetypeSaloonDoor.create #1141904 Opened the function, createSaloonDoorArchetype, declareSaloonDoor, SALOON_DOOR_BANDS, SALOON_DOOR_OPENINGS, SALOON_DOOR_SWING and the archetype compile path. -->
-
 `create` is an archetype family. It declares two leaves across a catalogue opening, each on its own double-acting hinge, the two push surfaces and the `passage` aperture, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/building-openings/createSaloonDoorArchetype.ts#createSaloonDoorArchetype`, which states the opening choice and calls:

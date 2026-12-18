@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentRide.ts#AutoMovieArchetypeEnvironmentRide.coasterCar
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentRide.ts#AutoMovieArchetypeEnvironmentRide.coasterCar #724ffd5 Opened the function, coasterCarEnvironmentRideArchetype, declareBoxes, readArchetypeOperation and the archetype compile path. -->
-
 `coasterCar` is an archetype family without a measure to choose. It declares a single-seat ride car as five boxes with a `seat` site and a `boarding` surface, no physics and no motion, and returns `AutoMovieArchetype<CarAffordance, never, null>`.
 
 It calls `packages/archetypes/src/internal/ride-vehicles/coasterCarEnvironmentRideArchetype.ts#coasterCarEnvironmentRideArchetype`, which holds the car's data: the body's width and depth, the seat's size, each box's size and anchors, the two finishes and the two sites.

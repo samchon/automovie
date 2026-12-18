@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeRange.ts#AutoMovieArchetypeRange.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeRange.ts#AutoMovieArchetypeRange.create #1d6d12f Opened the function, createRangeArchetype, declareRange, ring, drawAppliance, APPLIANCE_BANDS, APPLIANCE_UNITS, APPLIANCE_LOOK and the archetype compile path. -->
-
 `create` is an archetype family. It declares a freestanding cooker: body, fascia, plinth, oven door and handle, four knobs, four printed zone rings, the hob and zone stacking sites, its mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/cabinet-and-appliance/createRangeArchetype.ts#createRangeArchetype`, which holds the zones' read diameters and calls:

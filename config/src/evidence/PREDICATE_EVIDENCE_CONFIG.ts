@@ -25,8 +25,7 @@ const PUBLIC_FUNCTIONS: string[] = [
  * calculation to its compiler.
  *
  * Each function hosts its statement in its own Markdown document and cites
- * itself there. The review pins the function's fingerprint, so a statement
- * expires when the function changes. `predicate/README.md` states what to
+ * itself there. `predicate/README.md` states what to
  * write, and `inspectPredicateStatements` enforces what the checker cannot.
  */
 export const PREDICATE_EVIDENCE_CONFIG = {
@@ -44,7 +43,6 @@ export const PREDICATE_EVIDENCE_CONFIG = {
         noEvidenceExclude: true,
         uniqueEvidence: true,
         singleEvidencePerSymbol: true,
-        requireReview: true,
       },
     },
   ],

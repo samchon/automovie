@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeHammerThrow.ts#AutoMovieArchetypeHammerThrow.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeHammerThrow.ts#AutoMovieArchetypeHammerThrow.create #9878836 Opened the function, createHammerThrowArchetype, declareHammerThrow, the family's bands and units and the archetype compile path. -->
-
 `create` is the archetype family of the throwing hammer: a metal head, an upright wire, a two-hand handle, `handle` and `head` sites and a mass, returned as `AutoMovieArchetype.IConstruction` with no motion.
 
 It forwards to `packages/archetypes/src/internal/sport-implements/createHammerThrowArchetype.ts#createHammerThrowArchetype`, whose calls are:

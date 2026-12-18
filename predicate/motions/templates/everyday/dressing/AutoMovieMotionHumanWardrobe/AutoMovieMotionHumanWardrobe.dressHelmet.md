@@ -2,6 +2,4 @@
 
 ## @evidence ../../../../../../packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.dressHelmet
 
-<!-- @evidenceReview ../../../../../../packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.dressHelmet #0726ecb Opened wardrobeDressHelmet.ts, declareWardrobeOverheadClock.ts, WARDROBE_OVERHEAD.ts, WARDROBE_RECOVERY_CUTS.ts and prepareHumanOperand.ts. -->
-
 Motion template lowering a rigid helmet; returns `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. `packages/motions/src/internal/wardrobe/wardrobeDressHelmet.ts#wardrobeDressHelmet` takes four fixed authored phases from `packages/motions/src/internal/wardrobe/declareWardrobeOverheadClock.ts#declareWardrobeOverheadClock` (declaration builder), states one `reachOverHead` operand and applies `packages/motions/src/internal/wardrobe/WARDROBE_OVERHEAD.ts#WARDROBE_OVERHEAD` (data composition with `packages/motions/src/internal/wardrobe/WARDROBE_RECOVERY_CUTS.ts#WARDROBE_RECOVERY_CUTS`), lowered by `prepareBuiltinMotion` and `AutoMovieMotionCompiler.human`. The route, clearance and both arms are computed by the motion compiler in `packages/motions/src/internal/apparel/overhead/prepareHumanReachOverHead.ts#prepareHumanReachOverHead`.

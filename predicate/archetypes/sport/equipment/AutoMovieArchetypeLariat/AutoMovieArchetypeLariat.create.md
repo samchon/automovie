@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeLariat.ts#AutoMovieArchetypeLariat.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeLariat.ts#AutoMovieArchetypeLariat.create #a072e57 Opened the function, createLariatArchetype, declareLariat, LARIAT_BANDS, LARIAT_UNITS, LARIAT_HONDO, LARIAT_COIL, LARIAT_COIL_SLACK, LARIAT_SEGMENTS, AutoMovieArchetypeBand, AutoMovieArchetypeUnits, createArchetypeBand and the archetype compile path. -->
-
 The family declares a roper's catch rope lying open on the floor: a loop torus, the hondo and spoke struts, and a coil whose turns take up the rope left over, with holds for both hands, the eye, the loop's centre and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 `create` only calls `packages/archetypes/src/internal/sport-implements/createLariatArchetype.ts#createLariatArchetype`. Followed to the end:

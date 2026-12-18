@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeBowl.ts#AutoMovieArchetypeBowl.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeBowl.ts#AutoMovieArchetypeBowl.create #fa355e9 Opened the public file, createDishArchetype, drawVessel with dish, declareVesselWell and the archetype compile path. -->
-
 `create` is an archetype of a ceramic bowl. It declares a round floor, four walls, the `rim` and `inside` surfaces and a two-hand `body` grip under the floor. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/container-geometry/createDishArchetype.ts#createDishArchetype` with `bowl`, which calls:

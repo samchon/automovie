@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeLectern.ts#AutoMovieArchetypeLectern.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeLectern.ts#AutoMovieArchetypeLectern.create #77cd907 Opened the function, createLecternArchetype, LECTERN_BANDS, LECTERN_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a floor lectern. It declares a cabinet, a sloped reading slab, their connections, the `top` surface, the `front` ledge, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/table-geometry/createLecternArchetype.ts#createLecternArchetype`, which calls:

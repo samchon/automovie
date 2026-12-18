@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeVase.ts#AutoMovieArchetypeVase.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeVase.ts#AutoMovieArchetypeVase.create #13028e1 Opened the public file, createVaseArchetype, drawVessel, declareVesselWell and the archetype compile path. -->
-
 `create` is an archetype of an upright glass vase. It declares a round floor, four walls, the `rim` and `inside` surfaces and a `body` grip at half height. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/container-geometry/createVaseArchetype.ts#createVaseArchetype`, which calls:

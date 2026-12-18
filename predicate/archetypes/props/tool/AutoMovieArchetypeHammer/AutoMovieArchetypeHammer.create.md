@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/tool/AutoMovieArchetypeHammer.ts#AutoMovieArchetypeHammer.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/tool/AutoMovieArchetypeHammer.ts#AutoMovieArchetypeHammer.create #63d1e3f Opened create, createHammerArchetype, drawHandTool, declareToolHandle, the hand tool bands and the archetype compile path. -->
-
 `create` is an archetype family that declares a hammer: the shaft, the steel head seated on it, the butt `grip`, the head `face` and the mass. It has no motion and returns `IConstruction`.
 
 It calls `packages/archetypes/src/internal/hand-tool-geometry/createHammerArchetype.ts#createHammerArchetype`, which draws from what `packages/archetypes/src/internal/hand-tool-geometry/drawHandTool.ts#drawHandTool` names with `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` (model compiler), asks `packages/archetypes/src/internal/hand-tool-geometry/declareToolHandle.ts#declareToolHandle` for the handle and its hold, and compiles with `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`.

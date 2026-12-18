@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeSled.ts#AutoMovieArchetypeSled.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeSled.ts#AutoMovieArchetypeSled.create #f2cffca Opened the function, createSledArchetype, declareSled, SLED_BANDS, SLED_MODELS, SLED_UNITS, SLED_BASE, SLED_POLE, SLED_HAND and the archetype compile path. -->
-
 `create` is an archetype family. It declares a push sled: a weighted base, two upright poles, the two handle contacts, the loading `deck` and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/training-apparatus/createSledArchetype.ts#createSledArchetype`, which calls:

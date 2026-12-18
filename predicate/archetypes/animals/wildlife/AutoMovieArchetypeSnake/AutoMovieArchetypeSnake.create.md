@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/animals/wildlife/AutoMovieArchetypeSnake.ts#AutoMovieArchetypeSnake.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/animals/wildlife/AutoMovieArchetypeSnake.ts#AutoMovieArchetypeSnake.create #ddb90ed Opened create, createSnake, declareSnake, SNAKE_BANDS, SNAKE_UNITS and SNAKE_SEGMENTS. -->
-
 The snake family's entry, returning a construction of the hinged chain.
 
 It calls `packages/archetypes/src/internal/snake-geometry/createSnake.ts#createSnake`, which in order uses `@automovie/core#AutoMovieCoreModelCompiler.draw` for the length (band `snake-geometry/SNAKE_BANDS.ts`, units `SNAKE_UNITS`), `snake-geometry/declareSnake.ts#declareSnake`, and `core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`.

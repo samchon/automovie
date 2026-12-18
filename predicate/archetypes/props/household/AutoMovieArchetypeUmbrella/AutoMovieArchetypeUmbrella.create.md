@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeUmbrella.ts#AutoMovieArchetypeUmbrella.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeUmbrella.ts#AutoMovieArchetypeUmbrella.create #fedc675 Opened the public file, createUmbrellaArchetype with declareCanopy, declareFurled and the runner constants, sumArchetypeTerms and the archetype compile path. -->
-
 `create` is an archetype of an open or furled stick umbrella. It declares the handle and shaft, an open canopy disc or the repeated ribs on their hinges with the `runner` slider, the `grip` and `canopy` sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/handheld-accessories/createUmbrellaArchetype.ts#createUmbrellaArchetype`, which calls:

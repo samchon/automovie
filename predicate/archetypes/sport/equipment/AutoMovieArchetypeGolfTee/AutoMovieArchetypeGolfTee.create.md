@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeGolfTee.ts#AutoMovieArchetypeGolfTee.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeGolfTee.ts#AutoMovieArchetypeGolfTee.create #312fc3b Opened the function, createGolfTeeArchetype, declareGolfTee, AutoMovieArchetypeBand, createArchetypeBand and the archetype compile path. -->
-
 The golf tee family declares the part of a planted tee that shows above the turf: a revolved wooden stem and cup, two undrawn struts that bear on the turf and under the ball, a `seat` surface and a wood density. It returns `AutoMovieArchetype.IConstruction<"seat", AutoMovieArchetypeGolfTee.Dimension>` and states no motion.
 
 `create` only calls `packages/archetypes/src/internal/sport-implements/createGolfTeeArchetype.ts#createGolfTeeArchetype`. Followed to the end:

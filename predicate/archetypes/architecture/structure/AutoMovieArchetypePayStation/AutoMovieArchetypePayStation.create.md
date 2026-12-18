@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypePayStation.ts#AutoMovieArchetypePayStation.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypePayStation.ts#AutoMovieArchetypePayStation.create #603aaa4 Opened the function, createPayStationArchetype, drawMachine, declareServiceCabinet, the service cabinet's bands, models and units and the archetype compile path. -->
-
 `create` is an archetype family. It declares a parking pay station: the body box with its `front` and `side` surfaces, a spacer and a head stacked on it, its mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/cabinet-and-appliance/createPayStationArchetype.ts#createPayStationArchetype`, which holds the spacer's height and the head's read size, computes no value and calls:

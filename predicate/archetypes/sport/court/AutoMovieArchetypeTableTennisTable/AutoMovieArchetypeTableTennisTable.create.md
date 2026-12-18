@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeTableTennisTable.ts#AutoMovieArchetypeTableTennisTable.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeTableTennisTable.ts#AutoMovieArchetypeTableTennisTable.create #dedb1d5 Opened create, createTableTennisTableArchetype and declareTableTennisTable. -->
-
 A fixed table: a top, a net, four legs, the playing surface, the net's top and the two end lines, with a nominal mass. It returns the compiled model and has no free dimension.
 
 `create` forwards to `packages/archetypes/src/internal/racquet-geometry/createTableTennisTableArchetype.ts#createTableTennisTableArchetype`, which opens an empty draw with `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw`, declares with `packages/archetypes/src/internal/racquet-geometry/declareTableTennisTable.ts#declareTableTennisTable` and compiles with `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`.

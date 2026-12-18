@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeMicrowave.ts#AutoMovieArchetypeMicrowave.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeMicrowave.ts#AutoMovieArchetypeMicrowave.create #d016860 Opened the function, createMicrowaveArchetype, declareMicrowave, drawAppliance, APPLIANCE_BANDS, APPLIANCE_UNITS, APPLIANCE_LOOK and the archetype compile path. -->
-
 `create` is an archetype family. It declares a countertop microwave: walls round the cavity, a control panel and a door leaf, a `door` hinge without travel, the `floor` and `top` stacking sites, its mass and materials. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/cabinet-and-appliance/createMicrowaveArchetype.ts#createMicrowaveArchetype`, which declares the oven and calls:

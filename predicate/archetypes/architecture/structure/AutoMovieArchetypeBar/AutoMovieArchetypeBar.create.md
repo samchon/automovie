@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeBar.ts#AutoMovieArchetypeBar.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeBar.ts#AutoMovieArchetypeBar.create #cf70ce9 Opened the function, createBarArchetype, declareBar, the bar's bands, walls, units, wall gap and source texts and the archetype compile path. -->
-
 `create` is an archetype family for a level round bar held at both ends: a high bar, a wall grab bar or a handrail, with one `bar` grip site, its mass and steel material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createBarArchetype.ts#createBarArchetype`, whose local `option` only pairs a kind's bands with its walls, and which calls:

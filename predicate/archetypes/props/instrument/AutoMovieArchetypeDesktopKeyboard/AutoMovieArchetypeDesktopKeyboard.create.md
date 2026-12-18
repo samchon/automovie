@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeDesktopKeyboard.ts#AutoMovieArchetypeDesktopKeyboard.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeDesktopKeyboard.ts#AutoMovieArchetypeDesktopKeyboard.create #603c5c3 Opened create, createDesktopKeyboardArchetype, drawKeyboardHardware, declareKeyboard, the model rows and key rows and the archetype compile path. -->
-
 `create` declares a full-size desktop keyboard. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It only calls `packages/archetypes/src/internal/handheld-electronics/createDesktopKeyboardArchetype.ts#createDesktopKeyboardArchetype`. Followed to the end:

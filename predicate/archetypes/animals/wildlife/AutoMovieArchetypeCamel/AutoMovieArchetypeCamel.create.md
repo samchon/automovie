@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/animals/wildlife/AutoMovieArchetypeCamel.ts#AutoMovieArchetypeCamel.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/animals/wildlife/AutoMovieArchetypeCamel.ts#AutoMovieArchetypeCamel.create #07fe9f2 Opened the method, the internal producer, the cohort data, the body profile, the equipment admission, fragment and declaration builders and the law helpers, to the end. -->
-
 `AutoMovieArchetypeCamel.create` is an archetype family producer. It forwards to `packages/archetypes/src/internal/quadruped-anatomy/createCamel.ts#createCamel`, which selects one dromedary reference's data and builds a model declaration for the Model compiler.
 
 - `quadruped-anatomy/admitQuadrupedInputs.ts#admitQuadrupedInputs` compares the authored mass, tempo, lead and pack sizes with their bounds. Findings come from `seeded-parameters/createArchetypeError.ts#createArchetypeError`, are wrapped by `seeded-parameters/refusedArchetypeConstruction.ts#refusedArchetypeConstruction`, and a refused collar width is named by `quadruped-anatomy/nameQuadrupedCollarWidth.ts#nameQuadrupedCollarWidth`.

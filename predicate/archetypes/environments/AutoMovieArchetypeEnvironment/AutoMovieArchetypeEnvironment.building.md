@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.building
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.building #0000000 Opened the public file, declareEnvironmentBuilding with declareOutline, declareBuildingDoor, deriveArchetypeSeed and the door producer. -->
-
 `building` returns a module that declares a building's levels, rooms, openings and stairs, or an exterior mass, as `IAutoMovieEnvironmentBuilding` or `IAutoMovieEnvironmentMass`. It computes no layout.
 
 The module calls `packages/archetypes/src/internal/environment-declaration/declareEnvironmentBuilding.ts#declareEnvironmentBuilding`, which:

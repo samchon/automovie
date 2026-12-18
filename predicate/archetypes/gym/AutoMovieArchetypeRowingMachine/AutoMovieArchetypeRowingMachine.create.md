@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeRowingMachine.ts#AutoMovieArchetypeRowingMachine.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeRowingMachine.ts#AutoMovieArchetypeRowingMachine.create #8755d9f Opened the function, createRowingMachineArchetype, declareRowingMachine, ROWING_MACHINE_BANDS, ROWING_MACHINE_LEGS, ROWING_MACHINE_UNITS, the machine's constants and the archetype compile path. -->
-
 `create` is an archetype family. It declares a rowing machine: rail, feet, seat, flywheel housing, stretcher plates and handle, the seat and handle sliders, the two fixed pedals, the seat and grip sites and the mass. Sliders state a travel, not a motion. It returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/training-apparatus/createRowingMachineArchetype.ts#createRowingMachineArchetype`, which calls:

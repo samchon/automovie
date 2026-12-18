@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/music/AutoMovieArchetypeMicrophone.ts#AutoMovieArchetypeMicrophone.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/music/AutoMovieArchetypeMicrophone.ts#AutoMovieArchetypeMicrophone.create #0b74241 Opened the function, createMicrophoneArchetype, declareHandheldMicrophone, declareMicrophoneStand, MICROPHONE_BANDS, MICROPHONE_UNITS, MICROPHONE_ESTIMATES and the archetype compile path. -->
-
 `create` is an archetype family. It declares a handheld microphone or a tripod boom stand: their parts, the stand's height slider, the grip, head or clip sites and the mass. A slider states a travel, not a motion. It returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/instrument-construction/createMicrophoneArchetype.ts#createMicrophoneArchetype`, which calls:

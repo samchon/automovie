@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeScenicBasket.ts#AutoMovieArchetypeScenicBasket.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeScenicBasket.ts#AutoMovieArchetypeScenicBasket.create #e858d1e Opened the public file, createScenicBasketArchetype with declareCoilBasket and declareFishBasket and their constants, drawScenicContainer, declareScenicStack, declareScenicSupport and the archetype compile path. -->
-
 `create` is an archetype of a lidded coil basket or an open fish basket. It declares the stacked sections or the floor and eight flaring willow panels, the `top` or `inside` support, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/container-geometry/createScenicBasketArchetype.ts#createScenicBasketArchetype`, which calls:

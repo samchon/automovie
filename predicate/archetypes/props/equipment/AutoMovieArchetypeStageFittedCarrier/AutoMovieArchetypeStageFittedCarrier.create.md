@@ -2,6 +2,4 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeStageFittedCarrier.ts#AutoMovieArchetypeStageFittedCarrier.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeStageFittedCarrier.ts#AutoMovieArchetypeStageFittedCarrier.create #e9f5c97 Read the display draw, longsword proportions, carrier declaration and compiled model adapter. -->
-
 The fitted carrier family supplies a display length, defaulting to the longsword entry, through `internal/stage-prop-geometry/createStageFittedCarrierArchetype.ts#createStageFittedCarrierArchetype`. After `AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` admits that length, `declareStageFittedCarrier.ts#declareStageFittedCarrier` in the same folder states the channel depth and opening from fixed profile ratios, gap, wall thickness and display length. Its `IAutoMovieModelDeclaration` joins four walls to a base and names the mouth, opening, seated and belt sites. It never queries a second model. The adapter `core/AutoMovieArchetype.ts#AutoMovieArchetype.compile` returns `AutoMovieArchetype.IConstruction` from `AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.compile`, which places the walls and computes socket frames and mass properties.

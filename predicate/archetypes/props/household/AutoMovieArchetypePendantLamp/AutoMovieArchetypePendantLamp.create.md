@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypePendantLamp.ts#AutoMovieArchetypePendantLamp.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypePendantLamp.ts#AutoMovieArchetypePendantLamp.create #2b9e34a Opened the public file, createPendantLampArchetype, drawLight, sumArchetypeTerms and the archetype compile path. -->
-
 `create` is an archetype of a pendant lamp. It declares the cord and shade below a ceiling `hook`, the `grip`, the downward `light` socket, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/practical-lighting/createPendantLampArchetype.ts#createPendantLampArchetype`, which calls:

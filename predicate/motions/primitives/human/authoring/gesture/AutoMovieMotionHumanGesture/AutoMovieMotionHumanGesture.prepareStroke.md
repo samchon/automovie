@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../../../packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGesture.ts#AutoMovieMotionHumanGesture.prepareStroke
 
-<!-- @evidenceReview ../../../../../../../packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGesture.ts#AutoMovieMotionHumanGesture.prepareStroke #ce9fe75 Opened declareHumanGesture, declareGestureArm, declareGesturePlace, declareGestureTouch, declareGestureEmblem, declareGestureJoints, GESTURE_STROKES, GESTURE_ARMS, GESTURE_TEMPO, GESTURE_AMPLITUDE, declareHumanReachMeet, declareHumanTargetFrame, and the compiler's prepareHumanOperand, reachArm, reachBoth, reachPoint, prepareHumanHandSequence, prepareHumanRepeatedStroke, measurePhaseLength and measurePhaseTravel. -->
-
 Motion primitive for a gesture. It returns `IAutoMovieMotionHumanGesture.IStroke`: a clock of four phases and the operands on them. Its one call is `packages/motions/src/internal/human-gesture/declareHumanGesture.ts#declareHumanGesture`, which builds the declaration.
 
 That builder reads the authored data `packages/motions/src/internal/human-gesture/GESTURE_STROKES.ts#GESTURE_STROKES`, `packages/motions/src/internal/human-gesture/GESTURE_ARMS.ts#GESTURE_ARMS` and `packages/motions/src/internal/human-gesture/GESTURE_TEMPO.ts#GESTURE_TEMPO`, and calls these builders:

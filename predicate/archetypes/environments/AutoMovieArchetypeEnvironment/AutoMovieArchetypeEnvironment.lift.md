@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.lift
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.lift #0000000 Opened the public file, declareEnvironmentLift, drawElevator, the car, landing-door and call-plate producers with their declarations, and the archetype compile path. -->
-
 `lift` returns a module that declares a lift as `IAutoMovieEnvironmentLift`: its car, landing doors, call station, shaft, landings, stops and rest stop.
 
 The module calls `packages/archetypes/src/internal/environment-declaration/declareEnvironmentLift.ts#declareEnvironmentLift`, which calls:

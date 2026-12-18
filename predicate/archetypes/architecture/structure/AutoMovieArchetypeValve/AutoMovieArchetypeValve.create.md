@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeValve.ts#AutoMovieArchetypeValve.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeValve.ts#AutoMovieArchetypeValve.create #c380887 Opened the function, createValve with its declaration and local corner anchor, the valve's band, models and units and the archetype compile path. -->
-
 `create` is an archetype family for a gate valve on a pipe lying on the floor: pipe, bonnet, stem and a square handwheel rim, one `wheel` joint, its mass and steel. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/plumbing-fixtures/createValve.ts#createValve`, which holds the declaration itself and calls:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeJumpRope.ts#AutoMovieArchetypeJumpRope.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeJumpRope.ts#AutoMovieArchetypeJumpRope.create #224ddc2 Opened the function, createJumpRopeArchetype, declareJumpRope, JUMP_ROPE_BANDS, JUMP_ROPE_SWING_BANDS, JUMP_ROPE_CABLES, JUMP_ROPE_HANDLES, JUMP_ROPE_UNITS, JUMP_ROPE_CORD and the archetype compile path. -->
-
 `create` is an archetype family. It declares a skipping rope: two handles and a cord, straight on the floor or as a staged loop with its turning axis, the grip sites, the cord's top and the mass. A crank joint states how the loop may turn, not a motion. It returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/training-apparatus/createJumpRopeArchetype.ts#createJumpRopeArchetype`, which calls:

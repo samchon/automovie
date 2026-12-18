@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeSeesaw.ts#AutoMovieArchetypeSeesaw.beam
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeSeesaw.ts#AutoMovieArchetypeSeesaw.beam #acc5f5d Opened the function, beamSeesawArchetype, declareSeesawBeam, the seat, rise and handle constants, requireStockArchetype and the archetype compile path. -->
-
 `beam` is an archetype family for a seesaw's rocking beam about its pivot: the plank, two handle bars, two seat sites and four hand sites, mass and steel. It takes the beam length the post's model already holds, states no motion and returns `AutoMovieArchetype`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/beamSeesawArchetype.ts#beamSeesawArchetype`, which calls:

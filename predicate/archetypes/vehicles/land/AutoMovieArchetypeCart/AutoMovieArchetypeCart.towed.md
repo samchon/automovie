@@ -2,6 +2,4 @@
 
 ## @evidence ../../../../../packages/archetypes/src/vehicles/land/AutoMovieArchetypeCart.ts#AutoMovieArchetypeCart.towed
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/vehicles/land/AutoMovieArchetypeCart.ts#AutoMovieArchetypeCart.towed #434758c Opened the declaration, towedCartArchetype, createArchetypeError, ICartAxleWheels, AutoMovieArchetype's affordance readers and AutoMovieCoreCompiledModel.axle down to measureModelAxle. -->
-
 The towed sheet of a drawn cart is read from its contacts. `AutoMovieArchetypeCart.towed` forwards to `packages/archetypes/src/internal/towing-geometry/towedCartArchetype.ts#towedCartArchetype`, which first collects a missing coupling and missing wheel spins together. Each axle is then measured by `packages/core/src/model/AutoMovieCoreCompiledModel.ts#AutoMovieCoreCompiledModel.axle`: the compiler checks that both wheels are transverse knobs above the floor on one line, that a front pivot lies on that line's middle, and returns the middle, with the findings of both axles gathered. The reader declares the rest: each wheel's radius is its axle's height, a steering cart needs a positive lock, reported through `packages/archetypes/src/internal/seeded-parameters/createArchetypeError.ts#createArchetypeError`, and the drawbar's pitch is named only where the cart has that site.

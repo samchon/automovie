@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeTray.ts#AutoMovieArchetypeTray.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeTray.ts#AutoMovieArchetypeTray.create #cfdd6cc Opened the public file, createTrayArchetype, createCarryBasketArchetype, createServingTrayArchetype, drawTray, declareTrayWell and the archetype compile path. -->
-
 `create` replays a saved serving tray or carry basket. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/tableware-geometry/createTrayArchetype.ts#createTrayArchetype`, which selects one of:

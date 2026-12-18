@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeNecklace.ts#AutoMovieArchetypeNecklace.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeNecklace.ts#AutoMovieArchetypeNecklace.create #6c82301 Opened the function, createNecklaceArchetype, its band, unit and constant tables, the two Core services it calls and AutoMovieArchetype.compile. -->
-
 A necklace family for a chain with a pendant and a ribbon with a medal. It declares a closed path for the loop, a disc, their two connections, the `wear`, `front`, `opening` and two hold sites and the object's mass and material, and it returns `AutoMovieArchetype.IConstruction`. It declares no motion.
 
 The method forwards `params` and `seed` to `packages/archetypes/src/internal/handheld-accessories/createNecklaceArchetype.ts#createNecklaceArchetype`. That helper takes `NECKLACE_BANDS`, `NECKLACE_UNITS`, `NECKLACE_PIECES`, `NECKLACE_CLASP` and `NECKLACE_SIDE` as data and calls:

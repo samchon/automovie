@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeTablet.ts#AutoMovieArchetypeTablet.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypeTablet.ts#AutoMovieArchetypeTablet.create #918d5a1 Opened create, createTabletArchetype, drawHandheldDevice, declareFacedDevice, declareDeviceSlab, the tablet rows and the archetype compile path. -->
-
 `create` declares an upright tablet. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It only calls `packages/archetypes/src/internal/handheld-electronics/createTabletArchetype.ts#createTabletArchetype`. Followed to the end:

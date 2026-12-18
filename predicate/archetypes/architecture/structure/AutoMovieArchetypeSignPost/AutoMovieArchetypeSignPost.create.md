@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeSignPost.ts#AutoMovieArchetypeSignPost.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeSignPost.ts#AutoMovieArchetypeSignPost.create #211c551 Opened the function, createSignPostArchetype, drawStreetFixture, declareSignPost, the sign's models and the archetype compile path. -->
-
 `create` is an archetype family that declares a STOP sign: a square post, an octagonal blank extruded to a stated thickness and hung on the post's front, a `face` surface and a `post` grip, the mass and materials. No motion is stated. The result is `AutoMovieArchetype.IConstruction`.
 
 `packages/archetypes/src/internal/street-fixtures/createSignPostArchetype.ts#createSignPostArchetype` calls, in order:

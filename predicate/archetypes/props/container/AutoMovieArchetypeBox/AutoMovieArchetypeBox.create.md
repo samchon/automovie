@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeBox.ts#AutoMovieArchetypeBox.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeBox.ts#AutoMovieArchetypeBox.create #a7b5281 Opened the public file, createBoxArchetype with declareBar and the bar constants, and the archetype compile path. -->
-
 `create` is an archetype of a cardboard carton. It declares the box, optional round side handles on mounts, the `left`, `right`, `top` and `front` sites, mass with load and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/container-geometry/createBoxArchetype.ts#createBoxArchetype`, which calls:

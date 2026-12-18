@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeLadder.ts#AutoMovieArchetypeLadder.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeLadder.ts#AutoMovieArchetypeLadder.create #458198f Opened the function, createLadderArchetype, declareLadder, the ladder's bands, units, rung limit, lean angle and source texts and the archetype compile path. -->
-
 `create` is an archetype family for an upright or leaning aluminium ladder: two rails, a course of rungs, a grip site on each rung and rail. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/building-access/createLadderArchetype.ts#createLadderArchetype`, which defaults the rung count to ten and calls:

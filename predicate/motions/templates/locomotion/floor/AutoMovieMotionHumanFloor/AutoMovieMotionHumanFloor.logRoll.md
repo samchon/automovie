@@ -2,6 +2,4 @@
 
 ## @evidence ../../../../../../packages/motions/src/templates/locomotion/floor/AutoMovieMotionHumanFloor.ts#AutoMovieMotionHumanFloor.logRoll
 
-<!-- @evidenceReview ../../../../../../packages/motions/src/templates/locomotion/floor/AutoMovieMotionHumanFloor.ts#AutoMovieMotionHumanFloor.logRoll #80f828f Read the template, floorLogRoll, the tumble primitive and measurePhaseLength. -->
-
 Motion template. It declares a roll of a straight lying body toward a side and returns an `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. It hands the context to `packages/motions/src/internal/floor/floorLogRoll.ts#floorLogRoll`, which states the phases `rolling`, `rolled` and `settled`, the straight shape, and one turn from `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.tumble`: either a place to roll to, or the half turns signed by the side. The action is prepared by `packages/motions/src/internal/floor/prepareFloorBase.ts#prepareFloorBase`. Seconds are read by `packages/motions/src/internal/phase-clock/measurePhaseLength.ts#measurePhaseLength`. The tumble operation is not yet served by `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`, so this action is refused until the compiler serves it.

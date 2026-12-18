@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeBowlingLane.ts#AutoMovieArchetypeBowlingLane.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeBowlingLane.ts#AutoMovieArchetypeBowlingLane.create #d8ce2f8 Opened the function, createBowlingLaneArchetype, declareBowlingLane, the width band and the archetype compile path. -->
-
 The ten-pin lane's archetype family. `create` states the approach, foul line, lane, gutters, ten pin footings, their sites and an assembly mass, and returns `AutoMovieArchetype.IConstruction`. Nothing on the lane moves.
 
 It calls `packages/archetypes/src/internal/sport-implements/createBowlingLaneArchetype.ts#createBowlingLaneArchetype`. The lane width is the only free dimension: the producer states its band with `packages/archetypes/src/core/AutoMovieArchetypeBand.ts#AutoMovieArchetypeBand.metres` (which records it through `packages/archetypes/src/internal/seeded-parameters/createArchetypeBand.ts#createArchetypeBand`) and `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` (model compiler) draws it.

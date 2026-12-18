@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeStreetFixture.ts#AutoMovieArchetypeStreetFixture.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeStreetFixture.ts#AutoMovieArchetypeStreetFixture.create #22492e1 Opened the function, createStreetFixtureArchetype, drawStreetFixture, STREET_FIXTURE_BANDS, STREET_FIXTURE_MODELS, the five producers' statements and the archetype compile path. -->
-
 `create` is an archetype family read from a saved recipe. Its `kind` selects a traffic cone, bollard, hydrant, lamp post or sign post, and it returns `AutoMovieArchetype.IConstruction`. It states no motion and computes no value.
 
 It calls `packages/archetypes/src/internal/street-fixtures/createStreetFixtureArchetype.ts#createStreetFixtureArchetype`, which holds the choice and calls:

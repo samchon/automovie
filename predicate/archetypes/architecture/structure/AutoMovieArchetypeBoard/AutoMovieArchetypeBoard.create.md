@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeBoard.ts#AutoMovieArchetypeBoard.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeBoard.ts#AutoMovieArchetypeBoard.create #ae6712e Opened the function, createBoardArchetype, declareBoard, BOARD_BANDS, BOARD_SIZES, sizedBoardDimensions, BOARD_NAMES, BOARD_ESTIMATES and the archetype compile path. -->
-
 `create` is an archetype family of three kinds. It declares a whiteboard, blackboard or notice board in a standard size, with the `face` surface and a writing board's tray and `tray` ledge, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createBoardArchetype.ts#createBoardArchetype`, which states the kind and size choices over `BOARD_BANDS` and `BOARD_SIZES` and calls:

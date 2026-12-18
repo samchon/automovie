@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeTap.ts#AutoMovieArchetypeTap.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/interior/AutoMovieArchetypeTap.ts#AutoMovieArchetypeTap.create #0577d9b Opened the function, createTapArchetype, TAP_BANDS, TAP_UNITS, TAP_SPOUT, TAP_TURN and the archetype compile path. -->
-
 `create` is an archetype family. It declares a single-lever mixer tap: body, spout and lever, the `lever` knob, the `spout` socket, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/plumbing-fixtures/createTapArchetype.ts#createTapArchetype`, which builds the declaration and calls:

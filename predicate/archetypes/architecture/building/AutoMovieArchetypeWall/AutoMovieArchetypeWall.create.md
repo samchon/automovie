@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeWall.ts#AutoMovieArchetypeWall.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/building/AutoMovieArchetypeWall.ts#AutoMovieArchetypeWall.create #105541f Opened the function, createWallArchetype, declareWall, WALL_BANDS, WALL_MASONRY_MODULE and the archetype compile path. -->
-
 `create` is an archetype family of two kinds. It declares a full or low wall on the floor, its `face` and `top` sites and a low wall's `seat`, mass and material, and for an authored breach the masonry blocks that break off. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createWallArchetype.ts#createWallArchetype`, which states the kind choice and calls:

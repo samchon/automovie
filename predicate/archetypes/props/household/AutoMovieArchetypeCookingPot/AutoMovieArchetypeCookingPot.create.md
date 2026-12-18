@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeCookingPot.ts#AutoMovieArchetypeCookingPot.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeCookingPot.ts#AutoMovieArchetypeCookingPot.create #6ccd2c7 Opened the public file, createCookingPotArchetype with the two handle declarations and their constants, drawVessel, declareVesselWell and the archetype compile path. -->
-
 `create` is an archetype of a steel saucepan or stockpot. It declares the open well, one long handle or two side bars on arms, their grip sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/container-geometry/createCookingPotArchetype.ts#createCookingPotArchetype`, which calls:

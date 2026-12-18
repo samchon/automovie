@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeJavelin.ts#AutoMovieArchetypeJavelin.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeJavelin.ts#AutoMovieArchetypeJavelin.create #0fbcc19 Opened the function, createJavelinArchetype, declareJavelin, JAVELIN_BANDS and the archetype compile path. -->
-
 `create` is the javelin's archetype family. It declares a shaft in two lengths meeting at the centre of gravity, a weightless cord grip around that point, `grip` and `point` sites, and a mass with its balance point. No throw is stated. The result is `AutoMovieArchetype.IConstruction`.
 
 Its only call is `packages/archetypes/src/internal/sport-implements/createJavelinArchetype.ts#createJavelinArchetype`:

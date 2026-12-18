@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeLighter.ts#AutoMovieArchetypeLighter.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeLighter.ts#AutoMovieArchetypeLighter.create #9ab1676 Opened the public file, createLighterArchetype, drawSmoking and the archetype compile path. -->
-
 `create` is an archetype of a pocket lighter. It declares the case, the spark wheel knob, the gas `valve` button, the `grip` and `flame` sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/handheld-accessories/createLighterArchetype.ts#createLighterArchetype`, which calls:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeHospitalBed.ts#AutoMovieArchetypeHospitalBed.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeHospitalBed.ts#AutoMovieArchetypeHospitalBed.create #7db0a67 Opened the function, createHospitalBedArchetype with declareHospitalBed, drawBed, declareBedSites, BED_BANDS, BED_CORNERS, BED_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a hospital bed. It declares four casters, the base, the mattress and two siderails, their connections, the mattress's sites and the two rail bars, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/bed-geometry/createHospitalBedArchetype.ts#createHospitalBedArchetype`, which calls:

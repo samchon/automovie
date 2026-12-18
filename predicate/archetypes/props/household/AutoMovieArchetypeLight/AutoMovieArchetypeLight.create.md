@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.create #6e3868b Opened the public file, createLightArchetype, the candle, fire torch, pendant, standing lamp and lantern factories, drawLight, sumArchetypeTerms and the archetype compile path. -->
-
 `create` replays a saved practical light of six kinds. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/practical-lighting/createLightArchetype.ts#createLightArchetype`, which selects by kind one of:

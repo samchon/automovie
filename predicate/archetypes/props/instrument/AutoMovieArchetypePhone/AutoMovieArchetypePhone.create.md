@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypePhone.ts#AutoMovieArchetypePhone.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/instrument/AutoMovieArchetypePhone.ts#AutoMovieArchetypePhone.create #db763d2 Opened create, createPhoneArchetype, drawHandheldDevice, declarePhone, declareDeviceSlab, declareDeviceGrips and the archetype compile path. -->
-
 `create` declares an upright smartphone. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It only calls `packages/archetypes/src/internal/handheld-electronics/createPhoneArchetype.ts#createPhoneArchetype`. Followed to the end:

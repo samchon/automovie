@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/tool/AutoMovieArchetypeBroom.ts#AutoMovieArchetypeBroom.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/tool/AutoMovieArchetypeBroom.ts#AutoMovieArchetypeBroom.create #e77d878 Opened create, createBroomArchetype, drawLongImplement, declareGroundTool and the archetype compile path. -->
-
 `create` is an archetype family that declares a standing broom: the brush head, the shaft, the floor connection, the `face` surface, the two-hand `shaft` bar and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It passes the parameters and seed to `packages/archetypes/src/internal/hand-tool-geometry/createBroomArchetype.ts#createBroomArchetype`, which calls:

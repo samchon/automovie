@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypeThrowingCircle.ts#AutoMovieArchetypeThrowingCircle.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/field/AutoMovieArchetypeThrowingCircle.ts#AutoMovieArchetypeThrowingCircle.create #ee7f37a Opened the function, createThrowingCircleArchetype, declareThrowingCircle, THROWING_CIRCLE_BANDS and the archetype compile path. -->
-
 `create` is the archetype family of a field event's throwing place: a thin round disc with a `circle` surface, or for the javelin a length of runway with an `arc` surface, each with a mass. It returns `AutoMovieArchetype.IConstruction` and declares no throw.
 
 It forwards to `packages/archetypes/src/internal/sport-implements/createThrowingCircleArchetype.ts#createThrowingCircleArchetype`. `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` (model compiler) draws the chosen event's figures from `THROWING_CIRCLE_BANDS`, the rules' data.

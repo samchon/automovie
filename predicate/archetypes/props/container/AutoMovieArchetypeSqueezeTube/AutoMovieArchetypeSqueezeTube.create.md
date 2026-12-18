@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeSqueezeTube.ts#AutoMovieArchetypeSqueezeTube.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeSqueezeTube.ts#AutoMovieArchetypeSqueezeTube.create #1c92902 Opened the public file, createSqueezeTubeArchetype, drawCareItem, sumArchetypeTerms and the archetype compile path. -->
-
 `create` is an archetype of a squeeze tube. It declares the tube, its cap with a `cap` knob, the `grip` and `face` sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/handheld-accessories/createSqueezeTubeArchetype.ts#createSqueezeTubeArchetype`, which calls:

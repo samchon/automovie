@@ -2,6 +2,4 @@
 
 ## @evidence ../../../../../packages/archetypes/src/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.createHub
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.createHub #9e0bf41 Opened the declaration, createWheelServiceHub, compileWheelServicePart, readArchetypeOperation, WHEEL_SERVICE_SIZE and AXLE. -->
-
 The fixed hub of the wheel-change set comes from `packages/archetypes/src/internal/wheel-service/createWheelServiceHub.ts#createWheelServiceHub`, the only call this member makes. It declares a carrier box, a flange and a pilot strut with their one placement, and the wheel, fastener and lifting sockets, against the matched measures in `packages/archetypes/src/internal/wheel-service/WHEEL_SERVICE_SIZE.ts#WHEEL_SERVICE_SIZE`. `packages/archetypes/src/internal/wheel-service/compileWheelServicePart.ts#compileWheelServicePart` states its scenic mass as an exact band for `AutoMovieCoreModelCompiler.draw` and sends the declaration to `AutoMovieArchetype.compile`; either refusal is thrown by `packages/archetypes/src/internal/seeded-parameters/readArchetypeOperation.ts#readArchetypeOperation`. The span and height of the carrier are differences and doubles of those named sizes, the hub's own definition.

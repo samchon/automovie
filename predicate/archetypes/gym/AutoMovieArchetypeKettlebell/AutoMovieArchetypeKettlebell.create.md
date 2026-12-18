@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/gym/AutoMovieArchetypeKettlebell.ts#AutoMovieArchetypeKettlebell.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/gym/AutoMovieArchetypeKettlebell.ts#AutoMovieArchetypeKettlebell.create #3e3df8d Opened create, createKettlebellArchetype, declareKettlebell and the archetype compile path. -->
-
 An archetype family: it declares a competition kettlebell as a spherical body, a level handle, two horns, the floor connection, the handle's `grip` and a steel mass, and returns the compiled construction.
 
 `create` calls only `packages/archetypes/src/internal/load-models/createKettlebellArchetype.ts#createKettlebellArchetype`, which draws height, body diameter, handle thickness and mass with `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` (model compiler), then compiles what `packages/archetypes/src/internal/load-models/declareKettlebell.ts#declareKettlebell` declares through `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile` and so the model compiler.

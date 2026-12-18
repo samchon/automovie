@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeGurney.ts#AutoMovieArchetypeGurney.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeGurney.ts#AutoMovieArchetypeGurney.create #8b2a330 Opened the function, createGurneyArchetype, drawBed, declareBedSites, BED_BANDS, BED_CORNERS, BED_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a caster stretcher. It declares four casters, the base, the mattress, their connections, the mattress's sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/bed-geometry/createGurneyArchetype.ts#createGurneyArchetype`, which calls:

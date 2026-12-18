@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeCue.ts#AutoMovieArchetypeCue.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeCue.ts#AutoMovieArchetypeCue.create #dc8228a Opened the function, createCueArchetype, declareCue, CUE_BANDS and the archetype compile path. -->
-
 The pool cue is an archetype family: a butt and a tapered shaft lying on the floor, `butt`, `shaft` and `tip` sites and a mass. `create` returns `AutoMovieArchetype.IConstruction`; no stroke is declared.
 
 It calls `packages/archetypes/src/internal/sport-implements/createCueArchetype.ts#createCueArchetype`. The model compiler's `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` picks a butt and a shaft from the family's two catalogues and draws length and mass from `CUE_BANDS`.

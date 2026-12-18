@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeSwing.ts#AutoMovieArchetypeSwing.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeSwing.ts#AutoMovieArchetypeSwing.create #61216f0 Opened the function, createSwingArchetype, declareSwing, SWING_BANDS and the archetype compile path. -->
-
 `create` is an archetype family. It declares a playground swing's fixed frame, two posts and a beam, the `ground` surface, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createSwingArchetype.ts#createSwingArchetype`, which states the bands and the constraint that the seat hang below its grips, and calls:

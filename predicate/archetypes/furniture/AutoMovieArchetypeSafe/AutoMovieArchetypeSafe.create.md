@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeSafe.ts#AutoMovieArchetypeSafe.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeSafe.ts#AutoMovieArchetypeSafe.create #b7740e3 Opened the function, createSafeArchetype with declareSafe, SAFE_BANDS, SAFE_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a closed steel safe. It declares the body, two stiles, two rails and the door slab, their connections, the `door` hinge frame with no travel, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/storage-mechanisms/createSafeArchetype.ts#createSafeArchetype`, which calls:

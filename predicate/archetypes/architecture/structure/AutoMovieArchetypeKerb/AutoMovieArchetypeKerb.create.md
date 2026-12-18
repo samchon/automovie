@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeKerb.ts#AutoMovieArchetypeKerb.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeKerb.ts#AutoMovieArchetypeKerb.create #04fdd99 Opened the function, createKerb, declareKerb, the kerb's bands, units and three source texts and the archetype compile path. -->
-
 `create` is an archetype family for one raised step, a road kerb unit or a free-standing step: one block with its `top` surface and front `edge` ledge, its mass and concrete material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/street-fixtures/createKerb.ts#createKerb`, which calls:

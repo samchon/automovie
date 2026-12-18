@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeCueTable.ts#AutoMovieArchetypeCueTable.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeCueTable.ts#AutoMovieArchetypeCueTable.create #d1e1229 Opened the function, createCueTableArchetype, declareCueTable, CUE_TABLE_BANDS, CUE_TABLE_UNITS, CUE_TABLE_MOUTH, CUE_TABLE_BALL, AutoMovieArchetypeBand, AutoMovieArchetypeUnits, createArchetypeBand and the archetype compile path. -->
-
 A pool table is declared as a cabinet, a centre bed and four pocket-cut side beds, the cushion rails between the six pockets, a site at each pocket mouth, the bed and rail ledges and the mass. It states no motion; the return is `AutoMovieArchetype.IConstruction`.
 
 `create` only calls `packages/archetypes/src/internal/sport-implements/createCueTableArchetype.ts#createCueTableArchetype`. Followed to the end:

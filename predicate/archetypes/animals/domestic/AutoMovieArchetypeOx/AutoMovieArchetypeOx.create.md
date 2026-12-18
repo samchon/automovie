@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/animals/domestic/AutoMovieArchetypeOx.ts#AutoMovieArchetypeOx.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/animals/domestic/AutoMovieArchetypeOx.ts#AutoMovieArchetypeOx.create #e3354e9 Opened the method, the internal producer, the reference data, the body profile, the equipment admission, fragment and declaration builders and the law helpers, to the end. -->
-
 `AutoMovieArchetypeOx.create` is an archetype family producer. It forwards to `packages/archetypes/src/internal/quadruped-anatomy/createOxArchetype.ts#createOxArchetype`, which states the Kathani working-ox reference and builds a model declaration for the Model compiler.
 
 - `quadruped-anatomy/admitQuadrupedInputs.ts#admitQuadrupedInputs` compares the authored mass, tempo, lead, yoke and pack sizes with their bounds. Findings come from `seeded-parameters/createArchetypeError.ts#createArchetypeError`, are wrapped by `seeded-parameters/refusedArchetypeConstruction.ts#refusedArchetypeConstruction`, and a refused collar width is named by `quadruped-anatomy/nameQuadrupedCollarWidth.ts#nameQuadrupedCollarWidth`.

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeGlove.ts#AutoMovieArchetypeGlove.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeGlove.ts#AutoMovieArchetypeGlove.create #ef95793 Opened the function, createGloveArchetype, GLOVE_BANDS, GLOVE_THICKNESS, GLOVE_UNITS and the archetype compile path. -->
-
 `create` is an archetype family. It declares a baseball glove lying on its back: one leather box, the wrist `hand` socket, the `pocket` surface and the mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It hands `params` and `seed` to `packages/archetypes/src/internal/wearable-geometry/createGloveArchetype.ts#createGloveArchetype`, which calls:

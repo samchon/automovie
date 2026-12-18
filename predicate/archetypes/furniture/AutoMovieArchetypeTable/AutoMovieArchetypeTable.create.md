@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeTable.ts#AutoMovieArchetypeTable.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeTable.ts#AutoMovieArchetypeTable.create #2e4180b Opened the function, createTableArchetype with drawTable, declareTable and declareSupport, TABLE_BANDS, TABLE_SIZES, TABLE_UNITS, the leg, pedestal, overhang and pupil-top constants and the archetype compile path. -->
-
 `create` is an archetype family of nine table and counter kinds. It declares the top, its legs, pedestals or set back base, their connections, the `top` surface, the `stack` site and four edge ledges, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/table-geometry/createTableArchetype.ts#createTableArchetype`, which calls:

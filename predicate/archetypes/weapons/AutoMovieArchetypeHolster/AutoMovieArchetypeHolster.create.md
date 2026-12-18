@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/weapons/AutoMovieArchetypeHolster.ts#AutoMovieArchetypeHolster.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/weapons/AutoMovieArchetypeHolster.ts#AutoMovieArchetypeHolster.create #66afcb3 Opened the function, createHolsterArchetype, the four carrier producers it dispatches to and their declarations, and AutoMovieArchetype.compile. -->
-
 The replay entry for worn carrier props. It reads the saved kind, `holster` when absent, and returns that producer's `AutoMovieArchetype.IConstruction`; it declares nothing and moves nothing.
 
 The method forwards to `packages/archetypes/src/internal/seeded-parameters/createHolsterArchetype.ts#createHolsterArchetype`. Its table holds `create` of `AutoMovieArchetypeStageHolster`, `AutoMovieArchetypeStageBladeCarrier` (for two kinds), `AutoMovieArchetypeStageQuiver` and `AutoMovieArchetypeStagePouch`; another kind is refused by `seeded-parameters/refuseArchetypeVariant.ts#refuseArchetypeVariant` (error data).

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeTissue.ts#AutoMovieArchetypeTissue.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/household/AutoMovieArchetypeTissue.ts#AutoMovieArchetypeTissue.create #0600647 Opened the public file, createTissueArchetype, drawCareItem and the archetype compile path. -->
-
 `create` is an archetype of a flat tissue. It declares one sheet, its centred precision `grip`, the upper `face`, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/handheld-accessories/createTissueArchetype.ts#createTissueArchetype`, which calls:

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeCrosstie.ts#AutoMovieArchetypeCrosstie.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeCrosstie.ts#AutoMovieArchetypeCrosstie.create #cd35f0e Opened the function, createCrosstieArchetype, declareCrosstie, the tie's sizes, choices type, bands and source text, and the archetype compile path. -->
-
 `create` is an archetype family for a sawn railway tie lying across the approach: one box on the ground, its `top` surface and `edge` ledge sites, its mass and its wood material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/mounted-fixtures/createCrosstieArchetype.ts#createCrosstieArchetype`, which picks the section and length options and calls:

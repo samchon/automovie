@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../../../packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGuard.ts#AutoMovieMotionHumanGuard.take
 
-<!-- @evidenceReview ../../../../../../../packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGuard.ts#AutoMovieMotionHumanGuard.take #0779259 Opened declareGuardStance, actBySide, GUARD_STANCE_RANGES, AutoMovieMotionHumanBase.footwork, AutoMovieMotionHumanPose.add, AutoMovieMotionHumanTrunk.turn, and the compiler's prepareHumanOperand, readHumanSide, baseFootwork, poseAdd and prepareAuthoredHumanTrunkTurn. -->
-
 Motion primitive for taking a fighting stance. It returns a list of `IAutoMovieMotionHumanOperand`: the feet, the neck and the trunk. Its one call is `packages/motions/src/internal/guard-pose/declareGuardStance.ts#declareGuardStance`, which builds a declaration.
 
 That builder states both footfalls in hip and shoulder widths, the knee sink and bounce as the skill ranges `packages/motions/src/internal/guard-pose/GUARD_STANCE_RANGES.ts#GUARD_STANCE_RANGES`, a chin tuck and a righted trunk turn. It tags them with `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.footwork`, `packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.ts#AutoMovieMotionHumanPose.add` and `packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanTrunk.ts#AutoMovieMotionHumanTrunk.turn`, and wraps sided ones in `packages/motions/src/internal/guard-pose/actBySide.ts#actBySide` when the lead is left to the stance. Negating the turn for a right lead restates the data.

@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeTrafficCone.ts#AutoMovieArchetypeTrafficCone.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeTrafficCone.ts#AutoMovieArchetypeTrafficCone.create #4eafad2 Opened the function, createTrafficConeArchetype, drawStreetFixture, declareTrafficCone, the cone's proportions, bands, models and units and the archetype compile path. -->
-
 `create` is an archetype family for a road cone: a square base plate under three stacked round steps, the `top` handle site, its mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/street-fixtures/createTrafficConeArchetype.ts#createTrafficConeArchetype`, which names the kind and calls:

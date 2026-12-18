@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeBasketballHoop.ts#AutoMovieArchetypeBasketballHoop.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/court/AutoMovieArchetypeBasketballHoop.ts#AutoMovieArchetypeBasketballHoop.create #22f099f Opened the function, createBasketballHoopArchetype, drawGoal, declareBasketballHoop, GOAL_BANDS, GOAL_BUILD_UNITS, GOAL_BUILD_NAMES, BASKETBALL_HOOP_ARC_RODS, BASKETBALL_HOOP_BOARD_BELOW_RING, BASKETBALL_HOOP_RING_RODS, AutoMovieArchetypeBand, createArchetypeBand and the archetype compile path. -->
-
 A basketball hoop is declared as a backboard box, a bracket strut and a ring of sixteen rods, with hook grips on three rods, the board face, the rim opening and a mass. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 `create` only calls `packages/archetypes/src/internal/field-and-court/createBasketballHoopArchetype.ts#createBasketballHoopArchetype`. Followed to the end:

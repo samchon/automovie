@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeBag.ts#AutoMovieArchetypeBag.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypeBag.ts#AutoMovieArchetypeBag.create #969a96b Opened the public file, createBagArchetype with drawBag, declareBag, declareFittings, join, declareCarry, declareToteWalls, declareShoulderStraps and declarePull, its law helpers and pull constants, and the archetype compile path. -->
-
 `create` is an archetype family of seven bag kinds. It declares the body, a tote's walls, the handles, straps and a suitcase's pull bar with its `telescope` slider, the grip, aperture and surface sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/container-geometry/createBagArchetype.ts#createBagArchetype`, which calls:

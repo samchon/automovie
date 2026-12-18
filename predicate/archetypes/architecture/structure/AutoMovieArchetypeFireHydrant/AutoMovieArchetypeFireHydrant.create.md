@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeFireHydrant.ts#AutoMovieArchetypeFireHydrant.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/architecture/structure/AutoMovieArchetypeFireHydrant.ts#AutoMovieArchetypeFireHydrant.create #9b30032 Opened the function, createFireHydrantArchetype, drawStreetFixture, declareFireHydrant and the archetype compile path. -->
-
 `create` is an archetype family. It declares a fire hydrant: a barrel, an operating nut with its knob joint, a pumper nozzle and two hose nozzles as struts, three socket sites, the mass and materials. It moves nothing and returns `AutoMovieArchetype.IConstruction`.
 
 `packages/archetypes/src/internal/street-fixtures/createFireHydrantArchetype.ts#createFireHydrantArchetype` names the kind and makes three calls:

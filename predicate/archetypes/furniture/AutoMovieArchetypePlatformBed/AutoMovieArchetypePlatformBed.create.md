@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypePlatformBed.ts#AutoMovieArchetypePlatformBed.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypePlatformBed.ts#AutoMovieArchetypePlatformBed.create #fe22b80 Opened the function, createPlatformBedArchetype, drawBed, declareBedSites, BED_BANDS, BED_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a single or double platform bed. It declares a base, a mattress and a headboard, their connections, the mattress's sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/bed-geometry/createPlatformBedArchetype.ts#createPlatformBedArchetype`, which calls:

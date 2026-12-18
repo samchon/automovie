@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypePourVessel.ts#AutoMovieArchetypePourVessel.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/container/AutoMovieArchetypePourVessel.ts#AutoMovieArchetypePourVessel.create #a1e4c24 Opened the public file, createPourVesselArchetype, declarePourVessel with its law helpers and foot and lip sections, the form, spout and mount tables and the archetype compile path. -->
-
 `create` is an archetype of a serving cup or a spouted pitcher. It declares the floor and tapered wall as lofts, a loop handle on two cast stubs, the `handle`, `mouth` and `lip` sites, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/container-geometry/createPourVesselArchetype.ts#createPourVesselArchetype`, which calls:

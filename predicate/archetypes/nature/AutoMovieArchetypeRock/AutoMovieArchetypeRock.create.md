@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/nature/AutoMovieArchetypeRock.ts#AutoMovieArchetypeRock.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/nature/AutoMovieArchetypeRock.ts#AutoMovieArchetypeRock.create #a68e427 Opened the function, createRockArchetype, declareRock, ROCK_BANDS, ROCK_GRAVITY, ROCK_GRANITE, ROCK_WENTWORTH, ROCK_UNITS, deriveSeed and the archetype compile path. -->
-
 `create` is an archetype family for a loose cobble or boulder. It declares one stone part, a sphere or a seeded convex stone, its ground connection, the cobble's `grip` or the boulder's `top` and `side` sites, and its density and stone surface. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/rock-geometry/createRockArchetype.ts#createRockArchetype`, which calls:

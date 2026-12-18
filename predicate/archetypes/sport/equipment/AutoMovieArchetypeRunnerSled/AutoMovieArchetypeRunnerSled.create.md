@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeRunnerSled.ts#AutoMovieArchetypeRunnerSled.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/sport/equipment/AutoMovieArchetypeRunnerSled.ts#AutoMovieArchetypeRunnerSled.create #66bcd08 Opened the function, createRunnerSledArchetype, declareRunnerSled, RUNNER_SLED_MODELS, RUNNER_SLED_UNITS and the archetype compile path. -->
-
 A steel-runner sled is declared here by its archetype family: runners, curls, six knees, deck, steering bar, deck and rail sites and the model's mass. No coasting or steering motion is stated. The return type is `AutoMovieArchetype.IConstruction`.
 
 The function passes its arguments to `packages/archetypes/src/internal/sport-implements/createRunnerSledArchetype.ts#createRunnerSledArchetype`. There, `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` (model compiler) picks one of the three makers' models and returns its figures, which `RUNNER_SLED_MODELS` holds as data.

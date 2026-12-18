@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/garment/AutoMovieArchetypeSkirt.ts#AutoMovieArchetypeSkirt.fromSections
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/garment/AutoMovieArchetypeSkirt.ts#AutoMovieArchetypeSkirt.fromSections #8323300 Opened fromSections, declareSkirtFromSections and its below helper, declareSkirt, skirtTop, skirtPoints, sewRuns, garmentLimits, AutoMovieCoreGarmentCompiler.cut, cutGarment, evaluateGarmentFigures and selectGarmentDeclaration. -->
-
 A garment family: the same skirt as `draft`, sized by two sections of one wearer and a style.
 
 `packages/archetypes/src/internal/garment-skirt/declareSkirtFromSections.ts#declareSkirtFromSections` returns an `IAutoMovieGarmentDeclaration` and evaluates nothing from the sections or the style. It states, as formulas:

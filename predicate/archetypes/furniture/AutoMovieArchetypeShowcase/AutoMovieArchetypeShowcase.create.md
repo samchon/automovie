@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeShowcase.ts#AutoMovieArchetypeShowcase.create
 
-<!-- @evidenceReview ../../../../packages/archetypes/src/furniture/AutoMovieArchetypeShowcase.ts#AutoMovieArchetypeShowcase.create #3150986 Opened the function, createShowcaseArchetype with declareShowcase, SHOWCASE_MODELS, SHOWCASE_UNITS and the archetype compile path. -->
-
 `create` is an archetype family for a catalogue display case. It declares one box, its ground connection, the `top` surface, the customer-side `edge` ledge, mass and material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/storage-mechanisms/createShowcaseArchetype.ts#createShowcaseArchetype`, which calls:

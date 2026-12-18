@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeAxillaryCrutch.ts#AutoMovieArchetypeAxillaryCrutch.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/props/equipment/AutoMovieArchetypeAxillaryCrutch.ts#AutoMovieArchetypeAxillaryCrutch.create #2a3df17 Opened the function, createAxillaryCrutchArchetype, its band, unit and constant tables, the Core law evaluator and AutoMovieArchetype.compile. -->
-
 An underarm crutch family. It declares a shaft, a handgrip across it, a pad joined on the shaft's top, the `grip`, `tip` and `pad` contacts and the mass, and returns `AutoMovieArchetype.IConstruction`. The gait that uses it is not declared here.
 
 `create` passes `params` and `seed` to `packages/archetypes/src/internal/handheld-accessories/createAxillaryCrutchArchetype.ts#createAxillaryCrutchArchetype`, which takes the `AXILLARY_CRUTCH_*` tables as data and calls:

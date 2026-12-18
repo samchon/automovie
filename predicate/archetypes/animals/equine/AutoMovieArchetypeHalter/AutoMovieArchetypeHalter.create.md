@@ -2,8 +2,6 @@
 
 ## @evidence ../../../../../packages/archetypes/src/animals/equine/AutoMovieArchetypeHalter.ts#AutoMovieArchetypeHalter.create
 
-<!-- @evidenceReview ../../../../../packages/archetypes/src/animals/equine/AutoMovieArchetypeHalter.ts#AutoMovieArchetypeHalter.create #6ad03bd Opened the function, createHalter, fitEquineTack, declareHalter, declareBoxes, sumArchetypeTerms, the compiler's derive and the archetype compile path. -->
-
 `create` is an archetype family. It declares a halter: the crown, noseband and cheek straps as boxes, their anchors on the head, a `grip` and a `seat` site, the mass and the leather material. It states no motion and returns `AutoMovieArchetype.IConstruction`.
 
 It calls `packages/archetypes/src/internal/equine-equipment/createHalter.ts#createHalter`, which builds the request from the head's measures:
