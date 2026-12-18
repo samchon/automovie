@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import { readArchetypeMeasure } from "./internal/readArchetypeMeasure";
@@ -30,6 +31,26 @@ const FORMS: readonly AutoMovieArchetypeCart.IParams[] = KINDS.flatMap(
     ).map((model) => ({ kind, model })),
   ],
 );
+
+/** Where a built part is placed. */
+function placeOf(
+  cart: AutoMovieArchetype,
+  id: string,
+): { x: number; y: number; z: number } {
+  const part = cart.parts.find((one) => one.id === id);
+  assert.ok(part !== undefined && part.transform !== null, `${id} is unplaced`);
+  return part.transform.translation;
+}
+
+/** A part's middle across the cart. */
+function middleX(cart: AutoMovieArchetype, id: string): number {
+  return readArchetypeMeasure(cart, {
+    type: "distance",
+    from: { at: {} },
+    to: { parts: [id], align: { x: "center" } },
+    along: "x",
+  });
+}
 
 /** A wheel carries its cart: every one touches the floor and none sinks. */
 describe("a cart's wheels rest on the floor", (): void => {
@@ -101,5 +122,69 @@ describe("a cart's wheels rest on the floor", (): void => {
             ],
       );
       assert.deepEqual(astray, []);
+
+      // Each wheel shows its spokes at equal turns about the axle, 35 mm
+      // outboard of the axle's end, and its hub turns them with it.
+      for (const id of wheels) {
+        const [, prefix, side] = /^(.*)wheel-(left|right)$/.exec(id)!;
+        const centre = {
+          x: middleX(cart, id),
+          y: middle(id, "y"),
+          z: middle(id, "z"),
+        };
+        const spokes: string[] = cart.parts
+          .map((part) => part.id)
+          .filter((one) =>
+            new RegExp(`^${prefix}spoke-${side}-\\d+$`).test(one),
+          );
+        if (params.kind === "chariot")
+          assert.equal(spokes.length, 6, `${id} spokes`);
+        else assert.ok(spokes.length >= 12, `${id} has ${spokes.length} spokes`);
+        for (const spoke of spokes) {
+          const at = placeOf(cart, spoke);
+          const outboard: number =
+            (at.x - centre.x) * (side === "left" ? 1 : -1);
+          assert.ok(
+            Math.abs(outboard - 0.035) <= 0.001,
+            `${spoke} stands ${outboard.toFixed(4)} m outboard`,
+          );
+        }
+        const turns = (of: AutoMovieArchetype): number[] =>
+          spokes.map((spoke) => {
+            const at = placeOf(of, spoke);
+            return (
+              ((Math.atan2(at.z - centre.z, at.y - centre.y) * 180) / Math.PI +
+                360) %
+              360
+            );
+          });
+        const rest: number[] = turns(cart);
+        const ordered: number[] = [...rest].sort((a, b) => a - b);
+        ordered.forEach((turn, k): void => {
+          const next: number = ordered[(k + 1) % ordered.length]!;
+          const step: number = (next - turn + 360) % 360;
+          assert.ok(
+            Math.abs(step - 360 / ordered.length) <= 0.01,
+            `${id} spokes ${step.toFixed(2)} degrees apart`,
+          );
+        });
+
+        const hub = spins.find(
+          ({ frame }) =>
+            Math.abs(frame.translation.x - centre.x) <= 0.001 &&
+            Math.abs(frame.translation.z - centre.z) <= 0.001,
+        );
+        assert.ok(hub !== undefined, `${id} has no hub`);
+        const turned: number[] = turns(
+          requireArchetypeFixture(cart.articulate({ [hub.id]: 10 })),
+        );
+        turned.forEach((turn, k): void => {
+          const moved: number = ((turn - rest[k]! + 540) % 360) - 180;
+          assert.ok(
+            Math.abs(Math.abs(moved) - 10) <= 0.01,
+            `${spokes[k]} turned ${moved.toFixed(2)} degrees with ${hub.id}`,
+          );
+        });
+      }
     });
 });
