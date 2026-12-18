@@ -24,8 +24,9 @@ export interface IAutoMovieEnvironmentPlanting {
 
   /**
    * Least distance between two stems, metres. When absent, the widest trunk of
-   * its species at their scale, so that the plants stand at least one trunk
-   * apart.
+   * its species at their scale: the least distance at which no two trunks of
+   * the species overlap, since each radius is at most half of it. It is that
+   * bound only, not a spacing that woods are known to keep.
    *
    * @exclusiveMinimum 0
    */

@@ -244,7 +244,8 @@ export function admitTerrain(
 
   function planting(source: IAutoMovieEnvironmentPlanting): ITerrainPlanting {
     const path: string = `plantings.${source.id}`;
-    // Absent, the widest trunk at its scale keeps the plants a trunk apart.
+    // Absent, the widest trunk at its scale: no two trunks overlap at that
+    // distance, as each radius is at most half of it. No source gives a spacing.
     const spacing: number =
       source.spacing ??
       Math.max(

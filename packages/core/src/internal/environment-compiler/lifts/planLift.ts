@@ -369,7 +369,9 @@ export function planLift(
         fix: "put the model's origin at the middle of the plate's back",
       });
     if (site === undefined || placed.includes(false)) return null;
-    // Midway between the doors and the wall's end: no source places it.
+    // Midway between the doors and the wall's end, the share of 0.5 across the
+    // front return that `createElevatorArchetype` of automovie `aae68a6b2c`
+    // stated as an estimate (`ESTIMATES.across`); no source read places it.
     const x: number | undefined =
       content.call.x ??
       (housing === null

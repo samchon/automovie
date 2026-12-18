@@ -12,7 +12,9 @@ export interface IAutoMovieEnvironmentLiftCall {
    * Along `+X` from the doors' middle, metres.
    *
    * When absent, the plate's middle stands midway between the doors' frame and
-   * the front wall's `+X` end. A lift with no shaft must state it.
+   * the front wall's `+X` end. A lift with no shaft must state it. That place is
+   * an estimate kept from earlier versions: no accessibility or lift standard
+   * read so far places the plate along the wall, only its height.
    */
   x?: number;
 
