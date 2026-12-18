@@ -391,5 +391,10 @@ export namespace IAutoMovieMotionHumanGrip {
      * digits participating in this grip are present.
      */
     gaps: Partial<Record<IAutoMovieMotionHumanGrip.Digit, number>>;
+    /**
+     * For each digit closed inside the object, the id of the shape it lies
+     * deepest in.
+     */
+    inside?: Partial<Record<IAutoMovieMotionHumanGrip.Digit, string>>;
   }
 }

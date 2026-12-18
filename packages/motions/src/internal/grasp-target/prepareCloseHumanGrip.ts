@@ -211,6 +211,7 @@ export function prepareCloseHumanGrip(
     const sphere: number | undefined = joints !== from && moved.length === 1 &&
       moved[0]!.shape.kind === "sphere" ? moved[0]!.shape.radius : undefined;
     const gaps: [IAutoMovieMotionHumanGrip.Digit, number][] = [];
+    const inside: Partial<Record<IAutoMovieMotionHumanGrip.Digit, string>> = {};
     const hasBar: boolean = barColliders.length > 0;
     // A digit's gap is to the object alone (`prepareObjectGap`): one stopped
     // on a neighbour, a far stop or the other hand, or curled to its range's
@@ -312,6 +313,18 @@ export function prepareCloseHumanGrip(
           }
         }
         gaps.push([row.digit, gap]);
+        // A digit inside the object names the shape it lies deepest in.
+        if (gap < 0) {
+          const final: IAutoMovieResolvedBones = row.placement.frames(joints);
+          let deepest: number = Infinity;
+          solids.forEach((solid: AutoMovieCorePhysics.SegmentDistance, index: number): void => {
+            const depth: number = row.gap!(final, [solid]);
+            if (depth < deepest) {
+              deepest = depth;
+              inside[row.digit] = moved[index]!.shape.id;
+            }
+          });
+        }
       }
       if (place + 1 < rows.length) {
         if (row.overlap !== undefined && neighbour !== undefined)
@@ -320,7 +333,11 @@ export function prepareCloseHumanGrip(
         prior.push(...row.placement.capsules(frames));
       }
     });
-    return { joints: { ...joints }, gaps: Object.fromEntries(gaps) };
+    return {
+      joints: { ...joints },
+      gaps: Object.fromEntries(gaps),
+      ...(Object.keys(inside).length === 0 ? {} : { inside }),
+    };
   };
 }
 

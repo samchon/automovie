@@ -238,7 +238,10 @@ export function prepareAffordance<Instant extends string>(
       axis: "affordance",
       value: props.target.site,
       feasible: null,
-      reason: `the ${inside[0]} would close ${(-inside[1] * 1000).toFixed(1)} mm inside the part`,
+      reason: `the ${inside[0]} would close ${(-inside[1] * 1000).toFixed(1)} mm inside the part${
+        closure.inside?.[inside[0] as IAutoMovieMotionHumanGrip.Digit] === undefined
+          ? ""
+          : ` "${closure.inside[inside[0] as IAutoMovieMotionHumanGrip.Digit]}"`}`,
       fix: "choose another grip kind or affordance",
     }], t, chosen.wrist.point), warnings };
   const held: IHeldGrasp = {
