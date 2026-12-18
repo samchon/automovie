@@ -70,7 +70,7 @@ return refuseHumanMotion(wardrobeFinding(
     context.prop(props.garment).prop.soft;
   if (
     domain === undefined ||
-    "lattice" in domain ||
+    !("indices" in domain) ||
     domain.rims?.[props.opening] === undefined
   )
 return refuseHumanMotion(wardrobeFinding(

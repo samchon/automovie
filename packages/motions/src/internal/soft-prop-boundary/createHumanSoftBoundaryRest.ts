@@ -6,7 +6,7 @@ import type {
 
 /** Copy the soft domain's rest configuration and apply the initial boundary anchors. */
 export function createHumanSoftBoundaryRest(
-  domain: IAutoMovieMotionHumanProp.ISoftDomain,
+  domain: IAutoMovieMotionHumanProp.ICompiledSoftDomain,
   first: IAutoMovieSoftBodyBoundarySample,
 ): number[] {
   const out: number[] =

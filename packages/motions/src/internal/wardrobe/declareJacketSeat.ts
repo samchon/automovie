@@ -6,7 +6,7 @@ import type { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dres
 import { declareWardrobeCollar } from "./declareWardrobeCollar";
 
 /** Lay the held jacket's wear socket on the performer's own collar. */
-export function declareJacketSeat<Instant extends string>({
+export function declareJacketSeat<const Instant extends string>({
   prop,
   hand = "right",
   start,

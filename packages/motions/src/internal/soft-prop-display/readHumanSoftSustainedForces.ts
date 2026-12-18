@@ -17,7 +17,12 @@ export function readHumanSoftSustainedForces(
 ): IAutoMovieMotionHumanSustainedForce[] {
   const out: IAutoMovieMotionHumanSustainedForce[] = [];
   for (const { prop, grips, soft } of state.props) {
-    if (prop.soft === undefined || soft === undefined || soft.value === null)
+    if (
+      prop.soft === undefined ||
+      !("rest" in prop.soft) ||
+      soft === undefined ||
+      soft.value === null
+    )
       continue;
     const solved: IAutoMovieMotionHumanPerformanceSoft.ISolved = soft.value;
     // A hand the domain itself anchors to bears the prop over the whole

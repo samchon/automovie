@@ -34,7 +34,7 @@ import type { ISoftSettlement } from "./ISoftSettlement";
  */
 export function prepareSettlement(
   state: IHumanPerformanceState,
-  seed: IAutoMovieMotionHumanProp.ISoftDomain,
+  seed: IAutoMovieMotionHumanProp.ICompiledSoftDomain,
   authored: ReadonlySet<number>,
   bones: HumanSoftBoundaryBoneReader,
   dt: number,
@@ -65,7 +65,7 @@ export function prepareSettlement(
   };
   for (const [index, { person, side }] of possible.entries())
     handSlots[side].set(person, index);
-  let domain: IAutoMovieMotionHumanProp.ISoftDomain = seed;
+  let domain: IAutoMovieMotionHumanProp.ICompiledSoftDomain = seed;
   // The declared anchors bind once per declaration epoch: at preparation and
   // again only when a grip replaces an authored pin (MuJoCo keeps the model
   // apart from its saved integration state, engine_support.c mj_getState).

@@ -24,7 +24,7 @@ import type { IHumanPerformanceState } from "../performance-state/IHumanPerforma
 /** Seed the first placed cord and keep its subsequent model spans for replay. */
 export function prepareHumanSoftBoundarySeed(
   state: IHumanPerformanceState,
-  domain: IAutoMovieMotionHumanProp.ISoftDomain,
+  domain: IAutoMovieMotionHumanProp.ICompiledSoftDomain,
   span: IAutoMovieMotionHumanProp.ISoftSpan | undefined,
   count: number,
 ): IAutoMovieResult<IHumanSoftBoundarySeedResult, IAutoMovieMotionError, IHumanSoftBoundarySeedResult | null> {
@@ -97,7 +97,7 @@ export function prepareHumanSoftBoundarySeed(
  * The record of `IHumanPerformanceSoftBoundarySeedResult`'s site.
  */
 type IHumanSoftBoundarySeedResult = {
-  seed: IAutoMovieMotionHumanProp.ISoftDomain;
+  seed: IAutoMovieMotionHumanProp.ICompiledSoftDomain;
   spans?: readonly IAutoMovieMotionHumanObject.ISpanEnds[];
 };
 

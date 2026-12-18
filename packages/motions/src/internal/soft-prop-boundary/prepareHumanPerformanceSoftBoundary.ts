@@ -36,7 +36,7 @@ import type {
  */
 export function prepareHumanPerformanceSoftBoundary(
   state: IHumanPerformanceState,
-  domain: IAutoMovieMotionHumanProp.ISoftDomain,
+  domain: IAutoMovieMotionHumanProp.ICompiledSoftDomain,
   bones: HumanSoftBoundaryBoneReader,
   dt: number,
   spans: readonly IAutoMovieMotionHumanObject.ISpanEnds[] | undefined,
@@ -170,7 +170,7 @@ export function prepareHumanPerformanceSoftBoundary(
 /** An authored moving anchor's world point at each step. */
 function prepareAnchor(
   state: IHumanPerformanceState,
-  domain: IAutoMovieMotionHumanProp.ISoftDomain,
+  domain: IAutoMovieMotionHumanProp.ICompiledSoftDomain,
   bones: HumanSoftBoundaryBoneReader,
   particle: number,
   binding: IAutoMovieSoftAnchorBinding,

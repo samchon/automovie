@@ -81,7 +81,7 @@ export function prepareHumanMaterialSock<Instant extends string>(
   const domain: IAutoMovieMotionHumanProp.ISoftDomain | undefined = garment.value.prop.soft;
   if (
     domain === undefined ||
-    "lattice" in domain ||
+    !("indices" in domain) ||
     domain.rims?.[props.opening] === undefined
   )
     return refuse("opening", props.opening, "name a cuff boundary on the indexed sock cloth");

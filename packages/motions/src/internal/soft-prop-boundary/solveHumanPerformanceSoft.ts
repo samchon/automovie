@@ -16,6 +16,7 @@ import { prepareHumanPerformanceSoftRims } from "../human-performance-reading/pr
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
 import { refuseRigidHumanPerformanceProp as refuseRigid } from "../human-performance-reading/refuseRigidHumanPerformanceProp";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { collectHumanGrips } from "../prop-custody/collectHumanGrips";
@@ -44,6 +45,14 @@ export function solveHumanPerformanceSoft(
   const { subject, soft: domain, softSpan: span }: IAutoMovieMotionHumanProp =
     prop;
   if (domain === undefined) return refuseRigid(state, subject);
+  if (!("rest" in domain))
+    return refuseHumanMotion({
+      kind: "affordance",
+      axis: "prop.soft",
+      value: subject,
+      reason: `the ${domain.type} declaration has no compiled particles`,
+      fix: "supply a lattice or indexed cloth with its rest configuration",
+    });
   const dt: number = domain.solver.fixedStepDuration;
   const budget = HumanPerformanceSoftBudget(subject, domain, state.end);
   if (!budget.success) return budget;

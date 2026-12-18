@@ -135,6 +135,14 @@ function prepareCourse(
       );
       return course.success ? course.value : course;
     }
+    case "line":
+      return refuseHumanMotion({
+        kind: "affordance",
+        axis: "route.type",
+        value: route.type,
+        reason: "the climb course cannot prepare a level line traverse",
+        fix: "use a route with individual handholds for a hand-over-hand climb",
+      }, at.offset);
     case "rope": {
       return prepareBaseRopeCourse(
         context,

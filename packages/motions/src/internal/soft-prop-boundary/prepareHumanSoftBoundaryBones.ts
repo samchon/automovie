@@ -17,7 +17,7 @@ import type { HumanSoftBoundaryBoneReader } from "./HumanSoftBoundaryBoneReader"
 /** Bind sparse bone demand for fixed anchor geometry and active grip hands across replay steps. */
 export function prepareHumanSoftBoundaryBones(
   state: IHumanPerformanceState,
-  domain: IAutoMovieMotionHumanProp.ISoftDomain,
+  domain: IAutoMovieMotionHumanProp.ICompiledSoftDomain,
   windows: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
   count: number,
   dt: number,
