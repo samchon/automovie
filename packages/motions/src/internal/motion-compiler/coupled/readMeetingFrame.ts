@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionFrameTargetMeeting,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmWrestle,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionMeeting,
@@ -57,7 +58,9 @@ export function readMeetingFrame(
   );
   if (refusal !== undefined) return refusal;
   // An elbow bears on its role's still pad: the pad's own face frame at its
-  // declared point, as the tabletop contact seated it at aae68a6b2c.
+  // declared point, as the tabletop contact seated it at aae68a6b2c. Two roles
+  // on one face find their places from the clasp, after the meeting below.
+  let shared: IAutoMovieMotionHumanArmWrestle.IParamsPad | undefined;
   if (target.contact === "elbow") {
     if (meeting.kind !== "armWrestle")
       return refuseHumanMotion(
@@ -74,24 +77,12 @@ export function readMeetingFrame(
       );
     const pad: IAutoMovieMotionHumanArmWrestle.IParamsPad =
       meeting.elbows[role as keyof typeof meeting.elbows];
-    // Each elbow bears on its own point: one point under both would plant the
-    // two elbows together and leave the clasp's sway no axis between them.
     const { first, second } = meeting.elbows;
-    if (first.prop === second.prop && first.point === second.point)
-      return refuseHumanMotion(
-        {
-          performer: context.subject,
-          kind: "parameter",
-          axis: `${path}.meeting.elbows`,
-          value: meeting.elbows,
-          reason: `both elbows are planted on ${first.prop}'s point "${first.point}"`,
-          fix: "name each role's own elbow pad",
-        },
-        context.offset,
-      );
-    return prepareReferenceFrameAt(context, {
-      target: { type: "site", entity: pad.prop, site: pad.point },
-    })(0);
+    if (first.prop !== second.prop || first.point !== second.point)
+      return prepareReferenceFrameAt(context, {
+        target: { type: "site", entity: pad.prop, site: pad.point },
+      })(0);
+    shared = pad;
   }
 
   const sides: Record<string, AutoMovieHumanSide> = {};
@@ -144,6 +135,11 @@ export function readMeetingFrame(
     AutoMovieCoreQuaternion.prepareAxisAngle(UP)(frame.yaw),
     normals![role]!,
   );
+  if (shared !== undefined && meeting.kind === "armWrestle")
+    return withContactWarnings(
+      placeSharedElbow(context, meeting, role, shared, toward),
+      met,
+    );
   return withContactWarnings(
     {
       success: true,
@@ -158,6 +154,58 @@ export function readMeetingFrame(
     },
     met,
   );
+}
+
+/**
+ * Plant an elbow on the face both roles share.
+ *
+ * The clasp stands over `over` with the fingers up, so each forearm rises
+ * upright from its elbow to its palm, and the two palms meet in the plane
+ * across the line between the roles. A forearm's axis lies its own radius
+ * behind that plane, on its own role's side, so the elbow bears on the face
+ * where the upright axis meets it: beneath `over`, a forearm's radius toward
+ * the role.
+ *
+ * @param toward The level direction from this role to its partner.
+ */
+function placeSharedElbow(
+  context: IAutoMovieMotionHumanActionContext,
+  meeting: IAutoMovieMotionHumanMeeting.IShareArmWrestle,
+  role: string,
+  pad: IAutoMovieMotionHumanArmWrestle.IParamsPad,
+  toward: IAutoMovieVector3,
+): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+  const face: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+    prepareReferenceFrameAt(context, {
+      target: { type: "site", entity: pad.prop, site: pad.point },
+    })(0);
+  if (!face.success) return face;
+  const subject: string = meeting.roles.find(({ name }): boolean => name === role)!.subject;
+  const { forearmRadius }: IAutoMovieMotionHumanBody["measure"] = (
+    subject === context.subject ? context.body : context.performer(subject).body
+  ).measure;
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(face.value.rotation, UP);
+  const beneath: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    meeting.over,
+    AutoMovieCoreVector3.scale(
+      normal,
+      AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(meeting.over, face.value.position), normal),
+    ),
+  );
+  const back: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    AutoMovieCoreVector3.scale(toward, -1),
+    AutoMovieCoreVector3.scale(normal, -AutoMovieCoreVector3.dot(toward, normal)),
+  );
+  return {
+    ...face,
+    value: {
+      position: AutoMovieCoreVector3.add(
+        beneath,
+        AutoMovieCoreVector3.scale(AutoMovieCoreVector3.normalize(back), forearmRadius),
+      ),
+      rotation: face.value.rotation,
+    },
+  };
 }
 
 /** Refuse a cast that the kind or the performer does not fit. */

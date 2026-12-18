@@ -60,12 +60,4 @@ test("an arm wrestler's elbow bears on its own pad, apart from the clasp and the
       `${role}: ${JSON.stringify(read.value.position)}`,
     );
   }
-  // One point named for both elbows is refused, not planted twice.
-  const shared: IAutoMovieMotionHumanMeeting.IShareArmWrestle = {
-    ...meeting,
-    elbows: { first: meeting.surface, second: meeting.surface },
-  };
-  const refused = readMeetingFrame(context, { type: "meeting", meeting: shared, role: "first", contact: "elbow" }, "target");
-  assert.ok(!refused.success);
-  assert.equal(refused.errors[0]!.axis, "target.meeting.elbows");
 });
