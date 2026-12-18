@@ -70,4 +70,19 @@ describe("planEnvironmentOutline", (): void => {
       ["outline.vertices.2.x", "outline.holes.0.1.x"],
     );
   });
+
+  it("refuses an outline whose type is unknown", (): void => {
+    const findings: IEnvironmentFinding[] = [];
+    const outline = { type: "circle" } as unknown as IAutoMovieEnvironmentOutline;
+    assert.equal(
+      planEnvironmentOutline(outline, "outline", (finding) =>
+        findings.push(finding),
+      ),
+      null,
+    );
+    assert.deepEqual(
+      findings.map(({ axis, value }) => [axis, value]),
+      [["outline.type", "circle"]],
+    );
+  });
 });

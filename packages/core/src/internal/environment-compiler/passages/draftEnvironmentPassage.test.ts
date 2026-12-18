@@ -258,6 +258,31 @@ describe("draftEnvironmentPassage", (): void => {
       );
     }
   });
+
+  it("refuses a passage whose form type is unknown", (): void => {
+    const content = span("low", "high", { type: "lift" } as never);
+    const errors = refuse(content);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [["entries.span.content.form.type", "lift"]],
+    );
+  });
+
+  it("refuses invalid and repeated fit ends", (): void => {
+    const content: IAutoMovieEnvironmentPassage = {
+      ...span("low", "high", { type: "bridge", thickness: 0.2 }),
+      fit: ["from", "from", "middle"] as never,
+    };
+    const errors = refuse(content);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [
+        ["entries.span.content.fit.1", "from"],
+        ["entries.span.content.fit.2", "middle"],
+      ],
+    );
+    assert.match(errors[0]!.reason, /listed twice/);
+  });
 });
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {

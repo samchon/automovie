@@ -55,6 +55,26 @@ describe("draftEnvironmentBuilding validation", (): void => {
     assert.ok(result.value.anchors["two/ground/a"]);
   });
 
+  it("refuses a storey elevation below the stack above the one below", (): void => {
+    const base = building([room("a")]);
+    const errors = refuse({
+      ...base,
+      levels: [
+        base.levels[0]!,
+        {
+          id: "upper",
+          height: 2.4,
+          elevation: 0,
+          rooms: [room("a")],
+        },
+      ],
+    });
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [["entries.house.content.levels.upper.elevation", 0]],
+    );
+  });
+
   it("refuses repeated storey and room names", (): void => {
     const rooms = refuse(building([room("a"), room("a")]));
     assert.deepEqual(
@@ -178,6 +198,18 @@ describe("draftEnvironmentBuilding validation", (): void => {
         "entries.house.content.levels.ground.walls.1.finish",
       ],
     );
+  });
+
+  it("refuses an invalid wall material", (): void => {
+    const errors = refuse({
+      ...building([room("a")]),
+      finish: { color: "#c0c0c0", material: "wooden" as never },
+    });
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      ["entries.house.content.finish"],
+    );
+    assert.match(errors[0]!.reason, /material "wooden" is unknown/);
   });
 
   it("refuses an invalid wall override finish", (): void => {

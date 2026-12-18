@@ -454,6 +454,61 @@ describe("draftEnvironmentLift", (): void => {
     );
     assert.match(errors[0]!.reason, /already has a stop "lobby"/);
   });
+
+  it("refuses unknown stop height and rest door branches", (): void => {
+    const errors = refuse([
+      {
+        id: "lift",
+        content: lift({
+          stops: [
+            { id: "lobby", at: { type: "local", height: 0 } },
+            {
+              id: "roof",
+              at: { type: "world", anchor: "x" } as unknown as {
+                type: "local";
+                height: number;
+              },
+            },
+            { id: "deck", at: { type: "local", height: 3.5 } },
+          ],
+          rest: { stop: "lobby", doors: "ajar" as never },
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [
+        ["entries.lift.content.stops.roof.at.type", "world"],
+        ["entries.lift.content.rest.doors", "ajar"],
+      ],
+    );
+  });
+
+  it("refuses a car aperture without positive size", (): void => {
+    const content = (() => {
+      assert.ok(CAR.model.type === "compiled");
+      const model = CAR.model.model;
+      return {
+        ...CAR,
+        model: {
+          type: "compiled" as const,
+          model: {
+            ...model,
+            affordances: model.affordances!.map((affordance) =>
+              affordance.id === "way"
+                ? { ...affordance, width: 0 }
+                : affordance,
+            ),
+          },
+        },
+      };
+    })();
+    const errors = refuse([{ id: "lift", content: lift({ car: content }) }]);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [["entries.lift.content.car.entrance.width", 0]],
+    );
+  });
 });
 
 const QUARTER: IAutoMovieQuaternion = {

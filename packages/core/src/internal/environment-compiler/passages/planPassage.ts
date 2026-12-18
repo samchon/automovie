@@ -154,6 +154,17 @@ export function planPassage(
       });
       break;
     }
+    default: {
+      const type: unknown = (form as { readonly type?: unknown }).type;
+      report({
+        kind: "parameter",
+        axis: "form.type",
+        value: type,
+        reason: `"${String(type)}" is no passage form`,
+        fix: 'state "bridge", "ramp" or "stairs"',
+      });
+      return undefined;
+    }
   }
   if (refused) return undefined;
   return {

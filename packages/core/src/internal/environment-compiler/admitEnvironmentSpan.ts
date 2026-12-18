@@ -19,6 +19,27 @@ export function admitEnvironmentSpan(
   report: (finding: IEnvironmentFinding) => void,
 ): boolean {
   if (span === undefined) return true;
+  const alignment = (field: "align" | "own"): boolean => {
+    const value: unknown = span[field];
+    if (
+      value === undefined ||
+      value === "start" ||
+      value === "center" ||
+      value === "end"
+    )
+      return true;
+    report({
+      kind: "parameter",
+      axis: `${path}.${field}`,
+      value,
+      reason: `"${String(value)}" is no alignment`,
+      fix: 'state "start", "center" or "end"',
+      feasible: { kind: "alternatives", values: ["start", "center", "end"] },
+    });
+    return false;
+  };
+  const aligned: boolean = alignment("align");
+  const owned: boolean = alignment("own");
   const offset: boolean =
     span.offset === undefined ||
     admitEnvironmentNumber(
@@ -27,15 +48,15 @@ export function admitEnvironmentSpan(
       { minimum: null, maximum: null, unit: "m" },
       report,
     );
-  if (span.apart === undefined) return offset;
+  if (span.apart === undefined) return offset && aligned && owned;
   const apart: boolean = admitEnvironmentNumber(
     `${path}.apart`,
     span.apart,
     { minimum: 0, maximum: null, unit: "m" },
     report,
   );
-  const own: NonNullable<IAutoMovieEnvironmentSpan["own"]> =
-    span.own ?? span.align ?? "center";
+  if (!aligned || !owned) return false;
+  const own: unknown = span.own ?? span.align ?? "center";
   if (own !== "center") return offset && apart;
   report({
     kind: "parameter",

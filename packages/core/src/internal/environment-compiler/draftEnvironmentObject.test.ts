@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { vclose } from "@automovie/config";
 import type {
   IAutoMovieEnvironmentObject,
   IAutoMovieModel,
@@ -28,6 +29,56 @@ describe("draftEnvironmentObject", (): void => {
       result.errors.map(({ path }) => path),
       ["entries.room.content.space $input.walkable[0]"],
     );
+  });
+
+  it("places a stated space and its height in the entry's frame", (): void => {
+    const content: IAutoMovieEnvironmentObject = {
+      type: "object",
+      model: { type: "compiled", model: MODEL },
+      space: {
+        id: "floor",
+        surfaces: [
+          {
+            id: "deck",
+            kind: "floor",
+            polygon: [
+              { x: 0, y: 0, z: 0 },
+              { x: 1, y: 0, z: 0 },
+              { x: 1, y: 0, z: 1 },
+              { x: 0, y: 0, z: 1 },
+            ],
+            height: { kind: "constant", value: 1 },
+          },
+        ],
+        walkable: ["deck"],
+      },
+    };
+    const result = compileEnvironment(
+      {
+        id: "yard",
+        entries: [
+          {
+            id: "room",
+            content,
+            place: {
+              offset: { x: 2, y: 3, z: 4 },
+              turn: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+            },
+          },
+        ],
+      },
+      createEnvironmentMemory(),
+    );
+    assert.ok(result.success, JSON.stringify(result));
+    const space = result.value.stage.space!;
+    const deck = space.surfaces.find(
+      ({ id }) => id === "yard/room/floor/deck",
+    )!;
+    assert.equal(deck.height?.kind, "constant");
+    if (deck.height?.kind === "constant") assert.equal(deck.height.value, 4);
+    assert.ok(vclose(deck.polygon[0]!, { x: 2, y: 0, z: 4 }, 1e-12));
+    assert.ok(vclose(deck.polygon[2]!, { x: 3, y: 0, z: 3 }, 1e-12));
+    assert.ok(space.walkable.includes("yard/room/floor/deck"));
   });
 
   it("refuses an anchor whose frame is not rigid", (): void => {

@@ -4,9 +4,11 @@ import { describe, it } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
 import type {
   IAutoMovieCompiledEnvironment,
+  IAutoMovieEnvironmentContent,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentMass,
+  IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
   IAutoMovieError,
   IAutoMovieModel,
@@ -280,6 +282,59 @@ describe("compileEnvironment", (): void => {
         "entries.a.content.height",
         "entries.d.place.by",
       ],
+    );
+  });
+
+  it("refuses unknown content and model source branches", (): void => {
+    const errors = refuse([
+      {
+        id: "content",
+        content: { type: "bogus" } as unknown as IAutoMovieEnvironmentContent,
+      },
+      {
+        id: "source",
+        content: {
+          type: "object",
+          model: { type: "bogus" } as unknown as IAutoMovieEnvironmentModelSource,
+        },
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [
+        ["entries.content.content.type", "bogus"],
+        ["entries.source.content.model.type", "bogus"],
+      ],
+    );
+  });
+
+  it("re-places entries after an environment frame edit while sharing their drafts", (): void => {
+    const memory = createEnvironmentMemory();
+    const declaration = (
+      rotation: typeof QUARTER,
+    ): IAutoMovieEnvironmentDeclaration => ({
+      id: "yard",
+      frame: { position: { x: 0, y: 0, z: 0 }, rotation },
+      entries: [
+        { id: "one", content: mass(2), place: { offset: { x: 1, y: 0, z: 0 } } },
+        { id: "two", content: mass(2), place: { offset: { x: 4, y: 0, z: 0 } } },
+      ],
+    });
+    const first = compileEnvironment(
+      declaration({ x: 0, y: 0, z: 0, w: 1 }),
+      memory,
+    );
+    assert.ok(first.success);
+    assert.equal(memory.drafts.size, 1);
+    assert.ok(vclose(first.value.anchors.one!.translation, { x: 1, y: 0, z: 0 }));
+    const second = compileEnvironment(declaration(QUARTER), memory);
+    assert.ok(second.success);
+    assert.equal(memory.drafts.size, 1);
+    assert.ok(vclose(second.value.anchors.one!.translation, { x: 0, y: 0, z: -1 }));
+    assert.ok(vclose(second.value.anchors.two!.translation, { x: 0, y: 0, z: -4 }));
+    assert.deepEqual(
+      second.value.stage.set.map(({ model }) => model),
+      ["yard/one/facade", "yard/two/facade"],
     );
   });
 

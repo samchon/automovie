@@ -107,6 +107,35 @@ describe("planBuildingStair", (): void => {
     assert.match(findings[0]!.reason, /no storey "attic"/);
     assert.match(findings[1]!.reason, /storey "ground" has no room "cellar"/);
   });
+
+  it("refuses a flight run whose type is unknown", (): void => {
+    const stair: IAutoMovieEnvironmentStair = {
+      id: "stair",
+      from: { level: "ground", room: "a" },
+      to: { level: "upper", room: "a" },
+      run: {
+        type: "diagonal",
+        from: { x: 1, z: 0.5 },
+      } as unknown as IAutoMovieEnvironmentStair["run"],
+      width: 0.8,
+      steps: { count: 14 },
+    };
+    const findings: IEnvironmentFinding[] = [];
+    assert.equal(
+      planBuildingStair(
+        BUILDING,
+        [0, 2.7],
+        stair,
+        "stairs.stair",
+        (finding) => findings.push(finding),
+      ),
+      null,
+    );
+    assert.deepEqual(
+      findings.map(({ axis, value }) => [axis, value]),
+      [["stairs.stair.run.type", "diagonal"]],
+    );
+  });
 });
 
 const BUILDING: IAutoMovieEnvironmentBuilding = {

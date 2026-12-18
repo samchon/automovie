@@ -89,6 +89,17 @@ export function planBuildingStair(
   };
   positive("width", width);
   if (headroom !== undefined) positive("headroom", headroom);
+  const runType: unknown = run.type;
+  if (runType !== "between" && runType !== "going") {
+    report({
+      kind: "parameter",
+      axis: `${path}.run.type`,
+      value: runType,
+      reason: `"${String(runType)}" is no run`,
+      fix: 'state a run "between" two points or by its "going"',
+    });
+    return null;
+  }
   const finite = (name: string, value: number, unit: string = "m"): boolean =>
     admitEnvironmentNumber(
       `${path}.${name}`,

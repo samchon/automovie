@@ -8,6 +8,8 @@ import type {
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentGrade,
   IAutoMovieEnvironmentMass,
+  IAutoMovieEnvironmentPad,
+  IAutoMovieEnvironmentPathPoint,
   IAutoMovieEnvironmentPlanting,
   IAutoMovieEnvironmentSpecies,
   IAutoMovieEnvironmentTerrain,
@@ -1131,6 +1133,240 @@ describe("draftEnvironmentTerrain", (): void => {
       errors[0]!.reason,
       new RegExp(`more than ${TERRAIN_CELL_LIMIT}`),
     );
+  });
+
+  it("refuses unknown terrain branch types together", (): void => {
+    const errors = refuse([
+      {
+        id: "land",
+        content: terrain({
+          relief: {
+            type: "slope",
+          } as unknown as IAutoMovieEnvironmentTerrain["relief"],
+          pads: [
+            {
+              id: "p",
+              area: { type: "triangle" } as unknown as IAutoMovieEnvironmentPad["area"],
+              grade: GRADE,
+            },
+            {
+              id: "q",
+              area: { type: "outline", outline: box(6, 2, 2, 2) },
+              height: {
+                type: "elevation",
+                height: 2,
+              } as unknown as NonNullable<IAutoMovieEnvironmentPad["height"]>,
+              grade: GRADE,
+            },
+          ],
+          paths: [
+            {
+              id: "way",
+              points: [
+                {
+                  type: "world",
+                  x: 0,
+                  z: 0,
+                } as unknown as IAutoMovieEnvironmentPathPoint,
+                { type: "local", x: 20, z: 10, height: 0 },
+              ],
+              width: 1,
+              grade: GRADE,
+            },
+          ],
+          plantings: [
+            {
+              id: "woods",
+              area: { type: "patch" } as unknown as IAutoMovieEnvironmentPlanting["area"],
+              species: [{ id: "oak", model: MODEL, trunk: 0.1 }],
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [
+        path.slice("entries.land.content.".length),
+        value,
+      ]),
+      [
+        ["relief.type", "slope"],
+        ["pads.p.area.type", "triangle"],
+        ["pads.q.height.type", "elevation"],
+        ["paths.way.points.0.type", "world"],
+        ["plantings.woods.area.type", "patch"],
+      ],
+    );
+  });
+
+  it("refuses non-finite and non-positive terrain fields in declaration order", (): void => {
+    const errors = refuse([
+      {
+        id: "land",
+        content: terrain({
+          width: Number.NaN,
+          depth: 0,
+          tolerance: Number.POSITIVE_INFINITY,
+          relief: {
+            type: "plane",
+            height: Number.NaN,
+            risePerX: Number.POSITIVE_INFINITY,
+            risePerZ: Number.NEGATIVE_INFINITY,
+          },
+          pads: [
+            {
+              id: "pad",
+              area: { type: "outline", outline: box(2, 2, 2, 2) },
+              height: { type: "local", height: Number.NaN },
+              grade: { margin: -1, shoulder: Number.NaN, cut: 0, fill: -2 },
+            },
+          ],
+          paths: [
+            {
+              id: "way",
+              points: [
+                {
+                  type: "local",
+                  x: Number.NaN,
+                  z: 0,
+                  height: Number.POSITIVE_INFINITY,
+                },
+                { type: "local", x: 20, z: 10, height: 0 },
+              ],
+              width: 0,
+              maximumSlope: -1,
+              grade: { cut: 0.5, fill: 0.5 },
+            },
+          ],
+          water: [
+            {
+              id: "pond",
+              outline: box(5, 5, 2, 2),
+              height: Number.NaN,
+              grade: { cut: 0.5, fill: 0.5 },
+              finish: PAINT,
+            },
+          ],
+          amenities: [
+            {
+              id: "gate",
+              at: { x: Number.NaN, z: 0 },
+              heading: Number.POSITIVE_INFINITY,
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path }) => path.slice("entries.land.content.".length)),
+      [
+        "width",
+        "depth",
+        "tolerance",
+        "relief.height",
+        "relief.risePerX",
+        "relief.risePerZ",
+        "pads.pad.grade.margin",
+        "pads.pad.grade.shoulder",
+        "pads.pad.grade.cut",
+        "pads.pad.grade.fill",
+        "pads.pad.height.height",
+        "paths.way.width",
+        "paths.way.maximumSlope",
+        "paths.way.points.0.x",
+        "paths.way.points.0.height",
+        "water.pond.height",
+        "amenities.gate.at.x",
+        "amenities.gate.heading",
+      ],
+    );
+    assert.ok(
+      Number.isNaN(
+        Number(errors.find(({ path }) => path.endsWith("width"))!.value),
+      ),
+    );
+  });
+
+  it("keeps ground inside a region's hole", (): void => {
+    const outline = {
+      type: "polygon" as const,
+      vertices: [
+        { x: 5, z: 5 },
+        { x: 15, z: 5 },
+        { x: 15, z: 15 },
+        { x: 5, z: 15 },
+      ],
+      holes: [
+        [
+          { x: 8, z: 8 },
+          { x: 12, z: 8 },
+          { x: 12, z: 12 },
+          { x: 8, z: 12 },
+        ],
+      ],
+    };
+    const place = compile([
+      {
+        id: "land",
+        content: terrain({
+          regions: [{ id: "lawn", outline, finish: PAINT }],
+        }),
+      },
+    ]);
+    const space = place.stage.space!;
+    const lawn = space.surfaces.find(
+      ({ id }) => id === "yard/land/regions/lawn",
+    )!;
+    assert.equal(lawn.holes?.length, 1);
+    assert.ok(space.walkable.includes("yard/land/regions/lawn"));
+    assert.ok(space.walkable.includes("yard/land/ground"));
+    const heightAt = AutoMovieCoreSpace.prepareHeightAt({
+      id: "lawn",
+      surfaces: [lawn],
+      walkable: [lawn.id],
+    });
+    assert.equal(heightAt(10, 10), null);
+    assert.ok(nclose(heightAt(6, 6)!, 0, 1e-9));
+  });
+
+  it("refuses a path that crosses a hole and a turned terrain frame", (): void => {
+    const crossing = refuse([
+      {
+        id: "land",
+        content: terrain({
+          holes: [{ id: "pit", outline: box(18, 13, 4, 4) }],
+          paths: [
+            {
+              id: "way",
+              points: [
+                { type: "local", x: 10, z: 15, height: 0 },
+                { type: "local", x: 30, z: 15, height: 0 },
+              ],
+              width: 1,
+              grade: GRADE,
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      crossing.map(({ path, value }) => [path, value]),
+      [["entries.land.content.paths.way", "holes.pit"]],
+    );
+    const turned = refuse([
+      {
+        id: "land",
+        content: terrain({}),
+        place: {
+          turn: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+        },
+      },
+    ]);
+    assert.deepEqual(
+      turned.map(({ path }) => path),
+      ["entries.land.content.frame"],
+    );
+    assert.match(turned[0]!.reason, /turned/);
   });
 
   it("refuses a planting count above the plant limit", (): void => {

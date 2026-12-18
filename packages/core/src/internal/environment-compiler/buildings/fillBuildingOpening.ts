@@ -126,6 +126,25 @@ function divide(
           .map(({ id }): string => id),
       },
     });
+  if (aperture !== undefined)
+    for (const name of ["width", "height"] as const) {
+      const value: number | undefined = aperture[name];
+      if (value === undefined)
+        refuse({
+          kind: "parameter",
+          axis: `${path}.aperture.${name}`,
+          value: null,
+          reason: `the aperture "${fill.aperture}" states no ${name}`,
+          fix: "give the aperture a positive width and height",
+        });
+      else
+        admitEnvironmentNumber(
+          `${path}.aperture.${name}`,
+          value,
+          { minimum: 0, maximum: null, unit: "m", open: "minimum" },
+          refuse,
+        );
+    }
   if (division === null) return null;
   const { fixed, members, ranges, stand } = division;
   for (const [id, value] of Object.entries(fill.values ?? {})) {
