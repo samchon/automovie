@@ -21,7 +21,12 @@ import assert from "node:assert/strict";
 
 import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
 
-/** The film second the delivery samples, inside the one-second stand. */
+/**
+ * The film second the delivery samples, inside the one-second stand. A record
+ * interpolates the solve's fixed steps, and a step pins the anchor at the
+ * displayed bone, so the anchored vertex equals the neck only at a whole
+ * number of steps: here 60 steps of 1/120 s.
+ */
 const SECOND: number = 0.5;
 
 /**
@@ -43,6 +48,9 @@ export function createExportFollowedGarment() {
     cloth: cape(subject),
     wearer: subject,
   });
+  // The quotient carries the rounding of 1/120, not a fraction of a step.
+  const steps: number = SECOND / movement.cloth.solver.fixedStepDuration;
+  assert.ok(Math.abs(steps - Math.round(steps)) <= 1e-9, `${steps} solver steps`);
   const performance = AutoMovieMotionHumanPerformance.prepare({
     seed: "export-followed-garment",
     performers: [{
