@@ -153,6 +153,14 @@ export namespace IAutoMovieModelShapeFoliage {
 
     /** Angle of a blade off the twig, degrees. */
     pitch: number;
+
+    /**
+     * Measures the blade in the growth's own unit, the unit of its levels, as an
+     * ez-tree preset states `leaves.size`: each blade's length and widths are
+     * multiplied by the growth's height over the top it grew to, so the blades
+     * keep their size against the limbs. In metres when absent.
+     */
+    scaled?: boolean;
   }
 
   /**

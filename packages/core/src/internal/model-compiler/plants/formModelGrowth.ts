@@ -5,6 +5,7 @@ import type { IPlantingLimb } from "../../planting-mesh/IPlantingLimb";
 import { meshPlantingWood } from "../../planting-mesh/meshPlantingWood";
 import type { IModelForm } from "../IModelForm";
 import type { IModelGrownLimb } from "./IModelGrownLimb";
+import type { IModelGrowth } from "./IModelGrowth";
 import { growModelLimbs } from "./growModelLimbs";
 
 /**
@@ -19,7 +20,8 @@ import { growModelLimbs } from "./growModelLimbs";
  * @throws {Error} If the plant cannot grow or be drawn.
  */
 export function formModelGrowth(shape: IAutoMovieModelShapeGrowth): IModelForm {
-  const growth: IModelGrownLimb[] = growModelLimbs(shape);
+  const grown: IModelGrowth = growModelLimbs(shape);
+  const growth: readonly IModelGrownLimb[] = grown.limbs;
   const known: Map<number, IModelGrownLimb> = new Map(
     growth.map((limb: IModelGrownLimb): [number, IModelGrownLimb] => [limb.key, limb]),
   );
@@ -67,6 +69,6 @@ export function formModelGrowth(shape: IAutoMovieModelShapeGrowth): IModelForm {
     drawn: { type: "mesh", mesh: mesh.value },
     surface: null,
     nested: null,
-    growth,
+    growth: grown,
   };
 }

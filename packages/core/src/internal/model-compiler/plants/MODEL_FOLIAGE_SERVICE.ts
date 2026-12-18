@@ -52,7 +52,7 @@ export const MODEL_FOLIAGE_SERVICE: IModelLaidService<IAutoMovieModelShapeFoliag
       deriveSeed("model-foliage", member.id).slice(0, 13),
       16,
     );
-    const { frame, places }: IModelBladePlaces = standModelBlades(context, shape.place, blade, [
+    const { frame, places, scale }: IModelBladePlaces = standModelBlades(context, shape.place, blade, [
       shape.seed,
       part,
       PLACES,
@@ -96,7 +96,7 @@ export const MODEL_FOLIAGE_SERVICE: IModelLaidService<IAutoMovieModelShapeFoliag
         },
         surface: null,
         nested: null,
-        ...(shape.stem === undefined ? {} : { stem: beam(shape.stem, blade.area) }),
+        ...(shape.stem === undefined ? {} : { stem: beam(shape.stem, blade.area * scale * scale) }),
       },
       frame,
     };

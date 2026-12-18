@@ -8,7 +8,7 @@ import type {
 
 import type { IModelCompilation } from "./IModelCompilation";
 import type { IModelSolid } from "./IModelSolid";
-import type { IModelGrownLimb } from "./plants/IModelGrownLimb";
+import type { IModelGrowth } from "./plants/IModelGrowth";
 import type { IModelLimb } from "./shapes/stationModelLimb";
 
 /** A part's shape in its own frame, shared by every part of equal shape. */
@@ -45,8 +45,8 @@ export interface IModelForm {
   /** The beam each blade of a `foliage` with a stem turns on. */
   readonly stem?: IAutoMovieMotionBranch;
 
-  /** The limbs of a `growth`, for the leaves its twigs bear. */
-  readonly growth?: readonly IModelGrownLimb[];
+  /** The limbs and stretch of a `growth`, for the leaves its twigs bear. */
+  readonly growth?: IModelGrowth;
 
   /** The numbers of the solids that leave the part one by one when it breaks. */
   readonly loose?: readonly number[];

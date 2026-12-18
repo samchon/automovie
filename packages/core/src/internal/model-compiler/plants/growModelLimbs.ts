@@ -10,6 +10,7 @@ import { multiply } from "../../rotation/quaternion/multiply";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import { cross, normalize } from "../../vectors/vector3";
 import type { IModelGrownLimb } from "./IModelGrownLimb";
+import type { IModelGrowth } from "./IModelGrowth";
 import { MODEL_PLANT_TRIANGLES } from "./MODEL_PLANT_TRIANGLES";
 import { prepareModelDraw } from "./prepareModelDraw";
 import { type IModelShoot, spreadModelShoots } from "./spreadModelShoots";
@@ -40,7 +41,7 @@ interface ISeedling extends Pick<IModelGrownLimb, "key" | "parent" | "level" | "
  */
 export function growModelLimbs(
   shape: IAutoMovieModelShapeGrowth,
-): IModelGrownLimb[] {
+): IModelGrowth {
   const { levels, habit, pull } = shape;
   admit(shape);
   const trunk: IAutoMovieModelShapeGrowth.ILevel = levels[0]!;
@@ -149,7 +150,7 @@ function lean(
 function fit(
   limbs: readonly IModelGrownLimb[],
   { height, width, radius, levels }: IAutoMovieModelShapeGrowth,
-): IModelGrownLimb[] {
+): IModelGrowth {
   let top: number = 0;
   let reach: number = 0;
   for (const { rings } of limbs)
@@ -163,18 +164,21 @@ function fit(
   const up: number = height / top;
   const out: number = width === undefined ? up : width / (2 * reach);
   const round: number = radius / levels[0]!.radius;
-  return limbs.map(
-    (limb: IModelGrownLimb): IModelGrownLimb => ({
-      ...limb,
-      rings: limb.rings.map(
-        ({ position, rotation, radius: size }): IModelGrownLimb.IRing => ({
-          position: { x: position.x * out, y: position.y * up, z: position.z * out },
-          rotation,
-          radius: size * round,
-        }),
-      ),
-    }),
-  );
+  return {
+    limbs: limbs.map(
+      (limb: IModelGrownLimb): IModelGrownLimb => ({
+        ...limb,
+        rings: limb.rings.map(
+          ({ position, rotation, radius: size }): IModelGrownLimb.IRing => ({
+            position: { x: position.x * out, y: position.y * up, z: position.z * out },
+            rotation,
+            radius: size * round,
+          }),
+        ),
+      }),
+    ),
+    scale: up,
+  };
 }
 
 /** Refuse sizes and counts that grow nothing. */

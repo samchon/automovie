@@ -168,6 +168,44 @@ describe("MODEL_FOLIAGE_SERVICE", () => {
     assert.ok(Math.min(...mesh.colors!) < 1);
   });
 
+  it("measures scaled blades in the growth's unit, so they grow with it", () => {
+    const tree = (height: number, scaled: boolean): IAutoMovieCompiledModel =>
+      model([
+        {
+          id: "wood",
+          shape: {
+            type: "growth",
+            seed: 3,
+            height,
+            radius: 0.05,
+            habit: "leader",
+            levels: [
+              { length: 10, radius: 1, taper: 1, gnarl: 2, twist: 0, sections: 6, sides: 6, bears: { count: 12, start: 0.3, angle: 80 } },
+              { length: 4, radius: 0.4, taper: 1, gnarl: 2, twist: 0, sections: 3, sides: 4 },
+            ],
+          },
+        },
+        {
+          id: "leaves",
+          shape: {
+            ...TUFT,
+            place: { type: "twigs", part: "wood", count: 9, start: 0.2, pitch: 40, scaled },
+            stem: STEM,
+          },
+        },
+      ]);
+    // Twice the height stretches the limbs and so the scaled blades twice over.
+    const [small, large] = [4, 8].map((height) => tree(height, true));
+    const [a, b] = [small!, large!].map((whole) => leaves(whole).positions);
+    a!.forEach((value, i) => assert.ok(nclose(b![i]!, 2 * value, 1e-12)));
+    assert.ok(nclose(large!.stems["leaves"]!.leaves, 4 * small!.stems["leaves"]!.leaves, 1e-12));
+    // The growth's unit is its levels': a 10-unit trunk stood 4 m high is 0.4 m
+    // per unit at most, and the blade's 0.1 units are that much smaller than 0.1 m.
+    const metres = tree(4, false);
+    assert.ok(small!.stems["leaves"]!.leaves < metres.stems["leaves"]!.leaves);
+    assert.ok(nclose(metres.stems["leaves"]!.leaves, (0.1 * 0.01) / 2, 1e-15));
+  });
+
   it("covers a part's outside by the stated index and leaves its cuts bare", () => {
     const whole = { type: "ellipsoid", radii: { x: 0.5, y: 0.4, z: 0.5 }, latitudes: 6, longitudes: 6 } as const;
     const shape: IAutoMovieModelShapeFoliage = {

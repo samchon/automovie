@@ -40,6 +40,9 @@ export interface IModelBladePlaces {
 
   /** One entry per blade. */
   readonly places: readonly IModelBladePlace[];
+
+  /** Metres per unit the blade is measured in. */
+  readonly scale: number;
 }
 
 /**
@@ -68,12 +71,15 @@ export function standModelBlades(
       return {
         frame: placeModelAnchor(context, place.at),
         places: rosette(place, blade),
+        scale: 1,
       };
     case "twigs": {
       const { growth, frame } = read(context, place.part);
       if (growth === undefined) throw new Error(`"${place.part}" is no growth, so it has no twigs`);
-      const top: number = Math.max(...growth.map((limb: IModelGrownLimb): number => limb.level));
-      const twigs: IModelGrownLimb[] = growth.filter((limb) => limb.level === top);
+      const { limbs } = growth;
+      const scale: number = place.scaled === true ? growth.scale : 1;
+      const top: number = Math.max(...limbs.map((limb: IModelGrownLimb): number => limb.level));
+      const twigs: IModelGrownLimb[] = limbs.filter((limb) => limb.level === top);
       admit(twigs.length * place.count, blade);
       return {
         frame,
@@ -83,16 +89,17 @@ export function standModelBlades(
               frame: { position, rotation },
               turn,
               pitch: place.pitch,
-              size: 1,
+              size: scale,
             }),
           ),
         ),
+        scale,
       };
     }
     case "cover": {
       const { faces, frame } = read(context, place.part);
       if (faces === null) throw new Error(`"${place.part}" is no single convex cell to cover`);
-      return { frame, places: cover(place, blade, faces, prepareModelDraw(...identity)) };
+      return { frame, places: cover(place, blade, faces, prepareModelDraw(...identity)), scale: 1 };
     }
   }
 }
@@ -103,7 +110,7 @@ function read(
   name: string,
 ): {
   frame: IAutoMovieRigidTransform;
-  growth: readonly IModelGrownLimb[] | undefined;
+  growth: IModelPartReading["growth"];
   faces: readonly IAutoMoviePhysicalHullFaces.IFace[] | null;
 } {
   const part: IModelPartReading = readModelPart(context, name);

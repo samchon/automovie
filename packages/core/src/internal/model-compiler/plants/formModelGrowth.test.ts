@@ -51,18 +51,21 @@ describe("growModelLimbs", () => {
   it("stands at the stated height, radius and width", () => {
     for (const shape of [OAK, PINE])
       for (const width of [undefined, 9]) {
-        const limbs = growModelLimbs({ ...shape, ...(width === undefined ? {} : { width }) });
+        const { limbs, scale } = growModelLimbs({ ...shape, ...(width === undefined ? {} : { width }) });
         const top: number = Math.max(...limbs.flatMap(({ rings }) => rings.map((ring) => ring.position.y)));
         assert.ok(nclose(top, shape.height, 1e-9));
         assert.ok(nclose(limbs[0]!.rings[0]!.radius, shape.radius, 1e-12));
         if (width !== undefined) assert.ok(nclose(reach(limbs), 4.5, 1e-9));
+        // The trunk's first section runs straight up before it turns, whatever the width.
+        const [trunk] = shape.levels;
+        assert.ok(nclose(limbs[0]!.rings[1]!.position.y, (scale * trunk!.length) / trunk!.sections, 1e-12));
       }
   });
 
   it("starts every limb on the axis of a thicker one, over 20 seeds", () => {
     for (const shape of [OAK, PINE])
       for (let seed: number = 0; seed < 20; ++seed) {
-        const limbs = growModelLimbs({ ...shape, seed });
+        const { limbs } = growModelLimbs({ ...shape, seed });
         const known = new Map(limbs.map((limb) => [limb.key, limb]));
         assert.equal(known.size, limbs.length, "no two limbs share an identity");
         for (const { parent, rings, level } of limbs.slice(1)) {
@@ -88,7 +91,7 @@ describe("growModelLimbs", () => {
   });
 
   it("carries a broadleaf's limb on and runs a conifer's leader out to a point", () => {
-    const oak = growModelLimbs(OAK);
+    const oak = growModelLimbs(OAK).limbs;
     const trunk = oak[0]!;
     const next = oak.find(({ parent, rings }) =>
       parent === trunk.key && rings[0]!.position.y === trunk.rings.at(-1)!.position.y)!;
@@ -96,7 +99,7 @@ describe("growModelLimbs", () => {
     assert.ok(next.rings[0]!.radius > 0.2 * OAK.radius);
     // 1 + 6 forks to 7, each bearing 4 and itself, each bearing 3 and itself.
     assert.deepEqual([0, 1, 2, 3].map((level) => oak.filter((limb) => limb.level === level).length), [1, 7, 35, 140]);
-    const pine = growModelLimbs(PINE);
+    const pine = growModelLimbs(PINE).limbs;
     assert.ok(pine[0]!.rings.at(-1)!.radius < 0.01 * PINE.radius);
     // Conifer limbs are shorter toward the top.
     const run = ({ rings }: IModelGrownLimb): number =>
@@ -123,7 +126,7 @@ describe("growModelLimbs", () => {
         habit: "leader",
         pull: { direction: { x: 1, y: 0, z: 0 }, strength },
         levels: [{ length: 10, radius: 1, taper: 0, gnarl: 0, twist: 0, sections: 8, sides: 4 }],
-      })[0]!.rings.at(-1)!.position.x;
+      }).limbs[0]!.rings.at(-1)!.position.x;
     assert.ok(lean(3) > 0);
     assert.ok(nclose(lean(-3), -lean(3), 1e-9));
   });
@@ -168,7 +171,7 @@ describe("formModelGrowth", () => {
     // its base too only on the ground.
     const { drawn } = formModelGrowth(OAK);
     assert.ok(drawn?.type === "mesh");
-    const limbs = growModelLimbs(OAK);
+    const { limbs } = growModelLimbs(OAK);
     const started = limbs.filter((limb) => !limbs.some((other) => other.next === limb.key));
     const caps: number = started.reduce(
       (sum, limb) => sum + (limb.parent === null ? 2 : 1) * (limb.sides - 2),
