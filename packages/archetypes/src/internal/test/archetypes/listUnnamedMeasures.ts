@@ -16,9 +16,7 @@ export function listUnnamedMeasures<Params>(
   return numbers(params, "").flatMap(({ path, value }): string[] => {
     const cut = draft(value as Params);
     if (cut.success) return [`${path}: accepted`];
-    const names: string[] = cut.errors.map((error) =>
-      "axis" in error ? error.axis : error.path,
-    );
+    const names: string[] = cut.errors.map((error) => error.axis);
     return names.includes(path) &&
       !names.some((name) => name.startsWith("figures"))
       ? []

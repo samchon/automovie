@@ -73,7 +73,7 @@ function refused(
 }
 
 function fields(errors: readonly IAutoMovieArchetypeError[]): string[] {
-  return errors.map((error) => ("axis" in error ? error.axis : error.path));
+  return errors.map((error) => error.axis);
 }
 
 describe("AutoMovieArchetypeSkirt refusals", (): void => {
