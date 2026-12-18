@@ -46,7 +46,6 @@ describe("inspectArchetypeModel", (): void => {
         uvs: null,
         indices: [0, 1, 2],
         skin: null,
-        morphs: null,
       },
     };
     let id: string = "";

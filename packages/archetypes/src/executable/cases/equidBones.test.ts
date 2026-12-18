@@ -46,9 +46,10 @@ function bar(model: AutoMovieArchetype, id: string): IBar {
     | undefined;
   assert.ok(
     part !== undefined &&
+      part.transform !== null &&
       geometry?.type === "primitive" &&
       geometry.shape.height !== undefined,
-    `${id} is not a bar`,
+    `${id} is not a placed bar`,
   );
   const { translation: t, rotation: q } = part.transform;
   const half: number = geometry.shape.height / 2;
