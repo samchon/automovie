@@ -13,7 +13,6 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanStep,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -35,7 +34,9 @@ import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFoot
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { FROM_INPUT } from "./prepare-step-dock/FROM_INPUT";
+import type { IDock } from "./prepare-step-dock/IDock";
 import type { IDockKey } from "./prepare-step-dock/IDockKey";
+import type { IPreparedDock } from "./prepare-step-dock/IPreparedDock";
 import type { IPreparedDockLeg } from "./prepare-step-dock/IPreparedDockLeg";
 import type { ISurface } from "./prepare-step-dock/ISurface";
 import { TO_INPUT } from "./prepare-step-dock/TO_INPUT";
@@ -70,14 +71,14 @@ import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
  */
 export function prepareStepDock<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  params: IAutoMovieMotionHumanStep.IDock<Instant>,
-): IAutoMovieResult<IAutoMovieMotionHumanStep.IPreparedDock<Instant>, IAutoMovieMotionError, null> {
+  params: IDock<Instant>,
+): IAutoMovieResult<IPreparedDock<Instant>, IAutoMovieMotionError, null> {
   const { body, entry, offset }: typeof context = context;
   const admitted: ReturnType<typeof prepareStepDockAdmit> = prepareStepDockAdmit(
     params,
   );
   if (!admitted.success) return located(admitted);
-  const { cues }: IAutoMovieMotionHumanStep.IDock<Instant> = params;
+  const { cues }: IDock<Instant> = params;
   const end: number = params.duration;
   const leadOff: number = 0.18 * end;
   const leadOn: number = 0.44 * end;

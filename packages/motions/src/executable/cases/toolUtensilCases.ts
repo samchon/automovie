@@ -100,7 +100,9 @@ export function toolUtensilCases(
   const rows: IUtensilRow[] = [
     {
       row: "snip",
-      props: [object("tool", AutoMovieArchetypeScissors.create(), right)],
+      props: [
+        object("tool", requireArchetypeFixture(AutoMovieArchetypeScissors.create()), right),
+      ],
       takes: [["tool", "thumbRing", "right"]],
       act: (c) =>
         c.play({

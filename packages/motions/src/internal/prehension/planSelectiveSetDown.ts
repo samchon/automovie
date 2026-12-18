@@ -80,6 +80,7 @@ import {
 } from "../material-contact/site/prepareHumanMaterialContact";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
 import { prepareElbowPreset } from "../motion-compiler/reach/elbow/prepareElbowPreset";
+import type { IWristAttachment } from "../object-grips/IWristAttachment";
 import { prepareHumanWristAttachment } from "../object-grips/prepareHumanWristAttachment";
 import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
 import { turned as pickUpAdjustTurned } from "../pickup/pick-up-adjust/turned";
@@ -277,7 +278,7 @@ export function planSelectiveSetDown(
     socket.bone,
   ]);
   const entryBones: ReturnType<typeof wristAt> = wristAt(entry.pose);
-  const { wrist: home, displacement }: IAutoMovieMotionHumanCustody.IWristAttachment =
+  const { wrist: home, displacement }: IWristAttachment =
     prepareHumanWristAttachment(body, hand)(entryBones);
   const lift: number =
     2 *

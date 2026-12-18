@@ -16,6 +16,7 @@ import { AutoMovieMotionHumanSeatedTransitions } from "../../templates/everyday/
 import { AutoMovieMotionHumanStandingTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
+import type { IPlacedSeat } from "./internal/IPlacedSeat";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { placeSeatedSweepChair } from "./internal/placeSeatedSweepChair";
@@ -294,7 +295,7 @@ function seated(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
     yaw: 0,
     depth: 0.35,
   };
-  const chair: IAutoMovieMotionHumanSit.IParams["seat"] = {
+  const chair: IPlacedSeat = {
     at: { x: 0, y: popliteal, z: behind },
     yaw: 0,
     depth: 0.45,

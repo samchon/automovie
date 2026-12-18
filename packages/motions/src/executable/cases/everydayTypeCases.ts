@@ -3,7 +3,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanTypeText,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,6 +14,7 @@ import { popliteal as seatedPopliteal } from "../../internal/seated-placement/se
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
+import type { IPlacedSeat } from "./internal/IPlacedSeat";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayTypeCaseBoard } from "./internal/everydayTypeCaseBoard";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -41,7 +41,7 @@ export function everydayTypeCases(
   // Seated at a desk: the keyboard at seated elbow height ahead of the
   // shoulders by the forearm (ANSI/HFES 100-2007 posture), the desk top
   // under it; and standing at a standing desk at standing elbow height.
-  const seat: IAutoMovieMotionHumanSeated.ISeat = {
+  const seat: IPlacedSeat = {
     at: {
       x: 0,
       y: seatedPopliteal(body),
