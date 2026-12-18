@@ -223,6 +223,37 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       ],
     },
     {
+      // A low contact crouches the body; a fixed contact stated at the lower
+      // is met while the trunk has moved from that crouch.
+      name: "reach-arm-fixed-contact-from-a-translating-trunk",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: withStages(
+        [
+          { type: "goal", goal: palmOn("right", LOW), start: "hold" },
+          fixedStage(NEAR, "lower"),
+        ],
+        ["lower", "lean"],
+      ),
+      promises: [
+        ...landed(LOW),
+        {
+          type: "meet",
+          a: { type: "region", subject: "a", region: "palmRight" },
+          b: { type: "world", point: NEAR },
+          during: { type: "at", instants: [LOWER] },
+          within: AutoMovieCoreFilmTolerance.SITE,
+        },
+        {
+          type: "travel",
+          point: { type: "joint", subject: "a", bone: "hips" },
+          from: HOLD,
+          to: LOWER,
+          measure: "distance",
+          minimum: PALM,
+        },
+      ],
+    },
+    {
       // A fixed contact cannot replace the entry pose at the act's own start.
       name: "reach-arm-fixed-contact-at-its-own-start",
       performers: [{ subject: "a", body: "m-average" }],
