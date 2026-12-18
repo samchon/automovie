@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanStageProp,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { performLayered } from "../layered-action/performLayered";
 
@@ -27,29 +26,25 @@ export function playPropCue(
           { name: "restore", length: p.recover, fixed: true },
         ],
       },
+      // The gripping hand carries the prop it holds, so the hold passes to
+      // this move: from where the prop was entered, to the display pose in the
+      // performer's root frame, and back.
       limbs: [
-        AutoMovieMotionHumanReach.arm({
-          side: p.hand,
-          stages: [
-            {
-              type: "goal",
-              goal: {
-                effector: { type: "held", prop: p.prop },
-                target: {
-                  type: "offset",
-                  of: { type: "root" },
-                  transform: p.pose,
-                },
-                align: "frame",
-              },
-              start: "accent",
-              end: "restore",
-            },
-          ],
-          start: "start",
-          back: "end",
-          recourse: [],
-        }),
+        {
+          type: "custodyMove",
+          props: {
+            frame: { type: "root" },
+            prop: p.prop,
+            lead: p.hand,
+            path: [
+              { time: "start", pose: { type: "root", entity: p.prop } },
+              { time: "accent", pose: p.pose },
+              { time: "restore", pose: p.pose },
+              { time: "end", pose: { type: "root", entity: p.prop } },
+            ],
+            recourse: [],
+          },
+        },
       ],
     },
   );
