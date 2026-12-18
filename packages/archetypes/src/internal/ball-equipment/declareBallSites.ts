@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelSite } from "@automovie/interface";
 
 import { BALL_BUILD_TWO_HANDS } from "./BALL_BUILD_TWO_HANDS";
@@ -19,7 +20,12 @@ export function declareBallSites(
       kind: "handle",
       symmetry: "round",
       at: { part: "ball", axes: "model", facing },
-      grip: diameter > BALL_BUILD_TWO_HANDS ? "two-hand" : "power",
+      grip: AutoMovieCoreModelCompiler.fits(diameter, {
+        minimum: BALL_BUILD_TWO_HANDS,
+        open: "minimum",
+      })
+        ? "two-hand"
+        : "power",
       aperture: high,
     },
     {
