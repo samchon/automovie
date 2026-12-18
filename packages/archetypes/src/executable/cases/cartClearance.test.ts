@@ -35,6 +35,31 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
     near(gig(0.45) - gig(0.3), 0.15);
   });
 
+  test("fit a taller horse with a larger girth", (): void => {
+    const girth = (withersHeight: number): number =>
+      cart({ model: "dennettGig", withersHeight }).dimensions.girth!;
+    assert.ok(girth(1.75) > girth(1.6), `${girth(1.75)}, ${girth(1.6)}`);
+  });
+
+  test("take only a read cart whose horses' range admits the height", (): void => {
+    const models = (withersHeight: number): Set<string> => {
+      const seen = new Set<string>();
+      for (let seed: number = 0; seed < 40; ++seed)
+        seen.add(
+          requireArchetypeFixture(
+            AutoMovieArchetypeCart.create(
+              { kind: "cart", withersHeight },
+              seed,
+            ),
+          ).provenance.models["model"]!,
+        );
+      return seen;
+    };
+    // The multi-use cart takes 58 to 67 in horses; the gig states no range.
+    assert.deepEqual(models(1.6), new Set(["multiUse", "dennettGig"]));
+    assert.deepEqual(models(1.75), new Set(["dennettGig"]));
+  });
+
   test("cannot be stated for a cart whose shafts are read", (): void => {
     const refused = AutoMovieArchetypeCart.create(
       { kind: "cart", model: "multiUse", clearance: 0.3 },
