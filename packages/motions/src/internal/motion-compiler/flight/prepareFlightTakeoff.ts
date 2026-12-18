@@ -24,6 +24,7 @@ import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../../foot-support/HUMAN_FOOT_ROTATION_PITCH";
+import { prepareHumanToeGrounded } from "../../foot-support/prepareHumanToeGrounded";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import type { IJumpPushPhase } from "../../jump/IJumpPushPhase";
 import { JUMP_JOINTS_SHOULDER_PER_ELBOW } from "../../jump/JUMP_JOINTS_SHOULDER_PER_ELBOW";
@@ -50,7 +51,8 @@ import { planFlightTakeoff } from "./planFlightTakeoff";
  * rest and leaving at the launch velocity. Over the propulsion each heel rises
  * about its ball on a minimum-jerk weight while the ball stays on the support
  * (Perry and Burnfield, Gait Analysis, 2nd ed., terminal stance, the forefoot
- * rocker), the toes keeping flat by as much as the foot turns, and the legs
+ * rocker), the toes keeping their tips on the support
+ * ({@link prepareHumanToeGrounded}), and the legs
  * reach the moving ankles exactly. The arms swing up with the push unless
  * `arms` is false or a hand holds something. The feet plant until the
  * lowest instant and pivot on their balls until they leave; the body holds
@@ -280,6 +282,10 @@ export function prepareFlightTakeoff<Instant extends string>(
       flat.rotation,
       true,
     );
+    const grounded: ReturnType<typeof prepareHumanToeGrounded> = prepareHumanToeGrounded(
+      body,
+      side,
+    );
     return (posture, weight) => {
       const pitch: number = heel * weight;
       const rotation: IAutoMovieQuaternion = weight === 0
@@ -293,7 +299,13 @@ export function prepareFlightTakeoff<Instant extends string>(
           );
       return {
         goal: { ...reader(posture, ankle, rotation, true), contact: ball, reach: "exact" },
-        toes: [flexion + pitch, abduction, twist],
+        toes: [
+          weight === 0
+            ? flexion
+            : grounded(rotation, ankle, release.lowest.y, flexion + pitch),
+          abduction,
+          twist,
+        ],
       };
     };
   }

@@ -132,9 +132,17 @@ export function prepareFlightLandFoot(
       ? prepareHumanFootRotation(humanFootHeading(bone.worldRotation), 0)(0)
       : site.transform.rotation;
     const height: number = frame.position.y;
+    // The ball stands where the flat foot holds it: as high above the plane as
+    // it stands above the sole, so the heel lowers onto the plane.
     const contact: IAutoMovieVector3 = site === undefined
-      ? { ...ball, y: plane }
-      : AutoMovieCoreVector3.add(
+      ? {
+          ...ball,
+          y:
+            plane +
+            AutoMovieCoreQuaternion.rotateVector(flat, local).y -
+            AutoMovieCoreQuaternion.rotateVector(flat, offset).y,
+        }
+      :AutoMovieCoreVector3.add(
           AutoMovieCoreVector3.subtract(
             site.transform.position,
             AutoMovieCoreQuaternion.rotateVector(flat, offset),

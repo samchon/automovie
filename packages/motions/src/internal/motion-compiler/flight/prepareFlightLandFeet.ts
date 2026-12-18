@@ -1,4 +1,5 @@
 import {
+  AutoMovieCoreBoneIndex,
   AutoMovieCoreMath,
   AutoMovieCoreMotionSampling,
   AutoMovieCorePhysicalBalance,
@@ -12,11 +13,13 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanContactWindowPropSupport,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -24,6 +27,10 @@ import type {
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHumanBalanceReadingPlacement } from "../../balance-reading/prepareHumanBalanceReadingPlacement";
 import { HUMAN_POSTURE_KNEE } from "../../body-kinematics/HUMAN_POSTURE_KNEE";
+import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { WALK_FOOT_CLEARANCE } from "../../walk-foot-contacts/WALK_FOOT_CLEARANCE";
+import { prepareHumanToeGrounded } from "../../foot-support/prepareHumanToeGrounded";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
@@ -106,7 +113,7 @@ interface IArrival {
  * `jrl-umi3218/lipm_walking_controller` at 92700d78, `src/SwingFoot.cpp`
  * (BSD-2-Clause), the minimum-jerk share.
  *
- * On one foot the other leg keeps the pose it came with.
+ * On one foot the other leg keeps its foot off the support as the hip sinks.
  *
  * @param context The performer.
  * @param landing The touchdown, its feet and the clock.
@@ -302,16 +309,30 @@ export function prepareFlightLandFeet(
   );
   const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
-  const legs: readonly (readonly [`${AutoMovieHumanSide}Leg`, ReturnType<typeof leg>])[] =
-    bearing.map(([side, foot]) => [`${side}Leg`, leg(side, foot)] as const);
-  const toes: readonly (readonly [AutoMovieHumanoidBone, Angles])[] = sides.flatMap(
-    (side) => {
-      const angles: Angles | undefined = posture.joints[`${side}Toes`];
-      return angles?.some((angle): boolean => angle !== 0) === true
-        ? [[`${side}Toes`, angles] as const]
-        : [];
-    },
-  );
+  const legs: readonly (readonly [`${AutoMovieHumanSide}Leg`, ReturnType<typeof leg>])[] = [
+    ...bearing.map(([side, foot]) => [`${side}Leg`, leg(side, foot)] as const),
+    ...(free === undefined ? [] : [[`${free}Leg`, lifted(free)] as const]),
+  ];
+  // The toes ease from the touchdown's angles to the stance; a foot turning on
+  // its ball keeps their tips on the support meanwhile.
+  const toes: readonly {
+    readonly bone: AutoMovieHumanoidBone;
+    readonly angles: Angles;
+    readonly turned?: NonNullable<ReturnType<typeof rolled>>;
+    readonly grounded?: ReturnType<typeof prepareHumanToeGrounded>;
+  }[] = bearing.flatMap(([side, foot]) => {
+    const angles: Angles = posture.joints[`${side}Toes`] ?? [0, 0, 0];
+    const turned: ReturnType<typeof rolled> = rolled(foot.touch, foot.rotation);
+    if (turned === undefined && angles.every((angle): boolean => angle === 0))
+      return [];
+    return [{
+      bone: `${side}Toes` as const,
+      angles,
+      ...(turned === undefined
+        ? {}
+        : { turned, grounded: prepareHumanToeGrounded(body, side) }),
+    }];
+  });
 
   const keys: readonly number[] = [
     0,
@@ -364,13 +385,32 @@ export function prepareFlightLandFeet(
           { name: "touchdown", time: start },
           { name: "stood", time: end },
         ],
-        contacts: sides.map((side) => ({
-          part: `${side}Foot`,
-          kind: "plant",
-          start: start / clockEnd,
-          end: end / clockEnd,
-          support: landing.on ?? { kind: "ground", height: ground },
-        })),
+        // A foot that touched with its ball pivots on it until the heel is
+        // down, as the push it mirrors pivots before it leaves, then plants.
+        contacts: bearing.flatMap(([side, { touch }]): IAutoMovieMotionHumanContactWindow[] => {
+          const support: IAutoMovieMotionHumanContactWindow["support"] =
+            landing.on ?? { kind: "ground", height: ground };
+          const down: number = touch === undefined ? start : start + roll;
+          return [
+            ...(down > start
+              ? [{
+                  part: `${side}Foot` as const,
+                  kind: "pivot" as const,
+                  socket: "ball" as const,
+                  start: start / clockEnd,
+                  end: down / clockEnd,
+                  support,
+                }]
+              : []),
+            {
+              part: `${side}Foot`,
+              kind: "plant",
+              start: down / clockEnd,
+              end: end / clockEnd,
+              support,
+            },
+          ];
+        }),
         ends: { kind: "standing" },
       }),
     },
@@ -496,16 +536,31 @@ export function prepareFlightLandFeet(
     };
   }
 
-  /** Whether a heel that is still up would stretch its leg, flat. */
+  /**
+   * Whether a heel that is still up would stretch its leg, flat: past its reach
+   * at the least flexion, or straighter than the knee touched down. A landing
+   * knee only bends on (Devita & Skelly 1992), so the heel waits for the hip to
+   * sink until the flat foot keeps the touchdown's bend.
+   */
   function stretched(t: number): boolean {
     const moved: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       position(t),
       posture.root,
     );
-    return rolling.some(
-      ([side, { ankle }]): boolean =>
-        least(AutoMovieCoreVector3.add(hips[side], moved), ankle) > 0,
-    );
+    return rolling.some(([side, { ankle, touch }]): boolean => {
+      const hip: IAutoMovieVector3 = AutoMovieCoreVector3.add(hips[side], moved);
+      return (
+        least(hip, ankle) > 0 ||
+        AutoMovieCoreVector3.distance(hip, ankle) >
+          AutoMovieCoreVector3.distance(
+            hips[side],
+            AutoMovieCoreVector3.subtract(
+              touch!.contact,
+              AutoMovieCoreQuaternion.rotateVector(touch!.rotation, touch!.ball),
+            ),
+          )
+      );
+    });
   }
 
   /** A leg's goal: its foot about the ball until flat, then planted. */
@@ -517,9 +572,8 @@ export function prepareFlightLandFeet(
     t: number,
   ) => IAutoMovieHumanLimbGoal {
     const planted: ReturnType<typeof prepareHumanLegGoal> = flat[side]!;
-    if (touch === undefined) return (posed) => planted(posed);
-    const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareSlerp> =
-      AutoMovieCoreQuaternion.prepareSlerp(touch.rotation, level);
+    const turned: ReturnType<typeof rolled> | undefined = rolled(touch, level);
+    if (turned === undefined) return (posed) => planted(posed);
     const goal: ReturnType<typeof prepareHumanLegReader> = prepareHumanLegReader(
       body,
       side,
@@ -528,16 +582,61 @@ export function prepareFlightLandFeet(
     );
     return (posed, t) => {
       if (t >= roll) return planted(posed);
-      const rotation: IAutoMovieQuaternion = turn(share(t / roll));
-      return goal(
+      const { rotation, ankle } = turned(t);
+      return goal(posed, ankle, rotation, true);
+    };
+  }
+
+  /**
+   * The free leg: its foot rides level with the root as it came, and rises by a
+   * swing foot's clearance ({@link WALK_FOOT_CLEARANCE}) over the heel's roll, so
+   * the knee folds as the hip sinks and the sole stays off the support.
+   */
+  function lifted(
+    side: AutoMovieHumanSide,
+  ): (posed: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieHumanLimbGoal {
+    const index: number = AutoMovieCoreBoneIndex[`${side}Foot`];
+    const foot: IAutoMovieResolvedBone = preparePoseBones(body, [`${side}Foot`])(
+      prepareAssembleHumanPosture(body)(posture).pose,
+    )[index]!;
+    const goal: ReturnType<typeof prepareHumanLegReader> = prepareHumanLegReader(
+      body,
+      side,
+      foot.worldRotation,
+      true,
+    );
+    return (posed, t) =>
+      goal(
         posed,
-        AutoMovieCoreVector3.subtract(
+        {
+          x: foot.worldPosition.x + posed.root.x - posture.root.x,
+          y: foot.worldPosition.y + WALK_FOOT_CLEARANCE * share(Math.min(1, t / roll)),
+          z: foot.worldPosition.z + posed.root.z - posture.root.z,
+        },
+        foot.worldRotation,
+        true,
+      );
+  }
+
+  /** A foot turning about its ball from the touch to level, before `roll`. */
+  function rolled(
+    touch: IFlightLandFoot["touch"],
+    level: IAutoMovieQuaternion,
+  ):
+    | ((t: number) => { readonly rotation: IAutoMovieQuaternion; readonly ankle: IAutoMovieVector3 })
+    | undefined {
+    if (touch === undefined) return undefined;
+    const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareSlerp> =
+      AutoMovieCoreQuaternion.prepareSlerp(touch.rotation, level);
+    return (t) => {
+      const rotation: IAutoMovieQuaternion = turn(share(t / roll));
+      return {
+        rotation,
+        ankle: AutoMovieCoreVector3.subtract(
           touch.contact,
           AutoMovieCoreQuaternion.rotateVector(rotation, touch.ball),
         ),
-        rotation,
-        true,
-      );
+      };
     };
   }
 
@@ -552,8 +651,15 @@ export function prepareFlightLandFeet(
         rest[1] + offset.y * held + velocity.y * moved,
         rest[2] + offset.z * held + velocity.z * moved,
       ];
-    for (const [bone, angles] of toes)
-      shown[bone] = [angles[0] * kept, angles[1] * kept, angles[2] * kept];
+    for (const { bone, angles, turned, grounded } of toes) {
+      const eased: number = angles[0] * kept;
+      let flexion: number = eased;
+      if (turned !== undefined && grounded !== undefined && t < roll) {
+        const { rotation, ankle } = turned(t);
+        flexion = grounded(rotation, ankle, ground, eased);
+      }
+      shown[bone] = [flexion, angles[1] * kept, angles[2] * kept];
+    }
     const posed: IAutoMovieMotionHumanPosture = {
       ...posture,
       ...humanPostureHeadingAngles(

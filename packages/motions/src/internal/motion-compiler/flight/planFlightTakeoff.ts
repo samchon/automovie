@@ -23,6 +23,8 @@ import { JUMP_PUSH_SPEED_LIMIT } from "../../jump/JUMP_PUSH_SPEED_LIMIT";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { prepareHumanPostureShort } from "../../jump/prepareHumanPostureShort";
 import { humanBeneathPosed } from "../../reference-frames/humanBeneathPosed";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import { prepareHumanTrunkCrouchRetreat } from "../../trunk-crouch/prepareHumanTrunkCrouchRetreat";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
 import type { IFlightTakeoffPlan } from "./IFlightTakeoffPlan";
@@ -202,6 +204,28 @@ export function planFlightTakeoff(
   const lowest: IAutoMovieVector3 = prepareHumanLowestSole(body)(
     preparePoseBones(body)(context.entry.pose),
   );
+  // A crouch the flat feet cannot hold with the shanks within the ankles'
+  // dorsiflexion sends the hips back over the heels (`bendLowerRetreat`).
+  const sunk: IAutoMovieVector3 = {
+    ...entry.root,
+    y: entry.root.y - Math.max(preferred, required),
+  };
+  const retreat: number = prepareHumanTrunkCrouchRetreat(body, ["left", "right"])(
+    { ...entry, root: sunk },
+    feet,
+  );
+  if (!Number.isFinite(retreat))
+    return refuseHumanMotion({
+      kind: "reach",
+      axis: `${path}.depth`,
+      value: depth,
+      reason: "no crouch of the hips behind the knees keeps the flat feet within the ankles' range",
+      fix: "crouch less deep",
+    }, context.offset + start, entry.root);
+  const back: IAutoMovieVector3 = prepareHumanFramePoint({
+    origin: { x: 0, y: 0, z: 0 },
+    yaw: entry.yaw,
+  })({ x: 0, y: 0, z: -retreat });
   return withContactWarnings({
     success: true,
     value: {
@@ -209,7 +233,7 @@ export function planFlightTakeoff(
       entry,
       // An unauthored crouch goes as deep as the push needs, and no shallower
       // than its own default.
-      down: { ...entry.root, y: entry.root.y - Math.max(preferred, required) },
+      down: AutoMovieCoreVector3.add(sunk, back),
       descent: seconds - propulsion,
       propulsion,
       heel,
