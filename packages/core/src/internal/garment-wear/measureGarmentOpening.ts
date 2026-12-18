@@ -3,6 +3,13 @@ import type { IAutoMovieGarmentTopology } from "@automovie/interface";
 /**
  * The widest gap between the copies that a seam still has to join.
  *
+ * Reports the stitch distance the solver already pulls on, adding no new
+ * measure: Codim-IPC 9c6cbe3a (Apache-2.0), `Library/FEM/Shell/STITCH.h`,
+ * `Compute_Stitch_Energy`, `x0 - (x1 * (1 - ratio) + x2 * ratio)`, with ratio 0
+ * because our stitches tie a vertex to a vertex (`minimizeGarment`). The largest
+ * one is named where `measureGarmentExtension` names a face, by piece and flat
+ * place.
+ *
  * @param stitches Pairs of particles of `topology` that the seams draw together.
  * @returns The gap in metres and where its first copy lies in the flat cloth, as
  *   a refusal names it, or null without stitches.
