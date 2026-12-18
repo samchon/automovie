@@ -5,6 +5,7 @@ import type {
   IAutoMovieSurfaceNetwork,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { prepareSketchSection } from "../mesh-sweep/prepareSketchSection";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { SURFACE_NETWORK_KEY_DIGITS } from "./SURFACE_NETWORK_KEY_DIGITS";
@@ -42,7 +43,7 @@ export function collectSurfaceRigMetadata(props: {
   const { network, layout, faces, rings, tier } = props;
   const edges: Map<string, { from: number; to: number; sharpness: number }> =
     new Map();
-  const scale: number = Math.pow(10, SURFACE_NETWORK_KEY_DIGITS);
+  const scale: number = powBinary64(10, SURFACE_NETWORK_KEY_DIGITS);
   function key(a: number, b: number): string {
     return `${Math.min(a, b)},${Math.max(a, b)}`;
   }
