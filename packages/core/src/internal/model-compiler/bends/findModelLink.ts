@@ -6,8 +6,10 @@ import type {
 import { prepareCompose } from "../../rigid-transforms/rigidTransform/prepareCompose";
 import { prepareLocalPoint } from "../../rigid-transforms/rigidTransform/prepareLocalPoint";
 import type { IModelContext } from "../IModelContext";
-import { findModelMember, type IModelName } from "../findModelMember";
-import { readModelPart, type IModelPartReading } from "../readModelPart";
+import type { IModelName } from "../IModelName";
+import type { IModelPartReading } from "../IModelPartReading";
+import { findModelMember } from "../findModelMember";
+import { readModelPart } from "../readModelPart";
 import type { IModelBend } from "./IModelBend";
 
 /**

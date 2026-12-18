@@ -1,6 +1,6 @@
 import type { IModelContext } from "../IModelContext";
 import type { IModelLaidService } from "../IModelLaidService";
-import type { IModelRod } from "../shapes/createModelRod";
+import type { IModelRod } from "../shapes/IModelRod";
 import type { IModelBend } from "./IModelBend";
 import { linkModelBend } from "./linkModelBend";
 

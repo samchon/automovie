@@ -42,6 +42,7 @@ import { stateModelStation } from "./stateModelStation";
 import { stationModelAnchor } from "./stationModelAnchor";
 import { stationModelBar } from "./stationModelBar";
 import { touchModelPart } from "./touchModelPart";
+import { normalize as normalizeVector } from "../vectors/vector3/normalize";
 import type { IModelLocation } from "./IModelLocation";
 
 /**

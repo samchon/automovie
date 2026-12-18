@@ -3,7 +3,8 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import type { IModelSolid } from "../IModelSolid";
 import { MODEL_CLOSED } from "../MODEL_CLOSED";
 import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
-import { createModelRod, type IModelRod } from "../shapes/createModelRod";
+import type { IModelRod } from "../shapes/IModelRod";
+import { createModelRod } from "../shapes/createModelRod";
 import type { IModelBend } from "./IModelBend";
 
 /**
