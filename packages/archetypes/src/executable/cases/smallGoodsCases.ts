@@ -1,0 +1,119 @@
+import { AutoMovieArchetypeFeedingBottle } from "../../props/container/AutoMovieArchetypeFeedingBottle";
+import { AutoMovieArchetypeEasel } from "../../props/equipment/AutoMovieArchetypeEasel";
+import { AutoMovieArchetypePaper } from "../../props/equipment/AutoMovieArchetypePaper";
+import { AutoMovieArchetypeComb } from "../../props/household/AutoMovieArchetypeComb";
+import { AutoMovieArchetypeTissue } from "../../props/household/AutoMovieArchetypeTissue";
+import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+
+/** The model's lowest point is on the surface it is placed on. */
+const RESTING: IArchetypePromise = {
+  name: "the model rests at height zero",
+  read: {
+    type: "distance",
+    from: { at: {} },
+    to: { parts: null, align: { y: "min" } },
+    along: "y",
+  },
+  equals: 0,
+  within: 1e-9,
+};
+
+/** The model spans one of its own dimensions along one axis. */
+function measures(
+  along: "x" | "y" | "z",
+  dimension: string,
+): IArchetypePromise {
+  return {
+    name: `the model spans its ${dimension} along ${along}`,
+    read: { type: "extent", along },
+    equals: { read: { type: "dimension", id: dimension } },
+    within: 1e-9,
+  };
+}
+
+/** The facts that make each small good right. */
+export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
+  "goods-feeding-bottle": {
+    create: () => AutoMovieArchetypeFeedingBottle.create(),
+    promises: [
+      RESTING,
+      {
+        name: "the teat's tip is at the bottle's height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "teat" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+      {
+        name: "a hand closes round a 6 cm barrel",
+        read: { type: "extent", along: "x" },
+        equals: 0.06,
+        within: 1e-9,
+      },
+    ],
+  },
+  "goods-comb": {
+    create: () => AutoMovieArchetypeComb.create(),
+    promises: [
+      measures("z", "length"),
+      measures("y", "width"),
+      measures("x", "thickness"),
+    ],
+  },
+  "goods-tissue": {
+    create: () => AutoMovieArchetypeTissue.create(),
+    promises: [
+      RESTING,
+      measures("x", "width"),
+      measures("y", "thickness"),
+      measures("z", "length"),
+    ],
+  },
+  "goods-paper-sheet": {
+    create: () => AutoMovieArchetypePaper.create(),
+    promises: [
+      RESTING,
+      measures("x", "width"),
+      measures("y", "thickness"),
+      measures("z", "length"),
+      {
+        name: "the near pinch is 2 cm in from the near edge",
+        read: {
+          type: "distance",
+          from: { site: "grip" },
+          to: { parts: null, align: { z: "max" } },
+          along: "z",
+        },
+        equals: 0.02,
+        within: 1e-9,
+      },
+    ],
+  },
+  "goods-folded-map-overopened-refused": {
+    create: () => AutoMovieArchetypePaper.create({ format: "foldedMap" }),
+    state: { fold: 181 },
+    refused: true,
+  },
+  "goods-easel": {
+    create: () => ({ success: true, value: AutoMovieArchetypeEasel.create() }),
+    promises: [
+      RESTING,
+      {
+        name: "the canvas is centred 1.35 m above the floor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "canvas" },
+          along: "y",
+        },
+        equals: 1.35,
+        within: 1e-9,
+      },
+    ],
+  },
+};
