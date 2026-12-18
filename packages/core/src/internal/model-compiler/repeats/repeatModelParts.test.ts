@@ -387,6 +387,88 @@ describe("repeatModelParts", () => {
     );
   });
 
+  it("runs a flat bar at every brace over all the bars, from the first's face to the last's", () => {
+    // A cell front: three bars 0.1 m apart, flat bars every 0.25 m from one
+    // brace up to below the ceiling at 1 m, each from the plane of the first
+    // bar's outer face to that of the last's.
+    const face = (
+      copy: "first" | "last",
+      x: "min" | "max",
+      toward: number,
+    ): IAutoMovieModelAnchor => ({
+      part: null,
+      cast: {
+        from: { part: null },
+        toward: { x: toward, y: 0, z: 0 },
+        stop: {
+          plane: { part: "bar", copy, align: { x }, turn: { z: 90 } },
+        },
+      },
+    });
+    const changes: Partial<IAutoMovieModelDeclaration> = {
+      parts: [
+        {
+          id: "bar",
+          shape: {
+            type: "strut",
+            radius: 0.01,
+            from: { part: null },
+            to: { part: null, offset: { y: 1 } },
+          },
+        },
+        {
+          id: "flat",
+          shape: {
+            type: "plate",
+            width: 0.03,
+            thickness: 0.005,
+            from: face("first", "min", -1),
+            to: face("last", "max", 1),
+            across: { x: 0, y: 1, z: 0 },
+            // Behind the bars: the plate's +Y here is the model's +Z.
+            lies: "below",
+          },
+        },
+      ],
+      repeats: [
+        {
+          parts: ["bar"],
+          course: { ...LINE, align: "center" },
+          count: 3,
+          spacing: 0.1,
+        },
+        {
+          parts: ["flat"],
+          at: { part: null, offset: { y: 0.25 } },
+          course: { type: "line", along: "y", align: "min", length: 0.75, space: "start" },
+          spacing: 0.25,
+        },
+      ],
+    };
+    const ids: string[] = compile(changes).parts.map(({ id }) => id);
+    assert.deepEqual(ids.filter((id) => id.startsWith("flat")), [
+      "flat-0",
+      "flat-1",
+      "flat-2",
+    ]);
+    const ends = find(
+      [0, 1, 2].flatMap((i) => [
+        { part: `flat-${i}`, align: { z: "min" } } as const,
+        { part: `flat-${i}`, align: { z: "max" } } as const,
+      ]),
+      changes,
+    );
+    // The plate lies on its line by its front face, its middle half its
+    // thickness behind.
+    [0.25, 0.5, 0.75].forEach((height, i) => {
+      for (const [end, x] of [
+        [ends[2 * i]!, -0.11],
+        [ends[2 * i + 1]!, 0.11],
+      ] as const)
+        assert.ok(vclose(end.origin, { x, y: height, z: -0.0025 }, 1e-12));
+    });
+  });
+
   it("repeats a pattern of steps and numbers the copies as stated", () => {
     const keys = boxes({
       course: LINE,
