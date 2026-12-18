@@ -51,6 +51,44 @@ describe("a boat's catalogue hulls", (): void => {
     assert.equal(hull({ kind: "launch", model: "thamesSkiff" }), undefined);
   });
 
+  for (const kind of ["rowboat", "canoe"] as const)
+    test(`draws each ${kind} as one read hull whole, over 200 seeds`, (): void => {
+      const named = new Map<string, unknown>();
+      const drawn = new Set<string>();
+      for (let seed: number = 0; seed < 200; ++seed) {
+        const boat = requireArchetypeFixture(
+          AutoMovieArchetypeBoat.create({ kind }, seed),
+        );
+        const model = boat.provenance.models[
+          "model"
+        ] as AutoMovieArchetypeBoat.Model;
+        const layup = boat.provenance.models["layup"] as
+          | AutoMovieArchetypeBoat.Layup
+          | undefined;
+        const key: string = `${model}/${layup ?? ""}`;
+        if (!named.has(key))
+          named.set(
+            key,
+            requireArchetypeFixture(
+              AutoMovieArchetypeBoat.create({
+                kind,
+                model,
+                ...(layup === undefined ? {} : { layup }),
+              }),
+            ).dimensions,
+          );
+        const { length, beam, depth, mass } = boat.dimensions;
+        const whole = named.get(key) as typeof boat.dimensions;
+        assert.deepEqual(
+          [length, beam, depth, mass],
+          [whole.length, whole.beam, whole.depth, whole.mass],
+          `seed ${seed}: ${key}`,
+        );
+        drawn.add(model);
+      }
+      assert.deepEqual([...drawn].sort(), [...HULLS[kind]].sort());
+    });
+
   test("gives a rowboat one rower with two oars, and a canoe none", (): void => {
     const sheet = (kind: AutoMovieArchetypeBoat.Kind) =>
       AutoMovieArchetypeBoat.vehicle(
