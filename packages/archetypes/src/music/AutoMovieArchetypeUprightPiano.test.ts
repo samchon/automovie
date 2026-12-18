@@ -17,7 +17,9 @@ describe("AutoMovieArchetypeUprightPiano", (): void => {
         );
         assert.ok(made.success, `octave ${octave} seed ${seed}`);
         const piano = made.value;
-        const step = piano.dimensions.octave / 7;
+        const span = piano.dimensions.octave;
+        assert.ok(span !== undefined, "the piano publishes its octave span");
+        const step = span / 7;
         const at = (key: number) =>
           piano.affordance(`key${key}`).frame.translation;
         const keys = Array.from({ length: 88 }, (_, key) => key + 1);
