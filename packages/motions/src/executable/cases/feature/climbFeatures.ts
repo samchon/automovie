@@ -8,6 +8,8 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanBar } from "../../../templates/activity/exercise/AutoMovieMotionHumanBar";
 import { AutoMovieMotionHumanLadderTreeClimb } from "../../../templates/locomotion/climbing/AutoMovieMotionHumanLadderTreeClimb";
 import { AutoMovieMotionHumanLedge } from "../../../templates/locomotion/climbing/AutoMovieMotionHumanLedge";
+import { AutoMovieMotionHumanTerrain } from "../../../templates/locomotion/terrain/AutoMovieMotionHumanTerrain";
+import { toolCaseContact } from "../internal/toolCaseContact";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -42,6 +44,37 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
           }),
         ),
         { type: "end", base: "hanging" },
+      ],
+    },
+    {
+      // A scramble carries the body from the floor onto a ledge it faces.
+      name: "climb-scramble-ledge",
+      performers: [PERFORMER],
+      props: [ledge()],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "scramble",
+        template: AutoMovieMotionHumanTerrain.scramble,
+        params: { on: { kind: "prop", subject: "ledge", point: "top" } },
+      }).node,
+      promises: [
+        { type: "order", instants: ["handsFree", "stance3"] },
+        {
+          type: "travel",
+          point: { type: "joint", bone: "hips" },
+          from: { type: "film", bound: "start" },
+          to: { type: "film", bound: "end" },
+          measure: "height",
+          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
+        ...(["leftFoot", "rightFoot"] as const).map(
+          (part): IMotionFeaturePromise => ({
+            type: "contact",
+            part,
+            open: true,
+            during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+          }),
+        ),
+        { type: "end", base: "standing" },
       ],
     },
     ...(["left", "right"] as const).map(
@@ -159,6 +192,30 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
       }),
     ),
   ];
+}
+
+/** A ledge whose level top starts ahead of the performer, at knee height. */
+function ledge(): IAutoMovieMotionHumanProp {
+  return {
+    subject: "ledge",
+    frame: {
+      position: { x: 0, y: 0.5, z: 0.4 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+    points: {
+      top: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
+    },
+    shapes: [],
+    affordances: [
+      toolCaseContact(
+        "top",
+        "ledge",
+        { x: 0, y: 0, z: 0 },
+        { x: 0, y: 1, z: 0 },
+        { x: 1, y: 0, z: 0 },
+      ),
+    ],
+  };
 }
 
 /** The performer takes the rim and stays hanging from it. */
