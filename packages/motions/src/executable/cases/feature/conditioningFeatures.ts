@@ -1,0 +1,89 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import type { AutoMovieHumanSide } from "@automovie/interface";
+
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+/**
+ * The A-skip: each repetition drives, loads, takes off, lands and absorbs in
+ * that order, the driven knee stands at the angles asked at takeoff, and the
+ * driven side alternates from the lead.
+ */
+export function conditioningFeatures(): readonly IMotionFeatureCase[] {
+  return (["left", "right"] as const).map(
+    (lead): IMotionFeatureCase => {
+      const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+      return {
+        name: `conditioning-a-skip-${lead}`,
+        performers: [{ subject: "a", body: "m-average" }],
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "skip",
+          template: AutoMovieMotionHumanWorkout.aSkip,
+          params: {
+            count: 2,
+            lead,
+            timing: TIMING,
+            dip: 20,
+            knee: KNEE,
+            arms: [45, 20, 90],
+          },
+        }).node,
+        promises: [
+          {
+            type: "order",
+            instants: [1, 2].flatMap((n) =>
+              ["drive", "loaded", "takeoff", "landed", "absorbed"].map((event) =>
+                at(`${event}${n}`),
+              ),
+            ),
+          },
+          ...driven(lead, 1),
+          ...driven(other, 2),
+          { type: "end", base: "standing" },
+        ],
+      };
+    },
+  );
+}
+
+/** The driven side's thigh and knee stand at the asked flexions at takeoff. */
+function driven(
+  side: AutoMovieHumanSide,
+  repetition: number,
+): IMotionFeaturePromise[] {
+  const angle: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
+  return (
+    [
+      [`${side}UpperLeg`, KNEE[0]],
+      [`${side}LowerLeg`, KNEE[1]],
+    ] as const
+  ).map(
+    ([bone, degrees]): IMotionFeaturePromise => ({
+      type: "bend",
+      bone,
+      axis: "flexion",
+      minimum: degrees - angle,
+      maximum: degrees + angle,
+      during: { type: "at", instants: [at(`takeoff${repetition}`)] },
+    }),
+  );
+}
+
+/** An event of the skip. */
+function at(event: string): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", event, action: "skip" };
+}
+
+/** The driven hip and knee flexions the case asks for, degrees. */
+const KNEE = [80, 90] as const;
+
+/** Seconds the case asks of each part of a repetition. */
+const TIMING = {
+  drive: 0.25,
+  push: 0.1,
+  flight: 0.2,
+  absorb: 0.1,
+  return: 0.2,
+} as const;
