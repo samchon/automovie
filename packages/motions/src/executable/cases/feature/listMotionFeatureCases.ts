@@ -10,6 +10,8 @@ import { gazeFeatures } from "./gazeFeatures";
 import { armWrestleFeatures } from "./armWrestleFeatures";
 import { grapplingFeatures } from "./grapplingFeatures";
 import { everydayFeatures } from "./everydayFeatures";
+import { floorStretchFeatures } from "./floorStretchFeatures";
+import { conditioningFeatures } from "./conditioningFeatures";
 import { jugglingFeatures } from "./jugglingFeatures";
 import { courtFeatures } from "./courtFeatures";
 import { crossbowFeatures } from "./crossbowFeatures";
@@ -86,6 +88,8 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["gaze", gazeFeatures],
     ["juggling", jugglingFeatures],
     ["everyday", everydayFeatures],
+    ["floorStretch", floorStretchFeatures],
+    ["conditioning", conditioningFeatures],
     ["apparatus", apparatusFeatures],
     ["expressive", expressiveFeatures],
     ["affordance", affordanceFeatures],
