@@ -17,6 +17,7 @@ import { test } from "vitest";
 
 import { AutoMovieMotionHumanFoot, AutoMovieMotionHumanPosture } from "../../index";
 import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
+import { prepareFootPlant } from "../motion-compiler/support/prepareFootPlant";
 import { reachLeg } from "../reach/reachLeg";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -100,8 +101,12 @@ test("automatic placement preserves the turned support rather than its entry ank
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
   const phases: NonNullable<ReturnType<typeof prepareAuthoredHumanPhase<never>>["value"]> =
     requireMotionValue(prepareAuthoredHumanPhase(context, { approach: 1, hold: 0.5, release: 1 }));
-  const pivot: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanFoot.pivot(context, {
-    phases, side: "left", point: "ball", yaw: 15, heel: 10, start: "start", end: "contact", back: "end",
+  const operation: ReturnType<typeof AutoMovieMotionHumanFoot.pivot> = AutoMovieMotionHumanFoot.pivot({
+    side: "left", point: "ball", yaw: 15, heel: 10, start: "start", end: "contact", back: "end",
+  });
+  const pivot: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareFootPlant(context, {
+    ...operation.props,
+    phases,
   }));
   const fixed: IAutoMovieMotionHumanActionContext = { ...context, beneath: [pivot] };
   const time: number = phases.time("contact");

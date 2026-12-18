@@ -41,6 +41,8 @@ import { measureStepStance } from "../step/measureStepStance";
 import { humanTracePlace } from "../trace-placement/humanTracePlace";
 import { prepareTrunkTurn } from "../motion-compiler/reach/trunk/prepareTrunkTurn";
 import { prepareTrunkWithinReach } from "../motion-compiler/reach/trunk/prepareTrunkWithinReach";
+import { prepareBaseTravel } from "../motion-compiler/support/prepareBaseTravel";
+import { prepareFootPlant } from "../motion-compiler/support/prepareFootPlant";
 import type { IHumanTrunkCrouchRoom } from "../trunk-crouch/IHumanTrunkCrouchRoom";
 import { prepareHumanTrunkCrouchRoom } from "../trunk-crouch/prepareHumanTrunkCrouchRoom";
 import { prepareHumanTrunkPoseFooting } from "../trunk-pose/prepareHumanTrunkPoseFooting";
@@ -1034,31 +1036,29 @@ export function recourse(
   }
   if (risen !== undefined)
     for (const foot of ["left", "right"] as const) {
+      const operation: ReturnType<typeof AutoMovieMotionHumanFoot.rock> = AutoMovieMotionHumanFoot.rock({
+        side: foot,
+        point: "ball",
+        angle: risen.angle,
+        start: risen.from,
+        peak: risen.peak,
+        holdEnd: risen.until,
+        end: uprightName,
+      });
       const refusal: ReturnType<typeof place> = place(
-        AutoMovieMotionHumanFoot.rock(context, {
-          phases: props.phases,
-          side: foot,
-          point: "ball",
-          angle: risen.angle,
-          start: risen.from,
-          peak: risen.peak,
-          holdEnd: risen.until,
-          end: uprightName,
-        }),
+        prepareFootPlant(context, { ...operation.props, phases: props.phases }),
       );
       if (refusal !== undefined) return refusal;
     }
   if (stepped !== undefined) {
-    const step: ReturnType<typeof AutoMovieMotionHumanStep.toward> = AutoMovieMotionHumanStep.toward(
-      context,
-      {
-        phases: props.phases,
-        target: { type: "world", transform: stepped.root },
-        start: stepped.from,
-        end: stepped.to,
-      },
+    const operation: ReturnType<typeof AutoMovieMotionHumanStep.toward> = AutoMovieMotionHumanStep.toward({
+      target: { type: "world", transform: stepped.root },
+      start: stepped.from,
+      end: stepped.to,
+    });
+    const refusal: ReturnType<typeof place> = place(
+      prepareBaseTravel(context, { ...operation.props, phases: props.phases }),
     );
-    const refusal: ReturnType<typeof place> = place(step);
     if (refusal !== undefined) return refusal;
   }
   if (climb.leans.length !== 0) {
