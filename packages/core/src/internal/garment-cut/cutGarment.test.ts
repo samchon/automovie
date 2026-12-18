@@ -553,6 +553,17 @@ describe("cutGarment", () => {
     assert.deepEqual(result.errors[2]!.feasible, {
       kind: "range", minimum: 0, maximum: 0.4, unit: "", open: "both",
     });
+    // A stated count the drawing reads is named by its own range alone.
+    const steps = (segments: number): Declaration => ({
+      ...sewn,
+      pieces: sewn.pieces.map((piece) => ({
+        ...piece,
+        runs: piece.runs.map((run) => run.id === "waist" ? { ...run, bend: { x: 0, y: 0.45 }, segments } : run),
+      })),
+      limits: [{ path: "segments", value: segments, minimum: 1, reason: "a curve has steps" }],
+    });
+    cut(steps(8));
+    refuse(steps(NaN), "segments");
     // A stated input's own range names it before the figures computed from it.
     refuse({
       ...sewn,

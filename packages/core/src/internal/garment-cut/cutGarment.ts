@@ -58,7 +58,14 @@ export function cutGarment(
   const { name, pieces, seams, density, spacing } = declaration;
   const closures = declaration.closures ?? [];
   const limits = declaration.limits ?? [];
-  errors.push(...checkGarmentReferences(declaration), ...known(declaration, limits));
+  const inputs = known(declaration, limits);
+  // A value the family refuses by its own range is named there, not again where
+  // the drawing reads it.
+  errors.push(
+    ...checkGarmentReferences(declaration).filter(({ value }) =>
+      !inputs.length || typeof value !== "number" || Number.isFinite(value)),
+    ...inputs,
+  );
   if (errors.length) return refused();
 
   const solution: Record<string, number> = solveGarmentUnknowns(declaration, errors, figures);
