@@ -3,6 +3,7 @@ import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { IAutoMovieImage } from "../material/IAutoMovieImage";
 import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
+import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { AutoMovieAssetOrigin } from "./AutoMovieAssetOrigin";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
@@ -76,6 +77,14 @@ export interface IAutoMovieModel {
 
   /** Materials referenced by the parts. */
   materials: IAutoMovieMaterial[];
+
+  /**
+   * The beam every blade of a leafy part turns on in the wind, by the id of one
+   * of `parts`, as the model compiler publishes it
+   * (`IAutoMovieCompiledModel.stems`). Absent and empty both mean no part
+   * turns its leaves in the wind.
+   */
+  stems?: Readonly<Record<string, IAutoMovieMotionBranch>>;
 
   /**
    * The material class this model sounds as in a contact event. Omitted, the

@@ -18,6 +18,7 @@ export function publishCompiledModel(
     body: describeBody(model),
     affordances: model.affordances,
     materials: model.materials,
+    ...(Object.keys(model.stems).length === 0 ? {} : { stems: model.stems }),
     ...(model.acoustic === undefined ? {} : { acoustic: model.acoustic }),
     asset: null,
   };

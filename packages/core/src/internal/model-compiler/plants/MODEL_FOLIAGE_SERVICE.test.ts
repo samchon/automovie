@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { compileModelDeclaration } from "../compileModelDeclaration";
+import { publishCompiledModel } from "../publishCompiledModel";
 import { shadeModelBlades } from "./shadeModelBlades";
 
 const BLADE: IAutoMovieModelShapeFoliage["blade"] = {
@@ -251,6 +252,15 @@ describe("MODEL_FOLIAGE_SERVICE", () => {
     assert.ok(nclose(area, (0.1 * 0.01) / 2, 1e-15));
     assert.deepEqual(rest, { ...STEM, tip: STEM.radius });
     assert.deepEqual(model([{ id: "leaves", shape: TUFT }]).stems, {});
+  });
+
+  it("carries the stems to the model a scene reads, by the same part ids", () => {
+    const leafy = model([{ id: "leaves", shape: { ...TUFT, stem: STEM } }]);
+    assert.deepEqual(publishCompiledModel(leafy).stems, leafy.stems);
+    assert.equal(
+      "stems" in publishCompiledModel(model([{ id: "leaves", shape: TUFT }])),
+      false,
+    );
   });
 });
 
