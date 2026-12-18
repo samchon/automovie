@@ -434,6 +434,56 @@ describe("compileModelDeclaration", () => {
     assert.deepEqual(compile(), compile());
   });
 
+  it("gives every part of one shape its own data", () => {
+    const twin: IAutoMovieModelElement = { ...FRAME, id: "twin" };
+    const changes: Partial<IAutoMovieModelDeclaration> = {
+      parts: [...DOOR.parts, twin],
+      connections: [
+        ...(DOOR.connections ?? []),
+        { parent: { part: "frame", align: { x: "min" } }, child: { part: "twin", align: { x: "max" } } },
+      ],
+    };
+    const model: IAutoMovieCompiledModel = compile(changes);
+    const of = (id: string) => model.parts.find((part) => part.id === id)!.geometry;
+    const [frame, other] = [of("frame"), of("twin")];
+    assert.deepEqual(frame, other);
+    assert.notEqual(frame, other);
+    const before: string = JSON.stringify(other);
+    (frame as { shape: { width: number } }).shape.width = -1;
+    assert.equal(JSON.stringify(other), before);
+    assert.deepEqual(compile(changes).parts.find((part) => part.id === "frame")!.geometry, other);
+
+    // Cells of one convex shape too.
+    const corner: IAutoMovieModelElement = {
+      id: "corner",
+      shape: {
+        type: "convex",
+        points: [
+          { x: 0, y: 0, z: 0 },
+          { x: 1, y: 0, z: 0 },
+          { x: 0, y: 1, z: 0 },
+          { x: 0, y: 0, z: 1 },
+        ],
+      },
+    };
+    const result = compileModelDeclaration({
+      name: "corners",
+      dimensions: DOOR.dimensions,
+      parts: [corner, { ...corner, id: "copy" }],
+      connections: [],
+      physics: null,
+    });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    const { cells } = result.value.model;
+    const [one, two] = [cells.get("corner")!, cells.get("copy")!];
+    assert.deepEqual(one, two);
+    assert.notEqual(one, two);
+    for (const [id, cell] of [["corner", one], ["copy", two]] as const)
+      assert.equal(cell.geometry, result.value.model.parts.find((part) => part.id === id)!.geometry);
+    (one.points as IAutoMovieVector3[])[0] = { x: 9, y: 9, z: 9 };
+    assert.deepEqual(two.points[0], { x: 0, y: 0, z: 0 });
+  });
+
   it("covers three repeated thirds of a crown across its bands", () => {
     const steps: number[] = [0, 1, 2, 3, 4, 5, 6].map((k) => k / 6);
     for (const height of steps.map((t) => 1.524 + t * (6.096 - 1.524)))
