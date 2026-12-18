@@ -67,6 +67,7 @@ import { helmetFeatures } from "./helmetFeatures";
 import { medalFeatures } from "./medalFeatures";
 import { floorStationFeatures } from "./floorStationFeatures";
 import { lineWalkFeatures } from "./lineWalkFeatures";
+import { fastenFeatures } from "./fastenFeatures";
 import { percussionFeatures } from "./percussionFeatures";
 import { conditioningMachineFeatures } from "./conditioningMachineFeatures";
 import { dogPartnerFeatures } from "./dogPartnerFeatures";
@@ -172,6 +173,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["medal", medalFeatures],
     ["floor", floorStationFeatures],
     ["lineWalk", lineWalkFeatures],
+    ["fasten", fastenFeatures],
     ["percussion", percussionFeatures],
     ["machine", conditioningMachineFeatures],
     ["dogPartner", dogPartnerFeatures],
