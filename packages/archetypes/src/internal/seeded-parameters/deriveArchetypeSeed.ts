@@ -19,8 +19,5 @@ import { AutoMovieCoreRandom } from "@automovie/core";
  * @returns The part's seed, an integer in [0, 2^52).
  */
 export function deriveArchetypeSeed(seed: number, ...ids: string[]): number {
-  return Number.parseInt(
-    AutoMovieCoreRandom.deriveSeed(String(seed), ...ids).slice(0, 13),
-    16,
-  );
+  return AutoMovieCoreRandom.deriveNumericSeed(seed, ...ids);
 }

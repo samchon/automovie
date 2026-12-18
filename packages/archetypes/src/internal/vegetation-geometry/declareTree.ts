@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -49,14 +50,48 @@ export function declareTree(
   >;
   const { kind } = dimensions.choices;
   const { b0, b1, stemWood, stemBark } = TREE_JENKINS[kind];
-  const centimetres: number = dbh / AutoMovieArchetypeUnits.CENTIMETRE;
-  const stem: number =
-    Math.exp(stemWood[0] + stemWood[1] / centimetres) +
-    Math.exp(stemBark[0] + stemBark[1] / centimetres);
-  const total: number =
-    Math.exp(b0 + b1 * Math.log(centimetres)) * (1 + moisture);
-  const base: number = height * crownBase;
-  const radius: number = dbh / 2;
+  const { derive } = AutoMovieCoreModelCompiler;
+  const centimetres: number = derive(
+    { terms: [{ factor: 1, powers: { dbh: { per: AutoMovieArchetypeUnits.CENTIMETRE, power: 1 } } }] },
+    { dbh },
+  );
+  // Jenkins Table 4 in power form, exp(b0) times diameter to b1.
+  const dry: number = derive(
+    { terms: [{ factor: 1, powers: { centimetres: b1 }, exponent: [{ factor: b0 }] }] },
+    { centimetres },
+  );
+  const total: number = derive(
+    { terms: [{ factor: dry }, { factor: dry, powers: { moisture: 1 } }] },
+    { moisture },
+  );
+  const trunk: number = derive(
+    {
+      terms: [stemWood, stemBark].map(([intercept, slope]) => ({
+        factor: total,
+        exponent: [
+          { factor: intercept },
+          { factor: slope, powers: { centimetres: -1 } },
+        ],
+      })),
+    },
+    { centimetres },
+  );
+  const base: number = derive(
+    { terms: [{ factor: height, powers: { crownBase: 1 } }] },
+    { crownBase },
+  );
+  const depth: number = derive(
+    { terms: [{ factor: height }, { factor: -1, powers: { base: 1 } }] },
+    { base },
+  );
+  const radius: number = derive(
+    { terms: [{ factor: 0.5, powers: { dbh: 1 } }] },
+    { dbh },
+  );
+  const branchRadius: number = branches === 0 ? 0 : derive(
+    { terms: [{ factor: 0.5, powers: { branchDiameter: 1 } }] },
+    { branchDiameter },
+  );
   const bark: string = "#6b4a2b";
   const leaf: string = "#4f6b3a";
   const oak: boolean = kind === "whiteOak";
@@ -76,9 +111,17 @@ export function declareTree(
             density: { as: "trunk" },
             shape: {
               type: "strut",
-              radius: branchDiameter / 2,
+              radius: branchRadius,
               from: { part: null },
-              to: { part: null, reach: { z: radius + branchLength } },
+              to: {
+                part: null,
+                reach: {
+                  z: derive(
+                    { terms: [{ factor: radius }, { factor: 1, powers: { branchLength: 1 } }] },
+                    { branchLength },
+                  ),
+                },
+              },
             },
           },
         ];
@@ -90,7 +133,7 @@ export function declareTree(
       {
         id: "trunk",
         color: bark,
-        mass: stem * total,
+        mass: trunk,
         shape: { type: "cylinder", radius, height: base },
       },
       ...limbs,
@@ -100,7 +143,10 @@ export function declareTree(
         // The drawn oak replaces the ball; the ball keeps the crown's mass and
         // collider and draws nothing.
         ...(oak ? { opacity: 0 } : {}),
-        shape: { type: "sphere", radius: (height - base) / 2 },
+        shape: {
+          type: "sphere",
+          radius: derive({ terms: [{ factor: 0.5, powers: { depth: 1 } }] }, { depth }),
+        },
       },
       ...(oak
         ? [
@@ -111,7 +157,7 @@ export function declareTree(
               shape: {
                 type: "growth",
                 ...TREE_OAK_WOOD,
-                height: height - base,
+                height: depth,
                 radius,
               },
             } satisfies IAutoMovieModelElement,
@@ -160,10 +206,15 @@ export function declareTree(
                   at: {
                     part: null,
                     turn: { y: -90 },
-                    reach: { x: radius + branchLength / 2 },
+                    reach: {
+                      x: derive(
+                        { terms: [{ factor: radius }, { factor: 0.5, powers: { branchLength: 1 } }] },
+                        { branchLength },
+                      ),
+                    },
                   },
                   length: branchLength,
-                  radius: branchDiameter / 2,
+                  radius: branchRadius,
                   bears,
                 },
                 {
@@ -173,8 +224,11 @@ export function declareTree(
                   at: {
                     part: null,
                     reach: {
-                      y: branchDiameter / 2,
-                      z: radius + TREE_SEAT_OUT,
+                      y: branchRadius,
+                      z: derive(
+                        { terms: [{ factor: TREE_SEAT_OUT }, { factor: 1, powers: { radius: 1 } }] },
+                        { radius },
+                      ),
                     },
                   },
                   astride: true,
