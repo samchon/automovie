@@ -12,6 +12,7 @@ import type {
 import { layOnLine } from "../../internal/aimed-line/layOnLine";
 import { sightLine } from "../../internal/aimed-line/sightLine";
 import { performLayered } from "../../internal/layered-action/performLayered";
+import { THEN_OPERAND } from "../../internal/layered-action/THEN_OPERAND";
 import { CROSSBOW_POSES } from "../../internal/siege/CROSSBOW_POSES";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
@@ -444,7 +445,7 @@ export namespace AutoMovieMotionHumanCrossbow {
         type: "holdsProp",
         side,
         prop: crossbow,
-        ["then"]: AutoMovieMotionHumanCustody.prepareCarry({
+        [THEN_OPERAND]: AutoMovieMotionHumanCustody.prepareCarry({
           prop: crossbow,
           sides: [side],
           start: "start",

@@ -18,6 +18,7 @@ import { layOnLine } from "../../../internal/aimed-line/layOnLine";
 import { sightLine } from "../../../internal/aimed-line/sightLine";
 import type { ILayeredAction } from "../../../internal/layered-action/ILayeredAction";
 import { performLayered } from "../../../internal/layered-action/performLayered";
+import { THEN_OPERAND } from "../../../internal/layered-action/THEN_OPERAND";
 import { RIFLE_BLADED_YAW } from "../../../internal/rifle-drill/RIFLE_BLADED_YAW";
 import { RIFLE_DRILL_POSES } from "../../../internal/rifle-drill/RIFLE_DRILL_POSES";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
@@ -433,7 +434,7 @@ export namespace AutoMovieMotionHumanRifle {
           type: "holdsProp",
           side: support,
           prop: rifle,
-          ["then"]: AutoMovieMotionHumanCustody.prepareCarry({
+          [THEN_OPERAND]: AutoMovieMotionHumanCustody.prepareCarry({
             prop: rifle,
             sides: [support],
             start: "start",
