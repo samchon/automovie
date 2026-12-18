@@ -1,10 +1,19 @@
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPartTrunkCrouch,
   IAutoMovieMotionHumanPartTrunkHead,
   IAutoMovieMotionHumanPartTrunkLean,
   IAutoMovieMotionHumanPartTrunkTurn,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
+  IAutoMovieResult,
 } from "@automovie/interface";
+
+import { prepareAuthoredHumanTrunkLean } from "../../../../internal/trunk-authoring/prepareAuthoredHumanTrunkLean";
+import { prepareAuthoredHumanTrunkTurn } from "../../../../internal/trunk-authoring/prepareAuthoredHumanTrunkTurn";
+import { prepareHumanTrunkWithinReach } from "../../../../internal/trunk-clearance/prepareHumanTrunkWithinReach";
+import { prepareAuthoredHumanTrunkCrouch } from "../../../../internal/trunk-crouch/prepareAuthoredHumanTrunkCrouch";
 
 /**
  * Declares how the trunk moves over planted feet.
@@ -31,8 +40,51 @@ export namespace AutoMovieMotionHumanTrunk {
    */
   export function lean<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanTrunk.ILean<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartTrunkLean<Instant> {
-    return { type: "trunkLean", props };
+  ): IAutoMovieMotionHumanPartTrunkLean<Instant>;
+
+  /**
+   * Prepare the lean now, in an action's context.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the interval, the direction and angle, the share
+   *   and the goals kept within reach.
+   * @returns The prepared lean, or a refusal with no part.
+   */
+  export function lean<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanTrunk.ILean<Instant>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
+
+  export function lean<Instant extends string>(
+    first:
+      | IAutoMovieMotionHumanActionContext
+      | Omit<IAutoMovieMotionHumanTrunk.ILean<Instant>, "phases">,
+    props?: IAutoMovieMotionHumanTrunk.ILean<Instant>,
+  ): IAutoMovieMotionHumanPartTrunkLean<Instant> | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    if (props === undefined)
+      return {
+        type: "trunkLean",
+        props: first as Omit<IAutoMovieMotionHumanTrunk.ILean<Instant>, "phases">,
+      };
+    return prepareAuthoredHumanTrunkLean<Instant>(
+      first as IAutoMovieMotionHumanActionContext,
+      props,
+    );
+  }
+
+  /**
+   * Lean the trunk by the least forward hinge about the hip joints that keeps
+   * every goal of an act within reach.
+   *
+   * @param context The occurrence's context.
+   * @param props The leans the act's parts ask for.
+   * @returns The prepared lean, or a refusal with no part.
+   */
+  export function within(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanTrunk.IWithin,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    return prepareHumanTrunkWithinReach(context, props);
   }
 
   /**
@@ -66,8 +118,35 @@ export namespace AutoMovieMotionHumanTrunk {
    */
   export function turn<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanTrunk.ITurn<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartTrunkTurn<Instant> {
-    return { type: "trunkTurn", props };
+  ): IAutoMovieMotionHumanPartTrunkTurn<Instant>;
+
+  /**
+   * Prepare the turn now, in an action's context.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the interval, the yaw or target and the head.
+   * @returns The prepared turn, or a refusal with no part.
+   */
+  export function turn<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanTrunk.ITurn<Instant>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
+
+  export function turn<Instant extends string>(
+    first:
+      | IAutoMovieMotionHumanActionContext
+      | Omit<IAutoMovieMotionHumanTrunk.ITurn<Instant>, "phases">,
+    props?: IAutoMovieMotionHumanTrunk.ITurn<Instant>,
+  ): IAutoMovieMotionHumanPartTrunkTurn<Instant> | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    if (props === undefined)
+      return {
+        type: "trunkTurn",
+        props: first as Omit<IAutoMovieMotionHumanTrunk.ITurn<Instant>, "phases">,
+      };
+    return prepareAuthoredHumanTrunkTurn<Instant>(
+      first as IAutoMovieMotionHumanActionContext,
+      props,
+    );
   }
 
   /**
@@ -83,8 +162,36 @@ export namespace AutoMovieMotionHumanTrunk {
    */
   export function crouch<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanTrunk.ICrouch<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartTrunkCrouch<Instant> {
-    return { type: "trunkCrouch", props };
+  ): IAutoMovieMotionHumanPartTrunkCrouch<Instant>;
+
+  /**
+   * Prepare the crouch now, in an action's context.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the interval, the depth, the inclination and the
+   *   planted legs.
+   * @returns The prepared crouch, or a refusal with no part.
+   */
+  export function crouch<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanTrunk.ICrouch<Instant>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
+
+  export function crouch<Instant extends string>(
+    first:
+      | IAutoMovieMotionHumanActionContext
+      | Omit<IAutoMovieMotionHumanTrunk.ICrouch<Instant>, "phases">,
+    props?: IAutoMovieMotionHumanTrunk.ICrouch<Instant>,
+  ): IAutoMovieMotionHumanPartTrunkCrouch<Instant> | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    if (props === undefined)
+      return {
+        type: "trunkCrouch",
+        props: first as Omit<IAutoMovieMotionHumanTrunk.ICrouch<Instant>, "phases">,
+      };
+    return prepareAuthoredHumanTrunkCrouch<Instant>(
+      first as IAutoMovieMotionHumanActionContext,
+      props,
+    );
   }
 
   /**

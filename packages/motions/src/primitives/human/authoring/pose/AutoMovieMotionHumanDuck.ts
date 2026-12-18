@@ -1,10 +1,20 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanDuck,
   IAutoMovieMotionHumanPartKeepClear,
 } from "@automovie/interface";
 
 /** Declares the head passing under something it would otherwise strike. */
 export namespace AutoMovieMotionHumanDuck {
+  /**
+   * The joints a duck bows, from the lower spine to the head.
+   *
+   * @returns A fresh list of the bones.
+   */
+  export function bowJoints(): AutoMovieHumanoidBone[] {
+    return ["spine", "chest", "upperChest", "neck", "head"];
+  }
+
   /**
    * Keep the head below an edge while the body passes it: a low lintel, a car's
    * roof rail, a branch.
