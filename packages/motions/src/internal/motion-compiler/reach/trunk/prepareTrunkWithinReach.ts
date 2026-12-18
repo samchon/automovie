@@ -14,47 +14,46 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { defaultsNumber } from "../defaults/defaultsNumber";
-import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
-import { readHumanHeadTargetTolerance } from "../head-placement/readHumanHeadTargetTolerance";
-import { rightHumanHeadPlacement } from "../head-placement/rightHumanHeadPlacement";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
-import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
-import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
-import { readHumanLimits } from "../reach-range/readHumanLimits";
-import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
-import { influenceArcKeyTimes } from "../trunk-authoring/influenceArcKeyTimes";
-import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
-import type { IHumanTrunkPoseWrist } from "../trunk-pose/IHumanTrunkPoseWrist";
-import type { IInterval } from "../trunk-pose/IInterval";
-import { prepareHumanTrunkPoseAxis } from "../trunk-pose/prepareHumanTrunkPoseAxis";
-import { prepareHumanTrunkPoseHingeRanges } from "../trunk-pose/prepareHumanTrunkPoseHingeRanges";
-import { prepareHumanTrunkPoseLean } from "../trunk-pose/prepareHumanTrunkPoseLean";
-import { HUMAN_TRUNK_BACK_HINGE } from "./HUMAN_TRUNK_BACK_HINGE";
-import type { IHumanTrunkWithinHinge } from "./IHumanTrunkWithinHinge";
-import type { IHumanTrunkWithinHingeKey } from "./IHumanTrunkWithinHingeKey";
-import type { IHumanTrunkWithinWristGoal } from "./IHumanTrunkWithinWristGoal";
-import { clampClosestTrunkHinge } from "./clampClosestTrunkHinge";
-import { isHumanTrunkHingeEffector } from "./isHumanTrunkHingeEffector";
-import { prepareHumanTrunkHeldLeanAmount } from "./prepareHumanTrunkHeldLeanAmount";
-import { prepareHumanTrunkWithinHinge } from "./prepareHumanTrunkWithinHinge";
-import { prepareHumanTrunkWithinTuck } from "./prepareHumanTrunkWithinTuck";
-import { readHumanTrunkLeanKey } from "./readHumanTrunkLeanKey";
-import { readHumanTrunkWithinArmReach } from "./readHumanTrunkWithinArmReach";
+import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
+import { defaultsNumber } from "../../../defaults/defaultsNumber";
+import { prepareReadHumanStanceObservation } from "../../../foot-support/prepareReadHumanStanceObservation";
+import { readHumanHeadTargetTolerance } from "../../../head-placement/readHumanHeadTargetTolerance";
+import { rightHumanHeadPlacement } from "../../../head-placement/rightHumanHeadPlacement";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
+import type { IHumanChangeKey } from "../../../prepared-tracks/IHumanChangeKey";
+import { prepareHumanChange } from "../../../prepared-tracks/prepareHumanChange";
+import { prepareHumanReachTrajectoryArmResult } from "../../../reach-placement/prepareHumanReachTrajectoryArmResult";
+import { readHumanLimits } from "../../../reach-range/readHumanLimits";
+import type { IInfluenceKeyTime } from "../../../trunk-authoring/IInfluenceKeyTime";
+import { influenceArcKeyTimes } from "../../../trunk-authoring/influenceArcKeyTimes";
+import { influenceKeyTimes } from "../../../trunk-authoring/influenceKeyTimes";
+import { HUMAN_TRUNK_BACK_HINGE } from "../../../trunk-clearance/HUMAN_TRUNK_BACK_HINGE";
+import type { IHumanTrunkWithinHinge } from "../../../trunk-clearance/IHumanTrunkWithinHinge";
+import type { IHumanTrunkWithinHingeKey } from "../../../trunk-clearance/IHumanTrunkWithinHingeKey";
+import type { IHumanTrunkWithinWristGoal } from "../../../trunk-clearance/IHumanTrunkWithinWristGoal";
+import { clampClosestTrunkHinge } from "../../../trunk-clearance/clampClosestTrunkHinge";
+import { isHumanTrunkHingeEffector } from "../../../trunk-clearance/isHumanTrunkHingeEffector";
+import { prepareHumanTrunkHeldLeanAmount } from "../../../trunk-clearance/prepareHumanTrunkHeldLeanAmount";
+import { prepareHumanTrunkWithinHinge } from "../../../trunk-clearance/prepareHumanTrunkWithinHinge";
+import { prepareHumanTrunkWithinTuck } from "../../../trunk-clearance/prepareHumanTrunkWithinTuck";
+import { readHumanTrunkLeanKey } from "../../../trunk-clearance/readHumanTrunkLeanKey";
+import { readHumanTrunkWithinArmReach } from "../../../trunk-clearance/readHumanTrunkWithinArmReach";
+import type { IHumanTrunkPoseWrist } from "../../../trunk-pose/IHumanTrunkPoseWrist";
+import type { IInterval } from "../../../trunk-pose/IInterval";
+import { prepareHumanTrunkPoseAxis } from "../../../trunk-pose/prepareHumanTrunkPoseAxis";
+import { prepareHumanTrunkPoseHingeRanges } from "../../../trunk-pose/prepareHumanTrunkPoseHingeRanges";
+import { prepareHumanTrunkPoseLean } from "../../../trunk-pose/prepareHumanTrunkPoseLean";
 
 /**
  * Leans the trunk by the least forward hinge about the hip joints that keeps
- * every goal of an act within reach: the lean
- * `AutoMovieMotionHumanAuthoring.act` adds once over every part's `leans`.
- * While a head goal is held and lies nearer the hip axis than its head point,
- * by more than the goal's tolerance, the neck and then the head flex first by
- * the least angles that bring the point's circle about that axis within that
- * tolerance of it (`prepareHumanTrunkWithinTuck`), and the hinge turns the
- * tucked posture. A goal the circle already passes within its tolerance, such
- * as a peek's, leaves the neck and head to the posture beneath.
+ * every goal of an act within reach.
+ *
+ * Spine/hip hinge distribution with joint limits follows
+ * `guillaumeblanc/ozz-animation` commit
+ * `744eb9d99f606eda849acb0b1204f7a3dc20bca1`
+ * (`src/animation/runtime/ik_aim_job.cc`, `IKAimJob`;
+ * `samples/look_at/sample_look_at.cc`).
  *
  * @returns The prepared part or `parameter` on
  *   `leans[i].goal.effector` for an effector other than a hand, a head point
@@ -67,7 +66,7 @@ import { readHumanTrunkWithinArmReach } from "./readHumanTrunkWithinArmReach";
  *   goal would be reached at that second: negative when it must come nearer
  *   (fix: move the goal by that offset, or step or kneel closer first).
  */
-export function prepareHumanTrunkWithinReach(
+export function prepareTrunkWithinReach(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrunk.IWithin,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
@@ -100,15 +99,10 @@ export function prepareHumanTrunkWithinReach(
         (lean: IAutoMovieMotionHumanTrunk.IWithinLean): number => lean.end,
       ),
     ),
-    // Each goal's own weight ramps its hinge, so the whole stays at one
-    // and the output equals the posture before it at both ends.
     rise: 0,
     fall: 0,
     peak: 1,
   };
-  // Each goal's reach is fixed with the plan: a hand's own margin, or the
-  // defaults' least elbow flexion when it gives none; a head point's
-  // tolerance, its own or the defaults' contact point.
   const least: IAutoMovieMotionHumanDefault.INumbered | undefined =
     props.leans.some(
       (lean: IAutoMovieMotionHumanTrunk.IWithinLean): boolean =>
@@ -204,9 +198,6 @@ export function prepareHumanTrunkWithinReach(
     headGoals.length === 0
       ? undefined
       : prepareHumanTrunkWithinTuck(context.body, headLimits!);
-  // Every goal is read at its own keys, and between them where it moves; the
-  // lean holds the hinge read at `time` while it rises and the one at
-  // `readEnd` after it.
   const keys: readonly IInfluenceKeyTime[] = props.leans
     .flatMap((
       lean: IAutoMovieMotionHumanTrunk.IWithinLean,
@@ -269,9 +260,6 @@ export function prepareHumanTrunkWithinReach(
     if (!observed.success) return observed;
     warnings.push(...(observed.warnings ?? []));
     const beneath: IAutoMovieMotionHumanPosture = observed.value;
-    // A held head goal nearer the hip axis than its point, by more than
-    // its tolerance, tucks the neck and head first, since no hinge brings
-    // the point nearer that axis.
     const carried: IAutoMovieMotionHumanPosture = headGoals.reduce(
       (
         posture: IAutoMovieMotionHumanPosture,
@@ -321,10 +309,6 @@ export function prepareHumanTrunkWithinReach(
       ],
     ),
   );
-  // The hinge turns the root about the hip joints' axis, a fixed offset from
-  // the root, so each lean's ramps are keyed finely enough for the root to
-  // follow that arc (`influenceArcKeyTimes`) through the larger of the hinges
-  // it ramps up to and down from.
   const opening: IAutoMovieMotionHumanPosture = stops.get(
     keys[0]!.time,
   )!.beneath;
@@ -371,45 +355,44 @@ export function prepareHumanTrunkWithinReach(
     ): IHumanChangeKey => {
       let pitch: number = clampClosestTrunkHinge([low, high]);
       for (const [i, lean] of props.leans.entries()) {
-      if (held[i] !== undefined) continue;
-      const weight: number = weights[i]!(key.time);
-      if (weight === 0) continue;
-      const anchor: number =
-        key.time < lean.time ? lean.time : (lean.holdEnd ?? lean.end);
-      const approach: number = weight * anchors.get(anchor)!;
-      if (Math.abs(approach) > Math.abs(pitch)) pitch = approach;
-    }
-    const accepted: number = Math.min(high, Math.max(low, pitch));
-    const changed: IAutoMovieMotionHumanPosture =
-      accepted === 0 ? carried : leaning(carried, accepted);
-    return {
-      ...key,
-      beneath,
-      changed:
-        headLimits !== undefined && accepted !== 0 &&
-        surfaceGoals.some((i: number): boolean =>
-          held[i] !== undefined || weights[i]!(key.time) > 0,
-        )
-          ? rightHumanHeadPlacement(changed, -accepted, headLimits)
-          : changed,
-    };
-  },
+        if (held[i] !== undefined) continue;
+        const weight: number = weights[i]!(key.time);
+        if (weight === 0) continue;
+        const anchor: number =
+          key.time < lean.time ? lean.time : (lean.holdEnd ?? lean.end);
+        const approach: number = weight * anchors.get(anchor)!;
+        if (Math.abs(approach) > Math.abs(pitch)) pitch = approach;
+      }
+      const accepted: number = Math.min(high, Math.max(low, pitch));
+      const changed: IAutoMovieMotionHumanPosture =
+        accepted === 0 ? carried : leaning(carried, accepted);
+      return {
+        ...key,
+        beneath,
+        changed:
+          headLimits !== undefined && accepted !== 0 &&
+          surfaceGoals.some((i: number): boolean =>
+            held[i] !== undefined || weights[i]!(key.time) > 0,
+          )
+            ? rightHumanHeadPlacement(changed, -accepted, headLimits)
+            : changed,
+      };
+    },
   );
-  // A neutral hinge leaves the base in charge of its leg tracks and plants.
   if (
-  changes.every(
-    ({ beneath, changed }: IHumanChangeKey): boolean => changed === beneath,
+    changes.every(
+      ({ beneath, changed }: IHumanChangeKey): boolean => changed === beneath,
+    )
   )
-  )
-  return withContactWarnings({ success: true, value: prepareHumanPart({ defaults: uses }) }, { warnings });
+    return withContactWarnings({ success: true, value: prepareHumanPart({ defaults: uses }) }, { warnings });
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
-  tracks: prepareHumanChange(
-    context,
-    changes,
-    influence.start,
-    influence.end,
-  ),
-  defaults: uses,
+    tracks: prepareHumanChange(
+      context,
+      changes,
+      influence.start,
+      influence.end,
+    ),
+    defaults: uses,
   });
   return withContactWarnings({ success: true, value }, { warnings });
 }

@@ -29,7 +29,7 @@ import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets
 import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
 import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
-import { prepareAuthoredHumanTrunkCrouch } from "./prepareAuthoredHumanTrunkCrouch";
+import { prepareTrunkCrouch as prepareAuthoredHumanTrunkCrouch } from "../motion-compiler/reach/trunk/prepareTrunkCrouch";
 
 type ICrouchProps = Omit<IAutoMovieMotionHumanTrunk.ICrouch<IAutoMovieMotionHumanPhases.Instant>, "phases" | "start" | "end">;
 

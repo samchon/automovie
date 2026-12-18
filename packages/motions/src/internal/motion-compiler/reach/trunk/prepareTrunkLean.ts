@@ -12,25 +12,29 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { defaultsNumber } from "../defaults/defaultsNumber";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { measureFrameTargetDistance } from "../reference-frames/measureFrameTargetDistance";
-import { settleHumanQuantity } from "../seeded-variation/settleHumanQuantity";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { readHumanLimits } from "../reach-range/readHumanLimits";
-import { prepareHumanTrunkWithinReach } from "../trunk-clearance/prepareHumanTrunkWithinReach";
-import type { IHumanTrunkPoseSpinal } from "../trunk-pose/IHumanTrunkPoseSpinal";
-import { prepareHumanTrunkHeldPlants } from "./prepareHumanTrunkHeldPlants";
-import { prepareHumanTrunkInfluence } from "./prepareHumanTrunkInfluence";
-import { prepareHumanTrunkStatedLean } from "./prepareHumanTrunkStatedLean";
+import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
+import { defaultsNumber } from "../../../defaults/defaultsNumber";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { joinHumanParts } from "../../../part-composition/joinHumanParts";
+import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
+import { readHumanLimits } from "../../../reach-range/readHumanLimits";
+import { measureFrameTargetDistance } from "../../../reference-frames/measureFrameTargetDistance";
+import { settleHumanQuantity } from "../../../seeded-variation/settleHumanQuantity";
+import { prepareHumanTrunkHeldPlants } from "../../../trunk-authoring/prepareHumanTrunkHeldPlants";
+import { prepareHumanTrunkInfluence } from "../../../trunk-authoring/prepareHumanTrunkInfluence";
+import { prepareHumanTrunkStatedLean } from "../../../trunk-authoring/prepareHumanTrunkStatedLean";
+import type { IHumanTrunkPoseSpinal } from "../../../trunk-pose/IHumanTrunkPoseSpinal";
+import { prepareTrunkWithinReach } from "./prepareTrunkWithinReach";
 
 /**
  * Lean by an angle or by the least amount that keeps goals within reach.
  *
- * Default forward sharing follows the lumbopelvic rhythm of Esola et al.
- * (1996).
+ * Spine-chain pitch distribution with per-joint weights and joint limits
+ * follows `guillaumeblanc/ozz-animation` commit
+ * `744eb9d99f606eda849acb0b1204f7a3dc20bca1`
+ * (`src/animation/runtime/ik_aim_job.cc`, `IKAimJob`;
+ * `samples/look_at/sample_look_at.cc`). Default forward sharing follows the
+ * lumbopelvic rhythm of Esola et al. (1996).
  *
  * @returns The fitted lean, or a parameter finding on `toward` or `angle`
  *   when only one of the two is given (fix: give both, or neither with goals
@@ -45,7 +49,7 @@ import { prepareHumanTrunkStatedLean } from "./prepareHumanTrunkStatedLean";
  *   `feasible` that room (fix: lean less, or share the lean with the hips).
  * A back or chest goal places the upper back or sternum.
  */
-export function prepareAuthoredHumanTrunkLean<Instant extends string>(
+export function prepareTrunkLean<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrunk.ILean<Instant>,
   pullPartner?: string,
@@ -179,7 +183,7 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
           track.type === "limb" && track.limb === `${side}Leg`,
       ),
   );
-  const reachable: ReturnType<typeof prepareHumanTrunkWithinReach> = prepareHumanTrunkWithinReach(
+  const reachable: ReturnType<typeof prepareTrunkWithinReach> = prepareTrunkWithinReach(
     context,
     { leans },
   );

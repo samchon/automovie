@@ -11,31 +11,37 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { defaultsNumber } from "../defaults/defaultsNumber";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
-import { prepareHumanJointChange } from "../prepared-tracks/prepareHumanJointChange";
-import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
-import { settleHumanNumber } from "../seeded-variation/settleHumanNumber";
-import type { IHumanTrunkPoseSpinal } from "../trunk-pose/IHumanTrunkPoseSpinal";
-import { prepareHumanTrunkPoseTwist } from "../trunk-pose/prepareHumanTrunkPoseTwist";
-import { prepareHumanTrunkPoseTwistRoom } from "../trunk-pose/prepareHumanTrunkPoseTwistRoom";
-import type { IAuthoredHumanTrunkDirection } from "./IAuthoredHumanTrunkDirection";
-import { influenceKeyTimes } from "./influenceKeyTimes";
-import { prepareAuthoredHumanTrunkDirection } from "./prepareAuthoredHumanTrunkDirection";
-import { prepareInfluenceKeyWeight } from "./prepareInfluenceKeyWeight";
+import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
+import { defaultsNumber } from "../../../defaults/defaultsNumber";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
+import type { IHumanChangeKey } from "../../../prepared-tracks/IHumanChangeKey";
+import { prepareHumanJointChange } from "../../../prepared-tracks/prepareHumanJointChange";
+import { prepareHumanBeneathObservation } from "../../../reference-frames/prepareHumanBeneathObservation";
+import { settleHumanNumber } from "../../../seeded-variation/settleHumanNumber";
+import type { IAuthoredHumanTrunkDirection } from "../../../trunk-authoring/IAuthoredHumanTrunkDirection";
+import { influenceKeyTimes } from "../../../trunk-authoring/influenceKeyTimes";
+import { prepareAuthoredHumanTrunkDirection } from "../../../trunk-authoring/prepareAuthoredHumanTrunkDirection";
+import { prepareInfluenceKeyWeight } from "../../../trunk-authoring/prepareInfluenceKeyWeight";
+import type { IHumanTrunkPoseSpinal } from "../../../trunk-pose/IHumanTrunkPoseSpinal";
+import { prepareHumanTrunkPoseTwist } from "../../../trunk-pose/prepareHumanTrunkPoseTwist";
+import { prepareHumanTrunkPoseTwistRoom } from "../../../trunk-pose/prepareHumanTrunkPoseTwistRoom";
 
 /**
  * Turns the trunk about the vertical by a yaw, or toward a target.
+ *
+ * Spine-chain twist distribution with per-joint weights and joint limits
+ * follows `guillaumeblanc/ozz-animation` commit
+ * `744eb9d99f606eda849acb0b1204f7a3dc20bca1`
+ * (`src/animation/runtime/ik_aim_job.cc`, `IKAimJob`;
+ * `samples/look_at/sample_look_at.cc`).
  *
  * @returns The fitted turn, or a parameter finding on `by.degrees` or
  *   `by.target` when the lumbar and thoracic joints cannot take the yaw from
  *   the posture at the window's opening, with `feasible` the yaw they take on
  *   that side (fix: turn less, or turn the feet with a step first).
  */
-export function prepareAuthoredHumanTrunkTurn<Instant extends string>(
+export function prepareTrunkTurn<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrunk.ITurn<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {

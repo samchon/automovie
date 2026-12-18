@@ -39,8 +39,8 @@ import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { INeed } from "../step/INeed";
 import { measureStepStance } from "../step/measureStepStance";
 import { humanTracePlace } from "../trace-placement/humanTracePlace";
-import { prepareAuthoredHumanTrunkTurn } from "../trunk-authoring/prepareAuthoredHumanTrunkTurn";
-import { prepareHumanTrunkWithinReach } from "../trunk-clearance/prepareHumanTrunkWithinReach";
+import { prepareTrunkTurn } from "../motion-compiler/reach/trunk/prepareTrunkTurn";
+import { prepareTrunkWithinReach } from "../motion-compiler/reach/trunk/prepareTrunkWithinReach";
 import type { IHumanTrunkCrouchRoom } from "../trunk-crouch/IHumanTrunkCrouchRoom";
 import { prepareHumanTrunkCrouchRoom } from "../trunk-crouch/prepareHumanTrunkCrouchRoom";
 import { prepareHumanTrunkPoseFooting } from "../trunk-pose/prepareHumanTrunkPoseFooting";
@@ -1021,7 +1021,7 @@ export function recourse(
   else if (lower !== undefined) parts.push(lower.candidate.complete());
   if (turn !== undefined) {
     const refusal: ReturnType<typeof place> = place(
-      prepareAuthoredHumanTrunkTurn(context, {
+      prepareTrunkTurn(context, {
         phases: props.phases,
         start: turn.from,
         end: uprightName,
@@ -1063,7 +1063,7 @@ export function recourse(
   }
   if (climb.leans.length !== 0) {
     const refusal: ReturnType<typeof place> = place(
-      prepareHumanTrunkWithinReach(withParts(context, parts), {
+      prepareTrunkWithinReach(withParts(context, parts), {
         leans: climb.leans,
       }),
     );

@@ -18,7 +18,7 @@ import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAut
 import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
-import { prepareAuthoredHumanTrunkTurn } from "../trunk-authoring/prepareAuthoredHumanTrunkTurn";
+import { prepareTrunkTurn } from "../motion-compiler/reach/trunk/prepareTrunkTurn";
 import {
   HUMAN_PLACEMENT_BASIS,
   type IHumanPlacementBasisContext,
@@ -52,7 +52,7 @@ test("simultaneous fits see the other carrier through their shared window in eit
             { name: "turn", length: interval, fixed: true },
           ] }));
           const base = prepareEnteredBase(context, { phases });
-          const turn: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareAuthoredHumanTrunkTurn(context, {
+          const turn: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareTrunkTurn(context, {
             phases, by: { type: "yaw", degrees }, start: "start", end: "end", rise: interval / 2, fall: interval / 2,
           }));
           const reader = context.performer(other).prepareBones(["head"]);

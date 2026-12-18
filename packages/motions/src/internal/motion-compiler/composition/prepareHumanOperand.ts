@@ -82,9 +82,9 @@ import { stepShuffleResult } from "../../step/stepShuffleResult";
 import { prepareBaseSwim } from "../../surface-swim/prepareBaseSwim";
 import { traceAlong } from "../../trace/traceAlong";
 import { traceSwipe } from "../../trace/traceSwipe";
-import { prepareAuthoredHumanTrunkLean } from "../../trunk-authoring/prepareAuthoredHumanTrunkLean";
-import { prepareAuthoredHumanTrunkTurn } from "../../trunk-authoring/prepareAuthoredHumanTrunkTurn";
-import { prepareAuthoredHumanTrunkCrouch } from "../../trunk-crouch/prepareAuthoredHumanTrunkCrouch";
+import { prepareTrunkCrouch } from "../reach/trunk/prepareTrunkCrouch";
+import { prepareTrunkLean } from "../reach/trunk/prepareTrunkLean";
+import { prepareTrunkTurn } from "../reach/trunk/prepareTrunkTurn";
 import { hatchJointLimits } from "../coupled/hatchJointLimits";
 import { prepareJointLimits } from "../coupled/prepareJointLimits";
 import { prepareKeepClear } from "../coupled/prepareKeepClear";
@@ -242,7 +242,7 @@ export function prepareHumanOperand<Instant extends string>(
       case "gripDriveTool":
         return gripDriveTool(context, { ...operand.props, phases });
       case "trunkLean":
-        return prepareAuthoredHumanTrunkLean(context, {
+        return prepareTrunkLean(context, {
           ...operand.props,
           phases,
         });
@@ -257,7 +257,7 @@ export function prepareHumanOperand<Instant extends string>(
       case "bearingBear":
         return bearingBear(context, { ...operand.props, phases });
       case "trunkTurn":
-        return prepareAuthoredHumanTrunkTurn(context, {
+        return prepareTrunkTurn(context, {
           ...operand.props,
           phases,
         });
@@ -494,7 +494,7 @@ export function prepareHumanOperand<Instant extends string>(
       case "custodyCarry":
         return prepareCustodyCarry(context, { ...operand.props, phases });
       case "trunkCrouch":
-        return prepareAuthoredHumanTrunkCrouch(context, {
+        return prepareTrunkCrouch(context, {
           ...operand.props,
           phases,
         });

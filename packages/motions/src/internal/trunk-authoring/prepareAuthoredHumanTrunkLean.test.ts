@@ -30,7 +30,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { resolve as resolveHumanSkill } from "../striking-timing/human-skill/resolve";
-import { prepareAuthoredHumanTrunkLean } from "./prepareAuthoredHumanTrunkLean";
+import { prepareTrunkLean as prepareAuthoredHumanTrunkLean } from "../motion-compiler/reach/trunk/prepareTrunkLean";
 
 type ILeanProps = Omit<IAutoMovieMotionHumanTrunk.ILean<IAutoMovieMotionHumanPhases.Instant>, "phases" | "start" | "end">;
 

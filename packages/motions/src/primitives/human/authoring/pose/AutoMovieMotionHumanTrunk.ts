@@ -10,10 +10,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareAuthoredHumanTrunkLean } from "../../../../internal/trunk-authoring/prepareAuthoredHumanTrunkLean";
-import { prepareAuthoredHumanTrunkTurn } from "../../../../internal/trunk-authoring/prepareAuthoredHumanTrunkTurn";
-import { prepareHumanTrunkWithinReach } from "../../../../internal/trunk-clearance/prepareHumanTrunkWithinReach";
-import { prepareAuthoredHumanTrunkCrouch } from "../../../../internal/trunk-crouch/prepareAuthoredHumanTrunkCrouch";
+import { prepareTrunkCrouch } from "../../../../internal/motion-compiler/reach/trunk/prepareTrunkCrouch";
+import { prepareTrunkLean } from "../../../../internal/motion-compiler/reach/trunk/prepareTrunkLean";
+import { prepareTrunkTurn } from "../../../../internal/motion-compiler/reach/trunk/prepareTrunkTurn";
+import { prepareTrunkWithinReach } from "../../../../internal/motion-compiler/reach/trunk/prepareTrunkWithinReach";
 
 /**
  * Declares how the trunk moves over planted feet.
@@ -66,7 +66,7 @@ export namespace AutoMovieMotionHumanTrunk {
         type: "trunkLean",
         props: first as Omit<IAutoMovieMotionHumanTrunk.ILean<Instant>, "phases">,
       };
-    return prepareAuthoredHumanTrunkLean<Instant>(
+    return prepareTrunkLean<Instant>(
       first as IAutoMovieMotionHumanActionContext,
       props,
     );
@@ -84,7 +84,7 @@ export namespace AutoMovieMotionHumanTrunk {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.IWithin,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    return prepareHumanTrunkWithinReach(context, props);
+    return prepareTrunkWithinReach(context, props);
   }
 
   /**
@@ -143,7 +143,7 @@ export namespace AutoMovieMotionHumanTrunk {
         type: "trunkTurn",
         props: first as Omit<IAutoMovieMotionHumanTrunk.ITurn<Instant>, "phases">,
       };
-    return prepareAuthoredHumanTrunkTurn<Instant>(
+    return prepareTrunkTurn<Instant>(
       first as IAutoMovieMotionHumanActionContext,
       props,
     );
@@ -188,7 +188,7 @@ export namespace AutoMovieMotionHumanTrunk {
         type: "trunkCrouch",
         props: first as Omit<IAutoMovieMotionHumanTrunk.ICrouch<Instant>, "phases">,
       };
-    return prepareAuthoredHumanTrunkCrouch<Instant>(
+    return prepareTrunkCrouch<Instant>(
       first as IAutoMovieMotionHumanActionContext,
       props,
     );
