@@ -254,6 +254,40 @@ describe("MODEL_FOLIAGE_SERVICE", () => {
     assert.deepEqual(model([{ id: "leaves", shape: TUFT }]).stems, {});
   });
 
+  it("cuts a textured card out of its image and carries the image", () => {
+    const image = { id: "leaf-cluster", mimeType: "image/png", data: "iVBORw0KGgo=" } as const;
+    const cards = model(
+      [{ id: "leaves", color: "#ffffff", texture: { image: image.id }, shape: TUFT }],
+      { images: [image] },
+    );
+    const material = cards.materials.find(
+      ({ id }) => id === cards.parts.find((part) => part.id === "leaves")!.material,
+    )!;
+    assert.equal(material.baseColorTexture, image.id);
+    assert.equal(material.alphaMode, "mask");
+    assert.equal(material.alphaCutoff, 0.5);
+    assert.equal(material.doubleSided, true);
+    assert.deepEqual(cards.images, [image]);
+    assert.deepEqual(publishCompiledModel(cards).images, [image]);
+    assert.equal("images" in publishCompiledModel(model([{ id: "leaves", shape: TUFT }])), false);
+    // A nested model's image rides up with it.
+    const tree = model([{ id: "crown", shape: { type: "assembly", model: { name: "crown", dimensions: { family: "crown", values: {}, choices: {}, bands: {}, figures: {}, units: {} }, parts: [{ id: "leaves", texture: { image: image.id }, shape: TUFT }], images: [image], connections: [], physics: null } } }]);
+    assert.deepEqual(tree.images, [image]);
+    const refuse = (
+      part: Partial<IAutoMovieModelElement>,
+      images: readonly (typeof image | { id: string; mimeType: "image/png"; data: string })[],
+      pattern: RegExp,
+    ): void => {
+      const result = compile([{ id: "leaves", shape: TUFT, texture: { image: image.id }, ...part }], { images });
+      assert.ok(!result.success);
+      assert.match(result.errors.map(({ reason }) => reason).join("\n"), pattern);
+    };
+    refuse({}, [], /none of the declaration's images/);
+    refuse({ opacity: 0.5 }, [image], /takes no opacity/);
+    refuse({ texture: { image: image.id, cutoff: 2 } }, [image], /cutoff of 2/);
+    refuse({}, [image, { ...image, data: "AAAA" }], /two different images/);
+  });
+
   it("carries the stems to the model a scene reads, by the same part ids", () => {
     const leafy = model([{ id: "leaves", shape: { ...TUFT, stem: STEM } }]);
     assert.deepEqual(publishCompiledModel(leafy).stems, leafy.stems);

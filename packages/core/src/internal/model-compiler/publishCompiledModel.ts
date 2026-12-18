@@ -19,6 +19,7 @@ export function publishCompiledModel(
     affordances: model.affordances,
     materials: model.materials,
     ...(Object.keys(model.stems).length === 0 ? {} : { stems: model.stems }),
+    ...(model.images.length === 0 ? {} : { images: model.images }),
     ...(model.acoustic === undefined ? {} : { acoustic: model.acoustic }),
     asset: null,
   };

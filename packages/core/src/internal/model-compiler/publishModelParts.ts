@@ -2,6 +2,7 @@ import type {
   AutoMovieModelMaterial,
   IAutoMovieCompiledModel,
   IAutoMovieGeometry,
+  IAutoMovieImage,
   IAutoMovieMaterial,
   IAutoMovieMeshPartSkin,
   IAutoMovieModelPart,
@@ -36,7 +37,11 @@ export function publishModelParts(context: IModelContext): IModelPublication {
   const materials: Map<string, IAutoMovieMaterial> = new Map();
   const surfaces: Record<string, AutoMovieModelMaterial> = {};
   const stems: Record<string, IAutoMovieMotionBranch> = {};
+  const images: Map<string, IAutoMovieImage> = new Map();
   const known: Set<string> = new Set();
+  attemptModel(context, "parameter", "images", null, (): void => {
+    for (const image of context.declaration.images ?? []) take(image);
+  });
   for (const member of context.members.values())
     attemptModel(context, "parameter", member.id, member.id, (): void => {
       const ids: string[] = publishModelIds(member);
@@ -48,10 +53,33 @@ export function publishModelParts(context: IModelContext): IModelPublication {
       if (member.form!.nested === null) publishOwn(member, ids);
       else publishNested(member, ids, member.form!.nested.model);
     });
-  return { parts, cells, materials: [...materials.values()], surfaces, stems };
+  return {
+    parts,
+    cells,
+    materials: [...materials.values()],
+    images: [...images.values()],
+    surfaces,
+    stems,
+  };
+
+  /** Carry an image, once for each id. */
+  function take(image: IAutoMovieImage): void {
+    const prior: IAutoMovieImage | undefined = images.get(image.id);
+    if (prior === undefined) images.set(image.id, { ...image });
+    else if (prior.mimeType !== image.mimeType || prior.data !== image.data)
+      throw new Error(`two different images are named "${image.id}"`);
+  }
 
   function publishOwn(member: IModelMember, ids: readonly string[]): void {
     const form: IModelForm = member.form!;
+    const texture: string | undefined = member.element?.texture?.image;
+    if (
+      texture !== undefined &&
+      !(context.declaration.images ?? []).some(({ id }) => id === texture)
+    )
+      throw new Error(
+        `its texture names "${texture}", which is none of the declaration's images`,
+      );
     const material: IAutoMovieMaterial = paintModelPart(
       member.element ?? member.line!,
       member.element?.shape.type === "foliage",
@@ -145,6 +173,7 @@ export function publishModelParts(context: IModelContext): IModelPublication {
     for (const [id, cell] of copy.cells) cells.set(`${member.id}/${id}`, cell);
     for (const material of model.materials)
       if (!materials.has(material.id)) materials.set(material.id, material);
+    for (const image of model.images) take(image);
     for (const [id, surface] of Object.entries(model.surfaces))
       surfaces[`${member.id}/${id}`] = surface;
     for (const [id, stem] of Object.entries(model.stems))

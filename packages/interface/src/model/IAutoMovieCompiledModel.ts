@@ -2,6 +2,7 @@ import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
+import type { IAutoMovieImage } from "../material/IAutoMovieImage";
 import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
 import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
 import type { IAutoMoviePhysicalHullFaces } from "../physics/IAutoMoviePhysicalHullFaces";
@@ -53,6 +54,9 @@ export interface IAutoMovieCompiledModel<
 
   /** The materials the parts cite. */
   materials: IAutoMovieMaterial[];
+
+  /** The images the materials sample, its nested models' included. */
+  images: IAutoMovieImage[];
 
   /** Mass, its centre and its inertia, or `null` for a drawn-only model. */
   properties: IAutoMovieCompiledModel.IMassProperties | null;

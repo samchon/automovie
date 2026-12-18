@@ -74,8 +74,29 @@ export interface IAutoMovieModelElement {
 
   /** What the surface is made of, for a part something touches. */
   surface?: AutoMovieModelMaterial;
+
+  /**
+   * An image its faces sample over their texture coordinates, multiplied by
+   * `color`, cut away where its alpha falls below a cutoff: a card that draws a
+   * cluster of leaves on two triangles. Only an opaque part takes it.
+   */
+  texture?: IAutoMovieModelElement.ITexture;
 }
 export namespace IAutoMovieModelElement {
+  /** A cut-out image, as glTF 2.0's `MASK` alpha mode samples one. */
+  export interface ITexture {
+    /** Id of one of the declaration's `images`. */
+    image: string;
+
+    /**
+     * The alpha below which a face is cut away; 0.5 when absent, glTF's default.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    cutoff?: number;
+  }
+
   /** The same material as another part, weighed by volume. */
   export interface ILikeness {
     /** Id of that part, which states no likeness of its own. */

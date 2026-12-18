@@ -1,3 +1,4 @@
+import type { IAutoMovieImage } from "../../material/IAutoMovieImage";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelBend } from "./IAutoMovieModelBend";
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
@@ -43,6 +44,12 @@ export interface IAutoMovieModelDeclaration<
 
   /** The parts, in the order the model lists them. */
   parts: readonly IAutoMovieModelElement[];
+
+  /**
+   * The images the parts' `texture` cites, carried with the model. Absent and
+   * empty both mean no part is textured.
+   */
+  images?: readonly IAutoMovieImage[];
 
   /**
    * Parts that stand many times along a course. The copies take the place of the
