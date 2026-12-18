@@ -45,7 +45,7 @@ export function ringFeatures(): readonly IMotionFeatureCase[] {
         ],
       },
       promises: [
-        { type: "order", instants: ["stroke", "strokeEnd"] },
+        { type: "order", instants: ["ready", "strokeEnd"] },
         {
           // Worn, the ring goes down with the hand the partner takes back.
           type: "travel",
@@ -59,7 +59,7 @@ export function ringFeatures(): readonly IMotionFeatureCase[] {
           part: "rightHand",
           with: "ring",
           open: true,
-          during: { type: "at", instants: ["stroke"] },
+          during: { type: "at", instants: ["ready"] },
         },
       ],
     },
