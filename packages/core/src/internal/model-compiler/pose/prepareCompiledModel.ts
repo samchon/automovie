@@ -90,7 +90,7 @@ export function prepareCompiledModel<
       {},
       [...model.parts],
       model.affordances.map(
-        (contact): Contact => ({ ...contact, frame: copy(contact.frame) }),
+        (contact): Contact => own(contact, copy(contact.frame)),
       ),
       once(() => lines()([...model.parts], [...model.affordances])),
     );
@@ -146,13 +146,10 @@ export function prepareCompiledModel<
       const affordances: Contact[] = model.affordances.map(
         (contact, i): Contact => {
           const hung: IHung | null = contactHangs()[i]!;
-          return {
-            ...contact,
-            frame:
-              hung === null
-                ? copy(contact.frame)
-                : place(placed.value, hung),
-          };
+          return own(
+            contact,
+            hung === null ? copy(contact.frame) : place(placed.value, hung),
+          );
         },
       );
       if (model.spans.length === 0)
@@ -201,13 +198,10 @@ export function prepareCompiledModel<
           const contact: Contact = model.affordances[slot]!;
           return {
             success: true,
-            value: {
-              ...contact,
-              frame:
-                hung === null
-                  ? copy(contact.frame)
-                  : place(placed.value, hung),
-            },
+            value: own(
+              contact,
+              hung === null ? copy(contact.frame) : place(placed.value, hung),
+            ),
           } as const;
         };
       };
@@ -244,11 +238,11 @@ function carryCompiledModel<Id extends string, Dimension extends string>(
   const parts: IAutoMovieModelPart[] = [...posed];
   const affordances: (IAutoMovieAffordance & { id: Id })[] =
     model.affordances.map((contact, i) => {
-      if (frames !== undefined) return { ...contact, frame: frames[i]! };
+      if (frames !== undefined) return own(contact, frames[i]!);
       const owner: number = model.parts.findIndex(
         ({ id }): boolean => id === contact.materialPart,
       );
-      if (owner === -1) return contact;
+      if (owner === -1) return own(contact, copy(contact.frame));
       const { translation, rotation } = contact.frame;
       const frame: IAutoMovieRigidTransform = prepareCompose(
         frameOfPart(posed[owner]!),
@@ -258,7 +252,7 @@ function carryCompiledModel<Id extends string, Dimension extends string>(
           rotation,
         }),
       );
-      return { ...contact, frame: transform(frame) };
+      return own(contact, transform(frame));
     });
   if (model.spans.length !== 0) lines()(parts, affordances);
   // The links stand at the old rest, so they do not describe these parts.
@@ -280,6 +274,18 @@ function transform({
   rotation,
 }: IAutoMovieRigidTransform): IAutoMovieTransform {
   return { translation: position, rotation, scale: { x: 1, y: 1, z: 1 } };
+}
+
+/**
+ * A contact at a frame whose lists and tables are its own, so that a caller's
+ * change to one pose's steering table or part list reaches no other pose.
+ */
+function own<Contact extends IAutoMovieAffordance>(
+  contact: Contact,
+  frame: IAutoMovieTransform,
+): Contact {
+  const { frame: _, ...rest } = contact;
+  return { ...structuredClone(rest), frame } as Contact;
 }
 
 function copy({

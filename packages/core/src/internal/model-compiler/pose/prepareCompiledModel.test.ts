@@ -287,6 +287,18 @@ describe("prepareCompiledModel", () => {
       ["beyond", -20],
       ["gauge", 20],
     ]);
+    // A caller's change to one pose's coupling reaches no other pose.
+    const changed = site(pose(model, { tube: 5 }), "rise");
+    assert.ok(changed.follows?.type === "ratio");
+    (changed.follows as { ratio: number }).ratio = 9;
+    const states: Record<string, number>[] = [{}, { tube: 5 }];
+    for (const state of states)
+      assert.deepEqual(site(pose(model, state), "rise").follows, {
+        type: "ratio",
+        id: "handle",
+        ratio: 0.5,
+        reversible: true,
+      });
     // Two followers of one unstated handle agree on it, or the later one is
     // refused whichever comes first, near or through the chain.
     assert.equal(
