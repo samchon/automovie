@@ -20,6 +20,35 @@ import type { IAutoMovieMotionLeggedTwitch } from "./IAutoMovieMotionLeggedTwitc
  * Lengths are metres, angles degrees and times film seconds.
  */
 export namespace IAutoMovieMotionEquine {
+  /** Compile a stand-to-stand act into timed posture keys before playback. */
+  export type PoseProgram =
+    | {
+        type: "keyed";
+        /** Poses at fractions of the hold, in authored order. */
+        keys: readonly (Omit<IAutoMovieMotionLegged.IPoseKey, "time"> & { share: number })[];
+        /** Optional gathering posture halfway through entry. */
+        gather?: Omit<IAutoMovieMotionLegged.IPoseKey, "time">;
+        /** Optional reaches retained in the final stand. */
+        end?: Pick<IAutoMovieMotionLegged.IPoseKey, "reaches">;
+      }
+    | {
+        type: "steps";
+        /** Hooves in support order, excluding none. */
+        limbs: readonly AutoMovieQuadrupedLimb[];
+        /** Metres above each landing at mid-swing. */
+        lift: number;
+        /** Steps sharing entry equally, repeated in order. */
+        sequence: readonly {
+          limbs: readonly AutoMovieQuadrupedLimb[];
+          /** Optional trunk pitch in degrees at mid-swing. */
+          pitch?: number;
+        }[];
+        /** Number of complete sequences. */
+        count: number;
+        /** Metres per sequence in the standing frame, left and forward positive. */
+        stride: { side: "left" | "right"; width: number } | { length: number };
+      };
+
   /** The horse, its gait table, its body and its ground. */
   export type ISubject = Omit<
     IAutoMovieMotionLegged.IPose,

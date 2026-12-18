@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionMovementHitch,
   IAutoMovieMotionMovementLeggedPose,
   IAutoMovieMotionMovementRecurring,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { EQUINE_CARRIAGES } from "../../../internal/equine-posture/EQUINE_CARRIAGES";
@@ -261,17 +260,13 @@ export namespace AutoMovieMotionEquine {
     props: IAutoMovieMotionEquine.IStepAside,
   ): IAutoMovieMotionMovementLeggedPose {
     const far: "left" | "right" = props.side === "left" ? "right" : "left";
-    const point: IAutoMovieVector3 = {
-      x: props.side === "left" ? props.width : -props.width,
-      y: 0,
-      z: 0,
-    };
-    return declareEquineSteps(
-      props,
-      (
+    return declareEquineSteps(props, {
+      count: 1,
+      stride: { side: props.side, width: props.width },
+      sequence: (
         [`${props.side}Fore`, `${props.side}Hind`, `${far}Fore`, `${far}Hind`] as const
-      ).map((limb: AutoMovieQuadrupedLimb) => ({ limbs: [limb], point })),
-    );
+      ).map((limb: AutoMovieQuadrupedLimb) => ({ limbs: [limb] })),
+    });
   }
 
   /**
@@ -281,21 +276,15 @@ export namespace AutoMovieMotionEquine {
   export function hop(
     props: IAutoMovieMotionEquine.IHops,
   ): IAutoMovieMotionMovementLeggedPose {
-    return declareEquineSteps(
-      props,
-      Array.from({ length: props.count }, (_, index: number) => {
-        const point: IAutoMovieVector3 = {
-          x: 0,
-          y: 0,
-          z: props.length * (index + 1),
-        };
-        return [
-          { limbs: ["leftFore", "rightFore"] as const, point, pitch: 6 },
-          { limbs: ["leftHind"] as const, point },
-          { limbs: ["rightHind"] as const, point },
-        ];
-      }).flat(),
-    );
+    return declareEquineSteps(props, {
+      count: props.count,
+      stride: { length: props.length },
+      sequence: [
+        { limbs: ["leftFore", "rightFore"], pitch: 6 },
+        { limbs: ["leftHind"] },
+        { limbs: ["rightHind"] },
+      ],
+    });
   }
 
   /**

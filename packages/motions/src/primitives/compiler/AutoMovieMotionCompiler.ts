@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieMotionEquine,
+  IAutoMovieMotionMovementLeggedPose,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBinding,
@@ -13,11 +15,23 @@ import type {
 } from "@automovie/interface";
 
 import { compileMotionProgram } from "../../internal/motion-compiler/compileMotionProgram";
+import { compileLeggedPoseKeys } from "../../internal/motion-compiler/movement/compileLeggedPoseKeys";
 import { compileHumanComposition } from "../../internal/motion-compiler/composition/compileHumanComposition";
 import { compileMotionFilm } from "../../internal/motion-compiler/film/compileMotionFilm";
 
 /** Compile reusable motion declarations and bind their live inputs on demand. */
 export namespace AutoMovieMotionCompiler {
+  /**
+   * Expand phase-relative poses or repeated steps into film-time keys.
+   * This prepares the declaration only. It does not fit or play the pose.
+   */
+  export function leggedPose(
+    phases: IAutoMovieMotionEquine.IPhases,
+    program: IAutoMovieMotionEquine.PoseProgram,
+  ): IAutoMovieMotionMovementLeggedPose {
+    return compileLeggedPoseKeys(phases, program);
+  }
+
   /**
    * Admit a forest of data declarations and select ordered dependencies.
    *
