@@ -32,8 +32,7 @@ type Kind = "dog" | "cat" | "camel";
 function animal(kind: Kind): AutoMovieArchetype<string, string> {
   if (kind === "dog")
     return requireArchetypeFixture(AutoMovieArchetypeDog.create(AutoMovieArchetypeDog.REFERENCE, 3));
-  if (kind === "cat")
-    return requireArchetypeFixture(AutoMovieArchetypeCat.create(AutoMovieArchetypeCat.REFERENCE, 3));
+  if (kind === "cat") return requireArchetypeFixture(AutoMovieArchetypeCat.create(undefined, 3));
   return requireArchetypeFixture(AutoMovieArchetypeCamel.create(AutoMovieArchetypeCamel.REFERENCE, 3));
 }
 
