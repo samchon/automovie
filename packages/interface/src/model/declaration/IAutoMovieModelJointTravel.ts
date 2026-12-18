@@ -24,6 +24,7 @@ export interface IAutoMovieModelJointTravel<
   | "rides"
   | "travel"
   | "follows"
+  | "beam"
 > {
   /** What moves. */
   kind:
@@ -56,8 +57,51 @@ export interface IAutoMovieModelJointTravel<
    * when absent, and required for a joint on a part it carries itself.
    */
   rides?: Id | null;
+
+  /**
+   * What a `hinge` that carries one round straight bar along its `+X`, a limb,
+   * is made of, so that the wind bends it. The compiler measures the length
+   * and radius from the bar.
+   */
+  beam?: IAutoMovieModelJointTravel.IBeam;
 }
 export namespace IAutoMovieModelJointTravel {
+  /**
+   * A limb's material, each value from a measurement of the species, such as
+   * green wood's for a branch.
+   */
+  export interface IBeam {
+    /**
+     * Young's modulus, pascals.
+     *
+     * @exclusiveMinimum 0
+     */
+    stiffness: number;
+
+    /**
+     * Kilograms per cubic metre: what the limb and the twigs it carries weigh
+     * over its own volume.
+     *
+     * @exclusiveMinimum 0
+     */
+    density: number;
+
+    /**
+     * The leaf area it carries, its twigs' included, square metres.
+     *
+     * @minimum 0
+     */
+    leaves: number;
+
+    /**
+     * The damping ratio of its sway.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    damping: number;
+  }
+
   /** The end of a turn where a point the joint carries first lies on a plane. */
   export interface IEnd {
     /** The point, on a part the joint carries. */

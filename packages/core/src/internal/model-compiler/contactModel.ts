@@ -24,6 +24,7 @@ import { limitModelJoint } from "./limitModelJoint";
 import { nestModelAffordances } from "./nestModelAffordances";
 import { placeModelAnchor } from "./placeModelAnchor";
 import { completeModelSite } from "./properties/completeModelSite";
+import { measureModelBeam } from "./properties/measureModelBeam";
 import {
   placeModelSite,
   type IModelSitePlace,
@@ -134,6 +135,7 @@ export function contactModel(
         rides: ___,
         follows: ____,
         travel: _____,
+        beam,
         ...rest
       } = joint;
       const travel: number | undefined = limitModelJoint(
@@ -147,6 +149,9 @@ export function contactModel(
           {
             ...rest,
             ...(travel === undefined ? {} : { travel }),
+            ...(beam === undefined
+              ? {}
+              : { beam: measureModelBeam(context, joint, frame) }),
             extent: null,
             ...(carried.length === 0 ? {} : { parts: carried }),
           },

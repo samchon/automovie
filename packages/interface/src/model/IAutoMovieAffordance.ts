@@ -1,5 +1,6 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
 import type { AutoMovieAffordanceKind } from "./AutoMovieAffordanceKind";
 import type { AutoMovieGripKind } from "./AutoMovieGripKind";
 import type { IAutoMovieAffordanceCoupling } from "./IAutoMovieAffordanceCoupling";
@@ -249,4 +250,10 @@ export interface IAutoMovieAffordance<Id extends string = string> {
    * driving. Absent, the articulation is set on its own.
    */
   follows?: IAutoMovieAffordanceCoupling;
+
+  /**
+   * A `hinge`'s limb as a beam along its `+X`, which a sway travel bends in the
+   * wind: the bar it carries gives the length and radii, its model the material.
+   */
+  beam?: IAutoMovieMotionBranch;
 }

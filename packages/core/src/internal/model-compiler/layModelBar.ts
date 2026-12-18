@@ -17,6 +17,7 @@ export function layModelBar(
       drawn: null,
       surface: null,
       run: bar.length,
+      ...(section.radius === undefined ? {} : { radius: section.radius }),
       nested: null,
     },
     frame: bar.frame,

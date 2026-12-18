@@ -28,6 +28,9 @@ export interface IModelForm {
    */
   readonly run?: number;
 
+  /** Radius of a round straight bar, metres. Absent on every other shape. */
+  readonly radius?: number;
+
   /**
    * Computes the frame of a station on a shape that has no swept surface and is
    * no bare straight bar.
