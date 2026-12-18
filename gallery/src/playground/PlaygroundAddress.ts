@@ -403,12 +403,17 @@ export namespace PlaygroundAddress {
     );
   }
 
-  /** A site's tagged form; a region name is the region shorthand. */
+  /**
+   * A site's tagged form. A region name is the region shorthand, and a saved
+   * address may still hold a bone and point without the tag.
+   */
   function taggedSite(
-    at: IAutoMovieHumanForceSite.Input,
+    at:
+      | IAutoMovieHumanForceSite.Input
+      | Omit<Extract<IAutoMovieHumanForceSite, { type: "bone" }>, "type">,
   ): IAutoMovieHumanForceSite {
     if (typeof at === "string") return { type: "region", region: at };
-    if (at.type !== undefined) return at;
+    if ("type" in at) return at;
     return { type: "bone", bone: at.bone, point: at.point };
   }
 
