@@ -55,9 +55,41 @@ describe("a cart's running gear", (): void => {
   test("refuses a pushed kind, naming the coupling it lacks", (): void => {
     const result = AutoMovieArchetypeCart.towed(cartOf("trolley"));
     assert.ok(!result.success);
+    assert.ok(
+      result.errors.map((issue) => issue.value).includes("coupling"),
+      result.errors.map((issue) => String(issue.value)).join(", "),
+    );
+  });
+
+  test("reports a pushed kind's missing wheels beside its missing coupling", (): void => {
+    const result = AutoMovieArchetypeCart.towed(cartOf("trolley"));
+    assert.ok(!result.success);
     assert.deepEqual(
       result.errors.map((issue) => issue.value),
-      ["coupling"],
+      ["coupling", "leftSpin", "rightSpin"],
+    );
+  });
+
+  test("refuses a reposed wagon whose wheels share no transverse axle", (): void => {
+    const wagon = cartOf("wagon");
+    const skewed = wagon.affordances.map((contact) =>
+      contact.id === "frontRightSpin" || contact.id === "rearRightSpin"
+        ? {
+            ...contact.frame,
+            translation: {
+              ...contact.frame.translation,
+              z: contact.frame.translation.z + 0.1,
+            },
+          }
+        : contact.frame,
+    );
+    const result = AutoMovieArchetypeCart.towed(
+      wagon.reposed([...wagon.parts], skewed),
+    );
+    assert.ok(!result.success, "a skewed axle is admitted");
+    assert.deepEqual(
+      result.errors.map((issue) => issue.path),
+      ["frontRightSpin", "rearRightSpin"],
     );
   });
 });
