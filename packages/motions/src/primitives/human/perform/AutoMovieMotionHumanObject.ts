@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
@@ -14,11 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStagedProp } from "../../../internal/motion-compiler/prepareStagedProp";
 import { readHumanObjectArticulateSite } from "../../../internal/object-articulation/readHumanObjectArticulateSite";
 import { prepareHumanGripFrame } from "../../../internal/object-grips/prepareHumanGripFrame";
 import { prepareHumanObstacleBlocking } from "../../../internal/object-obstacles/prepareHumanObstacleBlocking";
 import { prepareHumanObjectHeldFit } from "../../../internal/object-placement/prepareHumanObjectHeldFit";
+import { AutoMovieMotionObjectCompiler } from "../../compiler/AutoMovieMotionObjectCompiler";
 
 /**
  * Stage a model in a performance so that actions can name its affordances.
@@ -52,7 +51,7 @@ export namespace AutoMovieMotionHumanObject {
     placement: IAutoMovieMotionHumanObject.IPlacement,
     movement?: IAutoMovieMotionMovement,
   ): IAutoMovieMotionHumanProp {
-    return prepareStagedProp(subject, model, placement, movement);
+    return AutoMovieMotionObjectCompiler.stage(subject, placement, movement)(model);
   }
 
   /**
@@ -130,21 +129,7 @@ export namespace AutoMovieMotionHumanObject {
     id: string | undefined,
     carrier: string,
   ): IAutoMovieMotionHumanSeated.ISeat {
-    const seat: IAutoMovieAffordance | undefined = model.affordances?.find(
-      (affordance: IAutoMovieAffordance): boolean =>
-        affordance.kind === "seat" && (id ?? affordance.id) === affordance.id,
-    );
-    return {
-      carrier,
-      point: id,
-      depth: seat?.depth,
-      back: seat?.back,
-      workingSeat: seat?.workingSeat,
-      astride: seat?.astride,
-      mount: seat?.mount,
-      footrestPoints: seat?.footrests,
-      handholdPoints: seat?.handholds,
-    };
+    return AutoMovieMotionObjectCompiler.seat(carrier, id)(model);
   }
 
   /**

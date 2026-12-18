@@ -2,4 +2,4 @@
 
 ## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionHumanObject.ts#AutoMovieMotionHumanObject.textile
 
-The textile primitive composes an IAutoMovieMotionHumanProp from `src/primitives/human/perform/AutoMovieMotionHumanObject.ts#AutoMovieMotionHumanObject.prop` with the model affordances and a textile declaration carrying the supplied model and settings. The staging service `src/internal/motion-compiler/prepareStagedProp.ts#prepareStagedProp` owns the placement and point normals. The textile declaration does not solve the cloth or promise that a movement can consume it.
+The textile primitive composes `src/primitives/human/perform/AutoMovieMotionHumanObject.ts#AutoMovieMotionHumanObject.prop` with the textile model and settings. Only the affordances enter the staging model. The placement and point normals are bound by `src/primitives/compiler/AutoMovieMotionObjectCompiler.ts#AutoMovieMotionObjectCompiler.stage`. The soft declaration retains the original model. Cloth solving and admission by a movement service are outside this call.
