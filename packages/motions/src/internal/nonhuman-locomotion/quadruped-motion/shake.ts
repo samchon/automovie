@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionLegged } from "@automovie/interface";
 
-import { AutoMovieMotionLegged } from "../../../primitives/legged/quadruped/AutoMovieMotionLegged";
+import { prepareQuadrupedPose } from "./prepareQuadrupedPose";
 import type { AutoMovieMotionQuadruped } from "../../../primitives/legged/quadruped/AutoMovieMotionQuadruped";
 
 /**
@@ -16,7 +16,7 @@ export function shake<
   props: AutoMovieMotionQuadruped.IShake<Gait, Effector, Link>,
 ): IAutoMovieMotionLegged.IPoseResult<Link> {
   const { entity, table, body, ground, window } = props;
-  return AutoMovieMotionLegged.pose<Gait, Effector, Link>({
+  return prepareQuadrupedPose<Gait, Effector, Link>({
     entity,
     table,
     body,

@@ -1,13 +1,13 @@
 import { AutoMovieCoreMotionCycle } from "@automovie/core";
 import type { IAutoMovieMotionCycle } from "@automovie/interface";
 
-import type { AutoMovieMotionInvertebrate } from "../../../primitives/legged/invertebrate/AutoMovieMotionInvertebrate";
+import type { IStrideResult } from "./IStrideResult";
 
 /** Put prepared footfalls on the authored film clock. */
 export function prepareStride(
   stride: Omit<IAutoMovieMotionCycle.ITime, "name" | "footfalls">,
   gait: AutoMovieCoreMotionCycle.IMetachronal,
-): AutoMovieMotionInvertebrate.IStrideResult {
+): IStrideResult {
   const feet = AutoMovieCoreMotionCycle.metachronal(gait);
   const clock = AutoMovieCoreMotionCycle.prepareFromTime({
     ...stride,

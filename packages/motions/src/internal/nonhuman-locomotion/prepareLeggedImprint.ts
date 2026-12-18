@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionLegged } from "../../primitives/legged/quadruped/AutoMovieMotionLegged";
+import type { ILeggedImprint } from "./ILeggedImprint";
 import { finishImprintPreparation } from "../nonhuman-transport/imprint-refusal/finishImprintPreparation";
 import { refuseImprintContact } from "../nonhuman-transport/imprint-refusal/refuseImprintContact";
 
@@ -23,9 +23,9 @@ export function prepareLeggedImprint<
   Effector extends string,
   Link extends string,
 >(
-  props: AutoMovieMotionLegged.IImprint<Gait, Effector, Link>,
+  props: ILeggedImprint<Gait, Effector, Link>,
 ): ReturnType<typeof AutoMovieCoreGroundImprint.prepare> {
-  const { movement, ground, material }: AutoMovieMotionLegged.IImprint<
+  const { movement, ground, material }: ILeggedImprint<
     Gait,
     Effector,
     Link

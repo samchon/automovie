@@ -1,6 +1,7 @@
 import type { AutoMovieCoreMotionCycle } from "@automovie/core";
 
 import type { AutoMovieMotionCrab } from "../../../primitives/legged/invertebrate/AutoMovieMotionCrab";
+import type { IStrideResult } from "../invertebrate-motion/IStrideResult";
 import { prepareStride } from "../invertebrate-motion/prepareStride";
 
 /**
@@ -11,7 +12,7 @@ import { prepareStride } from "../invertebrate-motion/prepareStride";
  */
 export function metachronal(
   props: AutoMovieMotionCrab.IMetachronal,
-): AutoMovieMotionCrab.IResult {
+): IStrideResult {
   const { pairs, duty, lag, opposition, ...clock }: AutoMovieMotionCrab.IMetachronal = props;
   return prepareStride(clock, { pairs, duty, lag, opposition });
 }

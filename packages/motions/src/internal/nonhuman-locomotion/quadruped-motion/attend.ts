@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionLegged } from "@automovie/interface";
 
-import { AutoMovieMotionLegged } from "../../../primitives/legged/quadruped/AutoMovieMotionLegged";
+import { prepareQuadrupedPose } from "./prepareQuadrupedPose";
 import type { AutoMovieMotionQuadruped } from "../../../primitives/legged/quadruped/AutoMovieMotionQuadruped";
 
 /** Turn the head of a square-standing animal on cue and optionally sit. */
@@ -20,7 +20,7 @@ export function attend<
   ];
   if (seated !== undefined)
     keys.push({ time: seated, posture: "sit", turns, stop: true });
-  return AutoMovieMotionLegged.pose<Gait, Effector, Link>({
+  return prepareQuadrupedPose<Gait, Effector, Link>({
     entity,
     table,
     body,
