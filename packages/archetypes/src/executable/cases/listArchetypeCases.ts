@@ -70,6 +70,7 @@ import { tablewareCases } from "./tablewareCases";
 import { householdCases } from "./householdCases";
 import { handheldCases } from "./handheldCases";
 import { swungCases } from "./swungCases";
+import { tabletopCases } from "./tabletopCases";
 
 /**
  * Every model case that states a promise, by name.
@@ -151,5 +152,6 @@ export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
     ...householdCases,
     ...handheldCases,
     ...swungCases,
+    ...tabletopCases,
   };
 }
