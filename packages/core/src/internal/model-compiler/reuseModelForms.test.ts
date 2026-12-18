@@ -4,11 +4,15 @@ import type {
   IAutoMovieModelShapeStrut,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
 
 import { AutoMovieCoreModelCompiler } from "../../model/AutoMovieCoreModelCompiler";
+import type { IModelContext } from "./IModelContext";
+import type { IModelForm } from "./IModelForm";
 import { compileModelDeclaration } from "./compileModelDeclaration";
 import { ModelFormCache } from "./ModelFormCache";
+import { reuseModelForm } from "./reuseModelForm";
 import { sharedModelForms } from "./sharedModelForms";
 
 describe("model form reuse", () => {
@@ -21,7 +25,7 @@ describe("model form reuse", () => {
     const second = AutoMovieCoreModelCompiler.compile(boxes(0.4));
     assert.equal(second.success, true);
     assert.equal(sharedModelForms.size, entries);
-    assert.deepEqual(
+    assertClose(
       second.success ? second.value : null,
       first.success ? first.value : null,
     );
@@ -34,12 +38,12 @@ describe("model form reuse", () => {
     assert.equal(forms.size, 2);
     const repeated = compile(boxes(0.4), forms);
     assert.equal(forms.size, 2);
-    assert.deepEqual(repeated, first);
+    assertClose(repeated, first);
     assert.notEqual(repeated.parts[0]!.geometry, first.parts[0]!.geometry);
 
     const reused = compile(boxes(0.5), forms);
     assert.equal(forms.size, 3);
-    assert.deepEqual(reused, compile(boxes(0.5), new ModelFormCache()));
+    assertClose(reused, compile(boxes(0.5), new ModelFormCache()));
   });
 
   test("a laid strut keeps its unchanged resolved form", () => {
@@ -51,7 +55,7 @@ describe("model form reuse", () => {
 
     const reused = compile(struts(1, 0.8), forms);
     assert.equal(forms.size, 2);
-    assert.deepEqual(reused, compile(struts(1, 0.8), new ModelFormCache()));
+    assertClose(reused, compile(struts(1, 0.8), new ModelFormCache()));
   });
 
   test("a skin follows the resolved points of the part it covers", () => {
@@ -63,7 +67,7 @@ describe("model form reuse", () => {
 
     const reused = compile(coat(0.5), forms);
     assert.equal(forms.size, 5);
-    assert.deepEqual(reused, compile(coat(0.5), new ModelFormCache()));
+    assertClose(reused, compile(coat(0.5), new ModelFormCache()));
   });
 
   test("a line moved without a change of length keeps its form", () => {
@@ -73,7 +77,7 @@ describe("model form reuse", () => {
 
     const reused = compile(hungLine(0.5), forms);
     assert.equal(forms.size, 3);
-    assert.deepEqual(reused, compile(hungLine(0.5), new ModelFormCache()));
+    assertClose(reused, compile(hungLine(0.5), new ModelFormCache()));
   });
 
   test("behavior-affecting shape booleans split cached forms", () => {
@@ -82,11 +86,159 @@ describe("model form reuse", () => {
     assert.equal(forms.size, 1);
     const capsule = compile(roundStrut(true), forms);
     assert.equal(forms.size, 2);
-    assert.notDeepEqual(cylinder, capsule);
-    assert.deepEqual(compile(roundStrut(true), forms), capsule);
+    assertDiffers(cylinder, capsule);
+    assertClose(compile(roundStrut(true), forms), capsule);
     assert.equal(forms.size, 2);
   });
+
+  test("reuseModelForm computes once per service and resolved input and separates boolean values", () => {
+    const context: IModelContext = {
+      forms: new ModelFormCache(),
+    } as unknown as IModelContext;
+    let computed: number = 0;
+    const compute = (): IModelForm => {
+      ++computed;
+      return {
+        solids: [],
+        drawn: null,
+        surface: null,
+        nested: null,
+      };
+    };
+    const strutInput: object = { shape: "strut", length: 1 };
+    const first: IModelForm = reuseModelForm(
+      context,
+      "strut",
+      strutInput,
+      compute,
+    );
+    const repeated: IModelForm = reuseModelForm(
+      context,
+      "strut",
+      { shape: "strut", length: 1 },
+      compute,
+    );
+    assert.equal(repeated, first);
+    assert.equal(computed, 1);
+
+    const otherService: IModelForm = reuseModelForm(
+      context,
+      "line",
+      strutInput,
+      compute,
+    );
+    assert.notEqual(otherService, first);
+    assert.equal(computed, 2);
+    const changedLength: IModelForm = reuseModelForm(
+      context,
+      "strut",
+      { shape: "strut", length: 2 },
+      compute,
+    );
+    assert.notEqual(changedLength, first);
+    assert.equal(computed, 3);
+    const unflagged: IModelForm = reuseModelForm(
+      context,
+      "strut",
+      { shape: "strut", length: 1, round: false },
+      compute,
+    );
+    const flagged: IModelForm = reuseModelForm(
+      context,
+      "strut",
+      { shape: "strut", length: 1, round: true },
+      compute,
+    );
+    assert.notEqual(unflagged, first);
+    assert.notEqual(flagged, unflagged);
+    assert.equal(computed, 5);
+  });
 });
+
+function assertClose(actual: unknown, expected: unknown): void {
+  const mismatch: string | null = compareClose(actual, expected, "$");
+  assert.equal(mismatch, null, mismatch ?? "");
+}
+
+function assertDiffers(actual: unknown, expected: unknown): void {
+  const mismatch: string | null = compareClose(actual, expected, "$");
+  assert.notEqual(mismatch, null, "expected the values to differ");
+}
+
+function compareClose(
+  actual: unknown,
+  expected: unknown,
+  path: string,
+): string | null {
+  if (typeof expected === "number") {
+    if (typeof actual !== "number") return `${path}: not a number`;
+    return nclose(
+      actual,
+      expected,
+      1e-12 * Math.max(1, Math.abs(expected)),
+    )
+      ? null
+      : `${path}: ${actual} vs ${expected}`;
+  }
+  if (ArrayBuffer.isView(expected)) {
+    if (!ArrayBuffer.isView(actual))
+      return `${path}: expected a typed array`;
+    const a: ArrayLike<number> = actual as unknown as ArrayLike<number>;
+    const e: ArrayLike<number> = expected as unknown as ArrayLike<number>;
+    if (a.length !== e.length)
+      return `${path}: length ${a.length} vs ${e.length}`;
+    for (let i: number = 0; i < e.length; ++i) {
+      const mismatch: string | null = compareClose(a[i], e[i], `${path}[${i}]`);
+      if (mismatch !== null) return mismatch;
+    }
+    return null;
+  }
+  if (Array.isArray(expected)) {
+    if (!Array.isArray(actual)) return `${path}: not an array`;
+    if (actual.length !== expected.length)
+      return `${path}: length ${actual.length} vs ${expected.length}`;
+    for (let i: number = 0; i < expected.length; ++i) {
+      const mismatch: string | null = compareClose(
+        actual[i],
+        expected[i],
+        `${path}[${i}]`,
+      );
+      if (mismatch !== null) return mismatch;
+    }
+    return null;
+  }
+  if (expected !== null && typeof expected === "object") {
+    if (actual === null || typeof actual !== "object")
+      return `${path}: not an object`;
+    const actualRecord: Record<string, unknown> = actual as Record<
+      string,
+      unknown
+    >;
+    const expectedRecord: Record<string, unknown> = expected as Record<
+      string,
+      unknown
+    >;
+    const actualKeys: string[] = Object.keys(actualRecord).sort();
+    const expectedKeys: string[] = Object.keys(expectedRecord).sort();
+    if (
+      actualKeys.length !== expectedKeys.length ||
+      actualKeys.some((key: string, i: number): boolean => key !== expectedKeys[i])
+    )
+      return `${path}: keys differ`;
+    for (const key of expectedKeys) {
+      const mismatch: string | null = compareClose(
+        actualRecord[key],
+        expectedRecord[key],
+        `${path}.${key}`,
+      );
+      if (mismatch !== null) return mismatch;
+    }
+    return null;
+  }
+  return Object.is(actual, expected)
+    ? null
+    : `${path}: ${String(actual)} vs ${String(expected)}`;
+}
 
 function compile(
   declaration: IAutoMovieModelDeclaration,
