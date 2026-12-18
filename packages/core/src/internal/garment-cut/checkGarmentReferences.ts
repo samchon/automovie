@@ -34,7 +34,8 @@ export function checkGarmentReferences(
   }
   name("unknowns", unknowns);
   name("figures", computed);
-  for (const { id, above, below } of declaration.unknowns ?? []) {
+  for (const { id, from, above, below } of declaration.unknowns ?? []) {
+    amount(`unknowns[${id}]`, from);
     amount(`unknowns[${id}]`, above);
     amount(`unknowns[${id}]`, below);
   }

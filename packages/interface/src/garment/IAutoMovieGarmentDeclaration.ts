@@ -267,7 +267,7 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly id: string;
 
     /** Starting value. Defaults to zero. */
-    readonly from?: number;
+    readonly from?: Amount;
 
     /** The solution must be greater than this. Defaults to zero. */
     readonly above?: Amount;

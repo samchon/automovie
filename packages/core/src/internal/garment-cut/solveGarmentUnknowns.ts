@@ -39,7 +39,7 @@ export function solveGarmentUnknowns(
   // The figures stay as computed; only the unknowns move.
   const solution: Record<string, number> = {
     ...figures,
-    ...Object.fromEntries(unknowns.map(({ id, from }) => [id, from ?? 0])),
+    ...Object.fromEntries(unknowns.map(({ id, from }) => [id, amount(from ?? 0)])),
   };
   const steps = declaration.solve ?? [];
   for (const { unknowns: ids, lengths, first } of steps) {

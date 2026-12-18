@@ -137,13 +137,13 @@ describe("cutGarment", () => {
     }
     // The rise and the drop alone are longer.
     refuse(declaration(0.25), "lengths[quarter.rise + quarter.curve]");
-    // A figure's name states the same length, ease and bound.
+    // A figure's name states the same start, length, ease and bound.
     const stated: Declaration = declaration(0.35);
     const runs = stated.solve![0]!.lengths[0]!.runs;
     const named = (equals: Declaration.ILength["equals"], below: Declaration.Amount): Declaration => ({
       ...stated,
-      figures: [{ id: "goal", value: 0.35 }, { id: "ease", value: 0.05 }],
-      unknowns: [{ id: "reach", from: 0.1, below }],
+      figures: [{ id: "goal", value: 0.35 }, { id: "ease", value: 0.05 }, { id: "start", value: 0.1 }],
+      unknowns: [{ id: "reach", from: "start", below }],
       solve: [{ unknowns: ["reach"], lengths: [{ runs, equals }] }],
     });
     const fitted: number = cut(stated).solution.reach!;
