@@ -20,6 +20,7 @@ import { mirrorGarmentPoint } from "./mirrorGarmentPoint";
 import { outlineGarmentPanel } from "./outlineGarmentPanel";
 import { passGarmentOpening } from "./passGarmentOpening";
 import { readGarmentFigure } from "./readGarmentFigure";
+import { selectGarmentDeclaration } from "./selectGarmentDeclaration";
 import { solveGarmentUnknowns } from "./solveGarmentUnknowns";
 import { traceGarmentPiece } from "./traceGarmentPiece";
 
@@ -28,23 +29,27 @@ import { traceGarmentPiece } from "./traceGarmentPiece";
  * before the next one reads its results.
  */
 export function cutGarment(
-  declaration: IAutoMovieGarmentDeclaration,
+  declared: IAutoMovieGarmentDeclaration,
 ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieArchetypeError, null> {
+  const errors: IAutoMovieArchetypeError[] = [];
+  // The figures decide which elements the garment is drawn with.
+  const figures: Record<string, number> = evaluateGarmentFigures(declared, errors);
+  if (errors.length) return refused();
+  const declaration: IAutoMovieGarmentDeclaration = selectGarmentDeclaration(declared, figures, errors);
+  if (errors.length) return refused();
   const { name, pieces, seams, density, spacing } = declaration;
   const closures = declaration.closures ?? [];
   const limits = declaration.limits ?? [];
-  const errors: IAutoMovieArchetypeError[] = [
+  errors.push(
     ...checkGarmentReferences(declaration),
     ...checkGarmentLimits(
       declaration,
       limits.filter(({ value }) => typeof value === "number"),
       (value) => value as number,
     ),
-  ];
+  );
   if (errors.length) return refused();
 
-  const figures: Record<string, number> = evaluateGarmentFigures(declaration, errors);
-  if (errors.length) return refused();
   const solution: Record<string, number> = solveGarmentUnknowns(declaration, errors, figures);
   if (errors.length) return refused();
   const drawings = pieces.map((piece) => drawGarmentPiece(piece, solution));

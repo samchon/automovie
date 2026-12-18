@@ -68,6 +68,15 @@ export interface IAutoMovieGarmentDeclaration {
   readonly spacing?: number;
 }
 export namespace IAutoMovieGarmentDeclaration {
+  /**
+   * A condition on a figure: the element is present only while the figure is
+   * positive, or with `positive: false` only while it is not.
+   */
+  export interface IPresence {
+    readonly figure: string;
+    readonly positive: boolean;
+  }
+
   /** A figure computed from numbers and earlier figures. */
   export interface IFigure {
     /** @minLength 1 */
@@ -152,6 +161,9 @@ export namespace IAutoMovieGarmentDeclaration {
 
       /** @minLength 1 */
       readonly id: string;
+
+      /** Find the point only under this condition. */
+      readonly when?: IPresence;
     }
 
     /** A stated place. */
@@ -316,6 +328,9 @@ export namespace IAutoMovieGarmentDeclaration {
     /** @minLength 1 */
     readonly id: string;
 
+    /** Sew the run into its loop only under this condition. */
+    readonly when?: IPresence;
+
     readonly from: Point;
 
     /** Corners of a straight run between its ends. */
@@ -367,6 +382,9 @@ export namespace IAutoMovieGarmentDeclaration {
   export interface IDart {
     readonly run: string;
 
+    /** Fold the dart only under this condition. */
+    readonly when?: IPresence;
+
     /** Arc length from an end of the run to the middle of the mouth. */
     readonly at: Coordinate;
 
@@ -408,6 +426,9 @@ export namespace IAutoMovieGarmentDeclaration {
   export interface IRunName {
     readonly piece: string;
     readonly run: string;
+
+    /** Count the run only under this condition. */
+    readonly when?: IPresence;
   }
 
   /**

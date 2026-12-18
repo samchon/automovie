@@ -566,6 +566,45 @@ describe("cutGarment", () => {
     }, "figures");
   });
 
+  it("draws each element only while its figure's condition holds", () => {
+    const darted: Declaration.IPresence = { figure: "intake", positive: true };
+    const plain: Declaration.IPresence = { figure: "intake", positive: false };
+    const declaration = (intake: number): Declaration => ({
+      ...sewn,
+      figures: [{ id: "intake", value: intake }],
+      pieces: sewn.pieces.map((piece) => ({
+        ...piece,
+        points: [
+          { type: "point", id: "corner", x: 0.3, y: 0.4, when: darted },
+          { type: "point", id: "corner", x: 0.3, y: 0.4, when: plain },
+        ],
+        runs: piece.runs.flatMap((run) => run.id === "waist"
+          ? [
+              { ...run, from: "corner", when: darted },
+              ...[["mouth", 0.12], ["waist.in", 0.08]].map(([id, x]) =>
+                ({ ...run, id: id as string, from: { x: x as number, y: 0.4 }, when: darted })),
+              { ...run, from: "corner", when: plain },
+            ]
+          : [run]),
+        darts: [{ run: "mouth", at: { at: 0, plus: { intake: 0.5 } }, intake: { at: 0, plus: { intake: 1 } }, depth: 0.1, when: darted }],
+      })),
+    });
+    const folded = cut(declaration(0.04)).pattern.panels[0]!;
+    assert.deepEqual(folded.edges.map(({ id }) => id), ["hem", "right", "waist", "mouth", "waist.in", "left"]);
+    assert.equal(folded.darts!.length, 1);
+    const whole = cut(declaration(0)).pattern.panels[0]!;
+    assert.deepEqual(whole.edges.map(({ id }) => id), ["hem", "right", "waist", "left"]);
+    assert.equal(whole.darts?.length ?? 0, 0);
+    const absent = declaration(0.04);
+    refuse({
+      ...absent,
+      pieces: absent.pieces.map((piece) => piece.id !== "front" ? piece : {
+        ...piece,
+        runs: piece.runs.map((run) => run.id === "hem" ? { ...run, when: { figure: "none", positive: true } } : run),
+      }),
+    }, "pieces[front].runs");
+  });
+
   it("refuses a crossing loop, a pinched cut line and a misplaced button", () => {
     const shape = (points: readonly (readonly [number, number])[], allowance: number): Declaration => ({
       name: "shape",
