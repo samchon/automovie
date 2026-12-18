@@ -79,6 +79,7 @@ import { carrierCases } from "./carrierCases";
 import { furnishingCases } from "./furnishingCases";
 import { pocketCases } from "./pocketCases";
 import { workshopCases } from "./workshopCases";
+import { dishCases } from "./dishCases";
 
 /**
  * Every model case that states a promise, by name.
@@ -169,5 +170,6 @@ export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
     ...furnishingCases,
     ...pocketCases,
     ...workshopCases,
+    ...dishCases,
   };
 }
