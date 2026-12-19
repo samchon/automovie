@@ -31,7 +31,8 @@
   "types": "./src/index.ts",
   "scripts": {
     "build": "ttsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:cases": "vitest run --config vitest.cases.config.ts"
   },
   "author": "Samchon",
   "license": "MIT",

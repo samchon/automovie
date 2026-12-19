@@ -17,7 +17,7 @@ on:
       - "packages/cli/scaffold/**"
       - "gallery/src/**/*.ts"
       - "gallery/src/**/*.tsx"
-      - "gallery/vitest.config.ts"
+      - "gallery/vitest*.config.ts"
       - "gallery/tsconfig.json"
       - "gallery/package.json"
       - "test/src/**"
@@ -99,3 +99,8 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=8192
           MOTION_CASE_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+      - name: Play every gallery scene simulation and judge its checks
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @automovie/gallery --fail-if-no-match test:cases --shard=${{ matrix.shard + 1 }}/${{ strategy.job-total }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192

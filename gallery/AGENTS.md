@@ -20,4 +20,4 @@ Keep `node:` imports confined to `src/checks/`. The remaining folders bundle int
 
 ## Verify
 
-Run `pnpm test <path>` from this folder or `pnpm --filter @automovie/gallery test <path>` from the root. After changing scenes or checks, verify the gallery bake and scene checks in the pull request's [website workflow](../.github/workflows/website.yml). Check coverage and the timing report in [CI](../.agents/skills/development/testing/running.md#ci).
+Run `pnpm test <path>` from this folder or `pnpm --filter @automovie/gallery test <path>` from the root. Run the full-scene simulations with `pnpm test:cases -t <name>` or `pnpm --filter @automovie/gallery test:cases <path>`; CI runs them in the `test-run` `cases` job. After changing scenes or checks, verify the gallery bake and scene checks in the pull request's [website workflow](../.github/workflows/website.yml). Check coverage and the timing report in [CI](../.agents/skills/development/testing/running.md#ci).
