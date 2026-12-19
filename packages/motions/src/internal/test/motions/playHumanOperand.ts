@@ -27,31 +27,41 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
  * @returns The findings, empty when none.
  */
 export function playHumanOperand(props: playHumanOperand.IProps): string[] {
-  const feature: IMotionFeatureCase = {
+  return playHumanOperand.feature({
     name: props.name,
     performers: props.performers ?? [{ subject: "a", body: "m-average" }],
     ...(props.props === undefined ? {} : { props: props.props }),
     composition: playHumanOperand.compose(props),
     promises: props.promises,
-  };
-  const first: IMotionCaptureCase = checkMotionFeatureCase(feature);
-  const findings: string[] = [
-    ...(first.diagnostics ?? [])
-      .filter(({ severity }) => severity === "error")
-      .map((error) => `${"axis" in error ? error.axis : error.path}: ${error.reason}`),
-    ...(first.verdicts ?? [])
-      .filter(({ passed }) => !passed)
-      .map((verdict) => `${verdict.name}: ${verdict.detail}`),
-  ];
-  const second: IMotionCaptureCase = checkMotionFeatureCase(feature);
-  first.performers.forEach((performer, index): void => {
-    for (const { time } of first.times)
-      if (JSON.stringify(performer.pose(time)) !== JSON.stringify(second.performers[index]!.pose(time)))
-        findings.push(`determinism: ${performer.id} differs between two plays at ${time} s`);
   });
-  return findings;
 }
 export namespace playHumanOperand {
+  /**
+   * Play a whole case, such as an act several performers do together, twice
+   * and list every finding as {@link playHumanOperand} does.
+   *
+   * @param feature The case.
+   * @returns The findings, empty when none.
+   */
+  export function feature(feature: IMotionFeatureCase): string[] {
+    const first: IMotionCaptureCase = checkMotionFeatureCase(feature);
+    const findings: string[] = [
+      ...(first.diagnostics ?? [])
+        .filter(({ severity }) => severity === "error")
+        .map((error) => `${"axis" in error ? error.axis : error.path}: ${error.reason}`),
+      ...(first.verdicts ?? [])
+        .filter(({ passed }) => !passed)
+        .map((verdict) => `${verdict.name}: ${verdict.detail}`),
+    ];
+    const second: IMotionCaptureCase = checkMotionFeatureCase(feature);
+    first.performers.forEach((performer, index): void => {
+      for (const { time } of first.times)
+        if (JSON.stringify(performer.pose(time)) !== JSON.stringify(second.performers[index]!.pose(time)))
+          findings.push(`determinism: ${performer.id} differs between two plays at ${time} s`);
+    });
+    return findings;
+  }
+
   /**
    * The composition that plays the declared operations as one action of the
    * performer, after the actions `before` gives.
