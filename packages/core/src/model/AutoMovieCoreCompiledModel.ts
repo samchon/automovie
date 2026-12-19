@@ -1,16 +1,20 @@
 import type {
+  AutoMovieModelMaterial,
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
+  IAutoMovieBody,
   IAutoMovieCompiledModel,
   IAutoMovieCompiledModelCavity,
   IAutoMovieCompiledModelReader,
   IAutoMovieCompiledModelSweep,
   IAutoMovieHingeResistance,
+  IAutoMovieModelFriction,
   IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { describeModelBody } from "../internal/model-compiler/describeModelBody";
 import { prepareCompiledModel } from "../internal/model-compiler/pose/prepareCompiledModel";
 import { measureModelAxle } from "../internal/model-compiler/properties/measureModelAxle";
 import { prepareModelCavity } from "../internal/model-compiler/properties/prepareModelCavity";
@@ -18,6 +22,7 @@ import { prepareModelSweep } from "../internal/model-compiler/properties/prepare
 import { readModelJointMoment } from "../internal/model-compiler/properties/readModelJointMoment";
 import { readModelJointResistance } from "../internal/model-compiler/properties/readModelJointResistance";
 import { readModelMoment } from "../internal/model-compiler/properties/readModelMoment";
+import { readModelPartFriction } from "../internal/model-compiler/properties/readModelPartFriction";
 import { siteModelContact } from "../internal/model-compiler/properties/siteModelContact";
 import { splitModel } from "../internal/model-compiler/properties/splitModel";
 
@@ -133,6 +138,45 @@ export namespace AutoMovieCoreCompiledModel {
     pivot?: IAutoMovieAffordance,
   ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieArchetypeError, null> {
     return measureModelAxle(archetype, left, right, pivot);
+  }
+
+  /**
+   * What a model at rest gives a body: its mass, centre and contact
+   * coefficients.
+   *
+   * @param model The compiled model, or its mass properties and contact data.
+   * @returns The body, or `null` for a drawn-only model. An unknown coefficient
+   *   stays absent.
+   */
+  export function body(
+    model: Pick<
+      IAutoMovieCompiledModel,
+      | "properties"
+      | "friction"
+      | "kineticFriction"
+      | "restitution"
+      | "drag"
+      | "contact"
+    >,
+  ): IAutoMovieBody | null {
+    return describeModelBody(model);
+  }
+
+  /**
+   * The measured friction of a part's declared surface against a material.
+   *
+   * @param model The compiled model.
+   * @param part The part's id.
+   * @param against The other surface's material.
+   * @returns The pair's coefficients and source, or the finding when the part
+   *   declares no surface or no source measured the pair.
+   */
+  export function friction(
+    model: IAutoMovieCompiledModel,
+    part: string,
+    against: AutoMovieModelMaterial,
+  ): IAutoMovieResult<IAutoMovieModelFriction, IAutoMovieArchetypeError, null> {
+    return readModelPartFriction(model, part, against);
   }
 
   /**

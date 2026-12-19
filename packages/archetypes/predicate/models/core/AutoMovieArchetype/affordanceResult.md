@@ -10,4 +10,4 @@ Returns the compiled archetype's authored affordance or the refusal listing the 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The helpers `archetypeAffordance` and `refuseArchetypeAffordance` only find an existing affordance and format the refusal; they compute no result.
+Reads the contact and its refusal from the core compiled model pose's `affordance`; Archetypes holds no lookup of its own.

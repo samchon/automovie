@@ -27,11 +27,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readModelArticulationTravel } from "../../internal/articulated-placement/readModelArticulationTravel";
-import { archetypeAffordance } from "../../internal/model-assembly/archetypeAffordance";
-import { createArchetypeBody } from "../../internal/model-assembly/createArchetypeBody";
-import { breakArchetypeModel } from "../../internal/physical-properties/breakArchetypeModel";
-import { resolveModelPartFriction } from "../../internal/physical-properties/resolveModelPartFriction";
 import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
 import type { AutoMovieArchetypeFracture } from "./AutoMovieArchetypeFracture";
 import type { IAutoMovieArchetypeProps } from "./IAutoMovieArchetypeProps";
@@ -164,7 +159,10 @@ export class AutoMovieArchetype<
     this.name = props.name;
     this.parts = this.#pose.parts;
     this.entity = props.entity ?? undefined;
-    this.body = createArchetypeBody<Physical>(props);
+    // The declared physics decides whether the model has mass.
+    this.body = AutoMovieCoreCompiledModel.body(props) as Physical extends null
+      ? null
+      : IAutoMovieBody;
     this.affordances = this.#pose.affordances;
     this.materials = props.materials;
     this.acoustic = props.acoustic;
@@ -279,11 +277,7 @@ export class AutoMovieArchetype<
    *   others, or the model's articulations for an unknown id.
    */
   public travel(id: Id): AutoMovieArchetype.IAdmission<number> {
-    return readModelArticulationTravel(
-      this.#rest.archetype,
-      this.#pose.travels,
-      id,
-    );
+    return this.#pose.travel(id);
   }
 
   /**
@@ -316,7 +310,7 @@ export class AutoMovieArchetype<
   public affordanceResult(
     id: string,
   ): AutoMovieArchetype.IAdmission<IAutoMovieAffordance> {
-    return archetypeAffordance(this, id, this.#rest.archetype);
+    return this.#pose.affordance(id);
   }
 
   /**
@@ -451,14 +445,7 @@ export class AutoMovieArchetype<
     part: string,
     against: AutoMovieModelMaterial,
   ): AutoMovieArchetype.IAdmission<IAutoMovieModelFriction> {
-    return resolveModelPartFriction(
-      this.surface(part),
-      this.#rest.archetype,
-      this.name ?? this.id,
-      part,
-      this.#rest.surfaces,
-      against,
-    );
+    return AutoMovieCoreCompiledModel.friction(this.#rest, part, against);
   }
 
   /**
@@ -555,7 +542,30 @@ export class AutoMovieArchetype<
   ): AutoMovieArchetype.IAdmission<
     AutoMovieArchetypeFracture.IPieces<Id, Dimension> | null
   > {
-    return breakArchetypeModel(this.#rest, hit);
+    const split = AutoMovieCoreCompiledModel.split<Id, Dimension>(
+      this.#rest,
+      hit,
+    );
+    if (!split.success) return split;
+    if (split.value === null) return { ...split, value: null };
+    // Only a model with mass breaks, and each of its pieces has mass.
+    const piece = (
+      model: IAutoMovieCompiledModel<Id, Dimension>,
+    ): AutoMovieArchetype<Id, Dimension> =>
+      new AutoMovieArchetype(model as AutoMovieArchetype.IProps<Id, Dimension>);
+    return {
+      ...split,
+      value: {
+        remainder:
+          split.value.remainder === null ? null : piece(split.value.remainder),
+        fragments: split.value.fragments.map(({ id, model }) => ({
+          id,
+          archetype: piece(model),
+        })),
+        velocity: split.value.velocity,
+        angularVelocity: split.value.angularVelocity,
+      },
+    };
   }
 }
 

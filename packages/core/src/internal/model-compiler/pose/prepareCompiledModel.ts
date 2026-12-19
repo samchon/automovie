@@ -114,6 +114,35 @@ export function prepareCompiledModel<
       parts,
       affordances,
       shapes: (): IAutoMoviePhysicalShape[] => shapes()(parts),
+      travel: (id: string): Admission<number> => {
+        const travel: number | undefined = travels().get(id);
+        if (travel !== undefined) return { success: true, value: travel };
+        return refuse({
+          kind: "articulation",
+          archetype: model.archetype,
+          axis: "articulation",
+          value: id,
+          feasible: { kind: "alternatives", values: [...travels().keys()] },
+          reason: `"${id}" is not an articulation of this model`,
+          fix: "name one of the model's articulations",
+        });
+      },
+      affordance: (id: string): Admission<Contact> => {
+        const slot: number | undefined = slots().get(id);
+        if (slot !== undefined) return { success: true, value: affordances[slot]! };
+        return refuse({
+          kind: "affordance",
+          archetype: model.archetype,
+          axis: "affordance",
+          value: id,
+          feasible: {
+            kind: "alternatives",
+            values: affordances.map(({ id }): string => id),
+          },
+          reason: `${model.name} has no affordance "${id}"`,
+          fix: "name one of the affordances this archetype declares",
+        });
+      },
       line: (id: string): Admission<IAutoMovieCompiledModelPose.ILine> => {
         if (model.spans.some((span): boolean => span.id === id))
           return { success: true, value: { ...states().get(id)! } };

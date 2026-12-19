@@ -25,6 +25,32 @@ export interface IAutoMovieCompiledModelPose<Id extends string = string> {
   shapes(): IAutoMoviePhysicalShape[];
 
   /**
+   * One joint's value.
+   *
+   * @param id The joint's id, a leader's or a follower's.
+   * @returns Its value, degrees or metres, or the model's joints for an unknown
+   *   id.
+   */
+  travel(
+    id: string,
+  ): IAutoMovieResult<number, IAutoMovieArchetypeError, null>;
+
+  /**
+   * One joint or site.
+   *
+   * @param id Its id.
+   * @returns It at this pose, or the model's joints and sites for an unknown
+   *   id.
+   */
+  affordance(
+    id: string,
+  ): IAutoMovieResult<
+    IAutoMovieAffordance & { id: Id },
+    IAutoMovieArchetypeError,
+    null
+  >;
+
+  /**
    * One of the model's lines.
    *
    * @param id The line's id.
