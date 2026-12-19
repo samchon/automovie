@@ -216,9 +216,9 @@ function corners(frame: IAutoMovieRigidTransform, bounds: Float64Array): IAutoMo
 }
 
 /**
- * The findings that keep a target from an entity reader: a kind only an
- * action's owner resolves, a leaf without its entity, or an entity the film
- * does not hold. None when the target is one the engine's reader takes.
+ * The findings that keep a target from an entity reader: a kind or a patch
+ * centre only an action's owner resolves, a leaf without its entity, or an
+ * entity the film does not hold. None when the target is one the engine's reader takes.
  */
 function admitEntityTarget(
   target: IAutoMovieMotionFrameTarget,
@@ -260,7 +260,14 @@ function admitEntityTarget(
       ];
     case "surfacePatch":
       return [
-        ...admitEntityTarget(target.of, `${path}.of`, holds),
+        ...("kind" in target.of
+          ? refuse(
+              `${path}.of`,
+              target.of.kind,
+              "A point, shadow or person centre is resolved by an action's owner, which a finished film has not.",
+              "Centre the patch on the world, a root, a site, a link or a segment, or an offset, patch, mirror or turn of these.",
+            )
+          : admitEntityTarget(target.of, `${path}.of`, holds)),
         ...(target.placement.type === "offset"
           ? []
           : target.placement.type === "nearest"
