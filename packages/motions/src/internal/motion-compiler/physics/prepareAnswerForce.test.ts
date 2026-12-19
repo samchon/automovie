@@ -106,6 +106,34 @@ describe("prepareAnswerForce", () => {
     }
   });
 
+  test("an outcome the push does not give names the pushes that would give it", () => {
+    function range(
+      props: Partial<IAutoMovieMotionHumanForce.IRespond<"start" | "end">>,
+    ): { minimum: number; maximum: number | null; unit: string } {
+      const result = answer(props);
+      assert.ok(!result.success);
+      const feasible = result.errors[0]!.feasible;
+      assert.ok(feasible?.kind === "range", JSON.stringify(feasible));
+      return { minimum: feasible.minimum!, maximum: feasible.maximum ?? null, unit: feasible.unit! };
+    }
+    // A light push is absorbed: a step needs more, and a fall more still.
+    const step = range({ push: { speed: 0.05 }, outcome: "step" });
+    const fall = range({ push: { speed: 0.05 }, outcome: "fall" });
+    assert.equal(step.unit, "m/s");
+    assert.ok(0.05 < step.minimum && step.maximum !== null && step.minimum < step.maximum);
+    assert.equal(fall.minimum, step.maximum);
+    assert.equal(fall.maximum, null);
+    // The boundaries are the answer's own: just inside each, it gives that outcome.
+    requireMotionValue(answer({ push: { speed: step.minimum * 1.01 }, outcome: "step" }));
+    requireMotionValue(answer({ push: { speed: step.minimum * 0.99 }, outcome: "absorb" }));
+    // A hard push steps: the feet absorb only up to where a step begins, in
+    // the impulse's own unit when an impulse is stated.
+    const absorbed = range({ impulse: { x: 0, y: 0, z: 80 }, outcome: "absorb" });
+    assert.equal(absorbed.unit, "N s");
+    assert.equal(absorbed.minimum, 0);
+    assert.ok(absorbed.maximum !== null && 0 < absorbed.maximum && absorbed.maximum < 80);
+  });
+
   test("refuses a push it cannot answer", () => {
     refused(answer({ push: { speed: 1 }, impulse: { x: 0, y: 0, z: -40 } }), "props.push");
     refused(answer({}), "props.impulse");

@@ -219,11 +219,18 @@ export function measureAnswerForce(
   const step: IAutoMovieMotionHumanDefault.INumbered = defaultsNumber(context, {
     key: "step.length",
   });
-  const span: AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanResult =
+  // The same span at any level speed along the push, so a refusal can read
+  // where the outcome changes.
+  const speed: number = AutoMovieCoreVector3.length(jump);
+  const along: IAutoMovieVector3 =
+    speed === 0 ? jump : AutoMovieCoreVector3.scale(jump, 1 / speed);
+  const spanAt = (
+    pushed: number,
+  ): AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanResult =>
     AutoMovieCorePhysicalBalance.prepareDisturbanceSpan({
       seconds: at,
       center,
-      velocity: jump,
+      velocity: AutoMovieCoreVector3.scale(along, pushed),
       omega,
       mass,
       gravity,
@@ -237,7 +244,20 @@ export function measureAnswerForce(
     });
   return {
     success: true,
-    value: { span, center, ankles, push: at, omega, defaults: [step.use] },
+    value: {
+      span: spanAt(speed),
+      center,
+      ankles,
+      push: at,
+      omega,
+      speed,
+      spanAt,
+      stated:
+        impulse !== undefined
+          ? { unit: "N s", per: mass }
+          : { unit: "m/s", per: 1 },
+      defaults: [step.use],
+    },
   };
 }
 

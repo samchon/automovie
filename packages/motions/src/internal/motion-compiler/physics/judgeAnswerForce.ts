@@ -1,4 +1,8 @@
-import type { AutoMovieCorePhysicalBalanceTypes } from "@automovie/core";
+import {
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  type AutoMovieCorePhysicalBalanceTypes,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -37,29 +41,31 @@ export function judgeAnswerForce(
     value: unknown,
     reason: string,
     fix: string,
-  ): ReturnType<typeof refuseHumanMotion> =>
-    refuseHumanMotion(
+  ): ReturnType<typeof refuseHumanMotion> => {
+    const feasible: IAutoMovieMotionError["feasible"] = readOutcomeRange(
+      measured,
+      props.outcome,
+    );
+    return refuseHumanMotion(
       {
         kind: "parameter",
         performer: context.subject,
         axis: `${path}.props.outcome`,
         value,
+        ...(feasible === null ? {} : { feasible }),
         reason,
         fix,
       },
       context.offset + push,
     );
+  };
   if (props.over !== undefined || props.outcome === "drawn")
     return refuse(
       props.outcome,
       "the compiler has no service yet for a body drawn along a pull or over a fulcrum",
       "answer a stated push with resist, absorb or step",
     );
-  const fell: boolean = span.branches.some(
-    (branch: AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch): boolean =>
-      branch.kind === "fall",
-  );
-  if (fell)
+  if (readOutcome(span) === "fall")
     return refuse(
       props.outcome,
       props.outcome === "fall"
@@ -72,7 +78,7 @@ export function judgeAnswerForce(
   if (props.outcome === "fall")
     return refuse(
       props.outcome,
-      "the push is caught, so the body does not fall",
+      "the push is caught, so the body does not fall; the compiler has no service yet for the fall a harder push gives",
       "push harder, or answer with step or absorb",
     );
   // Each trigger lifts a foot, and the touchdown of that foot after it lands it.
@@ -117,6 +123,72 @@ export function judgeAnswerForce(
       seconds: span.end - push,
     },
   };
+}
+
+/**
+ * The range of the push, in its stated measure, over which the planted feet
+ * absorb it, a step catches it, or the body falls: each boundary is the least
+ * push of that direction the same span answers past it, bisected to the
+ * capture point's refinement (`AutoMovieCoreFilmTolerance.REFINEMENT` of the
+ * capture point is `omega` times that in speed). None for another outcome, or
+ * for a push of no level speed, which has no direction to grow along.
+ */
+function readOutcomeRange(
+  measured: IAnswerForceSpan,
+  outcome: IAutoMovieMotionHumanForce.IRespond["outcome"],
+): IAutoMovieMotionError["feasible"] {
+  if (
+    measured.speed === 0 ||
+    (outcome !== "absorb" && outcome !== "step" && outcome !== "fall")
+  )
+    return null;
+  const { spanAt, stated } = measured;
+  const tolerance: number = AutoMovieCoreFilmTolerance.REFINEMENT * measured.omega;
+  let high: number = Math.max(measured.speed, tolerance);
+  while (readOutcome(spanAt(high)) !== "fall") high *= 2;
+  const falls: number = AutoMovieCoreMath.bracketedBisection(
+    (speed: number): boolean => readOutcome(spanAt(speed)) !== "fall",
+    0,
+    high,
+    tolerance,
+  );
+  const steps: number = AutoMovieCoreMath.bracketedBisection(
+    (speed: number): boolean => readOutcome(spanAt(speed)) === "absorb",
+    0,
+    falls,
+    tolerance,
+  );
+  const [minimum, maximum]: readonly [number, number | null] =
+    outcome === "absorb"
+      ? [0, steps]
+      : outcome === "step"
+        ? [steps, falls]
+        : [falls, null];
+  return {
+    kind: "range",
+    minimum: minimum * stated.per,
+    maximum: maximum === null ? null : maximum * stated.per,
+    unit: stated.unit,
+  };
+}
+
+/** What a span does with the body: absorbs the push, steps, or falls. */
+function readOutcome(
+  span: AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanResult,
+): "absorb" | "step" | "fall" {
+  if (
+    span.branches.some(
+      (branch: AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch): boolean =>
+        branch.kind === "fall",
+    )
+  )
+    return "fall";
+  return span.branches.some(
+    (branch: AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch): boolean =>
+      branch.kind === "trigger",
+  )
+    ? "step"
+    : "absorb";
 }
 
 /** A foot the span lifts, and where it has one, its landing. */
