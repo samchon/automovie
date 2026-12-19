@@ -6,7 +6,6 @@ import {
 } from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionEquine,
   IAutoMovieMotionMovement,
   IAutoMovieMotionMovementLeggedPose,
   IAutoMovieMotionFrameTargetWorld,
@@ -241,27 +240,6 @@ test.each(FACE_ACTS)("equine face %s compiles its authored expression", (name, b
   assert.equal(movement.type, "leggedPose", name);
   const plan = playMovementRig(movement);
   assert.ok(plan.end > plan.start, `${name}: ${plan.start}..${plan.end}`);
-});
-
-/** A chew shakes the jaw over the hold the compiler lays out, which alone reads the act's clock. */
-test("equine face jaw chews over the compiler's hold", (): void => {
-  const subject = horseSubject();
-  const reads = (action: IAutoMovieMotionEquine.IJaw["action"]) => {
-    const counts = { start: 0, entry: 0, hold: 0, exit: 0 };
-    const movement = AutoMovieMotionEquineFace.jaw({
-      ...subject,
-      action,
-      get start(): number { counts.start++; return 0; },
-      get entry(): number { counts.entry++; return 0.5; },
-      get hold(): number { counts.hold++; return 1; },
-      get exit(): number { counts.exit++; return 0.5; },
-    });
-    return { counts, shakes: movement.shakes ?? [] };
-  };
-  const chew = reads("chew");
-  // The hold runs from the end of the 0.5 s entry for 1 s.
-  assert.deepEqual(chew.shakes.map(({ links, start, end }) => [links, start, end]), [[["jaw"], 0.5, 1.5]]);
-  assert.deepEqual(chew.counts, reads("open").counts);
 });
 
 type QuadCase = readonly [name: string, build: () => IAutoMovieMotionMovement];

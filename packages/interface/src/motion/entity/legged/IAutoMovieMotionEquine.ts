@@ -69,20 +69,16 @@ export namespace IAutoMovieMotionEquine {
         stride: { side: "left" | "right"; width: number } | { length: number };
       };
 
-  /**
-   * An act laid out over consecutive spans instead of an entry, a hold and an
-   * exit, for an act whose span ends at a reference, such as where a slide
-   * stops.
-   */
+  /** An act over consecutive spans, each starting where the one before ends. */
   export interface ISpans extends ISubject {
     /** Film second the first span starts. */
     start: number;
 
-    /** The path the body travels during the act; it stays in place when absent. */
+    /** The path the body travels; in place when absent. */
     trajectory?: IAutoMovieMotionTrajectory.IPlan;
 
     /**
-     * The spans in order, each starting where the one before it ends.
+     * The spans in order.
      *
      * @minItems 1
      */
@@ -91,7 +87,7 @@ export namespace IAutoMovieMotionEquine {
     /** Poses at shares of their spans, in time order. */
     keys: readonly (Omit<IAutoMovieMotionLegged.IPoseKey, "time"> & {
       /**
-       * Index of the pose's span in `spans`.
+       * Index in `spans`.
        *
        * @minimum 0
        * @multipleOf 1
@@ -99,7 +95,7 @@ export namespace IAutoMovieMotionEquine {
       span: number;
 
       /**
-       * Share of the span: 0 at its start and 1 at its end.
+       * Share of the span, 0 at its start.
        *
        * @minimum 0
        * @maximum 1
@@ -108,31 +104,19 @@ export namespace IAutoMovieMotionEquine {
     })[];
   }
 
-  /** One span of {@link ISpans}: authored seconds, or a wait after a film second. */
+  /** A span of its own seconds, or one ending `wait` seconds after film second `at`. */
   export type Span =
     | {
-        /** A span of its own length. */
         type: "length";
 
-        /**
-         * Seconds the span lasts.
-         *
-         * @exclusiveMinimum 0
-         */
+        /** @exclusiveMinimum 0 */
         seconds: number;
       }
     | {
-        /** A span that ends a wait after a film second. */
         type: "after";
-
-        /** The film second it waits after, such as where a slide stops. */
         at: number;
 
-        /**
-         * Seconds it lasts after `at`.
-         *
-         * @minimum 0
-         */
+        /** @minimum 0 */
         wait: number;
       };
 

@@ -82,27 +82,14 @@ export namespace IAutoMovieMotionMovementHitch {
     readonly way: "through" | "across" | "behind";
   }
 
-  /**
-   * A hitch whose passes follow one another from `start`, each taking `pass`
-   * seconds. `AutoMovieMotionCompiler.hitch` in `@automovie/motions` times them.
-   */
-  export interface IPaced
-    extends Omit<IAutoMovieMotionMovementHitch, "type" | "passes"> {
-    /** The film second the first pass is taken. */
+  /** A hitch whose passes follow one another from `start`, each `pass` seconds. */
+  export interface IPaced extends Omit<IAutoMovieMotionMovementHitch, "type" | "passes"> {
     readonly start: number;
 
-    /**
-     * Seconds each pass takes.
-     *
-     * @exclusiveMinimum 0
-     */
+    /** @exclusiveMinimum 0 */
     readonly pass: number;
 
-    /**
-     * The passes in order.
-     *
-     * @minItems 1
-     */
+    /** @minItems 1 */
     readonly passes: readonly Omit<IPass, "start" | "end">[];
   }
 

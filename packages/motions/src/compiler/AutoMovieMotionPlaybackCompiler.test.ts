@@ -72,7 +72,7 @@ describe("AutoMovieMotionPlaybackCompiler tracks", (): void => {
     assert.deepEqual(atQuarter.props["marker"], marker);
     assert.notEqual(atQuarter.poses["a"], sourcePose);
     assert.notEqual(atQuarter.props["marker"], marker);
-    Object.assign(atQuarter.props["marker"]!.position, { x: 99 });
+    (atQuarter.props["marker"] as { position: { x: number } }).position.x = 99;
     assert.equal(source.prop("marker")(0.5).position.x, marker.position.x);
     assert.ok(Array.isArray(baked.verdicts.findings));
     assert.ok(baked.verdicts.coverage !== undefined);

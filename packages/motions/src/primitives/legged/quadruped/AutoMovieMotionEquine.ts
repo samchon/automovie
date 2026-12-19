@@ -344,9 +344,6 @@ export namespace AutoMovieMotionEquine {
    * Fall from a canter or gallop onto one side, slide to a stop, lie still and
    * rise. Only a trained horse falls, and only onto prepared ground (American
    * Humane, guidelines for filmed media).
-   *
-   * No opened source times the roll onto the chest within the rise, so it is
-   * placed at the middle of the rise.
    */
   export function fall(
     props: IAutoMovieMotionEquine.IFall,
@@ -375,12 +372,7 @@ export namespace AutoMovieMotionEquine {
     });
   }
 
-  /**
-   * Rise from a side or the chest, as a newborn foal does.
-   *
-   * No opened source times the roll from a side onto the chest within the
-   * rise, so it is placed at the middle of the rise.
-   */
+  /** Rise from a side or the chest, as a newborn foal does. */
   export function rise(
     props: IAutoMovieMotionEquine.IRise,
   ): IAutoMovieMotionMovementLeggedPose {
@@ -398,12 +390,7 @@ export namespace AutoMovieMotionEquine {
               { span: 0, share: 1, posture: "stand", stop: true },
             ]
           : [
-              {
-                span: 0,
-                share: 0,
-                posture: props.side === "left" ? "lieLeft" : "lieRight",
-                stop: true,
-              },
+              { span: 0, share: 0, posture: props.side === "left" ? "lieLeft" : "lieRight", stop: true },
               { span: 0, share: 0.5, posture: "lie", stop: false },
               { span: 0, share: 1, posture: "stand", stop: true },
             ],

@@ -35,29 +35,14 @@ export namespace AutoMovieMotionCompiler {
     return compileLeggedPoseKeys(phases, program);
   }
 
-  /**
-   * Expand an act laid out over consecutive spans into film-time keys.
-   *
-   * Each span lasts its seconds or ends a wait after a film second, and each
-   * key sits at its share of its span. This prepares the declaration only. It
-   * does not fit or play the pose.
-   *
-   * @param act The subject, the start, the spans and the keys at their shares.
-   * @returns The keyed postures, with the act's trajectory when it has one.
-   */
+  /** Expand keys at shares of consecutive spans into film-time keys. */
   export function leggedSpans(
     act: IAutoMovieMotionEquine.ISpans,
   ): IAutoMovieMotionMovementLeggedPose {
     return compileLeggedSpanKeys(act);
   }
 
-  /**
-   * Time a hitch's passes one after another from its start, each taking the
-   * same seconds, in the order given.
-   *
-   * @param paced The rope, its start, the seconds of a pass and the passes.
-   * @returns The hitch with each pass's start and end.
-   */
+  /** Time a hitch's passes one after another from its start. */
   export function hitch(
     paced: IAutoMovieMotionMovementHitch.IPaced,
   ): IAutoMovieMotionMovementHitch {
