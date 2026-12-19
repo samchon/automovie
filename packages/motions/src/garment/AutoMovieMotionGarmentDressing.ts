@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareGarmentDressing } from "../internal/motion-compiler/garment/prepareGarmentDressing";
+import { AutoMovieMotionGarmentCompiler } from "../compiler/AutoMovieMotionGarmentCompiler";
 
 /** Declares the custody of a soft garment through two cuff passages and removal. */
 export namespace AutoMovieMotionGarmentDressing {
@@ -110,7 +110,7 @@ export namespace AutoMovieMotionGarmentDressing {
   ):
     | IAutoMovieMotionMovementClothDressing
     | IAutoMovieResult<IPrepared, IAutoMovieMotionError, null> {
-    if ("times" in input && "read" in input) return prepareGarmentDressing(input);
+    if ("times" in input && "read" in input) return AutoMovieMotionGarmentCompiler.dressing(input);
     return { type: "clothDressing", ...input };
   }
 }
