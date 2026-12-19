@@ -41,8 +41,10 @@ export function admitTerrain(
   context: IEnvironmentDraftContext,
 ): ITerrainPlan | null {
   let admitted: boolean = true;
+  let findings: number = 0;
   const report = (finding: IEnvironmentFinding): void => {
     admitted = false;
+    findings += 1;
     context.report(finding);
   };
   const number = (
@@ -187,8 +189,10 @@ export function admitTerrain(
     },
   );
   const plantingNames: Set<string> = new Set();
-  const plantings: readonly ITerrainPlanting[] = (content.plantings ?? []).map(
-    (source: IAutoMovieEnvironmentPlanting): ITerrainPlanting => {
+  const plantings: readonly ITerrainPlanting[] = (
+    content.plantings ?? []
+  ).flatMap(
+    (source: IAutoMovieEnvironmentPlanting): ITerrainPlanting[] => {
       name(
         `plantings.${source.id}`,
         source.id,
@@ -240,61 +244,12 @@ export function admitTerrain(
     });
   }
 
-  function planting(source: IAutoMovieEnvironmentPlanting): ITerrainPlanting {
+  function planting(source: IAutoMovieEnvironmentPlanting): ITerrainPlanting[] {
     const path: string = `plantings.${source.id}`;
+    const before: number = findings;
     const variation: number = source.variation ?? 1;
-    const lean: number =
-      source.lean !== undefined &&
-      Number.isFinite(source.lean.most) &&
-      source.lean.most >= 0 &&
-      source.lean.most < 90
-        ? source.lean.most
-        : 0;
-    const widestShare = (one: IAutoMovieEnvironmentSpecies): number => {
-      if (one.trunks !== undefined) {
-        if (
-          one.width !== undefined ||
-          !Number.isFinite(variation) ||
-          variation < 0 ||
-          variation > 1 ||
-          !Number.isFinite(one.trunk) ||
-          !(one.trunk > 0) ||
-          !Number.isFinite(one.trunks.least) ||
-          !Number.isFinite(one.trunks.most) ||
-          !(one.trunks.least > 0) ||
-          one.trunks.most < one.trunks.least
-        )
-          return 1;
-        return 1 + variation * (one.trunks.most / one.trunk - 1);
-      }
-      return one.width !== undefined &&
-        Number.isFinite(one.width.most) &&
-        one.width.most > 0
-        ? one.width.most
-        : 1;
-    };
-    // Absent, the widest trunk at its scale, width and lean: no two trunks
-    // overlap at that distance, as each radius is at most half of it. No source
-    // gives a spacing.
-    const spacing: number =
-      source.spacing ??
-      Math.max(
-        0,
-        ...source.species.map(
-          (one): number =>
-            (one.trunk * (one.scale ?? 1) * widestShare(one)) /
-            Math.cos((lean * Math.PI) / 180),
-        ),
-      );
-    const comparable: boolean = source.species.every(
-      ({ trunk, scale = 1 }): boolean =>
-        Number.isFinite(trunk) &&
-        trunk >= 0 &&
-        Number.isFinite(scale) &&
-        scale > 0,
-    );
-    if (source.spacing !== undefined || (source.species.length !== 0 && comparable))
-      number(`${path}.spacing`, spacing, SIZE);
+    if (source.spacing !== undefined)
+      number(`${path}.spacing`, source.spacing, SIZE);
     number(`${path}.variation`, variation, { minimum: 0, maximum: 1, unit: "" });
     if (source.count !== undefined)
       number(`${path}.count`, source.count, {
@@ -424,17 +379,41 @@ export function admitTerrain(
         unit: "deg",
       });
     }
+    let planned: ITerrainArea | null = null;
     if (source.area.type !== "disk")
-      return {
-        source,
-        species,
-        spacing,
-        area: area(`${path}.area`, source.area),
-      };
-    number(`${path}.area.center.x`, source.area.center.x, PLACE);
-    number(`${path}.area.center.z`, source.area.center.z, PLACE);
-    number(`${path}.area.radius`, source.area.radius, SIZE);
-    return { source, species, spacing, area: null };
+      planned = area(`${path}.area`, source.area);
+    else {
+      number(`${path}.area.center.x`, source.area.center.x, PLACE);
+      number(`${path}.area.center.z`, source.area.center.z, PLACE);
+      number(`${path}.area.radius`, source.area.radius, SIZE);
+    }
+    if (findings !== before || species.length !== source.species.length)
+      return [];
+    if (source.spacing !== undefined)
+      return [{ source, species, spacing: source.spacing, area: planned }];
+    // The widest trunk at its scale, width and lean: no two trunks overlap at
+    // that distance, as each radius is at most half of it.
+    const lean: number = source.lean?.most ?? 0;
+    const spacing: number = Math.max(
+      ...species.map(
+        ({ source: one, width }: ITerrainSpecies): number =>
+          (one.trunk * (one.scale ?? 1) * (width?.most ?? 1)) /
+          Math.cos((lean * Math.PI) / 180),
+      ),
+    );
+    if (spacing > 0 && Number.isFinite(spacing))
+      return [{ source, species, spacing, area: planned }];
+    report({
+      kind: "parameter",
+      axis: `${path}.spacing`,
+      value: spacing,
+      reason:
+        spacing > 0
+          ? "the widest trunk at its scale, width and lean, which stands in for an absent spacing, exceeds binary64"
+          : "the widest trunk, which stands in for an absent spacing, is zero, as every species states a trunk of 0",
+      fix: "state a spacing, or a trunk above zero within binary64",
+    });
+    return [];
   }
 }
 

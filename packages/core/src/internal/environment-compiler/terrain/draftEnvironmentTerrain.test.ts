@@ -980,6 +980,35 @@ describe("draftEnvironmentTerrain", (): void => {
     );
   });
 
+  it("refuses the widest trunk as a spacing when it is zero or beyond binary64", (): void => {
+    const errors = (
+      species: readonly IAutoMovieEnvironmentSpecies[],
+    ): readonly IAutoMovieError[] =>
+      refuse([
+        {
+          id: "land",
+          content: terrain({
+            plantings: [{ id: "woods", area: box(1, 1, 38, 28), species }],
+          }),
+        },
+      ]);
+    const [none, ...rest] = errors([
+      { id: "oak", model: MODEL, trunk: 0 },
+      { id: "fir", model: MODEL, trunk: 0 },
+    ]);
+    assert.equal(rest.length, 0);
+    assert.equal(none!.path, "entries.land.content.plantings.woods.spacing");
+    assert.equal(none!.value, 0);
+    assert.match(none!.reason, /every species states a trunk of 0/);
+    const [huge, ...more] = errors([
+      { id: "oak", model: MODEL, trunk: 1e300, scale: 1e10 },
+    ]);
+    assert.equal(more.length, 0);
+    assert.equal(huge!.path, "entries.land.content.plantings.woods.spacing");
+    assert.equal(huge!.value, Number.POSITIVE_INFINITY);
+    assert.match(huge!.reason, /exceeds binary64/);
+  });
+
   it("refuses a drawing tolerance that takes too many triangles", (): void => {
     const errors = refuse([
       {
