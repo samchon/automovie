@@ -1,7 +1,9 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelSite } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
+import { combine } from "../model-laws/combine";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { CHESS_BOARD } from "./CHESS_BOARD";
 import { CHESS_BOARD_FILES } from "./CHESS_BOARD_FILES";
@@ -18,7 +20,19 @@ export function createChessBoardArchetype(
   AutoMovieArchetypeChessBoard.Dimension
 > {
   const { square, border, thickness, mass } = CHESS_BOARD;
-  const side: number = 8 * square + 2 * border;
+  const side: number = combine([8, square], [2, border]);
+  /** The middle of the `index`th square from the `-X` or `-Z` edge. */
+  const middle = (index: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 1, powers: { border: 1 } },
+          { factor: 1, powers: { index: 1, square: 1 } },
+          { factor: 0.5, powers: { square: 1 } },
+        ],
+      },
+      { border, index, square },
+    );
   return readArchetypeOperation(
     AutoMovieArchetype.compile({
       id: params.id ?? "chessBoard",
@@ -66,8 +80,8 @@ export function createChessBoardArchetype(
                 part: "board",
                 align: { x: "min", y: "max", z: "min" },
                 offset: {
-                  x: border + (i + 0.5) * square,
-                  z: border + (j + 0.5) * square,
+                  x: middle(i),
+                  z: middle(j),
                 },
               },
             }),

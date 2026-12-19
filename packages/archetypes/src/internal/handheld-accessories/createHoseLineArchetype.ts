@@ -1,5 +1,6 @@
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeHoseLine } from "../../models/props/equipment/AutoMovieArchetypeHoseLine";
+import { combine } from "../model-laws/combine";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { HOSE_LINE_SIZE } from "./HOSE_LINE_SIZE";
 
@@ -32,8 +33,12 @@ export function createHoseLineArchetype(
 > {
   const { bore, outer, length, nozzle, spacing, flex, bail, mass } =
     HOSE_LINE_SIZE;
-  const start: number = length - nozzle;
-  const bend = { part: null, offset: { z: start + HOLD / 2 } } as const;
+  const start: number = combine([1, length], [-1, nozzle]);
+  const bend = {
+    part: null,
+    offset: { z: combine([1, start], [0.5, HOLD]) },
+  } as const;
+  const radius: number = combine([0.5, outer]);
   const level = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: 0, y: 0, z: 1 },
@@ -62,7 +67,7 @@ export function createHoseLineArchetype(
           id: "hose",
           shape: {
             type: "strut",
-            radius: outer / 2,
+            radius,
             from: { part: null },
             to: bend,
           },
@@ -72,7 +77,7 @@ export function createHoseLineArchetype(
           id: "lead",
           shape: {
             type: "strut",
-            radius: outer / 2,
+            radius,
             from: bend,
             to: { part: null, offset: { z: start } },
           },
@@ -80,7 +85,7 @@ export function createHoseLineArchetype(
         },
         {
           id: "knuckle",
-          shape: { type: "sphere", radius: outer / 2 },
+          shape: { type: "sphere", radius },
           color: CANVAS,
         },
         {
@@ -145,7 +150,7 @@ export function createHoseLineArchetype(
           symmetry: "round",
           at: { ...bend, facing: level },
           grip: "power",
-          aperture: 2 * NOZZLE,
+          aperture: combine([2, NOZZLE]),
           length: HOLD,
         },
         {

@@ -1,5 +1,6 @@
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFireExtinguisher } from "../../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
+import { combine } from "../model-laws/combine";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { FIRE_EXTINGUISHER_SIZE } from "./FIRE_EXTINGUISHER_SIZE";
 
@@ -14,7 +15,7 @@ const HANDLE: number = 0.11;
 const HANDLE_AT: number = -0.035;
 
 /** How far the carrying handle runs behind the valve, free for the hand. */
-const FREE: number = HANDLE / 2 - HANDLE_AT - VALVE / 2;
+const FREE: number = combine([0.5, HANDLE], [-1, HANDLE_AT], [-0.5, VALVE]);
 
 /** The heights of the carrying handle's and the lever's middles, and each one's
  * thickness. */
@@ -25,7 +26,12 @@ const LEVER: number = 0.01;
 
 /** From the carrying handle's underside to the lever's top, what one hand
  * squeezes together. */
-const SQUEEZED: number = LEVER_AT + LEVER / 2 - (GRIP_AT - GRIP / 2);
+const SQUEEZED: number = combine(
+  [1, LEVER_AT],
+  [0.5, LEVER],
+  [-1, GRIP_AT],
+  [0.5, GRIP],
+);
 
 const BLACK: string = "#2a2a2a";
 
@@ -59,8 +65,8 @@ export function createFireExtinguisherArchetype(
           id: "cylinder",
           shape: {
             type: "cylinder",
-            radius: diameter / 2,
-            height: height - HEAD,
+            radius: combine([0.5, diameter]),
+            height: combine([1, height], [-1, HEAD]),
           },
           color: "#b3201b",
         },
@@ -156,7 +162,7 @@ export function createFireExtinguisherArchetype(
           at: {
             part: "handle",
             align: { y: "min", z: "min" },
-            offset: { y: SQUEEZED / 2, z: FREE / 2 },
+            offset: { y: combine([0.5, SQUEEZED]), z: combine([0.5, FREE]) },
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
           },
           grip: "power",

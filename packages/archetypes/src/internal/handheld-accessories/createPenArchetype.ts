@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
+import { combine } from "../model-laws/combine";
 import type { IStationeryDrawParams } from "./IStationeryDrawParams";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import { drawStationery } from "./drawStationery";
@@ -24,7 +25,7 @@ export function createPenArchetype(
   const { length, thickness, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypePen.Dimension, number>
   >;
-  const radius: number = 0.5 * thickness;
+  const radius: number = combine([0.5, thickness]);
   const tip = { part: "barrel", align: { y: "max" }, axes: "model" } as const;
   return AutoMovieArchetype.compile({
     id: params.id,

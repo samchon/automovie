@@ -3,6 +3,7 @@ import type { IAutoMovieModelOption } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
+import { combine } from "../model-laws/combine";
 import { PALETTE_SIZES } from "./PALETTE_SIZES";
 
 /** The breadth beside the held edge the working face leaves to the hand. */
@@ -79,7 +80,11 @@ export function createPaletteArchetype(
       {
         id: "face",
         kind: "surface",
-        at: { part: "board", align: { y: "max" }, offset: { x: HELD / 2 } },
+        at: {
+          part: "board",
+          align: { y: "max" },
+          offset: { x: combine([0.5, HELD]) },
+        },
         width: face,
         depth,
       },

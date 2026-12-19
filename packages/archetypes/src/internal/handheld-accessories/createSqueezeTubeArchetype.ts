@@ -3,6 +3,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSqueezeTube } from "../../models/props/container/AutoMovieArchetypeSqueezeTube";
 import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
+import { combine } from "../model-laws/combine";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
 
@@ -48,7 +49,7 @@ export function createSqueezeTubeArchetype(
         id: "body",
         shape: {
           type: "strut",
-          radius: 0.5 * width,
+          radius: combine([0.5, width]),
           from: { part: null },
           to: { part: null, offset: { z: body } },
         },
@@ -74,7 +75,7 @@ export function createSqueezeTubeArchetype(
           part: "body",
           align: { y: "max" },
           axes: "model",
-          offset: { z: CAP / 2 },
+          offset: { z: combine([0.5, CAP]) },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",

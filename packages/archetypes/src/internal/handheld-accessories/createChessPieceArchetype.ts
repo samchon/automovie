@@ -3,6 +3,7 @@ import type { IAutoMovieModelOption } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
+import { combine } from "../model-laws/combine";
 import { CHESS_PIECE_BASE } from "./CHESS_PIECE_BASE";
 import { CHESS_PIECE_HEIGHTS } from "./CHESS_PIECE_HEIGHTS";
 import { CHESS_PIECE_MASS_PER_HEIGHT } from "./CHESS_PIECE_MASS_PER_HEIGHT";
@@ -27,8 +28,8 @@ export function createChessPieceArchetype(
     return {
       figures: {
         height,
-        base: CHESS_PIECE_BASE * height,
-        mass: CHESS_PIECE_MASS_PER_HEIGHT * height,
+        base: combine([CHESS_PIECE_BASE, height]),
+        mass: combine([CHESS_PIECE_MASS_PER_HEIGHT, height]),
       },
     };
   };

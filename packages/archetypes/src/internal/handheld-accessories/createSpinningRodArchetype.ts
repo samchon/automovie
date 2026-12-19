@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
+import { combine } from "../model-laws/combine";
 import { SPINNING_ROD_BANDS } from "./SPINNING_ROD_BANDS";
 import { SPINNING_ROD_GRIP } from "./SPINNING_ROD_GRIP";
 import { SPINNING_ROD_HANDLE } from "./SPINNING_ROD_HANDLE";
@@ -38,6 +39,7 @@ export function createSpinningRodArchetype(
     { terms: [{ factor: -1, powers: { crank: 1 } }] },
     { crank },
   );
+  const reel: number = combine([1, SPINNING_ROD_GRIP], [1, 0.05]);
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "spinning rod",
@@ -57,7 +59,7 @@ export function createSpinningRodArchetype(
         id: "butt-grip",
         shape: {
           type: "strut",
-          radius: SPINNING_ROD_HANDLE / 2,
+          radius: combine([0.5, SPINNING_ROD_HANDLE]),
           from: { part: null },
           to: { part: null, offset: { y: SPINNING_ROD_GRIP } },
         },
@@ -91,7 +93,7 @@ export function createSpinningRodArchetype(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: SPINNING_ROD_GRIP + 0.05, z: -0.07 } },
+        parent: { part: null, offset: { y: reel, z: -0.07 } },
         child: { part: "reel" },
       },
     ],
@@ -115,7 +117,7 @@ export function createSpinningRodArchetype(
         at: {
           part: "rod",
           align: { y: "min" },
-          offset: { y: SPINNING_ROD_GRIP / 2 },
+          offset: { y: combine([0.5, SPINNING_ROD_GRIP]) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "power",

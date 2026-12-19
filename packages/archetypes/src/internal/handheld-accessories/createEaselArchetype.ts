@@ -1,5 +1,6 @@
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeEasel } from "../../models/props/equipment/AutoMovieArchetypeEasel";
+import { combine } from "../model-laws/combine";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { EASEL_SIZE } from "./EASEL_SIZE";
 
@@ -20,7 +21,7 @@ export function createEaselArchetype(
   const leg = {
     type: "box",
     width: 0.03,
-    height: centre + height / 2 + 0.2,
+    height: combine([1, centre], [0.5, height], [1, 0.2]),
     depth: 0.03,
   } as const;
   return readArchetypeOperation(
@@ -40,7 +41,12 @@ export function createEaselArchetype(
         { id: "leg1", shape: leg, color: WOOD },
         {
           id: "ledge",
-          shape: { type: "box", width: width + 0.06, height: 0.03, depth: 0.06 },
+          shape: {
+            type: "box",
+            width: combine([1, width], [1, 0.06]),
+            height: 0.03,
+            depth: 0.06,
+          },
           color: WOOD,
         },
         {
@@ -51,11 +57,11 @@ export function createEaselArchetype(
       ],
       connections: [
         {
-          parent: { part: null, offset: { x: -width / 2, z: 0.05 } },
+          parent: { part: null, offset: { x: combine([-0.5, width]), z: 0.05 } },
           child: { part: "leg-1", align: { y: "min" } },
         },
         {
-          parent: { part: null, offset: { x: width / 2, z: 0.05 } },
+          parent: { part: null, offset: { x: combine([0.5, width]), z: 0.05 } },
           child: { part: "leg1", align: { y: "min" } },
         },
         {

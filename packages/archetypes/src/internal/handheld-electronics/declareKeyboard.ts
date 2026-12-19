@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
+import { combine } from "../model-laws/combine";
 import { KEYBOARD_HARDWARE_MARGIN } from "./KEYBOARD_HARDWARE_MARGIN";
 import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
 import { KEYBOARD_HARDWARE_ROWS } from "./KEYBOARD_HARDWARE_ROWS";
@@ -38,11 +39,16 @@ export function declareKeyboard(
   const { width, depth, height, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeKeyboard.Dimension, number>
   >;
-  const field: number = ROWS * KEYBOARD_HARDWARE_PITCH;
+  const field: number = combine([ROWS, KEYBOARD_HARDWARE_PITCH]);
+  // The field's middle lies the margin and half the field in from the back.
+  const inset: number = combine(
+    [-1, KEYBOARD_HARDWARE_MARGIN],
+    [-0.5, field],
+  );
   const middle: IAutoMovieModelAnchor = {
     part: "base",
     align: { y: "max", z: "max" },
-    offset: { z: -(KEYBOARD_HARDWARE_MARGIN + field / 2) },
+    offset: { z: inset },
   };
   return {
     id,
@@ -74,7 +80,7 @@ export function declareKeyboard(
         id: "homeRow",
         kind: "surface",
         at: middle,
-        width: HOME_KEYS * KEYBOARD_HARDWARE_PITCH,
+        width: combine([HOME_KEYS, KEYBOARD_HARDWARE_PITCH]),
         depth: KEYBOARD_HARDWARE_PITCH,
       },
       // Each key's cap is a pitch square at its centre, named by its character.
@@ -87,9 +93,8 @@ export function declareKeyboard(
               at: {
                 ...middle,
                 offset: {
-                  x: (first + column) * KEYBOARD_HARDWARE_PITCH,
-                  z: -(KEYBOARD_HARDWARE_MARGIN + field / 2) +
-                    row * KEYBOARD_HARDWARE_PITCH,
+                  x: combine([first + column, KEYBOARD_HARDWARE_PITCH]),
+                  z: combine([1, inset], [row, KEYBOARD_HARDWARE_PITCH]),
                 },
               },
               width: KEYBOARD_HARDWARE_PITCH,

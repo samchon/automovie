@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
+import { combine } from "../model-laws/combine";
 import type { IStationeryDrawParams } from "./IStationeryDrawParams";
 import { STATIONERY_DRAW_BANDS } from "./STATIONERY_DRAW_BANDS";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
@@ -46,7 +47,7 @@ export function createBookArchetype(
         shape: {
           type: "box",
           width,
-          height: 0.5 * thickness,
+          height: combine([0.5, thickness]),
           depth: length,
         },
         color: "#7a3b2e",
@@ -91,7 +92,7 @@ export function createBookArchetype(
         kind: "hinge",
         at: {
           ...spine,
-          offset: { y: LEAF / 2 },
+          offset: { y: combine([0.5, LEAF]) },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         travel: 180,

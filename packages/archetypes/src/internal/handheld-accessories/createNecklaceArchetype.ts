@@ -6,6 +6,7 @@ import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
+import { combine } from "../model-laws/combine";
 import { NECKLACE_BANDS } from "./NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "./NECKLACE_CLASP";
 import { NECKLACE_PIECES } from "./NECKLACE_PIECES";
@@ -19,14 +20,14 @@ const LOOKS = {
     thread: 0.0015,
     color: "#d4af37",
     material: "steel",
-    hold: (NECKLACE_CLASP * 180) / Math.PI,
+    hold: combine([180 / Math.PI, NECKLACE_CLASP]),
   },
   ribbon: {
     name: "neck medal",
     thread: 0.004,
     color: "#1f4fa3",
     material: "composite",
-    hold: (NECKLACE_SIDE * 180) / Math.PI,
+    hold: combine([180 / Math.PI, NECKLACE_SIDE]),
   },
 } as const;
 
@@ -68,10 +69,13 @@ export function createNecklaceArchetype(
     Record<AutoMovieArchetypeNecklace.Dimension, number>
   >;
   const { name, thread, color, material, hold } = LOOKS[kind];
+  const semiBreadth: number = combine([0.5, breadth]);
   const semiDepth: number = AutoMovieCoreGeometry.ellipseSemiAxisRamanujan1(
     length,
-    0.5 * breadth,
+    semiBreadth,
   );
+  const radius: number = combine([0.5, disc]);
+  const aperture: number = combine([2, thread]);
   const depth: number = AutoMovieCoreModelCompiler.derive(
     { terms: [{ factor: 2, powers: { semiDepth: 1 } }] },
     { semiDepth },
@@ -94,7 +98,7 @@ export function createNecklaceArchetype(
     degrees: number,
   ): IAutoMovieModelAnchor & { part: string } => ({
     part: "loop",
-    station: { arc: 0, angle: degrees - 90 },
+    station: { arc: 0, angle: combine([1, degrees], [-1, 90]) },
   });
   return AutoMovieArchetype.compile({
     id: params.id,
@@ -111,8 +115,8 @@ export function createNecklaceArchetype(
             {
               center: { x: 0, y: 0 },
               radii: {
-                x: 0.5 * breadth,
-                y: 0.5 * depth,
+                x: semiBreadth,
+                y: semiDepth,
               },
               from: -90,
               to: 270,
@@ -126,7 +130,7 @@ export function createNecklaceArchetype(
         id: "pendant",
         shape: {
           type: "cylinder",
-          radius: 0.5 * disc,
+          radius,
           height: 0.004,
         },
         color: "#c9a227",
@@ -139,7 +143,7 @@ export function createNecklaceArchetype(
       },
       {
         // The disc lies in the loop's plane, its rim on the loop's front.
-        parent: { ...round(180), reach: { y: 0.5 * disc } },
+        parent: { ...round(180), reach: { y: radius } },
         child: { part: "pendant", turn: { x: 90 } },
       },
     ],
@@ -174,14 +178,14 @@ export function createNecklaceArchetype(
         kind: "handle",
         at: round(hold),
         grip: "lateral",
-        aperture: 2 * thread,
+        aperture,
       },
       {
         id: "holdRight",
         kind: "handle",
         at: round(-hold),
         grip: "lateral",
-        aperture: 2 * thread,
+        aperture,
       },
     ],
     physics: { mass, material, acoustic: "metal" },
