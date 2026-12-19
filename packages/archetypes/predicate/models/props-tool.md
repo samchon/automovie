@@ -80,7 +80,7 @@ The `AutoMovieArchetypeHammer.create` has no body work beyond `createHammerArche
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeHammer.create` builds an upright hammer with a power grip near its butt. `swungCases.ts` case "swung-hammer" checks that the hammer rests at height zero and stands as tall as its `length` dimension. `AutoMovieArchetypeTool.test.ts` checks that the tool selector's `hammer` kind builds the same body from seeds 1 and 7.
+The `AutoMovieArchetypeHammer.create` builds an upright hammer with a power grip near its butt. `swungCases.ts` case "swung-hammer" checks that the hammer rests at height zero and stands as tall as its `length` dimension, that the head sits across the handle's top and outweighs the handle, and that the striking face lies on the head's +Z end looking out along +Z. `AutoMovieArchetypeTool.test.ts` checks that the tool selector's `hammer` kind builds the same body from seeds 1 and 7.
 
 # src/models/props/tool/AutoMovieArchetypeHandSaw.ts#AutoMovieArchetypeHandSaw.create
 
@@ -94,7 +94,7 @@ Around `AutoMovieArchetypeHandSaw.create`, the path through `createHandSawArchet
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeHandSaw.create` builds an upright hand saw whose blade runs up from its heel grip. `workshopCases.ts` case "workshop-hand-saw" checks that the blade's top is the saw's `length` dimension above the floor and that the blade spans its `blade` dimension upward.
+The `AutoMovieArchetypeHandSaw.create` builds an upright hand saw whose blade runs up from its heel grip. `workshopCases.ts` case "workshop-hand-saw" checks that the blade's top is the saw's `length` dimension above the floor and that the blade spans its `blade` dimension upward; that the grip sits at the middle of the heel below the blade and closes round the `gripDiameter`; that both heel cheeks reach the blade's root; and that the tooth line lies on the blade's +Z edge, looks out along +Z and runs the `blade` length.
 
 # src/models/props/tool/AutoMovieArchetypeLongTool.ts#AutoMovieArchetypeLongTool.create
 
@@ -164,7 +164,7 @@ For `AutoMovieArchetypeScrewdriver.create`, the `createScrewdriverArchetype(para
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeScrewdriver.create` builds an upright screwdriver gripped round its handle. `workshopCases.ts` case "workshop-screwdriver" checks that the screwdriver rests at height zero and spans its `length` dimension upward. `AutoMovieArchetypeTool.test.ts` checks that the tool selector's `screwdriver` kind builds the same body from seeds 1 and 7.
+The `AutoMovieArchetypeScrewdriver.create` builds an upright screwdriver gripped round its handle. `workshopCases.ts` case "workshop-screwdriver" checks that the screwdriver rests at height zero and spans its `length` dimension upward, that the shank rises from the handle's top, and that the working face sits at the tip, the `length` up, pointing out along +Y. `AutoMovieArchetypeTool.test.ts` checks that the tool selector's `screwdriver` kind builds the same body from seeds 1 and 7.
 
 # src/models/props/tool/AutoMovieArchetypeShavingRazor.ts#AutoMovieArchetypeShavingRazor.create
 

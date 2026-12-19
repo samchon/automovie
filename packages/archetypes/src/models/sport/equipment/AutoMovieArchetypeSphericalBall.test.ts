@@ -22,24 +22,29 @@ test("rests every kind on the ground with its top at its diameter", (): void => 
     }
 });
 
-test("returns each ball at the square root of its rule's rebound over its drop", (): void => {
+test("rebounds each ball dropped from its rule's height into its rule's rebound band", (): void => {
   // FIBA Official Basketball Rules 2.4: dropped 1.8 m, 1.035 to 1.085 m back;
   // ITF Rules of Tennis Appendix I: 254 cm, 135 to 147 cm back; FIFA Quality
   // Programme: 2 m, 1.35 to 1.65 m back; ITTF T3: 305 mm, 240 to 265 mm back.
+  // A ball leaving the floor at e times its impact speed rises e^2 of its drop.
   const rules = [
-    ["basketball", (1.035 + 1.085) / 2, 1.8],
-    ["tennis", (1.35 + 1.47) / 2, 2.54],
-    ["football", (1.35 + 1.65) / 2, 2],
-    ["tableTennis", (0.24 + 0.265) / 2, 0.305],
+    ["basketball", 1.8, 1.035, 1.085],
+    ["tennis", 2.54, 1.35, 1.47],
+    ["football", 2, 1.35, 1.65],
+    ["tableTennis", 0.305, 0.24, 0.265],
   ] as const;
-  for (const [kind, rebound, drop] of rules) {
-    const ball = requireArchetypeFixture(
-      AutoMovieArchetypeSphericalBall.create({ kind }, 1),
-    );
-    const restitution: number | undefined = ball.body.restitution;
-    assert.ok(restitution !== undefined, kind);
-    assert.ok(Math.abs(restitution - Math.sqrt(rebound / drop)) <= 1e-12, kind);
-  }
+  for (const [kind, drop, low, high] of rules)
+    for (const seed of [1, 2, 3]) {
+      const restitution: number | undefined = requireArchetypeFixture(
+        AutoMovieArchetypeSphericalBall.create({ kind }, seed),
+      ).body.restitution;
+      assert.ok(restitution !== undefined, kind);
+      const rebound: number = restitution * restitution * drop;
+      assert.ok(
+        rebound >= low && rebound <= high,
+        `${kind}@${seed} rebounds ${rebound} m, outside ${low} to ${high} m`,
+      );
+    }
 });
 
 test("carries an authored restitution and rolling resistance for a staged grounder, and none unread", (): void => {

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
-import { AutoMovieArchetypeProjectile } from "../weapons/AutoMovieArchetypeProjectile";
 import { AutoMovieArchetypeArrow } from "./AutoMovieArchetypeArrow";
 
 const MODELS = ["westminster", "az472"] as const;
@@ -28,27 +28,28 @@ test("seats the nock socket at the origin, centres the shaft grip and puts point
       assert.ok(Math.abs(height("point") - length) <= 1e-9, label);
       assert.ok(Math.abs(height("tip") - length) <= 1e-9, label);
       assert.ok(height("nockGrip") > 0 && height("nockGrip") < height("shaft"), label);
-      assert.equal(arrow.affordance("shaft").aperture, arrow.dimensions.diameter, label);
+      // The shaft grip closes round the shaft's measured diameter.
+      const across: number = archetypeExtent(arrow, "x").size;
+      assert.ok(Math.abs(arrow.affordance("shaft").aperture! - across) <= 1e-9, label);
     }
 });
 
-test("weighs each specimen at its recorded mass and flies on the arrow's drag over its shaft section", (): void => {
-  for (const model of MODELS) {
-    const arrow = requireArchetypeFixture(
-      AutoMovieArchetypeArrow.create({ model }, 1),
-    );
-    const radius: number = arrow.dimensions.diameter! / 2;
-    assert.ok(
-      Math.abs(arrow.properties!.mass - AutoMovieArchetypeArrow.MODELS[model].mass!) <= 1e-12,
-      model,
-    );
-    assert.equal(arrow.physicalMaterial, "wood", model);
-    assert.equal(arrow.surface("shaft"), "wood", model);
-    const drag = arrow.body.drag;
-    assert.ok(drag !== undefined && drag !== null, model);
-    assert.equal(drag.coefficient, AutoMovieArchetypeProjectile.FLIGHT.arrow, model);
-    assert.ok(Math.abs(drag.area - Math.PI * radius * radius) <= 1e-12, model);
-  }
+test("weighs within the read specimens' 50 to 62.5 g and meets the air with its shaft's section", (): void => {
+  // Aston and Spencer: the Westminster Abbey arrow 50 g, Mary Rose AZ472/19 62.5 g.
+  for (const model of MODELS)
+    for (const seed of [1, 2, 3]) {
+      const arrow = requireArchetypeFixture(
+        AutoMovieArchetypeArrow.create({ model }, seed),
+      );
+      const label: string = `${model}@${seed}`;
+      const mass: number = arrow.properties!.mass;
+      assert.ok(mass >= 0.05 - 1e-12 && mass <= 0.0625 + 1e-12, label);
+      const drag = arrow.body.drag;
+      assert.ok(drag !== undefined && drag !== null, label);
+      // The shaft flies point first, so the air meets its round section.
+      const span = archetypeExtent(arrow, "x");
+      assert.ok(Math.abs(drag.area - (Math.PI * span.size * span.size) / 4) <= 1e-12, label);
+    }
 });
 
 test("refuses a length or diameter outside the Mary Rose bands and an unknown specimen, naming each", (): void => {

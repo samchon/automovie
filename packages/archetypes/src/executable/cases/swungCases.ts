@@ -62,7 +62,44 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "swung-hammer": {
     create: () => AutoMovieArchetypeHammer.create(),
-    promises: upright("length"),
+    promises: [
+      ...upright("length"),
+      {
+        name: "the head sits across the handle's top",
+        read: {
+          type: "distance",
+          from: { parts: ["handle"], align: { y: "max" } },
+          to: { parts: ["head"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the steel head outweighs the larger handle",
+        read: { type: "mass", parts: ["head"] },
+        least: { read: { type: "mass", parts: ["handle"] } },
+      },
+      {
+        name: "the striking face looks out along +Z",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the striking face lies on the head's +Z end",
+        read: { type: "distance", from: { at: {} }, to: { site: "face" }, along: "z" },
+        equals: {
+          read: {
+            type: "distance",
+            from: { at: {} },
+            to: { parts: ["head"], align: { z: "max" } },
+            along: "z",
+          },
+        },
+        within: 1e-9,
+      },
+    ],
   },
   "swung-tennis-racket": {
     create: () => AutoMovieArchetypeRacket.create({ kind: "tennis" }),
