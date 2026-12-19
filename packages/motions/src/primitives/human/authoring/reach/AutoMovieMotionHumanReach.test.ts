@@ -106,23 +106,41 @@ describe("AutoMovieMotionHumanReach", () => {
     );
   });
 
-  test("strike drives the palm through its target at the stated speed at the contact and brings it back, for any body", (): void => {
-    keeps({}, BODIES.map((name): playHumanOperand.IProps => ({
+  test("strike drives the palm through its target and brings it back, faster at the contact for a faster stated speed, for any body", (): void => {
+    const struck = (speed: number) => (): readonly unknown[] => [
+      AutoMovieMotionHumanReach.strike<string>({
+        limb: "rightArm",
+        effector: { type: "hand", side: "right", surface: "palm" },
+        target: { type: "world", transform: { position: STRUCK, rotation: AutoMovieCoreQuaternion.identity() } },
+        outcome: { type: "land" },
+        speed,
+        start: "start",
+        time: "impact",
+        end: "end",
+      }),
+    ];
+    // The hand's speed at the contact, 0.4 s into the film, over the window
+    // the stated speed takes to move one refinement step either side of it.
+    const atContact = (speed: number): number | string => {
+      const film = AutoMovieMotionHumanPerformance.prepare({
+        seed: `reach-strike-speed-${speed}`,
+        performers: [{ subject: "a", body: bodies["m-average"]!, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } }],
+        composition: playHumanOperand.compose({ phases: STRIKE, declare: struck(speed) }),
+      });
+      if (!film.success) return film.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n");
+      const bones = film.value.bones("a");
+      const window: number = AutoMovieCoreFilmTolerance.REFINEMENT / speed;
+      const hand = (t: number) => bones(t)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+      return AutoMovieCoreVector3.distance(hand(0.4 - window), hand(0.4 + window)) / (2 * window);
+    };
+    const [slow, fast] = [atContact(4), atContact(6)];
+    keeps({
+      faster: [typeof slow === "number" && typeof fast === "number" ? fast > slow : [slow, fast], true],
+    }, BODIES.map((name): playHumanOperand.IProps => ({
       name: `reach-strike-${name}`,
       performers: [{ subject: "a", body: name }],
       phases: STRIKE,
-      declare: () => [
-        AutoMovieMotionHumanReach.strike<string>({
-          limb: "rightArm",
-          effector: { type: "hand", side: "right", surface: "palm" },
-          target: { type: "world", transform: { position: STRUCK, rotation: AutoMovieCoreQuaternion.identity() } },
-          outcome: { type: "land" },
-          speed: 4,
-          start: "start",
-          time: "impact",
-          end: "end",
-        }),
-      ],
+      declare: struck(4),
       promises: [
         {
           type: "meet",
@@ -215,6 +233,14 @@ describe("AutoMovieMotionHumanReach", () => {
       ],
       promises: [
         { type: "order", instants: [at("crossing"), at("recovery")] },
+        // The hand is inside the sleeve's opening as it crosses it.
+        {
+          type: "meet",
+          a: { type: "joint", bone: `${side}Hand` },
+          b: { type: "site", prop: "jacket", site: `${side}SleeveOpening` },
+          during: { type: "at", instants: [at("crossing")] },
+          within: SLEEVE_WIDTH / 2,
+        },
         {
           type: "travel",
           point: { type: "joint", bone: `${side}Hand` },
@@ -295,6 +321,9 @@ const THREAD: readonly playHumanOperand.IPhase[] = [
   { name: "recovery", length: 0.6, event: true },
 ];
 
+/** The jacket's sleeve width across its opening, metres. */
+const SLEEVE_WIDTH = 0.19;
+
 /** A stage jacket with a sleeve opening on each side, laid on the collar. */
 const JACKET = () =>
   requireArchetypeFixture(
@@ -302,7 +331,7 @@ const JACKET = () =>
       id: "jacket",
       width: 0.39,
       depth: 0.3,
-      sleeveWidth: 0.19,
+      sleeveWidth: SLEEVE_WIDTH,
       sleeveLength: 0.04,
       length: 0.48,
       zipTravel: 0.15,
