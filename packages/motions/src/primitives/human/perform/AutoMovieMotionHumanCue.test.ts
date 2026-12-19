@@ -82,7 +82,7 @@ describe("AutoMovieMotionHumanCue", () => {
     assert.ok(!failed.success);
     assert.equal(failed.value, null);
     assert.equal(failed.errors[0]?.path, "count");
-    assert.match(failed.errors[0]!.reason, /array capacity/);
+    assert.match(failed.errors[0]!.reason, /more cues than an array can/);
   });
 
   test("reads an untyped saved section wave by distance or by second", () => {
