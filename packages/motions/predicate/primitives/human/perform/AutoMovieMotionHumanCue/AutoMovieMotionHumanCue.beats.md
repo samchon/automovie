@@ -10,4 +10,5 @@ AutoMovieMotionHumanCue.beats delegates directly to the Motion compiler's placeB
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanCue.beats declares: Returns the beat cue track or refusal from src/internal/motion-compiler/film/cues/placeBeatCues.ts#placeBeatCues for the authored tempo, start, count and meter; the Motion compiler places the cue instants. The public SDK test test/src/fixtures/e2e-template-sdk/test_sdk_motion_compose.ts ("stand", "walk", "gesture") exercises this behavior through the public SDK and checks the compiled result.
+
+AutoMovieMotionHumanCue.beats declares a beat track with beat and downbeat cues from the authored tempo, count, meter and start second, and refuses nonpositive tempo, count or meter or an oversized track. The public SDK tests "makes every beat a downbeat in one and a lone beat at its second", "keeps a fractional tempo's phase for the engine's indexed readers" and "refuses a beat track past array capacity before emitting it" in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanCue.test.ts check those cues and refusal through the public SDK.

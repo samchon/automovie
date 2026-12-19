@@ -10,4 +10,5 @@ AutoMovieMotionHumanStyle.reaches inspects only the supplied family, authored pa
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanStyle.reaches declares: Returns the declared reach report for each style preference against an action family and its parameters, consulting src/internal/human-performance-reading/human-performance-style/admits.ts#admits for the manner vocabulary table. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+
+AutoMovieMotionHumanStyle.reaches declares which style and skill preferences each action family honors, which ones its parameters fix explicitly, and which it does not support. The public SDK tests in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanStyle.test.ts exercise the reached, explicit and unsupported outcomes for each action family through the public SDK.

@@ -10,4 +10,5 @@ AutoMovieMotionHumanCue.sectionWave delegates to the Motion compiler's placeSect
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanCue.sectionWave declares: Returns section cues or the refused section from src/internal/motion-compiler/film/cues/placeSectionWaveCues.ts#placeSectionWaveCues for authored seconds or distances, origin and speed. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+
+AutoMovieMotionHumanCue.sectionWave declares section cues from authored times or from distances with a start second and speed. The public SDK test "reads an untyped saved section wave by distance or by second" in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanCue.test.ts checks both cue forms through the public SDK.

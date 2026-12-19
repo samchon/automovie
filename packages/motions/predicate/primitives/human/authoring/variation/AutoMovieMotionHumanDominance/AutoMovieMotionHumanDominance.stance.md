@@ -10,4 +10,5 @@ AutoMovieMotionHumanDominance.stance selects the literal stance label from the a
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanDominance.stance declares: Returns the authored fighting stance or derives orthodox for a right-hand dominant performer and southpaw otherwise from AutoMovieMotionHumanDominance.of(context). No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+
+AutoMovieMotionHumanDominance.stance declares orthodox or southpaw from the performer's dominant hand. The public SDK tests in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanDominance.test.ts check the default and left-hander stances through the public SDK.

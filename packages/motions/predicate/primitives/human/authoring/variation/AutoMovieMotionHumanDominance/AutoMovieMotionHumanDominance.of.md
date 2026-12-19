@@ -10,4 +10,5 @@ AutoMovieMotionHumanDominance.of reads a field or calls compiler-shared resolveH
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanDominance.of declares: Returns the performer's resolved dominance record by using context.dominance when present and otherwise src/internal/human-performance-reading/resolveHumanDominance.ts#resolveHumanDominance with its right-hand fallback. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+
+AutoMovieMotionHumanDominance.of declares the dominant hand and foot of a performer context, defaulting an unnamed limb to the right and honoring a stated side. The public SDK test "defaults an unnamed limb to the right on a context built outside a performance" in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanDominance.test.ts checks the returned hand and foot through the public SDK.

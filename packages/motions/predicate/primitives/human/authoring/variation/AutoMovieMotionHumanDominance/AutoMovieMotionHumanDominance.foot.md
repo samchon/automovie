@@ -10,4 +10,5 @@ AutoMovieMotionHumanDominance.foot reads of(context) and falls back through the 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanDominance.foot declares: Returns the authored foot side when named and otherwise the performer's dominant foot from AutoMovieMotionHumanDominance.of(context); the Motion compiler applies the resulting side. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+
+AutoMovieMotionHumanDominance.foot declares the dominant foot for a context, following the hand unless the context names the foot. The public SDK tests in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanDominance.test.ts check the default, left-hander and partner-reader outcomes through the public SDK.

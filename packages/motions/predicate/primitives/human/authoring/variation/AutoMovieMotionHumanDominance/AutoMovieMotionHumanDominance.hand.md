@@ -10,4 +10,5 @@ AutoMovieMotionHumanDominance.hand calls only AutoMovieMotionHumanDominance.of a
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanDominance.hand declares: Returns the authored side when named and otherwise the performer's dominant hand from AutoMovieMotionHumanDominance.of(context); the Motion compiler mirrors the limb accordingly. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+
+AutoMovieMotionHumanDominance.hand declares which hand is dominant for a context unless an explicit side is named. The public SDK tests "defaults an unnamed limb to the right on a context built outside a performance" and "reads a left-hander's hand, foot and stance, and keeps a named side" in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanDominance.test.ts check the default, left-hander and explicit-side outcomes.
