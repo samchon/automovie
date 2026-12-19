@@ -10,4 +10,4 @@ Adds literal technique palmHeel, hand rear and feint 0.85 overrides to the autho
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStageFight.stagePalmStrike: Composes a staged palm-heel punch stopping at 0.85 of reach through Strike.punch; the compiler solves the punch, feint cutoff and support. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStageFight.test.ts` ("stage fight row stagePalmStrike prepares its stopped-short blow") exercises `AutoMovieMotionHumanStageFight.stagePalmStrike` directly and asserts that stage fight row stagePalmStrike prepares its stopped-short blow.
+AutoMovieMotionHumanStageFight.stagePalmStrike: Composes a staged palm-heel punch stopping at 0.85 of reach through Strike.punch; the compiler solves the punch, feint cutoff and support. The feature case `stagefight-stage-palm-strike` in `packages/motions/src/executable/cases/feature/stageFightFeatures.ts` drives it at the sternum of a partner 0.9 m ahead and requires the right palm to stay more than the site tolerance from the sternum from `launch` to `recovered`, so the strike stops short.

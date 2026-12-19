@@ -10,4 +10,4 @@ Delegates to playBladeAttack, which writes literal windup tuck, thrust peak rang
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanFencing.thrust: Composes the thrust phases with a point-first blade strike and optional support grip; the compiler solves the point path and contact. The concrete case `weapon-thrust` in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` exercises `AutoMovieMotionHumanFencing.thrust` through the public motion composition.
+AutoMovieMotionHumanFencing.thrust: Composes the thrust phases with a point-first blade strike and optional support grip; the compiler solves the point path and contact. The feature case `weapon-thrust` in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` thrusts a sword taken in the right hand at a point 1 m ahead at chest height and requires the sword's point on that point at `stroke` with the hand still gripping it.

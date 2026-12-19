@@ -199,33 +199,43 @@ describe("sport balance recovery plan", () => {
  *
  * Scenarios:
  *
- * 1. A small push from behind, 5 N s landing at the start, is absorbed over
- *    both planted feet, which keep their two plants.
- * 2. Asking that push for a fall refuses `parameter` on `outcome` with the
+ * 1. A push from behind too small to move the body off its stance is refused
+ *    with the least impulse the answer can show, as a range.
+ * 2. A push of twice that least impulse, landing at the start, is absorbed
+ *    over both planted feet, which keep their two plants.
+ * 3. Asking that push for a fall refuses `parameter` on `outcome` with the
  *    impulse range that falls.
  */
 describe("reaction perturbation plan", () => {
   test("A small push is absorbed over the planted feet, and a fall it cannot produce refuses", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
-    const push: IAutoMovieMotionHumanImpulse = {
-      kind: "impulse",
-      subject: "a",
-      at: { type: "region", region: "sternum" },
-      time: 0,
-      impulse: { x: 0, y: 0, z: 5 },
+    const pushed = (z: number, params: IAutoMovieMotionHumanPerturb.IParams) => {
+      const push: IAutoMovieMotionHumanImpulse = {
+        kind: "impulse",
+        subject: "a",
+        at: { type: "region", region: "sternum" },
+        time: 0,
+        impulse: { x: 0, y: 0, z },
+      };
+      return {
+        ...motionActionContext(body, params),
+        forces: (start: number, end: number): readonly IAutoMovieMotionHumanImpulse[] =>
+          start <= push.time && push.time < end ? [push] : [],
+      };
     };
-    const pushed = (params: IAutoMovieMotionHumanPerturb.IParams) => ({
-      ...motionActionContext(body, params),
-      forces: (start: number, end: number): readonly IAutoMovieMotionHumanImpulse[] =>
-        start <= push.time && push.time < end ? [push] : [],
-    });
-    const absorbed: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.perturb(pushed({})));
+    const slight = readMotionFinding(AutoMovieMotionHumanReaction.perturb(pushed(0.1, {})));
+    if (slight?.feasible?.kind !== "range" || slight.feasible.minimum === null)
+      throw new Error("Expected the least impulse the answer can show");
+    const least: number = slight.feasible.minimum;
+    const absorbed: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanReaction.perturb(pushed(2 * least, {})),
+    );
     assert.equal(
       absorbed.contacts.filter(({ kind }): boolean => kind === "plant").length,
       2,
       "both feet keep their plants",
     );
-    const refused = AutoMovieMotionHumanReaction.perturb(pushed({ outcome: "fall" }));
+    const refused = AutoMovieMotionHumanReaction.perturb(pushed(2 * least, { outcome: "fall" }));
     assert.ok(!refused.success && refused.value === null);
     const refusal = refused.errors[0];
     assert.deepStrictEqual(
@@ -570,25 +580,33 @@ describe("combat guard preservation across reactions", () => {
     }
 
     // 2. Reaction.perturb (absorb) from raised guard keeps displayed arm angles instead of dropping to neutral.
-    const push: IAutoMovieMotionHumanImpulse = {
-      kind: "impulse",
-      subject: "a",
-      at: { type: "region", region: "sternum" },
-      time: 0,
-      impulse: { x: 0, y: 0, z: 5 },
+    // The push is twice the least impulse the answer can show from this guard.
+    const perturbCtx = (z: number) => {
+      const push: IAutoMovieMotionHumanImpulse = {
+        kind: "impulse",
+        subject: "a",
+        at: { type: "region", region: "sternum" },
+        time: 0,
+        impulse: { x: 0, y: 0, z },
+      };
+      return {
+        ...motionActionContext(body, {}, {
+          posture: guardPosture,
+          pose: guardPose,
+          props: [sword],
+          holds: { right: sword.subject },
+          carried: { right: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        }),
+        forces: (start: number, end: number): readonly IAutoMovieMotionHumanImpulse[] =>
+          start <= push.time && push.time < end ? [push] : [],
+      };
     };
-    const perturbCtx = {
-      ...motionActionContext(body, {}, {
-        posture: guardPosture,
-        pose: guardPose,
-        props: [sword],
-        holds: { right: sword.subject },
-        carried: { right: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-      }),
-      forces: (start: number, end: number): readonly IAutoMovieMotionHumanImpulse[] =>
-        start <= push.time && push.time < end ? [push] : [],
-    };
-    const absorbed: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.perturb(perturbCtx));
+    const slight = readMotionFinding(AutoMovieMotionHumanReaction.perturb(perturbCtx(0.1)));
+    if (slight?.feasible?.kind !== "range" || slight.feasible.minimum === null)
+      throw new Error("Expected the least impulse the answer can show");
+    const absorbed: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanReaction.perturb(perturbCtx(2 * slight.feasible.minimum)),
+    );
     const readAbsorb = AutoMovieMotionHumanEvaluator.prepareRead(body, absorbed);
     for (const t of [0, absorbed.end * 0.5, absorbed.end]) {
       const bones = display(readAbsorb(t, [], undefined, guardPosture)).bones;

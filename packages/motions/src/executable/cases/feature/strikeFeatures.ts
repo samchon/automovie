@@ -105,17 +105,106 @@ export function strikeFeatures(): readonly IMotionFeatureCase[] {
     row({ name: "legSweep", template: AutoMovieMotionHumanStrike.legSweep, region: "heelRight", params: aimed, distance:CLOSE, surface: socket("soleLeft") }),
     row({ name: "spinningHookKick", template: AutoMovieMotionHumanStrike.spinningHookKick, region: "abdomen", params: aimed, distance:KICK, surface: socket("heelRight"), lifts: "rightFoot" }),
     row({ name: "jumpingSideKick", template: AutoMovieMotionHumanStrike.jumpingSideKick, region: "abdomen", params: aimed, distance:KICK, surface: socket("heelLeft"), lifts: "rightFoot" }),
-    row({ name: "footStrike", template: AutoMovieMotionHumanStrike.footStrike, params: (at) => ({ technique: "side", leg: "lead", at }), region: "abdomen",distance:KICK, surface: socket("heelLeft"), lifts: "leftFoot" }),
+    row({ name: "footStrike", template: AutoMovieMotionHumanStrike.footStrike, params: (at) => ({ technique: "side", leg: "lead", at }) as const, region: "abdomen",distance:KICK, surface: socket("heelLeft"), lifts: "leftFoot" }),
     // The round kick drives the shin and the push kick the ball of the foot.
     row({ name: "roundKick", template: AutoMovieMotionHumanStrike.roundKick, region: "abdomen", params: aimed, distance:KICK, lifts: "rightFoot" }),
     row({ name: "switchKick", template: AutoMovieMotionHumanStrike.switchKick, region: "abdomen", params: aimed, distance:KICK, lifts: "leftFoot" }),
-    row({ name: "kick", template: AutoMovieMotionHumanStrike.kick, params: (at) => ({ technique: "round", leg: "rear", at }), region: "abdomen",distance:KICK, lifts: "rightFoot" }),
+    row({ name: "kick", template: AutoMovieMotionHumanStrike.kick, params: (at) => ({ technique: "round", leg: "rear", at }) as const, region: "abdomen",distance:KICK, lifts: "rightFoot" }),
     row({ name: "pushKick", template: AutoMovieMotionHumanStrike.pushKick, region: "abdomen", params: aimed, distance:KICK, surface: socket("ballLeft"), lifts: "leftFoot" }),
     row({ name: "teep", template: AutoMovieMotionHumanStrike.teep, region: "abdomen", params: aimed, distance:KICK, surface: socket("ballRight"), lifts: "rightFoot" }),
     // A knee drives the knee into the target.
     row({ name: "leadKnee", template: AutoMovieMotionHumanStrike.leadKnee, region: "abdomen", params: aimed, distance:CLOSE, surface: skin("kneeLeft"), lifts: "leftFoot" }),
     row({ name: "rearKnee", template: AutoMovieMotionHumanStrike.rearKnee, region: "abdomen", params: aimed, distance:CLOSE, surface: skin("kneeRight"), lifts: "rightFoot" }),
-    row({ name: "knee", template: AutoMovieMotionHumanStrike.knee, params: (at) => ({ leg: "rear", at }), region: "abdomen",distance:CLOSE, surface: skin("kneeRight"), lifts: "rightFoot" }),
+    row({ name: "knee", template: AutoMovieMotionHumanStrike.knee, params: (at) => ({ leg: "rear", at }) as const, region: "abdomen",distance:CLOSE, surface: skin("kneeRight"), lifts: "rightFoot" }),
+    // The close strike itself, with the lead arm instead of the rows' rear.
+    row({ name: "closeStrike", template: AutoMovieMotionHumanStrike.closeStrike, params: (at) => ({ technique: "risingElbow", arm: "lead", at }) as const, region: "chin", distance: CLOSE, surface: skin("elbowLeft"), elbow: ["leftLowerArm", 120] }),
+    // The guard is taken at `set` and held on planted feet.
+    {
+      name: "strike-guard",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "guard",
+        template: AutoMovieMotionHumanStrike.guard,
+        params: { duration: 1.2, stance: "orthodox" },
+      }).node,
+      promises: [
+        { type: "order", instants: [own("guard", "set"), { type: "film", bound: "end" }] },
+        ...stays(own("guard", "set"), { type: "film", bound: "end" }),
+        { type: "end", base: "standing" },
+      ],
+    },
+    // Each step moves both feet by its length, so two steps go twice as far.
+    stepping("strike-step-one", 1),
+    stepping("strike-step-two", 2),
+    {
+      name: "strike-stage-blade-footwork",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "footwork",
+        template: AutoMovieMotionHumanStrike.stageBladeFootwork,
+        params: { style: "fencing", direction: "forward", distance: STEP },
+      }).node,
+      promises: [
+        {
+          type: "order",
+          instants: [
+            own("footwork", "firstLift"),
+            own("footwork", "firstSettle"),
+            own("footwork", "followLift"),
+            own("footwork", "followSettle"),
+          ],
+        },
+        ...moves(STEP),
+      ],
+    },
+    // A cover answers the jab placed at the defender, on the defender's clock.
+    {
+      name: "strike-defend-cover",
+      performers: [
+        { subject: "a", body: "m-average" },
+        { subject: "b", body: "m-average", at: { x: 0, y: 0, z: PUNCH }, yaw: 180 },
+      ],
+      composition: AutoMovieMotionHumanChain.together([
+        {
+          chain: AutoMovieMotionHumanChain.subject("a"),
+          playing: {
+            name: "jab",
+            template: AutoMovieMotionHumanStrike.jab,
+            params: { at: { kind: "person", subject: "b", region: "chin" } },
+            anchor: "jab",
+          },
+        },
+        {
+          chain: AutoMovieMotionHumanChain.subject("b"),
+          playing: {
+            name: "defend",
+            template: AutoMovieMotionHumanStrike.defend,
+            params: { kind: "cover", against: "jab" },
+          },
+        },
+      ] as const).node,
+      promises: [
+        {
+          type: "order",
+          instants: [
+            { type: "event", subject: "b", event: "read", action: "defend" },
+            { type: "event", subject: "b", event: "set", action: "defend" },
+            { type: "event", subject: "b", event: "recovered", action: "defend" },
+          ],
+        },
+      ],
+    },
+    // A defence against no placed strike is refused on `against`.
+    {
+      name: "strike-defend-unplaced",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "defend",
+        template: AutoMovieMotionHumanStrike.defend,
+        params: { kind: "cover", against: "jab" },
+      }).node,
+      promises: [{ type: "refuse", axis: "against", value: "jab" }],
+    },
     // A knee needs something to drive into: shadow work refuses on `at`.
     {
       name: "strike-knee-shadow",
@@ -137,10 +226,10 @@ export function strikeFeatures(): readonly IMotionFeatureCase[] {
  * lies in its technique's band, the striking foot is off the floor and a
  * striking point that comes down onto the target is lower than at the launch.
  */
-function row<P>(props: {
+function row<P extends object>(props: {
   name: string;
   template: IAutoMovieMotionHumanTemplate<P>;
-  params: (at: IAutoMovieMotionTargetPerson) => P;
+  params: (at: IAutoMovieMotionTargetPerson) => NoInfer<P>;
   region: AutoMovieHumanoidRegion;
   distance: number;
   surface?: IMotionFeaturePoint;
@@ -223,6 +312,57 @@ function row<P>(props: {
   };
 }
 
+/** An event of one of the performer's actions. */
+function own(action: string, event: string): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", event, action };
+}
+
+/** Both soles stay where they stand between two instants. */
+function stays(
+  from: IMotionFeatureCase.Instant,
+  to: IMotionFeatureCase.Instant,
+): IMotionFeaturePromise[] {
+  return (["soleLeft", "soleRight"] as const).map(
+    (socket): IMotionFeaturePromise => ({
+      type: "travel",
+      point: { type: "socket", subject: "a", socket },
+      from,
+      to,
+      measure: "floor",
+      maximum: AutoMovieCoreFilmTolerance.SLIP,
+    }),
+  );
+}
+
+/** Both soles move `length` metres across the floor over the film. */
+function moves(length: number): IMotionFeaturePromise[] {
+  return (["soleLeft", "soleRight"] as const).map(
+    (socket): IMotionFeaturePromise => ({
+      type: "travel",
+      point: { type: "socket", subject: "a", socket },
+      from: { type: "film", bound: "start" },
+      to: { type: "film", bound: "end" },
+      measure: "floor",
+      minimum: length - AutoMovieCoreFilmTolerance.SITE,
+      maximum: length + AutoMovieCoreFilmTolerance.SITE,
+    }),
+  );
+}
+
+/** Steps forward `steps` times by the authored length, from the guard. */
+function stepping(name: string, steps: number): IMotionFeatureCase {
+  return {
+    name,
+    performers: [{ subject: "a", body: "m-average" }],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "step",
+      template: AutoMovieMotionHumanStrike.step,
+      params: { direction: "forward", steps, length: STEP },
+    }).node,
+    promises: moves(STEP * steps),
+  };
+}
+
 /** A strike's parameters that name its target alone. */
 function aimed(at: IAutoMovieMotionTargetPerson): { at: IAutoMovieMotionTarget } {
   return { at };
@@ -242,3 +382,6 @@ function skin(region: AutoMovieHumanoidRegion): IMotionFeaturePoint {
 const PUNCH: number = 0.9;
 const CLOSE: number = 0.55;
 const KICK: number = 1;
+
+/** A step's length, and a stage footwork's distance, metres. */
+const STEP: number = 0.3;

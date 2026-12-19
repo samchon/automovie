@@ -10,4 +10,4 @@ Forwards the authored context unchanged to playBladeAttack, constructing no ripo
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStrike.riposte: Composes a thrust out of a parry with blade strike and support grip phases; the compiler solves the returning point path and target contact. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.blade.test.ts` ("strike blade row %s prepares its authored stroke", row `riposte`) exercises `AutoMovieMotionHumanStrike.riposte` directly and asserts that strike blade row riposte prepares its authored stroke.
+AutoMovieMotionHumanStrike.riposte: Composes a thrust out of a parry with blade strike and support grip phases; the compiler solves the returning point path and target contact. The feature case `weapon-strike-riposte` in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` thrusts with a sword taken in the right hand at a point 1 m ahead at chest height and requires the sword's point on that point at `stroke` with the hand still gripping it.

@@ -1,3 +1,4 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanTemplate,
@@ -58,8 +59,84 @@ export function stageFightFeatures(): readonly IMotionFeatureCase[] {
       hand: "palmRight",
       region: "sternum",
     }),
+    // The staged versions stay clear of the partner: the stage slap passes the
+    // jaw, and the palm strike and the headbutt stop short of the target.
+    clear("stage-slap", {
+      blow: row(AutoMovieMotionHumanStageFight.stageSlap, {
+        target: on("b", "jawLeft"),
+      }),
+      hand: "palmRight",
+      region: "jawLeft",
+      distance: SLAP,
+      from: "ready",
+      to: "strokeEnd",
+    }),
+    clear("stage-palm-strike", {
+      blow: row(AutoMovieMotionHumanStageFight.stagePalmStrike, {
+        at: on("b", "sternum"),
+      }),
+      hand: "palmRight",
+      region: "sternum",
+      distance: STRIKE,
+      from: "launch",
+      to: "recovered",
+    }),
+    clear("stage-headbutt", {
+      blow: row(AutoMovieMotionHumanStageFight.stageHeadbutt, {
+        at: on("b", "noseBridge"),
+      }),
+      hand: "forehead",
+      region: "noseBridge",
+      distance: SLAP,
+      from: "launch",
+      to: "recovered",
+    }),
   ];
 }
+
+/**
+ * One staged blow that never touches: from one of its events to another, the
+ * striking skin stays more than the site tolerance from the partner's region.
+ */
+function clear(
+  name: string,
+  staged: {
+    blow: Row;
+    hand: AutoMovieHumanoidRegion;
+    region: AutoMovieHumanoidRegion;
+    distance: number;
+    from: string;
+    to: string;
+  },
+): IMotionFeatureCase {
+  const event = (event: string): IMotionFeatureCase.IEvent => ({
+    type: "event",
+    subject: "a",
+    event,
+    action: name,
+  });
+  return {
+    name: `stagefight-${name}`,
+    performers: [
+      { subject: "a", body: "m-average" },
+      { subject: "b", body: "m-average", at: { x: 0, y: 0, z: staged.distance }, yaw: 180 },
+    ],
+    composition: staged.blow("a", name).node,
+    promises: [
+      {
+        type: "apart",
+        a: { type: "region", subject: "a", region: staged.hand },
+        b: { type: "region", subject: "b", region: staged.region },
+        during: { type: "between", from: event(staged.from), to: event(staged.to) },
+        minimum: AutoMovieCoreFilmTolerance.SITE,
+      },
+    ],
+  };
+}
+
+/** The partner's distance for a slap and a headbutt, as the bar fight spaces them, and for a palm strike. */
+const SLAP: number = 0.52;
+const STRIKE: number = 0.9;
 
 /** One staged blow and the partner's reaction to it. */
 function blow(
