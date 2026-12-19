@@ -584,7 +584,7 @@ For `AutoMovieArchetypeTrebuchet.create`, that producer route passes only declar
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTrebuchet.create` builds a trebuchet whose throwing arm turns on an axle above its base. `implementCases.ts` case "implement-trebuchet" builds it from seed 1 and checks that the trebuchet stands on its base and that the arm hinges at the axle height.
+The `AutoMovieArchetypeTrebuchet.create` builds a trebuchet whose throwing arm turns on an axle above its base. `implementCases.ts` case "implement-trebuchet" builds it from seed 1 and checks that the trebuchet stands on its base and that the arm hinges at the axle height. `AutoMovieArchetypeTrebuchet.test.ts` checks in "offers the arm, counterweight, pin and winch joints and the pouch and frame sites" that seeds 1 and 7 offer those affordances, in "raises the pouch from the cocked arm to the release, and the counterweight's coupled hinge keeps it plumb" that the pouch stands higher at the release than cocked and the counterweight stays upright at both, and in "refuses a counterweight beyond its band and an arm turned past its reach" both refusals.
 
 # src/models/archery/AutoMovieArchetypeArrow.ts#AutoMovieArchetypeArrow.create
 
@@ -598,7 +598,7 @@ The implementation of `AutoMovieArchetypeArrow.create` reaches arrow declaration
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeArrow.create` builds an arrow from a catalogue model, from nock to point. `carriedCases.ts` case "carried-arrow" builds the `westminster` model and checks that it stands from its nock at the origin to its point at its length, with the nock socket facing down along -Y and the point up along +Y.
+The `AutoMovieArchetypeArrow.create` builds an arrow from a catalogue model, from nock to point. `carriedCases.ts` case "carried-arrow" builds the `westminster` model and checks that it stands from its nock at the origin to its point at its length, with the nock socket facing down along -Y and the point up along +Y. `AutoMovieArchetypeArrow.test.ts` builds both specimens: "seats the nock socket at the origin, centres the shaft grip and puts point and tip at the length" checks each site's kind and height at seeds 1 to 3, "weighs each specimen at its recorded mass and flies on the arrow's drag over its shaft section" checks the specimen mass, the wooden shaft and the arrow drag over the shaft's section, and "refuses a length or diameter outside the Mary Rose bands and an unknown specimen, naming each" checks each refusal's axis.
 
 # src/models/weapons/AutoMovieArchetypeClub.ts#AutoMovieArchetypeClub.IProducers.bat
 
