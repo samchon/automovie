@@ -16,6 +16,7 @@ import { tessellatePolygons } from "./tessellatePolygons";
 
 export function tessellateSurface(
   surface: IAutoMovieSurface,
+  drawing?: IGroundDrawing,
 ): IAutoMovieTessellation | null {
   const footprint: IAutoMovieFootprint =
     AutoMovieCoreSpace.surfaceFootprint(surface);
@@ -23,9 +24,8 @@ export function tessellateSurface(
     AutoMovieCoreSpace.footprintConvexPieces(footprint);
   if (pieces.length === 0) return null;
   if (surface.height?.kind === "graded") {
-    const { ground, triangles }: IGroundDrawing = prepareGroundTriangles(
-      surface.height,
-    );
+    const { ground, triangles }: IGroundDrawing =
+      drawing ?? prepareGroundTriangles(surface.height);
     return tessellateGround(ground, triangles, [{ pieces, drawn: true }])[0]!;
   }
   if (surface.height?.kind !== "heightfield")
