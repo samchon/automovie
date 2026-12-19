@@ -1,9 +1,9 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
-import { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
-import { AutoMovieArchetypeStageHolster } from "../../weapons/AutoMovieArchetypeStageHolster";
-import { AutoMovieArchetypeStagePouch } from "../../weapons/AutoMovieArchetypeStagePouch";
-import { AutoMovieArchetypeStageQuiver } from "../../weapons/AutoMovieArchetypeStageQuiver";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeStageBladeCarrier } from "../../models/weapons/AutoMovieArchetypeStageBladeCarrier";
+import { AutoMovieArchetypeStageHolster } from "../../models/weapons/AutoMovieArchetypeStageHolster";
+import { AutoMovieArchetypeStagePouch } from "../../models/weapons/AutoMovieArchetypeStagePouch";
+import { AutoMovieArchetypeStageQuiver } from "../../models/weapons/AutoMovieArchetypeStageQuiver";
 import type { IArchetypeDispatch } from "./IArchetypeDispatch";
 import { refuseArchetypeVariant } from "./refuseArchetypeVariant";
 

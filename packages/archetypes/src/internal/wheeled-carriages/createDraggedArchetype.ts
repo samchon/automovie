@@ -9,10 +9,9 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeDragged } from "../../vehicles/land/AutoMovieArchetypeDragged";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeDragged } from "../../models/vehicles/land/AutoMovieArchetypeDragged";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { DRAGGED_DIMENSIONS } from "./DRAGGED_DIMENSIONS";
@@ -115,7 +114,7 @@ function declareDragged(
         kind: "hook",
         at: {
           part: null,
-          offset: { y: form.hitch, z: sumArchetypeTerms([0.5, d.length]) },
+          offset: { y: form.hitch, z: 0.5 * d.length },
         },
       },
     ],
@@ -130,11 +129,11 @@ const FORMS: Readonly<
   >
 > = {
   plough: (d) => {
-    const nose: number = sumArchetypeTerms([0.5, d.length]);
-    const tail: number = sumArchetypeTerms([-0.5, d.length]);
-    const heel: number = sumArchetypeTerms([-0.125, d.length]);
+    const nose: number = 0.5 * d.length;
+    const tail: number = -0.5 * d.length;
+    const heel: number = -0.125 * d.length;
     const grip = (sign: number) => ({
-      x: sumArchetypeTerms([sign / 2, d.handleSpread]),
+      x: (sign / 2) * d.handleSpread,
       y: d.handleHeight,
       z: tail,
     });
@@ -151,7 +150,7 @@ const FORMS: Readonly<
         on: {
           part: null,
           offset: {
-            x: sumArchetypeTerms([-0.5, d.width]),
+            x: -0.5 * d.width,
             y: 0.15,
             z: -0.05,
           },
@@ -223,14 +222,8 @@ const FORMS: Readonly<
         ...declareBars(
           [0, 1, 2, 3, 4].flatMap((across: number) =>
             [0, 1, 2, 3].map((along: number) => {
-              const x: number = sumArchetypeTerms([
-                (across + 0.5) / 5 - 0.5,
-                d.width,
-              ]);
-              const z: number = sumArchetypeTerms([
-                (along + 0.5) / 4 - 0.5,
-                d.length,
-              ]);
+              const x: number = ((across + 0.5) / 5 - 0.5) * d.width;
+              const z: number = ((along + 0.5) / 4 - 0.5) * d.length;
               return {
                 id: `tine-${across}-${along}`,
                 radius: 0.012,
@@ -244,7 +237,7 @@ const FORMS: Readonly<
     };
   },
   log: (d) => {
-    const radius: number = sumArchetypeTerms([0.5, d.width]);
+    const radius: number = 0.5 * d.width;
     return {
       hitch: radius,
       connections: [],
@@ -254,18 +247,18 @@ const FORMS: Readonly<
           radius,
           from: {
             part: null,
-            offset: { y: radius, z: sumArchetypeTerms([-0.5, d.length]) },
+            offset: { y: radius, z: -0.5 * d.length },
           },
           to: {
             part: null,
-            offset: { y: radius, z: sumArchetypeTerms([0.5, d.length]) },
+            offset: { y: radius, z: 0.5 * d.length },
           },
         },
       ]),
     };
   },
   sledge: (d) => {
-    const bed: number = sumArchetypeTerms([0.9, d.length]);
+    const bed: number = 0.9 * d.length;
     return {
       hitch: d.height,
       ...declareBoxes([
@@ -280,7 +273,7 @@ const FORMS: Readonly<
           size: [0.06, 0.08, d.length] as const,
           on: {
             part: null,
-            offset: { x: sumArchetypeTerms([sign / 2, d.width]) },
+            offset: { x: (sign / 2) * d.width },
           },
           by: { x: edge, y: "min" as const },
         })),

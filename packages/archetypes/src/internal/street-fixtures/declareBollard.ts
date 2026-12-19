@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBollard } from "../../architecture/structure/AutoMovieArchetypeBollard";
-import type { AutoMovieArchetypeStreetFixture } from "../../architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
+import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 import type { IStreetFixtureChoices } from "./IStreetFixtureChoices";
 
 /** One upright steel pipe. */

@@ -11,9 +11,13 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { entersOneFooted } from "../composition/entersOneFooted";
 import { readHumanSide } from "../composition/readHumanSide";
+import { bindWalkRoute } from "../../step/bindWalkRoute";
+import { measureFlightBounce } from "../flight/bounce/measureFlightBounce";
 import { measureFlight } from "../flight/measureFlight";
 import { measureFlightFall } from "../flight/measureFlightFall";
 import { measureFlightTakeoffRelease } from "../flight/measureFlightTakeoffRelease";
+import { timeFlightLeap } from "../flight/leap/timeFlightLeap";
+import { timeFlightTether } from "../flight/tether/timeFlightTether";
 import type { IHumanOperationScope } from "./IHumanOperationScope";
 import type { IHumanOperationTiming } from "./IHumanOperationTiming";
 import { timeAnswerForce } from "./timeAnswerForce";
@@ -32,6 +36,7 @@ import { timeHumanStepOver } from "./timeHumanStepOver";
 import { timeHumanStrokes } from "./timeHumanStrokes";
 import { timeHumanSwim } from "./timeHumanSwim";
 import { timeHumanSwing } from "./timeHumanSwing";
+import { timeHumanPressSites } from "./timePressSites";
 import { timeHumanThread } from "./timeHumanThread";
 import { timeHumanTrace } from "./timeHumanTrace";
 
@@ -143,6 +148,17 @@ export function timeHumanOperation(
       return timeHumanScoot(context, operation.props.by);
     case "stanceSupport":
       return timeHumanStances(context, operation.props);
+    case "walkSchedule": {
+      const walked = bindWalkRoute(operation.props)(context);
+      if (!walked.success) return { ...walked, value: null };
+      const { phases, base } = walked.value;
+      return { ...walked, value: { seconds: phases.end, events: base.events, uses: base.variations ?? [] } };
+    }
+    case "flightBounce": {
+      const measured = measureFlightBounce(context.body.massModel.mass, operation.props);
+      if (!measured.success) return measured;
+      return { ...measured, value: { seconds: measured.value.duration, events: [], uses: [] } };
+    }
     case "travel":
       return timeHumanRoute(context, operation.props);
     case "stepLocomote":
@@ -157,8 +173,14 @@ export function timeHumanOperation(
       return timeHumanSwing(context, operation.props);
     case "swim":
       return timeHumanSwim(context, operation.props);
+    case "pressSites":
+      return timeHumanPressSites(context, axis, operation.props);
     case "flightFall":
       return measureFlightFall(context, operation.props, props);
+    case "flightLeap":
+      return timeFlightLeap(context, operation.props);
+    case "flightTether":
+      return timeFlightTether(context, operation.props);
     case "answerForce":
       return timeAnswerForce(context, operation.props, axis);
     case "flight": {
@@ -227,6 +249,7 @@ export function timeHumanOperation(
     case "drawAcross":
     case "drive":
     case "exertForce":
+    case "flightImpact":
     case "flightLand":
     case "flightTakeoff":
     case "fly":
@@ -261,7 +284,6 @@ export function timeHumanOperation(
     case "nestle":
     case "offerLimb":
     case "poseKeys":
-    case "pressSites":
     case "reachOpenPalmReturn":
     case "reachOverHead":
     case "reachStrike":

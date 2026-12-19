@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /**

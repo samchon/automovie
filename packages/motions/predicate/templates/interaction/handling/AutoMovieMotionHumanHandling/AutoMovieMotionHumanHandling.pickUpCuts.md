@@ -1,5 +1,13 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanHandling.ts#AutoMovieMotionHumanHandling.pickUpCuts
 
-## @evidence ../../../../../src/templates/interaction/handling/AutoMovieMotionHumanHandling.ts#AutoMovieMotionHumanHandling.pickUpCuts
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Data query for templates. `pickUpCuts` returns a fresh copy of `packages/motions/src/internal/pickup/PICKUP_CUTS.ts#PICKUP_CUTS`, the windows in which standing or walking may cut a pickup and whether the grip is kept. It declares no motion and computes nothing.
+Motion template. It exposes the pickup action's prepared cut table for an author or chain, cloned from the declared `PICKUP_CUTS` policy.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls no helper beyond `structuredClone` on `src/internal/pickup/PICKUP_CUTS.ts#PICKUP_CUTS`; it computes no timing or placement, and the Motion compiler applies the declared cuts.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanHandling.pickUpCuts: Motion template. It exposes the pickup action's prepared cut table for an author or chain, cloned from the declared `PICKUP_CUTS` policy. The public SDK test `packages/motions/src/templates/interaction/handling/AutoMovieMotionHumanHandling.remaining.test.ts` ("handling pickUpCuts returns a fresh pickup cut table") exercises `AutoMovieMotionHumanHandling.pickUpCuts` directly and asserts that handling pickUpCuts returns a fresh pickup cut table.

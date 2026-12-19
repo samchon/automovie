@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.chord
 
-## @evidence ../../../../../../src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.chord
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares several fingertips of one hand going down together on separate sites. It passes the listed keys and the shared instants to `packages/motions/src/internal/hand/declareHumanPress.ts#declareHumanPress`, which copies each key into a contact with the shared touch, time, hold and rest and marks the arms kept, and returns an `IAutoMovieMotionHumanPartPressSites`.
+Motion primitive. It declares several fingertips pressing their targets together or in order as a `pressSites` operation; the Motion compiler fits the chord and digit contacts.
 
-It computes nothing beyond that mapping. Its `pressSites` operand has no case in `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`, so a performance that states it is refused.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls `src/internal/hand/declareHumanPress.ts#declareHumanPress`, which maps the authored keys into contact records with the caller's timing and adds no pose, digit angle or distance calculation.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanHand.chord: Motion primitive. It declares several fingertips pressing their targets together or in order as a `pressSites` operation; the Motion compiler fits the chord and digit contacts. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand chord builds one press contact per key") exercises `AutoMovieMotionHumanHand.chord` with index and middle keys for the left hand (travels 0.002 m and 0.003 m) and asserts one `pressSites` operation carrying both digit-and-travel contacts in order.

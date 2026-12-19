@@ -1,7 +1,13 @@
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.balanceRecovery
 
-## @evidence ../../../../../src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.balanceRecovery
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Template composition of catching a bump, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>` from `packages/motions/src/internal/human-reaction/balance/balanceRecovery.ts#balanceRecovery`. It states an authored wait and recovery interval and one operand from `packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.capture`, holding the caller's impulse at the `disturbed` cue.
+Motion template. Compiles once through AutoMovieMotionCompiler.human a wait/disturbed answerForce composition on the enteredStanding base with a capture-step operand from AutoMovieMotionHumanStep.capture and the authored impulse and recover seconds; the Motion compiler solves the balance recovery.
 
-The composition `packages/motions/src/internal/human-reaction/balance/balance-recovery/BALANCE_RECOVERY.ts#BALANCE_RECOVERY` is built by `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The sway and recovery steps belong to the compiler's `answerForce` operation. The dispatcher `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` sends it to `packages/motions/src/internal/motion-compiler/physics/prepareAnswerForce.ts#prepareAnswerForce`, which computes them from the caller's impulse; the template computes nothing.
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanReaction.balanceRecovery uses AutoMovieMotionHumanCut.table for its interrupt table, AutoMovieMotionHumanStep.capture for the step declaration and the authored phase lengths, then invokes the compiled composition; no balance or stepping calculation occurs in this template.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanReaction.balanceRecovery declares: Compiles once through AutoMovieMotionCompiler.human a wait/disturbed answerForce composition on the enteredStanding base with a capture-step operand from AutoMovieMotionHumanStep.capture and the authored impulse and recover seconds; the Motion compiler solves The public SDK feature cases in packages/motions/src/executable/cases/feature/reactionFeatures.ts ("startle", "grabbed", "shoved"); packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts ("records both feet and the seat", "sport balance recovery plan", "Start the capture response at the scheduled disturbance cue") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

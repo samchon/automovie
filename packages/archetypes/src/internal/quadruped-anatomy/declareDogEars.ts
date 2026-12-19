@@ -1,5 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import type { DogCohort } from "./DogCohort";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
@@ -14,15 +13,12 @@ export function declareDogEars(
 ): IQuadrupedFragment<never> {
   const { eyes, ear, foreCircumference } = DOG_BODY_MEASURES[cohort];
   const { CENTIMETRE } = AutoMovieArchetypeUnits;
-  const radius: number = sumArchetypeTerms([
-    CENTIMETRE / (2 * Math.PI),
-    foreCircumference,
-  ]);
-  const height: number = sumArchetypeTerms([CENTIMETRE, ear]);
-  const under: number = sumArchetypeTerms([-1, radius]);
+  const radius: number = (CENTIMETRE / (2 * Math.PI)) * foreCircumference;
+  const height: number = CENTIMETRE * ear;
+  const under: number = -radius;
   const ears = [
-    ["leftEar", sumArchetypeTerms([0.5 * CENTIMETRE, eyes])],
-    ["rightEar", sumArchetypeTerms([-0.5 * CENTIMETRE, eyes])],
+    ["leftEar", 0.5 * CENTIMETRE * eyes],
+    ["rightEar", -0.5 * CENTIMETRE * eyes],
   ] as const;
   return {
     parts: ears.map(([id]) => ({

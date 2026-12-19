@@ -14,7 +14,7 @@ import type {
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { readPhaseInstant } from "../../phase-clock/readPhaseInstant";
+import { readPhaseInstant } from "../timing/readPhaseInstant";
 import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 
 /**

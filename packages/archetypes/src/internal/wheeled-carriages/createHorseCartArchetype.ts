@@ -1,11 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
-import type { AutoMovieArchetypeHorseCart } from "../../vehicles/land/AutoMovieArchetypeHorseCart";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeHorseCart } from "../../models/vehicles/land/AutoMovieArchetypeHorseCart";
 import { EQUINE_HARNESS_ESTIMATES } from "../equine-equipment/EQUINE_HARNESS_ESTIMATES";
 import { EQUINE_SADDLE_BEHIND } from "../equine-equipment/EQUINE_SADDLE_BEHIND";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { HORSE_BODY } from "../quadruped-anatomy/HORSE_BODY";
 import { HORSE_GIRTH } from "../quadruped-anatomy/HORSE_GIRTH";
 import { HORSE_SHOULDER } from "../quadruped-anatomy/HORSE_SHOULDER";
@@ -36,33 +33,10 @@ export function createHorseCartArchetype(
   // clearance; read shafts leave the clearance they leave, so it cannot be
   // stated beside them.
   const derived = {
-    girth: AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: HORSE_GIRTH, powers: { withers: 1 } }] },
-      { withers },
-    ),
+    girth: HORSE_GIRTH * withers,
     ...(values.shaftLength === undefined
-      ? {
-          shaftLength: AutoMovieCoreModelCompiler.derive(
-            {
-              terms: [
-                { factor: HORSE_BODY.buttock, powers: { withers: 1 } },
-                { factor: 1, powers: { clearance: 1 } },
-              ],
-            },
-            { withers, clearance: values.clearance! },
-          ),
-        }
-      : {
-          clearance: AutoMovieCoreModelCompiler.derive(
-            {
-              terms: [
-                { factor: 1, powers: { shaft: 1 } },
-                { factor: -HORSE_BODY.buttock, powers: { withers: 1 } },
-              ],
-            },
-            { shaft: values.shaftLength, withers },
-          ),
-        }),
+      ? { shaftLength: HORSE_BODY.buttock * withers + values.clearance! }
+      : {}),
   };
   return AutoMovieArchetype.compile(
     declareCart(
@@ -89,22 +63,19 @@ function declareHorseCart(
   const { COLORS, LINE, REST, SHAFT_RADIUS, SINGLE_TREE } =
     AutoMovieArchetypeCart;
   const { terret } = EQUINE_HARNESS_ESTIMATES;
-  const back: number = sumArchetypeTerms([HORSE_BODY.back, d.withersHeight]);
-  const side: number = sumArchetypeTerms([HORSE_BODY.section.across, d.girth]);
-  const draft: number = sumArchetypeTerms([HORSE_SHOULDER, d.withersHeight]);
-  const radius: number = sumArchetypeTerms([0.5, d.wheelDiameter]);
-  const floorWidth: number = sumArchetypeTerms([1, d.track], [-0.16]);
-  const inner: number = sumArchetypeTerms([1, floorWidth], [-0.1]);
+  const back: number = HORSE_BODY.back * d.withersHeight;
+  const side: number = HORSE_BODY.section.across * d.girth;
+  const draft: number = HORSE_SHOULDER * d.withersHeight;
+  const radius: number = 0.5 * d.wheelDiameter;
+  const floorWidth: number = (d.track - 0.16);
+  const inner: number = (floorWidth - 0.1);
   const seat: number = d.seatHeight;
   const edge: number = 0.15;
   // The tugs hang at the barrel's axis, and the shafts pass either side of it.
-  const tug: number = sumArchetypeTerms(
-    [1, back],
-    [-HORSE_BODY.section.along, d.girth],
-  );
-  const shaft: number = sumArchetypeTerms([1, side], [SHAFT_RADIUS]);
-  const tip: number = sumArchetypeTerms([SINGLE_TREE], [1, d.shaftLength]);
-  const coupling: number = sumArchetypeTerms([1, tip], [-EQUINE_SADDLE_BEHIND]);
+  const tug: number = (back - HORSE_BODY.section.along * d.girth);
+  const shaft: number = (side + SHAFT_RADIUS);
+  const tip: number = (SINGLE_TREE + d.shaftLength);
+  const coupling: number = (tip - EQUINE_SADDLE_BEHIND);
   const paint = { color: COLORS.paint };
   const wood = { color: COLORS.wood };
   const { parts, connections } = declareBoxes([
@@ -127,7 +98,7 @@ function declareHorseCart(
       id: "seat-box",
       size: [
         floorWidth,
-        sumArchetypeTerms([1, seat], [-0.05], [-1, radius]),
+        (seat - 0.05 - radius),
         0.4,
       ],
       on: placeCart(0, radius, edge),
@@ -153,11 +124,11 @@ function declareHorseCart(
               id: `shaft-${name}`,
               radius: SHAFT_RADIUS,
               from: placeCart(
-                sumArchetypeTerms([sign, shaft]),
+                sign * shaft,
                 tug,
                 SINGLE_TREE,
               ),
-              to: placeCart(sumArchetypeTerms([sign, shaft]), tug, tip),
+              to: placeCart(sign * shaft, tug, tip),
               ...wood,
             },
             {
@@ -193,7 +164,7 @@ function declareHorseCart(
             id: "single-tree",
             radius: SHAFT_RADIUS,
             from: placeCart(
-              sumArchetypeTerms([-1, side]),
+              -side,
               draft,
               SINGLE_TREE,
             ),
@@ -216,7 +187,7 @@ function declareHorseCart(
           kind: "surface",
           at: placeCart(
             0,
-            sumArchetypeTerms([1, radius], [0.04]),
+            (radius + 0.04),
             (SINGLE_TREE + edge) / 2,
           ),
           width: floorWidth,
@@ -242,7 +213,7 @@ function declareHorseCart(
               at: {
                 ...placeCart(
                   sign * terret.x,
-                  sumArchetypeTerms([1, seat], [REST.elbow]),
+                  (seat + REST.elbow),
                   edge + (SINGLE_TREE - edge) / 3,
                 ),
                 facing: {
@@ -250,7 +221,7 @@ function declareHorseCart(
                   along: {
                     to: placeCart(
                       sign * terret.x,
-                      sumArchetypeTerms([1, back], [terret.rise]),
+                      (back + terret.rise),
                       coupling,
                     ),
                   },

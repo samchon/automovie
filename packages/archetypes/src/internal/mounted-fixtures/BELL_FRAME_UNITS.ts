@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBellFrame } from "../../architecture/structure/AutoMovieArchetypeBellFrame";
+import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
 
 /** Model lengths are metres and mass is kilograms. */
 export const BELL_FRAME_UNITS: Readonly<

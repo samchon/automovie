@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeAppliance } from "../../architecture/interior/AutoMovieArchetypeAppliance";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { createMicrowaveArchetype } from "./createMicrowaveArchetype";
 import { createRangeArchetype } from "./createRangeArchetype";
 import { createRefrigeratorArchetype } from "./createRefrigeratorArchetype";

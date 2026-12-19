@@ -1,7 +1,7 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
-import { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
+import { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";

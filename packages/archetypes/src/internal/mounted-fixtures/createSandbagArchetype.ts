@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeSandbag } from "../../architecture/structure/AutoMovieArchetypeSandbag";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
 import { declareSandbag } from "./declareSandbag";
 

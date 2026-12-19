@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHoseLine } from "../../props/equipment/AutoMovieArchetypeHoseLine";
+import type { AutoMovieArchetypeHoseLine } from "../../models/props/equipment/AutoMovieArchetypeHoseLine";
 
 /**
  * A charged 1 3/4 in (44 mm) attack line with a fog nozzle, the hand line a

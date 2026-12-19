@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /**
  * A push plate's centre above the floor, metres: ANSI/SDI A250.8-2017 Table 5,

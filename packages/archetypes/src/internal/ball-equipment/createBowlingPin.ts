@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBowlingPin } from "../../sport/equipment/AutoMovieArchetypeBowlingPin";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 import { BOWLING_PIN_MASS } from "./BOWLING_PIN_MASS";
 import { declareBowlingPin } from "./declareBowlingPin";
 

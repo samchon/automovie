@@ -1,5 +1,13 @@
 # src/templates/performance/play/AutoMovieMotionHumanPlay.ts#AutoMovieMotionHumanPlay.rockPaperScissors
 
-## @evidence ../../../../../src/templates/performance/play/AutoMovieMotionHumanPlay.ts#AutoMovieMotionHumanPlay.rockPaperScissors
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for one round of rock-paper-scissors. Paths are under `packages/motions/src/`. The method forwards to `internal/play/playRockPaperScissors.ts#playRockPaperScissors`, which declares seven phases of the caller's beat and hold, an elbow pose, a three-count joint repeat and a digit sequence of the sign from `internal/play/SIGNS.ts#SIGNS`, and runs `internal/play/PLAY_ROCK_PAPER_SCISSORS.ts#PLAY_ROCK_PAPER_SCISSORS`, a composition requiring a standing or seated entry. The pumps and fingers are computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Returns the prepared rock-paper-scissors round from src/internal/play/playRockPaperScissors.ts#playRockPaperScissors for the authored side, sign, beat, hold, flexion and pump values, composing the three-pump and reveal declarations for the Motion compiler.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanPlay.rockPaperScissors delegates to playRockPaperScissors, which emits the authored pump and sign digit/reach keys, cue events and phases from parameter data; the Motion compiler solves the fist and finger motion.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanPlay.rockPaperScissors declares: Returns the prepared rock-paper-scissors round from src/internal/play/playRockPaperScissors.ts#playRockPaperScissors for the authored side, sign, beat, hold, flexion and pump values, composing the three-pump and reveal declarations for the Motion compiler. The public SDK feature cases in packages/motions/src/executable/cases/feature/playFeatures.ts ("round") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

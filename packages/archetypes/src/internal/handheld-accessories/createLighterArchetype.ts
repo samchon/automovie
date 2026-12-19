@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeLighter } from "../../props/household/AutoMovieArchetypeLighter";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
 import { drawSmoking } from "./drawSmoking";
 
 /** A pocket lighter standing on its base, its spark wheel across the top. */

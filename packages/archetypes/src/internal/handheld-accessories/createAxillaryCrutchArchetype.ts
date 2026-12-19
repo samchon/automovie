@@ -1,8 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeAxillaryCrutch } from "../../props/equipment/AutoMovieArchetypeAxillaryCrutch";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeAxillaryCrutch } from "../../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
 import { AXILLARY_CRUTCH_BANDS } from "./AXILLARY_CRUTCH_BANDS";
 import { AXILLARY_CRUTCH_GRIP } from "./AXILLARY_CRUTCH_GRIP";
 import { AXILLARY_CRUTCH_GRIP_LENGTH } from "./AXILLARY_CRUTCH_GRIP_LENGTH";
@@ -50,7 +49,7 @@ export function createAxillaryCrutchArchetype(
     },
     { length },
   );
-  const radius: number = sumArchetypeTerms([0.5, diameter]);
+  const radius: number = 0.5 * diameter;
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "axillary crutch",

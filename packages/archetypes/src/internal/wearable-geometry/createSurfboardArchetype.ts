@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSurfboard } from "../../sport/equipment/AutoMovieArchetypeSurfboard";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
 import { SURFBOARD_BANDS } from "./SURFBOARD_BANDS";
 import { SURFBOARD_MODELS } from "./SURFBOARD_MODELS";
 import { SURFBOARD_UNITS } from "./SURFBOARD_UNITS";

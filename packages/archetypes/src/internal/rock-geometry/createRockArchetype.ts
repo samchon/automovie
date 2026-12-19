@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
 import type { IRockChoices } from "./IRockChoices";
 import { ROCK_BANDS } from "./ROCK_BANDS";
 import { ROCK_UNITS } from "./ROCK_UNITS";

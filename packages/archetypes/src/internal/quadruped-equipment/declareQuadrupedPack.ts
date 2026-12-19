@@ -1,8 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelElement } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { IQuadrupedFragment } from "../quadruped-anatomy/IQuadrupedFragment";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
@@ -110,8 +109,8 @@ export function declareQuadrupedPack(
             part: "trunk",
             align: { x: sign > 0 ? "max" : "min", y: "center" } as const,
             ...UPRIGHT,
-            offset: { x: sumArchetypeTerms([sign, clearance]) },
-            reach: { x: sumArchetypeTerms([0.5 * sign, thickness]) },
+            offset: { x: sign * clearance },
+            reach: { x: 0.5 * sign * thickness },
           },
           child: { part: `pack-${side}-pad` },
         },

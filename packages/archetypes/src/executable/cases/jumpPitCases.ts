@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeJumpPit } from "../../sport/field/AutoMovieArchetypeJumpPit";
+import { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The long jump's take-off board and the sand beyond it. */

@@ -1,5 +1,13 @@
 # src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.ts#AutoMovieMotionHumanTrace.start
 
-## @evidence ../../../../../../src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.ts#AutoMovieMotionHumanTrace.start
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. `start` forwards to `packages/motions/src/internal/trace/traceStart.ts#traceStart`, which also serves a repeated stroke's start through `packages/motions/src/internal/repeat-placement/readHumanRepeatStart.ts#readHumanRepeatStart`. There `packages/motions/src/internal/trace-timing/humanTracePathLayout.ts#humanTracePathLayout`, the path layout the motion compiler also times traces from, lays the path, and the first laid point is returned as an offset frame target of the caller's frame with `AutoMovieCoreQuaternion.identity`. The primitive itself reads and computes nothing.
+Motion primitive. It names the first point of a path as an offset frame target for an approach goal, returning the Motion compiler's result from `src/internal/motion-compiler/path/prepareTraceStart.ts#prepareTraceStart`.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls the compiler's `prepareTraceStart` service, which lays out the path through `src/internal/trace-timing/humanTracePathLayout.ts#humanTracePathLayout` and returns the first point as an offset target. The primitive computes no point itself; path layout belongs to the compiler-owned service.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanTrace.start: Motion primitive. It names the first point of a path as an offset frame target for an approach goal, returning the Motion compiler's result from `src/internal/motion-compiler/path/prepareTraceStart.ts#prepareTraceStart`. The public SDK test `packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.test.ts` ("start reads the polyline") exercises `AutoMovieMotionHumanTrace.start` directly and asserts that start reads the polyline.

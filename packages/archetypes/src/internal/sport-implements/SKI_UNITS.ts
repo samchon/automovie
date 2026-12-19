@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSki } from "../../sport/equipment/AutoMovieArchetypeSki";
+import type { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
 
 /** Each ski dimension's unit, which its band and any model's figure share. */
 export const SKI_UNITS: Readonly<

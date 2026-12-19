@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeRowingMachine } from "../../gym/AutoMovieArchetypeRowingMachine";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovieArchetypeRowingMachine";
 import { ROWING_MACHINE_CONCEPT2_SOURCE } from "./ROWING_MACHINE_CONCEPT2_SOURCE";
 
 /** The band of each rowing machine dimension the legs do not give. */

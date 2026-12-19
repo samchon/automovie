@@ -1,5 +1,13 @@
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.supportedWalk
 
-## @evidence ../../../../../src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.supportedWalk
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `supportedWalk` returns a prepared-action result from `packages/motions/src/internal/coupled-choreography/playSupportedWalk.ts#playSupportedWalk`: both arms are declared over the helpers' necks with Reach, and `packages/motions/src/internal/coupled-choreography/performSupportWalk.ts#performSupportWalk` adds the shared drape and walk phases and a straight 0.82 m/s locomotion declaration. Drape targets come from `packages/motions/src/internal/coupled-choreography/supportWalkDrape.ts#supportWalkDrape`; steps and arm solving are compiled.
+Motion template. It plays the helped person in a supported walk, composing the two-arm drape goals with a straight walk through the mutual support-walk family; `src/internal/coupled-choreography/playSupportedWalk.ts#playSupportedWalk` builds the `Reach.both` drape arms and calls `performSupportWalk`.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The `playSupportedWalk` helper only wraps each helper's `supportWalkDrape` goal in an arm stage and passes the cast, duration and limbs to `src/internal/coupled-choreography/performSupportWalk.ts#performSupportWalk`. The Motion compiler solves the drape, walk and contacts.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanSocial.supportedWalk: Motion template. It plays the helped person in a supported walk, composing the two-arm drape goals with a straight walk through the mutual support-walk family; `src/internal/coupled-choreography/playSupportedWalk.ts#playSupportedWalk` builds the `Reach.both` drape arms and calls `performSupportWalk`. The public SDK test `packages/motions/src/templates/interaction/social/AutoMovieMotionHumanSocial.test.ts` ("social supportedWalk prepares the drape and walk between two helpers") exercises `AutoMovieMotionHumanSocial.supportedWalk` directly and asserts that social supportedWalk prepares the drape and walk between two helpers.

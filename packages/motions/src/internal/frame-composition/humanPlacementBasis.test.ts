@@ -12,13 +12,13 @@ import { AutoMovieCoreBoneIndex, AutoMovieCoreComposition, AutoMovieCoreQuaterni
 
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
-import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "../motion-compiler/composition/prepareEnteredBase";
 import { extendHumanAuthoringContext } from "../part-composition/extendHumanAuthoringContext";
 import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
-import { prepareAuthoredHumanTrunkTurn } from "../trunk-authoring/prepareAuthoredHumanTrunkTurn";
+import { prepareTrunkTurn } from "../motion-compiler/reach/trunk/prepareTrunkTurn";
 import {
   HUMAN_PLACEMENT_BASIS,
   type IHumanPlacementBasisContext,
@@ -52,7 +52,7 @@ test("simultaneous fits see the other carrier through their shared window in eit
             { name: "turn", length: interval, fixed: true },
           ] }));
           const base = prepareEnteredBase(context, { phases });
-          const turn: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareAuthoredHumanTrunkTurn(context, {
+          const turn: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareTrunkTurn(context, {
             phases, by: { type: "yaw", degrees }, start: "start", end: "end", rise: interval / 2, fall: interval / 2,
           }));
           const reader = context.performer(other).prepareBones(["head"]);

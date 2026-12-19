@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePlankCoffer } from "../../props/container/AutoMovieArchetypePlankCoffer";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypePlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicSupport } from "./declareScenicSupport";
 import { drawScenicContainer } from "./drawScenicContainer";

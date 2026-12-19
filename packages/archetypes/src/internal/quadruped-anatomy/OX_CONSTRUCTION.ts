@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
+import type { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
 
 /**
  * Radius/length ratios of coarse identifying rods; not anatomical

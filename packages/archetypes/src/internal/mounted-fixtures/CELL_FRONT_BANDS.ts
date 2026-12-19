@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCellFront } from "../../architecture/building/AutoMovieArchetypeCellFront";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { CELL_FRONT_CEILING } from "../building-openings/CELL_FRONT_CEILING";
 import { CELL_FRONT_GRILLE } from "../building-openings/CELL_FRONT_GRILLE";
 

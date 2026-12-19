@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeFork } from "../../props/household/AutoMovieArchetypeFork";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFork } from "../../models/props/household/AutoMovieArchetypeFork";
 import { HAND_TOOL_DRAW_TINES } from "./HAND_TOOL_DRAW_TINES";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import { declareToolHandle } from "./declareToolHandle";

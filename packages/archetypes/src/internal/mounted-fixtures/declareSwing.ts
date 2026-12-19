@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSwing } from "../../architecture/structure/AutoMovieArchetypeSwing";
+import type { AutoMovieArchetypeSwing } from "../../models/architecture/structure/AutoMovieArchetypeSwing";
 
 /** A crossbeam on two posts, with the ground the seat swings over. */
 export function declareSwing(

@@ -8,8 +8,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFieldGoal } from "../../sport/field/AutoMovieArchetypeFieldGoal";
-import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
+import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 
 /**

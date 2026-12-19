@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeLectern } from "../../furniture/AutoMovieArchetypeLectern";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLectern } from "../../models/furniture/AutoMovieArchetypeLectern";
 import { LECTERN_BANDS } from "./LECTERN_BANDS";
 import { LECTERN_UNITS } from "./LECTERN_UNITS";
 

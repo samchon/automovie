@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import { listUnnamedMeasures } from "../../internal/test/archetypes/listUnnamedMeasures";
+import { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
+
+function quarters(value: number): AutoMovieArchetypeShirt.IQuarters {
+  return {
+    frontLeft: value,
+    frontRight: value,
+    backLeft: value,
+    backRight: value,
+  };
+}
+
+/** A shirt for a 1.0 m chest and a 0.92 m hip, ease and sleeve measured on a standing adult. */
+function params(
+  change: Partial<AutoMovieArchetypeShirt.IParams> = {},
+): AutoMovieArchetypeShirt.IParams {
+  return {
+    left: {
+      shoulder: 0.21,
+      arm: 0.3,
+      ease: 0.04,
+      length: 0.62,
+      cuff: 0.24,
+      passage: 0.22,
+    },
+    chest: quarters(1.0 / 4),
+    chestEase: quarters(0.02),
+    hip: quarters(0.92 / 4),
+    hipEase: quarters(0.02),
+    levels: [],
+    allowance: { seam: 0.01, neck: 0.01, hem: 0.02, cuff: 0.01 },
+    density: 0.12,
+    torso: 0.7,
+    depth: 0.2,
+    halfNeck: 0.08,
+    frontDrop: 0.08,
+    backDrop: 0.02,
+    placket: 0.02,
+    band: 0.04,
+    stations: [0.1, 0.25, 0.4, 0.55],
+    segments: 8,
+    ...change,
+  };
+}
+
+describe("AutoMovieArchetypeShirt", (): void => {
+  it("cuts a shirt from a body's measures", (): void => {
+    const cut = AutoMovieArchetypeShirt.draft(params());
+    assert.ok(cut.success, JSON.stringify(cut));
+  });
+
+  it("cuts a larger shirt for a larger chest", (): void => {
+    const small = AutoMovieArchetypeShirt.draft(params());
+    const large = AutoMovieArchetypeShirt.draft(
+      params({ chest: quarters(1.2 / 4), hip: quarters(1.12 / 4) }),
+    );
+    assert.ok(small.success && large.success);
+    assert.notDeepEqual(small.value, large.value);
+  });
+
+  it("repeats the same cut for the same measures", (): void => {
+    const first = AutoMovieArchetypeShirt.draft(params());
+    const again = AutoMovieArchetypeShirt.draft(params());
+    assert.deepEqual(first, again);
+  });
+
+  it("names each measure that is no number by its public field", (): void => {
+    assert.deepEqual(
+      listUnnamedMeasures(
+        params({
+          slope: 20,
+          spacing: 0.05,
+          levels: [
+            { drop: 0.3, arcs: quarters(0.23), ease: quarters(0.02) },
+          ],
+        }),
+        AutoMovieArchetypeShirt.draft,
+      ),
+      [],
+    );
+  });
+
+  it("refuses measures that cannot be a shirt", (): void => {
+    const refused: [string, Partial<AutoMovieArchetypeShirt.IParams>][] = [
+      ["a negative torso", { torso: -0.7 }],
+      ["a zero density", { density: 0 }],
+      ["a slope of ninety degrees", { slope: 90 }],
+      ["a button above the shirt", { stations: [0.1, 0.25, 5] }],
+      ["a single segment", { segments: 1 }],
+    ];
+    for (const [name, change] of refused) {
+      const cut = AutoMovieArchetypeShirt.draft(params(change));
+      assert.ok(!cut.success, name);
+    }
+  });
+});

@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandhold } from "../../architecture/structure/AutoMovieArchetypeHandhold";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { HANDHOLD_SHARED } from "./HANDHOLD_SHARED";
 
 /** The band of each free dimension, by kind. */

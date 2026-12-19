@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.kneel
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.kneel
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for kneeling. Paths are under `packages/motions/src/`. `internal/everyday/everydayKneel.ts#everydayKneel` asks `AutoMovieMotionHumanBase.prepareKneelTransition` for the declared clock and support operation and adds any hips balance from `internal/everyday/declareEverydayBalance.ts#declareEverydayBalance`, then runs `internal/everyday/EVERYDAY_KNEEL.ts#EVERYDAY_KNEEL` (`internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`). The compiler's `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` computes the knees' descent and rise.
+Motion template. Returns the prepared kneel, hold and optional rise from src/internal/everyday/everydayKneel.ts#everydayKneel for the authored knee support, kneeling style and hold.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanEveryday.kneel calls everydayKneel, which composes the kneeling phases and lowered support declarations through Motion compiler primitives; all support fitting is left to the compiler.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanEveryday.kneel declares: Returns the prepared kneel, hold and optional rise from src/internal/everyday/everydayKneel.ts#everydayKneel for the authored knee support, kneeling style and hold. The public SDK feature cases in packages/motions/src/executable/cases/feature/crouchFeatures.ts ("crouch", "kneel") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

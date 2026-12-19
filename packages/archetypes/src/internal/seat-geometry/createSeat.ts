@@ -10,8 +10,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import { CREATE_SEAT_UNITS } from "./CREATE_SEAT_UNITS";
 import { SEAT_BANDS } from "./SEAT_BANDS";
 
@@ -161,6 +161,8 @@ function declareSeat(
     );
   const x: number = inset("width", width);
   const z: number = inset("depth", depth);
+  const right = legs.length ? scaled(-1, "x", x) : x;
+  const rear = legs.length ? scaled(-1, "z", z) : z;
   const half: number = scaled(0.5, "width", width);
   const armDepth: number = scaled(0.7, "depth", depth);
   const armBack: number = scaled(-0.15, "depth", depth);
@@ -205,11 +207,11 @@ function declareSeat(
           shape: {
             type: "strut",
             radius: LEG,
-            from: { part: null, offset: { x: sx * x, z: sz * z } },
+            from: { part: null, offset: { x: sx === 1 ? x : right, z: sz === 1 ? z : rear } },
             to: {
               part: "seat",
               align: { y: "min" },
-              offset: { x: sx * x, z: sz * z },
+              offset: { x: sx === 1 ? x : right, z: sz === 1 ? z : rear },
             },
           },
           color: WOOD,
@@ -225,7 +227,7 @@ function declareSeat(
                 from: {
                   part: "seat",
                   align: { y: "max" },
-                  offset: { x: scaled(-1, "x", x), y: drop!, z },
+                  offset: { x: right, y: drop!, z },
                 },
                 to: {
                   part: "seat",

@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBalancePole } from "../../gym/AutoMovieArchetypeBalancePole";
+import type { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
 
 /** A long rod along X with a grip for each hand, mirrored about its middle. */
 export function declareBalancePole(

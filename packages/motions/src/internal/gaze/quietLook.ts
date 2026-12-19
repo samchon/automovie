@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionInfluence,
 } from "@automovie/interface";
 
-import { varyHumanAnticipation } from "../seeded-variation/varyHumanAnticipation";
+import { varyAnticipation as varyHumanAnticipation } from "../motion-compiler/variation/varyAnticipation";
 import type { ILookQuieted } from "./ILookQuieted";
 
 /**

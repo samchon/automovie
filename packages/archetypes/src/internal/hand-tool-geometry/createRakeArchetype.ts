@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeRake } from "../../props/tool/AutoMovieArchetypeRake";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
 import { RAKE_BANDS } from "./RAKE_BANDS";
 import { RAKE_UNITS } from "./RAKE_UNITS";
 

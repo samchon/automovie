@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeVaultingPole } from "../../sport/equipment/AutoMovieArchetypeVaultingPole";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
 import { VAULTING_POLE_RULE_SOURCE } from "../track-apparatus/VAULTING_POLE_RULE_SOURCE";
 
 /** The band of each free vaulting pole dimension. */

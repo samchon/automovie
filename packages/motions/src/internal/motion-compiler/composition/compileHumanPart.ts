@@ -11,7 +11,7 @@ import { prepareHumanHandSequence } from "../../gesture-vocabulary/phrases/prepa
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanSlotClaim } from "../../human-slot/prepareHumanSlotClaim";
 import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
-import { prepareHumanRepeatedStroke } from "../../repeat-placement/prepareHumanRepeatedStroke";
+import { prepareRepeatedStroke as prepareHumanRepeatedStroke } from "../timing/prepareRepeatedStroke";
 import type { HumanSlot } from "./HumanSlot";
 import type { IHumanPartBinding } from "./IHumanPartBinding";
 import { admitsHumanSlots } from "./admitsHumanSlots";

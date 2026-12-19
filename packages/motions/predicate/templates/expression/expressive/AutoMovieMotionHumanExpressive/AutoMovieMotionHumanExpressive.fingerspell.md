@@ -1,7 +1,13 @@
 # src/templates/expression/expressive/AutoMovieMotionHumanExpressive.ts#AutoMovieMotionHumanExpressive.fingerspell
 
-## @evidence ../../../../../src/templates/expression/expressive/AutoMovieMotionHumanExpressive.ts#AutoMovieMotionHumanExpressive.fingerspell
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Template composition of a fingerspelled phrase; it returns `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>` from `packages/motions/src/internal/expressive/expressiveFingerspell.ts#expressiveFingerspell`. That builder lists one authored approach phase, one `IAutoMovieMotionHumanPhases.IPhase` per letter named `letter.N` with the letter's own duration and a final recovery phase, then one `handSequence` operand with an `IAutoMovieMotionHumanHand.ISequenceKey` per letter and an empty-digit key back to entry. Each number is a parameter or a list index.
+Motion template. Returns the prepared one-handed fingerspelling from src/internal/expressive/expressiveFingerspell.ts#expressiveFingerspell, composing the entered raised hand with the authored letter digit keys, approach and recovery phases and cited keyed sequence timing.
 
-It runs `packages/motions/src/internal/expressive/EXPRESSIVE_FINGERSPELL.ts#EXPRESSIVE_FINGERSPELL`, a composition built once by `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The `handSequence` operation of the compiler, `packages/motions/src/internal/gesture-vocabulary/phrases/prepareHumanHandSequence.ts#prepareHumanHandSequence`, dispatched by `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`, computes the digit curves and refuses impossible poses.
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanExpressive.fingerspell delegates to expressiveFingerspell, which emits the digit key declarations and spelling clock from the caller's handshapes and seconds; the Motion compiler poses the hand and checks cross-digit clearance.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanExpressive.fingerspell declares: Returns the prepared one-handed fingerspelling from src/internal/expressive/expressiveFingerspell.ts#expressiveFingerspell, composing the entered raised hand with the authored letter digit keys, approach and recovery phases and cited keyed sequence timing. The public SDK test packages/motions/src/templates/expression/expressive/AutoMovieMotionHumanExpressive.test.ts ("expressive plan", "Exercise the fingerspelling, wall mime and coin reveal templates") exercises this behavior through the public SDK and checks the compiled result.

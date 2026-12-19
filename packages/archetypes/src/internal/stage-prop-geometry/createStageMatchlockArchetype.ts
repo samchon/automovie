@@ -1,5 +1,5 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStageMatchlock } from "../../weapons/AutoMovieArchetypeStageMatchlock";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
 import { declareMatchlock } from "../firearm-geometry/declareMatchlock";
 import { declarePeriodGun } from "../firearm-geometry/declarePeriodGun";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";

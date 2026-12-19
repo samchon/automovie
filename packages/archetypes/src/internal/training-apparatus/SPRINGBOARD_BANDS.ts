@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeSpringboard } from "../../gym/AutoMovieArchetypeSpringboard";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
 import { SPRINGBOARD_FIG_SOURCE } from "../balance-apparatus/SPRINGBOARD_FIG_SOURCE";
 
 /** The band of each springboard dimension. */

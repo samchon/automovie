@@ -3,6 +3,7 @@ import type {
   IAutoMovieComputeModelRestExtent,
   IAutoMovieEnvironmentOpeningFill,
   IAutoMovieEnvironmentOpeningFillModel,
+  IAutoMovieEnvironmentOpeningFillVoid,
   IAutoMovieOperationState,
 } from "@automovie/interface";
 
@@ -39,8 +40,25 @@ export function fillBuildingOpening(
   depth: number,
   context: IEnvironmentDraftContext,
 ): IBuildingFill | null {
-  if (fill.type === "model") return divide(fill, path, depth, context);
-  const { width, height } = fill;
+  const type: unknown = fill.type;
+  if (type === "model")
+    return divide(
+      fill as IAutoMovieEnvironmentOpeningFillModel,
+      path,
+      depth,
+      context,
+    );
+  if (type !== "void") {
+    context.report({
+      kind: "parameter",
+      axis: `${path}.type`,
+      value: type,
+      reason: `"${String(type)}" is no opening fill`,
+      fix: 'state a "void" or a "model" fill',
+    });
+    return null;
+  }
+  const { width, height } = fill as IAutoMovieEnvironmentOpeningFillVoid;
   const admitted: boolean[] = Object.entries({ width, height }).map(
     ([name, value]): boolean =>
       admitEnvironmentNumber(
@@ -108,6 +126,25 @@ function divide(
           .map(({ id }): string => id),
       },
     });
+  if (aperture !== undefined)
+    for (const name of ["width", "height"] as const) {
+      const value: number | undefined = aperture[name];
+      if (value === undefined)
+        refuse({
+          kind: "parameter",
+          axis: `${path}.aperture.${name}`,
+          value: null,
+          reason: `the aperture "${fill.aperture}" states no ${name}`,
+          fix: "give the aperture a positive width and height",
+        });
+      else
+        admitEnvironmentNumber(
+          `${path}.aperture.${name}`,
+          value,
+          { minimum: 0, maximum: null, unit: "m", open: "minimum" },
+          refuse,
+        );
+    }
   if (division === null) return null;
   const { fixed, members, ranges, stand } = division;
   for (const [id, value] of Object.entries(fill.values ?? {})) {

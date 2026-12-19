@@ -19,7 +19,7 @@ A primitive returns data that states one outcome several actions need.
 
 Build from the operations these types list. When no combination of them states the outcome, treat it as a [missing capability](principle.md#when-a-capability-is-missing). In this package, [add an operation](../compiler/declarations.md#add-an-operation).
 
-Write a definition as plain data. The [factory](../../../src/primitives/compiler/AutoMovieMotionFactory.ts) can build a definition that only applies laws.
+Write a definition as plain data. The [factory](../../../src/compiler/AutoMovieMotionFactory.ts) can build a definition that only applies laws.
 
 ## Declare each part
 

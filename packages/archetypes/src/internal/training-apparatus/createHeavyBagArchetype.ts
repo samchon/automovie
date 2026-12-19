@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeHeavyBag } from "../../gym/AutoMovieArchetypeHeavyBag";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
 import { HEAVY_BAG_BANDS } from "./HEAVY_BAG_BANDS";
 import { HEAVY_BAG_UNITS } from "./HEAVY_BAG_UNITS";
 import { declareHeavyBag } from "./declareHeavyBag";

@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeRowingMachine } from "../../gym/AutoMovieArchetypeRowingMachine";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovieArchetypeRowingMachine";
 
 /** Concept2's RowErg on each legs: its seat height, metres, and its mass, kilograms. */
 export const ROWING_MACHINE_LEGS: Readonly<

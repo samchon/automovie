@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeStreetFixture } from "../../architecture/structure/AutoMovieArchetypeStreetFixture";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /**
  * The figures each read model fixes, by kind and model, the default first: a

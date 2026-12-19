@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { SWORD_DAGGER_SOURCE } from "./SWORD_DAGGER_SOURCE";
 import { SWORD_ESTIMATE_SOURCE } from "./SWORD_ESTIMATE_SOURCE";
 import { SWORD_KATANA_SOURCE } from "./SWORD_KATANA_SOURCE";

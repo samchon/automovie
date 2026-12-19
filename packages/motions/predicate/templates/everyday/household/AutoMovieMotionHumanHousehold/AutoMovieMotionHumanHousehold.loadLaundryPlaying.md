@@ -1,5 +1,13 @@
 # src/templates/everyday/household/AutoMovieMotionHumanHousehold.ts#AutoMovieMotionHumanHousehold.loadLaundryPlaying
 
-## @evidence ../../../../../src/templates/everyday/household/AutoMovieMotionHumanHousehold.ts#AutoMovieMotionHumanHousehold.loadLaundryPlaying
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template helper for chains. `loadLaundryPlaying` returns the name `loadLaundry`, that template and the given parameters. It computes no value.
+Motion template. It names the laundry-load template as one `loadLaundry` play of a chain with the supplied parameters for later compiler preparation.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls no helper and returns the literal `{ name: "loadLaundry", template: loadLaundry, params }` record, computing nothing.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanHousehold.loadLaundryPlaying: Motion template. It names the laundry-load template as one `loadLaundry` play of a chain with the supplied parameters for later compiler preparation. The public SDK test `packages/motions/src/templates/everyday/household/AutoMovieMotionHumanHousehold.test.ts` ("household loadLaundryPlaying returns a playing bound to loadLaundry") exercises `AutoMovieMotionHumanHousehold.loadLaundryPlaying` directly and asserts that household loadLaundryPlaying returns a playing bound to loadLaundry.

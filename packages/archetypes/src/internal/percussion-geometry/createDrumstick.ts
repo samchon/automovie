@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 
 /**
  * A scenic wooden drumstick along +Y, with its butt at the origin. The overall

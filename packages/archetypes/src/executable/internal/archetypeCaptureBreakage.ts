@@ -1,8 +1,8 @@
-import { AutoMovieArchetypeWall } from "../../architecture/building/AutoMovieArchetypeWall";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
+import { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFracture } from "../../models/core/AutoMovieArchetypeFracture";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";

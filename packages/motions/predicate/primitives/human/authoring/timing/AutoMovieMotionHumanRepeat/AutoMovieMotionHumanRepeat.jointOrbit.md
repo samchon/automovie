@@ -1,5 +1,13 @@
 # src/primitives/human/authoring/timing/AutoMovieMotionHumanRepeat.ts#AutoMovieMotionHumanRepeat.jointOrbit
 
-## @evidence ../../../../../../src/primitives/human/authoring/timing/AutoMovieMotionHumanRepeat.ts#AutoMovieMotionHumanRepeat.jointOrbit
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive for bones that circle through shares of their clinical ranges. It returns `IAutoMovieMotionHumanRepeatOrbit`, the given bones and signed shares tagged `orbit`, and calls nothing. No compiler operation reads those shares today: `packages/motions/src/internal/repeat-placement/prepareHumanRepeatedStroke.ts#prepareHumanRepeatedStroke` sends every stroke that is not `joint` down the arm path, so composed at top level this declaration moves no listed bone. Only the joint kernel that the compiler already owns could play it, once it reads an orbit.
+Motion primitive. Returns the IAutoMovieMotionHumanRepeatOrbit declaration { type: "orbit", ...props } carrying the caller's bone names and signed clinical shares; the Motion compiler repeats the orbit.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanRepeat.jointOrbit constructs only the literal orbit stroke declaration from props and calls no helper or angle calculation.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanRepeat.jointOrbit returns an orbit stroke declaration carrying the nominated bones and signed flexion and abduction shares. The public SDK test 'declares a joint orbit and repeats it as clinical joint motion when compiled' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanRepeat.test.ts prepares the orbit with two decisive events, compiles it into readable clinical joint motion that moves the head at the first quarter cycle, and verifies the head returns to its start angles at the end.

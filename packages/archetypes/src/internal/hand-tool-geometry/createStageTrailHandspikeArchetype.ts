@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStageTrailHandspike } from "../../props/equipment/AutoMovieArchetypeStageTrailHandspike";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageTrailHandspike } from "../../models/props/equipment/AutoMovieArchetypeStageTrailHandspike";
 import { declareStageTrailHandspike } from "./declareStageTrailHandspike";
 import { drawLongImplement } from "./drawLongImplement";
 

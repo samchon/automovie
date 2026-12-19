@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrampoline } from "../../gym/AutoMovieArchetypeTrampoline";
+import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
 
 /** Each trampoline dimension's unit. */
 export const TRAMPOLINE_UNITS: Readonly<

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
+import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 
 /** The discrete choices a tree is made by. */
 export interface ITreeChoices {

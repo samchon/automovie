@@ -4,13 +4,12 @@ import type {
   IAutoMovieModelShapeSkin,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import { QUADRUPED_BARREL_LATITUDES } from "./QUADRUPED_BARREL_LATITUDES";
 import { QUADRUPED_BARREL_SIDES } from "./QUADRUPED_BARREL_SIDES";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 import { QUADRUPED_SKIN_SIDES } from "./QUADRUPED_SKIN_SIDES";
-import { scaleQuadrupedMeasure } from "./scaleQuadrupedMeasure";
 
 /**
  * The coat over the torso, the neck and the limbs, whose bars it hides.
@@ -29,11 +28,10 @@ export function declareQuadrupedSkin({
   "body" | "withers" | "girth"
 >): IAutoMovieModelElement {
   const torso = {
-    across: scaleQuadrupedMeasure(body.section.across, girth),
-    along: scaleQuadrupedMeasure(body.section.along, girth),
+    across: body.section.across * girth,
+    along: body.section.along * girth,
   } as const;
-  const ofHeight = (share: number): number =>
-    scaleQuadrupedMeasure(share, withers);
+  const ofHeight = (share: number): number => share * withers;
   // The croup's own depth, or else the run of the hindquarters' axis behind the
   // hip joints, which follows from the lengths as the body states it.
   const rump: number =
@@ -81,7 +79,7 @@ export function declareQuadrupedSkin({
           joints: [
             {
               ...torso,
-              reach: scaleQuadrupedMeasure(rump, CROUP_BLEND),
+              reach: rump * CROUP_BLEND,
               steps: STEPS,
             },
           ],

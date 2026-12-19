@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePullUpBar } from "../../gym/AutoMovieArchetypePullUpBar";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArchetypePullUpBar";
 import { PULL_UP_BAR_BANDS } from "./PULL_UP_BAR_BANDS";
 import { PULL_UP_BAR_UNITS } from "./PULL_UP_BAR_UNITS";
 import { declarePullUpBar } from "./declarePullUpBar";

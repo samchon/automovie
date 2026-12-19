@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEscalator } from "../../architecture/building/AutoMovieArchetypeEscalator";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { CONVEYANCE_ESTIMATE_SOURCE } from "./CONVEYANCE_ESTIMATE_SOURCE";
 import { ESCALATOR_KONE_SOURCE } from "./ESCALATOR_KONE_SOURCE";
 

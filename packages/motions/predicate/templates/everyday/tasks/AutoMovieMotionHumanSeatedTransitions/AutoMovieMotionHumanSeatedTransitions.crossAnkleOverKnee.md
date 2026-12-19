@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions.ts#AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions.ts#AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for resting an ankle on the other knee. Paths are under `packages/motions/src/`. `internal/seated-transitions/seatedAnkleCross.ts#seatedAnkleCross` asks `AutoMovieMotionHumanDominance.foot` for the side, states tempo-scaled lift and return phases and one `reachLeg` goal from the reach primitive, and runs `internal/seated-transitions/SEATED_ANKLE_CROSS.ts#SEATED_ANKLE_CROSS`, which requires a stationary seat and is built by `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The leg is solved in `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Returns the prepared seated ankle cross and return from src/internal/seated-transitions/seatedAnkleCross.ts#seatedAnkleCross for the seated entry, raised side and authored hold seconds, composing the foot lift, knee contact and return declarations for the Motion compiler.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee calls seatedAnkleCross, which declares the ankle-over-knee support and contact events from parameters; the Motion compiler fits the leg path and seat supports.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The source function `AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee` lifts one seated ankle across the opposite knee for the authored hold, returns it to the floor, keeps seat and opposite-foot supports, opens rise and repeat cuts at `footDown`, and refuses a negative hold; its test `Preserve authored cues and chair support for seated continuations` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions.test.ts` verifies ankleContact/ankleRelease/footDown timing, the ankle lift and return, held seat and left-foot supports, sit acceptance and the rise cut, and the phases[1].length refusal.

@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSki } from "../../sport/equipment/AutoMovieArchetypeSki";
+import type { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
 import { SKI_STANCE } from "./SKI_STANCE";
 import { SKI_WIDTH } from "./SKI_WIDTH";
 

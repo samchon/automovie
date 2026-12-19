@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeJavelin } from "../../sport/equipment/AutoMovieArchetypeJavelin";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
 import { JAVELIN_BANDS } from "./JAVELIN_BANDS";
 import { JAVELIN_UNITS } from "./JAVELIN_UNITS";
 import { declareJavelin } from "./declareJavelin";

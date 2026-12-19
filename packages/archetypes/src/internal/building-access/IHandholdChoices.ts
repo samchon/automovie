@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandhold } from "../../architecture/structure/AutoMovieArchetypeHandhold";
+import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
 
 /** The discrete choices a handhold is made by. */
 export interface IHandholdChoices {

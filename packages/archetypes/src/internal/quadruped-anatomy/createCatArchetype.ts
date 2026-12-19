@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeCat } from "../../animals/domestic/AutoMovieArchetypeCat";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCat } from "../../models/animals/domestic/AutoMovieArchetypeCat";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { CREATE_COHORT_QUADRUPED_TEMPO } from "../quadruped-placement/CREATE_COHORT_QUADRUPED_TEMPO";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CAT_BODY_REFERENCE } from "./CAT_BODY_REFERENCE";

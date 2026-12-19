@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWeaponRack } from "../../weapons/AutoMovieArchetypeWeaponRack";
+import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
 import { WEAPON_RACK_BASE } from "./WEAPON_RACK_BASE";
 import { WEAPON_RACK_POST } from "./WEAPON_RACK_POST";
 import { WEAPON_RACK_SLOTS } from "./WEAPON_RACK_SLOTS";

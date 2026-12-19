@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBaseballBat } from "../../sport/equipment/AutoMovieArchetypeBaseballBat";
-import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
+import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
 import { CLUB_BUILD_OPTIONS } from "./CLUB_BUILD_OPTIONS";
 import { CLUB_BUILD_UNITS } from "./CLUB_BUILD_UNITS";

@@ -5,6 +5,7 @@ import type {
 
 import { pointOnSegment } from "../../planar-outline/pointOnSegment";
 import type { IEnvironmentFinding } from "../IEnvironmentFinding";
+import { admitEnvironmentNumber } from "../admitEnvironmentNumber";
 import type { IBuildingRoomPlan } from "./IBuildingRoomPlan";
 import type { IBuildingStoreyPlan } from "./IBuildingStoreyPlan";
 import type { IBuildingWall } from "./IBuildingWall";
@@ -42,12 +43,31 @@ export function findBuildingWalls(
       feasible: { kind: "alternatives", values: rooms },
     });
   if (unknown.length !== 0) return [];
-  const ends: IAutoMoviePlanarPoint[] | null =
-    edge === undefined
-      ? null
-      : [edge.from, edge.to].map(
-          ({ x, z }): IAutoMoviePlanarPoint => ({ x, y: z }),
-        );
+  let ends: IAutoMoviePlanarPoint[] | null = null;
+  if (edge !== undefined) {
+    let located: boolean = true;
+    for (const [end, point] of [
+      ["from", edge.from],
+      ["to", edge.to],
+    ] as const)
+      for (const [axis, value] of [
+        ["x", point.x],
+        ["z", point.z],
+      ] as const)
+        if (
+          !admitEnvironmentNumber(
+            `${path}.edge.${end}.${axis}`,
+            value,
+            { minimum: null, maximum: null, unit: "m" },
+            report,
+          )
+        )
+          located = false;
+    if (!located) return [];
+    ends = [edge.from, edge.to].map(
+      ({ x, z }): IAutoMoviePlanarPoint => ({ x, y: z }),
+    );
+  }
   const found: number[] = plan.walls.flatMap(
     (wall: IBuildingWall, at: number): number[] => {
       const beside: boolean =

@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCrosstie } from "../../architecture/structure/AutoMovieArchetypeCrosstie";
+import type { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
 import type { ICrosstieChoices } from "./ICrosstieChoices";
 
 /** A sawn timber lying across the approach, stepped on or over. */

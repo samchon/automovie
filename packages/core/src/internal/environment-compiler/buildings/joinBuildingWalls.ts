@@ -48,15 +48,23 @@ export function joinBuildingWalls(
         left: { x: origin.x - y * half, y: origin.y + x * half },
         right: { x: origin.x + y * half, y: origin.y - x * half },
       };
-      legs[corner]!.push({ wall: at, x, y, half, ends: square });
+      legs[corner]!.push({
+        wall: at,
+        key: wall.key,
+        x,
+        y,
+        half,
+        ends: square,
+      });
       return square;
     }),
   );
   for (const [corner, meeting] of legs.entries()) {
-    meeting.sort(
-      (a: ILeg, b: ILeg): number =>
-        Math.atan2(a.y, a.x) - Math.atan2(b.y, b.x) || a.wall - b.wall,
-    );
+    meeting.sort((a: ILeg, b: ILeg): number => {
+      const angle: number = Math.atan2(a.y, a.x) - Math.atan2(b.y, b.x);
+      if (angle !== 0) return angle;
+      return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+    });
     const at: IAutoMoviePlanarPoint = points[corner]!;
     for (const [index, leg] of meeting.entries()) {
       const next: ILeg = meeting[(index + 1) % meeting.length]!;
@@ -154,6 +162,7 @@ interface IEnds {
 /** A wall that leaves a corner along the unit direction `(x, y)`. */
 interface ILeg {
   wall: number;
+  key: string;
   x: number;
   y: number;
   half: number;

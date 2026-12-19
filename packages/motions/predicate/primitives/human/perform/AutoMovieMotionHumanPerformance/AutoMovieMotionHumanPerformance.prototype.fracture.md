@@ -1,7 +1,13 @@
 # src/primitives/human/perform/AutoMovieMotionHumanPerformance.ts#AutoMovieMotionHumanPerformance.prototype.fracture
 
-## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionHumanPerformance.ts#AutoMovieMotionHumanPerformance.prototype.fracture
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Request for the replacement of a struck prop's model. The playback passes itself, the state and the request to `internal/performance-playback/fractureHumanPerformanceProp.ts#fractureHumanPerformanceProp`. Path under `packages/motions/src/`.
+Motion playback reader. Stages a recorded hit's replacement through this.playback.fracture(request), returning the compiler-prepared replacement plan or null.
 
-The pieces and their motion are planned by that service; the method returns its result.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanPerformance.prototype.fracture delegates to the compiled playback's fracture reader and performs no fragmentation geometry or mass calculation.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanPerformance.prototype.fracture stages a breakaway replacement plan from a recorded hit and budget. The public SDK test 'reads a launched prop's flight, ball play, hit record and fracture plan' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts verifies the plan contact at the hit second, null before the hit, placed fragments and remainder at and after it, and null for an intact budget or missing hit.

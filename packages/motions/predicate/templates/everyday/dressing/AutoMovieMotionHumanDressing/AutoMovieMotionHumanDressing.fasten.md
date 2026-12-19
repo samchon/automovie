@@ -1,10 +1,13 @@
 # src/templates/everyday/dressing/AutoMovieMotionHumanDressing.ts#AutoMovieMotionHumanDressing.fasten
 
-## @evidence ../../../../../src/templates/everyday/dressing/AutoMovieMotionHumanDressing.ts#AutoMovieMotionHumanDressing.fasten
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for one button or zip. It returns `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. Paths below are under `packages/motions/src/`.
+Motion template. Returns the prepared fastening action from src/internal/fastening/prepareFastenAction.ts#prepareFastenAction for a fixed rigid button or zip prop, composing authored phases, leads, contacts and custody declarations; the Motion compiler solves reach, clearance and fastener motion.
 
-- `internal/fastening/prepareFastenAction.ts#prepareFastenAction` (builds declarations): the phases and one `handFasten` operand from the parameters.
-- `internal/fastening/FASTEN.ts#FASTEN` (data composition), made by `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion` and `primitives/compiler/AutoMovieMotionCompiler.ts#AutoMovieMotionCompiler.human` (motion compiler).
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Computation belongs to the motion compiler: `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` runs `internal/prepared-tracks/prepareHumanHandFasten.ts#prepareHumanHandFasten` for the pinch and slider, and `internal/phase-clock/measurePhaseLength.ts#measurePhaseLength` times the `aimed` and `transport` phases.
+AutoMovieMotionHumanDressing.fasten delegates to prepareFastenAction, whose phase, contact, reach and drive declarations are built from the occurrence parameters and cited fastener guidance; no solver, fit or retargeting runs in the template.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanDressing.fasten declares: Returns the prepared fastening action from src/internal/fastening/prepareFastenAction.ts#prepareFastenAction for a fixed rigid button or zip prop, composing authored phases, leads, contacts and custody declarations; the Motion compiler solves reach, clearance The public SDK feature cases in packages/motions/src/executable/cases/feature/fastenFeatures.ts ("dress-separating-zip-close", "zip", "button") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

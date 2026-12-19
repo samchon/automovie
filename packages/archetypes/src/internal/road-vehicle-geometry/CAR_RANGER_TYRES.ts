@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 
 /**
  * The Ranger's tyres, by wheel option rather than drive: 255/70R17 on the

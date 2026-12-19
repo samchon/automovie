@@ -5,9 +5,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSpacecraft } from "../../vehicles/air/AutoMovieArchetypeSpacecraft";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 import type { IBarRow } from "./IBarRow";
 import type { IBoxRow } from "./IBoxRow";
 import { SPACECRAFT_ALUMINIUM_DENSITY } from "./SPACECRAFT_ALUMINIUM_DENSITY";
@@ -73,15 +72,14 @@ function declareSpacecraft(
       Record<AutoMovieArchetypeSpacecraft.DrawnDimension, number>
     >;
   // The nose tapers over the front 30 percent to 60 percent of the width.
-  const cabin: number = sumArchetypeTerms([0.7, length]);
-  const shoulder: number = sumArchetypeTerms([0.2, length]);
-  const noseWidth: number = sumArchetypeTerms([0.6, width]);
-  const sill: number = sumArchetypeTerms([0.48, cabinHeight]);
-  const windscreen: number = sumArchetypeTerms([0.36, cabinHeight]);
-  const half: number = sumArchetypeTerms([0.5, width]);
+  const cabin: number = 0.7 * length;
+  const noseWidth: number = 0.6 * width;
+  const sill: number = 0.48 * cabinHeight;
+  const windscreen: number = 0.36 * cabinHeight;
+  const half: number = 0.5 * width;
   // The furniture keeps the line from the hatch to the crew station clear.
-  const station: number = sumArchetypeTerms([1, half], [-0.6]);
-  const stern: number = sumArchetypeTerms([-0.5, length]);
+  const station: number = (half - 0.6);
+  const stern: number = -0.5 * length;
 
   const boxes: IBoxRow[] = [
     {
@@ -115,7 +113,7 @@ function declareSpacecraft(
     {
       id: "nose-sill",
       size: [noseWidth, sill, SPACECRAFT_PANEL],
-      on: { part: null, offset: { z: sumArchetypeTerms([0.5, length]) } },
+      on: { part: null, offset: { z: 0.5 * length } },
       by: { y: "min", z: "max" },
       color: HULL,
     },
@@ -130,7 +128,7 @@ function declareSpacecraft(
       id: "nose-brow",
       size: [
         noseWidth,
-        sumArchetypeTerms([1, cabinHeight], [-1, sill], [-1, windscreen]),
+        (cabinHeight - sill - windscreen),
         SPACECRAFT_PANEL,
       ],
       on: { part: "windscreen", align: { y: "max" } },
@@ -146,11 +144,7 @@ function declareSpacecraft(
       ([jamb, wall, inner, outer]): IBoxRow => ({
         id: jamb,
         size: [
-          sumArchetypeTerms(
-            [0.5, width],
-            [-0.5, hatchWidth],
-            [-SPACECRAFT_PANEL],
-          ),
+          (0.5 * width - 0.5 * hatchWidth - SPACECRAFT_PANEL),
           cabinHeight,
           SPACECRAFT_PANEL,
         ],
@@ -163,7 +157,7 @@ function declareSpacecraft(
       id: "rear-lintel",
       size: [
         hatchWidth,
-        sumArchetypeTerms([1, cabinHeight], [-1, hatchHeight]),
+        (cabinHeight - hatchHeight),
         SPACECRAFT_PANEL,
       ],
       on: { part: "rear-port", align: { x: "min", y: "max" } },
@@ -207,12 +201,9 @@ function declareSpacecraft(
       id: "seat-pan",
       size: [SEAT.width, SPACECRAFT_PANEL, SEAT.depth],
       on: {
-        part: null,
-        offset: {
-          x: station,
-          y: SEAT.height,
-          z: sumArchetypeTerms([1, shoulder], [-0.64]),
-        },
+        part: "cabin-deck",
+        align: { y: "max", z: "max" },
+        offset: { x: station, y: SEAT.height, z: -0.64 },
       },
       by: { y: "max", z: "max" },
       color: GLAZING,
@@ -235,12 +226,9 @@ function declareSpacecraft(
       id: "console-top",
       size: [CONSOLE.width, SPACECRAFT_PANEL, CONSOLE.depth],
       on: {
-        part: null,
-        offset: {
-          x: station,
-          y: CONSOLE.height,
-          z: sumArchetypeTerms([1, shoulder], [0.02]),
-        },
+        part: "cabin-deck",
+        align: { y: "max", z: "max" },
+        offset: { x: station, y: CONSOLE.height, z: 0.02 },
       },
       by: { y: "max" },
       color: GLAZING,
@@ -293,11 +281,11 @@ function declareSpacecraft(
   ];
   // Each nose panel runs from its edges at the cabin to its edges at the
   // windscreen.
-  const tip: number = sumArchetypeTerms([0.5, noseWidth]);
-  const port: number = sumArchetypeTerms([-1, half]);
-  const tipPort: number = sumArchetypeTerms([-1, tip]);
+  const tip: number = 0.5 * noseWidth;
+  const port: number = -half;
+  const tipPort: number = -tip;
   const walls = { low: 0, high: cabinHeight, color: HULL } as const;
-  const ahead: number = sumArchetypeTerms([1, length], [-1, cabin]);
+  const ahead: number = (length - cabin);
   const nose = [
     {
       id: "nose-deck",
@@ -312,19 +300,19 @@ function declareSpacecraft(
       cabin: [port, half],
       tip: [tipPort, tip],
       low: cabinHeight,
-      high: sumArchetypeTerms([1, cabinHeight], [SPACECRAFT_PANEL]),
+      high: (cabinHeight + SPACECRAFT_PANEL),
       color: HULL,
     },
     {
       id: "nose-port",
-      cabin: [sumArchetypeTerms([1, half], [-SPACECRAFT_PANEL]), half],
-      tip: [sumArchetypeTerms([1, tip], [-SPACECRAFT_PANEL]), tip],
+      cabin: [(half - SPACECRAFT_PANEL), half],
+      tip: [(tip - SPACECRAFT_PANEL), tip],
       ...walls,
     },
     {
       id: "nose-starboard",
-      cabin: [port, sumArchetypeTerms([SPACECRAFT_PANEL], [-1, half])],
-      tip: [tipPort, sumArchetypeTerms([SPACECRAFT_PANEL], [-1, tip])],
+      cabin: [port, (SPACECRAFT_PANEL - half)],
+      tip: [tipPort, (SPACECRAFT_PANEL - tip)],
       ...walls,
     },
   ];
@@ -354,7 +342,7 @@ function declareSpacecraft(
     connections: [
       ...placed.connections,
       ...nose.map(({ id: panel }) => ({
-        parent: { part: null, offset: { z: shoulder } },
+        parent: { part: "cabin-deck", align: { y: "max" as const, z: "max" as const } },
         child: { part: panel },
       })),
     ],
@@ -365,7 +353,7 @@ function declareSpacecraft(
         at: {
           part: "rear-starboard",
           align: { x: "max", y: "min", z: "min" },
-          offset: { y: sumArchetypeTerms([0.5, hatchHeight]) },
+          offset: { y: 0.5 * hatchHeight },
         },
         travel: 90,
         carries: [

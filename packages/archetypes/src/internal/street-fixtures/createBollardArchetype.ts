@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeBollard } from "../../architecture/structure/AutoMovieArchetypeBollard";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareBollard } from "./declareBollard";
 import { drawStreetFixture } from "./drawStreetFixture";
 

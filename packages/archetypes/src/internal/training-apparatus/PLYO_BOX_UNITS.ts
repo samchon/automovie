@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypePlyoBox } from "../../gym/AutoMovieArchetypePlyoBox";
+import type { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
 
 /** Each plyometric box dimension's unit. */
 export const PLYO_BOX_UNITS: Readonly<

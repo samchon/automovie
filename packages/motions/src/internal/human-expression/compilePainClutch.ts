@@ -1,4 +1,4 @@
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { CLUTCH_REACH } from "./CLUTCH_REACH";
 import { CLUTCH_RETURN } from "./CLUTCH_RETURN";

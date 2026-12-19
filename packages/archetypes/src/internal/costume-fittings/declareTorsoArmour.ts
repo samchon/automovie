@@ -4,13 +4,11 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
-import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
+import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import { ARMOUR_TORSO_COVER } from "./ARMOUR_TORSO_COVER";
 import type { IArmourShell } from "./IArmourShell";
-import { deriveArmourSize } from "./deriveArmourSize";
-import { halveArmourSize } from "./halveArmourSize";
 
 /**
  * A cuirass or a mail shirt: a front and a back with two shoulders beside the
@@ -32,86 +30,41 @@ export function declareTorsoArmour(
   const height: number =
     mail || measure === undefined
       ? values.height
-      : deriveArmourSize(
-          [
-            { factor: 1, powers: { shoulders: 1 } },
-            { factor: -1, powers: { waist: 1 } },
-          ],
-          { shoulders: measure.shoulderHeight, waist: measure.waistHeight },
-        );
+      : measure.shoulderHeight - measure.waistHeight;
   const breadth: number =
     measure === undefined
-      ? deriveArmourSize(
-          [{ factor: mail ? spread : 1, powers: { width: 1 } }],
-          { width: values.width },
-        )
+      ? (mail ? spread : 1) * values.width
       : measure.chestBreadth;
   const girth: number =
     measure === undefined ? values.depth : measure.chestDepth;
   // The sheet of solid steel that weighs a mail shirt's mass over its cover.
   const wall: number = mail
-    ? deriveArmourSize([{ factor: 1, powers: { mass: 1, cover: -1 } }], {
-        mass: values.mass,
-        cover: deriveArmourSize(
-          [
-            {
-              factor:
-                AutoMovieArchetypeDensity.STEEL * 2 * (1 - neck * shoulder),
-              powers: { height: 1, breadth: 1 },
-            },
-            {
-              factor: AutoMovieArchetypeDensity.STEEL * 2 * (1 - arm),
-              powers: { height: 1, girth: 1 },
-            },
-          ],
-          { height, breadth, girth },
-        ),
-      })
+    ? values.mass /
+      (AutoMovieArchetypeDensity.STEEL *
+        2 *
+        ((1 - neck * shoulder) * height * breadth + (1 - arm) * height * girth))
     : values.thickness;
   /** A trunk's outer size round the plate or the sheet. */
-  const round = (size: number): number =>
-    deriveArmourSize(
-      [
-        { factor: 1, powers: { size: 1 } },
-        { factor: 2, powers: { wall: 1 } },
-      ],
-      { size, wall },
-    );
+  const round = (size: number): number => size + 2 * wall;
   // A fitted piece lies round the trunk; a catalogue one is as large as its record.
   const width: number = measure === undefined ? breadth : round(breadth);
   const depth: number = measure === undefined ? girth : round(girth);
-  const panel: number = deriveArmourSize(
-    [{ factor: 1 - shoulder, powers: { height: 1 } }],
-    { height },
-  );
+  const panel: number = (1 - shoulder) * height;
   const strap = {
-    width: deriveArmourSize(
-      [{ factor: (1 - neck) / 2, powers: { width: 1 } }],
-      { width },
-    ),
-    height: deriveArmourSize([{ factor: shoulder, powers: { height: 1 } }], {
-      height,
-    }),
+    width: ((1 - neck) / 2) * width,
+    height: shoulder * height,
   };
   const flank = {
-    height: deriveArmourSize([{ factor: 1 - arm, powers: { height: 1 } }], {
-      height,
-    }),
-    depth: deriveArmourSize(
-      [
-        { factor: 1, powers: { depth: 1 } },
-        { factor: -2, powers: { wall: 1 } },
-      ],
-      { depth, wall },
-    ),
+    height: (1 - arm) * height,
+    depth: depth - 2 * wall,
   };
   const look = mail
     ? ({ color: "#6f757b", surface: "steel" } as const)
     : ARMOUR_PLATE;
   const reach = {
-    x: halveArmourSize(width),
-    y: halveArmourSize(height),
-    z: halveArmourSize(depth),
+    x: 0.5 * width,
+    y: -0.5 * height,
+    z: 0.5 * depth,
   };
   const faces = [
     { id: "front", z: reach.z, face: "max" },
@@ -158,7 +111,7 @@ export function declareTorsoArmour(
     connections: [
       ...faces.flatMap((face): IAutoMovieModelConnection[] => [
         {
-          parent: { part: null, offset: { y: -reach.y, z: face.z } },
+          parent: { part: null, offset: { y: reach.y, z: face.z } },
           child: { part: face.id, align: { y: "min", z: face.face } },
         },
         ...sides.map(
@@ -173,7 +126,7 @@ export function declareTorsoArmour(
       ]),
       ...sides.map(
         (side): IAutoMovieModelConnection => ({
-          parent: { part: null, offset: { x: side.x, y: -reach.y } },
+          parent: { part: null, offset: { x: side.x, y: reach.y } },
           child: { part: side.id, align: { x: side.face, y: "min" } },
         }),
       ),

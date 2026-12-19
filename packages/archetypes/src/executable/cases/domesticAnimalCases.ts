@@ -1,9 +1,9 @@
-import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
-import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
-import { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
-import { AutoMovieArchetypePony } from "../../animals/equine/AutoMovieArchetypePony";
-import { AutoMovieArchetypeDonkey } from "../../animals/domestic/AutoMovieArchetypeDonkey";
+import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
+import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
+import { AutoMovieArchetypePony } from "../../models/animals/equine/AutoMovieArchetypePony";
+import { AutoMovieArchetypeDonkey } from "../../models/animals/domestic/AutoMovieArchetypeDonkey";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

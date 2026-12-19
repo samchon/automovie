@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoard } from "../../architecture/structure/AutoMovieArchetypeBoard";
+import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
 
 /**
  * Each standard size read, height and width in inches: Ghent M1's by its own

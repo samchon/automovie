@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCargoPod } from "../../props/container/AutoMovieArchetypeCargoPod";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicStack } from "./declareScenicStack";
 import { declareScenicSupport } from "./declareScenicSupport";

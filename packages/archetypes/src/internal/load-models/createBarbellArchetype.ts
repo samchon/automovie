@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBarbell } from "../../gym/AutoMovieArchetypeBarbell";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
 import { BARBELL_BANDS } from "./BARBELL_BANDS";
 import { BARBELL_UNITS } from "./BARBELL_UNITS";
 import { declareBarbell } from "./declareBarbell";

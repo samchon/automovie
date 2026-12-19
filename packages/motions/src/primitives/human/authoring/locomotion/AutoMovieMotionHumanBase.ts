@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanCrabWalk,
@@ -42,10 +41,6 @@ import type {
   IAutoMovieMotionMovementEntity,
 } from "@automovie/interface";
 
-import { prepareEnteredBase } from "../../../../internal/entry-support/prepareEnteredBase";
-import { prepareBaseRopeTraverse } from "../../../../internal/jump-rope/prepareBaseRopeTraverse";
-import { baseTravel } from "../../../../internal/base/baseTravel";
-
 import { declareCarEntry } from "../../../../internal/base/declareCarEntry";
 import { declareFloorRise } from "../../../../internal/base/declareFloorRise";
 import { declareKneeling } from "../../../../internal/base/declareKneeling";
@@ -87,17 +82,8 @@ export namespace AutoMovieMotionHumanBase {
    * @returns The held entry.
    */
   export function entered(
-    props?: IAutoMovieMotionHumanBase.IEntry,
-  ): IAutoMovieMotionHumanPartEntered;
-  export function entered(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanBase.IEntered,
-  ): ReturnType<typeof prepareEnteredBase>;
-  export function entered(
-    ...args: [props?: IAutoMovieMotionHumanBase.IEntry] | [IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase.IEntered]
-  ): IAutoMovieMotionHumanPartEntered | ReturnType<typeof prepareEnteredBase> {
-    if (args.length === 2) return prepareEnteredBase(args[0], args[1]);
-    const props = args[0] ?? {};
+    props: IAutoMovieMotionHumanBase.IEntry = {},
+  ): IAutoMovieMotionHumanPartEntered {
     return { type: "entered", props };
   }
 
@@ -555,19 +541,7 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanTimedOperation<
     "traversing",
     IAutoMovieMotionHumanPartClimb<"start" | "end">
-  >;
-  export function prepareRopeTraverse(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation,
-  ): ReturnType<typeof prepareBaseRopeTraverse>;
-  export function prepareRopeTraverse(
-    ...args: [IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation] | [IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation]
-  ): IAutoMovieMotionHumanTimedOperation<
-    "traversing",
-    IAutoMovieMotionHumanPartClimb<"start" | "end">
-  > | ReturnType<typeof prepareBaseRopeTraverse> {
-    if (args.length === 2) return prepareBaseRopeTraverse(args[0], args[1]);
-    const route = args[0];
+  > {
     const { manner, along, style }: typeof route = route;
     const operation: IAutoMovieMotionHumanPartClimb<"start" | "end"> = climb({
       route: {
@@ -603,16 +577,7 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function travel<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.ITravel<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartTravel<Instant>;
-  export function travel<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanBase.ITravel<Instant>,
-  ): ReturnType<typeof baseTravel<Instant>>;
-  export function travel<Instant extends string>(
-    ...args: [Omit<IAutoMovieMotionHumanBase.ITravel<Instant>, "phases">] | [IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase.ITravel<Instant>]
-  ): IAutoMovieMotionHumanPartTravel<Instant> | ReturnType<typeof baseTravel<Instant>> {
-    if (args.length === 2) return baseTravel(args[0], args[1]);
-    const props = args[0];
+  ): IAutoMovieMotionHumanPartTravel<Instant> {
     return { type: "travel", props };
   }
 

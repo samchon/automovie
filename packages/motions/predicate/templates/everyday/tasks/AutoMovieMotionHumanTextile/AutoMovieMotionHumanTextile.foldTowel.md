@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanTextile.ts#AutoMovieMotionHumanTextile.foldTowel
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanTextile.ts#AutoMovieMotionHumanTextile.foldTowel
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for folding a soft towel in two strokes. Paths are under `packages/motions/src/`. The method names the `lifted` and `folded` arrivals from the caller's strokes and hands them to `internal/textile-actions/handleTextile.ts#handleTextile`. That helper states one `gripOn` declaration per hand through `primitives/human/authoring/custody/AutoMovieMotionHumanGrip.ts#AutoMovieMotionHumanGrip.on`, which only tags its properties, and a fixed phase list whose lengths are the caller's seconds. It runs `internal/layered-action/performLayered.ts#performLayered`, whose layered composition is built by `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The reaches and the material contacts are computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Composes the towel grasp, lift and fold strokes through src/internal/textile-actions/handleTextile.ts#handleTextile with the authored course, landmark events lifted and folded, and decisive folded for the Motion compiler.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanTextile.foldTowel calls handleTextile with the authored stroke declarations, which builds the two-hand grasp, contact, stroke and release operations; the Motion compiler solves the arms and handle contacts.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The source function `AutoMovieMotionHumanTextile.foldTowel` lifts a towel's free edge by its two authored material particles and folds it onto its opposite corners through lift and fold strokes before releasing after `folded`; its test `folds a towel with two native material grips through lift and lay` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTextile.test.ts` specifies decisive `folded`, grasped/lifted/folded/released cue times 0.25, 0.5, 0.75 and 1 s, both hand prop material grips from 0.25 s to 1 s, and changed tracks when the fold destination moves.

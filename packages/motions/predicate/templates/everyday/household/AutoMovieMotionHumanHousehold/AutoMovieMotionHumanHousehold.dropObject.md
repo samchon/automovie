@@ -1,5 +1,13 @@
 # src/templates/everyday/household/AutoMovieMotionHumanHousehold.ts#AutoMovieMotionHumanHousehold.dropObject
 
-## @evidence ../../../../../src/templates/everyday/household/AutoMovieMotionHumanHousehold.ts#AutoMovieMotionHumanHousehold.dropObject
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `dropObject` returns a prepared-action result from `packages/motions/src/internal/prop-custody/prepareHumanDroppedObject.ts#prepareHumanDroppedObject`: a `custodyLaunch` that inherits the hand's motion at `dropped` and a relaxed `handShape`, on the clock of `packages/motions/src/internal/prop-custody/PROP_DROP.ts#PROP_DROP`. The fall is computed by the compiler.
+Motion template. It composes a held prop's release into flight with inherited velocity at `dropped` and a relaxing hand shape over the remaining open phase, decisive at `dropped`.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls `src/internal/prop-custody/prepareHumanDroppedObject.ts#prepareHumanDroppedObject`, which only emits the literal custodyLaunch inherit-aim operand and handShape declaration from the prop, side and authored cues, bound to the precompiled `PROP_DROP` template. The Motion compiler solves the release, flight and hand motion.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanHousehold.dropObject: Motion template. It composes a held prop's release into flight with inherited velocity at `dropped` and a relaxing hand shape over the remaining open phase, decisive at `dropped`. The concrete case `release-dropped-cup` in `packages/motions/src/executable/cases/feature/releaseFeatures.ts` exercises `AutoMovieMotionHumanHousehold.dropObject` through the public motion composition.

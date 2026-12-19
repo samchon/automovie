@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeVase } from "../../props/container/AutoMovieArchetypeVase";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeVase } from "../../models/props/container/AutoMovieArchetypeVase";
 import { VESSEL_COLORS } from "./VESSEL_COLORS";
 import { declareVesselWell } from "./declareVesselWell";
 import { drawVessel } from "./drawVessel";

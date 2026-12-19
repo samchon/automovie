@@ -1,12 +1,13 @@
 # src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.dressHat
 
-## @evidence ../../../../../src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.dressHat
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template putting a held hat on; returns `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. Paths are under `packages/motions/src/internal/`.
+Motion template. Returns the prepared hat-wearing action from src/internal/wardrobe/wardrobeHeadwear.ts#wardrobeHeadwear with item "hat" for the held hat, hand and manner, composing headwear declarations for the Motion compiler.
 
-- `wardrobe/wardrobeHeadwear.ts#wardrobeHeadwear` with `"hat"` builds the declarations.
-- Builders: `wardrobe/declareHeadwearPlace.ts#declareHeadwearPlace` (a `custodyPlace` retreating by the `place.setback` default key), `wardrobe/declareHeadwearSteady.ts#declareHeadwearSteady` (a `reachArm` palm on the temple) and `wardrobe/declareHeldTravel.ts#declareHeldTravel`; data `wardrobe/HEADWEAR_SITES.ts#HEADWEAR_SITES`.
-- Pauses: `AutoMovieMotionHumanPhases.pause` over `phase-clock/readHumanPhasePause.ts#readHumanPhasePause` and `authored-motion-timing/HUMAN_TIMING_PAUSES.ts#HUMAN_TIMING_PAUSES`.
-- `wardrobe/WARDROBE_HEADWEAR.ts#WARDROBE_HEADWEAR` (data composition) takes its cuts from `action-cuts/defineHumanCuts.ts#defineHumanCuts`, `action-cuts/defineHumanCutRow.ts#defineHumanCutRow`, `action-cuts/HUMAN_CUT_WINDOWS.ts#HUMAN_CUT_WINDOWS` and `action-cuts/readHumanCutBlendSeconds.ts#readHumanCutBlendSeconds`, which reads `defaults/HUMAN_DEFAULT_ENTRIES.ts#HUMAN_DEFAULT_ENTRIES` (data).
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The motion compiler computes the arms (`custody/custodyPlace.ts#custodyPlace`, `reach/reachArm.ts#reachArm`) and the travel times (`phase-clock/measurePhaseLength.ts#measurePhaseLength`).
+AutoMovieMotionHumanWardrobe.dressHat calls wardrobeHeadwear with the hat kind, which builds the wear reach, contacts and phase declarations from authored parameters; no head or hat fit is solved in the template.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The source function `AutoMovieMotionHumanWardrobe.dressHat` puts a right-held hat with a brim onto the crown, settling the steadying hand through the stroke and releasing at `relax` while refusing an unheld hat; its test `dressHat and dressGlasses transfer a held prop to the head at stroke` in `packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts` drives the hat row to verify dress family and stroke decision, cue ordering, the right grip ending at stroke, one crown wear starting at stroke, stand and walk cuts at relax, and the participant refusal.

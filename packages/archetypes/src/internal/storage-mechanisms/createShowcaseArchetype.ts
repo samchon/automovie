@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeShowcase } from "../../furniture/AutoMovieArchetypeShowcase";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovieArchetypeShowcase";
 import { SHOWCASE_MODELS } from "./SHOWCASE_MODELS";
 import { SHOWCASE_UNITS } from "./SHOWCASE_UNITS";
 

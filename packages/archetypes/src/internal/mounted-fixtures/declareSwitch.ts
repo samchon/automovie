@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSwitch } from "../../architecture/structure/AutoMovieArchetypeSwitch";
+import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
 
 /** A wall plate with a rocker or a round button standing on it, pressed in. */
 export function declareSwitch(

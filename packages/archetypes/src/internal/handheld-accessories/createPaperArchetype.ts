@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePaper } from "../../props/equipment/AutoMovieArchetypePaper";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import { drawStationery } from "./drawStationery";

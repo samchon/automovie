@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBar } from "../../architecture/structure/AutoMovieArchetypeBar";
+import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
 
 /** The discrete choices a bar is made by. */
 export interface IBarChoices {

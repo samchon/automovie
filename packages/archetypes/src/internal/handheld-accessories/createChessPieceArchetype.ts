@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeChessPiece } from "../../props/equipment/AutoMovieArchetypeChessPiece";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
 import { CHESS_PIECE_BASE } from "./CHESS_PIECE_BASE";
 import { CHESS_PIECE_HEIGHTS } from "./CHESS_PIECE_HEIGHTS";
 import { CHESS_PIECE_MASS_PER_HEIGHT } from "./CHESS_PIECE_MASS_PER_HEIGHT";

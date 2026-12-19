@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeBarbell } from "../../gym/AutoMovieArchetypeBarbell";
+import { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { readArchetypeDirection } from "./internal/readArchetypeDirection";
 import { spanArchetypeParts } from "./internal/spanArchetypeParts";

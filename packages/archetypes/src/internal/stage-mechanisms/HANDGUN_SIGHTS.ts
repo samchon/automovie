@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
+import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 
 /**
  * A GLOCK's sight radius by its sights, the maker's tables: G17 Gen5 165, 164

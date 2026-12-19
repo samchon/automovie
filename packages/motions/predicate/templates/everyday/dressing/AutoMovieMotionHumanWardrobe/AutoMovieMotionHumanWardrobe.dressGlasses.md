@@ -1,5 +1,13 @@
 # src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.dressGlasses
 
-## @evidence ../../../../../src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.dressGlasses
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template putting held glasses on; return type `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. It is the `"glasses"` case of `packages/motions/src/internal/wardrobe/wardrobeHeadwear.ts#wardrobeHeadwear` (builds declarations). For glasses, `packages/motions/src/internal/wardrobe/declareHeadwearPlace.ts#declareHeadwearPlace` states the `noseBridge` site of `packages/motions/src/internal/wardrobe/HEADWEAR_SITES.ts#HEADWEAR_SITES` (data), a literal rotation and square approach with no retreat, and `packages/motions/src/internal/wardrobe/declareHeadwearSteady.ts#declareHeadwearSteady` points an index tip at the ear. `packages/motions/src/internal/wardrobe/declareHeldTravel.ts#declareHeldTravel` (builder) states the carry. The data composition `packages/motions/src/internal/wardrobe/WARDROBE_HEADWEAR.ts#WARDROBE_HEADWEAR` is lowered by the motion compiler, which computes the placement in `packages/motions/src/internal/custody/custodyPlace.ts#custodyPlace` and the steadying hand in `packages/motions/src/internal/reach/reachArm.ts#reachArm`.
+Motion template. Returns the prepared glasses-wearing action from src/internal/wardrobe/wardrobeHeadwear.ts#wardrobeHeadwear with item "glasses", composing the authored approach, stroke, steadying and wear declarations for the Motion compiler.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanWardrobe.dressGlasses forwards the glasses occurrence to wardrobeHeadwear, which emits only declaration data and goal phases; the Motion compiler solves the bridge placement and finger clearances.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The source function `AutoMovieMotionHumanWardrobe.dressGlasses` puts left-held spectacles onto the partner's nose bridge with the left carrying hand, settling the steadying hand through the stroke and releasing at `relax` while refusing an unheld prop; its test `dressHat and dressGlasses transfer a held prop to the head at stroke` in `packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts` drives the glasses row to verify dress family and stroke decision, ready/strokeStart/stroke/relax ordering, the left grip ending at stroke, one noseBridge wear starting at stroke, stand and walk cuts at relax, and the participant refusal.

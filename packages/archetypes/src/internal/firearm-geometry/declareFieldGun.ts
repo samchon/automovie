@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_ESTIMATES } from "./FIELD_GUN_ESTIMATES";
 import { FIELD_GUN_SCREW } from "./FIELD_GUN_SCREW";
@@ -111,8 +111,9 @@ export function declareFieldGun(
           lies: "above",
           from: contact,
           to: {
-            part: null,
-            offset: { y: radius + FIELD_GUN_CARRIAGE.arm / 2 },
+            part: "axle",
+            axes: "model",
+            offset: { y: FIELD_GUN_CARRIAGE.arm / 2 },
           },
         },
       },
@@ -213,11 +214,9 @@ export function declareFieldGun(
       ...sides.map(
         (side): IAutoMovieModelConnection => ({
           parent: {
-            part: null,
-            offset: {
-              x: (side.side * FIELD_GUN_CARRIAGE.track) / 2,
-              y: radius,
-            },
+            part: "axle",
+            axes: "model",
+            offset: { x: (side.side * FIELD_GUN_CARRIAGE.track) / 2 },
           },
           child: { part: side.wheel },
         }),

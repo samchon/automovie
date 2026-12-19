@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBar } from "../../architecture/structure/AutoMovieArchetypeBar";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { BAR_BANDS } from "./BAR_BANDS";
 import { BAR_UNITS } from "./BAR_UNITS";
 import { BAR_WALLS } from "./BAR_WALLS";

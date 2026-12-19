@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
+import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
 
 /** The discrete choice a tent is made by. */
 export interface ITentChoices {

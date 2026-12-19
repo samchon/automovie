@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGate } from "../../architecture/building/AutoMovieArchetypeGate";
+import type { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
 import { GATE_ESTIMATES } from "./GATE_ESTIMATES";
 import { GATE_WING_FOOT } from "./GATE_WING_FOOT";
 import type { IGateChoices } from "./IGateChoices";

@@ -1,4 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import { CAR_BANDS_DATA_SHARED } from "./CAR_BANDS_DATA_SHARED";
@@ -31,42 +30,14 @@ export function layoutCar(
   // measured sedan's share of its overhangs.
   const overhang: number =
     (d.frontOverhang as number | undefined) ??
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 1, powers: { length: 1, share: 1 } },
-          { factor: -1, powers: { wheelbase: 1, share: 1 } },
-        ],
-      },
-      {
-        length: d.length,
-        wheelbase: d.wheelbase,
-        share: CAR_RECIPE_OVERHANG,
-      },
-    );
+    (d.length - d.wheelbase) * CAR_RECIPE_OVERHANG;
   const floor: number = kind === "van" ? d.sideStep : CAR_RECIPE_FLOOR;
-  const half: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { width: 1 } }] },
-    { width: d.width },
-  );
+  const half: number = 0.5 * d.width;
   // A pickup's belt is its bed's rail.
   const belt: number =
     kind === "pickup"
-      ? AutoMovieCoreModelCompiler.derive(
-          {
-            terms: [
-              { factor: 1, powers: { floor: 1 } },
-              { factor: 1, powers: { depth: 1 } },
-            ],
-          },
-          { floor: d.bedFloor, depth: d.bedDepth },
-        )
-      : AutoMovieCoreModelCompiler.derive(
-          {
-            terms: [{ factor: CAR_RECIPE_ROCKER }, { factor: CAR_RECIPE_BELT }],
-          },
-          {},
-        );
+      ? d.bedFloor + d.bedDepth
+      : CAR_RECIPE_ROCKER + CAR_RECIPE_BELT;
 
   // The stations stand on the centre line at the cabin floor's height. The
   // rear ones follow the floor's rear face, the front ones the doors' hinge.
@@ -126,29 +97,12 @@ export function layoutCar(
     side,
     d,
     half,
-    front: AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 0.5, powers: { wheelbase: 1 } },
-          { factor: 1, powers: { overhang: 1 } },
-        ],
-      },
-      { wheelbase: d.wheelbase, overhang },
-    ),
+    front: 0.5 * d.wheelbase + overhang,
     floor,
     belt,
     top: d.height,
     driver: side * CAR_RECIPE_OCCUPANT,
-    cushion: AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 1, powers: { floor: 1 } },
-          { factor: 1, powers: { seat: 1 } },
-          { factor: -CAR_RECIPE_HIP },
-        ],
-      },
-      { floor, seat: d.seatHeight },
-    ),
+    cushion: floor + d.seatHeight - CAR_RECIPE_HIP,
     pedal: pedalPlaneCarRecipe(d.seatHeight),
     at: {
       rear,

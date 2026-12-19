@@ -16,7 +16,7 @@ import { continuesHumanDrive } from "../../object-articulation/continuesHumanDri
 import { seatHumanDrivenGrip } from "../../object-articulation/seatHumanDrivenGrip";
 import { bindHumanGripFrame } from "../../object-grips/bindHumanGripFrame";
 import { placeHumanHeldProp } from "../../object-grips/placeHumanHeldProp";
-import { prepareHumanObjectHeldFit } from "../../object-placement/prepareHumanObjectHeldFit";
+import { prepareObjectHeldFit as prepareHumanObjectHeldFit } from "../../motion-compiler/grip/prepareObjectHeldFit";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { IHumanCustody } from "../../prop-custody/IHumanCustody";
 import { selectHumanCustody } from "../../prop-custody/selectHumanCustody";

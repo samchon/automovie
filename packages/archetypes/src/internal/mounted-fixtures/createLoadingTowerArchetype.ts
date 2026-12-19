@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeLoadingTower } from "../../architecture/structure/AutoMovieArchetypeLoadingTower";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { LOADING_TOWER_BANDS } from "./LOADING_TOWER_BANDS";
 import { LOADING_TOWER_UNITS } from "./LOADING_TOWER_UNITS";
 import { declareLoadingTower } from "./declareLoadingTower";

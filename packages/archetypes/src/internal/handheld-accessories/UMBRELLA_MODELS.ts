@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUmbrella } from "../../props/household/AutoMovieArchetypeUmbrella";
+import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
 
 /**
  * Each model whole, the default first: closed length, open canopy and mass,

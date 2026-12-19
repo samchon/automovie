@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStairs } from "../../architecture/building/AutoMovieArchetypeStairs";
+import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
 
 /**
  * Metres for flight and rail lengths, a count for `steps`, kilograms per riser

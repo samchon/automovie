@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeDeck } from "../../vehicles/water/AutoMovieArchetypeDeck";
+import { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /**

@@ -20,13 +20,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { prepareAssembleSelectedHumanPosture } from "../../body-kinematics/prepareAssembleSelectedHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import { prepareHumanFootRotation } from "../../foot-support/prepareHumanFootRotation";
-import { isLevelFlightSupport } from "../../jump/isLevelFlightSupport";
+import { isLevelFlightSupport } from "./isLevelFlightSupport";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
-import { refuseFlightLanding } from "../../jump/refuseFlightLanding";
+import { refuseFlightLanding } from "./refuseFlightLanding";
 import type { IFlightLandFoot } from "./IFlightLandFoot";
 
 /**
@@ -66,7 +66,7 @@ export function prepareFlightLandFoot(
     ...(["ballLeft", "ballRight", "heelLeft", "heelRight"] as const).map(
       (socket) => body.surfaces.sockets[socket].bone,
     ),
-  ])(prepareAssembleHumanPosture(body)(touchdown.posture).pose);
+  ])(prepareAssembleSelectedHumanPosture(body, body.skeleton.bones)(touchdown.posture).pose);
 
   return (
     side: AutoMovieHumanSide,

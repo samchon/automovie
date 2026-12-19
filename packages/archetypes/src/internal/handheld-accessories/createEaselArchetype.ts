@@ -1,5 +1,5 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeEasel } from "../../props/equipment/AutoMovieArchetypeEasel";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeEasel } from "../../models/props/equipment/AutoMovieArchetypeEasel";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { EASEL_SIZE } from "./EASEL_SIZE";
 

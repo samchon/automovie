@@ -6,11 +6,9 @@ import type {
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelLaw,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFish } from "../../animals/aquatic/AutoMovieArchetypeFish";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
 import { FISH_SEGMENTS } from "./FISH_SEGMENTS";
 
 /**
@@ -27,24 +25,16 @@ export function declareFish(
   const { length } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeFish.DrawnDimension, number>
   >;
-  const step: number = sumArchetypeTerms([PEDUNCLE / FISH_SEGMENTS, length]);
-  const axis: number = sumArchetypeTerms([DEPTH / 2, length]);
-  const depths: readonly number[] = PROFILE.map((share: number): number =>
-    sumArchetypeTerms([share, axis]),
+  const step: number = (PEDUNCLE / FISH_SEGMENTS) * length;
+  const axis: number = (DEPTH / 2) * length;
+  const depths: readonly number[] = PROFILE.map(
+    (share: number): number => share * axis,
   );
-  const widths: readonly number[] = PROFILE.map((share: number): number =>
-    sumArchetypeTerms([(share * WIDTH) / 2, length]),
+  const widths: readonly number[] = PROFILE.map(
+    (share: number): number => ((share * WIDTH) / 2) * length,
   );
-  const thickness: number = sumArchetypeTerms([FIN_THICKNESS, length]);
-  const section = (k: number, z: number): IAutoMovieVector3[] =>
-    OCTAGON.map(
-      ([x, y]: readonly [number, number]): IAutoMovieVector3 => ({
-        x: sumArchetypeTerms([x, widths[k]!]),
-        y: sumArchetypeTerms([y, depths[k]!]),
-        z,
-      }),
-    );
-
+  const thickness: number = FIN_THICKNESS * length;
+  const aft: number = -step;
   const parts: IAutoMovieModelElement[] = [];
   const connections: IAutoMovieModelConnection[] = [];
   const joints: IAutoMovieModelJoint<AutoMovieArchetypeFish.Affordance>[] = [];
@@ -52,13 +42,13 @@ export function declareFish(
     parts.push({
       id: `segment-${i}`,
       color: i === 0 ? HEAD : FLANK,
-      shape: {
-        type: "loft",
-        outer: [
-          section(i, 0),
-          section(i + 1, sumArchetypeTerms([-1, step])),
-        ],
-      },
+      shape: AutoMovieCoreModelCompiler.scaledLoft(OCTAGON, [
+        { scale: { x: widths[i]!, y: depths[i]!, z: 1 } },
+        {
+          scale: { x: widths[i + 1]!, y: depths[i + 1]!, z: 1 },
+          offset: { z: aft },
+        },
+      ]),
     });
     if (i === 0) {
       connections.push({
@@ -88,8 +78,8 @@ export function declareFish(
 
   // The median fins' outlines run back from their roots and up.
   const peduncle: number = depths[FISH_SEGMENTS]!;
-  const tail: number = sumArchetypeTerms([1 - PEDUNCLE, length]);
-  const spread: number = sumArchetypeTerms([CAUDAL_SPREAD / 2, length]);
+  const tail: number = (1 - PEDUNCLE) * length;
+  const spread: number = (CAUDAL_SPREAD / 2) * length;
   parts.push(
     {
       id: "dorsal-fin",
@@ -100,8 +90,8 @@ export function declareFish(
           { x: 0, y: depths[DORSAL]! },
           { x: step, y: depths[DORSAL + 1]! },
           {
-            x: sumArchetypeTerms([0.3, step]),
-            y: sumArchetypeTerms([1, depths[DORSAL]!], [FIN_HEIGHT, length]),
+            x: 0.3 * step,
+            y: depths[DORSAL]! + FIN_HEIGHT * length,
           },
         ],
         holes: [],
@@ -114,8 +104,8 @@ export function declareFish(
       shape: {
         type: "extrusion",
         outer: [
-          { x: 0, y: sumArchetypeTerms([-1, peduncle]) },
-          { x: tail, y: sumArchetypeTerms([-1, spread]) },
+          { x: 0, y: -peduncle },
+          { x: tail, y: -spread },
           { x: tail, y: spread },
           { x: 0, y: peduncle },
         ],
@@ -140,26 +130,23 @@ export function declareFish(
   );
 
   // The pectoral fins lie behind the gills, on the head.
-  const pectoral: number = sumArchetypeTerms([PECTORAL, length]);
-  const down: number = sumArchetypeTerms([-0.5, depths[1]!]);
+  const pectoral: number = PECTORAL * length;
+  const down: number = -0.5 * depths[1]!;
   for (const [side, x] of SIDES) {
-    const out: number = sumArchetypeTerms([x, pectoral]);
+    const out: number = x * pectoral;
     parts.push({
       id: `${side}-pectoral-fin`,
       color: FIN,
-      shape: {
-        type: "loft",
-        outer: [
-          pectoralFace(out, down, pectoral, 0),
-          pectoralFace(out, down, pectoral, thickness),
-        ],
-      },
+      shape: AutoMovieCoreModelCompiler.scaledLoft(PECTORAL_FACE, [
+        { scale: { x: out, y: down, z: pectoral } },
+        { scale: { x: out, y: down, z: pectoral }, offset: { y: thickness } },
+      ]),
     });
     connections.push({
       parent: {
         part: "segment-0",
         align: { z: "min" },
-        offset: { x: sumArchetypeTerms([x, widths[1]!]), y: down },
+        offset: { x: x * widths[1]!, y: down },
       },
       child: { part: `${side}-pectoral-fin` },
     });
@@ -179,19 +166,11 @@ export function declareFish(
 }
 
 /** A pectoral fin's root along the body and its tip, out and down, at a height. */
-function pectoralFace(
-  out: number,
-  down: number,
-  back: number,
-  y: number,
-): IAutoMovieVector3[] {
-  const aft: number = sumArchetypeTerms([-1, back]);
-  return [
-    { x: 0, y, z: 0 },
-    { x: 0, y, z: aft },
-    { x: out, y: sumArchetypeTerms([1, y], [1, down]), z: aft },
-  ];
-}
+const PECTORAL_FACE = [
+  [0, 0, 0],
+  [0, 0, -1],
+  [1, 1, -1],
+] as const;
 
 /** The two sides, left at +X. */
 const SIDES = [
@@ -200,16 +179,16 @@ const SIDES = [
 ] as const;
 
 /** The corners of a link's eight-sided section, of its half-width and half-depth. */
-const OCTAGON: readonly (readonly [number, number])[] = [
-  [1, 0],
-  [Math.SQRT1_2, Math.SQRT1_2],
-  [0, 1],
-  [-Math.SQRT1_2, Math.SQRT1_2],
-  [-1, 0],
-  [-Math.SQRT1_2, -Math.SQRT1_2],
-  [0, -1],
-  [Math.SQRT1_2, -Math.SQRT1_2],
-];
+const OCTAGON = [
+  [1, 0, 0],
+  [Math.SQRT1_2, Math.SQRT1_2, 0],
+  [0, 1, 0],
+  [-Math.SQRT1_2, Math.SQRT1_2, 0],
+  [-1, 0, 0],
+  [-Math.SQRT1_2, -Math.SQRT1_2, 0],
+  [0, -1, 0],
+  [Math.SQRT1_2, -Math.SQRT1_2, 0],
+] as const;
 
 /**
  * The body's depth and width at each joint from the snout to the caudal

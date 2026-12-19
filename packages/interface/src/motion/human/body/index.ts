@@ -14,6 +14,7 @@ export type * from "./IAutoMovieMotionHumanArmTarget";
 export type * from "./IAutoMovieMotionHumanArmTrajectory";
 export type * from "./IAutoMovieMotionHumanArmWrestle";
 export type * from "./IAutoMovieMotionHumanBody";
+export type * from "./IAutoMovieMotionHumanBodyQuery";
 export type * from "./IAutoMovieMotionHumanBodyFitTypes";
 export type * from "./IAutoMovieMotionHumanBodyFitTypesBalance";
 export type * from "./IAutoMovieMotionHumanBodyFitTypesBalanceFeet";

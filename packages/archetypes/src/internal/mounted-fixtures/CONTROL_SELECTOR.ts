@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeControl } from "../../architecture/interior/AutoMovieArchetypeControl";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /**
  * The selector head read, metres, degrees and kilograms: Schneider Electric

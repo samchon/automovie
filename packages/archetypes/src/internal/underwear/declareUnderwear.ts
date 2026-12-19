@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanUnderwear,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUnderwear as Underwear } from "../../garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { UNDERWEAR_COVERAGE } from "./UNDERWEAR_COVERAGE";
 import { declareBoxerBriefs } from "./declareBoxerBriefs";
 import { declareBra } from "./declareBra";

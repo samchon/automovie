@@ -1,4 +1,4 @@
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { recoveredCuts } from "./recoveredCuts";
 

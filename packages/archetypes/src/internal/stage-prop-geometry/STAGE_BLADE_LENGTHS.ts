@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageBladeProp } from "../../props/equipment/AutoMovieArchetypeStageBladeProp";
+import type { AutoMovieArchetypeStageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
 
 /** Each silhouette's own display length in metres. */
 export const STAGE_BLADE_LENGTHS: Readonly<

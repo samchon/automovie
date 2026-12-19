@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeRacket } from "../../sport/equipment/AutoMovieArchetypeRacket";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
 import { RACKET_BANDS } from "./RACKET_BANDS";
 import { RACKET_UNITS } from "./RACKET_UNITS";
 import { declareRacket } from "./declareRacket";

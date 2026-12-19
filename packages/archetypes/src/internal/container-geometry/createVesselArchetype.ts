@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeVessel } from "../../props/container/AutoMovieArchetypeVessel";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import { createCookingPotArchetype } from "./createCookingPotArchetype";
 import { createDishArchetype } from "./createDishArchetype";
 import { createVaseArchetype } from "./createVaseArchetype";

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
 
 /**
  * One public family as the sweep calls it: the producer and the bands of the

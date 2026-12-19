@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/custody/AutoMovieMotionHumanGrip.ts#AutoMovieMotionHumanGrip.drive
 
-## @evidence ../../../../../../src/primitives/human/authoring/custody/AutoMovieMotionHumanGrip.ts#AutoMovieMotionHumanGrip.drive
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares driving a mechanism with a hand or fingertip through a press, turn, slide or swing. It returns an `IAutoMovieMotionHumanPartGripDrive`, the operand `gripDrive` with its props, and calls no function.
+Motion primitive. It declares a hand pressing, turning, sliding or swinging a mechanism site with `drive` and `driven` events; the Motion compiler solves the hand contact and linked joint travel.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` calls `packages/motions/src/internal/grip/prepareGripDrive.ts#prepareGripDrive`. The compiler orders the instants, resolves the articulation and the travel amount, shapes a minimum-jerk stroke between two stops, keeps the hand on the moving site, closes the fingers on a gripped part and publishes the joint drive with `drive` and `driven` events.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It uses no helper and returns the literal `gripDrive` operation from its props.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanGrip.drive: Motion primitive. It declares a hand pressing, turning, sliding or swinging a mechanism site with `drive` and `driven` events; the Motion compiler solves the hand contact and linked joint travel. The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanGrip.test.ts` ("grip driveTool keeps the tool angle, clearance and the mating sites") exercises `AutoMovieMotionHumanGrip.drive` directly and asserts that grip driveTool keeps the tool angle, clearance and the mating sites.

@@ -18,6 +18,18 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
  * values at those instants with a continuous rate and stop at marked keys.
  */
 export namespace IAutoMovieMotionHumanPose {
+  /** Fixed query data. The compiler binds the performer, carrier or live sampler separately. */
+  export type IQuery =
+    | { type: "lower"; knee?: number | undefined }
+    | { type: "hips" }
+    | { type: "resolve" }
+    | { type: "display" }
+    | { type: "carry"; origin: IAutoMovieRigidTransform }
+    | { type: "placement" }
+    | { type: "distance" }
+    | { type: "trajectory"; window: Omit<ITrajectory, "sample"> }
+    | { type: "rest"; support: IRest["support"] };
+
   /**
    * One whole-body key: the posture held at an instant.
    *

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import type { ITreeChoices } from "./ITreeChoices";
 import { TREE_BANDS } from "./TREE_BANDS";
 import { TREE_BRANCH_BANDS } from "./TREE_BRANCH_BANDS";

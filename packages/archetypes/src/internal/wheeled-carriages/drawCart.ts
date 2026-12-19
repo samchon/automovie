@@ -5,8 +5,9 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { HORSE_BODY } from "../quadruped-anatomy/HORSE_BODY";
 import type { ICartChoices } from "./ICartChoices";
 import type { ICartFigures } from "./ICartFigures";
 
@@ -101,7 +102,10 @@ function isMadeFor(
   return Object.entries(AutoMovieArchetypeCart.MODELS.ranges[model] ?? {}).every(
     ([dimension, { minimum, maximum }]) => {
       const given: number | undefined = params[dimension as Dimension];
-      return given === undefined || (minimum <= given && given <= maximum);
+      return (
+        given === undefined ||
+        AutoMovieCoreModelCompiler.fits(given, { minimum, maximum })
+      );
     },
   );
 }
@@ -122,6 +126,23 @@ function modelOf(
     ...(shafts === undefined && clearance !== undefined
       ? { bands: { clearance } }
       : {}),
+    // With read shafts the gap behind the horse follows from their length and
+    // the horse's height, so the compiler refuses a stated clearance.
+    ...(shafts === undefined
+      ? {}
+      : {
+          laws: {
+            clearance: {
+              terms: [
+                { factor: 1, powers: { shaftLength: 1 } },
+                {
+                  factor: -HORSE_BODY.buttock,
+                  powers: { withersHeight: 1 },
+                },
+              ],
+            },
+          },
+        }),
     choices: {
       shaft: {
         value: shaft,

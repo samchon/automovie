@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { WORN_CASIO_SOURCE } from "./WORN_CASIO_SOURCE";
 import { WORN_HELMET_SOURCE } from "./WORN_HELMET_SOURCE";
 import { WORN_RAYBAN_SOURCE } from "./WORN_RAYBAN_SOURCE";

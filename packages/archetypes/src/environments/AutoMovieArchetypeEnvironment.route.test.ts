@@ -4,12 +4,14 @@ import type {
   IAutoMovieBuiltConnector,
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltRoute,
+  IAutoMovieEnvironmentContent,
   IAutoMovieSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 
 describe("AutoMovieCoreBuiltRoute.plan stock buildings", (): void => {
@@ -27,55 +29,55 @@ describe("AutoMovieCoreBuiltRoute.plan stock buildings", (): void => {
    * The stock building of the floor-plan unit: a hall, an office through a door
    * standing open or closed, and a 20-step stair to an upper hall.
    */
-  function stockBuilding(open: boolean): ReturnType<
-    typeof AutoMovieArchetypeEnvironment.building
-  > {
-    return AutoMovieArchetypeEnvironment.building({
-      type: "levels",
-      levels: [
-        {
-          id: "ground",
-          rooms: {
-            hall: {
-              type: "rectangle",
-              value: { x: 0, z: 0, width: 6, depth: 4 },
+  function stockBuilding(open: boolean): IAutoMovieEnvironmentContent {
+    return requireArchetypeFixture(
+      AutoMovieArchetypeEnvironment.building({
+        type: "levels",
+        levels: [
+          {
+            id: "ground",
+            rooms: {
+              hall: {
+                type: "rectangle",
+                value: { x: 0, z: 0, width: 6, depth: 4 },
+              },
+              office: {
+                type: "rectangle",
+                value: { x: 6, z: 1, width: 3, depth: 2 },
+              },
             },
-            office: {
-              type: "rectangle",
-              value: { x: 6, z: 1, width: 3, depth: 2 },
+            openings: [
+              {
+                id: "door",
+                kind: "door",
+                between: { from: "hall", to: "office" },
+                ...(open ? { open: 90 } : {}),
+              },
+            ],
+          },
+          {
+            id: "upper",
+            elevation: 3.4,
+            rooms: {
+              hall: {
+                type: "rectangle",
+                value: { x: 0, z: 0, width: 6, depth: 4 },
+              },
             },
           },
-          openings: [
-            {
-              id: "door",
-              kind: "door",
-              between: { from: "hall", to: "office" },
-              ...(open ? { open: 90 } : {}),
-            },
-          ],
-        },
-        {
-          id: "upper",
-          elevation: 3.4,
-          rooms: {
-            hall: {
-              type: "rectangle",
-              value: { x: 0, z: 0, width: 6, depth: 4 },
-            },
+        ],
+        stairs: [
+          {
+            id: "main",
+            from: { level: "ground", room: "hall" },
+            to: { level: "upper", room: "hall" },
+            run: { from: { x: 1, z: 1.5 }, to: { x: 5, z: 1.5 } },
+            width: 1,
+            steps: 20,
           },
-        },
-      ],
-      stairs: [
-        {
-          id: "main",
-          from: { level: "ground", room: "hall" },
-          to: { level: "upper", room: "hall" },
-          run: { from: { x: 1, z: 1.5 }, to: { x: 5, z: 1.5 } },
-          width: 1,
-          steps: 20,
-        },
-      ],
-    });
+        ],
+      }),
+    );
   }
 
   /*
@@ -118,9 +120,13 @@ describe("AutoMovieCoreBuiltRoute.plan stock buildings", (): void => {
       const assembled: ReturnType<typeof AutoMovieArchetypeEnvironment.create> =
         AutoMovieArchetypeEnvironment.create({
           id: "route-test",
-          items: {
-            home: { use: stockBuilding(open), at: { x: 0, y: 0, z: 0 } },
-          },
+          entries: [
+            {
+              id: "home",
+              place: { offset: { x: 0, y: 0, z: 0 } },
+              content: stockBuilding(open),
+            },
+          ],
         });
       assert.ok(assembled.success);
       return assembled.value.builtEnvironments[0]!;

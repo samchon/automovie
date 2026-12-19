@@ -18,6 +18,7 @@ import type {
 
 import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
@@ -30,6 +31,7 @@ import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHu
 import type { IFlightRelease } from "./IFlightRelease";
 import { planFlight } from "./planFlight";
 import { prepareFlightLaunch } from "./prepareFlightLaunch";
+import { prepareFlightTurns } from "./turns/prepareFlightTurns";
 
 /**
  * Fly from `start` to `end` without turning: the body leaves its support and
@@ -143,23 +145,45 @@ export function prepareFlight<Instant extends string>(
     if (Math.abs(end - expected) > 16 * Number.EPSILON * Math.max(1, end, expected))
       return withContactWarnings(refuseHumanMotion({
         kind: "parameter",
-        axis: `${path}.end`,
+        axis: props.land === undefined ? `${path}.end` : `${path}.land`,
         value: end,
         feasible: { kind: "range", minimum: expected, maximum: expected, unit: "s" },
-        reason: `the flight lands at ${expected} s, not at its end ${end} s`,
-        fix: "time the flight's phase with the flight itself",
+        reason: props.land === undefined
+          ? `the flight lands at ${expected} s, not at its end ${end} s`
+          : `the flight meets its declared landing at ${expected} s, not at its end ${end} s`,
+        fix: props.land === undefined
+          ? "time the flight's phase with the flight itself"
+          : "time the flight's phase with the flight itself, or move the landing to where it ends",
       }, context.offset + end), window, leaving, plan);
     apex = plan.value.apex;
   }
 
   const joints: (t: number) => IAutoMovieMotionHumanPosture["joints"] = shaped();
+  const turns: ReturnType<typeof prepareFlightTurns> | undefined =
+    props.turns === undefined
+      ? undefined
+      : prepareFlightTurns(
+          context,
+          props.turns,
+          posture,
+          joints,
+          start,
+          end,
+          `${path}.turns`,
+        );
+  if (turns !== undefined && !turns.success)
+    return withContactWarnings(turns, window, leaving);
+  const turn = turns !== undefined && turns.success ? turns.value : undefined;
   const { x: px, y: py, z: pz } = from.position;
   const { x: vx, y: vy, z: vz } = from.velocity;
   const half: number = gravity / 2;
   const read = (t: number): IAutoMovieMotionHumanPosture => {
     const s: number = t - start;
+    const oriented: IAutoMovieMotionHumanPosture = turn === undefined
+      ? posture
+      : { ...posture, ...humanPostureHeadingAngles(turn.orientation(t)) };
     return {
-      ...posture,
+      ...oriented,
       root: { x: px + vx * s, y: py + vy * s - half * s * s, z: pz + vz * s },
       joints: joints(t),
       limbs: {},
@@ -169,6 +193,7 @@ export function prepareFlight<Instant extends string>(
     ...(props.shape === undefined ? [] : [{ name: "closed", time: closed }]),
     ...(apex === undefined ? [] : [{ name: "apex", time: start + apex }]),
     ...(props.shape === undefined ? [] : [{ name: "opened", time: open }]),
+    ...(props.land === undefined ? [] : [{ name: "land", time: end }]),
   ].sort((a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number => a.time - b.time);
   return withContactWarnings({
     success: true,
@@ -185,7 +210,7 @@ export function prepareFlight<Instant extends string>(
         read,
       }],
       events,
-      ends: { kind: "airborne" },
+      ...(props.land === undefined ? { ends: { kind: "airborne" as const } } : {}),
       flights: 1,
     }),
   }, window, leaving);

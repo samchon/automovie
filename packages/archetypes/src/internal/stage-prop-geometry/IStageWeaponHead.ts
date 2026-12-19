@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageWeaponProp } from "../../props/equipment/AutoMovieArchetypeStageWeaponProp";
+import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 
 /** What a stage weapon carries on its shaft. */
 export interface IStageWeaponHead extends Pick<

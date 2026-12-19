@@ -1,7 +1,7 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 

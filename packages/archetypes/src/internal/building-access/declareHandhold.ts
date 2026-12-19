@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandhold } from "../../architecture/structure/AutoMovieArchetypeHandhold";
+import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
 import { HANDHOLD_ESTIMATES } from "./HANDHOLD_ESTIMATES";
 import { HANDHOLD_LOOP } from "./HANDHOLD_LOOP";
 import type { IHandholdChoices } from "./IHandholdChoices";

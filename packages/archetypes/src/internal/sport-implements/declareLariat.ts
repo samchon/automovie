@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLariat } from "../../sport/equipment/AutoMovieArchetypeLariat";
+import type { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
 import { LARIAT_COIL } from "./LARIAT_COIL";
 import { LARIAT_COIL_SLACK } from "./LARIAT_COIL_SLACK";
 import { LARIAT_HONDO } from "./LARIAT_HONDO";

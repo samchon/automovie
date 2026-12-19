@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStationery } from "../../props/equipment/AutoMovieArchetypeStationery";
+import type { AutoMovieArchetypeStationery } from "../../models/props/equipment/AutoMovieArchetypeStationery";
 import { createBookArchetype } from "./createBookArchetype";
 import { createClipboardArchetype } from "./createClipboardArchetype";
 import { createPaperArchetype } from "./createPaperArchetype";

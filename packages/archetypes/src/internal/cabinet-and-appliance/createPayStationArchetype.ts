@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeMachine } from "../../architecture/interior/AutoMovieArchetypeMachine";
-import type { AutoMovieArchetypePayStation } from "../../architecture/structure/AutoMovieArchetypePayStation";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
+import type { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareServiceCabinet } from "./declareServiceCabinet";
 import { drawMachine } from "./drawMachine";
 

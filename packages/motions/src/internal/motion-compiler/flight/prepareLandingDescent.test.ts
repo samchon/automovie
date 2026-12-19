@@ -57,6 +57,20 @@ describe("prepareLandingDescent", () => {
   test("an arrival below the travel has no landing", () => {
     assert.equal(prepareLandingDescent({ ...LANDING, offset: -0.5 }), null);
   });
+
+  test("settling time follows the published spring law and is endless without descent", () => {
+    const height: number = 0.93;
+    for (const descent of [0.5, 4, 20]) {
+      const expected: number = (8 * Math.E * prepareLandingDescent.TRAVEL * height) / descent;
+      assert.ok(
+        Math.abs(prepareLandingDescent.settling(descent, height) - expected) <=
+          1e-12 * expected,
+        `descent ${descent}`,
+      );
+    }
+    assert.equal(prepareLandingDescent.settling(0, height), Infinity);
+    assert.equal(prepareLandingDescent.settling(-2, height), Infinity);
+  });
 });
 
 function prepare(descent: ILandingDescent): {

@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.press
 
-## @evidence ../../../../../../src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.press
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares one fingertip pressing a key, button or string and rising again. It returns an `IAutoMovieMotionHumanPartPressSites` built by `packages/motions/src/internal/hand/declareHumanPress.ts#declareHumanPress`, which turns the single key and its optional drive into one contact that touches at `start`, lands at `time`, holds to `holdEnd` and rests at `end`, with the arms kept. No pose, path or distance is computed.
+Motion primitive. It declares one fingertip pressing a target with a travel and optional drive; the Motion compiler solves the digit stroke and optional target articulation.
 
-The operand type is `pressSites`, and `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` has no case for it, so the compiler currently refuses it as unserved.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls `src/internal/hand/declareHumanPress.ts#declareHumanPress` with one key entry; that helper only wraps the given digit, target, travel and drive into a `pressSites` contact list with the supplied instants.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanHand.press: Motion primitive. It declares one fingertip pressing a target with a travel and optional drive; the Motion compiler solves the digit stroke and optional target articulation. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand press builds one press contact with its touch, hold and rest") exercises `AutoMovieMotionHumanHand.press` with a right-hand index target, travel 0.004 m, and start/press/hold/end instants, asserting one `pressSites` operation whose contact keeps digit `index`, travel `0.004`, `touch: "start"`, `time: "press"`, `hold: "hold"` and `rest: "end"`.

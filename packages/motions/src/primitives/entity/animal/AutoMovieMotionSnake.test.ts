@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionSnake } from "./AutoMovieMotionSnake";
-import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 
 /**
@@ -89,4 +89,24 @@ test("the serpentine pose undulates the stock snake archetype on its own hinges"
   // The first and last poses hold outside the span.
   assert.deepEqual(plan.pose(0), plan.pose(1));
   assert.deepEqual(plan.pose(5), plan.pose(4));
+});
+
+/** An unrigged serpentine drives a lateral wave along its linked chain. */
+test("serpentine moves a linked chain as a travelling serpenoid wave", (): void => {
+  const moved = playMovement(
+    AutoMovieMotionSnake.serpentine({
+      links: [0.5, 0.5, 0.5],
+      wavelength: 1.5,
+      frequency: 1,
+      winding: 40,
+    }),
+  );
+  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+  assert.ok(moved.value.bodies.length >= 1);
+  assert.ok(
+    moved.value.bodies.some(
+      (part) => JSON.stringify(part.pose(0).root) !== JSON.stringify(part.pose(0.25).root),
+    ),
+    "no link moves with the wave",
+  );
 });

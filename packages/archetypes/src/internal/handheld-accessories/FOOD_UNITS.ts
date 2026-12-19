@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFood } from "../../props/household/AutoMovieArchetypeFood";
+import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const FOOD_UNITS: Readonly<

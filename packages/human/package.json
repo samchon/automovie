@@ -8,6 +8,7 @@
   "main": "src/index.ts",
   "scripts": {
     "test": "vitest run",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "capture": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts",

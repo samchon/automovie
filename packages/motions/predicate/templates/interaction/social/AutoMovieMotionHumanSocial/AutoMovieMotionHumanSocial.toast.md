@@ -1,5 +1,13 @@
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.toast
 
-## @evidence ../../../../../src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.toast
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `toast` returns a mutual record from `packages/motions/src/internal/coupled-choreography/humanSocialToast.ts#humanSocialToast`: host and guest perform `fistBump`, each with the glass named for its role as the carried prop when glasses are given, so the compiler brings the rims to one point. The record computes nothing.
+Motion template. It returns a mutual record casting `host` and `guest`, each performing `fistBump` with its named glass prop or mime and optional window; the record maps roles to actions and props.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls `src/internal/coupled-choreography/humanSocialToast.ts#humanSocialToast`, which only builds the literal role act records, partner mapping, optional window and glass prop selection; the Motion compiler later solves the meeting.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanSocial.toast: Motion template. It returns a mutual record casting `host` and `guest`, each performing `fistBump` with its named glass prop or mime and optional window; the record maps roles to actions and props. The public SDK test `packages/motions/src/templates/interaction/social/AutoMovieMotionHumanSocial.test.ts` ("social toastOfFour casts four roles in two clinking pairs") exercises `AutoMovieMotionHumanSocial.toast` directly and asserts that social toastOfFour casts four roles in two clinking pairs.

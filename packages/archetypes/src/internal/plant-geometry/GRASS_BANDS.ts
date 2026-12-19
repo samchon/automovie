@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeGrass } from "../../nature/AutoMovieArchetypeGrass";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
 
 /** NC State Extension's Plant Toolbox entry for little bluestem. */
 const NC_STATE: string =

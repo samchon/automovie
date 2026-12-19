@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.ts#AutoMovieMotionHumanPose.root
 
-## @evidence ../../../../../../src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.ts#AutoMovieMotionHumanPose.root
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive for a body carried off its feet. The one-argument form returns the declaration `IAutoMovieMotionHumanPartPoseKeys` with `channels: ["root"]`. The context form returns `IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>` from `packages/motions/src/internal/pose/poseRoot.ts#poseRoot`, a compiler kernel that restates each rigid key as a posture key (entry posture, key position, velocity, time, and the key rotation's angles by `packages/motions/src/internal/body-kinematics/humanPostureHeadingAngles.ts#humanPostureHeadingAngles`) and calls `packages/motions/src/internal/pose/poseKeysResult.ts#poseKeysResult`, which places, times and fits the path.
+Motion primitive. Returns an IAutoMovieMotionHumanPartPoseKeys root-channel declaration or prepares it through src/internal/motion-compiler/composition/preparePoseRoot.ts#preparePoseRoot; the Motion compiler fits the rigid root and attitude path.
 
-The method computes nothing.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanPose.root emits only the root-channel poseKeys declaration for composition or delegates the prepared form to the Motion compiler's preparePoseRoot service; no interpolation or velocity check happens here.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanPose.root declares: Prepares a root-only keyed trajectory over a phase clock in world or performer frame with optional start velocity. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.test.ts ("keys and root hold authored values at their instants and stay deterministic") calls root with world keys, compiles and evaluates the motion, checks root y and z values at start and end, checks a start velocity shifts the early root forward, and checks missing keys and duplicate key times refuse with parameter findings at keys and keys[1].time.

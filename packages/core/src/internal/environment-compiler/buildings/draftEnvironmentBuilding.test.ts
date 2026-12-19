@@ -71,6 +71,31 @@ describe("draftEnvironmentBuilding", (): void => {
     near(place.anchors["house/ground/west"], { x: 4, y: 0, z: 0.5 + 0.45 });
   });
 
+  it("stands an opening at the end of its wall", (): void => {
+    const place = compile(
+      building({
+        openings: [
+          door("east", "a", "b", { align: "end", offset: -0.1 }),
+        ],
+      }),
+    );
+    near(place.anchors["house/ground/east"], { x: 4, y: 0, z: 0.55 });
+  });
+
+  it("lets openings meet edge to edge", (): void => {
+    const place = compile(
+      building({
+        openings: [
+          door("one", "a", "b"),
+          door("two", "b", "a", { offset: 0.9 }),
+        ],
+      }),
+    );
+    const one = place.anchors["house/ground/one"]!.translation;
+    const two = place.anchors["house/ground/two"]!.translation;
+    same(Math.hypot(one.x - two.x, one.z - two.z), 0.9);
+  });
+
   it("refuses an opening beyond its wall's end with the missing length", (): void => {
     const errors = refuse(
       building({

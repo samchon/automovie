@@ -1,7 +1,7 @@
 import { AutoMovieCoreGravity } from "@automovie/core";
 
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 
 /**
  * A horse bow's draw weights as forces at 31 in, both makers' pages: "15 to

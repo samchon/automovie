@@ -18,7 +18,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { prepareLaunchPropProjectile } from "../../prop-flight/prepareLaunchPropProjectile";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { compileMotionProgram } from "../compileMotionProgram";

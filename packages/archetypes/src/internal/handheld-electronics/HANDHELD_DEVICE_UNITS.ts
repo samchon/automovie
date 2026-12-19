@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 
 /** Measurement units for free dimensions and catalogue figures. */
 export const HANDHELD_DEVICE_UNITS: Readonly<

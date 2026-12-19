@@ -1,5 +1,13 @@
 # src/templates/everyday/household/AutoMovieMotionHumanHousehold.ts#AutoMovieMotionHumanHousehold.washDish
 
-## @evidence ../../../../../src/templates/everyday/household/AutoMovieMotionHumanHousehold.ts#AutoMovieMotionHumanHousehold.washDish
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `washDish` returns a prepared-action result from `packages/motions/src/internal/held-surface-actions/prepareHumanDishWash.ts#prepareHumanDishWash`: a `custodyMove` of the sponge through the authored contact, far, contact and clear poses in the dish frame, timed by `packages/motions/src/internal/held-surface-actions/DISH_WASH.ts#DISH_WASH`. No pose is derived.
+Motion template. It composes a held sponge's scrubbing round trip through authored dish-frame poses—contact, far, contact and clear—using a `custodyMove` path with named scrubStart, scrubTurn, scrubEnd and end instants, decisive at `scrubStart`.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls `src/internal/held-surface-actions/prepareHumanDishWash.ts#prepareHumanDishWash`, which emits only the literal path pose records and custodyMove declaration bound to the precompiled `DISH_WASH` template. The Motion compiler solves the sponge, hand and arm path.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanHousehold.washDish: Motion template. It composes a held sponge's scrubbing round trip through authored dish-frame poses—contact, far, contact and clear—using a `custodyMove` path with named scrubStart, scrubTurn, scrubEnd and end instants, decisive at `scrubStart`. The concrete case `household-wash-dish` in `packages/motions/src/executable/cases/feature/householdFeatures.ts` exercises `AutoMovieMotionHumanHousehold.washDish` through the public motion composition.

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
 import { SHIELD_BANDS } from "./SHIELD_BANDS";
 import { SHIELD_MODELS } from "./SHIELD_MODELS";
 import { SHIELD_UNITS } from "./SHIELD_UNITS";

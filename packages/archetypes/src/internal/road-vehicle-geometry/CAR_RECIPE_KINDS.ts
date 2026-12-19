@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 
 /** Car catalogue families admitted by the public producer. */
 export const CAR_RECIPE_KINDS: readonly AutoMovieArchetypeCar.Kind[] = [

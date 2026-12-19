@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeEscalator } from "../../architecture/building/AutoMovieArchetypeEscalator";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";

@@ -22,6 +22,8 @@ export function declareEquineSurcingle(): IEquineTackForm {
   const { radius, segments } = EQUINE_SURCINGLE_STRAP;
   const quiet = { color: "#2f3a4a", share: 0 } as const;
   const z: number = EQUINE_SURCINGLE_AHEAD;
+  const foreGrip: number = grip / 2;
+  const aftGrip: number = -grip / 2;
   const onTop = (x: number, y: number, ahead: number) =>
     ({
       part: "surcingle",
@@ -68,8 +70,8 @@ export function declareEquineSurcingle(): IEquineTackForm {
       ...declareBars(
         EQUINE_HARNESS_SIDES.flatMap(([side, sign]): IBarRow[] => {
           const x: number = (sign * EQUINE_SURCINGLE_SPREAD) / 2;
-          const aft = onTop(x, rise, -grip / 2);
-          const fore = onTop(x, rise, grip / 2);
+          const aft = onTop(x, rise, aftGrip);
+          const fore = onTop(x, rise, foreGrip);
           return [
             {
               id: `handle-${side}`,
@@ -82,14 +84,14 @@ export function declareEquineSurcingle(): IEquineTackForm {
               id: `handle-${side}-fore`,
               ...quiet,
               radius: 0.012,
-              from: onTop(x, 0, grip / 2),
+              from: onTop(x, 0, foreGrip),
               to: fore,
             },
             {
               id: `handle-${side}-aft`,
               ...quiet,
               radius: 0.012,
-              from: onTop(x, 0, -grip / 2),
+              from: onTop(x, 0, aftGrip),
               to: aft,
             },
           ];

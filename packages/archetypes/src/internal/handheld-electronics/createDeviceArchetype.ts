@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import { declareCamera } from "./declareCamera";
 import { declareFacedDevice } from "./declareFacedDevice";
 import { declarePhone } from "./declarePhone";

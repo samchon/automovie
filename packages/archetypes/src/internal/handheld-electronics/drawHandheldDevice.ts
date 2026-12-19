@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import { HANDHELD_DEVICE_BANDS } from "./HANDHELD_DEVICE_BANDS";
 import { HANDHELD_DEVICE_MODELS } from "./HANDHELD_DEVICE_MODELS";
 import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";

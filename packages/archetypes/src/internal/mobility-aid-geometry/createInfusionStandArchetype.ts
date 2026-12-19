@@ -1,8 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeInfusionStand } from "../../props/equipment/AutoMovieArchetypeInfusionStand";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
 import { INFUSION_STAND } from "./INFUSION_STAND";
 import { drawMobilityAid } from "./drawMobilityAid";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
@@ -97,7 +96,7 @@ export function createInfusionStandArchetype(
         id: "outerTube",
         shape: {
           type: "strut",
-          radius: sumArchetypeTerms([0.5, diameter]),
+          radius: 0.5 * diameter,
           from: { part: null, offset: { y: hub } },
           to: { part: null, offset: { y: hub + outer } },
         },

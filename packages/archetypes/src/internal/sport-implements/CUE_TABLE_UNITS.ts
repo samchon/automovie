@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCueTable } from "../../sport/court/AutoMovieArchetypeCueTable";
+import type { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
 
 /** Each cue table dimension's unit. */
 export const CUE_TABLE_UNITS: Readonly<

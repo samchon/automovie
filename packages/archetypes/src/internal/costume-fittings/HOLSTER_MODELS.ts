@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 
 /**
  * Each kind's rides whole, the default first: mid-ride puts the pistol's butt

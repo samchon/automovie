@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 
 export interface IHolsterBlades {
   scabbard: Readonly<

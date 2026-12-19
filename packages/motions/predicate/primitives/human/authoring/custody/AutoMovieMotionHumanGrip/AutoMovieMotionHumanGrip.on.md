@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/custody/AutoMovieMotionHumanGrip.ts#AutoMovieMotionHumanGrip.on
 
-## @evidence ../../../../../../src/primitives/human/authoring/custody/AutoMovieMotionHumanGrip.ts#AutoMovieMotionHumanGrip.on
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares a hand reaching a site, closing on it, carrying it through stages and letting go. It returns an `IAutoMovieMotionHumanPartGripOn`, the operand `gripOn` with its props, and calls no function.
+Motion primitive. It declares a hand reaching a site, closing, moving a gripped prop through stages and opening, with optional placement and custody; the Motion compiler solves the reach, digits, prop path and release.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` runs `packages/motions/src/internal/grip/gripOn.ts#gripOn`, which calls `packages/motions/src/internal/grip/planGrip.ts#planGrip` without acquisition verification. That planner admits the authored combination, decides custody, chooses the grasp and digits, rewrites stages that move the gripped prop into hand goals, fits the arm, closes and opens the fingers and records claims, contacts, holds, events and any placement.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and only returns the literal `gripOn` operation containing the supplied props.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanGrip.on: Motion primitive. It declares a hand reaching a site, closing, moving a gripped prop through stages and opening, with optional placement and custody; the Motion compiler solves the reach, digits, prop path and release. The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanGrip.test.ts` ("grip on keeps the target site, hand and closing instant") exercises `AutoMovieMotionHumanGrip.on` directly and asserts that grip on keeps the target site, hand and closing instant.

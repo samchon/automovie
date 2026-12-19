@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -20,23 +20,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { baseSupport } from "../../../../internal/base/baseSupport";
 import { humanPostureHeading } from "../../../../internal/body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../../../internal/body-kinematics/humanPostureHeadingAngles";
-import { prepareCarryHumanPosture } from "../../../../internal/body-kinematics/prepareCarryHumanPosture";
-import { prepareLowerHumanPosture } from "../../../../internal/body-kinematics/prepareLowerHumanPosture";
-import { prepareResolveHumanPosture } from "../../../../internal/body-kinematics/prepareResolveHumanPosture";
-import { prepareHumanFloorRestHeight } from "../../../../internal/floor-support/prepareHumanFloorRestHeight";
 import { GET_UP_POSES } from "../../../../internal/floor-support/recovery/GET_UP_POSES";
 import { LIE_DOWN_POSES } from "../../../../internal/floor-support/recovery/LIE_DOWN_POSES";
-import { writeLyingOrientation } from "../../../../internal/floor-support/recovery/writeLyingOrientation";
-import { poseAdd } from "../../../../internal/pose/poseAdd";
-import { poseKeysResult } from "../../../../internal/pose/poseKeysResult";
-import { poseRoot } from "../../../../internal/pose/poseRoot";
-import { TRAJECTORY_STEP } from "../../../../internal/posture-curves/sampling/TRAJECTORY_STEP";
-import { prepareHumanSampledTrajectory } from "../../../../internal/posture-curves/sampling/prepareHumanSampledTrajectory";
-import { prepareHumanFrame } from "../../../../internal/reference-frames/prepareHumanFrame";
-import { prepareHipJoints } from "../../../../internal/rider-placement/equestrian/prepareHipJoints";
+import { preparePoseAdd } from "../../../../internal/motion-compiler/composition/preparePoseAdd";
+import { preparePoseKeys } from "../../../../internal/motion-compiler/composition/preparePoseKeys";
+import { preparePoseRoot } from "../../../../internal/motion-compiler/composition/preparePoseRoot";
+import { prepareBaseSupport } from "../../../../internal/motion-compiler/support/prepareBaseSupport";
+import { AutoMovieMotionPoseCompiler } from "../../../../compiler/AutoMovieMotionPoseCompiler";
 
 /**
  * Declares whole-body shapes, angles added over the body, and the path of a
@@ -99,7 +91,7 @@ export namespace AutoMovieMotionHumanPose {
     | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return args.length === 1
       ? { type: "poseKeys", props: args[0] }
-      : poseKeysResult<Instant>(args[0], args[1]);
+      : preparePoseKeys<Instant>(args[0], args[1]);
   }
 
   /**
@@ -159,8 +151,8 @@ export namespace AutoMovieMotionHumanPose {
       | IAutoMovieMotionHumanPartSupport<Instant>
       | IAutoMovieMotionHumanPartPoseKeys<Instant> = declareExercise(declared);
     return part.type === "support"
-      ? baseSupport(context, { ...part.props, phases })
-      : poseKeysResult(context, { ...part.props, phases });
+      ? prepareBaseSupport(context, { ...part.props, phases })
+      : preparePoseKeys(context, { ...part.props, phases });
   }
 
   /** `exercise`'s inputs on a prepared clock. */
@@ -241,7 +233,7 @@ export namespace AutoMovieMotionHumanPose {
     | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return args.length === 1
       ? { type: "add", props: args[0] }
-      : poseAdd<Instant>(args[0], args[1]);
+      : preparePoseAdd<Instant>(args[0], args[1]);
   }
 
   /**
@@ -295,7 +287,7 @@ export namespace AutoMovieMotionHumanPose {
     | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return args.length === 1
       ? { type: "poseKeys", props: { ...args[0], channels: ["root"] } }
-      : poseRoot<Instant>(args[0], args[1]);
+      : preparePoseRoot<Instant>(args[0], args[1]);
   }
 
   /**
@@ -379,7 +371,14 @@ export namespace AutoMovieMotionHumanPose {
   export function lying(
     props: IAutoMovieMotionHumanPose.ILying,
   ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
-    return writeLyingOrientation(props);
+    const about: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    return angles(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(about(props.yaw), LAID_QUATERNION),
+        about(props.turn),
+      ),
+    );
   }
 
   /**
@@ -398,10 +397,7 @@ export namespace AutoMovieMotionHumanPose {
     context: IAutoMovieMotionHumanActionContext,
     base?: IAutoMoviePose,
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose {
-    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-      prepareResolveHumanPosture(context.body);
-    return (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose =>
-      resolve(posture, { base }).pose;
+    return AutoMovieMotionPoseCompiler.compile({ type: "resolve" })(context, base);
   }
 
   /**
@@ -421,7 +417,7 @@ export namespace AutoMovieMotionHumanPose {
     context: IAutoMovieMotionHumanActionContext,
     knee?: number,
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
-    return prepareLowerHumanPosture(context.body)(knee);
+    return AutoMovieMotionPoseCompiler.compile({ type: "lower", knee })(context);
   }
 
   /**
@@ -440,7 +436,7 @@ export namespace AutoMovieMotionHumanPose {
     posture: IAutoMovieMotionHumanPosture,
     origin: IAutoMovieRigidTransform,
   ): (now: IAutoMovieRigidTransform) => IAutoMovieMotionHumanPosture {
-    return prepareCarryHumanPosture(origin)(posture);
+    return AutoMovieMotionPoseCompiler.compile({ type: "carry", origin })(posture);
   }
 
   /**
@@ -457,13 +453,7 @@ export namespace AutoMovieMotionHumanPose {
   ): (
     posture: IAutoMovieMotionHumanPosture,
   ) => Record<AutoMovieHumanSide, IAutoMovieVector3> {
-    const hips: ReturnType<typeof prepareHipJoints> = prepareHipJoints(
-      context.body,
-    );
-    return (
-      posture: IAutoMovieMotionHumanPosture,
-    ): Record<AutoMovieHumanSide, IAutoMovieVector3> =>
-      hips(posture.root, humanPostureHeading(posture), posture.joints.hips);
+    return AutoMovieMotionPoseCompiler.compile({ type: "hips" })(context);
   }
 
   /**
@@ -482,18 +472,8 @@ export namespace AutoMovieMotionHumanPose {
   export function trajectory(
     props: IAutoMovieMotionHumanPose.ITrajectory,
   ): (t: number) => number[] {
-    return prepareHumanSampledTrajectory({
-      start: props.start,
-      end: props.end,
-      sample: props.sample,
-      tolerance: {
-        kind: "absolute",
-        absolute: props.tolerance ?? AutoMovieCoreFilmTolerance.REFINEMENT,
-      },
-      step: props.step ?? TRAJECTORY_STEP,
-      ...(props.marks === undefined ? {} : { marks: props.marks }),
-      ...(props.breaks === undefined ? {} : { breaks: props.breaks }),
-    });
+    const { sample, ...window } = props;
+    return AutoMovieMotionPoseCompiler.compile({ type: "trajectory", window })(sample);
   }
 
   /**
@@ -510,12 +490,9 @@ export namespace AutoMovieMotionHumanPose {
     context: IAutoMovieMotionHumanActionContext,
     props: Omit<IAutoMovieMotionHumanPose.IRest, "posture">,
   ): IAutoMovieResult<(posture: IAutoMovieMotionHumanPosture) => number, IAutoMovieMotionError, null> {
-    const support: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
-      prepareHumanFrame(context, props.support)().at(0);
-    if (!support.success) return support;
-    return {
-      ...support,
-      value: prepareHumanFloorRestHeight(context.body, support.value.position.y),
-    };
+    return AutoMovieMotionPoseCompiler.compile({ type: "rest", support: props.support })(context);
   }
 }
+
+const LAID_QUATERNION: IAutoMovieQuaternion =
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90);

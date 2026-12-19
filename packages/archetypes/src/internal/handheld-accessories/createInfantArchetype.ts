@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeInfant } from "../../props/equipment/AutoMovieArchetypeInfant";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
 import { INFANT_BANDS } from "./INFANT_BANDS";
 import { INFANT_UNITS } from "./INFANT_UNITS";
 

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStairs } from "../../architecture/building/AutoMovieArchetypeStairs";
+import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
 
 /**
  * Flight widths in metres by occupancy class.

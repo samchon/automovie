@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRake } from "../../props/tool/AutoMovieArchetypeRake";
+import type { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
 
 /** Each rake dimension's unit. */
 export const RAKE_UNITS: Readonly<

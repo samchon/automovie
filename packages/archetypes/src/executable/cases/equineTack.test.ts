@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeFrame } from "../../models/core/AutoMovieArchetypeFrame";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 const horse = (tack: AutoMovieArchetypeEquine.Tack, seed: number = 91) =>

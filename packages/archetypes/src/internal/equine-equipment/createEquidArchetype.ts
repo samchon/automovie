@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { EQUINE_JOINT_ANGLES } from "../equine-body-placement/EQUINE_JOINT_ANGLES";
 import { massEquineArchetype } from "../equine-body-placement/massEquineArchetype";
 import { declareQuadrupedBody } from "../quadruped-anatomy/declareQuadrupedBody";

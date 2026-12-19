@@ -1,7 +1,13 @@
 # src/primitives/human/chain/AutoMovieMotionHumanChainCore.ts#AutoMovieMotionHumanChainCore.prototype.play
 
-## @evidence ../../../../../src/primitives/human/chain/AutoMovieMotionHumanChainCore.ts#AutoMovieMotionHumanChainCore.prototype.play
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Template composition of the next act. It returns a new chain. `packages/motions/src/internal/human-action-chain/createHumanActionIntent.ts#createHumanActionIntent` turns the playing into an `IAutoMovieIntent` holding the subject, capability name, the playing and an optional anchor, without running the template, and Core's `AutoMovieCoreChain.next` appends it. Both only record.
+Motion primitive. Appends a template playing intent by calling src/internal/human-action-chain/createHumanActionIntent.ts#createHumanActionIntent and the core chain's next method, recording the template, parameters and anchor as declaration data.
 
-The template runs and its times are computed when the compiler's `packages/motions/src/internal/performance-schedule/resolveHumanPerformanceSchedule.ts#resolveHumanPerformanceSchedule` places the intent.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanChainCore.play uses createHumanActionIntent to build the intent record and AutoMovieCoreChain.next to wrap it; it does not evaluate the template or plan the action, which the Motion compiler does when constructing the performance.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanChainCore.prototype.play declares: Appends a template playing intent by calling src/internal/human-action-chain/createHumanActionIntent.ts#createHumanActionIntent and the core chain's next method, recording the template, parameters and anchor as declaration data. The public SDK test packages/motions/src/primitives/human/chain/AutoMovieMotionHumanChainCore.test.ts ("play appends a template with its parameters and anchor as the next action", "play refuses a duplicate anchor when the composition is prepared") composes two hold actions through AutoMovieMotionHumanChain.subject().play and AutoMovieMotionHumanPerformance.prepare, checks the segments keep the authored names and anchors in order with contiguous one-second spans and repeatable results, and checks duplicate anchors fail with a parameter finding on anchor naming the duplicate.

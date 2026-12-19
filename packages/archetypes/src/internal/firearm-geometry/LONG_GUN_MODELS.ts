@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 
 /**
  * Each kind's models whole, the default first: the Colt sheet's weights, 6.9 lb

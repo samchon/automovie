@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 
 /** Uses metres for lengths and kilograms for mass in bands and records. */
 export const ARMOUR_UNITS: Readonly<

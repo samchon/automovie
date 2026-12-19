@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePoloMallet } from "../../sport/equipment/AutoMovieArchetypePoloMallet";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
 import { POLO_MALLET_BANDS } from "./POLO_MALLET_BANDS";
 import { POLO_MALLET_UNITS } from "./POLO_MALLET_UNITS";
 import { declarePoloMallet } from "./declarePoloMallet";

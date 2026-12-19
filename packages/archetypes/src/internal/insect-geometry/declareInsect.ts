@@ -7,8 +7,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInsect } from "../../animals/wildlife/AutoMovieArchetypeInsect";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
 
 /** A standing honey bee with its wings spread level on two hinges. */
 export function declareInsect(
@@ -21,11 +20,11 @@ export function declareInsect(
   const { length, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeInsect.Dimension, number>
   >;
-  const axis: number = sumArchetypeTerms([ABDOMEN + CLEARANCE, length]);
-  const head: number = sumArchetypeTerms([HEAD, length]);
-  const thorax: number = sumArchetypeTerms([THORAX, length]);
-  const middle: number = sumArchetypeTerms([THORAX_AT, length]);
-  const leg: number = sumArchetypeTerms([LEG_RADIUS, length]);
+  const axis: number = (ABDOMEN + CLEARANCE) * length;
+  const head: number = HEAD * length;
+  const thorax: number = THORAX * length;
+  const middle: number = THORAX_AT * length;
+  const leg: number = LEG_RADIUS * length;
   const parts: IAutoMovieModelElement[] = [
     { id: "head", color: DARK, shape: { type: "sphere", radius: head } },
     { id: "thorax", color: DARK, shape: { type: "sphere", radius: thorax } },
@@ -36,8 +35,8 @@ export function declareInsect(
         type: "ring",
         profile: ABDOMEN_PROFILE.map(
           ([radius, z]: readonly [number, number]) => ({
-            x: sumArchetypeTerms([radius, length]),
-            y: sumArchetypeTerms([z, length]),
+            x: radius * length,
+            y: z * length,
           }),
         ),
         segments: 8,
@@ -48,7 +47,7 @@ export function declareInsect(
     {
       parent: {
         part: null,
-        offset: { y: axis, z: sumArchetypeTerms([0.5, length]) },
+        offset: { y: axis, z: 0.5 * length },
       },
       child: { part: "head", align: { z: "max" } },
     },
@@ -69,8 +68,8 @@ export function declareInsect(
       const knee: IAutoMovieModelAnchor = {
         part: "thorax",
         offset: {
-          x: sumArchetypeTerms([x * KNEE_OUT, length]),
-          z: sumArchetypeTerms([(root + foot) / 2, length]),
+          x: x * KNEE_OUT * length,
+          z: ((root + foot) / 2) * length,
         },
       };
       parts.push(
@@ -83,9 +82,9 @@ export function declareInsect(
             from: {
               part: "thorax",
               offset: {
-                x: sumArchetypeTerms([x * HIP_OUT, length]),
-                y: sumArchetypeTerms([-HIP_DOWN, length]),
-                z: sumArchetypeTerms([root, length]),
+                x: x * HIP_OUT * length,
+                y: -HIP_DOWN * length,
+                z: root * length,
               },
             },
             to: knee,
@@ -101,8 +100,8 @@ export function declareInsect(
             to: {
               part: null,
               offset: {
-                x: sumArchetypeTerms([x * FOOT_OUT, length]),
-                z: sumArchetypeTerms([1, middle], [foot, length]),
+                x: x * FOOT_OUT * length,
+                z: middle + foot * length,
               },
             },
           },
@@ -114,21 +113,21 @@ export function declareInsect(
       color: DARK,
       shape: {
         type: "strut",
-        radius: sumArchetypeTerms([ANTENNA_RADIUS, length]),
+        radius: ANTENNA_RADIUS * length,
         from: {
           part: "head",
           offset: {
-            x: sumArchetypeTerms([x * ANTENNA_ROOT, length]),
-            y: sumArchetypeTerms([ANTENNA_ROOT, length]),
-            z: sumArchetypeTerms([0.5, head]),
+            x: x * ANTENNA_ROOT * length,
+            y: ANTENNA_ROOT * length,
+            z: 0.5 * head,
           },
         },
         to: {
           part: null,
           offset: {
-            x: sumArchetypeTerms([x * ANTENNA_TIP[0], length]),
-            y: sumArchetypeTerms([1, axis], [ANTENNA_TIP[1], length]),
-            z: sumArchetypeTerms([ANTENNA_TIP[2], length]),
+            x: x * ANTENNA_TIP[0] * length,
+            y: axis + ANTENNA_TIP[1] * length,
+            z: ANTENNA_TIP[2] * length,
           },
         },
       },
@@ -136,18 +135,18 @@ export function declareInsect(
   }
 
   // The outlines run out from the root along X and ahead along Y.
-  const fore: number = sumArchetypeTerms([FOREWING, length]);
-  const chord: number = sumArchetypeTerms([CHORD, fore]);
-  const hind: number = sumArchetypeTerms([HINDWING, fore]);
-  const hindChord: number = sumArchetypeTerms([HIND_CHORD, chord]);
-  const thickness: number = sumArchetypeTerms([WING_THICKNESS, length]);
-  const trail: number = sumArchetypeTerms([-TRAIL, chord]);
-  const hindTrail: number = sumArchetypeTerms([1, trail], [-1, hindChord]);
+  const fore: number = FOREWING * length;
+  const chord: number = CHORD * fore;
+  const hind: number = HINDWING * fore;
+  const hindChord: number = HIND_CHORD * chord;
+  const thickness: number = WING_THICKNESS * length;
+  const trail: number = -TRAIL * chord;
+  const hindTrail: number = trail - hindChord;
   for (const [side, x] of SIDES) {
     const root = {
-      x: sumArchetypeTerms([x * WING_INSET, length]),
-      y: sumArchetypeTerms([WING_HEIGHT, thorax]),
-      z: sumArchetypeTerms([WING_ROOT, length]),
+      x: x * WING_INSET * length,
+      y: WING_HEIGHT * thorax,
+      z: WING_ROOT * length,
     } as const;
     parts.push(
       {
@@ -157,14 +156,14 @@ export function declareInsect(
         shape: {
           type: "extrusion",
           outer: [
-            { x: 0, y: sumArchetypeTerms([LEAD, chord]) },
+            { x: 0, y: LEAD * chord },
             {
-              x: sumArchetypeTerms([x, fore]),
-              y: sumArchetypeTerms([TIP_LEAD, chord]),
+              x: x * fore,
+              y: TIP_LEAD * chord,
             },
             {
-              x: sumArchetypeTerms([x * TIP_BACK, fore]),
-              y: sumArchetypeTerms([-TIP_TRAIL, chord]),
+              x: x * TIP_BACK * fore,
+              y: -TIP_TRAIL * chord,
             },
             { x: 0, y: trail },
           ],
@@ -181,10 +180,10 @@ export function declareInsect(
           outer: [
             { x: 0, y: trail },
             {
-              x: sumArchetypeTerms([x, hind]),
-              y: sumArchetypeTerms([1, trail], [-TIP_LEAD, hindChord]),
+              x: x * hind,
+              y: trail - TIP_LEAD * hindChord,
             },
-            { x: sumArchetypeTerms([x * TIP_BACK, hind]), y: hindTrail },
+            { x: x * TIP_BACK * hind, y: hindTrail },
             { x: 0, y: hindTrail },
           ],
           holes: [],
@@ -198,7 +197,7 @@ export function declareInsect(
           part: "thorax",
           offset: {
             ...root,
-            y: sumArchetypeTerms([1, root.y], [-0.5, thickness]),
+            y: root.y - 0.5 * thickness,
           },
           turn: { x: 90 },
         },

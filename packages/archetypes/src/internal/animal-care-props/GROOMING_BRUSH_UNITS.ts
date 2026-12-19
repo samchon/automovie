@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGroomingBrush } from "../../animals/equine/AutoMovieArchetypeGroomingBrush";
+import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equine/AutoMovieArchetypeGroomingBrush";
 
 /**
  * Each grooming brush dimension's unit; `AutoMovieArchetypeGroomingBrush.UNITS`

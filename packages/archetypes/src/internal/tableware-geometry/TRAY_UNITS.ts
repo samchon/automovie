@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
+import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const TRAY_UNITS: Readonly<

@@ -15,7 +15,7 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
 import { prepareHumanReferenceFace } from "./prepareHumanReferenceFace";
-import { prepareHumanReferenceDistance } from "./prepareHumanReferenceDistance";
+import { prepareHumanReferenceDistance } from "../motion-compiler/frame/prepareHumanReferenceDistance";
 import { prepareHumanReferenceLevel } from "./prepareHumanReferenceLevel";
 
 const up = { x: 0, y: 1, z: 0 };

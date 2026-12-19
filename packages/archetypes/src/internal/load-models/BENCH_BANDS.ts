@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
 import { BENCH_IPF } from "./BENCH_IPF";
 
 /** The band of each free dimension, by kind. */

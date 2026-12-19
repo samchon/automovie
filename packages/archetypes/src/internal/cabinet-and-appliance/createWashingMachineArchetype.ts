@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAppliance } from "../../architecture/interior/AutoMovieArchetypeAppliance";
-import type { AutoMovieArchetypeWashingMachine } from "../../architecture/interior/AutoMovieArchetypeWashingMachine";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
+import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 import { drawAppliance } from "./drawAppliance";
 

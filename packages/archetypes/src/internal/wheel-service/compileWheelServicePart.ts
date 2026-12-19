@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 /** Compile a stock service part, whose one dimension is its scenic mass. */

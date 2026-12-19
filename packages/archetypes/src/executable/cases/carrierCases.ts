@@ -1,10 +1,10 @@
-import { AutoMovieArchetypeCargoPod } from "../../props/container/AutoMovieArchetypeCargoPod";
-import { AutoMovieArchetypeCarryBasket } from "../../props/container/AutoMovieArchetypeCarryBasket";
-import { AutoMovieArchetypePlankCoffer } from "../../props/container/AutoMovieArchetypePlankCoffer";
-import { AutoMovieArchetypeScenicBasket } from "../../props/container/AutoMovieArchetypeScenicBasket";
-import { AutoMovieArchetypeSqueezeTube } from "../../props/container/AutoMovieArchetypeSqueezeTube";
-import { AutoMovieArchetypeZipperPouch } from "../../props/container/AutoMovieArchetypeZipperPouch";
-import { AutoMovieArchetypeServingTray } from "../../props/household/AutoMovieArchetypeServingTray";
+import { AutoMovieArchetypeCargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
+import { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
+import { AutoMovieArchetypePlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
+import { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
+import { AutoMovieArchetypeSqueezeTube } from "../../models/props/container/AutoMovieArchetypeSqueezeTube";
+import { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
+import { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLandingMat } from "../../sport/equipment/AutoMovieArchetypeLandingMat";
+import type { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
 
 /** Each landing mat dimension's unit. */
 export const LANDING_MAT_UNITS: Readonly<

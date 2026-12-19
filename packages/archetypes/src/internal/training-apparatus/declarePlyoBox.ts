@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePlyoBox } from "../../gym/AutoMovieArchetypePlyoBox";
+import type { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
 
 /** A closed wooden box on the floor, stepped or jumped onto. */
 export function declarePlyoBox(

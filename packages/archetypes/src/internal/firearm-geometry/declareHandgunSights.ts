@@ -1,7 +1,6 @@
 import type { IAutoMovieModelSite } from "@automovie/interface";
 
 import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
-import { sumDrawnSizes } from "./sumDrawnSizes";
 
 /**
  * The line of aim over a handgun's part `barrel` and the barrel's muzzle.
@@ -33,7 +32,7 @@ export function declareHandgunSights(
       kind: "surface",
       at: {
         ...breech,
-        offset: { y, z: sumDrawnSizes(-behind, [1, radius]) },
+        offset: { y, z: radius - behind },
       },
     },
     {

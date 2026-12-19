@@ -50,6 +50,7 @@ import { gripDigitBones } from "./gripDigitBones";
 import { prepareAcquisition } from "./prepareAcquisition";
 import { prepareAffordance } from "./prepareAffordance";
 import { prepareBoxAcquisitions } from "./prepareBoxAcquisitions";
+import { planMaterialGrip } from "./planMaterialGrip";
 import { prepareLaid } from "./prepareLaid";
 import { prepareRigid } from "./prepareRigid";
 import { prepareStill } from "./prepareStill";
@@ -65,13 +66,7 @@ export function planGrip<Instant extends string>(
   others?: readonly IAutoMovieCurlChainUntilContact.ICollider[],
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   if (input.target.type === "material")
-    return humanValidationFailure(context, [{
-      kind: "parameter",
-      axis: "target",
-      value: input.target,
-      reason: "a material particle has no named grip site",
-      fix: "name a prop affordance or a body site",
-    }], input.phases.time(input.time));
+    return planMaterialGrip(context, input);
   const props: typeof input & { target: typeof input.target } = {
     ...input,
     target: input.target,
@@ -390,6 +385,7 @@ export function planGrip<Instant extends string>(
       ...(props.back === undefined ? {} : { back: props.back }),
       ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
       ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
+      carrierRecourse: props.carrierRecourse,
       ...(props.beneath === undefined ? {} : { beneath: props.beneath }),
     });
   const approached: ReturnType<typeof arm> = arm(stages);

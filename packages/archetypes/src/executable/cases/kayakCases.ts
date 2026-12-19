@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeKayak } from "../../vehicles/water/AutoMovieArchetypeKayak";
+import { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The Pungo 120 sea kayak, whose figures its maker states. */

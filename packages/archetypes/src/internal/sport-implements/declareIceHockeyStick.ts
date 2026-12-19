@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeIceHockeyStick } from "../../sport/equipment/AutoMovieArchetypeIceHockeyStick";
-import type { AutoMovieArchetypeStick } from "../../sport/equipment/AutoMovieArchetypeStick";
+import type { AutoMovieArchetypeIceHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeIceHockeyStick";
+import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
 import { ICE_HOCKEY_STICK_BLADE } from "./ICE_HOCKEY_STICK_BLADE";
 
 /** A thin blade reaching out from its heel, with a rectangular shaft on it. */

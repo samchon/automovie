@@ -1,6 +1,6 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 
 /**
  * The lowest point of a limb's sole: the middle of the digit's flat end where

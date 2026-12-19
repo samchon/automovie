@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRing } from "../../gym/AutoMovieArchetypeRing";
+import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
 
 /** Each ring dimension's unit. */
 export const RING_UNITS: Readonly<

@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeSwing } from "../../architecture/structure/AutoMovieArchetypeSwing";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSwing } from "../../models/architecture/structure/AutoMovieArchetypeSwing";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { declareSwingSeat } from "./declareSwingSeat";
 

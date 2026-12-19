@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareBars } from "../vehicle-structures/declareBars";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import { EQUINE_SADDLE_TREE_CHANNEL } from "./EQUINE_SADDLE_TREE_CHANNEL";
@@ -40,26 +39,20 @@ export function declareEquineSaddleTree(
   const { deck, gripRadius, gripHalf, gripRise } = EQUINE_SADDLE_TREE_STOCK;
   const top: number = deck;
   const bottom: number = top - deck / 2;
-  const rear: number = sumArchetypeTerms([-0.5, d.seatSize]);
-  const front: number = sumArchetypeTerms([0.5, d.seatSize]);
+  const crest: number = top + gripRise;
+  const thickness: number = top - bottom;
+  const rear: number = -d.seatSize / 2;
+  const front: number = d.seatSize / 2;
   const ramp: number = gripRise + gripRadius;
   const broad: number = EQUINE_SADDLE_TREE_WIDTHS.broad / 2;
   const waist: number = EQUINE_SADDLE_TREE_WIDTHS.twist / 2;
-  const panBack: ISection = {
-    z: sumArchetypeTerms([1, rear], [ramp]),
-    half: broad,
-    top,
-  };
+  const panBack: ISection = { z: rear + ramp, half: broad, top };
   const panFront: ISection = { z: bar - ramp, half: broad, top };
   const twist: ISection = { z: bar, half: waist, top };
-  const pommel: ISection = {
-    z: sumArchetypeTerms([1, front], [-ramp]),
-    half: waist,
-    top,
-  };
+  const pommel: ISection = { z: front - ramp, half: waist, top };
   const leather = { color: "#4a3324" } as const;
   // The pan's length, which the shell's box and its seat both take.
-  const pan: number = sumArchetypeTerms([1, panFront.z], [-1, panBack.z]);
+  const pan: number = panFront.z - panBack.z;
 
   const cornersOf = ({ z, half, top: y }: ISection): IAutoMovieModelPoint[] =>
     [-half, half].flatMap((x) => [
@@ -124,7 +117,7 @@ export function declareEquineSaddleTree(
         shape: {
           type: "box",
           width: 2 * broad,
-          height: top - bottom,
+          height: thickness,
           depth: pan,
         },
       },
@@ -133,11 +126,11 @@ export function declareEquineSaddleTree(
       join("saddle-pommel", pommel, {
         z: front,
         half: trick ? EQUINE_SADDLE_SEAT_WIDTH / 2 : waist,
-        top: top + gripRise,
+        top: crest,
       }),
       join(
         "saddle-cantle",
-        { z: rear, half: gripHalf, top: top + gripRise },
+        { z: rear, half: gripHalf, top: crest },
         panBack,
       ),
       ...panel("pan", panBack, panFront),
@@ -148,8 +141,8 @@ export function declareEquineSaddleTree(
           ...leather,
           share: 0,
           radius: gripRadius,
-          from: placeEquineBack({ x: -gripHalf, y: top + gripRise, z }),
-          to: placeEquineBack({ x: gripHalf, y: top + gripRise, z }),
+          from: placeEquineBack({ x: -gripHalf, y: crest, z }),
+          to: placeEquineBack({ x: gripHalf, y: crest, z }),
         })),
       ),
     ],
@@ -176,7 +169,7 @@ export function declareEquineSaddleTree(
             id,
             kind: "handle",
             symmetry: "none",
-            at: placeEquineBack({ y: top + gripRise, z }),
+            at: placeEquineBack({ y: crest, z }),
             grip: "power",
             aperture: 2 * gripRadius,
             length: 2 * gripHalf,

@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKeyboard } from "../../props/instrument/AutoMovieArchetypeKeyboard";
+import type { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
 import { KEYBOARD_HARDWARE_LID } from "./KEYBOARD_HARDWARE_LID";
 import { KEYBOARD_HARDWARE_LID_THICKNESS } from "./KEYBOARD_HARDWARE_LID_THICKNESS";
 import { declareKeyboard } from "./declareKeyboard";

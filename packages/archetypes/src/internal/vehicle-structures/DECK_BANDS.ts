@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeDeck } from "../../vehicles/water/AutoMovieArchetypeDeck";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
 import { DECK_ISO_5480_SOURCE } from "../watercraft-geometry/DECK_ISO_5480_SOURCE";
 
 /**

@@ -1,5 +1,13 @@
 # src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.ts#AutoMovieMotionHumanGroup.wave
 
-## @evidence ../../../../../../src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.ts#AutoMovieMotionHumanGroup.wave
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive for a stadium wave. It returns one declared `passing` cue track per member from `packages/motions/src/internal/group/groupWave.ts#groupWave`, each anchored to that member's root with the wave's direction, time, speed (12 m/s unless stated) and width (9 m). No arrival time is computed: the film compiler reads each seat's position and places the cues in `packages/motions/src/internal/motion-compiler/film/cues/placeCueTrack.ts#placeCueTrack` with `packages/motions/src/internal/motion-compiler/film/cues/placePassingCues.ts#placePassingCues`.
+Motion primitive. Returns one passing cue declaration per member from src/internal/group/groupWave.ts#groupWave using the authored direction, start, cited 12 m/s speed and 9 m width; the compiler places the cues.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanGroup.wave delegates to groupWave, which maps each member to a passing declaration carrying the cited Farkas et al. speed and width; no arrival time is computed in the primitive.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanGroup.wave places each seated member's wave rise, peak and down times from the front, direction, start, speed and width. The public SDK test 'places each member's wave rise, peak and down time from the front, direction, start, speed and width' in packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.test.ts verifies member cue tracks and arrival order; the group performance tests resolve their rise instants through the public performance.

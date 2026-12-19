@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanTextile.ts#AutoMovieMotionHumanTextile.shakeSheet
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanTextile.ts#AutoMovieMotionHumanTextile.shakeSheet
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for snapping a soft sheet out and catching it. Paths are under `packages/motions/src/`. The method lists the `opened`, `snapped` and `caught` arrivals from the caller's three strokes, with `snapped` decisive, and hands them to `internal/textile-actions/handleTextile.ts#handleTextile`. The helper states a `gripOn` declaration per hand with `primitives/human/authoring/custody/AutoMovieMotionHumanGrip.ts#AutoMovieMotionHumanGrip.on` and phases of the caller's seconds, and runs `internal/layered-action/performLayered.ts#performLayered`, built by `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The compiler's `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` computes the hands' motion; the template computes nothing.
+Motion template. Composes the sheet open, snap and catch strokes through src/internal/textile-actions/handleTextile.ts#handleTextile with the authored course, events opened, snapped and caught and decisive snapped.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanTextile.shakeSheet calls handleTextile to declare both grips, the three stroke transports and release events from its parameters; the Motion compiler solves the hand paths and timing.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The source function `AutoMovieMotionHumanTextile.shakeSheet` opens a soft sheet, snaps it through the unsupported span and checks it at the catch pose before release through `opened`, `snapped`, `caught` and `released`; its test `opens, snaps and catches a sheet on its three authored keys` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTextile.test.ts` specifies decisive `snapped`, opened/snapped/caught/released cue times 0.5, 0.75, 1 and 1.25 s, and a longer authored snap lengthening the phrase end.

@@ -7,11 +7,22 @@ import type {
 import { powBinary64 } from "../binary64/binary64Operations";
 import { periodicBSplineWeights } from "../periodic-bspline/periodicBSplineWeights";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { prepareSketchSection } from "./prepareSketchSection";
 
 /** Parameterize a retained section curve on the wrapped interval `[0, 1)` . */
 export function parameterizeSweepSection(
   section: Exclude<IAutoMovieSweepSection, IAutoMovieSweepSectionRadial>,
 ): IAutoMovieParameterizeSweepSection.IResult {
+  if (section.type === "sketch") {
+    const prepared = prepareSketchSection(section);
+    return {
+      segments: prepared.segments,
+      point: (t: number): IAutoMovieSweepSection.IPoint => {
+        const sample = prepared.sample(t);
+        return { x: sample.x, y: sample.y };
+      },
+    };
+  }
   if (section.type === "superellipse") {
     const half: number[] = [
       section.right,

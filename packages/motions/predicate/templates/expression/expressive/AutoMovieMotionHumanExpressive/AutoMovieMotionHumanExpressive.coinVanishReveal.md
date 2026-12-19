@@ -1,7 +1,13 @@
 # src/templates/expression/expressive/AutoMovieMotionHumanExpressive.ts#AutoMovieMotionHumanExpressive.coinVanishReveal
 
-## @evidence ../../../../../src/templates/expression/expressive/AutoMovieMotionHumanExpressive.ts#AutoMovieMotionHumanExpressive.coinVanishReveal
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Template composition of the reveal after a coin vanish, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>` from `packages/motions/src/internal/expressive/expressiveCoinVanishReveal.ts#expressiveCoinVanishReveal`. The builder states three fixed phases from the authored seconds, a `custodyCarry` declaration that keeps the coin in the hand opposite the displaying side and a `handSequence` declaration that opens the authored digit shape and restores the entry angles. It decides no value beyond choosing the other side.
+Motion template. Returns the prepared coin-vanish reveal from src/internal/expressive/expressiveCoinVanishReveal.ts#expressiveCoinVanishReveal, composing the retained coin grip with the empty hand's opening, display and recovery digit sequence and cited timing.
 
-The builder's composition `packages/motions/src/internal/expressive/EXPRESSIVE_COIN_VANISH_REVEAL.ts#EXPRESSIVE_COIN_VANISH_REVEAL` is built once by `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The compiler computes the carried hold in `packages/motions/src/internal/custody/prepareCustodyCarry.ts#prepareCustodyCarry` and the digits in `packages/motions/src/internal/gesture-vocabulary/phrases/prepareHumanHandSequence.ts#prepareHumanHandSequence`.
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanExpressive.coinVanishReveal delegates to expressiveCoinVanishReveal, which builds the held-coin contact, digit pose keys and phase declarations from authored shapes and seconds; the Motion compiler solves the finger poses and clearance.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanExpressive.coinVanishReveal declares: Returns the prepared coin-vanish reveal from src/internal/expressive/expressiveCoinVanishReveal.ts#expressiveCoinVanishReveal, composing the retained coin grip with the empty hand's opening, display and recovery digit sequence and cited timing. The public SDK test packages/motions/src/templates/expression/expressive/AutoMovieMotionHumanExpressive.test.ts ("expressive plan", "Exercise the fingerspelling, wall mime and coin reveal templates") exercises this behavior through the public SDK and checks the compiled result.

@@ -10,8 +10,8 @@ import type {
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanVariationStrike } from "../seeded-variation/humanVariationStrike";
 import { motionHumanVariation } from "../seeded-variation/motionHumanVariation";
-import { varyHumanAccuracy } from "../seeded-variation/varyHumanAccuracy";
-import { varyHumanOffset } from "../seeded-variation/varyHumanOffset";
+import { varyAccuracy as varyHumanAccuracy } from "../motion-compiler/variation/varyAccuracy";
+import { varyOffset as varyHumanOffset } from "../motion-compiler/variation/varyOffset";
 import { IDENTITY } from "./IDENTITY";
 import { measureFrameTargetDistance } from "./measureFrameTargetDistance";
 

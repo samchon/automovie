@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanObjectArticulateSite } from "../../../object-articulation/readHumanObjectArticulateSite";
+import { readObjectArticulateSite as readHumanObjectArticulateSite } from "../../../motion-compiler/film/readObjectArticulateSite";
 import { readHumanPropBinding } from "../../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import { locateHumanObjectFinding } from "../../../object-articulation/locateHumanObjectFinding";

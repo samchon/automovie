@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypePolearm } from "../../weapons/AutoMovieArchetypePolearm";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
 import { POLEARM_LANCE_HEADS_SOURCE } from "./POLEARM_LANCE_HEADS_SOURCE";
 import { POLEARM_LANCE_HEAD_SOURCE } from "./POLEARM_LANCE_HEAD_SOURCE";
 import { POLEARM_LANCE_SOURCE } from "./POLEARM_LANCE_SOURCE";

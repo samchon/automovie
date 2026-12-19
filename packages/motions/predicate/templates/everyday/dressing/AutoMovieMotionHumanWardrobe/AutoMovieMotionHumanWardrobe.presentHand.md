@@ -1,5 +1,13 @@
 # src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.presentHand
 
-## @evidence ../../../../../src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.presentHand
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template offering a hand; returns `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. `packages/motions/src/internal/apparel/presentHand.ts#presentHand` declares a proportional frame from constant body shares (`packages/motions/src/internal/apparel/present-hand/INWARD.ts#INWARD`, data) and a `reachArm` operand between two `transport` lengths. `packages/motions/src/internal/apparel/PRESENT_HAND.ts#PRESENT_HAND` (data composition, motion compiler through `prepareBuiltinMotion` and `AutoMovieMotionCompiler.human`) is applied to it. The motion compiler turns the shares into a position and solves the arm in `packages/motions/src/internal/reach/reachArm.ts#reachArm`, and times the travel in `packages/motions/src/internal/phase-clock/measurePhaseLength.ts#measurePhaseLength`.
+Motion template. Returns the prepared palm-down hand presentation from src/internal/apparel/presentHand.ts#presentHand for the performer, hand and hold, composing reach, hold and return declarations for the Motion compiler.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanWardrobe.presentHand delegates to preparePresentHand, whose phases and reach goals are emitted as declarations from parameters and cited data; the Motion compiler solves the pose.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanWardrobe.presentHand declares: Returns the prepared palm-down hand presentation from src/internal/apparel/presentHand.ts#presentHand for the performer, hand and hold, composing reach, hold and return declarations for the Motion compiler. The public SDK feature cases in packages/motions/src/executable/cases/feature/dressFeatures.ts ("dress-tip-hat", "pickUp", "dress"); packages/motions/src/executable/cases/feature/ringFeatures.ts ("dress-slip-ring", "present", "slip") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

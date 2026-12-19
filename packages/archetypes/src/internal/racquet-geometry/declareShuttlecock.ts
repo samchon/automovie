@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelLaw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShuttlecock } from "../../sport/ball/AutoMovieArchetypeShuttlecock";
+import type { AutoMovieArchetypeShuttlecock } from "../../models/sport/ball/AutoMovieArchetypeShuttlecock";
 import { SHUTTLECOCK_FEATHERS } from "./SHUTTLECOCK_FEATHERS";
 
 /**

@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { BOWLING_PIN_CROWN } from "./BOWLING_PIN_CROWN";
 import { BOWLING_PIN_PROFILE } from "./BOWLING_PIN_PROFILE";
 

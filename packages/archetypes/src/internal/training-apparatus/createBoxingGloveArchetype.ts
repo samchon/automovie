@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBoxingGlove } from "../../gym/AutoMovieArchetypeBoxingGlove";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieArchetypeBoxingGlove";
 import { BOXING_GLOVE_BANDS } from "./BOXING_GLOVE_BANDS";
 import { BOXING_GLOVE_UNITS } from "./BOXING_GLOVE_UNITS";
 import { BOXING_GLOVE_WEIGHTS } from "./BOXING_GLOVE_WEIGHTS";

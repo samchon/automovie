@@ -1,14 +1,11 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
-  IAutoMovieModelLaw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBaseballBat } from "../../sport/equipment/AutoMovieArchetypeBaseballBat";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
 import { CLUB_BUILD_BARREL } from "./CLUB_BUILD_BARREL";
 import { CLUB_BUILD_HANDS } from "./CLUB_BUILD_HANDS";
 import { CLUB_BUILD_KNOB } from "./CLUB_BUILD_KNOB";
@@ -33,42 +30,19 @@ export function declareBaseballBat(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeBaseballBat.Dimension, number>
     >;
-  const thick: number = sumArchetypeTerms([0.5, diameter]);
-  const slim: number = sumArchetypeTerms([0.5, handleDiameter]);
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeBaseballBat.Dimension>[]
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      dimensions.values as Readonly<
-        Record<AutoMovieArchetypeBaseballBat.Dimension, number>
-      >,
-    );
-  const handle: number = sum({ factor: 0.3, powers: { length: 1 } });
-  const barrel: number = sum(
-    { factor: 1, powers: { length: 1 } },
-    { factor: -CLUB_BUILD_BARREL },
-  );
+  const thick: number = 0.5 * diameter;
+  const slim: number = 0.5 * handleDiameter;
+  const handle: number = 0.3 * length;
+  const barrel: number = length - CLUB_BUILD_BARREL;
   // Where the `k`th of the three steps from the handle to the barrel ends.
   const rise = (k: number): number =>
-    sum(
-      { factor: 0.3 + (0.7 * k) / 3, powers: { length: 1 } },
-      { factor: (-CLUB_BUILD_BARREL * k) / 3 },
-    );
+    (0.3 + (0.7 * k) / 3) * length - (CLUB_BUILD_BARREL * k) / 3;
   // The two hands' run is the handle above the knob, and at most their own
   // width; `part` is that share of it.
   const part = (share: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 0.3 * share, powers: { length: 1 } },
-          { factor: -CLUB_BUILD_KNOB_LENGTH * share },
-        ],
-        most: CLUB_BUILD_HANDS * share,
-      },
-      dimensions.values as Readonly<
-        Record<AutoMovieArchetypeBaseballBat.Dimension, number>
-      >,
+    Math.min(
+      CLUB_BUILD_HANDS * share,
+      (0.3 * length - CLUB_BUILD_KNOB_LENGTH) * share,
     );
   const span: number = part(1);
   const half: number = part(0.5);
@@ -116,10 +90,7 @@ export function declareBaseballBat(
       ...[1, 2, 3].map((k) =>
         round(
           `taper-${k}`,
-          sum(
-            { factor: (4 - k) / 8, powers: { handleDiameter: 1 } },
-            { factor: k / 8, powers: { diameter: 1 } },
-          ),
+          ((4 - k) / 8) * handleDiameter + (k / 8) * diameter,
           rise(k - 1),
           rise(k),
         ),

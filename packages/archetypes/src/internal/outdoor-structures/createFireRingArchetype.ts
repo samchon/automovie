@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeFireRing } from "../../nature/AutoMovieArchetypeFireRing";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
 import { FIRE_RING_BANDS } from "./FIRE_RING_BANDS";
 import { FIRE_RING_UNITS } from "./FIRE_RING_UNITS";
 import type { IFireRingChoices } from "./IFireRingChoices";

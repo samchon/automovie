@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
+import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
 import { TRAY_BANDS } from "./TRAY_BANDS";
 import { TRAY_MODELS } from "./TRAY_MODELS";
 import { TRAY_UNITS } from "./TRAY_UNITS";

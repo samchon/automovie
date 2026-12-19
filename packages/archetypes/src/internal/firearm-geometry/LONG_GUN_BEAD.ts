@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 
 /**
  * A bead's or a front sight's height above the barrel's line, which no maker or

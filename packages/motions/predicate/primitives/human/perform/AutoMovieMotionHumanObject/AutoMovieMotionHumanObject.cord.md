@@ -1,7 +1,13 @@
 # src/primitives/human/perform/AutoMovieMotionHumanObject.ts#AutoMovieMotionHumanObject.cord
 
-## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionHumanObject.ts#AutoMovieMotionHumanObject.cord
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Declares a soft cord strung between the two ends of a named span of an owner prop. It returns a prop that takes the owner's frame, has no points of its own and records `soft` as a `cord` with the owner's subject, the span and the authored mass and contact.
+Motion primitive. It declares a soft cord prop hung between the ends of a span on an owner's model; the Motion compiler solves the cord's sag, contacts and motion within its length.
 
-The length limit between the ends and any gripping hand is the compiler's job; this function only records the request.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and returns a literal prop record whose `soft` field names the cord's owner, span, mass and contact data; no shape or position is computed.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanObject.cord: Motion primitive. It declares a soft cord prop hung between the ends of a span on an owner's model; the Motion compiler solves the cord's sag, contacts and motion within its length. The public SDK test `packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts` ("object cord builds a soft cord prop on the owner") exercises `AutoMovieMotionHumanObject.cord` directly and asserts that object cord builds a soft cord prop on the owner.

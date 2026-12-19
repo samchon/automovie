@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.overShoulderGlance
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.overShoulderGlance
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for a glance behind one shoulder. Paths are under `packages/motions/src/`. It fixes the recruitment to `trunk` and calls `internal/everyday/everydayLook.ts#everydayLook` without a field, which states the cue wait, the turn and the dwell with `internal/everyday/declareDrawnLook.ts#declareDrawnLook` for `internal/everyday/EVERYDAY_LOOK.ts#EVERYDAY_LOOK` (built by `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`). The `lookAt` is computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Returns the over-shoulder orienting look from src/internal/everyday/everydayLook.ts#everydayLook by fixing recruit to "trunk" for the authored target, cue and manner.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanEveryday.overShoulderGlance delegates to everydayLook with the trunk recruit choice, which composes the orienting look declaration through Motion compiler primitives; it computes no gaze recruitment.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanEveryday.overShoulderGlance declares: Returns the over-shoulder orienting look from src/internal/everyday/everydayLook.ts#everydayLook by fixing recruit to "trunk" for the authored target, cue and manner. The public SDK test packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.test.ts ("crouch prepares its requested balance at the named hold", "a shoulder glance recruits the trunk beyond the ordinary look field", "seated hold shares the turn and return cues and refuses a standing entry") exercises this behavior through the public SDK and checks the compiled result.

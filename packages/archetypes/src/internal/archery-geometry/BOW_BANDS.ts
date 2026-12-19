@@ -1,9 +1,9 @@
 import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import { BOW_EASTON_SOURCE } from "./BOW_EASTON_SOURCE";
 import { BOW_HORSE_BOW_SOURCE } from "./BOW_HORSE_BOW_SOURCE";
 import { BOW_KSL_SOURCE } from "./BOW_KSL_SOURCE";

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeShot } from "../../sport/equipment/AutoMovieArchetypeShot";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeShot } from "../../models/sport/equipment/AutoMovieArchetypeShot";
 import { SHOT_BANDS } from "./SHOT_BANDS";
 import { SHOT_UNITS } from "./SHOT_UNITS";
 import { declareShot } from "./declareShot";

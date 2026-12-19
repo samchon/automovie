@@ -43,15 +43,16 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { plan } from "../../nonhuman-locomotion/legged-motion/plan";
-import { move as prepareMove } from "../../nonhuman-locomotion/legged-motion/move";
+import { placeLeggedMove } from "../../nonhuman-locomotion/legged-motion/placeLeggedMove";
+import { planFootfalls } from "../../nonhuman-locomotion/legged-motion/planFootfalls";
+import { prepareLeggedTableReading } from "../../nonhuman-locomotion/leggedTable-operations/prepareLeggedTableReading";
 import { validateLeggedPreparation } from "../../nonhuman-locomotion/validateLeggedPreparation";
 import { EQUINE_GAIT_TABLE } from "../../quadruped-gait/EQUINE_GAIT_TABLE";
 import { finishAnimalDraft } from "../../animal-leading/finishAnimalDraft";
 import { vehicleEntities } from "../../test/motions/vehicleEntities";
 import { requireArchetypeFixture } from "../../test/requireArchetypeFixture";
-import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
-import { AutoMovieMotionFactory } from "../../../primitives/compiler/AutoMovieMotionFactory";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionFactory } from "../../../compiler/AutoMovieMotionFactory";
 import { bindMotionEntity } from "../bindMotionEntity";
 import type { IMotionRun } from "../IMotionRun";
 import type { IMotionPoseProjection } from "../IMotionPoseProjection";
@@ -69,8 +70,10 @@ import { prepareLeggedTransportBinding } from "./prepareLeggedTransportBinding";
 function move(
   props: IAutoMovieMotionLegged.IMove<string, string, string, string>,
 ): IAutoMovieMotionLegged.IMoveResult {
+  const reading = prepareLeggedTableReading(props);
+  const planned = planFootfalls(props, reading);
   return validateLeggedPreparation(
-    prepareMove(props),
+    placeLeggedMove(props, props, reading, planned),
     ({ plan, footfalls }): IAutoMovieMotionLeggedMoved => ({ plan, footfalls }),
     "move",
     props.entity.id,
@@ -296,7 +299,7 @@ test("each timing refusal keeps its own address and skips terrain", (): void => 
   const invalid: typeof timing = { ...timing, body: { ...timing.body, withers: 0, hip: 0 } };
   const refused: ILeggedTransport<string, string> = compileLeggedTransport(invalid);
   assert.deepEqual(refused.footfalls(), validateLeggedPreparation(
-    plan(invalid),
+    planFootfalls(invalid, prepareLeggedTableReading(invalid)),
     ({ value }) => value,
     "plan",
   ));

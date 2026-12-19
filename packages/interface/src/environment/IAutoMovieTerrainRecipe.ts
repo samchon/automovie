@@ -11,12 +11,12 @@ import type { IAutoMovieTerrainRecipeReliefRolling } from "./IAutoMovieTerrainRe
 /** One world-aligned terrain parcel with shared grading, support and appearance. */
 export interface IAutoMovieTerrainRecipe {
   /**
-   * Width along positive X and depth along positive Z in metres from the module
+   * Width along positive X and depth along positive Z in metres from the terrain
    * origin. Both are strictly positive.
    */
   size: IAutoMovieTerrainRecipe.ISize;
 
-  /** Base relief, defaulting to level at the module origin's height. */
+  /** Base relief, defaulting to level at the terrain origin's height. */
   relief?: IAutoMovieTerrainRecipe.IRelief;
 
   /** Opaque linear ground color, defaulting to an earth-colored swatch. */
@@ -210,7 +210,7 @@ export namespace IAutoMovieTerrainRecipe {
   export interface IWater {
     /** Strictly interior local XZ outline. */
     outline: readonly IXzPoint[];
-    /** Water level in metres above the module origin. */
+    /** Water level in metres above the terrain origin. */
     height: number;
     /** Opaque linear RGB, defaulting to a muted blue swatch. */
     color?: IAutoMovieColor;

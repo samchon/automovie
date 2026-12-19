@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.ts#AutoMovieMotionHumanPose.angles
 
-## @evidence ../../../../../../src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.ts#AutoMovieMotionHumanPose.angles
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive giving the yaw, pitch and roll form of a rotation, returned as `Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll">`. It calls `packages/motions/src/internal/body-kinematics/humanPostureHeadingAngles.ts#humanPostureHeadingAngles`, which rotates the world axes by the caller's quaternion and reads Y-X-Z angles with a gimbal branch at a vertical pitch.
+Motion primitive. Converts a root rotation to yaw, pitch and roll through src/internal/body-kinematics/humanPostureHeadingAngles.ts#humanPostureHeadingAngles, a fixed-axis decomposition of the supplied quaternion alone.
 
-The value depends on the passed rotation alone, the inverse restatement of `heading`; no body, scene or other action enters, so it is not a motion calculation.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanPose.angles calls compiler-shared humanPostureHeadingAngles, which rotates the three basis axes with AutoMovieCoreQuaternion and applies the documented atan2/asin formulas and gimbal branch; it reads no body, scene or neighbour and performs only input-parameter conversion.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanPose.angles declares: Converts a root rotation to yaw, pitch and roll through src/internal/body-kinematics/humanPostureHeadingAngles.ts#humanPostureHeadingAngles, a fixed-axis decomposition of the supplied quaternion alone. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.test.ts ("a planted foot stays on its goal while the root is lowered to reach it", "the hip reader puts both hip joints where the resolved posture shows them", "a carried posture turns and moves with its frame, its heading included") exercises this behavior through the public SDK and checks the compiled result.

@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieEnvironmentFurnishing,
-  IAutoMovieEnvironmentModule,
+  IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
   IAutoMovieFurnishingLayout,
   IAutoMovieFurnishingPiece,
+  IAutoMovieModel,
   IAutoMoviePropSpec,
 } from "@automovie/interface";
 
@@ -116,17 +116,16 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *
    * @param props The model and any existing prop claims, articulation or asset
    *   reference.
-   * @returns The module that states the prop.
+   * @returns The object declaration that states the prop.
    */
   export function prop(
     props: Readonly<
-      Pick<IAutoMoviePropSpec, "model" | "placement" | "modelRef"> &
+      { model: IAutoMovieModel | IAutoMovieEnvironmentModelSource } &
+        Pick<IAutoMoviePropSpec, "placement" | "modelRef"> &
         Partial<Pick<IAutoMoviePropSpec, "articulation">>
     >,
-  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentObject> {
-    return (): ReturnType<
-      IAutoMovieEnvironmentModule<IAutoMovieEnvironmentObject>
-    > => ({ success: true, value: createEnvironmentProp(props) });
+  ): IAutoMovieEnvironmentObject {
+    return createEnvironmentProp(props);
   }
 
   /**
@@ -139,14 +138,15 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * `table-1/stack`, the support for a cup, or `table-1/chair-near/seat`.
    *
    * @param params The room layout and positive number of dining tables.
-   * @returns A room module, whose seed draws the models. Placement reports the
-   *   table capacity or the clearance that prevents furnishing.
+   * @param seed Seeds the models.
+   * @returns The room declaration, or the findings of a room, aisle or gap that
+   *   cannot be read.
    */
   export function cafeKit(
     params: ICafeKitParams,
-  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentFurnishing> {
-    return (seed?: number): ReturnType<typeof createCafeKit> =>
-      createCafeKit(params, seed);
+    seed?: number,
+  ): ReturnType<typeof createCafeKit> {
+    return createCafeKit(params, seed);
   }
 
   /**
@@ -162,14 +162,15 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * a coarse layout rule, not an accessibility claim.
    *
    * @param params The room layout and the positive number of desks.
-   * @returns A room module, whose seed draws the models. Placement reports the
-   *   desk capacity or the clearance that prevents furnishing.
+   * @param seed Seeds the models.
+   * @returns The room declaration, or the findings of a room, aisle or gap that
+   *   cannot be read.
    */
   export function officeKit(
     params: IOfficeKitParams,
-  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentFurnishing> {
-    return (seed?: number): ReturnType<typeof createOfficeKit> =>
-      createOfficeKit(params, seed);
+    seed?: number,
+  ): ReturnType<typeof createOfficeKit> {
+    return createOfficeKit(params, seed);
   }
 
   /**
@@ -186,14 +187,15 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * claim.
    *
    * @param params The room layout, the bed size and the wardrobe-to-chest gap.
-   * @returns A room module, whose seed draws the models. Placement reports the
-   *   role or the clearance that prevents furnishing.
+   * @param seed Seeds the models.
+   * @returns The room declaration, or the findings of a room, aisle or gap that
+   *   cannot be read.
    */
   export function bedroomKit(
     params: IBedroomKitParams,
-  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentFurnishing> {
-    return (seed?: number): ReturnType<typeof createBedroomKit> =>
-      createBedroomKit(params, seed);
+    seed?: number,
+  ): ReturnType<typeof createBedroomKit> {
+    return createBedroomKit(params, seed);
   }
 
   /**
@@ -210,14 +212,13 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * mirror or board against it.
    *
    * @param params The room layout and its pieces by role.
-   * @returns A room module. It reports the relations that cannot be read, and
-   *   placement reports the role or the clearance that prevents furnishing.
+   * @returns The room declaration, or the relations that cannot be read.
+   *   Placement reports the role or the clearance that prevents furnishing.
    */
   export function furnishedRoom(
     params: IFurnishedRoomParams,
-  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentFurnishing> {
-    return (): ReturnType<typeof createFurnishedRoom> =>
-      createFurnishedRoom(params);
+  ): ReturnType<typeof createFurnishedRoom> {
+    return createFurnishedRoom(params);
   }
 
   /**
@@ -230,14 +231,15 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * means +X for a person facing local +Z.
    *
    * @param params The useful room layout and positive number of stations.
-   * @returns A room module, whose seed draws the models. Placement reports the
-   *   capacity or the clearance that prevents furnishing.
+   * @param seed Seeds the models.
+   * @returns The room declaration, or the findings of a room, aisle or gap that
+   *   cannot be read.
    */
   export function gymKit(
     params: IGymKitParams,
-  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentFurnishing> {
-    return (seed?: number): ReturnType<typeof createGymKit> =>
-      createGymKit(params, seed);
+    seed?: number,
+  ): ReturnType<typeof createGymKit> {
+    return createGymKit(params, seed);
   }
 
   /**
@@ -253,14 +255,15 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * form. The figures are a coarse layout rule, not a code compliance claim.
    *
    * @param params The room layout and the number of cooks.
-   * @returns A room module, whose seed draws the models. It reports an invalid
-   *   cook count, and placement the role and work aisle that prevent furnishing.
+   * @param seed Seeds the models.
+   * @returns The room declaration, or an invalid cook count or unreadable room.
+   *   Placement reports the role and work aisle that prevent furnishing.
    */
   export function kitchenKit(
     params: IKitchenKitParams,
-  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentFurnishing> {
-    return (seed?: number): ReturnType<typeof createKitchenKit> =>
-      createKitchenKit(params, seed);
+    seed?: number,
+  ): ReturnType<typeof createKitchenKit> {
+    return createKitchenKit(params, seed);
   }
 
   /**
@@ -277,13 +280,14 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * between a sofa and a coffee table.
    *
    * @param params The room layout and the sofa-to-table gap.
-   * @returns A room module, whose seed draws the models. Placement reports the
-   *   role that prevents furnishing.
+   * @param seed Seeds the models.
+   * @returns The room declaration, or the findings of a room, aisle or gap that
+   *   cannot be read. Placement reports the role that prevents furnishing.
    */
   export function livingRoomKit(
     params: ILivingRoomKitParams,
-  ): IAutoMovieEnvironmentModule<IAutoMovieEnvironmentFurnishing> {
-    return (seed?: number): ReturnType<typeof createLivingRoomKit> =>
-      createLivingRoomKit(params, seed);
+    seed?: number,
+  ): ReturnType<typeof createLivingRoomKit> {
+    return createLivingRoomKit(params, seed);
   }
 }

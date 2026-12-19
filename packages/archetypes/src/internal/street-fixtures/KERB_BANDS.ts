@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKerb } from "../../architecture/structure/AutoMovieArchetypeKerb";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeKerb } from "../../models/architecture/structure/AutoMovieArchetypeKerb";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { KERB_HB2 } from "./KERB_HB2";
 import { KERB_IRC } from "./KERB_IRC";
 import { KERB_UPSTAND } from "./KERB_UPSTAND";

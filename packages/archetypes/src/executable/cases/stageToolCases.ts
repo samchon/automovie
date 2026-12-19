@@ -1,9 +1,9 @@
-import { AutoMovieArchetypeStageAtlatl } from "../../props/equipment/AutoMovieArchetypeStageAtlatl";
-import { AutoMovieArchetypeStagePrimingWire } from "../../props/equipment/AutoMovieArchetypeStagePrimingWire";
-import { AutoMovieArchetypeStageSling } from "../../props/equipment/AutoMovieArchetypeStageSling";
-import { AutoMovieArchetypeStageSpongeRammer } from "../../props/equipment/AutoMovieArchetypeStageSpongeRammer";
-import { AutoMovieArchetypeStageTrailHandspike } from "../../props/equipment/AutoMovieArchetypeStageTrailHandspike";
-import { AutoMovieArchetypeStageWorm } from "../../props/equipment/AutoMovieArchetypeStageWorm";
+import { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
+import { AutoMovieArchetypeStagePrimingWire } from "../../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
+import { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
+import { AutoMovieArchetypeStageSpongeRammer } from "../../models/props/equipment/AutoMovieArchetypeStageSpongeRammer";
+import { AutoMovieArchetypeStageTrailHandspike } from "../../models/props/equipment/AutoMovieArchetypeStageTrailHandspike";
+import { AutoMovieArchetypeStageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

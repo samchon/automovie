@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { BAG_NIOSH_HANDLE } from "./BAG_NIOSH_HANDLE";
 import { BAG_WEBBING_SOURCE } from "./BAG_WEBBING_SOURCE";
 

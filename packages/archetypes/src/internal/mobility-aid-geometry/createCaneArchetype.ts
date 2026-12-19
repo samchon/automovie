@@ -1,8 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCane } from "../../props/equipment/AutoMovieArchetypeCane";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCane } from "../../models/props/equipment/AutoMovieArchetypeCane";
 import { CANE_HANDLE } from "./CANE_HANDLE";
 import { drawMobilityAid } from "./drawMobilityAid";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
@@ -22,7 +21,7 @@ export function createCaneArchetype(
   const { height, diameter, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeCane.Dimension, number>
   >;
-  const radius: number = sumArchetypeTerms([0.5, diameter]);
+  const radius: number = 0.5 * diameter;
   // The handle's axis lies on the cane's top, so the shaft stops a radius short.
   const shaft: number = AutoMovieCoreModelCompiler.derive(
     {

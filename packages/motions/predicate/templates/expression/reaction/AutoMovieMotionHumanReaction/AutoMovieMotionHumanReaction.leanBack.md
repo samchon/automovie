@@ -1,7 +1,13 @@
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.leanBack
 
-## @evidence ../../../../../src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.leanBack
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Template that forwards to `give` with the literal choices `part: "trunk"` and `way: "away"`, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. It spreads the caller's `IAutoMovieMotionHumanLexiconStageFightParams["leanBack"]` and calls `packages/motions/src/internal/human-reaction/contact-response/give.ts#give`, which declares a trunk lean away from the threat over the entered feet and runs `packages/motions/src/internal/human-reaction/contact-response/give/GIVE.ts#GIVE`.
+Motion template. Delegates to AutoMovieMotionHumanReaction.give with part trunk and way away for the authored threat target and parameters.
 
-Only the two literals are added. The compiler's `trunkLean` operation computes the lean.
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanReaction.leanBack forwards the occurrence with the fixed trunk part and away way to give; the Motion compiler solves the lean.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanReaction.leanBack declares: Delegates to AutoMovieMotionHumanReaction.give with part trunk and way away for the authored threat target and parameters. The public SDK feature cases in packages/motions/src/executable/cases/feature/stageFightFeatures.ts; packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts ("records both feet and the seat", "sport balance recovery plan", "Start the capture response at the scheduled disturbance cue") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

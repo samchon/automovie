@@ -1,5 +1,0 @@
-# src/props/equipment/AutoMovieArchetypeStageFootwear.ts#AutoMovieArchetypeStageFootwear.create
-
-## @evidence ../../../../src/props/equipment/AutoMovieArchetypeStageFootwear.ts#AutoMovieArchetypeStageFootwear.create
-
-The footwear family names a shoe or sock in `internal/wearable-geometry/createStageFootwearArchetype.ts#createStageFootwearArchetype`. The model compiler’s `AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.draw` resolves length, width and height. In that folder `declareStageFootwear.ts#declareStageFootwear` adds the selected profile’s wall allowance to the cavity dimensions. Its `IAutoMovieModelDeclaration` connects uppers and ends to the sole and references the heel for the pull stays. No foot pose or fit enters the declaration. The result is `AutoMovieArchetype.IConstruction` from `core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`. The model compiler’s `AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.compile` places the walls, spans the pull and resolves contacts and mass.

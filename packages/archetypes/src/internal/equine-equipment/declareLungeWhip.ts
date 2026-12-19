@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLungeWhip } from "../../animals/equine/AutoMovieArchetypeLungeWhip";
+import type { AutoMovieArchetypeLungeWhip } from "../../models/animals/equine/AutoMovieArchetypeLungeWhip";
 import { EQUINE_LUNGE_WHIP_HANDLE } from "./EQUINE_LUNGE_WHIP_HANDLE";
 import { EQUINE_LUNGE_WHIP_MASS } from "./EQUINE_LUNGE_WHIP_MASS";
 import { EQUINE_LUNGE_WHIP_SHAFT } from "./EQUINE_LUNGE_WHIP_SHAFT";

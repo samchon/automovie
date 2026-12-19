@@ -11,7 +11,7 @@ import type {
 
 import { readHumanEntrySupport } from "../../action-entry/readHumanEntrySupport";
 import { fixedFlightSurface } from "../../flight/fixedFlightSurface";
-import { positive } from "../../flight/positive";
+import { positive } from "./positive";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";

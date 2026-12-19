@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
+import type { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
 
 /** The discrete choices a loose stone is made by. */
 export interface IRockChoices {

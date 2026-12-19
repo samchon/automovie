@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
+import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { CLUB_BUILD_BANDS } from "./CLUB_BUILD_BANDS";
 
 /**

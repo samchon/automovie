@@ -1,6 +1,6 @@
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
 
 /** Every reason of a refused admission, in the order the findings came. */
 export function explainArchetypeRefusal(

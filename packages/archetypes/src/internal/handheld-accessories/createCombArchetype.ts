@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeComb } from "../../props/household/AutoMovieArchetypeComb";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
 import { drawCareItem } from "./drawCareItem";

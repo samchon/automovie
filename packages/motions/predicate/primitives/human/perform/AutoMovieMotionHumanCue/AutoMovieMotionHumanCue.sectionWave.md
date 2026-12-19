@@ -1,7 +1,14 @@
 # src/primitives/human/perform/AutoMovieMotionHumanCue.ts#AutoMovieMotionHumanCue.sectionWave
 
-## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionHumanCue.ts#AutoMovieMotionHumanCue.sectionWave
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive for the cue track of a section wave. It passes the authored sections to `packages/motions/src/internal/motion-compiler/film/cues/placeSectionWaveCues.ts#placeSectionWaveCues` and returns its result.
+Motion primitive. Returns section cues or the refused section from src/internal/motion-compiler/film/cues/placeSectionWaveCues.ts#placeSectionWaveCues for authored seconds or distances, origin and speed.
 
-The Motion compiler places the seconds there, from the authored times or as origin plus distance over speed, and refuses a section that runs backward. The same service serves a declared `sectionWave` track when `placeCueTrack` lowers a film's cues. The primitive computes nothing.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanCue.sectionWave delegates to the Motion compiler's placeSectionWaveCues service and performs no distance/speed arrival calculation in the primitive.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+
+AutoMovieMotionHumanCue.sectionWave declares section cues from authored times or from distances with a start second and speed. The public SDK test "reads an untyped saved section wave by distance or by second" in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanCue.test.ts checks both cue forms through the public SDK.

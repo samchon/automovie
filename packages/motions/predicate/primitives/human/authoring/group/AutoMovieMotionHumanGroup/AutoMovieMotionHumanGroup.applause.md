@@ -1,5 +1,13 @@
 # src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.ts#AutoMovieMotionHumanGroup.applause
 
-## @evidence ../../../../../../src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.ts#AutoMovieMotionHumanGroup.applause
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive for clapping that may fall into step. It returns a `pulse` cue track per member from `packages/motions/src/internal/group/groupApplause.ts#groupApplause`: the window, seed, key, own rate range of 3.6 to 4.4 Hz, a stagger for all but member zero and the shared 2 Hz beat with its joining chance. No clap time is chosen here; the film compiler draws them through `packages/motions/src/internal/motion-compiler/film/cues/placeCueTrack.ts#placeCueTrack` and `packages/motions/src/internal/motion-compiler/film/cues/placePulseCues.ts#placePulseCues`, which lays the strokes out as beats with `packages/motions/src/internal/motion-compiler/film/cues/placeBeatCues.ts#placeBeatCues`.
+Motion primitive. Returns clap cue declarations per member from src/internal/group/groupApplause.ts#groupApplause with cited own-rate bounds, shared 2 Hz rate and synchrony chance; the compiler places the pulses.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanGroup.applause calls groupApplause, which emits pulse declarations using Neda et al. rate data and a provisional spread without evaluating clap times or chance.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanGroup.applause places each member's clap pulses using the shared beat or an independent rate and start. The public SDK test 'places each member's applause pulses in the shared beat, in their own rate or at their start' in packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.test.ts verifies generated beat tracks, shared versus independent rates and starts; the shared performance checks the cue times.

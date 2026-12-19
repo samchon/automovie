@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeZipperPouch } from "../../props/container/AutoMovieArchetypeZipperPouch";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 const WIDTH: number = 0.21;

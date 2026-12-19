@@ -1,5 +1,13 @@
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.hug
 
-## @evidence ../../../../../src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.hug
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `hug` returns a mutual record from `packages/motions/src/internal/coupled-choreography/hug.ts#hug`: each of two roles performs `touch`, the right palm on the other's upper back and the left on the lower back, held 1 s unless given. The record only casts parameters; the compiler fits the arms to the two bodies.
+Motion template. It returns a mutual record for a criss-cross hug casting roles `one` and `other`, each performing the `touch` action to the other's upper and lower back with a palm hold. The record states the action names and parameter mapping for a chain's `together` cast.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls `src/internal/coupled-choreography/hug.ts#hug`, which builds the record and its role `act` callback with literal region, hand, effector and kind data; no pose or contact is computed, and the Motion compiler later executes the registered touch action.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanSocial.hug: Motion template. It returns a mutual record for a criss-cross hug casting roles `one` and `other`, each performing the `touch` action to the other's upper and lower back with a palm hold. The record states the action names and parameter mapping for a chain's `together` cast. The concrete case `social-hug` in `packages/motions/src/executable/cases/feature/socialFeatures.ts` exercises `AutoMovieMotionHumanSocial.hug` through the public motion composition.

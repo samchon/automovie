@@ -1,5 +1,13 @@
 # src/templates/interaction/touch/AutoMovieMotionHumanTouch.ts#AutoMovieMotionHumanTouch.highFive
 
-## @evidence ../../../../../src/templates/interaction/touch/AutoMovieMotionHumanTouch.ts#AutoMovieMotionHumanTouch.highFive
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `highFive` returns a prepared-action result from `packages/motions/src/internal/partner-contact/playHighFive.ts#playHighFive`. It assigns the two roles by subject order, shares a meeting whose kind comes from `packages/motions/src/internal/partner-contact/HIGH_FIVE_KINDS.ts#HIGH_FIVE_KINDS` (or `toast` when a prop is carried), and declares wait, approach, meet and rebound phases with Reach, Hand and Custody operands. The half-hand straight stretch is provisional. Meeting point, dwell, travel times and arm motion are compiled, not calculated here.
+Motion template. It combines a shared `Meeting.share` contact, an `openPalmReturn` or `Reach.arm` goal, a `Hand.shape` and optional `Custody.prepareCarry` on a mutual clock between initiator and responder; `src/internal/partner-contact/playHighFive.ts#playHighFive` builds the phases and effect layers through `performMutual`.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The `playHighFive` helper only maps the meeting kind, hand, prop and optional window through `HIGH_FIVE_KINDS`, `AutoMovieMotionHumanMeeting.share`, `AutoMovieMotionHumanReach.travel` and declaration helpers. The Motion compiler computes the meeting place, approach/transport timing and contacts.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanTouch.highFive: Motion template. It combines a shared `Meeting.share` contact, an `openPalmReturn` or `Reach.arm` goal, a `Hand.shape` and optional `Custody.prepareCarry` on a mutual clock between initiator and responder; `src/internal/partner-contact/playHighFive.ts#playHighFive` builds the phases and effect layers through `performMutual`. The public SDK test `packages/motions/src/internal/action-placement/prepareAgain.test.ts` ("partner-agreed meeting actions skip redundant settlement re-preparation and agree on contact time") exercises `AutoMovieMotionHumanTouch.highFive` directly and asserts that partner-agreed meeting actions skip redundant settlement re-preparation and agree on contact time.

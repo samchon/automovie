@@ -1,5 +1,13 @@
 # src/templates/interaction/carrying/AutoMovieMotionHumanCarrying.ts#AutoMovieMotionHumanCarrying.carryBox
 
-## @evidence ../../../../../src/templates/interaction/carrying/AutoMovieMotionHumanCarrying.ts#AutoMovieMotionHumanCarrying.carryBox
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `carryBox` returns a prepared-action result from `packages/motions/src/internal/carrying/prepareHumanCarryWalk.ts#prepareHumanCarryWalk` with type `box`, so the walking custody share keeps the box's attitude with the hands. The walk's length and both arms are computed by the compiler.
+Motion template. It composes a walk with a rigid box held in both hands by declaring a `stepLocomote` walk and a `custodyShare` prop path ending at the authored arrival pose, then binding to the rigid carry template with hand-following orientation.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls `src/internal/carrying/prepareHumanCarryWalk.ts#prepareHumanCarryWalk` with `type: "box"`; that helper only constructs the carry phases, walk operation, holder site data and arrival pose declarations. The Motion compiler fits the walk, prop path and both grips.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanCarrying.carryBox: Motion template. It composes a walk with a rigid box held in both hands by declaring a `stepLocomote` walk and a `custodyShare` prop path ending at the authored arrival pose, then binding to the rigid carry template with hand-following orientation. The concrete case `carry-box` in `packages/motions/src/executable/cases/feature/carryingFeatures.ts` exercises `AutoMovieMotionHumanCarrying.carryBox` through the public motion composition.

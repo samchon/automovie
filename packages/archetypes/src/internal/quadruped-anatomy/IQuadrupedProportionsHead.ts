@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedEars } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEars";
+import type { AutoMovieArchetypeQuadrupedEars } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEars";
 import type { IQuadrupedJawProfile } from "./IQuadrupedJawProfile";
 import type { IQuadrupedLipProfile } from "./IQuadrupedLipProfile";
 import type { IQuadrupedNostrilsProfile } from "./IQuadrupedNostrilsProfile";

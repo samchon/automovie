@@ -13,28 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionFrameCompiler } from "../../../../compiler/AutoMovieMotionFrameCompiler";
 import { declareHumanTargetFrame } from "../../../../internal/reference-frames/declareHumanTargetFrame";
 import { humanFrameHeading } from "../../../../internal/reference-frames/humanFrameHeading";
-import { measureHumanReferenceDistance } from "../../../../internal/reference-frames/measureHumanReferenceDistance";
-import { prepareExternalHumanFrame } from "../../../../internal/reference-frames/prepareExternalHumanFrame";
-import { prepareHumanOnTop } from "../../../../internal/reference-frames/prepareHumanOnTop";
-import { prepareHumanReferenceBodyHit } from "../../../../internal/reference-frames/prepareHumanReferenceBodyHit";
-import { prepareHumanReferenceDistance } from "../../../../internal/reference-frames/prepareHumanReferenceDistance";
-import { prepareHumanReferenceFace } from "../../../../internal/reference-frames/prepareHumanReferenceFace";
 import { prepareHumanReferenceFloor } from "../../../../internal/reference-frames/prepareHumanReferenceFloor";
-import { prepareHumanReferenceLevel } from "../../../../internal/reference-frames/prepareHumanReferenceLevel";
-import { prepareReferenceBoardBindings } from "../../../../internal/reference-frames/prepareReferenceBoardBindings";
-import { prepareReferenceBoardEdge } from "../../../../internal/reference-frames/prepareReferenceBoardEdge";
-import { prepareReferenceFrameAt } from "../../../../internal/reference-frames/prepareReferenceFrameAt";
-import { prepareRelativeReferenceFrame } from "../../../../internal/reference-frames/prepareRelativeReferenceFrame";
-import { readHumanFrameBar } from "../../../../internal/reference-frames/readHumanFrameBar";
-import { readHumanFrameBeyond } from "../../../../internal/reference-frames/readHumanFrameBeyond";
-import { readHumanFrameDoorway } from "../../../../internal/reference-frames/readHumanFrameDoorway";
-import { readHumanFrameWall } from "../../../../internal/reference-frames/readHumanFrameWall";
-import { readHumanPropReferenceConditions } from "../../../../internal/reference-frames/readHumanPropReferenceConditions";
-import { resolveHumanReferenceTarget } from "../../../../internal/reference-frames/resolveHumanReferenceTarget";
 import { resolveRelativeHumanReferencePoint } from "../../../../internal/reference-frames/resolveRelativeHumanReferencePoint";
-import { scaleHumanReferenceArmOffset } from "../../../../internal/reference-frames/scaleHumanReferenceArmOffset";
 
 /**
  * States where an action is directed, as a frame that follows what carries it,
@@ -89,10 +72,7 @@ export namespace AutoMovieMotionHumanFrame {
     | IAutoMovieMotionFrameTarget
     | IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
     if (props !== undefined)
-      return resolveHumanReferenceTarget(
-        first as IAutoMovieMotionHumanActionContext,
-        props,
-      );
+      return AutoMovieMotionFrameCompiler.compile({ type: "target", args: [props] })(first as IAutoMovieMotionHumanActionContext);
     const declared: IAutoMovieMotionHumanFrame.IOf =
       first as IAutoMovieMotionHumanFrame.IOf;
     const target: IAutoMovieMotionFrameTarget = declareHumanTargetFrame(
@@ -135,7 +115,7 @@ export namespace AutoMovieMotionHumanFrame {
     measure: "stature" | "hand" | "arm",
     share: number,
   ): number {
-    return measureHumanReferenceDistance(context, measure, share);
+    return AutoMovieMotionFrameCompiler.compile({ type: "distance", args: [measure, share] })(context);
   }
 
   /**
@@ -153,7 +133,7 @@ export namespace AutoMovieMotionHumanFrame {
     share: IAutoMovieVector3,
     radius: number | undefined = undefined,
   ): IAutoMovieVector3 {
-    return scaleHumanReferenceArmOffset(context, side, share, radius);
+    return AutoMovieMotionFrameCompiler.compile({ type: "armOffset", args: [side, share, radius] })(context);
   }
 
   /**
@@ -182,7 +162,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IAffordsProps,
   ): boolean {
-    return readHumanPropReferenceConditions(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "affords", args: [props] })(context);
   }
 
   /**
@@ -227,7 +207,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IDistanceProps, "from" | "to">,
   ): (t: number) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
-    return prepareHumanReferenceDistance(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "separation", args: [props] })(context);
   }
 
   /**
@@ -242,7 +222,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.ILevelProps, "target">,
   ): (t: number) => IAutoMovieResult<boolean, IAutoMovieMotionError, null> {
-    return prepareHumanReferenceLevel(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "level", args: [props] })(context);
   }
 
   /**
@@ -261,7 +241,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     t: number,
   ) => IAutoMovieResult<IAutoMovieMotionHumanFrame.IFace | null, IAutoMovieMotionError, null> {
-    return prepareHumanReferenceFace(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "face", args: [props] })(context);
   }
 
   /**
@@ -277,7 +257,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     t: number,
   ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-    return prepareReferenceFrameAt(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "at", args: [props] })(context);
   }
 
   /**
@@ -294,7 +274,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     t: number,
   ) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null> {
-    return prepareExternalHumanFrame(context, props.target, props.delay).sample;
+    return AutoMovieMotionFrameCompiler.compile({ type: "sample", args: [props] })(context);
   }
 
   /**
@@ -311,7 +291,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     t: number,
   ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-    return prepareRelativeReferenceFrame(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "relative", args: [props] })(context);
   }
 
   /**
@@ -331,7 +311,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     ray: Pick<IAutoMovieMotionHumanFrame.IHit, "from" | "direction" | "time">,
   ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-    return prepareHumanReferenceBodyHit(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "hit", args: [props] })(context);
   }
 
   /**
@@ -345,7 +325,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IDoorwayProps,
   ): IAutoMovieMotionHumanFrame.IDoorwayResult {
-    return readHumanFrameDoorway(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "doorway", args: [props] })(context);
   }
 
   /**
@@ -361,7 +341,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     query: IAutoMovieMotionHumanFrame.IOnTopQuery,
   ) => IAutoMovieResult<boolean, IAutoMovieMotionError, boolean | null> {
-    return prepareHumanOnTop(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "onTop", args: [props] })(context);
   }
 
   /**
@@ -375,7 +355,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IBindingProps,
   ): IAutoMovieMotionHumanFrame.IBindingResult {
-    return prepareReferenceBoardBindings(context, props)(props.time);
+    return AutoMovieMotionFrameCompiler.compile({ type: "binding", args: [props] })(context);
   }
 
   /**
@@ -389,7 +369,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IBindingProps, "board">,
   ): (t: number) => IAutoMovieMotionHumanFrame.IBindingResult {
-    return prepareReferenceBoardBindings(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "bindings", args: [props] })(context);
   }
 
   /**
@@ -405,7 +385,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): (
     query: IAutoMovieMotionHumanFrame.IBoardEdgeQuery,
   ) => IAutoMovieResult<boolean, IAutoMovieMotionError, null> {
-    return prepareReferenceBoardEdge(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "boardEdge", args: [props] })(context);
   }
 
   /**
@@ -419,7 +399,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IBarProps,
   ): IAutoMovieMotionHumanFrame.IPlaceResult {
-    return readHumanFrameBar(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "bar", args: [props] })(context);
   }
 
   /**
@@ -433,7 +413,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IWallProps,
   ): IAutoMovieMotionHumanFrame.IPlaceResult {
-    return readHumanFrameWall(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "wall", args: [props] })(context);
   }
 
   /**
@@ -447,6 +427,6 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IBeyondProps,
   ): IAutoMovieMotionHumanFrame.IPlaceResult {
-    return readHumanFrameBeyond(context, props);
+    return AutoMovieMotionFrameCompiler.compile({ type: "beyond", args: [props] })(context);
   }
 }

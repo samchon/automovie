@@ -17,24 +17,22 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { varyAccuracy } from "../../../../internal/motion-compiler/variation/varyAccuracy";
+import { varyAnticipation } from "../../../../internal/motion-compiler/variation/varyAnticipation";
+import { varyBetween } from "../../../../internal/motion-compiler/variation/varyBetween";
+import { varyChoice } from "../../../../internal/motion-compiler/variation/varyChoice";
+import { varyOffset } from "../../../../internal/motion-compiler/variation/varyOffset";
+import { varyQuantity } from "../../../../internal/motion-compiler/variation/varyQuantity";
+import { varyReaction } from "../../../../internal/motion-compiler/variation/varyReaction";
+import { varyStrike } from "../../../../internal/motion-compiler/variation/varyStrike";
+import { varySubmovements } from "../../../../internal/motion-compiler/variation/varySubmovements";
+import { varyTransport } from "../../../../internal/motion-compiler/variation/varyTransport";
 import { HUMAN_VARIATION_FREE } from "../../../../internal/seeded-variation/HUMAN_VARIATION_FREE";
 import { HUMAN_VARIATION_MECHANISMS } from "../../../../internal/seeded-variation/HUMAN_VARIATION_MECHANISMS";
 import { HUMAN_VARIATION_POINT } from "../../../../internal/seeded-variation/HUMAN_VARIATION_POINT";
 import { HUMAN_VARIATION_STROKES } from "../../../../internal/seeded-variation/HUMAN_VARIATION_STROKES";
 import { HUMAN_VARIATION_STYLE } from "../../../../internal/seeded-variation/HUMAN_VARIATION_STYLE";
-import { chooseHumanVariation } from "../../../../internal/seeded-variation/chooseHumanVariation";
-import { drawHumanVariationBetween } from "../../../../internal/seeded-variation/drawHumanVariationBetween";
-import { humanVariationStrike } from "../../../../internal/seeded-variation/humanVariationStrike";
-import { motionHumanVariation } from "../../../../internal/seeded-variation/motionHumanVariation";
-import { prepareHumanVariationProfile } from "../../../../internal/seeded-variation/prepareHumanVariationProfile";
-import { varyHumanAccuracy } from "../../../../internal/seeded-variation/varyHumanAccuracy";
-import { varyHumanAnticipation } from "../../../../internal/seeded-variation/varyHumanAnticipation";
-import { varyHumanCoordination } from "../../../../internal/seeded-variation/varyHumanCoordination";
-import { varyHumanOffset } from "../../../../internal/seeded-variation/varyHumanOffset";
-import { varyHumanQuantity } from "../../../../internal/seeded-variation/varyHumanQuantity";
-import { varyHumanReaction } from "../../../../internal/seeded-variation/varyHumanReaction";
-import { varyHumanSubmovements } from "../../../../internal/seeded-variation/varyHumanSubmovements";
-import { varyHumanTransport } from "../../../../internal/seeded-variation/varyHumanTransport";
+import { AutoMovieMotionVariationCompiler } from "../../../../compiler/AutoMovieMotionVariationCompiler";
 
 /**
  * Declares the numbers and places that skill, style and chance vary from one
@@ -126,7 +124,7 @@ export namespace AutoMovieMotionHumanVariation {
   ): IAutoMovieMotionHumanPhasesRanged | IAutoMovieMotionHumanVariation.IQuantified {
     return props === undefined
       ? { type: "range", ...(first as IAutoMovieMotionHumanVariation.IQuantity) }
-      : varyHumanQuantity(first as IAutoMovieMotionHumanActionContext, props);
+      : varyQuantity(first as IAutoMovieMotionHumanActionContext, props);
   }
 
   /**
@@ -160,7 +158,7 @@ export namespace AutoMovieMotionHumanVariation {
     | IAutoMovieResult<IAutoMovieMotionHumanVariation.IQuantified, IAutoMovieMotionError, null> {
     return props === undefined
       ? { type: "between", ...(first as IAutoMovieMotionHumanVariation.IBetween) }
-      : drawHumanVariationBetween(first as IAutoMovieMotionHumanActionContext, props);
+      : varyBetween(first as IAutoMovieMotionHumanActionContext, props);
   }
 
   /**
@@ -194,7 +192,7 @@ export namespace AutoMovieMotionHumanVariation {
     | IAutoMovieResult<IAutoMovieMotionHumanVariation.IQuantified, IAutoMovieMotionError, null> {
     return props === undefined
       ? { type: "choice", ...(first as IAutoMovieMotionHumanVariation.IChoice) }
-      : chooseHumanVariation(first as IAutoMovieMotionHumanActionContext, props);
+      : varyChoice(first as IAutoMovieMotionHumanActionContext, props);
   }
 
   /**
@@ -231,13 +229,7 @@ export namespace AutoMovieMotionHumanVariation {
     | IAutoMovieResult<IAutoMovieMotionHumanVariation.ITangent, IAutoMovieMotionError, null> {
     if ("type" in first)
       return { type: "scattered", of: first, scatter: { type: "region", ...props } };
-    const source: ReturnType<typeof motionHumanVariation> = motionHumanVariation(
-      first,
-      props.manner,
-    );
-    return source.success
-      ? { ...source, value: humanVariationStrike(source.value, props.key, props) }
-      : source;
+    return varyStrike(first, props);
   }
 
   /**
@@ -273,7 +265,7 @@ export namespace AutoMovieMotionHumanVariation {
     | IAutoMovieResult<IAutoMovieMotionHumanVariation.IOffsetted, IAutoMovieMotionError, null> {
     return "type" in first
       ? { type: "scattered", of: first, scatter: { type: "deviation", ...props } }
-      : varyHumanOffset(first, props);
+      : varyOffset(first, props);
   }
 
   /**
@@ -323,7 +315,7 @@ export namespace AutoMovieMotionHumanVariation {
     | IAutoMovieResult<IAutoMovieMotionHumanVariation.IAccurate, IAutoMovieMotionError, null> {
     return props === undefined
       ? { type: "aimed", ...(first as Omit<IAutoMovieMotionHumanPhasesAimed, "type">) }
-      : varyHumanAccuracy(first as IAutoMovieMotionHumanActionContext, props);
+      : varyAccuracy(first as IAutoMovieMotionHumanActionContext, props);
   }
 
   /**
@@ -357,7 +349,7 @@ export namespace AutoMovieMotionHumanVariation {
     | IAutoMovieResult<IAutoMovieMotionHumanVariation.IAccurate, IAutoMovieMotionError, null> {
     return props === undefined
       ? { type: "transport", ...(first as Omit<IAutoMovieMotionHumanPhasesTransport, "type">) }
-      : varyHumanTransport(first as IAutoMovieMotionHumanActionContext, props);
+      : varyTransport(first as IAutoMovieMotionHumanActionContext, props);
   }
 
   /**
@@ -395,7 +387,7 @@ export namespace AutoMovieMotionHumanVariation {
           type: "anticipation",
           ...(first as Omit<IAutoMovieMotionHumanQuantityAnticipation, "type">),
         }
-      : varyHumanAnticipation(first as IAutoMovieMotionHumanActionContext, props);
+      : varyAnticipation(first as IAutoMovieMotionHumanActionContext, props);
   }
 
   /**
@@ -432,7 +424,7 @@ export namespace AutoMovieMotionHumanVariation {
   ): IAutoMovieMotionHumanQuantityReaction | IAutoMovieMotionHumanVariation.IReacted {
     return props === undefined
       ? { type: "latency", ...(first as IAutoMovieMotionHumanVariation.IReaction) }
-      : varyHumanReaction(first as IAutoMovieMotionHumanActionContext, props);
+      : varyReaction(first as IAutoMovieMotionHumanActionContext, props);
   }
 
   /**
@@ -446,9 +438,13 @@ export namespace AutoMovieMotionHumanVariation {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.ISubmovements,
   ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IMovement, IAutoMovieMotionError, null> {
-    return varyHumanSubmovements(context, props);
+    return varySubmovements(context, props);
   }
 
+  /** Declare a chain without reading the occurrence's skill. */
+  export function coordination(
+    props: IAutoMovieMotionHumanVariation.ICoordination,
+  ): IAutoMovieMotionHumanVariation.ICoordinationQuery;
   /**
    * How a performer recruits a chain of segments, proximal to distal: each
    * segment's gain and delay, and the coupling, at this occurrence's skill.
@@ -461,10 +457,19 @@ export namespace AutoMovieMotionHumanVariation {
   export function coordination(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.ICoordination,
-  ): IAutoMovieResult<IAutoMovieMotionHumanVariation.ICoordinated, IAutoMovieMotionError, null> {
-    return varyHumanCoordination(context, props);
+  ): IAutoMovieResult<IAutoMovieMotionHumanVariation.ICoordinated, IAutoMovieMotionError, null>;
+  export function coordination(
+    ...args: [IAutoMovieMotionHumanVariation.ICoordination] | [IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanVariation.ICoordination]
+  ): IAutoMovieMotionHumanVariation.ICoordinationQuery | IAutoMovieResult<IAutoMovieMotionHumanVariation.ICoordinated, IAutoMovieMotionError, null> {
+    return args.length === 1
+      ? { type: "coordination", props: args[0] }
+      : AutoMovieMotionVariationCompiler.compile(coordination(args[1]))(args[0]);
   }
 
+  /** Declare a measured cohort without reading the performer's body. */
+  export function profile(
+    props: IAutoMovieMotionHumanVariationProfile,
+  ): IAutoMovieMotionHumanVariation.IProfileQuery;
   /**
    * A body type's measured comfortable gait, stoop, width, speed and
    * proportions, bound to the performer's body.
@@ -476,7 +481,12 @@ export namespace AutoMovieMotionHumanVariation {
   export function profile(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariationProfile,
-  ): IAutoMovieResult<IAutoMovieMotionHumanVariationProfiled, IAutoMovieMotionError, null> {
-    return prepareHumanVariationProfile(context.body, props);
+  ): IAutoMovieResult<IAutoMovieMotionHumanVariationProfiled, IAutoMovieMotionError, null>;
+  export function profile(
+    ...args: [IAutoMovieMotionHumanVariationProfile] | [IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanVariationProfile]
+  ): IAutoMovieMotionHumanVariation.IProfileQuery | IAutoMovieResult<IAutoMovieMotionHumanVariationProfiled, IAutoMovieMotionError, null> {
+    return args.length === 1
+      ? { type: "profile", props: args[0] }
+      : AutoMovieMotionVariationCompiler.compile(profile(args[1]))(args[0]);
   }
 }

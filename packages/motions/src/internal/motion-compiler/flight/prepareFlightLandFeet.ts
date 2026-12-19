@@ -26,7 +26,7 @@ import type {
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHumanBalanceReadingPlacement } from "../../balance-reading/prepareHumanBalanceReadingPlacement";
 import { HUMAN_POSTURE_KNEE } from "../../body-kinematics/HUMAN_POSTURE_KNEE";
-import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { prepareAssembleSelectedHumanPosture } from "../../body-kinematics/prepareAssembleSelectedHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { WALK_FOOT_CLEARANCE } from "../../walk-foot-contacts/WALK_FOOT_CLEARANCE";
 import { prepareHumanToeGrounded } from "../../foot-support/prepareHumanToeGrounded";
@@ -35,7 +35,7 @@ import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHea
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { prepareHumanPostureShort } from "../../jump/prepareHumanPostureShort";
-import { refuseFlightLanding } from "../../jump/refuseFlightLanding";
+import { refuseFlightLanding } from "./refuseFlightLanding";
 import { prepareHumanLegGoal } from "../../limb-chain-placement/prepareHumanLegGoal";
 import { prepareHumanLegReader } from "../../limb-swivel/prepareHumanLegReader";
 import { prepareStandRoot } from "../../locomotion/prepareStandRoot";
@@ -566,7 +566,7 @@ export function prepareFlightLandFeet(
   ): (posed: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieHumanLimbGoal {
     const index: number = AutoMovieCoreBoneIndex[`${side}Foot`];
     const foot: IAutoMovieResolvedBone = preparePoseBones(body, [`${side}Foot`])(
-      prepareAssembleHumanPosture(body)(posture).pose,
+      prepareAssembleSelectedHumanPosture(body, body.skeleton.bones)(posture).pose,
     )[index]!;
     const goal: ReturnType<typeof prepareHumanLegReader> = prepareHumanLegReader(
       body,

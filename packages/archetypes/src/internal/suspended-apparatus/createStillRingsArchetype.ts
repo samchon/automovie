@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStillRings } from "../../gym/AutoMovieArchetypeStillRings";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
 import { STILL_RINGS_BANDS } from "./STILL_RINGS_BANDS";
 import { STILL_RINGS_UNITS } from "./STILL_RINGS_UNITS";
 import { declareStillRings } from "./declareStillRings";

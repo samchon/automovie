@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeGate } from "../../architecture/building/AutoMovieArchetypeGate";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { GATE_BANDS } from "./GATE_BANDS";
 import { GATE_PASSAGES } from "./GATE_PASSAGES";
 import { GATE_UNITS } from "./GATE_UNITS";

@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 
 describe("the agenda command", (): void => {
   /** One 10 m by 6 m hall at ground level. */

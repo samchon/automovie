@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

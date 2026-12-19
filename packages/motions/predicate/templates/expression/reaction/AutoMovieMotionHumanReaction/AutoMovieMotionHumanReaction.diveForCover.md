@@ -1,7 +1,13 @@
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.diveForCover
 
-## @evidence ../../../../../src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.diveForCover
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Template that forwards to `packages/motions/src/templates/locomotion/floor/AutoMovieMotionHumanFloor.ts#AutoMovieMotionHumanFloor.lieDown` with the literal position `prone` and a three-second hold, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. That lie-down is `packages/motions/src/internal/floor/floorLieDown.ts#floorLieDown`, which picks the route of floor postures, states range lengths and settled hold and declares the base with `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.lieDown`.
+Motion template. Delegates to AutoMovieMotionHumanFloor.lieDown with kind prone and hold 3 seconds for the authored position and manner, composing the lie-down template on the acquired floor.
 
-The action it runs comes from `packages/motions/src/internal/floor/prepareFloorBase.ts#prepareFloorBase`, built by `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The descent, floor support and posture fit are computed by the compiler's `packages/motions/src/internal/base/baseLieDown.ts#baseLieDown`.
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanReaction.diveForCover forwards the occurrence parameters with the fixed prone and three-second hold values to the floor template; the Motion compiler solves the dive and floor supports.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanReaction.diveForCover declares: Delegates to AutoMovieMotionHumanFloor.lieDown with kind prone and hold 3 seconds for the authored position and manner, composing the lie-down template on the acquired floor. The public SDK feature cases in packages/motions/src/executable/cases/feature/reactionFeatures.ts ("startle", "grabbed", "shoved"); packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts ("records both feet and the seat", "sport balance recovery plan", "Start the capture response at the scheduled disturbance cue") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

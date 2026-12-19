@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeFish } from "../../animals/aquatic/AutoMovieArchetypeFish";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { FISH_BANDS } from "./FISH_BANDS";
 import { FISH_UNITS } from "./FISH_UNITS";
 import { declareFish } from "./declareFish";

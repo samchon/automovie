@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.prepareCarry
 
-## @evidence ../../../../../../src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.prepareCarry
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares that hands keep carrying a prop they already hold between two instants. It returns an `IAutoMovieMotionHumanPartCustodyCarry`, the operand `custodyCarry` with the authored props and no phases, and calls no function and computes nothing.
+Motion primitive. It declares a held prop carried by its holding hands, either turning with the hand or staying upright; the Motion compiler carries the prop and keeps the grips.
 
-The compiler answers that operand in `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` with `packages/motions/src/internal/custody/prepareCustodyCarry.ts#prepareCustodyCarry`. It reads the grip of every named hand at entry and refuses when one does not hold the prop. For the upright orientation it adds a level track on each hand, and it states the grip contacts and holds over the interval.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and returns the literal `custodyCarry` operation with its props unchanged.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanCustody.prepareCarry: Motion primitive. It declares a held prop carried by its holding hands, either turning with the hand or staying upright; the Motion compiler carries the prop and keeps the grips. The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("custody prepareCarry keeps the prop, holding sides and interval") exercises `AutoMovieMotionHumanCustody.prepareCarry` directly and asserts that custody prepareCarry keeps the prop, holding sides and interval.

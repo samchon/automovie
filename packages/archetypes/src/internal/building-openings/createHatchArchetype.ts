@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeHatch } from "../../architecture/building/AutoMovieArchetypeHatch";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { HATCH_BANDS } from "./HATCH_BANDS";
 import { HATCH_UNITS } from "./HATCH_UNITS";
 import { declareHatch } from "./declareHatch";

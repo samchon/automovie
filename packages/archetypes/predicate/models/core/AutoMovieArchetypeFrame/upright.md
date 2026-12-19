@@ -1,0 +1,13 @@
+# src/models/core/AutoMovieArchetypeFrame.ts#AutoMovieArchetypeFrame.upright
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The source function `AutoMovieArchetypeFrame.upright` returns a unit-scale unrotated frame at the supplied point; `AutoMovieArchetypeFrame.test.ts` checks its translation, identity rotation and unit scale.
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+Builds an unrotated frame through `AutoMovieCoreTransform.of` with the identity rotation from `AutoMovieCoreTransform.identity`.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The method only copies the point and reads the core identity rotation; no orientation is calculated in Archetypes.

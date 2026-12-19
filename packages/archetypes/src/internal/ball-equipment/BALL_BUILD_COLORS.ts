@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBall } from "../../sport/equipment/AutoMovieArchetypeBall";
+import type { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
 
 /**
  * Each kind's flat sRGB colour.

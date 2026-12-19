@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanFrame,
 } from "@automovie/interface";
 
+import { holdsEntryProp } from "../motion-compiler/composition/holdsEntryProp";
 import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
 import { readHumanFrameProp } from "./readHumanFrameProp";
 
@@ -20,7 +21,7 @@ export function readHumanPropReferenceConditions(
   const film = context.offset + props.time;
   if (props.ball !== undefined) {
     const held = reader.holderAt === undefined
-      ? Object.values(context.entry.holds).includes(props.prop)
+      ? holdsEntryProp(context.entry.holds, props.prop)
       : reader.holderAt(film)?.subject === context.subject;
     const ball = held &&
       prop.soft === undefined &&

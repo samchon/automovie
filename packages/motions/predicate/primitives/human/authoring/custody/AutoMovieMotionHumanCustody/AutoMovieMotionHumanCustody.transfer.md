@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.transfer
 
-## @evidence ../../../../../../src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.transfer
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares that a prop changes holder at one instant while no body moves. It returns an `IAutoMovieMotionHumanPartCustodyTransfer`, the operand `custodyTransfer` with its props, and calls no function.
+Motion primitive. It declares a prop changing holder at one instant without moving a body; the Motion compiler applies the custody transfer at that instant.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` calls `packages/motions/src/internal/motion-compiler/grip/prepareCustodyTransfer.ts#prepareCustodyTransfer`. The service ends the losing hand's grip at the instant, then either mounts the prop on a declared contact of another prop, leaves the taking to another performer, or gives the empty taking hand a hold with the digits shown beneath at that second and publishes a `taken` event.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and returns the literal `custodyTransfer` operation holding the given prop, holder and instant.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanCustody.transfer: Motion primitive. It declares a prop changing holder at one instant without moving a body; the Motion compiler applies the custody transfer at that instant. The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("custody transfer keeps the prop, new holder and instant") exercises `AutoMovieMotionHumanCustody.transfer` directly and asserts that custody transfer keeps the prop, new holder and instant.

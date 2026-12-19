@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeRunnerSled } from "../../sport/equipment/AutoMovieArchetypeRunnerSled";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRunnerSled } from "../../models/sport/equipment/AutoMovieArchetypeRunnerSled";
 import { RUNNER_SLED_MODELS } from "./RUNNER_SLED_MODELS";
 import { RUNNER_SLED_UNITS } from "./RUNNER_SLED_UNITS";
 import { declareRunnerSled } from "./declareRunnerSled";

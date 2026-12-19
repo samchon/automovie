@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.pressSites
 
-## @evidence ../../../../../../src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.pressSites
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares sites pressed in order or together while the arms carry the hands. It returns an `IAutoMovieMotionHumanPartPressSites`, the operand `pressSites` with its props unchanged, and calls no function.
+Motion primitive. It returns the `pressSites` operation holding contacts, default side and instants for pressing one or more targets; the Motion compiler solves hand placement and contact.
 
-The compiler has no service for this operand: `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` has no `pressSites` case and returns its unserved-operation refusal. The declaration is complete but no motion can yet be produced from it.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and tags the supplied props directly as `pressSites`, computing nothing.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanHand.pressSites: Motion primitive. It returns the `pressSites` operation holding contacts, default side and instants for pressing one or more targets; the Motion compiler solves hand placement and contact. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand pressSites keeps the press contacts and arm mode") exercises `AutoMovieMotionHumanHand.pressSites` with one index contact and `arms: "kept"`, asserting the `pressSites` type, one contact and the kept arm mode.

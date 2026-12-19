@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeFlower } from "../../nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
 import { FLOWER_BANDS } from "./FLOWER_BANDS";
 import { FLOWER_UNITS } from "./FLOWER_UNITS";
 import { declareFlower } from "./declareFlower";

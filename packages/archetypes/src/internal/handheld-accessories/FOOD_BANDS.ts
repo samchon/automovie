@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeFood } from "../../props/household/AutoMovieArchetypeFood";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
 import { FOOD_BREAD_SOURCE } from "../tableware-geometry/FOOD_BREAD_SOURCE";
 import { FOOD_DRUMSTICK_SHAPE_SOURCE } from "../tableware-geometry/FOOD_DRUMSTICK_SHAPE_SOURCE";
 import { FOOD_DRUMSTICK_SOURCE } from "../tableware-geometry/FOOD_DRUMSTICK_SOURCE";

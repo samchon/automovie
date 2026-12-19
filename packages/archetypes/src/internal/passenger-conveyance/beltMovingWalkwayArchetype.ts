@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeMovingWalkway } from "../../architecture/building/AutoMovieArchetypeMovingWalkway";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { MOVING_WALKWAY_PLATE } from "./MOVING_WALKWAY_PLATE";

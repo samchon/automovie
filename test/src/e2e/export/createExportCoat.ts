@@ -45,7 +45,10 @@ export function createExportCoat(): ICoat {
   const clip: IAutoMovieExportSource.IClip = {
     id: "trot", duration,
     channels: [
-      { source: ["model", rest.id], path: "translation", interpolation: "LINEAR", times: [0, duration] },
+      // The legged root includes the gait's vertical bob and soft-reach sink,
+      // so its translation is continuous rather than affine: `sampled` is
+      // the contract for that.
+      { source: ["model", rest.id], path: "translation", interpolation: "sampled", times },
       ...parts.flatMap(({ part }) => (["translation", "rotation"] as const).map((
         property,
       ): IAutoMovieExportSource.IChannel => ({
@@ -94,12 +97,21 @@ export function createExportCoat(): ICoat {
   }
   for (let frame = 0; frame / 30 < duration; ++frame) instants.add(frame / 30);
   const probes = Array.from(instants).sort((a, b) => b - a);
+  // The legged pose sinks its root below the trajectory by its gait bob and
+  // the legs' soft-reach cap. It stays at or below the floor and no more than
+  // its withers height below it.
+  const sinkLimit: number = rest.dimensions.withersHeight!;
   const moving = probes.flatMap((t) => {
     const { model, placement } = t === 0 ? opening : posed(t);
     const { translation: p, rotation: q, scale: s } = placement;
-    // Constant speed along +Z gives an independent reference for the
-    // root. The actual placement, including rotation, drives the skin.
-    assert.ok(Math.hypot(p.x, p.y, p.z - speed * t) <= 1e-6);
+    // Constant speed along +Z on the floor plane gives an independent
+    // reference for the root's horizontal path. The actual placement,
+    // including its vertical sink and rotation, drives the skin.
+    assert.ok(Math.hypot(p.x, p.z - speed * t) <= 1e-6);
+    assert.ok(
+      p.y <= 1e-6 && p.y >= -sinkLimit - 1e-6,
+      `The legged root stays on or below the floor within its height: ${p.y} m, limit ${sinkLimit} m`,
+    );
     const world = new THREE.Matrix4().compose(
       new THREE.Vector3(p.x, p.y, p.z), new THREE.Quaternion(q.x, q.y, q.z, q.w), new THREE.Vector3(s.x, s.y, s.z),
     );

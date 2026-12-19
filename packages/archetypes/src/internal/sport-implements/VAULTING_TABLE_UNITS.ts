@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVaultingTable } from "../../sport/court/AutoMovieArchetypeVaultingTable";
+import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
 
 /** Each vaulting table dimension's unit. */
 export const VAULTING_TABLE_UNITS: Readonly<

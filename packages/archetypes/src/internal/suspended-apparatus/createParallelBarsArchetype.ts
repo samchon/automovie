@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeParallelBars } from "../../gym/AutoMovieArchetypeParallelBars";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
 import { PARALLEL_BARS_BANDS } from "./PARALLEL_BARS_BANDS";
 import { PARALLEL_BARS_UNITS } from "./PARALLEL_BARS_UNITS";
 import { declareParallelBars } from "./declareParallelBars";

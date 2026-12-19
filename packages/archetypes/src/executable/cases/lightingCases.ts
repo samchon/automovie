@@ -1,6 +1,6 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeTorch } from "../../props/equipment/AutoMovieArchetypeTorch";
-import { AutoMovieArchetypeLight } from "../../props/household/AutoMovieArchetypeLight";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
+import { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

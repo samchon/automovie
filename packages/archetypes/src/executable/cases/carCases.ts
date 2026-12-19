@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** A sedan's driver seat at both Class A seat heights of its package. */

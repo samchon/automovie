@@ -1,5 +1,13 @@
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.whisper
 
-## @evidence ../../../../../src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.whisper
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `whisper` returns a prepared-action result from `packages/motions/src/internal/coupled-choreography/humanSocialWhisper.ts#humanSocialWhisper`, which is `packages/motions/src/templates/interaction/touch/AutoMovieMotionHumanTouch.ts#AutoMovieMotionHumanTouch.kiss` with the region fixed to the left ear and a provisional 2 s hold. Nothing is calculated; the compiler brings the mouth there.
+Motion template. It composes the kiss template's mouth approach, contact and parting with the region set to the partner's left ear and a two-second hold; `src/internal/coupled-choreography/humanSocialWhisper.ts#humanSocialWhisper` forwards the merged parameters to `AutoMovieMotionHumanTouch.kiss`.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The `humanSocialWhisper` helper only spreads the literal region and hold into the params and calls `AutoMovieMotionHumanTouch.kiss`; the Motion compiler solves the lip placement, head lean and timing.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanSocial.whisper: Motion template. It composes the kiss template's mouth approach, contact and parting with the region set to the partner's left ear and a two-second hold; `src/internal/coupled-choreography/humanSocialWhisper.ts#humanSocialWhisper` forwards the merged parameters to `AutoMovieMotionHumanTouch.kiss`. The concrete case `social-whisper` in `packages/motions/src/executable/cases/feature/socialFeatures.ts` exercises `AutoMovieMotionHumanSocial.whisper` through the public motion composition.

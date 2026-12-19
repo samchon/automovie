@@ -1,7 +1,0 @@
-# src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.spin
-
-## @evidence ../../../../../src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.spin
-
-Motion primitive for turning in place. It declares the total heading change, a 15 degree round limit, the pivot hooves and the step order from the outside fore.
-
-The sign of the turn picks which side is outside; no step is computed. It calls `packages/motions/src/internal/equine-posture/declareEquineAct.ts#declareEquineAct` for the entity and ground, and replaces the keys. Splitting the turn into rounds and placing hooves is the compiler's work, not yet served for `leggedPose`.

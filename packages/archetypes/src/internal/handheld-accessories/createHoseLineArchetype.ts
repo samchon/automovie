@@ -1,5 +1,5 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeHoseLine } from "../../props/equipment/AutoMovieArchetypeHoseLine";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHoseLine } from "../../models/props/equipment/AutoMovieArchetypeHoseLine";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { HOSE_LINE_SIZE } from "./HOSE_LINE_SIZE";
 

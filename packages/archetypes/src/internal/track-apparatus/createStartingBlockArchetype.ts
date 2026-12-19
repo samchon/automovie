@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStartingBlock } from "../../sport/field/AutoMovieArchetypeStartingBlock";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMovieArchetypeStartingBlock";
 import { STARTING_BLOCK_BANDS } from "./STARTING_BLOCK_BANDS";
 import { STARTING_BLOCK_MODELS } from "./STARTING_BLOCK_MODELS";
 import { STARTING_BLOCK_UNITS } from "./STARTING_BLOCK_UNITS";

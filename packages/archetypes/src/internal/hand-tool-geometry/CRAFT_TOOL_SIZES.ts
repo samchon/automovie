@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCraftTool } from "../../props/tool/AutoMovieArchetypeCraftTool";
+import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
 
 /**
  * Each kind's size, metres and kilograms. No source is read: every figure is a

@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeMagazine } from "../../weapons/AutoMovieArchetypeMagazine";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
 import { MAGAZINE_PMAG } from "../stage-mechanisms/MAGAZINE_PMAG";
 import { MAGAZINE_STRIKE } from "../stage-mechanisms/MAGAZINE_STRIKE";
 

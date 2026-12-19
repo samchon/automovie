@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/group/AutoMovieMotionHumanSlot.ts#AutoMovieMotionHumanSlot.frame
 
-## @evidence ../../../../../../src/primitives/human/authoring/group/AutoMovieMotionHumanSlot.ts#AutoMovieMotionHumanSlot.frame
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Names where the body stands, sits or kneels to use a site. The function only tags the props as a frame target of type `station` and returns it; it claims nothing and computes no distance.
+Motion primitive. It names the station frame where a body stands, sits or kneels to use a site; the Motion compiler resolves the station position from the entity, site and posture.
 
-The standing distance is left to the compiler's frame resolution, which handles the `station` kind when a step or base takes the target.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper; it spreads the props into the literal `{ type: "station", ...props }` target without computing a standing distance or stance.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanSlot.frame: Motion primitive. It names the station frame where a body stands, sits or kneels to use a site; the Motion compiler resolves the station position from the entity, site and posture. The public SDK test `packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanSlot.test.ts` ("slot frame builds a station target at the authored posture") exercises `AutoMovieMotionHumanSlot.frame` directly and asserts that slot frame builds a station target at the authored posture.

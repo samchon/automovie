@@ -4,7 +4,7 @@ import type {
   IAutoMovieGarmentSeam,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt as Shirt } from "../../garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
@@ -145,6 +145,7 @@ function figures(
     sum: [length, { product: [-share, part] }],
   });
   return [
+    { id: "hemLevel", value: { product: [-1, torso] } },
     { id: "underarm", value: below(torso, 1, depth) },
     { id: "pitchLevel", value: below(torso, 1 / 2, depth) },
     { id: "upperLevel", value: below(torso, 1 / 4, depth) },
@@ -169,6 +170,10 @@ function figures(
       const s: Shirt.ISide = params[side] ?? params.left;
       return [
         ...shirtWidths(params, side),
+        {
+          id: `${side}.sleeveX`,
+          value: { product: [side === "left" ? 1 : -1, s.shoulder] },
+        },
         // The roll of the sleeve's pieces, along the arm from hanging down.
         {
           id: `${side}.roll`,
@@ -239,21 +244,25 @@ function pieces(
   params: Shirt.IParams,
   side: Side,
 ): IAutoMovieGarmentDeclaration.IPiece[] {
-  const { torso, depth, placket, band, segments } = params;
+  const { depth, placket, band, segments } = params;
   const { seam, neck, hem, cuff: rim } = params.allowance;
   const s: Shirt.ISide = params[side] ?? params.left;
   const out: number = side === "left" ? 1 : -1;
   const trunk = (face: Face, gap: number) => ({
     translation: {
       x: out * gap,
-      y: -torso,
+      y: figure("hemLevel"),
       z: GARMENT_STAND.bodice[face],
     },
     turn: { y: face === "front" ? 0 : 180 },
   });
   const arm = (face: Face, pivot: IAutoMovieGarmentDeclaration.Point) => ({
     pivot,
-    translation: { x: out * s.shoulder, y: 0, z: GARMENT_STAND.sleeve[face] },
+    translation: {
+      x: figure(`${side}.sleeveX`),
+      y: 0,
+      z: GARMENT_STAND.sleeve[face],
+    },
     turn: { y: face === "front" ? 0 : 180, z: figure(`${side}.roll`) },
   });
   const curve = { segments, allowance: seam };
@@ -454,6 +463,13 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
       above: 0,
       reason: "a measure is positive",
     }),
+    {
+      path: "segments",
+      value: params.segments,
+      minimum: 2,
+      maximum: 4096,
+      reason: "straight pieces are a whole number from 2 to 4096",
+    },
     ...(params.spacing === undefined
       ? []
       : [

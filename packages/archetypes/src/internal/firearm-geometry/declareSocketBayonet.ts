@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageBayonet } from "../../weapons/AutoMovieArchetypeStageBayonet";
+import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
 import { STAGE_BAYONET_ESTIMATES } from "../stage-prop-geometry/STAGE_BAYONET_ESTIMATES";
 import { STAGE_BAYONET_MASS } from "../stage-prop-geometry/STAGE_BAYONET_MASS";
 import { LONG_GUN_BARREL_RADIUS } from "./LONG_GUN_BARREL_RADIUS";

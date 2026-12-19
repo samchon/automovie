@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDiscus } from "../../sport/equipment/AutoMovieArchetypeDiscus";
+import type { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
 
 /** Each discus dimension's unit. */
 export const DISCUS_UNITS: Readonly<

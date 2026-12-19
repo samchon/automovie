@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieResult,
@@ -35,11 +36,19 @@ export function measureFlight(
   if (!from.success) return from;
   const plan: ReturnType<typeof planFlight> = planFlight(context, props, from.value, path);
   if (!plan.success) return plan;
+  const seconds: number = plan.value.seconds;
+  const shaped: boolean = props.shape !== undefined;
+  const events: IAutoMovieMotionEvent[] = [
+    ...(shaped ? [{ name: "closed", time: seconds / 5 }] : []),
+    ...(plan.value.apex === undefined ? [] : [{ name: "apex", time: plan.value.apex }]),
+    ...(shaped ? [{ name: "opened", time: seconds - seconds / 5 }] : []),
+    ...(props.land === undefined ? [] : [{ name: "land", time: seconds }]),
+  ].sort((a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number => a.time - b.time);
   return {
     ...plan,
     value: {
-      seconds: plan.value.seconds,
-      events: plan.value.apex === undefined ? [] : [{ name: "apex", time: plan.value.apex }],
+      seconds,
+      events,
       uses: [],
     },
   };

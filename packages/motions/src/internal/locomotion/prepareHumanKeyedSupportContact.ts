@@ -54,14 +54,13 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
     : phases.time(contact.end);
   const lift: number = contact.lift ?? 0.05;
   const axis: string = `contacts[${index}]`;
-  // A part that leaves as the action starts bears for no time, and still says
-  // where its swing departs from.
-  if (
-    start < 0 ||
-    end < start ||
-    (end === start && contact.start !== undefined) ||
-    end > phases.end
-  )
+  // A support window may be empty: an instant touch (genuflect's knee contact
+  // with hold 0), a part that leaves as the action starts, or one that lands
+  // as it ends still states the place its swing departs from or arrives at
+  // (`IAutoMovieMotionHumanBase.ISupportContact` only requires start and end
+  // inside the action, as `prepareHumanKeyedSelfSupport` orders them; an empty
+  // window publishes no bearing time through `splitSupportWindow`).
+  if (start < 0 || end < start || end > phases.end)
     return parameter(context, `${axis}.end`, end, "the support window must open before it closes inside the action", "give increasing instants inside the action");
   if (lift < 0)
     return parameter(context, `${axis}.lift`, lift, "a swing lift must be nonnegative", "give a nonnegative clearance in metres", start);

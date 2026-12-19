@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeWaterPoloGoal } from "../../sport/field/AutoMovieArchetypeWaterPoloGoal";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
 import { WATER_POLO_GOAL_BANDS } from "./WATER_POLO_GOAL_BANDS";
 import { WATER_POLO_GOAL_UNITS } from "./WATER_POLO_GOAL_UNITS";
 import { declareWaterPoloGoal } from "./declareWaterPoloGoal";

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 import { PROJECTILE_MODELS } from "../stage-prop-geometry/PROJECTILE_MODELS";
 import { PROJECTILE_UNITS } from "../stage-prop-geometry/PROJECTILE_UNITS";
 import { PROJECTILE_BANDS } from "./PROJECTILE_BANDS";

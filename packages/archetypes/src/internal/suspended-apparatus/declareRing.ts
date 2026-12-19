@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRing } from "../../gym/AutoMovieArchetypeRing";
+import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
 import { RING_APRON } from "./RING_APRON";
 import { RING_LEVELS } from "./RING_LEVELS";
 import { RING_POST } from "./RING_POST";

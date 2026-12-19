@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionSolve,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionFactory as Factory } from "../../primitives/compiler/AutoMovieMotionFactory";
+import type { AutoMovieMotionFactory as Factory } from "../../compiler/AutoMovieMotionFactory";
 
 /** Resolve references by identity before emitting plain local ordinals. */
 export function createMotionScope<P extends Factory.IParameters, Scope extends string>(

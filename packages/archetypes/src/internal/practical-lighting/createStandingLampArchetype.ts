@@ -1,8 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStandingLamp } from "../../props/household/AutoMovieArchetypeStandingLamp";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
 import { LIGHT_BASE } from "./LIGHT_BASE";
 import { LIGHT_SHADE_MASS } from "./LIGHT_SHADE_MASS";
 import { LIGHT_STEM } from "./LIGHT_STEM";
@@ -24,11 +23,11 @@ export function createStandingLampArchetype(
     .values as Readonly<
     Record<AutoMovieArchetypeStandingLamp.Dimension, number>
   >;
-  const plate: number = sumArchetypeTerms([LIGHT_BASE, base]);
-  const foot: number = sumArchetypeTerms([0.5, base]);
-  const post: number = sumArchetypeTerms([LIGHT_STEM, base]);
-  const hem: number = sumArchetypeTerms([1, overall], [-1, height]);
-  const shaded: number = sumArchetypeTerms([0.5, shade]);
+  const plate: number = LIGHT_BASE * base;
+  const foot: number = 0.5 * base;
+  const post: number = LIGHT_STEM * base;
+  const hem: number = overall - height;
+  const shaded: number = 0.5 * shade;
   return AutoMovieArchetype.compile({
     id: params.id,
     name: params.kind === "tableLamp" ? "table lamp" : "floor lamp",

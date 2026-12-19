@@ -1,9 +1,13 @@
 # src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.ts#AutoMovieMotionHumanPhases.of
 
-## @evidence ../../../../../../src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.ts#AutoMovieMotionHumanPhases.of
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive for one reach to a contact and back: a clock of an optional wait, the approach, a hold and the release. The one-argument form returns the declaration `IAutoMovieMotionHumanSequenceTiming` built by `packages/motions/src/internal/phase-clock/declareHumanReachPhases.ts#declareHumanReachPhases`, which lists eight named phases with the given lengths, manner and names and computes nothing.
+Motion primitive. Returns a reach sequence timing declaration from src/internal/phase-clock/declareHumanReachPhases.ts#declareHumanReachPhases or prepares the timed clock through src/internal/phase-clock/prepareAuthoredHumanPhase.ts#prepareAuthoredHumanPhase for the Motion compiler.
 
-The context form returns `IAutoMovieResult<IAutoMovieMotionHumanPhases, IAutoMovieMotionError, null>` from `packages/motions/src/internal/phase-clock/prepareAuthoredHumanPhase.ts#prepareAuthoredHumanPhase`, the motion compiler's timing kernel for a reach. The method computes nothing.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-That kernel admits the wait and hold in `packages/motions/src/internal/phase-clock/admitPhaseDuration.ts#admitPhaseDuration`, draws the manner from the performer's seed in `packages/motions/src/internal/phase-clock/readMotionManner.ts#readMotionManner`, sizes a scaled approach in `packages/motions/src/internal/phase-clock/readScaledPhaseLength.ts#readScaledPhaseLength`, measures and places every phase in `packages/motions/src/internal/phase-clock/preparePhaseTiming.ts#preparePhaseTiming`, builds the phrase with `packages/motions/src/internal/staged-motion/partner-sequences/motionClockPhrase.ts#motionClockPhrase`, scales it in `packages/motions/src/internal/phase-clock/motionMannerTimeResult.ts#motionMannerTimeResult`, names the aliases in `packages/motions/src/internal/phase-clock/prepareHumanPhaseAliases.ts#prepareHumanPhaseAliases` and returns the readers of `packages/motions/src/internal/phase-clock/readAuthoredHumanPhases.ts#readAuthoredHumanPhases`. A composition that declares the timing instead is timed by the same compiler in `packages/motions/src/internal/motion-compiler/composition/resolveHumanCompositionTiming.ts#resolveHumanCompositionTiming`.
+AutoMovieMotionHumanPhases.of delegates to the phase-clock timing engine: declareHumanReachPhases emits literal ready/stroke/contact/release phases, while prepareAuthoredHumanPhase uses compiler-shared preparePhaseTiming, readMotionManner and readAuthoredHumanPhases to lay out the clock; no pose, path or solver runs on this primitive's call path.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanPhases.of declares a reach sequence timing and prepares its delay, approach, hold and release clock. The public SDK test 'declares and prepares one reach with delay, hold and release on one clock' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts verifies the declaration, the prepared event times and end, the occurrence-bound result, and refusals at spec.approach, spec and duplicate name paths.

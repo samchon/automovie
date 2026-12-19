@@ -27,7 +27,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { prepareAssembleSelectedHumanPosture } from "../../body-kinematics/prepareAssembleSelectedHumanPosture";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "../../posture-curves/IPrepareHumanAdaptiveKnotsPoint";
 import { prepareHumanSeededKnotsResult } from "../../posture-curves/prepareHumanSeededKnotsResult";
@@ -171,8 +171,8 @@ export function prepareWarpRoot<Instant extends string>(
         ({ lower, effector }: IAutoMoviePlantChain): AutoMovieHumanoidBone[] =>
           [lower, effector],
       ));
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
-    prepareAssembleHumanPosture(body);
+  const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> =
+    prepareAssembleSelectedHumanPosture(body, body.skeleton.bones);
 
   const knots: ReturnType<typeof prepareHumanSeededKnotsResult<IWarpRootSample>> =
     prepareHumanSeededKnotsResult<IWarpRootSample>({

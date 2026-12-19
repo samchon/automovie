@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeControl } from "../../architecture/interior/AutoMovieArchetypeControl";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { CONTROL_BANDS } from "./CONTROL_BANDS";
 import { CONTROL_LEVERS } from "./CONTROL_LEVERS";
 import { CONTROL_UNITS } from "./CONTROL_UNITS";

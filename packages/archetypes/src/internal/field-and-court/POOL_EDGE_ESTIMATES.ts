@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePoolEdge } from "../../sport/field/AutoMovieArchetypePoolEdge";
+import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
 
 /**
  * The pool edge's construction sizes in metres: `slab` is FR 2.7's 0.04 m

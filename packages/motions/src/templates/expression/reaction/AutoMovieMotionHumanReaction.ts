@@ -1,11 +1,15 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlinch,
   IAutoMovieMotionHumanGive,
   IAutoMovieMotionHumanKnockdown,
   IAutoMovieMotionHumanLexiconStageFightParams,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartAnswerForce,
+  IAutoMovieMotionHumanPartLookTilt,
   IAutoMovieMotionHumanPerturb,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStagger,
@@ -13,13 +17,30 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { balanceRecovery as declareBalanceRecovery } from "../../../internal/human-reaction/balance/balanceRecovery";
-import { knockdown as declareKnockdown } from "../../../internal/human-reaction/balance/knockdown";
-import { perturb as declarePerturb } from "../../../internal/human-reaction/balance/perturb";
-import { stagger as declareStagger } from "../../../internal/human-reaction/balance/stagger";
-import { flinch as declareFlinch } from "../../../internal/human-reaction/contact-response/flinch";
-import { give as declareGive } from "../../../internal/human-reaction/contact-response/give";
-import { slipOnIce as declareSlipOnIce } from "../../../internal/human-reaction/environment/slipOnIce";
+import { PUSH_INTERRUPTS } from "../../../internal/human-reaction/balance/PUSH_INTERRUPTS";
+import type { KnockdownPhase } from "../../../internal/human-reaction/balance/knockdown/KnockdownPhase";
+import { ROLLED } from "../../../internal/human-reaction/balance/knockdown/ROLLED";
+import { SEATED } from "../../../internal/human-reaction/balance/knockdown/SEATED";
+import type { StaggerPhase } from "../../../internal/human-reaction/balance/stagger/StaggerPhase";
+import type { ContactResponsePhase } from "../../../internal/human-reaction/contact-response/ContactResponsePhase";
+import { DUCK as FLINCH_DUCK } from "../../../internal/human-reaction/contact-response/flinch/DUCK";
+import { LEAN as FLINCH_LEAN } from "../../../internal/human-reaction/contact-response/flinch/LEAN";
+import { RETURN as FLINCH_RETURN } from "../../../internal/human-reaction/contact-response/flinch/RETURN";
+import { RISE as FLINCH_RISE } from "../../../internal/human-reaction/contact-response/flinch/RISE";
+import { SHIFT as FLINCH_SHIFT } from "../../../internal/human-reaction/contact-response/flinch/SHIFT";
+import { declareFlinchCover } from "../../../internal/human-reaction/contact-response/flinch/declareFlinchCover";
+import { HOLD as GIVE_HOLD } from "../../../internal/human-reaction/contact-response/give/HOLD";
+import { LEAN as GIVE_LEAN } from "../../../internal/human-reaction/contact-response/give/LEAN";
+import { RETURN as GIVE_RETURN } from "../../../internal/human-reaction/contact-response/give/RETURN";
+import { RISE as GIVE_RISE } from "../../../internal/human-reaction/contact-response/give/RISE";
+import { SHIFT as GIVE_SHIFT } from "../../../internal/human-reaction/contact-response/give/SHIFT";
+import { TILT as GIVE_TILT } from "../../../internal/human-reaction/contact-response/give/TILT";
+import { TURN as GIVE_TURN } from "../../../internal/human-reaction/contact-response/give/TURN";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionHumanForce } from "../../../primitives/human/authoring/balance/AutoMovieMotionHumanForce";
+import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
+import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanCut } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanStrike } from "../../activity/striking/AutoMovieMotionHumanStrike";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
@@ -91,7 +112,53 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return declareSlipOnIce(context);
+    const { side, travel, slip, recover, lean }: IIceSlip = context.params;
+    slipOnIceMotion ??= AutoMovieMotionCompiler.human<
+      "slipped" | "caught",
+      "recovered"
+    >({
+      type: "human",
+      timing: { type: "input" },
+      base: { type: "enteredStanding", props: {} },
+      parts: [
+        { type: "input", operation: "trunkLean", index: 0 },
+        { type: "input", operation: "footSlide", index: 1 },
+      ],
+      policy: { decisive: "slipped" },
+    });
+    return slipOnIceMotion(context, {
+      timing: {
+        phases: [
+          { name: "slipped", length: slip, fixed: true },
+          { name: "caught", length: recover, fixed: true },
+        ],
+        names: { end: "recovered" },
+      },
+      operands: [
+        {
+          type: "trunkLean",
+          props: {
+            start: "slipped",
+            end: "recovered",
+            rise: { start: "slipped", end: "caught" },
+            fall: { start: "caught", end: "recovered" },
+            toward: { type: "heading", azimuth: 180 },
+            angle: lean,
+            share: "spine",
+          },
+        },
+        {
+          type: "footSlide",
+          props: {
+            side,
+            start: "slipped",
+            end: "caught",
+            along: { x: 0, y: 0, z: travel },
+            part: "heel",
+          },
+        },
+      ],
+    });
   }
 
   /**
@@ -113,7 +180,43 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return declareBalanceRecovery(context);
+    const { impulse, wait, recover }: IBalanceRecovery = context.params;
+    balanceRecoveryMotion ??= AutoMovieMotionCompiler.human<
+      "wait" | "disturbed"
+    >({
+      type: "human",
+      timing: { type: "input" },
+      base: { type: "enteredStanding", props: {} },
+      parts: [{ type: "input", operation: "answerForce", index: 0 }],
+      policy: {
+        decisive: "disturbed",
+        interrupts: AutoMovieMotionHumanCut.table({
+          rows: [
+            {
+              target: "any",
+              window: { start: "disturbed", end: 1 },
+              blend: "smooth",
+              keep: ["grip"],
+            },
+          ],
+        }),
+      },
+    });
+    return balanceRecoveryMotion(context, {
+      timing: {
+        phases: [
+          { name: "wait", length: wait, fixed: true, event: false },
+          { name: "disturbed", length: recover, fixed: true },
+        ],
+      },
+      operands: [
+        AutoMovieMotionHumanStep.capture<"disturbed" | "end">({
+          impulse,
+          time: "disturbed",
+          end: "end",
+        }),
+      ],
+    });
   }
 
   /**
@@ -138,7 +241,101 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return declareFlinch(context);
+    const { target, manner }: IAutoMovieMotionHumanFlinch.IParams =
+      context.params;
+    const intensity: number = context.params.intensity ?? manner?.intensity ?? 1;
+    const window: {
+      start: "start";
+      end: "end";
+      rise: { start: "start"; end: ContactResponsePhase };
+      fall: { start: ContactResponsePhase; end: "end" };
+    } = {
+      start: "start",
+      end: "end",
+      rise: { start: "start", end: "stroke" },
+      fall: { start: "relax", end: "end" },
+    };
+    flinchMotion ??= AutoMovieMotionCompiler.human<ContactResponsePhase>({
+      type: "human",
+      timing: { type: "input" },
+      base: { type: "entered", props: {} },
+      parts: [
+        { type: "input", operation: "trunkLean", index: 0 },
+        { type: "input", operation: "add", index: 1 },
+        { type: "inputs", index: 0 },
+      ],
+      policy: {
+        decisive: "stroke",
+        interrupts: AutoMovieMotionHumanCut.table({
+          rows: [
+            { target: "guard", window: "fromStroke", blend: "smooth" },
+            { target: "defend", window: "fromStroke", blend: "quick" },
+            {
+              target: "any",
+              window: "fromStroke",
+              blend: "smooth",
+              keep: ["grip"],
+            },
+            { target: "stagger", window: "anytime", blend: "reflex" },
+            { target: "knockdown", window: "anytime", blend: "reflex" },
+            { target: "borne", window: "anytime", blend: "reflex" },
+          ],
+        }),
+        accepts: AutoMovieMotionHumanCut.table({
+          rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+        }),
+      },
+    });
+    return flinchMotion(context, {
+      timing: {
+        manner,
+        phases: [
+          {
+            name: "strokeStart",
+            length: { type: "range", range: FLINCH_RISE },
+            fixed: true,
+          },
+          { name: "stroke", length: 0 },
+          { name: "relax", length: { type: "range", range: FLINCH_RETURN } },
+        ],
+      },
+      operands: [
+        {
+          type: "trunkLean",
+          props: {
+            ...window,
+            toward:
+              target === undefined
+                ? { type: "heading", azimuth: 180 }
+                : {
+                    type: "target",
+                    target: AutoMovieMotionHumanFrame.of({ target }),
+                    away: true,
+                  },
+            angle: { type: "range", range: FLINCH_LEAN, share: intensity },
+            share: "hips",
+            shift: { shares: { stature: intensity }, factor: FLINCH_SHIFT },
+          },
+        },
+        {
+          type: "add",
+          props: {
+            ...window,
+            angles: {
+              neck: [
+                {
+                  type: "jointRange",
+                  share: { type: "range", range: FLINCH_DUCK, share: intensity },
+                },
+                0,
+                0,
+              ],
+            },
+          },
+        },
+      ],
+      groups: [[declareFlinchCover("left"), declareFlinchCover("right")]],
+    });
   }
 
   /**
@@ -161,7 +358,57 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return declareKnockdown(context);
+    const { hold = 1, manner }: IAutoMovieMotionHumanKnockdown.IParams =
+      context.params;
+    knockdownMotion ??= AutoMovieMotionCompiler.human<
+      KnockdownPhase,
+      "stroke" | "relax"
+    >({
+      type: "human",
+      timing: { type: "input" },
+      base: { type: "input", operation: "lieDown", index: 0 },
+      parts: [],
+      policy: {
+        physical: true,
+        decisive: "seated",
+        interrupts: {},
+        accepts: AutoMovieMotionHumanCut.table({
+          rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+        }),
+      },
+    });
+    return knockdownMotion(context, {
+      timing: {
+        manner,
+        phases: [
+          {
+            name: "falling",
+            length: { type: "range", range: SEATED },
+            fixed: true,
+            event: false,
+          },
+          {
+            name: "seated",
+            length: { type: "range", range: ROLLED },
+            fixed: true,
+          },
+          { name: "down", length: hold, still: true },
+        ],
+        names: { seated: "stroke", down: "relax" },
+      },
+      operands: [
+        {
+          type: "lieDown",
+          props: {
+            start: "start",
+            route: [
+              { posture: "sit", time: "seated" },
+              { posture: "supine", time: "down" },
+            ],
+          },
+        },
+      ],
+    });
   }
 
   /**
@@ -183,7 +430,58 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return declarePerturb(context);
+    const {
+      outcome = "auto",
+      partner,
+      fulcrum,
+      on,
+      manner,
+    }: IAutoMovieMotionHumanPerturb.IParams = context.params;
+    const operation: IAutoMovieMotionHumanPartAnswerForce<
+      "answer" | "start" | "end"
+    > = {
+      type: "answerForce",
+      props: {
+        start: "start",
+        end: "end",
+        outcome:
+          outcome === "auto"
+            ? undefined
+            : outcome === "yield" || outcome === "thrown"
+              ? "drawn"
+              : outcome,
+        over:
+          outcome === "thrown" && partner !== undefined && fulcrum !== undefined
+            ? { by: partner, fulcrum, on }
+            : undefined,
+      },
+    };
+    perturbMotion ??= AutoMovieMotionCompiler.human<"answer">({
+      type: "human",
+      timing: { type: "input" },
+      base: { type: "entered", props: {} },
+      parts: [{ type: "input", operation: "answerForce", index: 0 }],
+      policy: {
+        physical: true,
+        interrupts: PUSH_INTERRUPTS,
+        accepts: AutoMovieMotionHumanCut.table({
+          rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+        }),
+      },
+    });
+    return perturbMotion(context, {
+      timing: {
+        manner,
+        phases: [
+          {
+            name: "answer",
+            length: { type: "operation", operation },
+            event: false,
+          },
+        ],
+      },
+      operands: [operation],
+    });
   }
 
   /**
@@ -209,7 +507,66 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return declareStagger(context);
+    const { target, speed, manner }: IAutoMovieMotionHumanStagger.IParams =
+      context.params;
+    const operation: IAutoMovieMotionHumanPartAnswerForce<
+      StaggerPhase | "start" | "end"
+    > = AutoMovieMotionHumanForce.respond<StaggerPhase | "start" | "end">({
+      start: "start",
+      end: "end",
+      outcome: "step",
+      push: {
+        speed,
+        from:
+          target === undefined
+            ? undefined
+            : AutoMovieMotionHumanFrame.of({ target }),
+      },
+    });
+    staggerMotion ??= AutoMovieMotionCompiler.human<StaggerPhase>({
+      type: "human",
+      timing: { type: "input" },
+      base: { type: "enteredStanding", props: {} },
+      parts: [{ type: "input", operation: "answerForce", index: 0 }],
+      policy: {
+        physical: true,
+        decisive: "caught",
+        interrupts: PUSH_INTERRUPTS,
+        accepts: AutoMovieMotionHumanCut.table({
+          rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+        }),
+      },
+    });
+    return staggerMotion(context, {
+      timing: {
+        manner,
+        phases: [
+          {
+            name: "pushed",
+            length: { type: "operation", operation, end: "tipped" },
+            fixed: true,
+            event: false,
+          },
+          {
+            name: "tipped",
+            length: {
+              type: "operation",
+              operation,
+              start: "tipped",
+              end: "caught",
+            },
+            fixed: true,
+          },
+          { name: "caught", length: 0 },
+          { name: "stroke", length: 0 },
+          {
+            name: "relax",
+            length: { type: "operation", operation, start: "caught" },
+          },
+        ],
+      },
+      operands: [operation],
+    });
   }
 
   /**
@@ -231,7 +588,7 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return declareStagger({
+    return stagger({
       ...context,
       params: { ...context.params, speed: 0.8 },
     });
@@ -258,7 +615,96 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return declareGive(context);
+    const {
+      part = "head",
+      way = "away",
+      intensity = 1,
+    }: IAutoMovieMotionHumanGive.IParams = context.params;
+    const away: boolean = way === "away";
+    const target: IAutoMovieMotionFrameTarget | undefined =
+      context.params.target === undefined
+        ? undefined
+        : AutoMovieMotionHumanFrame.of({ target: context.params.target });
+    const window: {
+      start: "start";
+      end: "end";
+      rise: { start: "start"; end: ContactResponsePhase };
+      fall: { start: ContactResponsePhase; end: "end" };
+    } = {
+      start: "start",
+      end: "end",
+      rise: { start: "start", end: "stroke" },
+      fall: { start: "relax", end: "end" },
+    };
+    const turn = (
+      toward: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanPartLookTilt<ContactResponsePhase | "start" | "end"> => ({
+      type: "lookTilt",
+      props: {
+        ...window,
+        roll: { type: "range", range: GIVE_TILT, share: intensity },
+        yaw: { type: "range", range: GIVE_TURN, share: intensity },
+        toward,
+      },
+    });
+    const operation: IAutoMovieMotionHumanOperand<
+      ContactResponsePhase | "start" | "end"
+    > =
+      part === "trunk"
+        ? {
+            type: "trunkLean",
+            props: {
+              ...window,
+              toward:
+                target === undefined
+                  ? { type: "heading", azimuth: away ? 180 : 0 }
+                  : { type: "target", target, away },
+              angle: { type: "range", range: GIVE_LEAN, share: intensity },
+              share: "hips",
+              shift: { shares: { stature: intensity }, factor: GIVE_SHIFT },
+            },
+          }
+        : target === undefined
+          ? turn("left")
+          : {
+              type: "sided",
+              by: { type: "toward", target, ...(away ? { other: true } : {}) },
+              left: turn("left"),
+              right: turn("right"),
+            };
+    giveMotion ??= AutoMovieMotionCompiler.human<ContactResponsePhase>({
+      type: "human",
+      timing: { type: "input" },
+      base: { type: "entered", props: {} },
+      parts: [{ type: "inputs", index: 0 }],
+      policy: {
+        decisive: "strokeStart",
+        interrupts: AutoMovieMotionHumanCut.table({
+          rows: [
+            { target: "any", window: "fromStroke", blend: "smooth" },
+            { target: "stagger", window: "anytime", blend: "reflex" },
+            { target: "knockdown", window: "anytime", blend: "reflex" },
+          ],
+        }),
+        accepts: AutoMovieMotionHumanCut.table({
+          rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+        }),
+      },
+    });
+    return giveMotion(context, {
+      timing: {
+        phases: [
+          { name: "strokeStart", length: { type: "range", range: GIVE_RISE } },
+          {
+            name: "stroke",
+            length: { type: "range", range: GIVE_HOLD },
+            still: true,
+          },
+          { name: "relax", length: { type: "range", range: GIVE_RETURN } },
+        ],
+      },
+      groups: [[operation]],
+    });
   }
 
   /**
@@ -277,7 +723,7 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return declareGive({
+    return give({
       ...context,
       params: { ...context.params, part: "head", way: "away" },
     });
@@ -299,7 +745,7 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return declareGive({
+    return give({
       ...context,
       params: { ...context.params, part: "trunk", way: "toward" },
     });
@@ -321,7 +767,7 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return declareGive({
+    return give({
       ...context,
       params: { ...context.params, part: "trunk", way: "away" },
     });
@@ -342,7 +788,7 @@ export namespace AutoMovieMotionHumanReaction {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return declareFlinch({
+    return flinch({
       ...context,
       params: { ...context.params, intensity: 1 },
     });
@@ -421,3 +867,25 @@ export namespace AutoMovieMotionHumanReaction {
     });
   }
 }
+
+let slipOnIceMotion:
+  | ReturnType<typeof AutoMovieMotionCompiler.human<"slipped" | "caught", "recovered">>
+  | undefined;
+let balanceRecoveryMotion:
+  | ReturnType<typeof AutoMovieMotionCompiler.human<"wait" | "disturbed">>
+  | undefined;
+let flinchMotion:
+  | ReturnType<typeof AutoMovieMotionCompiler.human<ContactResponsePhase>>
+  | undefined;
+let knockdownMotion:
+  | ReturnType<typeof AutoMovieMotionCompiler.human<KnockdownPhase, "stroke" | "relax">>
+  | undefined;
+let perturbMotion:
+  | ReturnType<typeof AutoMovieMotionCompiler.human<"answer">>
+  | undefined;
+let staggerMotion:
+  | ReturnType<typeof AutoMovieMotionCompiler.human<StaggerPhase>>
+  | undefined;
+let giveMotion:
+  | ReturnType<typeof AutoMovieMotionCompiler.human<ContactResponsePhase>>
+  | undefined;

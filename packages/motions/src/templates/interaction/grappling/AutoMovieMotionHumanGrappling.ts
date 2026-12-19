@@ -1,15 +1,25 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAgreedRole,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanClinch,
   IAutoMovieMotionHumanGrapple,
   IAutoMovieMotionHumanLexiconStageFightParams,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { playClinch } from "../../../internal/clinch/playClinch";
-import { playStageGrapple } from "../../../internal/staged-motion/partner-sequences/playStageGrapple";
+import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTouch } from "../touch/AutoMovieMotionHumanTouch";
 
 /**
@@ -42,7 +52,120 @@ export namespace AutoMovieMotionHumanGrappling {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return playStageGrapple(context);
+    const p: IAutoMovieMotionHumanGrapple.IParams = context.params;
+    const { role, partner, contact }: typeof p = p;
+    const other: IAutoMovieMotionHumanGrapple.Role =
+      role === "initiator" ? "receiver" : "initiator";
+    const blocking: IAutoMovieMotionHumanGrapple.IStageBlocking =
+      p.blocking ?? rehearsedGrapple(p);
+    const shared: IAutoMovieMotionHumanMeeting.IShared | undefined =
+      contact && grappleMeet(context, contact);
+    const agreed: IAutoMovieMotionHumanAgreedRole<GrapplePhase, string> = {
+      action: "grapple",
+      props: { phases: grappleStage(p.duration ?? GRAPPLE_SECONDS[p.kind]) },
+    };
+    const timed = (
+      name: IAutoMovieMotionHumanGrapple.Role,
+    ): IAutoMovieMotionHumanAgreedRole<GrapplePhase, string> => {
+      if (contact === undefined || shared === undefined) return agreed;
+      const approach: IAutoMovieMotionHumanPhases.Length = {
+        type: "aimed",
+        reach: AutoMovieMotionHumanReach.travel({
+          limb: `${contact.hands[name]}Arm`,
+          side: contact.hands[name],
+          target: shared.frames[name]!,
+          effector: {
+            type: "hand",
+            side: contact.hands[name],
+            surface: "palm",
+          },
+        }),
+        target: shared.width,
+      };
+      return {
+        ...agreed,
+        props: {
+          phases: [
+            {
+              name: "firstReach",
+              length:
+                contact.approach === undefined
+                  ? approach
+                  : { type: "longest", of: [contact.approach, approach] },
+              event: false,
+            },
+            {
+              name: "contact",
+              length: contact.hold ?? AutoMovieMotionHumanMeeting.dwell(shared),
+              still: true,
+              fixed: true,
+            },
+            { name: "contactRelease", length: contact.recover, fixed: true },
+            ...agreed.props.phases,
+          ],
+        },
+      };
+    };
+    const body = grappleSettle(blocking[role], p.side ?? "right");
+    const limbs: readonly IAutoMovieMotionHumanOperand<GrappleInstant>[] =
+      contact === undefined || shared === undefined
+        ? []
+        : [
+            AutoMovieMotionHumanReach.arm<GrappleInstant>({
+              side: contact.hands[role],
+              stages: [
+                {
+                  type: "goal",
+                  goal: {
+                    effector: {
+                      type: "hand",
+                      side: contact.hands[role],
+                      surface: "palm",
+                    },
+                    target: shared.frames[role]!,
+                    align: "frame",
+                    approach: { x: 0, y: 1, z: 0 },
+                    setback: { shares: { hand: 0.5 } },
+                    retreat: { shares: { hand: 0.5 } },
+                  },
+                  start: "contact",
+                  end: "contactRelease",
+                  touch: true,
+                },
+              ],
+              back: "prepare",
+              recourse: [],
+              shape: "flat",
+            }),
+          ];
+    return AutoMovieMotionCompiler.human<string, string>({
+      type: "human",
+      timing: {
+        type: "agreed",
+        act: "grapple",
+        role,
+        roles: {
+          initiator: timed("initiator"),
+          receiver: timed("receiver"),
+        },
+      },
+      base: { type: "entered", props: {} },
+      parts: [
+        { type: "inputs", index: 0, over: [0] },
+        { type: "inputs", index: 1, over: [0, 1] },
+        { type: "inputs", index: 2, over: [0, 1, 2] },
+      ],
+      policy: {},
+    })(context, {
+      family: "grapple",
+      decisive: "accent",
+      partners: [{ role: other, subject: partner }],
+      groups: [
+        body,
+        limbs,
+        [],
+      ] as readonly (readonly IAutoMovieMotionHumanOperand[])[],
+    });
   }
 
   /**
@@ -178,3 +301,152 @@ export namespace AutoMovieMotionHumanGrappling {
     });
   }
 }
+
+type GrapplePhase =
+  | "firstReach"
+  | "contact"
+  | "contactRelease"
+  | "prepare"
+  | "accent"
+  | "seat"
+  | "back"
+  | "settled";
+type GrappleInstant = GrapplePhase | "start" | "end";
+
+function grappleMeet(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGrapple.IParams>,
+  contact: IAutoMovieMotionHumanGrapple.IStageContact,
+): IAutoMovieMotionHumanMeeting.IShared {
+  const { role, partner }: IAutoMovieMotionHumanGrapple.IParams = context.params;
+  const leads: boolean = role === "initiator";
+  const met: IAutoMovieMotionHumanMeeting.IShared =
+    AutoMovieMotionHumanMeeting.share({
+      kind: "highFive",
+      roles: [
+        {
+          name: "initiator",
+          subject: leads ? context.subject : partner,
+          side: contact.hands.initiator,
+        },
+        {
+          name: "responder",
+          subject: leads ? partner : context.subject,
+          side: contact.hands.receiver,
+        },
+      ],
+      ...(contact.at === undefined
+        ? {}
+        : {
+            at: {
+              type: "world",
+              transform: {
+                position: contact.at,
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+          }),
+    });
+  return {
+    ...met,
+    frames: { ...met.frames, receiver: met.frames.responder! },
+  };
+}
+
+function grappleStage(
+  duration: number,
+): readonly IAutoMovieMotionHumanPhases.IPhase<GrapplePhase>[] {
+  const quarter: number = duration / 4;
+  return [
+    { name: "prepare", length: quarter, fixed: true, event: false },
+    { name: "accent", length: quarter, fixed: true },
+    { name: "seat", length: quarter, fixed: true, event: false },
+    { name: "back", length: quarter / 2, fixed: true, event: false },
+    { name: "settled", length: quarter / 2, fixed: true },
+  ];
+}
+
+function grappleSettle(
+  cue: IAutoMovieMotionHumanGrapple.Blocking,
+  side: "left" | "right",
+): readonly IAutoMovieMotionHumanOperand<GrappleInstant>[] {
+  const window: IAutoMovieMotionPhases.IInfluence<GrappleInstant> = {
+    start: "prepare",
+    end: "back",
+    rise: { start: "prepare", end: "accent" },
+    fall: { start: "seat", end: "back" },
+  };
+  switch (cue) {
+    case "hold":
+      return [];
+    case "turn":
+      return [
+        AutoMovieMotionHumanTrunk.turn<GrappleInstant>({
+          ...window,
+          by: { type: "yaw", degrees: side === "left" ? 20 : -20 },
+        }),
+      ];
+    case "crouch":
+      return [
+        AutoMovieMotionHumanTrunk.crouch<GrappleInstant>({
+          ...window,
+          depth: { type: "knee", degrees: 25 },
+          pitch: 12,
+        }),
+      ];
+    case "back":
+    case "side":
+    case "sit":
+    default:
+      return [
+        AutoMovieMotionHumanBase.lieDown<GrappleInstant>({
+          start: "accent",
+          route: [
+            { posture: "sit", time: "seat" },
+            ...grappleLanding(cue, side),
+          ],
+        }),
+      ];
+  }
+}
+
+function grappleLanding(
+  cue: "sit" | "back" | "side",
+  side: "left" | "right",
+): readonly IAutoMovieMotionHumanBase.IFloorStage<GrappleInstant>[] {
+  if (cue === "side")
+    return [
+      { posture: "supine", time: "back" },
+      {
+        posture: side === "left" ? "lateralLeft" : "lateralRight",
+        time: "settled",
+      },
+    ];
+  return [{ posture: cue === "sit" ? "sitLong" : "supine", time: "settled" }];
+}
+
+function rehearsedGrapple(
+  scene: IAutoMovieMotionHumanGrapple.IScene,
+): IAutoMovieMotionHumanGrapple.IStageBlocking {
+  if (scene.blocking !== undefined) return scene.blocking;
+  const denied: boolean = "outcome" in scene && scene.outcome === "denied";
+  return scene.kind === "seoiNage"
+    ? { initiator: "turn", receiver: denied ? "crouch" : "back" }
+    : { initiator: "crouch", receiver: denied ? "turn" : "side" };
+}
+
+const GRAPPLE_SECONDS: Readonly<Record<IAutoMovieMotionHumanGrapple.Kind, number>> = {
+  seoiNage: 3.5,
+  oGoshi: 3.8,
+  oSotoGari: 3.4,
+  deAshiHarai: 3,
+  singleLeg: 3.8,
+  doubleLeg: 3.6,
+  grecoRoman: 3.8,
+  judoHold: 5,
+  wrestlingFall: 5,
+  guardPass: 6,
+  mmaReset: 4.2,
+  oshiDashi: 4.5,
+  yoriKiri: 5,
+  uwateNage: 4,
+};

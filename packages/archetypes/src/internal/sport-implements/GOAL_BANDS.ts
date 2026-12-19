@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { GOAL_FIBA_SOURCE } from "./GOAL_FIBA_SOURCE";
 import { GOAL_FIH_SOURCE } from "./GOAL_FIH_SOURCE";
 import { GOAL_FIVB_SOURCE } from "./GOAL_FIVB_SOURCE";

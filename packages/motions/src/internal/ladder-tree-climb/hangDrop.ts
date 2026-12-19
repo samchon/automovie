@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPartFlightLand,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import type { AutoMovieMotionHumanLadderTreeClimb } from "../../templates/locomotion/climbing/AutoMovieMotionHumanLadderTreeClimb";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";

@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import type { IArchetypeCase } from "../IArchetypeCase";
 import type { IArchetypePromise } from "../IArchetypePromise";

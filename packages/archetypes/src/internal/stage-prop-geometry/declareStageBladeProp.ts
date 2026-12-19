@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageBladeProp } from "../../props/equipment/AutoMovieArchetypeStageBladeProp";
+import type { AutoMovieArchetypeStageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
 import type { IStageBladeProfile } from "./IStageBladeProfile";
 import { STAGE_BLADE_GUARD_DEPTH } from "./STAGE_BLADE_GUARD_DEPTH";
 import { STAGE_BLADE_PROFILES } from "./STAGE_BLADE_PROFILES";
@@ -29,6 +29,7 @@ export function declareStageBladeProp(
   >;
   const profile: IStageBladeProfile = STAGE_BLADE_PROFILES[kind];
   const grip: number = Math.min(0.016, 0.021 * length);
+  const handle: number = profile.grip * length;
   const shaft: number = profile.shaft * length;
   const guard: number = profile.guard * length;
   const depth: number = STAGE_BLADE_GUARD_DEPTH * length;
@@ -45,7 +46,7 @@ export function declareStageBladeProp(
         shape: {
           type: "cylinder",
           radius: grip,
-          height: profile.grip * length,
+          height: handle,
         },
       },
       {
@@ -102,7 +103,7 @@ export function declareStageBladeProp(
               color: "#fff0b2",
               shape: {
                 type: "strut",
-                radius: shaft + 0.003,
+                radius: (shaft + 0.003),
                 from: { part: null, offset: { y: 0.74 * length } },
                 to: { part: null, offset: { y: 0.77 * length } },
               },
@@ -133,7 +134,7 @@ export function declareStageBladeProp(
         },
         grip: profile.hold,
         aperture: 2 * grip,
-        length: profile.grip * length,
+        length: handle,
       },
       {
         id: "point",
@@ -151,7 +152,7 @@ export function declareStageBladeProp(
               at: {
                 part: null,
                 offset: {
-                  y: ((profile.edge[0] + profile.edge[1]) / 2) * length,
+                  y: 0.5 * (profile.edge[0] + profile.edge[1]) * length,
                   z: shaft,
                 },
                 facing: {

@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelDimensions } from "@automovie/interface";
 
-import type { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ELEVATOR_DOOR_FRAME } from "./ELEVATOR_DOOR_FRAME";

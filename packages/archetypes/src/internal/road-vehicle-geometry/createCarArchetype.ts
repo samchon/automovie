@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import { CAR_BANDS } from "./CAR_BANDS";
 import { CAR_MODELS } from "./CAR_MODELS";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";

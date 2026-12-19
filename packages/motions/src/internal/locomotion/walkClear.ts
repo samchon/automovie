@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { prepareHumanObstacleBlocking } from "../object-obstacles/prepareHumanObstacleBlocking";
+import { prepareObstacleBlocking as prepareHumanObstacleBlocking } from "../motion-compiler/certificate/prepareObstacleBlocking";
 import type { IWalkClearContext } from "./IWalkClearContext";
 
 /**

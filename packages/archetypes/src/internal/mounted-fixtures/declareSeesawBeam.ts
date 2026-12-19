@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSeesaw } from "../../architecture/structure/AutoMovieArchetypeSeesaw";
+import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
 import { SEESAW_HANDLE } from "./SEESAW_HANDLE";
 import { SEESAW_RISE } from "./SEESAW_RISE";
 import { SEESAW_SEAT } from "./SEESAW_SEAT";

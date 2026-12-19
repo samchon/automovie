@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMedal } from "../../props/equipment/AutoMovieArchetypeMedal";
+import type { AutoMovieArchetypeMedal } from "../../models/props/equipment/AutoMovieArchetypeMedal";
 
 /** Each dimension's unit, which its band shares. */
 export const MEDAL_UNITS: Readonly<

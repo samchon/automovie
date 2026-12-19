@@ -1,6 +1,6 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { refuseArchetypeAffordance } from "./refuseArchetypeAffordance";
 
 /**

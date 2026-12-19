@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { FIELD_GUN_YARD } from "./FIELD_GUN_YARD";
 import type { IFieldGunService } from "./IFieldGunService";
 

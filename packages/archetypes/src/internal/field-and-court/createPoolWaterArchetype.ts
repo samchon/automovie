@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePoolWater } from "../../sport/field/AutoMovieArchetypePoolWater";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypePoolWater } from "../../models/sport/field/AutoMovieArchetypePoolWater";
 import { POOL_WATER_BANDS } from "./POOL_WATER_BANDS";
 import { POOL_WATER_UNITS } from "./POOL_WATER_UNITS";
 import { declarePoolWater } from "./declarePoolWater";

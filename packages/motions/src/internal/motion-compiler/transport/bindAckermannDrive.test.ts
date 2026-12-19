@@ -19,9 +19,9 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
-import { AutoMovieMotionFactory } from "../../../primitives/compiler/AutoMovieMotionFactory";
-import { drive } from "../../nonhuman-transport/vehicle-motion/drive";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionFactory } from "../../../compiler/AutoMovieMotionFactory";
+import { bindAckermannDrive } from "./bindAckermannDrive";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import type { IPropDemand } from "../../human-performance-reading/display/IPropDemand";
 import { bindDisplaySite } from "../../human-performance-reading/display/bindDisplaySite";
@@ -197,7 +197,7 @@ test("a course edit retains only rig work and each wheel travels its own signed 
   const inner: number = axle - track / 2;
   const outer: number = axle + track / 2;
   for (const [ride, course, sign] of [[first, forward, 1], [next, backward, -1]] as const) {
-    const direct: IAutoMovieMotionEntityPlan = admitted(drive({ ...vehicle.value, ...course.value }));
+    const direct: IAutoMovieMotionEntityPlan = admitted(bindAckermannDrive(vehicle, course).result);
     assert.deepEqual(ride.instants, direct.instants);
     for (const time of [ride.end, ride.start, ride.end / 2, ride.end]) {
       assert.deepEqual(ride.pose(time), direct.pose(time));
@@ -241,7 +241,7 @@ test("refusal leaves the accepted drive intact and live surfaces keep their obse
   const course: IAutoMovieMotionVehicleCourseBinding = turn(12);
   const initial: IAutoMovieMotionEntityPlan = admitted(bind(program, vehicle, course));
   const tight: IAutoMovieMotionVehicleCourseBinding = turn(2);
-  const expected: IAutoMovieMotionVehicleDrive.IResult<string> = drive({ ...vehicle.value, ...tight.value });
+  const expected: IAutoMovieMotionVehicleDrive.IResult<string> = bindAckermannDrive(vehicle, tight).result;
   assert.equal(expected.success, false);
   const denied: IAutoMovieMotionVehicleDrive.IResult<string> = bind(program, vehicle, {
     ...tight,

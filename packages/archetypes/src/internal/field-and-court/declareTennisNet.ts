@@ -8,8 +8,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTennisNet } from "../../sport/court/AutoMovieArchetypeTennisNet";
-import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
+import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { TENNIS_NET_PITCH } from "../racquet-geometry/TENNIS_NET_PITCH";
 import { TENNIS_NET_TAPE } from "../racquet-geometry/TENNIS_NET_TAPE";
 import { TENNIS_NET_TWINE } from "../racquet-geometry/TENNIS_NET_TWINE";

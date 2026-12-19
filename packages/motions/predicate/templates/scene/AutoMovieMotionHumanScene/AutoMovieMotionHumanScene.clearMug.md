@@ -1,5 +1,13 @@
 # src/templates/scene/AutoMovieMotionHumanScene.ts#AutoMovieMotionHumanScene.clearMug
 
-## @evidence ../../../../src/templates/scene/AutoMovieMotionHumanScene.ts#AutoMovieMotionHumanScene.clearMug
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Scene recipe for taking a mug away. Paths are under `packages/motions/src/`. The method forwards to `internal/scene/scene-household/clearMug.ts#clearMug`, which appends `AutoMovieMotionHumanHandling.pickUp`, an optional `AutoMovieMotionHumanGait.walk` and the `putDownPlaying` of parameters chosen by `internal/scene/scene-household/deposit.ts#deposit`, a socket or a world mark. It states a chain of templates and computes nothing.
+Motion template. Composes AutoMovieMotionHumanHandling.pickUp, an optional AutoMovieMotionHumanGait.walk and AutoMovieMotionHumanHandling.putDownPlaying into the supplied chain for the authored mug handle, hand, walk, deposit and anchor.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanScene.clearMug selects the deposit params from receptacle versus world data and appends the three template intents to the chain; it computes no carry path, grip or placement, which the Motion compiler prepares.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanScene.clearMug declares: Composes AutoMovieMotionHumanHandling.pickUp, an optional AutoMovieMotionHumanGait.walk and AutoMovieMotionHumanHandling.putDownPlaying into the supplied chain for the authored mug handle, hand, walk, deposit and anchor. The public SDK feature cases in packages/motions/src/executable/cases/feature/sceneFeatures.ts ("scene-respond-look", "scene-respond-still", "scene-clear-mug") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

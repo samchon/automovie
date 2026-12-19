@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelLaw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBalanceBeam } from "../../gym/AutoMovieArchetypeBalanceBeam";
+import type { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
 
 /**
  * A beam along Z, widest at the middle of its depth, on two floor stands.

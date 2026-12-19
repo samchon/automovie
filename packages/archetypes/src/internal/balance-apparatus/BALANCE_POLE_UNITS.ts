@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBalancePole } from "../../gym/AutoMovieArchetypeBalancePole";
+import type { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
 
 /** Each dimension's unit. */
 export const BALANCE_POLE_UNITS: Readonly<

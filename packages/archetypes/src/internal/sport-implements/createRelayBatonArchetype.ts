@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeRelayBaton } from "../../sport/equipment/AutoMovieArchetypeRelayBaton";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/AutoMovieArchetypeRelayBaton";
 import { RELAY_BATON_BANDS } from "./RELAY_BATON_BANDS";
 import { RELAY_BATON_UNITS } from "./RELAY_BATON_UNITS";
 import { declareRelayBaton } from "./declareRelayBaton";

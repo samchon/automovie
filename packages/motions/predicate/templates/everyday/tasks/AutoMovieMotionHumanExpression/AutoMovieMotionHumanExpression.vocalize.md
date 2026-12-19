@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanExpression.ts#AutoMovieMotionHumanExpression.vocalize
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanExpression.ts#AutoMovieMotionHumanExpression.vocalize
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for a scream or a shout. Paths are under `packages/motions/src/`. The method forwards to `internal/human-expression/planHumanVocalize.ts#planHumanVocalize`, which selects the kind's constant in `internal/human-expression/VOCAL_PROGRAMS.ts#VOCAL_PROGRAMS` and passes the caller's hold. Each is made once by `internal/human-expression/compileVocalEffort.ts#compileVocalEffort`, which declares the jaw and upper-body pose and its phases for the composition of `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The pose over time is computed by the compiler in `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Returns the prepared scream or shout from src/internal/human-expression/planHumanVocalize.ts#planHumanVocalize for the authored vocal kind and optional dwell, composing jaw, head and upper-body declarations with provisional angles.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanExpression.vocalize calls planHumanVocalize, which emits the vocal timing, head and trunk joint declarations and voice event from the authored kind; the Motion compiler solves the body motion.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanExpression.vocalize declares: Returns the prepared scream or shout from src/internal/human-expression/planHumanVocalize.ts#planHumanVocalize for the authored vocal kind and optional dwell, composing jaw, head and upper-body declarations with provisional angles. The public SDK feature cases in packages/motions/src/executable/cases/feature/mannerFeatures.ts ("cross", "genuflect", "kneel"); packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanExpression.test.ts ("everyday expression plan", "Check everyday expression cues, self-contact and self-action roll plans") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

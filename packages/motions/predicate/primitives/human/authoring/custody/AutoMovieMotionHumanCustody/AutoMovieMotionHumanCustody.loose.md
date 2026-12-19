@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.loose
 
-## @evidence ../../../../../../src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.loose
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares a prop leaving a launcher along the line between two of its own points, at a stated speed. It returns an `IAutoMovieMotionHumanPartCustodyLoose`, the operand `custodyLoose` with its props, and calls no function.
+Motion primitive. It declares a prop loosed from a launcher along a line at a speed, with optional opening hand; the Motion compiler releases it and computes the flight along that line.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` answers through `packages/motions/src/internal/custody/custodyLoose.ts#custodyLoose`, which refuses a negative speed or a point the prop does not declare. It adds the releasing hand's sampled velocity to the speed along that line, starting from the prop's frame at the release.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and returns the literal `custodyLoose` operation built from the loosed prop, line, speed and hand data.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanCustody.loose: Motion primitive. It declares a prop loosed from a launcher along a line at a speed, with optional opening hand; the Motion compiler releases it and computes the flight along that line. The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("custody loose keeps the loosed prop and line speed") exercises `AutoMovieMotionHumanCustody.loose` directly and asserts that custody loose keeps the loosed prop and line speed.

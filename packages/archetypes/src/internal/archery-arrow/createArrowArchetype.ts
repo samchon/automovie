@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeArrow } from "../../archery/AutoMovieArchetypeArrow";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { ARROW_BANDS } from "./ARROW_BANDS";
 import { ARROW_MODELS } from "./ARROW_MODELS";
 import { ARROW_UNITS } from "./ARROW_UNITS";

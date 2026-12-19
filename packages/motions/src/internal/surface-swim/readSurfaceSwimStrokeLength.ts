@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { varyHumanQuantity } from "../seeded-variation/varyHumanQuantity";
+import { varyQuantity as varyHumanQuantity } from "../motion-compiler/variation/varyQuantity";
 
 /**
  * The distance one crawl cycle covers for this swimmer, metres.

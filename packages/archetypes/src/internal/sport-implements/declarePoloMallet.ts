@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePoloMallet } from "../../sport/equipment/AutoMovieArchetypePoloMallet";
+import type { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
 import { POLO_MALLET_CANE } from "./POLO_MALLET_CANE";
 import { POLO_MALLET_GRIP_LENGTH } from "./POLO_MALLET_GRIP_LENGTH";
 import { POLO_MALLET_SLING } from "./POLO_MALLET_SLING";

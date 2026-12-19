@@ -1,7 +1,13 @@
 # src/primitives/human/perform/AutoMovieMotionHumanObject.ts#AutoMovieMotionHumanObject.aperture
 
-## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionHumanObject.ts#AutoMovieMotionHumanObject.aperture
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Names an opening of a staged object, such as a doorway, for a body to pass through. It returns a record of type `aperture` with the subject and an optional affordance id.
+Motion primitive. It references an opening of a staged object as an aperture target for body clearance; the Motion compiler resolves the aperture affordance and fits the body through it.
 
-It does not look the opening up or measure it; an action that fits a body through it resolves the id against the object and uses the only aperture when none is given.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and returns the literal `{ type: "aperture", entity: subject, id }` declaration.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanObject.aperture: Motion primitive. It references an opening of a staged object as an aperture target for body clearance; the Motion compiler resolves the aperture affordance and fits the body through it. The concrete case `carrier-car-get-in` in `packages/motions/src/executable/cases/feature/carrierFeatures.ts` exercises `AutoMovieMotionHumanObject.aperture` through the public motion composition.

@@ -24,13 +24,13 @@ import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
 import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
-import { varyHumanAnticipation } from "../seeded-variation/varyHumanAnticipation";
+import { varyAnticipation as varyHumanAnticipation } from "../motion-compiler/variation/varyAnticipation";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { resolve as resolveHumanSkill } from "../striking-timing/human-skill/resolve";
-import { prepareAuthoredHumanTrunkLean } from "./prepareAuthoredHumanTrunkLean";
+import { prepareTrunkLean as prepareAuthoredHumanTrunkLean } from "../motion-compiler/reach/trunk/prepareTrunkLean";
 
 type ILeanProps = Omit<IAutoMovieMotionHumanTrunk.ILean<IAutoMovieMotionHumanPhases.Instant>, "phases" | "start" | "end">;
 

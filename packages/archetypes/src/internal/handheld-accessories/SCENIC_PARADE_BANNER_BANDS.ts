@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { SCENIC_PARADE_BANNER_SCENIC } from "./SCENIC_PARADE_BANNER_SCENIC";
 import type { ScenicParadeBannerDimension } from "./ScenicParadeBannerDimension";
 

@@ -1,5 +1,5 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStageBayonet } from "../../weapons/AutoMovieArchetypeStageBayonet";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
 import { declareSocketBayonet } from "../firearm-geometry/declareSocketBayonet";
 
 /** Compile an inert socket bayonet bored for the musket's barrel. */

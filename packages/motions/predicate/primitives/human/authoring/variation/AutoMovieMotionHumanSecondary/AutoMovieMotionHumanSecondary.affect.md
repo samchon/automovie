@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/variation/AutoMovieMotionHumanSecondary.ts#AutoMovieMotionHumanSecondary.affect
 
-## @evidence ../../../../../../src/primitives/human/authoring/variation/AutoMovieMotionHumanSecondary.ts#AutoMovieMotionHumanSecondary.affect
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive declaring shown affect. It fills each display's duration and pulses from the `AFFECT_DISPLAYS` data, sets an absent amplitude to 1 and returns `IAutoMovieResult<IAutoMovieMotionHumanLayerAffect, IAutoMovieMotionError, IAutoMovieMotionHumanLayerAffect | null>` from `packages/motions/src/internal/motion-compiler/film/affect/admitAffectLayer.ts#admitAffectLayer`.
+Motion primitive. Admits shown-affect displays by mapping each kind through AFFECT_DISPLAYS defaults and passing the pulses to src/internal/motion-compiler/film/affect/admitAffectLayer.ts#admitAffectLayer for the Motion compiler's layer service.
 
-That admission checks each display's numbers and key order with `packages/motions/src/internal/motion-compiler/film/affect/admitAffectPulses.ts#admitAffectPulses`. Laying the pulses as joint motion, including the scheduled film second, belongs to the compiler, through the `affect` case of `packages/motions/src/internal/motion-compiler/film/layers/prepareFilmLayer.ts#prepareFilmLayer`.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanSecondary.affect uses AFFECT_DISPLAYS as authored display data and delegates admission to the Motion compiler's admitAffectLayer service; pulse synthesis and refusal checks run in the compiler.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanSecondary.affect admits shown-affect displays with defaults and explicit duration, amplitude and seed. The public SDK tests 'admits every affect kind with its defaults and keeps explicit duration and amplitude' and 'refuses invalid affect displays, keeps the admitted ones and reports their film time' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanSecondary.test.ts verify all nine kinds, deterministic replay, and refusals at the duration and amplitude paths with film time while admitted displays stay in the value.

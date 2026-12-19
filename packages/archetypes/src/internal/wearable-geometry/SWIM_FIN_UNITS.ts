@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSwimFin } from "../../props/equipment/AutoMovieArchetypeSwimFin";
+import type { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
 
 /** Each dimension's unit, which its band shares. */
 export const SWIM_FIN_UNITS: Readonly<

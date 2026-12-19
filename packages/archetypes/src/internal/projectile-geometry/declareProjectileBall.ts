@@ -4,8 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 import { PROJECTILE_FUZE } from "../stage-prop-geometry/PROJECTILE_FUZE";
 import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
 import { projectileFlight } from "../stage-prop-geometry/projectileFlight";
@@ -60,7 +59,7 @@ export function declareProjectileBall(
         }
       : null;
   const surface = { surface: stone ? "stone" : "steel" } as const;
-  const radius: number = sumArchetypeTerms([0.5, diameter]);
+  const radius: number = 0.5 * diameter;
   return {
     id,
     name: STAGE_TOKEN_NAMES[kind],

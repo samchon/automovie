@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageJacket } from "../../props/equipment/AutoMovieArchetypeStageJacket";
+import type { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
 import { STAGE_JACKET_WALL } from "./STAGE_JACKET_WALL";
 
 /**
@@ -33,20 +33,46 @@ export function declareStageJacket(
   const seam: string = "#30616e";
   const panel: number = length - sleeveLength;
   // The back hangs 11 cm farther out than the fronts.
-  const front: number = depth / 2 + wall;
+  const front: number = 0.5 * depth + wall;
   const back: number = front + 0.11;
   const zip: number = -0.58 * length;
+  const shoulder: number = -sleeveLength;
+  const frontWidth: number = 0.42 * width;
+  const sideDepth: number = front + back;
+  const sleeveDepth: number = sleeveWidth + 2 * wall;
+  const sleeveZ: number = 3 * wall;
   const sides = [
-    { side: "left", sign: 1, outer: "max", inner: "min" },
-    { side: "right", sign: -1, outer: "min", inner: "max" },
+    { side: "left", x: 0.5 * width, outer: "max", inner: "min" },
+    { side: "right", x: -0.5 * width, outer: "min", inner: "max" },
   ] as const;
   const collars = [
-    { id: "hold", stripe: "hold-stripe", sign: 1, z: front + 0.035 },
+    {
+      id: "hold",
+      stripe: "hold-stripe",
+      sign: 1,
+      from: {
+        part: null,
+        offset: { x: -0.035, y: shoulder, z: front + 0.035 },
+      },
+      to: {
+        part: null,
+        offset: { x: 0.035, y: shoulder, z: front + 0.035 },
+      },
+    },
     {
       id: "backCollar",
       stripe: "back-collar-stripe",
       sign: -1,
-      z: -(back + 0.035),
+      from: {
+        part: "back",
+        align: { y: "max" as const },
+        offset: { x: -0.035, z: -0.035 },
+      },
+      to: {
+        part: "back",
+        align: { y: "max" as const },
+        offset: { x: 0.035, z: -0.035 },
+      },
     },
   ] as const;
 
@@ -66,7 +92,7 @@ export function declareStageJacket(
           color: cloth,
           shape: {
             type: "box",
-            width: 0.42 * width,
+            width: frontWidth,
             height: panel,
             depth: wall,
           },
@@ -78,7 +104,7 @@ export function declareStageJacket(
             type: "box",
             width: wall,
             height: panel,
-            depth: front + back,
+            depth: sideDepth,
           },
         },
         ...["inner", "outer"].map(
@@ -89,7 +115,7 @@ export function declareStageJacket(
               type: "box",
               width: wall,
               height: sleeveLength,
-              depth: sleeveWidth + 2 * wall,
+              depth: sleeveDepth,
             },
           }),
         ),
@@ -112,7 +138,7 @@ export function declareStageJacket(
         shape: {
           type: "box",
           width: 0.024,
-          height: zipTravel + 0.02,
+          height: (zipTravel + 0.02),
           depth: wall,
         },
       },
@@ -122,72 +148,101 @@ export function declareStageJacket(
         shape: { type: "box", width: 0.027, height: 0.021, depth: 1.8 * wall },
       },
       ...collars.map(
-        ({ stripe, z }): IAutoMovieModelElement => ({
+        ({ stripe, from, to }): IAutoMovieModelElement => ({
           id: stripe,
           color: "#e4a344",
           shape: {
             type: "strut",
             radius: 0.018,
-            from: { part: null, offset: { x: -0.035, y: -sleeveLength, z } },
-            to: { part: null, offset: { x: 0.035, y: -sleeveLength, z } },
+            from,
+            to,
           },
         }),
       ),
     ],
     connections: [
-      {
-        parent: { part: null, offset: { y: -sleeveLength, z: -back } },
-        child: { part: "back", align: { y: "max" } },
-      },
       ...sides.flatMap(
-        ({ side, sign, outer, inner }): IAutoMovieModelConnection[] => [
+        ({ side, x, outer, inner }): IAutoMovieModelConnection[] => [
           {
             parent: {
               part: null,
-              offset: { x: (sign * width) / 2, y: -sleeveLength, z: front },
+              offset: { x, y: shoulder, z: front },
             },
             child: { part: `${side}-front`, align: { x: outer, y: "max" } },
           },
           {
             parent: {
-              part: null,
-              offset: { x: (sign * width) / 2, y: -sleeveLength, z: front },
+              part: `${side}-front`,
+              align: { x: outer, y: "max" },
             },
             child: {
               part: `${side}-side`,
               align: { x: inner, y: "max", z: "max" },
             },
           },
-          ...(
-            [
-              { wall: "inner", x: -1, z: 0, align: { x: "max" } },
-              { wall: "outer", x: 1, z: 0, align: { x: "min" } },
-              { wall: "back", x: 0, z: -1, align: { z: "max" } },
-              { wall: "front", x: 0, z: 1, align: { z: "min" } },
-            ] as const
-          ).map(
-            (sleeve): IAutoMovieModelConnection => ({
-              parent: {
-                part: null,
-                offset: {
-                  x: (sign * width + sleeve.x * sleeveWidth) / 2,
-                  z: 3 * wall + (sleeve.z * sleeveWidth) / 2,
-                },
-              },
-              child: {
-                part: `${side}-sleeve-${sleeve.wall}`,
-                align: { ...sleeve.align, y: "max" },
-              },
-            }),
-          ),
+          {
+            parent: {
+              part: null,
+              offset: { x, z: sleeveZ + 0.5 * sleeveWidth },
+            },
+            child: {
+              part: `${side}-sleeve-front`,
+              align: { z: "min", y: "max" },
+            },
+          },
+          {
+            parent: {
+              part: `${side}-sleeve-front`,
+              align: { x: "min", y: "max", z: "max" },
+            },
+            child: {
+              part: `${side}-sleeve-inner`,
+              align: { x: "max", y: "max", z: "max" },
+            },
+          },
+          {
+            parent: {
+              part: `${side}-sleeve-front`,
+              align: { x: "max", y: "max", z: "max" },
+            },
+            child: {
+              part: `${side}-sleeve-outer`,
+              align: { x: "min", y: "max", z: "max" },
+            },
+          },
+          {
+            parent: {
+              part: `${side}-sleeve-inner`,
+              align: { x: "max", y: "max", z: "min" },
+            },
+            child: {
+              part: `${side}-sleeve-back`,
+              align: { x: "min", y: "max", z: "min" },
+            },
+          },
         ],
       ),
       {
-        parent: { part: null, offset: { y: zip - 0.01, z: front + wall } },
-        child: { part: "closurePath", align: { y: "min" } },
+        parent: {
+          part: "left-side",
+          align: { x: "min", y: "max", z: "min" },
+        },
+        child: { part: "back", align: { x: "max", y: "max" } },
       },
       {
-        parent: { part: null, offset: { y: zip, z: front + 2 * wall } },
+        parent: {
+          part: "left-front",
+          align: { x: "max", y: "max", z: "max" },
+          offset: { x: -0.5 * width, y: zip - 0.01 - shoulder },
+        },
+        child: { part: "closurePath", align: { y: "min", z: "min" } },
+      },
+      {
+        parent: {
+          part: "closurePath",
+          align: { y: "min" },
+          offset: { y: 0.01, z: wall },
+        },
         child: { part: "zipPull" },
       },
     ],
@@ -208,7 +263,7 @@ export function declareStageJacket(
       ...sides.flatMap(
         ({
           side,
-          sign,
+          x,
         }): IAutoMovieModelSite<AutoMovieArchetypeStageJacket.Affordance>[] => [
           {
             id: `${side}SleeveOpening`,
@@ -226,7 +281,7 @@ export function declareStageJacket(
             kind: "socket",
             at: {
               part: null,
-              offset: { x: (sign * width) / 2, y: -sleeveLength, z: 3 * wall },
+              offset: { x, y: shoulder, z: sleeveZ },
             },
           },
         ],

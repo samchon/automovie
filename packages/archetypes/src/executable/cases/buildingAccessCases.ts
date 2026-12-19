@@ -1,6 +1,6 @@
-import { AutoMovieArchetypeLadder } from "../../architecture/structure/AutoMovieArchetypeLadder";
-import { AutoMovieArchetypeRamp } from "../../architecture/structure/AutoMovieArchetypeRamp";
-import { AutoMovieArchetypeStairs } from "../../architecture/building/AutoMovieArchetypeStairs";
+import { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
+import { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
+import { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /**

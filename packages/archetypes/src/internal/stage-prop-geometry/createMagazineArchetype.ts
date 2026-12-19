@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeMagazine } from "../../weapons/AutoMovieArchetypeMagazine";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
 import { MAGAZINE_BANDS } from "./MAGAZINE_BANDS";
 import { MAGAZINE_UNITS } from "./MAGAZINE_UNITS";
 import { declareMagazine } from "./declareMagazine";

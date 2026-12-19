@@ -3,8 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageQuiver } from "../../weapons/AutoMovieArchetypeStageQuiver";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetypeStageQuiver } from "../../models/weapons/AutoMovieArchetypeStageQuiver";
 import { FACING_WEARER } from "./FACING_WEARER";
 
 /**
@@ -24,7 +23,7 @@ export function declareQuiver(
   const { length, diameter, slots, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeStageQuiver.Dimension, number>
   >;
-  const radius: number = sumArchetypeTerms([0.5, diameter]);
+  const radius: number = 0.5 * diameter;
   return {
     id,
     name: "quiver",

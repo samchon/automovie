@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "../motion-compiler/composition/prepareEnteredBase";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { defaultsNumber } from "../defaults/defaultsNumber";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";

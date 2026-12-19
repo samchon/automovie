@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMobilityAid } from "../../props/equipment/AutoMovieArchetypeMobilityAid";
+import type { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment/AutoMovieArchetypeMobilityAid";
 
 /**
  * The infusion stand's read construction, metres and kilograms: its castors'

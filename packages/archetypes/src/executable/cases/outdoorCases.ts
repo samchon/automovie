@@ -1,6 +1,6 @@
-import { AutoMovieArchetypeFireRing } from "../../nature/AutoMovieArchetypeFireRing";
-import { AutoMovieArchetypeFlower } from "../../nature/AutoMovieArchetypeFlower";
-import { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
+import { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** Fire rings, tents and flowers. */

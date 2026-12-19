@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeShot } from "../../sport/equipment/AutoMovieArchetypeShot";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeShot } from "../../models/sport/equipment/AutoMovieArchetypeShot";
 import { SHOT_RULE_SOURCE } from "./SHOT_RULE_SOURCE";
 
 /** The band of each shot dimension, by kind. */

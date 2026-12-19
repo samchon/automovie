@@ -34,6 +34,7 @@ import { playHighHandContest } from "../../../internal/court-basketball/playHigh
 import { playStageCatch } from "../../../internal/court-basketball/playStageCatch";
 import { performLayered } from "../../../internal/layered-action/performLayered";
 import { floorPoint } from "../../../internal/locomotion/floorPoint";
+import { holdsEntryProp } from "../../../internal/motion-compiler/composition/holdsEntryProp";
 
 /**
  * Court action templates and basketball possession and rim targets.
@@ -281,7 +282,7 @@ export namespace AutoMovieMotionHumanCourt {
     context: IAutoMovieMotionHumanActionContext,
     ball: string,
   ): boolean {
-    return Object.values(context.entry.holds).includes(ball);
+    return holdsEntryProp(context.entry.holds, ball);
   }
 
   /**

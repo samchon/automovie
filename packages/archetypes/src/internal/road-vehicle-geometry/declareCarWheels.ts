@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -30,19 +29,16 @@ const WHEELS = [
 export function declareCarWheels(l: ICarLayout): ICarGroup {
   const { wheelbase, wheelDiameter, steeringRatio, bumpTravel, droopTravel } =
     l.d;
-  const radius: number = sumArchetypeTerms([0.5, wheelDiameter]);
+  const radius: number = 0.5 * wheelDiameter;
   const cap: number = 0.01;
-  const outside: number = sumArchetypeTerms(
-    [1, l.half],
-    [CAR_RECIPE_HUB_PROJECTION],
-  );
-  const hub: number = sumArchetypeTerms([1.6, radius]);
-  const inner: number = sumArchetypeTerms([1, l.half], [-0.18]);
-  const outer: number = sumArchetypeTerms([1, outside], [-cap]);
-  const pivot: number = sumArchetypeTerms([1, l.half], [-0.08]);
+  const outside: number = (l.half + CAR_RECIPE_HUB_PROJECTION);
+  const hub: number = 1.6 * radius;
+  const inner: number = (l.half - 0.18);
+  const outer: number = (outside - cap);
+  const pivot: number = (l.half - 0.08);
   const rows = WHEELS.map((wheel) => ({
     ...wheel,
-    z: sumArchetypeTerms([wheel.steer === null ? -0.5 : 0.5, wheelbase]),
+    z: (wheel.steer === null ? -0.5 : 0.5) * wheelbase,
   }));
   // Each hub caps its tyre's outer end.
   const { parts, connections } = declareBoxes(
@@ -66,11 +62,11 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
           radius,
           from: {
             part: null,
-            offset: { x: sumArchetypeTerms([side, inner]), y: radius, z },
+            offset: { x: side * inner, y: radius, z },
           },
           to: {
             part: null,
-            offset: { x: sumArchetypeTerms([side, outer]), y: radius, z },
+            offset: { x: side * outer, y: radius, z },
           },
           ...CAR_LOOKS.tyre,
         })),
@@ -80,7 +76,7 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
     connections,
     joints: rows.flatMap(
       ({ name, id, steer, side, z }): IAutoMovieModelJoint<CarAffordance>[] => {
-        const track: number = sumArchetypeTerms([side, pivot]);
+        const track: number = side * pivot;
         const centre: IAutoMovieModelAnchor = {
           part: null,
           offset: { x: track, y: radius, z },

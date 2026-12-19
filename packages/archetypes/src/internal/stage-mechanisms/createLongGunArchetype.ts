@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelDimensions } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 import { LONG_GUN_BANDS } from "../firearm-geometry/LONG_GUN_BANDS";
 import { LONG_GUN_MODELS } from "../firearm-geometry/LONG_GUN_MODELS";
 import { declareBoltAction } from "../firearm-geometry/declareBoltAction";
@@ -10,7 +10,6 @@ import { declareLeverAction } from "../firearm-geometry/declareLeverAction";
 import { declareLongGun } from "../firearm-geometry/declareLongGun";
 import { declareMusketAction } from "../firearm-geometry/declareMusketAction";
 import { declareSlidingAction } from "../firearm-geometry/declareSlidingAction";
-import { sumDrawnSizes } from "../firearm-geometry/sumDrawnSizes";
 import { LONG_GUN_LOCK_ESTIMATES } from "./LONG_GUN_LOCK_ESTIMATES";
 import { LONG_GUN_LOCK_PIPES } from "./LONG_GUN_LOCK_PIPES";
 import { LONG_GUN_UNITS } from "./LONG_GUN_UNITS";
@@ -95,17 +94,12 @@ export function createLongGunArchetype(
     >;
   const { kind } = params;
   const front: number = LONG_GUN_LOCK_ESTIMATES.rod.pipe;
-  const step: number = sumDrawnSizes(-front / LONG_GUN_LOCK_PIPES, [
-    1 / LONG_GUN_LOCK_PIPES,
-    barrel,
-  ]);
+  const step: number = (barrel - front) / LONG_GUN_LOCK_PIPES;
   return AutoMovieArchetype.compile(
     declareLongGun(
       dimensions,
       kind,
-      kind === "musket"
-        ? sumDrawnSizes(0, [1, length], [-1, barrel], [1, step])
-        : sumDrawnSizes(0, [1, length], [-0.55, barrel]),
+      kind === "musket" ? length - barrel + step : length - 0.55 * barrel,
       kind === "musket"
         ? declareMusketAction(barrel, step)
         : kind === "rifle"

@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeDiveMask } from "../../props/equipment/AutoMovieArchetypeDiveMask";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
 import { DIVE_MASK_STAGED_SOURCE } from "./DIVE_MASK_STAGED_SOURCE";
 
 /** The band of each free dimension. */

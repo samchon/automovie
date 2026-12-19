@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeJumpPit } from "../../sport/field/AutoMovieArchetypeJumpPit";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
 import { declareJumpPit } from "./declareJumpPit";
 
 /** Draw and compile a long jump's board and pit. */

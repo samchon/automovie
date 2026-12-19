@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSafe } from "../../furniture/AutoMovieArchetypeSafe";
+import type { AutoMovieArchetypeSafe } from "../../models/furniture/AutoMovieArchetypeSafe";
 
 /** Metres for body and door geometry, kilograms for body mass. */
 export const SAFE_UNITS: Readonly<

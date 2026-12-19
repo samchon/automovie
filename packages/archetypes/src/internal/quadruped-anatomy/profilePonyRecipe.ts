@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
-import type { AutoMovieArchetypePony } from "../../animals/equine/AutoMovieArchetypePony";
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypePony } from "../../models/animals/equine/AutoMovieArchetypePony";
 import { EQUINE_INDICES } from "../equine-body-placement/EQUINE_INDICES";
 import { lengthsEquineIndices } from "../equine-body-placement/lengthsEquineIndices";
 import { EQUINE_BONE_BANDS } from "./EQUINE_BONE_BANDS";

@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeControl } from "../../architecture/interior/AutoMovieArchetypeControl";
+import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
 import { CONTROL_RISE } from "./CONTROL_RISE";
 import { CONTROL_SELECTOR } from "./CONTROL_SELECTOR";
 import type { IControlChoices } from "./IControlChoices";

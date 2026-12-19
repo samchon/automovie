@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeDonkey } from "../../animals/domestic/AutoMovieArchetypeDonkey";
-import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypePony } from "../../animals/equine/AutoMovieArchetypePony";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDonkey } from "../../models/animals/domestic/AutoMovieArchetypeDonkey";
+import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypePony } from "../../models/animals/equine/AutoMovieArchetypePony";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /** The four lengths no source read measures in a pony or a donkey. */

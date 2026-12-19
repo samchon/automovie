@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const BAG_UNITS: Readonly<

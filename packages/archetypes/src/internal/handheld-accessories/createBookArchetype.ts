@@ -1,8 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBook } from "../../props/household/AutoMovieArchetypeBook";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
 import type { IStationeryDrawParams } from "./IStationeryDrawParams";
 import { STATIONERY_DRAW_BANDS } from "./STATIONERY_DRAW_BANDS";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
@@ -47,7 +46,7 @@ export function createBookArchetype(
         shape: {
           type: "box",
           width,
-          height: sumArchetypeTerms([0.5, thickness]),
+          height: 0.5 * thickness,
           depth: length,
         },
         color: "#7a3b2e",

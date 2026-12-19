@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGrass } from "../../nature/AutoMovieArchetypeGrass";
+import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
 import { GRASS_PROPORTIONS } from "./GRASS_PROPORTIONS";
 
 /**

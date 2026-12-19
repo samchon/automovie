@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
 
 /** Each shield kind's read models whole. */
 export const SHIELD_MODELS: Readonly<{

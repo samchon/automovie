@@ -1,6 +1,6 @@
 import type { IAutoMovieModelPhysics } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSphericalBall } from "../../sport/equipment/AutoMovieArchetypeSphericalBall";
+import type { AutoMovieArchetypeSphericalBall } from "../../models/sport/equipment/AutoMovieArchetypeSphericalBall";
 import { SPHERICAL_BALL_GREEN } from "./SPHERICAL_BALL_GREEN";
 import { SPHERICAL_BALL_THIN_SHELL } from "./SPHERICAL_BALL_THIN_SHELL";
 

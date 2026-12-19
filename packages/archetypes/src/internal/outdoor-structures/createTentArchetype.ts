@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
 import type { ITentChoices } from "./ITentChoices";
 import { TENT_BANDS } from "./TENT_BANDS";
 import { TENT_UNITS } from "./TENT_UNITS";

@@ -1,12 +1,10 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieHingeResistance,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 
 /** Read the load of a door's leaf and its carried hardware about the pin. */
 export function readDoorHingeResistance(
@@ -37,26 +35,8 @@ export function readDoorHingeResistance(
         location: { subject: door.id },
       }],
     };
-  const inertia: AutoMovieArchetype.IAdmission<number> =
-    door.jointMoment("hinge");
-  if (!inertia.success) return inertia;
-  const point: IAutoMovieVector3 = hinge.frame.translation;
-  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    hinge.frame.rotation,
-    { x: 0, y: 1, z: 0 },
-  );
-  const pull: IAutoMovieVector3 = door.affordance("pull").frame.translation;
-  const arm: number = AutoMovieCoreVector3.length(
-    AutoMovieCoreVector3.cross(
-      AutoMovieCoreVector3.subtract(pull, point),
-      axis,
-    ),
-  );
-  return {
-    success: true,
-    value: {
-      inertia: inertia.value,
-      frictionTorque: door.dimensions.force! * arm,
-    },
-  };
+  return door.jointResistance("hinge", {
+    force: door.dimensions.force!,
+    at: "pull",
+  });
 }

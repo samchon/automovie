@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStagePouch } from "../../weapons/AutoMovieArchetypeStagePouch";
+import type { AutoMovieArchetypeStagePouch } from "../../models/weapons/AutoMovieArchetypeStagePouch";
 import { CARTRIDGE_BOX_FLAP } from "../stage-mechanisms/CARTRIDGE_BOX_FLAP";
 import { CARTRIDGE_BOX_PLACES } from "../stage-mechanisms/CARTRIDGE_BOX_PLACES";
 import { FACING_WEARER } from "./FACING_WEARER";

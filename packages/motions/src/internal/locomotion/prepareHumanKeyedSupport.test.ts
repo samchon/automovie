@@ -330,6 +330,28 @@ describe("prepareHumanKeyedSupport", () => {
     );
   });
 
+  test("admits a zero-duration contact stated between the same two instants", () => {
+    // A genuflection held no time lands and leaves the knee at one instant
+    // (AutoMovieMotionHumanRitual.genuflect); its contact window is closed.
+    const instant = support({
+      contacts: [
+        foot("left"),
+        { ...foot("right"), start: "leave", end: "leave" },
+      ],
+    });
+    assert.ok(instant.success);
+    // A part that lands as the action ends bears for no time and still states
+    // the place its swing arrives at (AutoMovieMotionHumanEveryday.kneel).
+    const ending = support({
+      contacts: [foot("left"), { ...foot("right"), start: "end" }],
+    });
+    assert.ok(ending.success);
+    // A zero-length contact publishes no bearing window, only the place its
+    // swing departs from or arrives at.
+    assert.equal(instant.value.contacts.length, 1);
+    assert.equal(ending.value.contacts.length, 1);
+  });
+
   test("refuses shares that leave weight on nothing", () => {
     const result = support({
       contacts: [

@@ -1,6 +1,5 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IEquineTackProps } from "./IEquineTackProps";
 
 /** A place beside the corners of the mouth, `x` metres to the equid's left. */
@@ -14,8 +13,8 @@ export function placeEquineMouth(
     axes: "model",
     offset: {
       x,
-      y: sumArchetypeTerms([1, body.head.mouth, d.withersHeight]),
-      z: sumArchetypeTerms([-1, body.head.mouth, d.withersHeight]),
+      y: body.head.mouth * d.withersHeight,
+      z: -body.head.mouth * d.withersHeight,
     },
   };
 }

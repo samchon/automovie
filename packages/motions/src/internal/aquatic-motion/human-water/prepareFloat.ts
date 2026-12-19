@@ -1,4 +1,5 @@
 import {
+  AutoMovieCoreFilmTolerance,
   AutoMovieCoreGravity,
   AutoMovieCoreMath,
   AutoMovieCoreMotionHydrodynamics,
@@ -29,8 +30,14 @@ export function prepareFloat(
     surface: 0,
     density,
   });
-  // The side of an equal-volume cube bounds the equivalent sphere's radius.
-  // JoltPhysics 7f019b7, SphereShape::GetSubmergedVolume.
+  // Each segment is an equal-volume sphere (`AutoMovieCoreMotionHydrodynamics`
+  // `prepareResolve`, `EQUIVALENT_SPHERE_RADIUS = cbrt(3 / (4π))`). Its
+  // radius is cbrt(3 * volume / (4π)), below the side cbrt(volume) of an
+  // equal-volume cube, so the cube side bounds its immersion reach. JoltPhysics
+  // 7f019b736a52c6ab2585583d588308cd50615292,
+  // Jolt/Physics/Collision/Shape/SphereShape.cpp, SphereShape::GetSubmergedVolume
+  // gives the total volume (4π/3) r³ and its cap boundaries; Body.cpp,
+  // Body::ApplyBuoyancyImpulse gives buoyant force density · submerged volume · g.
   const reaches: readonly number[] = segments.map((segment: ISegment): number =>
     Math.cbrt(segment.volume),
   );
@@ -68,7 +75,7 @@ export function prepareFloat(
       supportsWeight,
       low,
       high,
-      1e-6,
+      AutoMovieCoreFilmTolerance.REFINEMENT,
       "lower",
     );
     return { success: true, value };

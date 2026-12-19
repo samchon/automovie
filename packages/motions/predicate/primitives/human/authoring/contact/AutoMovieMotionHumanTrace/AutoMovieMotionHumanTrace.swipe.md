@@ -1,5 +1,13 @@
 # src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.ts#AutoMovieMotionHumanTrace.swipe
 
-## @evidence ../../../../../../src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.ts#AutoMovieMotionHumanTrace.swipe
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. `swipe` declares a `traceSwipe` operation over a screen. The context form calls `packages/motions/src/internal/trace/traceSwipe.ts#traceSwipe`, the handler `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` dispatches that operation to, which reads the named instants from the clock and calls `packages/motions/src/internal/trace-placement/prepareHumanTraceSwipe.ts#prepareHumanTraceSwipe`. The rate limits, screen, finger posture and arm and contact tracks are computed inside those compiler services, not in the primitive.
+Motion primitive. Without a context it returns the `traceSwipe` declaration of a straight index-pad swipe on a screen; with a context it returns the Motion compiler's prepared part or refusal from `src/internal/motion-compiler/path/prepareTraceSwipe.ts#prepareTraceSwipe`.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+The immediate branch only wraps props as `traceSwipe`; the context branch delegates to the compiler's `prepareTraceSwipe` service, which converts the declared instants and calls `src/internal/trace-placement/prepareHumanTraceSwipe.ts#prepareHumanTraceSwipe`. The primitive itself calculates no path or time; the compiler service owns that preparation (compiler-service dependency remains with the Motion compiler owner).
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanTrace.swipe: Motion primitive. Without a context it returns the `traceSwipe` declaration of a straight index-pad swipe on a screen; with a context it returns the Motion compiler's prepared part or refusal from `src/internal/motion-compiler/path/prepareTraceSwipe.ts#prepareTraceSwipe`. The public SDK test `packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.test.ts` ("A swipe puts the index pad on the screen") exercises `AutoMovieMotionHumanTrace.swipe` directly and asserts that A swipe puts the index pad on the screen.

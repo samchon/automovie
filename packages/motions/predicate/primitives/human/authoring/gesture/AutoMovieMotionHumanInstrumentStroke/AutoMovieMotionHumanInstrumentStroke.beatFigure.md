@@ -1,9 +1,13 @@
 # src/primitives/human/authoring/gesture/AutoMovieMotionHumanInstrumentStroke.ts#AutoMovieMotionHumanInstrumentStroke.beatFigure
 
-## @evidence ../../../../../../src/primitives/human/authoring/gesture/AutoMovieMotionHumanInstrumentStroke.ts#AutoMovieMotionHumanInstrumentStroke.beatFigure
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive for conducting. It returns `IAutoMovieMotionHumanTimedOperation` over `IAutoMovieMotionHumanPartSided`. Its one call is `packages/motions/src/internal/conducting/declareHumanBeatFigure.ts#declareHumanBeatFigure`, which builds a declaration.
+Motion primitive. Returns the timed baton operation and clock declared by src/internal/conducting/declareHumanBeatFigure.ts#declareHumanBeatFigure from authored ictuses, bars and beat source; the Motion compiler traces the tip on its beats.
 
-That builder repeats the authored ictuses over the bars, names the beats, and states `beat` phase lengths from a tempo or a cue source with a reach that traces a `rebound` path in a frame measured from the shoulder and arm. The path's size and rebound are the data `packages/motions/src/internal/conducting/HUMAN_BEAT_FIGURE_HALF.ts#HUMAN_BEAT_FIGURE_HALF` and `packages/motions/src/internal/conducting/HUMAN_BEAT_FIGURE_RISE.ts#HUMAN_BEAT_FIGURE_RISE`. Its arithmetic numbers the beats and mirrors the path by side.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The compiler reads each beat's second in `packages/motions/src/internal/phase-clock/preparePhaseTimingAnchor.ts#preparePhaseTimingAnchor`, picks the hand that holds the baton in `packages/motions/src/internal/motion-compiler/composition/readHumanSide.ts#readHumanSide` and computes the arm along the trace in `packages/motions/src/internal/reach/reachArm.ts#reachArm`, reached through `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+AutoMovieMotionHumanInstrumentStroke.beatFigure forwards to declareHumanBeatFigure, which builds beat phases, trace paths and rebound data from HUMAN_BEAT_FIGURE_HALF/RISE citations and the caller's ictus coordinates without solving motion.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanInstrumentStroke.beatFigure declares: Returns the timed conducting beat figure clock and sided hand operation player for the authored baton, ictuses, bars and tempo. The public SDK test packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanInstrumentStroke.test.ts ("beatFigure names one beat per ictus over the authored bars and mirrors the figure by hand") calls beatFigure for two bars at 90 bpm, checks prepare, raised and beat.1 through beat.6 phases, a holder-sided reach-arm operation for each hand, seven trace times with a rebound path whose six points mirror inward x by hand while preserving up, checks one bar changes the phases, and checks repeated calls match.

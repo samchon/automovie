@@ -6,9 +6,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { scaleQuadrupedMeasure } from "./scaleQuadrupedMeasure";
-import { sumQuadrupedMeasures } from "./sumQuadrupedMeasures";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 
 
 /**
@@ -24,8 +22,7 @@ export function declareQuadrupedHead(
   withers: number,
 ): Required<Pick<IAutoMovieModelDeclaration, "parts" | "connections">> {
   const { ears, jaw, lip, nostrils } = body.head;
-  const ofHeight = (share: number): number =>
-    scaleQuadrupedMeasure(share, withers);
+  const ofHeight = (share: number): number => share * withers;
   const radius: number = ofHeight(body.head.radius);
   const color: string = body.colors.coat;
   const weightless: Pick<IAutoMovieModelElement, "density" | "share"> =
@@ -83,7 +80,7 @@ export function declareQuadrupedHead(
           facing: {
             out: {
               ...ears.direction,
-              x: scaleQuadrupedMeasure(ears.direction.x, side),
+              x: ears.direction.x * side,
             },
           },
         },
@@ -95,7 +92,7 @@ export function declareQuadrupedHead(
     // The jaw touches the head's surface from within, below its axis.
     const below = {
       offset: { z: radius },
-      reach: { z: scaleQuadrupedMeasure(-jaw.radius, radius) },
+      reach: { z: -jaw.radius * radius },
     };
     parts.push({
       ...weightless,
@@ -103,7 +100,7 @@ export function declareQuadrupedHead(
       color,
       shape: {
         type: "strut",
-        radius: scaleQuadrupedMeasure(jaw.radius, radius),
+        radius: jaw.radius * radius,
         round: true,
         // The hinge is a share of the head's own length.
         from: {
@@ -117,8 +114,8 @@ export function declareQuadrupedHead(
   }
   if (lip !== undefined) {
     const above = {
-      offset: { z: scaleQuadrupedMeasure(radius, -1) },
-      reach: { z: scaleQuadrupedMeasure(lip.radius, radius) },
+      offset: { z: -radius },
+      reach: { z: lip.radius * radius },
     };
     parts.push({
       ...weightless,
@@ -126,7 +123,7 @@ export function declareQuadrupedHead(
       color,
       shape: {
         type: "strut",
-        radius: scaleQuadrupedMeasure(lip.radius, radius),
+        radius: lip.radius * radius,
         round: true,
         from: {
           part: "head",
@@ -148,7 +145,7 @@ export function declareQuadrupedHead(
         color,
         shape: {
           type: "sphere",
-          radius: scaleQuadrupedMeasure(nostrils.radius, radius),
+          radius: nostrils.radius * radius,
         },
       });
       connections.push({
@@ -158,16 +155,13 @@ export function declareQuadrupedHead(
           facing: {
             out: {
               x: side,
-              y: sumQuadrupedMeasures([1, 1], [-1, nostrils.back]),
+              y: 1 - nostrils.back,
               z: 0,
             },
             along: "z",
           },
           reach: {
-            y: sumQuadrupedMeasures(
-              [1, radius],
-              [-1, scaleQuadrupedMeasure(nostrils.radius, radius)],
-            ),
+            y: radius - nostrils.radius * radius,
           },
         },
         child: { part: id },

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFish } from "../../animals/aquatic/AutoMovieArchetypeFish";
+import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
 
 /** The unit of each fish dimension. */
 export const FISH_UNITS: Readonly<

@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.ts#AutoMovieMotionHumanTool.cycles
 
-## @evidence ../../../../../../src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.ts#AutoMovieMotionHumanTool.cycles
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares repeated one-handed work with a held hammer, saw, screwdriver or spoon. It returns an `IAutoMovieMotionHumanTimedOperation`, a phase clock and one `reachArm` operand, and only selects and joins declarations.
+Motion primitive. It returns a timed `reachArm` operation whose clock opens the tool's work and return; the Motion compiler plans the repeated stroke and reports each cycle contact.
 
-`packages/motions/src/internal/tool-use/declareHumanToolClock.ts#declareHumanToolClock` names an approach timed by the aim from the tool face to the work, a ready phase timed by an `of` operation and a recover phase timed by transport. `packages/motions/src/internal/tool-use/declareHumanToolArm.ts#declareHumanToolArm` states the contact goal and a repeated stroke with contact events, and returns to rest. Both take the stroke from `packages/motions/src/internal/tool-use/declareHumanToolStroke.ts#declareHumanToolStroke`, whose cycle shapes cite published hammering, sawing and turning measurements, and the work frame from `packages/motions/src/internal/tool-use/faceHumanToolWork.ts#faceHumanToolWork`. The compiler fits the arm, traces the stroke and sets all times when it prepares the operand.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls `src/internal/tool-use/declareHumanToolClock.ts#declareHumanToolClock` and `src/internal/tool-use/declareHumanToolArm.ts#declareHumanToolArm`; both build declarations through `src/internal/tool-use/declareHumanToolStroke.ts#declareHumanToolStroke`, which selects literal stroke data and relative targets, and `src/internal/tool-use/faceHumanToolWork.ts#faceHumanToolWork`, which attaches authored pitch data. No pose or fit is computed here.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanTool.cycles: Motion primitive. It returns a timed `reachArm` operation whose clock opens the tool's work and return; the Motion compiler plans the repeated stroke and reports each cycle contact. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts` ("tool cycles declares the approach, contact count and recovery") exercises `AutoMovieMotionHumanTool.cycles` directly and asserts that tool cycles declares the approach, contact count and recovery.

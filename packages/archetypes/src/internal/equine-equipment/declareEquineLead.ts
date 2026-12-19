@@ -1,6 +1,5 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_SADDLE_HELD } from "./EQUINE_SADDLE_HELD";
 import { EQUINE_SADDLE_LEAD } from "./EQUINE_SADDLE_LEAD";
 import type { IEquineTackForm } from "./IEquineTackForm";
@@ -12,8 +11,8 @@ export function declareEquineLead({ d }: IEquineTackProps): IEquineTackForm {
   const halter: IAutoMovieModelAnchor = {
     ...nose,
     offset: {
-      x: sumArchetypeTerms([0.03, d.withersHeight]),
-      z: sumArchetypeTerms([-0.05, d.withersHeight]),
+      x: 0.03 * d.withersHeight,
+      z: -0.05 * d.withersHeight,
     },
   };
   return {

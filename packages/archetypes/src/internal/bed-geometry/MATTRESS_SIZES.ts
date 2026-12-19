@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
+import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 
 /**
  * A loose mattress's sizes by the UK bed size it fits, metres, the default

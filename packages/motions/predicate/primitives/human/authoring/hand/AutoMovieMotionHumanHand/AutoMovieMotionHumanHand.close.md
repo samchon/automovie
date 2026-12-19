@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.close
 
-## @evidence ../../../../../../src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.close
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares the fingers closing on a site of a prop, another performer or the own body, and opening again. It returns an `IAutoMovieMotionHumanPartHandClose`, the operand `handClose` with its props, and calls no function.
+Motion primitive. It declares fingers closing on a site, holding and opening with `gripClosed` and `gripOpen` events; the Motion compiler fits the digits and reports the contact.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` passes it to `packages/motions/src/internal/motion-compiler/composition/prepareHumanClosure.ts#prepareHumanClosure`, which refuses two opening paths, resolves the preshape peak and drops the events when asked, then calls `packages/motions/src/internal/hand/handClose.ts#handClose`. That service returns the joint part that `prepareHandClosure` fits against the site.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It invokes no helper and only creates the `handClose` operation from its props.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanHand.close: Motion primitive. It declares fingers closing on a site, holding and opening with `gripClosed` and `gripOpen` events; the Motion compiler fits the digits and reports the contact. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand close keeps the site, grip kind and closing interval") exercises `AutoMovieMotionHumanHand.close` directly and asserts that hand close keeps the site, grip kind and closing interval.

@@ -4,35 +4,34 @@ import { AutoMovieCoreEnvironmentCompiler } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieEnvironmentFurnishing,
-  IAutoMovieEnvironmentModule,
   IAutoMovieEnvironmentPiece,
   IAutoMovieFurnishingLayout,
   IAutoMovieModel,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeMoldedCrate } from "../props/container/AutoMovieArchetypeMoldedCrate";
+import { AutoMovieArchetypeMoldedCrate } from "../models/props/container/AutoMovieArchetypeMoldedCrate";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
 
 const LAYOUT: IAutoMovieFurnishingLayout = { room: { width: 8, depth: 6 } };
 
-type Kit = IAutoMovieEnvironmentModule<IAutoMovieEnvironmentFurnishing>;
+type Kit = ReturnType<
+  typeof AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit
+>;
 
 /** The only finding of a refused kit. */
 function refusal(kit: Kit): IAutoMovieArchetypeError {
-  const result = kit();
-  assert.ok(!result.success, "the kit refuses");
-  assert.equal(result.errors.length, 1);
-  const [error] = result.errors;
+  assert.ok(!kit.success, "the kit refuses");
+  assert.equal(kit.errors.length, 1);
+  const [error] = kit.errors;
   assert.ok(error !== undefined && error.domain === "archetype");
   return error;
 }
 
 /** What a kit furnishes, which must stand. */
-function furnished(kit: Kit, seed?: number): IAutoMovieEnvironmentFurnishing {
-  const result = kit(seed);
-  assert.ok(result.success, "the kit furnishes");
-  return result.value;
+function furnished(kit: Kit): IAutoMovieEnvironmentFurnishing {
+  assert.ok(kit.success, "the kit furnishes");
+  return kit.value;
 }
 
 function roles(furnishing: IAutoMovieEnvironmentFurnishing): string[] {
@@ -44,31 +43,52 @@ function roles(furnishing: IAutoMovieEnvironmentFurnishing): string[] {
 describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
   test("each kit stands the roles its documentation names", (): void => {
     assert.deepEqual(
-      roles(furnished(AutoMovieArchetypeEnvironmentFurnishing.kitchenKit(LAYOUT), 1)),
+      roles(
+        furnished(
+          AutoMovieArchetypeEnvironmentFurnishing.kitchenKit(LAYOUT, 1),
+        ),
+      ),
       ["refrigerator", "counter-1", "range", "counter-2"],
     );
     assert.deepEqual(
-      roles(furnished(AutoMovieArchetypeEnvironmentFurnishing.bedroomKit(LAYOUT), 1)),
+      roles(
+        furnished(
+          AutoMovieArchetypeEnvironmentFurnishing.bedroomKit(LAYOUT, 1),
+        ),
+      ),
       ["bed", "wardrobe", "chest"],
     );
     assert.deepEqual(
-      roles(furnished(AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit(LAYOUT), 1)),
+      roles(
+        furnished(
+          AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit(LAYOUT, 1),
+        ),
+      ),
       ["sofa", "coffee", "armchair-left", "armchair-right", "bookcase"],
     );
   });
 
   test("the compiler furnishes every kit's room, and stands both armchairs about the table", (): void => {
     for (const [name, kit] of Object.entries({
-      cafe: AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ ...LAYOUT, tables: 2 }),
-      office: AutoMovieArchetypeEnvironmentFurnishing.officeKit({ ...LAYOUT, desks: 2 }),
-      gym: AutoMovieArchetypeEnvironmentFurnishing.gymKit({ ...LAYOUT, stations: 2 }),
-      bedroom: AutoMovieArchetypeEnvironmentFurnishing.bedroomKit(LAYOUT),
-      kitchen: AutoMovieArchetypeEnvironmentFurnishing.kitchenKit(LAYOUT),
-      living: AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit(LAYOUT),
+      cafe: AutoMovieArchetypeEnvironmentFurnishing.cafeKit(
+        { ...LAYOUT, tables: 2 },
+        1,
+      ),
+      office: AutoMovieArchetypeEnvironmentFurnishing.officeKit(
+        { ...LAYOUT, desks: 2 },
+        1,
+      ),
+      gym: AutoMovieArchetypeEnvironmentFurnishing.gymKit(
+        { ...LAYOUT, stations: 2 },
+        1,
+      ),
+      bedroom: AutoMovieArchetypeEnvironmentFurnishing.bedroomKit(LAYOUT, 1),
+      kitchen: AutoMovieArchetypeEnvironmentFurnishing.kitchenKit(LAYOUT, 1),
+      living: AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit(LAYOUT, 1),
     })) {
       const placed = AutoMovieCoreEnvironmentCompiler.compile({
         id: name,
-        entries: [{ id: "room", content: furnished(kit, 1) }],
+        entries: [{ id: "room", content: furnished(kit) }],
       });
       assert.ok(placed.success, `${name}: ${JSON.stringify(placed)}`);
       assert.equal(
@@ -97,9 +117,8 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
 
   test("a kit refuses a room, an aisle or a gap without size, and every mistake at once", (): void => {
     const paths = (kit: Kit): string[] => {
-      const result = kit();
-      assert.ok(!result.success);
-      return result.errors.map(({ path }) => path);
+      assert.ok(!kit.success);
+      return kit.errors.map(({ path }) => path);
     };
     assert.deepEqual(
       paths(
@@ -126,14 +145,17 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     const compile = (kit: Kit) => {
       const placed = AutoMovieCoreEnvironmentCompiler.compile({
         id: "house",
-        entries: [{ id: "room", content: furnished(kit, 1) }],
+        entries: [{ id: "room", content: furnished(kit) }],
       });
       assert.ok(placed.success, JSON.stringify(placed));
       return placed.value;
     };
     const living = (overrides?: IAutoMovieFurnishingLayout["overrides"]) =>
       compile(
-        AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ ...LAYOUT, overrides }),
+        AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit(
+          { ...LAYOUT, overrides },
+          1,
+        ),
       ).anchors;
     const moved = living({ coffee: { at: { x: 2.5, z: 2 }, heading: 90 } });
     assert.deepEqual(
@@ -143,7 +165,10 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     assert.equal(moved["room/coffee"]!.translation.x, 2.5);
 
     const office = compile(
-      AutoMovieArchetypeEnvironmentFurnishing.officeKit({ ...LAYOUT, desks: 1 }),
+      AutoMovieArchetypeEnvironmentFurnishing.officeKit(
+        { ...LAYOUT, desks: 1 },
+        1,
+      ),
     );
     // The clear floor of 0.76 m starts at the corner, with the cabinet in its middle.
     assert.ok(
@@ -271,7 +296,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
         other: { model: table, place: { kind: "wall", wall: "+z", after: "late", offset: 1 } },
         none: { model: table, place: { kind: "wall", wall: "+z", after: "gone", elevation: -1 } },
       },
-    })();
+    });
     assert.ok(!refused.success);
     assert.deepEqual(
       refused.errors.map(({ path }) => path),
@@ -370,7 +395,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
           },
         },
       });
-      const result = kit();
+      const result = kit;
       if (!result.success)
         return { stage: "kit", errors: result.errors.map(({ path, reason }) => [path, reason]) };
       const placed = AutoMovieCoreEnvironmentCompiler.compile({
@@ -424,8 +449,10 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
           {
             id: "cafe",
             content: furnished(
-              AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ room, tables }),
-              1,
+              AutoMovieArchetypeEnvironmentFurnishing.cafeKit(
+                { room, tables },
+                1,
+              ),
             ),
           },
         ],
@@ -449,17 +476,20 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
   });
 
   test("a room turned a quarter about the vertical carries its furniture with it", (): void => {
-    const kit = AutoMovieArchetypeEnvironmentFurnishing.cafeKit({
-      room: { width: 10, depth: 10 },
-      tables: 2,
-    });
+    const kit = AutoMovieArchetypeEnvironmentFurnishing.cafeKit(
+      {
+        room: { width: 10, depth: 10 },
+        tables: 2,
+      },
+      1,
+    );
     const compile = (place?: {
       offset: { x: number; y: number; z: number };
       turn: { x: number; y: number; z: number; w: number };
     }) => {
       const placed = AutoMovieCoreEnvironmentCompiler.compile({
         id: "facility",
-        entries: [{ id: "cafe", content: furnished(kit, 1), place }],
+        entries: [{ id: "cafe", content: furnished(kit), place }],
       });
       assert.ok(placed.success, JSON.stringify(placed));
       return placed.value.anchors;
@@ -494,12 +524,14 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
           {
             id: "room",
             content: furnished(
-              AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({
-                ...LAYOUT,
-                ...layout,
-                overrides,
-              }),
-              1,
+              AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit(
+                {
+                  ...LAYOUT,
+                  ...layout,
+                  overrides,
+                },
+                1,
+              ),
             ),
           },
         ],

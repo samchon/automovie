@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCareItem } from "../../props/equipment/AutoMovieArchetypeCareItem";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import { createCombArchetype } from "../handheld-accessories/createCombArchetype";
 import { createLipstickArchetype } from "../handheld-accessories/createLipstickArchetype";
 import { createShavingRazorArchetype } from "../handheld-accessories/createShavingRazorArchetype";

@@ -1,8 +1,7 @@
 import type { IAutoMovieVehicleTwoWheel } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeMotorcycle } from "../../vehicles/land/AutoMovieArchetypeMotorcycle";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import { MOTORCYCLE_LEAN } from "./MOTORCYCLE_LEAN";
 
 /**
@@ -22,7 +21,7 @@ export function vehicleMotorcycleArchetype(
   return {
     type: "two-wheel",
     wheelbase: d.wheelbase!,
-    rear: sumArchetypeTerms([0.5, d.wheelbase!]),
+    rear: 0.5 * d.wheelbase!,
     lean: MOTORCYCLE_LEAN,
     wheels: [],
   };

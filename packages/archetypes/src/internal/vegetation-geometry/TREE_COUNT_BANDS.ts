@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { TREE_BRANCHES } from "./TREE_BRANCHES";
 import { TREE_MAX_BRANCHES } from "./TREE_MAX_BRANCHES";
 

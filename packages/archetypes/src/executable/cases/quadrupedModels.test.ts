@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeCat } from "../../animals/domestic/AutoMovieArchetypeCat";
-import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
-import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
-import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
+import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeCat } from "../../models/animals/domestic/AutoMovieArchetypeCat";
+import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
+import { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 const COLLAR = {

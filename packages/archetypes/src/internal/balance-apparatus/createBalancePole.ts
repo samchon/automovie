@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBalancePole } from "../../gym/AutoMovieArchetypeBalancePole";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
 import { BALANCE_POLE_BANDS } from "./BALANCE_POLE_BANDS";
 import { BALANCE_POLE_UNITS } from "./BALANCE_POLE_UNITS";
 import { declareBalancePole } from "./declareBalancePole";

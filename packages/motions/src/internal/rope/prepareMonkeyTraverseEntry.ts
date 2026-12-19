@@ -17,7 +17,7 @@ import type {
 
 import { readHumanEntrySupport } from "../action-entry/readHumanEntrySupport";
 import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
-import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
+import { prepareGripFrame as prepareHumanGripFrame } from "../motion-compiler/grip/prepareGripFrame";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

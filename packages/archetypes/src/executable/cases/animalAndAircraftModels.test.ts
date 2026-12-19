@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeFish } from "../../animals/aquatic/AutoMovieArchetypeFish";
-import { AutoMovieArchetypeGroomingBrush } from "../../animals/equine/AutoMovieArchetypeGroomingBrush";
-import { AutoMovieArchetypeInsect } from "../../animals/wildlife/AutoMovieArchetypeInsect";
-import { AutoMovieArchetypeSnake } from "../../animals/wildlife/AutoMovieArchetypeSnake";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equine/AutoMovieArchetypeGroomingBrush";
+import { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
+import { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
+import { AutoMovieArchetypeFrame } from "../../models/core/AutoMovieArchetypeFrame";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { AutoMovieArchetypeAircraft } from "../../vehicles/air/AutoMovieArchetypeAircraft";
-import { AutoMovieArchetypeHelicopter } from "../../vehicles/air/AutoMovieArchetypeHelicopter";
+import { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
+import { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { readArchetypeDirection } from "./internal/readArchetypeDirection";
 import { spanArchetypeParts } from "./internal/spanArchetypeParts";
 

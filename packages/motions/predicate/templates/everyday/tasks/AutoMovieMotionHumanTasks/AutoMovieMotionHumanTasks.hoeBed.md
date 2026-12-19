@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.hoeBed
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.hoeBed
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for one hoe draw over a bed. Paths are under `packages/motions/src/`. The method forwards to `internal/held-surface-actions/drawHoe.ts#drawHoe`, which declares a `traceAlong` of the blade through the caller's four points with `primitives/human/authoring/contact/AutoMovieMotionHumanTrace.ts#AutoMovieMotionHumanTrace.tool`, the kept grip with `internal/prop-custody/carryHeld.ts#carryHeld`, a cut row with `internal/action-cuts/defineHumanCuts.ts#defineHumanCuts` and phases of the caller's seconds, then runs `internal/layered-action/performLayered.ts#performLayered`. The blade's path and the arm are computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Returns the short hand-hoe stroke from src/internal/held-surface-actions/drawHoe.ts#drawHoe for the held hoe, blade site, bed frame, raised, bite, pullEnd and lifted waypoints and authored phase lengths.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanTasks.hoeBed calls drawHoe, which declares the fixed tool-tip transport waypoints, grip carriage and soil-contact stages from the authored bed coordinates; the Motion compiler solves the arm and tool path.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanTasks.hoeBed declares: Returns the short hand-hoe stroke from src/internal/held-surface-actions/drawHoe.ts#drawHoe for the held hoe, blade site, bed frame, raised, bite, pullEnd and lifted waypoints and authored phase lengths. The public SDK test packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTasks.test.ts ("tasks work craft plans", "held tool strokes", "refuses missing sites, collapsed pulls and simultaneous digit keys") exercises this behavior through the public SDK and checks the compiled result.

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeWeaponRack } from "../../weapons/AutoMovieArchetypeWeaponRack";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
 import { WEAPON_RACK_BANDS } from "./WEAPON_RACK_BANDS";
 import { WEAPON_RACK_MODELS } from "./WEAPON_RACK_MODELS";
 import { WEAPON_RACK_UNITS } from "./WEAPON_RACK_UNITS";

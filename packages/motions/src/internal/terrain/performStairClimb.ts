@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPartStepClimb,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLight } from "../../props/household/AutoMovieArchetypeLight";
+import type { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
 import { LIGHT_BANDS } from "./LIGHT_BANDS";
 import { LIGHT_UNITS } from "./LIGHT_UNITS";
 

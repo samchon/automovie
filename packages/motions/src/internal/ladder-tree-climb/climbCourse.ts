@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Climbs a route in the action's own `seconds`. */

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBarbell } from "../../gym/AutoMovieArchetypeBarbell";
+import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const BARBELL_UNITS: Readonly<

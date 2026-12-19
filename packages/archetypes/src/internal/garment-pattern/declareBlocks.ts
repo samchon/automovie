@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePattern } from "../../garment/AutoMovieArchetypePattern";
+import type { AutoMovieArchetypePattern } from "../../models/garment/AutoMovieArchetypePattern";
 import { garmentLimits } from "./garmentLimits";
 
 /** A share of a declared figure, as a coordinate. */
@@ -27,6 +27,7 @@ export function declareBlocks(
     seams: [],
     figures: blocks.flatMap(({ id, hem, waist, ease, dart }) => [
       { id: `${id}.hem`, value: hem },
+      { id: `${id}.easeFloor`, value: { product: [-1, waist] } },
       {
         id: `${id}.width`,
         value: {
@@ -78,7 +79,7 @@ export function declareBlocks(
       {
         path: `${block.id}.ease`,
         value: block.ease,
-        above: -block.waist,
+        above: `${block.id}.easeFloor`,
         reason: "the eased waist stays positive",
       },
       ...(block.dart === undefined

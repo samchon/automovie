@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeHurdle } from "../../sport/field/AutoMovieArchetypeHurdle";
+import { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
 
 /**
  * Two feet that run back from the uprights on them, and the light top bar across

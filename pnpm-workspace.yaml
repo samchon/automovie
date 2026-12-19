@@ -9,7 +9,7 @@ catalogs:
   samchon:
     typia: &typia ^15.6.0
     "@nestia/e2e": ^14.3.1
-    "@wrtnlabs/evidence": ^0.11.1
+    "@wrtnlabs/evidence": ^0.12.1
     tstl: ^3.0.0
     ttsc: &ttsc ^0.40.3
     "@ttsc/evidence": *ttsc

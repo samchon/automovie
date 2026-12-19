@@ -29,7 +29,7 @@ import { preparedCurve } from "../test/motions/preparedCurve";
 import { preparedMotion } from "../test/motions/preparedMotion";
 import { extendHumanAuthoringContext } from "../part-composition/extendHumanAuthoringContext";
 import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
-import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "../motion-compiler/composition/prepareEnteredBase";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWall } from "../../architecture/building/AutoMovieArchetypeWall";
+import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const WALL_UNITS: Readonly<

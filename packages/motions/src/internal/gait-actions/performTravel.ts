@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanTimedOperation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { GAIT_YIELDS } from "../locomotion/GAIT_YIELDS";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 

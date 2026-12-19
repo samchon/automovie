@@ -1,7 +1,13 @@
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.startle
 
-## @evidence ../../../../../src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.startle
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Template that forwards to the flinch at full size, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. It spreads the caller's `IStartle` parameters, fixes `intensity` to the literal 1 so that no manner shrinks the reflex, and calls `packages/motions/src/internal/human-reaction/contact-response/flinch.ts#flinch`, which declares the lean, neck and fists and runs `packages/motions/src/internal/human-reaction/contact-response/flinch/FLINCH.ts#FLINCH`.
+Motion template. Delegates to AutoMovieMotionHumanReaction.flinch with intensity 1 for the authored threat target and parameters, keeping the reflex at full size.
 
-It computes nothing; the compiler operations of the flinch resolve time and pose.
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanReaction.startle forwards the occurrence with the fixed intensity 1 to flinch; the Motion compiler solves the startle from the flinch declarations.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanReaction.startle declares: Delegates to AutoMovieMotionHumanReaction.flinch with intensity 1 for the authored threat target and parameters, keeping the reflex at full size. The public SDK feature cases in packages/motions/src/executable/cases/feature/reactionFeatures.ts ("startle", "grabbed", "shoved"); packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts ("records both feet and the seat", "sport balance recovery plan", "Start the capture response at the scheduled disturbance cue") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

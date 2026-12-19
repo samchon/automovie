@@ -5,9 +5,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePram } from "../../vehicles/land/AutoMovieArchetypePram";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
 import { PRAM_BANDS } from "./PRAM_BANDS";
 import { PRAM_CLEARANCE } from "./PRAM_CLEARANCE";
 import { PRAM_DEPTH } from "./PRAM_DEPTH";
@@ -48,10 +47,10 @@ function declarePram(
     Record<AutoMovieArchetypePram.Dimension, number>
   >;
   // Both axles stand under the bassinet's ends; the push bar reaches behind.
-  const bed: number = sumArchetypeTerms([1, length], [-PRAM_REACH]);
-  const barLength: number = sumArchetypeTerms([1, width], [-0.1]);
-  const ahead: number = sumArchetypeTerms([0.5, bed]);
-  const behind: number = sumArchetypeTerms([-0.5, bed], [-PRAM_REACH]);
+  const bed: number = (length - PRAM_REACH);
+  const barLength: number = (width - 0.1);
+  const ahead: number = 0.5 * bed;
+  const behind: number = (-0.5 * bed - PRAM_REACH);
   return {
     id,
     name: "pram",
@@ -66,7 +65,7 @@ function declarePram(
         ] as const
       ).map(
         ([wheel, side, end, radius]): IAutoMovieModelElement => {
-          const z: number = sumArchetypeTerms([end, ahead]);
+          const z: number = end * ahead;
           return {
             id: wheel,
             shape: {
@@ -75,7 +74,7 @@ function declarePram(
               from: {
                 part: null,
                 offset: {
-                  x: sumArchetypeTerms([side / 2, width], [-0.015]),
+                  x: ((side / 2) * width - 0.015),
                   y: radius,
                   z,
                 },
@@ -83,7 +82,7 @@ function declarePram(
               to: {
                 part: null,
                 offset: {
-                  x: sumArchetypeTerms([side / 2, width], [0.015]),
+                  x: ((side / 2) * width + 0.015),
                   y: radius,
                   z,
                 },
@@ -97,7 +96,7 @@ function declarePram(
         id: "bassinet",
         shape: {
           type: "box",
-          width: sumArchetypeTerms([1, width], [-0.06]),
+          width: (width - 0.06),
           height: PRAM_DEPTH,
           depth: bed,
         },
@@ -122,7 +121,7 @@ function declarePram(
             to: {
               part: null,
               offset: {
-                x: sumArchetypeTerms([side / 2, barLength]),
+                x: (side / 2) * barLength,
                 y: handleHeight,
                 z: behind,
               },
@@ -170,7 +169,7 @@ function declarePram(
           offset: { y: PRAM_FLOOR },
         },
         width: barLength,
-        depth: sumArchetypeTerms([1, bed], [-0.04]),
+        depth: (bed - 0.04),
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },

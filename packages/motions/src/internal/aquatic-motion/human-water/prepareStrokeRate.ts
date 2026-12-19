@@ -10,7 +10,16 @@ import type {
 import type { IStrokeKnot } from "./IStrokeKnot";
 import type { IStrokeSpan } from "./IStrokeSpan";
 
-/** Bind the fixed drag and velocity endpoints before reading the trajectory rate. */
+/**
+ * Bind the fixed drag and velocity endpoints before reading the trajectory rate.
+ *
+ * The acceleration is the per-segment quadratic drag along the heading:
+ * `-resistance · |relative| · dot(relative, direction)`, the same `v²` law as
+ * rowingphysics `409967820baefdd22ec6b9d77e39120f45385802`,
+ * `rowingphysics/row_functions.py`, `drag_eq` with `constantdrag=1`
+ * (`W2 = a1 * velo**2`), with each segment's resistance from
+ * `AutoMovieCoreMotionHydrodynamics.prepareResolve`.
+ */
 export function prepareStrokeRate(
   times: readonly number[],
   knots: readonly (readonly IStrokeKnot[])[],

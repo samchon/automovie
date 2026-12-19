@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeRing } from "../../gym/AutoMovieArchetypeRing";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
 import { RING_BANDS } from "./RING_BANDS";
 import { RING_UNITS } from "./RING_UNITS";
 import { declareRing } from "./declareRing";

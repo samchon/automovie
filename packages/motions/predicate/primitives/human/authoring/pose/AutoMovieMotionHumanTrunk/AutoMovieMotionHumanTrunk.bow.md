@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/pose/AutoMovieMotionHumanTrunk.ts#AutoMovieMotionHumanTrunk.bow
 
-## @evidence ../../../../../../src/primitives/human/authoring/pose/AutoMovieMotionHumanTrunk.ts#AutoMovieMotionHumanTrunk.bow
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. It returns the declaration `IAutoMovieMotionHumanPartTrunkLean` for a bow: a `trunkLean` straight ahead (heading azimuth 0) shared by the hips alone. The only arithmetic is the sign change of the author's `back` travel into `shift`, a restatement of the same input. Nothing is called.
+Motion primitive. Returns an IAutoMovieMotionHumanPartTrunkLean declaration with forward heading and hips share, converting the authored backward travel into the declared negative shift; the Motion compiler leans the trunk.
 
-The hip angles that pitch the trunk and hold the plants are computed by the compiler's `packages/motions/src/internal/trunk-authoring/prepareAuthoredHumanTrunkLean.ts#prepareAuthoredHumanTrunkLean`.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanTrunk.bow only maps its props into the literal trunkLean declaration and negates the authored back distance; it computes no bow pose or balance and reaches no helper.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanTrunk.bow declares: Returns an IAutoMovieMotionHumanPartTrunkLean declaration with forward heading and hips share, converting the authored backward travel into the declared negative shift; the Motion compiler leans the trunk. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanTrunk.test.ts ("bow pitches the trunk forward from the hips with the authored back shift and recovers") compiles bow through the public compiler, checks the displayed head moves forward and down from the hips while the feet stay planted, checks the root and head recover by the end, checks the back option shifts the hips behind the facing, and checks repeated declarations match.

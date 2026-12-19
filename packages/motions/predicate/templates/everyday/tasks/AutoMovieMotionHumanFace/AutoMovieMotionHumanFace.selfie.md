@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanFace.ts#AutoMovieMotionHumanFace.selfie
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanFace.ts#AutoMovieMotionHumanFace.selfie
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for holding a phone out at eye level. Paths are under `packages/motions/src/`. The method selects the level-view row `selfie` of `internal/face-gestures/hand-to-face-rows/HABIT_ROWS.ts#HABIT_ROWS`; `internal/face-gestures/locateFaceTask.ts#locateFaceTask` then states a place a full arm ahead of the acting shoulder at eye height for `internal/face-gestures/playFaceTask.ts#playFaceTask`. The compiler computes the arm in `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Presents a held or implied phone at eye level by delegating to AutoMovieMotionHumanFace.handToFace with HABIT_ROWS.selfie and the authored phone parameters.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanFace.selfie forwards through handToFace and playFaceTask with the cited selfie row; the Motion compiler solves the presentation reach and framing.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanFace.selfie declares: Presents a held or implied phone at eye level by delegating to AutoMovieMotionHumanFace.handToFace with HABIT_ROWS.selfie and the authored phone parameters. The public SDK feature cases in packages/motions/src/executable/cases/feature/faceRestFeatures.ts ("habit", "rest"); packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanFace.test.ts ("everyday hand to face", "Hand-to-face rows preserve their cues, dwell and displayed contact", "Drinking and phone acts keep prop custody and their authored clocks") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

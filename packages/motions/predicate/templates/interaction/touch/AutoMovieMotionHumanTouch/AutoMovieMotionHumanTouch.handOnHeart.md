@@ -1,5 +1,13 @@
 # src/templates/interaction/touch/AutoMovieMotionHumanTouch.ts#AutoMovieMotionHumanTouch.handOnHeart
 
-## @evidence ../../../../../src/templates/interaction/touch/AutoMovieMotionHumanTouch.ts#AutoMovieMotionHumanTouch.handOnHeart
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `handOnHeart` returns a prepared-action result by spreading `packages/motions/src/internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_HAND_ON_HEART.ts#HUMAN_TOUCH_EMBLEM_HAND_ON_HEART` (right palm held on the left chest) into `packages/motions/src/internal/touch-contact/playTouch.ts#playTouch`. It computes nothing; the preparation declares the operands and the compiler places the hand.
+Motion template. It composes the touch action with the `HUMAN_TOUCH_EMBLEM_HAND_ON_HEART` preset so the right palm holds on the left chest; the preset values are merged into the touch parameters before `playTouch` builds the reach, hold and return layers.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The only call is `src/internal/touch-contact/playTouch.ts#playTouch` with a literal parameter spread from `src/internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_HAND_ON_HEART.ts#HUMAN_TOUCH_EMBLEM_HAND_ON_HEART`; no calculation is made here, and the Motion compiler solves the touch motion.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanTouch.handOnHeart: Motion template. It composes the touch action with the `HUMAN_TOUCH_EMBLEM_HAND_ON_HEART` preset so the right palm holds on the left chest; the preset values are merged into the touch parameters before `playTouch` builds the reach, hold and return layers. The concrete case `touch-hand-on-heart` in `packages/motions/src/executable/cases/feature/touchFeatures.ts` exercises `AutoMovieMotionHumanTouch.handOnHeart` through the public motion composition.

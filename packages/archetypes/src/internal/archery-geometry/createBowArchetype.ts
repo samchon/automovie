@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
-import type { AutoMovieArchetypeStageHandBowProp } from "../../weapons/AutoMovieArchetypeStageHandBowProp";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import type { AutoMovieArchetypeStageHandBowProp } from "../../models/weapons/AutoMovieArchetypeStageHandBowProp";
 import { BOW_BRACES } from "../stage-prop-geometry/BOW_BRACES";
 import { BOW_MODELS } from "../stage-prop-geometry/BOW_MODELS";
 import { BOW_UNITS } from "../stage-prop-geometry/BOW_UNITS";

@@ -16,10 +16,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { prepareAssembleSelectedHumanPosture } from "../../body-kinematics/prepareAssembleSelectedHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { refuseFlightLanding } from "../../jump/refuseFlightLanding";
+import { refuseFlightLanding } from "./refuseFlightLanding";
 import { prepareAdmitHumanLimbReach } from "../../limb-chain-placement/prepareAdmitHumanLimbReach";
 import type { IFlightLandLegs } from "./IFlightLandLegs";
 
@@ -46,8 +46,8 @@ export function admitFlightLandLegs(
   { times, sides, ground }: IFlightLandLegs,
 ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const { body }: IAutoMovieMotionHumanActionContext = context;
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
-    prepareAssembleHumanPosture(body);
+  const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> =
+    prepareAssembleSelectedHumanPosture(body, body.skeleton.bones);
   const reaches: readonly (readonly [
     AutoMovieHumanSide,
     ReturnType<typeof prepareAdmitHumanLimbReach>,

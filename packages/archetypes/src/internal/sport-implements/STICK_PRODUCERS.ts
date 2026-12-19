@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStick } from "../../sport/equipment/AutoMovieArchetypeStick";
+import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
 import { createCricketBatArchetype } from "./createCricketBatArchetype";
 import { createFieldHockeyStickArchetype } from "./createFieldHockeyStickArchetype";
 import { createIceHockeyStickArchetype } from "./createIceHockeyStickArchetype";

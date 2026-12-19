@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeRopeStanchions } from "../../architecture/structure/AutoMovieArchetypeRopeStanchions";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
 import { declareRopeStanchions } from "./declareRopeStanchions";
 

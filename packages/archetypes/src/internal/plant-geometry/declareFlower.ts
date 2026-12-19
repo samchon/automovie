@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFlower } from "../../nature/AutoMovieArchetypeFlower";
+import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
 import { FLOWER_PROPORTIONS } from "./FLOWER_PROPORTIONS";
 
 /**

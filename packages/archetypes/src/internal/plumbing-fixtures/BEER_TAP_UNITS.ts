@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBeerTap } from "../../architecture/interior/AutoMovieArchetypeBeerTap";
+import type { AutoMovieArchetypeBeerTap } from "../../models/architecture/interior/AutoMovieArchetypeBeerTap";
 
 /** Each dimension's unit, which its band shares. */
 export const BEER_TAP_UNITS: Readonly<

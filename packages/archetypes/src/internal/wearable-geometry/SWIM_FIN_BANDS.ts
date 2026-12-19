@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeSwimFin } from "../../props/equipment/AutoMovieArchetypeSwimFin";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
 import { SWIM_FIN_STAGED_SOURCE } from "./SWIM_FIN_STAGED_SOURCE";
 
 /** The band of each free dimension. */

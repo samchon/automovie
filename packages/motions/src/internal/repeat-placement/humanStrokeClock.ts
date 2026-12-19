@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { varyHumanQuantity } from "../seeded-variation/varyHumanQuantity";
+import { varyQuantity as varyHumanQuantity } from "../motion-compiler/variation/varyQuantity";
 import { AMPLITUDE } from "./AMPLITUDE";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import { PERIOD } from "./PERIOD";

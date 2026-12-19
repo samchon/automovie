@@ -6,8 +6,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSnake } from "../../animals/wildlife/AutoMovieArchetypeSnake";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
 import { SNAKE_SEGMENTS } from "./SNAKE_SEGMENTS";
 
 /**
@@ -24,9 +23,9 @@ export function declareSnake(
   const { length } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeSnake.DrawnDimension, number>
   >;
-  const step: number = sumArchetypeTerms([1 / SNAKE_SEGMENTS, length]);
-  const radii: readonly number[] = RADII.map((share: number): number =>
-    sumArchetypeTerms([share * GIRTH, length]),
+  const step: number = length / SNAKE_SEGMENTS;
+  const radii: readonly number[] = RADII.map(
+    (share: number): number => share * GIRTH * length,
   );
   const parts: IAutoMovieModelElement[] = [
     {
@@ -34,7 +33,7 @@ export function declareSnake(
       color: SCALES,
       shape: {
         type: "sphere",
-        radius: sumArchetypeTerms([HEAD * GIRTH, length]),
+        radius: HEAD * GIRTH * length,
       },
     },
   ];
@@ -52,14 +51,14 @@ export function declareSnake(
       color: SCALES,
       shape: {
         type: "strut",
-        radius: sumArchetypeTerms([0.5, from], [0.5, to]),
+        radius: 0.5 * (from + to),
         from: {
           part: null,
-          offset: { y: from, z: sumArchetypeTerms([-i, step]) },
+          offset: { y: from, z: -i * step },
         },
         to: {
           part: null,
-          offset: { y: to, z: sumArchetypeTerms([-(i + 1), step]) },
+          offset: { y: to, z: -(i + 1) * step },
         },
       },
     });

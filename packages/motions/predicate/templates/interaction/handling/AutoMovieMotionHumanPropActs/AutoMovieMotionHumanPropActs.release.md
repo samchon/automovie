@@ -1,5 +1,13 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanPropActs.ts#AutoMovieMotionHumanPropActs.release
 
-## @evidence ../../../../../src/templates/interaction/handling/AutoMovieMotionHumanPropActs.ts#AutoMovieMotionHumanPropActs.release
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `release` returns a prepared-action result from `packages/motions/src/internal/prop-custody/prepareHumanLetGo.ts#prepareHumanLetGo`, which declares a `custodyLaunch` inheriting the hand's motion and, for a held-back prop, a `custodyLoose` with the authored launch speed, on the dominant hand when unnamed. Flight speed and path are computed by the compiler.
+Motion template. It composes an overlay hand-opening action that releases a held prop with inherited velocity or looses a launched prop along its line at the given speed, emitting the decisive `open` event.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls `src/internal/prop-custody/prepareHumanLetGo.ts#prepareHumanLetGo`, which builds `custodyLaunch` and/or `custodyLoose` operands with the authored lines and speed on the precompiled `LET_GO` template. The Motion compiler computes the prop flight and hand opening.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanPropActs.release: Motion template. It composes an overlay hand-opening action that releases a held prop with inherited velocity or looses a launched prop along its line at the given speed, emitting the decisive `open` event. The concrete case `release-held-ball` in `packages/motions/src/executable/cases/feature/releaseFeatures.ts` exercises `AutoMovieMotionHumanPropActs.release` through the public motion composition.

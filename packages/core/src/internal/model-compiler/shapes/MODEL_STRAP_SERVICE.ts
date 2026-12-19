@@ -9,6 +9,7 @@ import type { IModelContext } from "../IModelContext";
 import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
 import type { IModelSolid } from "../IModelSolid";
+import { reuseModelForm } from "../reuseModelForm";
 import { placeModelAnchor } from "../placeModelAnchor";
 import type { IModelBar } from "./IModelBar";
 import { createModelBar } from "./createModelBar";
@@ -48,38 +49,47 @@ export const MODEL_STRAP_SERVICE: IModelLaidService<IAutoMovieModelShapeStrap> =
         shape.round,
         shape.plane,
       );
-      const route: IModelStrapRoute = routeModelStrap(
-        inflateModelOutline(cut.outline, radius + gap),
-        cut.point(placeModelAnchor(context, shape.from).position),
-        cut.point(placeModelAnchor(context, shape.to).position),
-        cut.direction(shape.toward),
-      );
-      if (shape.loose === true && route.last === null)
-        throw new Error(`it never touches "${shape.round}", so it has no loose end`);
-      const way: readonly IAutoMovieProfilePoint[] =
-        shape.loose === true
-          ? route.points.slice(0, route.last! + 1)
-          : route.points;
-      const points: IAutoMovieVector3[] = way.map(liftModelSectionPoint);
-      const runs: number[] = [0];
-      for (let i: number = 1; i < points.length; ++i)
-        runs.push(runs[i - 1]! + distance(points[i - 1]!, points[i]!));
-      const ends: IAutoMovieVector3[] = divideModelRoute(
-        points,
-        runs,
-        runs.at(-1)!,
-        shape.segments,
-      );
+      const input = {
+        shape,
+        outline: cut.outline,
+        from: cut.point(placeModelAnchor(context, shape.from).position),
+        to: cut.point(placeModelAnchor(context, shape.to).position),
+        toward: cut.direction(shape.toward),
+      };
       return {
-        form: {
-          solids: ends.slice(1).map((to: IAutoMovieVector3, i: number): IModelSolid => {
-            const bar: IModelBar = createModelBar(ends[i]!, to);
-            return createModelRod({ radius }, bar.length, bar.frame);
-          }),
-          drawn: null,
-          surface: null,
-          nested: null,
-        },
+        form: reuseModelForm(context, "strap", input, () => {
+          const route: IModelStrapRoute = routeModelStrap(
+            inflateModelOutline(input.outline, radius + gap),
+            input.from,
+            input.to,
+            input.toward,
+          );
+          if (shape.loose === true && route.last === null)
+            throw new Error(`it never touches "${shape.round}", so it has no loose end`);
+          const way: readonly IAutoMovieProfilePoint[] =
+            shape.loose === true
+              ? route.points.slice(0, route.last! + 1)
+              : route.points;
+          const points: IAutoMovieVector3[] = way.map(liftModelSectionPoint);
+          const runs: number[] = [0];
+          for (let i: number = 1; i < points.length; ++i)
+            runs.push(runs[i - 1]! + distance(points[i - 1]!, points[i]!));
+          const ends: IAutoMovieVector3[] = divideModelRoute(
+            points,
+            runs,
+            runs.at(-1)!,
+            shape.segments,
+          );
+          return {
+            solids: ends.slice(1).map((to: IAutoMovieVector3, i: number): IModelSolid => {
+              const bar: IModelBar = createModelBar(ends[i]!, to);
+              return createModelRod({ radius }, bar.length, bar.frame);
+            }),
+            drawn: null,
+            surface: null,
+            nested: null,
+          };
+        }),
         frame: cut.frame,
       };
     },

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeWoodenDummy } from "../../gym/AutoMovieArchetypeWoodenDummy";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeWoodenDummy } from "../../models/gym/AutoMovieArchetypeWoodenDummy";
 import { WOODEN_DUMMY_BANDS } from "./WOODEN_DUMMY_BANDS";
 import { WOODEN_DUMMY_UNITS } from "./WOODEN_DUMMY_UNITS";
 import { declareWoodenDummy } from "./declareWoodenDummy";

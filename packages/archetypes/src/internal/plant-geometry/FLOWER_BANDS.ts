@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeFlower } from "../../nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
 
 /** NC State Extension's Plant Toolbox entry for the oxeye daisy. */
 const NC_STATE: string =

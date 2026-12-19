@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageMatchlock } from "../../weapons/AutoMovieArchetypeStageMatchlock";
+import type { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
 /**

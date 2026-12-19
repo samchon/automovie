@@ -1,5 +1,0 @@
-# src/templates/carrier/AutoMovieMotionHumanVehicleRiding.ts#AutoMovieMotionHumanVehicleRiding.rideSeated
-
-## @evidence ../../../../src/templates/carrier/AutoMovieMotionHumanVehicleRiding.ts#AutoMovieMotionHumanVehicleRiding.rideSeated
-
-Motion template that rides a seated support with optional feet, hands, posting and equestrian actions. Paths are under `packages/motions/src/`. It forwards to `internal/vehicle-riding/seatedRide.ts#seatedRide`, which declares the phases (a take of `internal/rider-placement/riding/HUMAN_RIDE_TAKE.ts#HUMAN_RIDE_TAKE` seconds when anything is taken), a seated ride, footPlants and grips on the named sites, a `seatCycle` lifted by `internal/rider-placement/riding/HUMAN_RIDE_POST.ts#HUMAN_RIDE_POST`, saddle cycles and keys from `internal/vehicle-riding/declareEquestrian.ts#declareEquestrian`, and yields `internal/entry-support/UPPER_BODY_YIELDS.ts#UPPER_BODY_YIELDS`, then runs `internal/vehicle-riding/CARRIED_RIDE.ts#CARRIED_RIDE`. The carried posture, stride timing and reaches are computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.

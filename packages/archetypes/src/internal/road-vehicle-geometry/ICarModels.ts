@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 
 /**
  * The read car models by class: each model's figures whole, the ranges a

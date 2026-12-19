@@ -1,9 +1,13 @@
 import type {
   AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionHumanEffort,
   IAutoMovieMotionHumanStyle,
 } from "@automovie/interface";
 
-import { reaches as humanPerformanceStyleReaches } from "../../../internal/human-performance-reading/human-performance-style/reaches";
+import type { IEffortParams } from "../../../internal/human-performance-reading/human-performance-style/IEffortParams";
+import type { IGaitParams } from "../../../internal/human-performance-reading/human-performance-style/IGaitParams";
+import type { IMannerParams } from "../../../internal/human-performance-reading/human-performance-style/IMannerParams";
+import { admits } from "../../../internal/human-performance-reading/human-performance-style/admits";
 
 /**
  * Read how a performer's persistent movement style reaches one action.
@@ -62,6 +66,51 @@ export namespace AutoMovieMotionHumanStyle {
     params: object,
     style: IAutoMovieMotionHumanStyle,
   ): IAutoMovieMotionHumanStyle.IReach[] {
-    return humanPerformanceStyleReaches(family, params, style);
+    const out: IAutoMovieMotionHumanStyle.IReach[] = [];
+    if (style.armSwing !== undefined) {
+      out.push(
+        family !== "walk" && family !== "run"
+          ? { type: "inactive", preference: "armSwing", reason: "unsupported" }
+          : (params as IGaitParams).armSwing === undefined
+            ? { type: "applied", preference: "armSwing" }
+            : { type: "inactive", preference: "armSwing", reason: "explicit" },
+      );
+    }
+    const { weight, space, flow }: IAutoMovieMotionHumanStyle.IEffort =
+      style.effort ?? {};
+    if (weight !== undefined || space !== undefined || flow !== undefined) {
+      if (family !== "gesture" && !admits(family, "effort")) {
+        out.push({
+          type: "inactive",
+          preference: "effort",
+          reason: "unsupported",
+        });
+      } else {
+        const own: IAutoMovieMotionHumanEffort.IEffort | undefined =
+          family === "gesture"
+            ? (params as IEffortParams).effort
+            : (params as IMannerParams).manner?.effort;
+        out.push(
+          (weight !== undefined && own?.weight === undefined) ||
+            (space !== undefined && own?.space === undefined) ||
+            (flow !== undefined && own?.flow === undefined)
+            ? { type: "applied", preference: "effort" }
+            : { type: "inactive", preference: "effort", reason: "explicit" },
+        );
+      }
+    }
+    for (const preference of ["intensity", "pace", "variation"] as const) {
+      if (style[preference] === undefined) continue;
+      if (!admits(family, preference)) {
+        out.push({ type: "inactive", preference, reason: "unsupported" });
+      } else {
+        out.push(
+          (params as IMannerParams).manner?.[preference] === undefined
+            ? { type: "applied", preference }
+            : { type: "inactive", preference, reason: "explicit" },
+        );
+      }
+    }
+    return out;
   }
 }

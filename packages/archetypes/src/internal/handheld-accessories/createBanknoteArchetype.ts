@@ -1,5 +1,5 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBanknote } from "../../props/equipment/AutoMovieArchetypeBanknote";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { BANKNOTE } from "./BANKNOTE";
 import { declareTabletopSites } from "./declareTabletopSites";

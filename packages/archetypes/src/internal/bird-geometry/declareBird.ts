@@ -7,8 +7,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBird } from "../../animals/wildlife/AutoMovieArchetypeBird";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
 import { BIRD_BANDS } from "./BIRD_BANDS";
 
 /**
@@ -28,30 +27,23 @@ export function declareBird(
   const { minimum, maximum } = BIRD_BANDS.length;
 
   // The bones are Johnston's at the middle of the length band.
-  const scale: number = sumArchetypeTerms([2 / (minimum + maximum), length]);
-  const arm: number = sumArchetypeTerms([HUMERUS + ULNA, scale]);
-  const tibiotarsus: number = sumArchetypeTerms([TIBIOTARSUS, scale]);
-  const tarsus: number = sumArchetypeTerms([TARSOMETATARSUS, scale]);
+  const scale: number = (2 / (minimum + maximum)) * length;
+  const arm: number = (HUMERUS + ULNA) * scale;
+  const tibiotarsus: number = TIBIOTARSUS * scale;
+  const tarsus: number = TARSOMETATARSUS * scale;
 
-  const radius: number = sumArchetypeTerms([TRUNK_RADIUS, length]);
-  const reach: number = sumArchetypeTerms([TRUNK_REACH, length]);
-  const head: number = sumArchetypeTerms([HEAD_RADIUS, length]);
-  const ahead: number = sumArchetypeTerms(
-    [NECK_REACH + BILL, length],
-    [1, head],
-  );
+  const radius: number = TRUNK_RADIUS * length;
+  const reach: number = TRUNK_REACH * length;
+  const head: number = HEAD_RADIUS * length;
+  const ahead: number = ((NECK_REACH + BILL) * length + head);
 
-  const chord: number = sumArchetypeTerms([1 / ASPECT_RATIO, span]);
-  const armChord: number = sumArchetypeTerms([ARM_CHORD, chord]);
-  const lead: number = sumArchetypeTerms([LEAD_SHARE, armChord]);
-  const thickness: number = sumArchetypeTerms([WING_THICKNESS, length]);
+  const chord: number = (1 / ASPECT_RATIO) * span;
+  const armChord: number = ARM_CHORD * chord;
+  const lead: number = LEAD_SHARE * armChord;
+  const thickness: number = WING_THICKNESS * length;
   // What half the span leaves beyond the shoulder and the arm.
-  const hand: number = sumArchetypeTerms(
-    [0.5, span],
-    [-SHOULDER_INSET, radius],
-    [-1, arm],
-  );
-  const leg: number = sumArchetypeTerms([LEG_RADIUS, length]);
+  const hand: number = (0.5 * span - SHOULDER_INSET * radius - arm);
+  const leg: number = LEG_RADIUS * length;
 
   const parts: IAutoMovieModelElement[] = [
     {
@@ -60,7 +52,7 @@ export function declareBird(
       shape: {
         type: "cylinder",
         radius,
-        height: sumArchetypeTerms([2, reach]),
+        height: 2 * reach,
       },
     },
     { id: "breast", color: PLUMAGE, shape: { type: "sphere", radius } },
@@ -70,11 +62,11 @@ export function declareBird(
       color: HOOD,
       shape: {
         type: "strut",
-        radius: sumArchetypeTerms([NECK_RADIUS, length]),
+        radius: NECK_RADIUS * length,
         from: {
           part: "breast",
           axes: "model",
-          offset: { y: sumArchetypeTerms([0.5, radius]) },
+          offset: { y: 0.5 * radius },
         },
         to: { part: "head" },
       },
@@ -85,16 +77,17 @@ export function declareBird(
       color: HORN,
       shape: {
         type: "strut",
-        radius: sumArchetypeTerms([BILL_RADIUS, length]),
+        radius: BILL_RADIUS * length,
         from: {
           part: "head",
           axes: "model",
-          offset: { z: sumArchetypeTerms([0.8, head]) },
+          offset: { z: 0.8 * head },
         },
         to: {
           part: "head",
+          align: { z: "max" },
           axes: "model",
-          offset: { z: sumArchetypeTerms([1, head], [BILL, length]) },
+          offset: { z: BILL * length },
         },
       },
     },
@@ -103,15 +96,10 @@ export function declareBird(
       color: PLUMAGE,
       shape: {
         type: "box",
-        width: sumArchetypeTerms([TAIL_WIDTH, length]),
+        width: TAIL_WIDTH * length,
         height: thickness,
         // The tail ends where the bill's tip lies one length ahead.
-        depth: sumArchetypeTerms(
-          [1, length],
-          [-1, ahead],
-          [-2, reach],
-          [-0.5, radius],
-        ),
+        depth: (length - ahead - 2 * reach - 0.5 * radius),
       },
     },
   ];
@@ -123,11 +111,12 @@ export function declareBird(
     { parent: rump, child: { part: "rump" } },
     {
       parent: {
-        ...breast,
+        part: "breast",
+        align: { y: "max" },
         axes: "model",
         offset: {
-          y: sumArchetypeTerms([1, radius], [NECK_RISE, length]),
-          z: sumArchetypeTerms([NECK_REACH, length]),
+          y: NECK_RISE * length,
+          z: NECK_REACH * length,
         },
       },
       child: { part: "head" },
@@ -136,7 +125,7 @@ export function declareBird(
       parent: {
         ...rump,
         axes: "model",
-        offset: { z: sumArchetypeTerms([-0.5, radius]) },
+        offset: { z: -0.5 * radius },
       },
       child: { part: "tail", align: { z: "max" } },
     },
@@ -150,11 +139,11 @@ export function declareBird(
     const tibia: string = `${side}-tibiotarsus`;
     const shank: string = `${side}-tarsometatarsus`;
     const toes: string = `${side}-toes`;
-    const footprint: number = sumArchetypeTerms([x * LEG_INSET, radius]);
+    const footprint: number = x * LEG_INSET * radius;
     const belly: IAutoMovieModelAnchor = {
       part: "trunk",
       axes: "model",
-      offset: { x: footprint, y: sumArchetypeTerms([-1, radius]) },
+      offset: { x: footprint, y: -radius },
     };
     parts.push(
       {
@@ -167,12 +156,12 @@ export function declareBird(
           from: {
             ...belly,
             turn: { x: TIBIA_SLOPE },
-            reach: { y: sumArchetypeTerms([0.5, tibiotarsus]) },
+            reach: { y: 0.5 * tibiotarsus },
           },
           to: {
             ...belly,
             turn: { x: TIBIA_SLOPE },
-            reach: { y: sumArchetypeTerms([-0.5, tibiotarsus]) },
+            reach: { y: -0.5 * tibiotarsus },
           },
         },
       },
@@ -187,7 +176,7 @@ export function declareBird(
             align: { y: "max" },
             axes: "model",
             turn: { x: -TARSUS_SLOPE },
-            reach: { y: sumArchetypeTerms([-1, tarsus]) },
+            reach: { y: -tarsus },
           },
           to: { part: tibia, align: { y: "max" } },
         },
@@ -197,9 +186,9 @@ export function declareBird(
         color: SKIN,
         shape: {
           type: "box",
-          width: sumArchetypeTerms([2, leg]),
+          width: 2 * leg,
           height: leg,
-          depth: sumArchetypeTerms([MIDDLE_TOE, scale]),
+          depth: MIDDLE_TOE * scale,
         },
       },
     );
@@ -251,9 +240,9 @@ export function declareBird(
       part: "trunk",
       axes: "model",
       offset: {
-        x: sumArchetypeTerms([x * SHOULDER_INSET, radius]),
-        y: sumArchetypeTerms([0.5, radius]),
-        z: sumArchetypeTerms([SHOULDER_AHEAD, length]),
+        x: x * SHOULDER_INSET * radius,
+        y: 0.5 * radius,
+        z: SHOULDER_AHEAD * length,
       },
     } as const;
     const out = { x, y: 0, z: 0 };
@@ -270,12 +259,12 @@ export function declareBird(
           type: "extrusion",
           outer: [
             { x: 0, y: lead },
-            { x: sumArchetypeTerms([x, hand]), y: 0 },
+            { x: x * hand, y: 0 },
             {
-              x: sumArchetypeTerms([x, hand]),
-              y: sumArchetypeTerms([-TIP_CHORD, chord]),
+              x: x * hand,
+              y: -TIP_CHORD * chord,
             },
-            { x: 0, y: sumArchetypeTerms([1, lead], [-1, armChord]) },
+            { x: 0, y: (lead - armChord) },
           ],
           holes: [],
           depth: thickness,
@@ -296,8 +285,8 @@ export function declareBird(
           part: armWing,
           align: { x: outer, z: "max" },
           offset: {
-            y: sumArchetypeTerms([-1, thickness]),
-            z: sumArchetypeTerms([-1, lead]),
+            y: -thickness,
+            z: -lead,
           },
           turn: { x: 90 },
         },
@@ -319,7 +308,7 @@ export function declareBird(
         at: {
           part: armWing,
           align: { x: outer, z: "max" },
-          offset: { z: sumArchetypeTerms([-1, lead]) },
+          offset: { z: -lead },
           facing: { out: { x: 0, y: x, z: 0 }, along: out },
         },
         travel: TUCK,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { measureArchetypeBody } from "./internal/measureArchetypeBody";
 
 type Params = Partial<Record<AutoMovieArchetypeCart.Dimension, number>>;

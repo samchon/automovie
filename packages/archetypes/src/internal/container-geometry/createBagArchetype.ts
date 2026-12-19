@@ -9,8 +9,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
 import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
 import { BAG_HANDLE } from "./BAG_HANDLE";
 import { BAG_MODELS } from "./BAG_MODELS";

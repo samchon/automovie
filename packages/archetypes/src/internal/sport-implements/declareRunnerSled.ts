@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRunnerSled } from "../../sport/equipment/AutoMovieArchetypeRunnerSled";
+import type { AutoMovieArchetypeRunnerSled } from "../../models/sport/equipment/AutoMovieArchetypeRunnerSled";
 import { RUNNER_SLED_BAR } from "./RUNNER_SLED_BAR";
 import { RUNNER_SLED_DECK } from "./RUNNER_SLED_DECK";
 import { RUNNER_SLED_INSET } from "./RUNNER_SLED_INSET";

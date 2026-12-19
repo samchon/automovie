@@ -14,7 +14,7 @@ import type {
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
-import { varyHumanReaction } from "../seeded-variation/varyHumanReaction";
+import { varyReaction as varyHumanReaction } from "../motion-compiler/variation/varyReaction";
 import { HUMAN_REACH_OPPOSED } from "./HUMAN_REACH_OPPOSED";
 import type { HumanReachEffectorFrame } from "./HumanReachEffectorFrame";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";

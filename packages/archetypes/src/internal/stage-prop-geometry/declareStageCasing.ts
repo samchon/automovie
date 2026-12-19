@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageCasing } from "../../weapons/AutoMovieArchetypeStageCasing";
+import type { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
 import { STAGE_CASING } from "./STAGE_CASING";
 
 /** A rim, a body and an open neck stacked upright from the floor. */

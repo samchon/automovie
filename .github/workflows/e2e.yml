@@ -13,14 +13,14 @@ on:
       - "packages/*/src/**/*.mts"
       - "packages/*/tsconfig*.json"
       - "packages/*/lint.config.ts"
-      - "packages/*/vitest.config.ts"
+      - "packages/*/vitest*.config.ts"
       - "packages/*/verifyHumanPreparation.ts"
       - "packages/*/package.json"
       - "packages/cli/build/**"
       - "packages/cli/scaffold/**"
       - "gallery/src/**/*.ts"
       - "gallery/src/**/*.tsx"
-      - "gallery/vitest.config.ts"
+      - "gallery/vitest*.config.ts"
       - "gallery/tsconfig.json"
       - "gallery/package.json"
       - "test/src/**"
@@ -136,12 +136,7 @@ jobs:
         timeout-minutes: 10
         env:
           NODE_OPTIONS: --max-old-space-size=8192
-        run: >-
-          pnpm --filter '@automovie/human' test
-          src/internal/skin-rig/prepareHumanSkin.test.ts
-          src/internal/skin-rig/archive/encodeHumanSkin.test.ts
-          src/internal/skin-rig/archive/digestHumanSkin.test.ts
-          src/internal/skin-rig/archive/digestHumanSkinSpec.test.ts
+        run: pnpm --filter @automovie/human test:e2e
       - name: Check fixed-F1 preparation, construction/rig breakdown, archive size and serial determinism
         if: ${{ !cancelled() && (success() || failure()) && steps.install.outcome == 'success' }}
         timeout-minutes: 20

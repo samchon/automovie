@@ -67,7 +67,19 @@ function board(
   const site: IAutoMovieAffordance | undefined = surfaces.find(
     ({ id }): boolean => id === boarding,
   );
-  if (site !== undefined && site.frame.translation.x !== 0) return site;
+  if (site !== undefined && site.frame.translation.x !== 0) {
+    const positive = (value: number | undefined): boolean =>
+      typeof value === "number" && Number.isFinite(value) && value > 0;
+    if (positive(site.width) && positive(site.depth)) return site;
+    report({
+      kind: "parameter",
+      axis: `${axis}.boarding`,
+      value: boarding,
+      reason: `the surface "${boarding}" has no positive width and depth`,
+      fix: "give the boarding surface a positive width and depth",
+    });
+    return null;
+  }
   report({
     kind: "affordance",
     axis: `${axis}.boarding`,

@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeRing } from "../../gym/AutoMovieArchetypeRing";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
 import { RING_AIBA_SOURCE } from "./RING_AIBA_SOURCE";
 
 /** The band of each free ring dimension. */

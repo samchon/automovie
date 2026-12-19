@@ -45,6 +45,25 @@ describe("draftEnvironmentLift", (): void => {
     assert.ok(vclose(leaf, { x: shut.x, y: shut.y + 7, z: shut.z + 0.5 }));
   });
 
+  it("drafts equal lifts once and places both", (): void => {
+    const content = lift({});
+    const memory = createEnvironmentMemory();
+    const result = compileEnvironment(
+      {
+        id: "yard",
+        entries: [
+          { id: "one", content },
+          { id: "two", content, place: { offset: { x: 9, y: 0, z: 0 } } },
+        ],
+      },
+      memory,
+    );
+    assert.ok(result.success, JSON.stringify(result));
+    assert.equal(memory.drafts.size, 1);
+    near(result.value, "one/roof", { x: 0, y: 7, z: 0 });
+    near(result.value, "two/roof", { x: 9, y: 7, z: 0 });
+  });
+
   it("travels between its stops by the states of one connector", (): void => {
     const place = compile([{ id: "lift", content: lift({}) }]);
     const [connector] = place.builtEnvironments[0]!.connectors;
@@ -216,6 +235,37 @@ describe("draftEnvironmentLift", (): void => {
     assert.match(errors[0]!.reason, /turned by (90|89\.99)/);
   });
 
+  it("refuses an anchor off the shaft's axis with its distance", (): void => {
+    const errors = refuse([
+      {
+        id: "lift",
+        content: lift({
+          stops: [
+            { id: "lobby", at: { type: "local", height: 0 } },
+            { id: "roof", at: { type: "anchor", anchor: "post" } },
+          ],
+        }),
+      },
+      {
+        id: "post",
+        content: {
+          type: "mass",
+          outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 },
+          height: 1,
+          finish: STEEL,
+        },
+        place: { offset: { x: 1, y: 4, z: 0 } },
+      },
+    ]);
+    assert.equal(errors.length, 1);
+    assert.equal(
+      errors[0]!.path,
+      "entries.lift.content.stops.roof.at.anchor",
+    );
+    assert.match(errors[0]!.reason, /lies 1 m from the lift's/);
+    assert.equal((errors[0]!.value as IAutoMovieVector3).x, 1);
+  });
+
   it("admits stops exactly apart and refuses closer ones with the least", (): void => {
     const stops = (height: number) =>
       lift({
@@ -290,6 +340,44 @@ describe("draftEnvironmentLift", (): void => {
     );
   });
 
+  it("refuses a lift with fewer than two stops", (): void => {
+    const errors = refuse([
+      {
+        id: "lift",
+        content: lift({
+          stops: [{ id: "only", at: { type: "local", height: 0 } }],
+          rest: { stop: "only", doors: "closed" },
+        }),
+      },
+    ]);
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0]!.path, "entries.lift.content.stops");
+    assert.equal(errors[0]!.value, 1);
+  });
+
+  it("finds stops too close together even when the car cannot be read", (): void => {
+    const errors = refuse([
+      {
+        id: "lift",
+        content: lift({
+          car: { ...CAR, entrance: "seat" },
+          stops: [
+            { id: "lobby", at: { type: "local", height: 0 } },
+            { id: "roof", at: { type: "local", height: 1 } },
+          ],
+          rest: { stop: "lobby", doors: "closed" },
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      [
+        "entries.lift.content.stops.roof.at",
+        "entries.lift.content.car.entrance",
+      ],
+    );
+  });
+
   it("reports stops that stand too close together with a gap that is too small", (): void => {
     const errors = refuse([
       {
@@ -307,6 +395,118 @@ describe("draftEnvironmentLift", (): void => {
     assert.deepEqual(
       errors.map(({ path }) => path),
       ["entries.lift.content.stops.roof.at", "entries.lift.content.gap"],
+    );
+  });
+
+  it("refuses an invalid landing or shaft finish", (): void => {
+    const errors = refuse([
+      {
+        id: "lift",
+        content: lift({
+          landing: { ...LANDING, finish: { color: "red" } },
+          shaft: { ...SHAFT, finish: { color: "red" } },
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      [
+        "entries.lift.content.landing.finish",
+        "entries.lift.content.shaft.finish",
+      ],
+    );
+  });
+
+  it("refuses a landing that states no thickness", (): void => {
+    const errors = refuse([
+      {
+        id: "lift",
+        content: lift({
+          landing: {
+            ...LANDING,
+            thickness: undefined as unknown as number,
+          },
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      ["entries.lift.content.landing.thickness"],
+    );
+  });
+
+  it("refuses two stops with one name", (): void => {
+    const errors = refuse([
+      {
+        id: "lift",
+        content: lift({
+          stops: [
+            { id: "lobby", at: { type: "local", height: 0 } },
+            { id: "lobby", at: { type: "local", height: 7 } },
+          ],
+          rest: { stop: "lobby", doors: "closed" },
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [["entries.lift.content.stops.lobby", "lobby"]],
+    );
+    assert.match(errors[0]!.reason, /already has a stop "lobby"/);
+  });
+
+  it("refuses unknown stop height and rest door branches", (): void => {
+    const errors = refuse([
+      {
+        id: "lift",
+        content: lift({
+          stops: [
+            { id: "lobby", at: { type: "local", height: 0 } },
+            {
+              id: "roof",
+              at: { type: "world", anchor: "x" } as unknown as {
+                type: "local";
+                height: number;
+              },
+            },
+            { id: "deck", at: { type: "local", height: 3.5 } },
+          ],
+          rest: { stop: "lobby", doors: "ajar" as never },
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [
+        ["entries.lift.content.stops.roof.at.type", "world"],
+        ["entries.lift.content.rest.doors", "ajar"],
+      ],
+    );
+  });
+
+  it("refuses a car aperture without positive size", (): void => {
+    const content = (() => {
+      assert.ok(CAR.model.type === "compiled");
+      const model = CAR.model.model;
+      return {
+        ...CAR,
+        model: {
+          type: "compiled" as const,
+          model: {
+            ...model,
+            affordances: model.affordances!.map((affordance) =>
+              affordance.id === "way"
+                ? { ...affordance, width: 0 }
+                : affordance,
+            ),
+          },
+        },
+      };
+    })();
+    const errors = refuse([{ id: "lift", content: lift({ car: content }) }]);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [["entries.lift.content.car.entrance.width", 0]],
     );
   });
 });

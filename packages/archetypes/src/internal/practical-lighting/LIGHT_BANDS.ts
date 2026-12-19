@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeLight } from "../../props/household/AutoMovieArchetypeLight";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
 import { LIGHT_FLOOR_LAMP } from "./LIGHT_FLOOR_LAMP";
 import { LIGHT_LANTERN } from "./LIGHT_LANTERN";
 import { LIGHT_PENDANT } from "./LIGHT_PENDANT";

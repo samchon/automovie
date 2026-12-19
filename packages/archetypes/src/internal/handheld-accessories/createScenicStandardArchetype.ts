@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeScenicStandard } from "../../props/equipment/AutoMovieArchetypeScenicStandard";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
 import { SCENIC_STANDARD_BANDS } from "./SCENIC_STANDARD_BANDS";
 import { SCENIC_STANDARD_UNITS } from "./SCENIC_STANDARD_UNITS";
 import { declareScenicStandard } from "./declareScenicStandard";

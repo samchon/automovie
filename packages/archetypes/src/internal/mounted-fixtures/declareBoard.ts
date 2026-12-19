@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoard } from "../../architecture/structure/AutoMovieArchetypeBoard";
+import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
 import { BOARD_ESTIMATES } from "./BOARD_ESTIMATES";
 import { BOARD_NAMES } from "./BOARD_NAMES";
 import type { IBoardChoices } from "./IBoardChoices";

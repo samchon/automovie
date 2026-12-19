@@ -36,26 +36,72 @@ export function draftEnvironmentPassage(
   { report }: IEnvironmentDraftContext,
 ): IEnvironmentDraft | null {
   const { form, width, headroom, finish } = content;
-  const sizes: (readonly [string, number | undefined, string])[] = [
-    ["width", width, "m"],
-    ["headroom", headroom, "m"],
-    ...(form.type === "stairs"
-      ? []
-      : [["form.thickness", form.thickness, "m"] as const]),
+  let fitValid: boolean = true;
+  const fit: Set<string> = new Set();
+  for (const [at, end] of (content.fit ?? []).entries()) {
+    const value: unknown = end;
+    if (value !== "from" && value !== "to") {
+      fitValid = false;
+      report({
+        kind: "parameter",
+        axis: `fit.${at}`,
+        value,
+        reason: `"${String(value)}" is no end of a passage`,
+        fix: 'state "from" or "to"',
+      });
+      continue;
+    }
+    if (fit.has(value)) {
+      fitValid = false;
+      report({
+        kind: "parameter",
+        axis: `fit.${at}`,
+        value,
+        reason: `the end "${value}" is listed twice`,
+        fix: "state each end once",
+      });
+      continue;
+    }
+    fit.add(value);
+  }
+  const formType: unknown = form.type;
+  const validForm: boolean =
+    formType === "bridge" || formType === "ramp" || formType === "stairs";
+  if (!validForm)
+    report({
+      kind: "parameter",
+      axis: "form.type",
+      value: formType,
+      reason: `"${String(formType)}" is no passage form`,
+      fix: 'state "bridge", "ramp" or "stairs"',
+    });
+  const sizes: (readonly [
+    path: string,
+    value: number | undefined,
+    unit: string,
+    optional: boolean,
+  ])[] = [
+    ["width", width, "m", false],
+    ["headroom", headroom, "m", true],
+    ...(form.type === "bridge" || form.type === "ramp"
+      ? [["form.thickness", form.thickness, "m", false] as const]
+      : []),
     ...(form.type === "ramp"
-      ? [["form.maximumSlope", form.maximumSlope, ""] as const]
+      ? [["form.maximumSlope", form.maximumSlope, "", true] as const]
       : []),
   ];
   const admitted: boolean[] = sizes.map(
-    ([path, value, unit]): boolean =>
-      value === undefined ||
+    ([path, value, unit, optional]): boolean =>
+      (optional && value === undefined) ||
       admitEnvironmentNumber(
         path,
-        value,
+        value as number,
         { minimum: 0, maximum: null, unit, open: "minimum" },
         report,
       ),
   );
+  if (!validForm) admitted.push(false);
+  if (!fitValid) admitted.push(false);
   admitted.push(admitEnvironmentFinish(finish, "finish", report));
   if (admitted.includes(false)) return null;
   return { anchors: new Map(), expand };

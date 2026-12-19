@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 
 /** The band of the free dimension. */
 export const SURFBOARD_BANDS: Readonly<Record<"mass", IAutoMovieModelBand>> = {

@@ -1,7 +1,6 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLead";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 
 /**
@@ -18,9 +17,9 @@ export function declareQuadrupedLead(
   neckRadius: number,
   hand?: number,
 ): IQuadrupedFragment<"lead"> {
-  const outer: number = sumArchetypeTerms([1, neckRadius], [1, lead.thickness]);
-  const half: number = sumArchetypeTerms([0.5, lead.width]);
-  const behind: number = sumArchetypeTerms([-1, half]);
+  const outer: number = neckRadius + lead.thickness;
+  const half: number = 0.5 * lead.width;
+  const behind: number = -half;
   const from: IAutoMovieModelAnchor = {
     part: "neck",
     align: { y: "center" },
@@ -57,7 +56,7 @@ export function declareQuadrupedLead(
                   until: {
                     about: { x: 0, y: 0, z: 1 },
                     point: {
-                      x: sumArchetypeTerms([0.5, lead.leadLength]),
+                      x: 0.5 * lead.leadLength,
                       y: 0,
                       z: 0,
                     },
@@ -88,7 +87,7 @@ export function declareQuadrupedLead(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
-        aperture: sumArchetypeTerms([2, lead.leadRadius]),
+        aperture: 2 * lead.leadRadius,
         length: lead.leadLength,
       },
     ],

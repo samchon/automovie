@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSpringboard } from "../../gym/AutoMovieArchetypeSpringboard";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
 import { SPRINGBOARD_BANDS } from "./SPRINGBOARD_BANDS";
 import { SPRINGBOARD_UNITS } from "./SPRINGBOARD_UNITS";
 import { declareSpringboard } from "./declareSpringboard";

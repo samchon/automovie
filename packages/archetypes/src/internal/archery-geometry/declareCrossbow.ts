@@ -1,4 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -7,8 +6,7 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import { BOW_CROSSBOW } from "../stage-prop-geometry/BOW_CROSSBOW";
 import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
 
@@ -33,19 +31,8 @@ export function declareCrossbow(
     Record<AutoMovieArchetypeBow.Dimension, number>
   >;
   const top: number = BOW_CROSSBOW.fore;
-  const bow: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: BOW_CROSSBOW.rest },
-        { factor: 1, powers: { brace: 1 } },
-      ],
-    },
-    { brace },
-  );
-  const middle: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { bow: 1 } }] },
-    { bow },
-  );
+  const bow: number = BOW_CROSSBOW.rest + brace;
+  const middle: number = 0.5 * bow;
   const turn: number = BOW_CROSSBOW.turns * 360;
   const iron = { color: "#55595f", surface: "steel" } as const;
   const stock = { color: "#7a5230", surface: "wood" } as const;
@@ -102,7 +89,7 @@ export function declareCrossbow(
             },
             to: {
               part: "nockingPoint",
-              offset: { x: sumArchetypeTerms([limb.side * 0.5, length]) },
+              offset: { x: limb.side * 0.5 * length },
             },
           },
         }),

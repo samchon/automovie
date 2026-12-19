@@ -7,8 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { BOAT_OARLOCK_SWEEP } from "./BOAT_OARLOCK_SWEEP";
 import { BOAT_OARS_BLADE_PAINT } from "./BOAT_OARS_BLADE_PAINT";
 import { BOAT_OARS_CLEAR } from "./BOAT_OARS_CLEAR";
@@ -57,10 +56,10 @@ export function declareBoatOars(
     { outboard, blade: d.bladeLength },
   );
   const wood = { color: BOAT_OARS_WOOD, surface: "wood" } as const;
-  const across: number = sumArchetypeTerms([-1, d.beam]);
-  const rootHeight: number = sumArchetypeTerms([0.5, d.bladeWidth]);
-  const gripStart: number = sumArchetypeTerms([-1, inboard]);
-  const gripEnd: number = sumArchetypeTerms([BOAT_OARS_GRIP], [-1, inboard]);
+  const across: number = -d.beam;
+  const rootHeight: number = 0.5 * d.bladeWidth;
+  const gripStart: number = -inboard;
+  const gripEnd: number = (BOAT_OARS_GRIP - inboard);
   const sides = (
     [
       ["left", 1],
@@ -85,13 +84,13 @@ export function declareBoatOars(
         until: {
           about: { x: 0, y: 0, z: -sign },
           point: {
-            x: sumArchetypeTerms([sign, root]),
+            x: sign * root,
             y: rootHeight,
             z: 0,
           },
           plane: { part: null },
         },
-        reach: { x: sumArchetypeTerms([sign, distance]) },
+        reach: { x: sign * distance },
       }),
     };
   });

@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShrub } from "../../nature/AutoMovieArchetypeShrub";
+import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
 import { SHRUB_PROPORTIONS } from "./SHRUB_PROPORTIONS";
 
 /**

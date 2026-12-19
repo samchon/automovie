@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageSling } from "../../props/equipment/AutoMovieArchetypeStageSling";
+import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
 import { THROWERS_ESTIMATES } from "../handheld-accessories/THROWERS_ESTIMATES";
 
 /**

@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareAssembleHumanPosture } from "../../../body-kinematics/prepareAssembleHumanPosture";
+import { prepareAssembleSelectedHumanPosture } from "../../../body-kinematics/prepareAssembleSelectedHumanPosture";
 import { prepareAdmitHumanLimbReach } from "../../../limb-chain-placement/prepareAdmitHumanLimbReach";
 
 /** Admit the fixed support geometry at the root path's phase boundaries. */
@@ -16,8 +16,9 @@ export function admitFlightLegKeys(
   times: readonly number[],
 ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const { body }: IAutoMovieMotionHumanActionContext = context;
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(
+  const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> = prepareAssembleSelectedHumanPosture(
     body,
+    body.skeleton.bones,
   );
   const admitLeft: ReturnType<typeof prepareAdmitHumanLimbReach> = prepareAdmitHumanLimbReach(
     body,

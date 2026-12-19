@@ -1,4 +1,4 @@
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { SelectedSignPhase } from "./SelectedSignPhase";

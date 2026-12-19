@@ -1,7 +1,6 @@
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { placeEquineBack } from "./placeEquineBack";
@@ -73,11 +72,7 @@ export function declareEquineSites({
               },
             },
             grip: "power",
-            aperture: sumArchetypeTerms([
-              2,
-              body.bones.pastern,
-              d.withersHeight,
-            ]),
+            aperture: 2 * body.bones.pastern * d.withersHeight,
           }) as const,
       ),
       {

@@ -1,5 +1,13 @@
 # src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.coatPartner
 
-## @evidence ../../../../../src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.coatPartner
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template holding a jacket at a partner's collar; returns `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. `packages/motions/src/internal/apparel/coatPartner.ts#coatPartner` builds four phases and a `custodyPlace` operand (or a `sided` pair chosen by the holder rule) from the collar frame of `packages/motions/src/internal/wardrobe/declareWardrobeCollar.ts#declareWardrobeCollar` (declaration builder, offset from `packages/motions/src/internal/wardrobe/COAT_PARTNER_COLLAR.ts#COAT_PARTNER_COLLAR`, data), carries from `packages/motions/src/internal/wardrobe/declareHeldTravel.ts#declareHeldTravel` (builder) and the constant settle `packages/motions/src/internal/wardrobe/COAT_PARTNER_SETTLE.ts#COAT_PARTNER_SETTLE` (data). `packages/motions/src/internal/apparel/COAT_PARTNER.ts#COAT_PARTNER` is a data composition of `AutoMovieMotionCompiler.human` through `prepareBuiltinMotion` (motion compiler). The motion compiler picks the arm (`prepareHumanOperand` `sided`), times the carries (`packages/motions/src/internal/phase-clock/measurePhaseLength.ts#measurePhaseLength`) and computes the placement (`packages/motions/src/internal/custody/custodyPlace.ts#custodyPlace`).
+Motion template. Returns the prepared coat-holding and partner-dressing action from src/internal/apparel/coatPartner.ts#coatPartner for the jacket, dressing hand, partner and hold, composing reach, grip and custody declarations; the Motion compiler solves the placement.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanWardrobe.coatPartner delegates to prepareCoatPartner, whose helpers emit phases, goals, contacts and wear transfer declarations from authored parameters and garment data; no solver runs in the template.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The source function `AutoMovieMotionHumanWardrobe.coatPartner` carries a held open-front jacket to a partner's collar, holds it ready for the sleeves, transfers wear at `jacketWorn`, recovers to `relax`, and refuses an unheld jacket; its test `dressPartner, bindPartner and coatPartner reach the partner region and transfer on their cue` in `packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts` stages the jacket by its back collar and verifies decisive `jacketWorn`, `collarReady`/`jacketWorn`/`relax` ordering, jacket wear starting at the worn cue, and the unheld-jacket affordance refusal.

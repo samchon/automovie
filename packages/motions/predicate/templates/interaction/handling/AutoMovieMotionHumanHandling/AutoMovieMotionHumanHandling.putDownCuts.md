@@ -1,5 +1,13 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanHandling.ts#AutoMovieMotionHumanHandling.putDownCuts
 
-## @evidence ../../../../../src/templates/interaction/handling/AutoMovieMotionHumanHandling.ts#AutoMovieMotionHumanHandling.putDownCuts
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Data query for templates. `putDownCuts` returns a fresh copy of `packages/motions/src/internal/put-down/PUT_DOWN_CUTS.ts#PUT_DOWN_CUTS`, which lets standing and walking cut in from `release`. No motion is declared here.
+Motion template. It exposes the set-down action's prepared cut table for authoring or chaining, cloned from the declared `PUT_DOWN_CUTS` policy.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls no helper besides `structuredClone` on `src/internal/put-down/PUT_DOWN_CUTS.ts#PUT_DOWN_CUTS`; it performs no calculation, and the Motion compiler applies the cuts.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanHandling.putDownCuts: Motion template. It exposes the set-down action's prepared cut table for authoring or chaining, cloned from the declared `PUT_DOWN_CUTS` policy. The public SDK test `packages/motions/src/templates/interaction/handling/AutoMovieMotionHumanHandling.remaining.test.ts` ("handling putDownCuts returns a fresh put-down cut table") exercises `AutoMovieMotionHumanHandling.putDownCuts` directly and asserts that handling putDownCuts returns a fresh put-down cut table.

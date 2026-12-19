@@ -1,7 +1,13 @@
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.slapped
 
-## @evidence ../../../../../src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.slapped
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Template that forwards to `give` with the literal choices `part: "head"` and `way: "away"`, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. The caller's `IAutoMovieMotionHumanLexiconStageFightParams["slapped"]` parameters are spread and `packages/motions/src/internal/human-reaction/contact-response/give.ts#give` is called, which declares the sided head tilt and runs `packages/motions/src/internal/human-reaction/contact-response/give/GIVE.ts#GIVE`.
+Motion template. Delegates to AutoMovieMotionHumanReaction.give with part head and way away for the authored striking-hand target and parameters.
 
-No value is computed here; the compiler's `lookTilt` operation solves the turn.
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanReaction.slapped forwards the occurrence with the fixed head part and away way to give; the Motion compiler solves the head and posture reaction.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanReaction.slapped declares: Delegates to AutoMovieMotionHumanReaction.give with part head and way away for the authored striking-hand target and parameters. The public SDK feature cases in packages/motions/src/executable/cases/feature/stageFightFeatures.ts; packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts ("records both feet and the seat", "sport balance recovery plan", "Start the capture response at the scheduled disturbance cue") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

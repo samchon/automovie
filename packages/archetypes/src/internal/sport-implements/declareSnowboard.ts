@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSnowboard } from "../../sport/equipment/AutoMovieArchetypeSnowboard";
+import type { AutoMovieArchetypeSnowboard } from "../../models/sport/equipment/AutoMovieArchetypeSnowboard";
 import { SNOWBOARD_FORM } from "./SNOWBOARD_FORM";
 import { SNOWBOARD_SIZE } from "./SNOWBOARD_SIZE";
 

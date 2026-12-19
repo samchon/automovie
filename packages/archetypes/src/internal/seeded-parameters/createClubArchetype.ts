@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { createBaseballBatArchetype } from "../stage-prop-geometry/createBaseballBatArchetype";
 import { createPracticeBatonArchetype } from "../stage-prop-geometry/createPracticeBatonArchetype";
 import { refuseArchetypeVariant } from "./refuseArchetypeVariant";

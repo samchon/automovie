@@ -8,9 +8,9 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
-import type { AutoMovieArchetypeCrib } from "../../furniture/AutoMovieArchetypeCrib";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+import type { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { drawBed } from "./drawBed";
 

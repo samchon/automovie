@@ -1,7 +1,7 @@
-import { AutoMovieArchetypeStationery } from "../../props/equipment/AutoMovieArchetypeStationery";
-import { AutoMovieArchetypeVessel } from "../../props/container/AutoMovieArchetypeVessel";
-import { AutoMovieArchetypeCleaning } from "../../props/household/AutoMovieArchetypeCleaning";
-import { AutoMovieArchetypeFoodPortion } from "../../props/household/AutoMovieArchetypeFoodPortion";
+import { AutoMovieArchetypeStationery } from "../../models/props/equipment/AutoMovieArchetypeStationery";
+import { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
+import { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
+import { AutoMovieArchetypeFoodPortion } from "../../models/props/household/AutoMovieArchetypeFoodPortion";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

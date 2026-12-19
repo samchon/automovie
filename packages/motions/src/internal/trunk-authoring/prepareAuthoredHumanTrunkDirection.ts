@@ -1,3 +1,4 @@
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -7,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import type { IAuthoredHumanTrunkDirection } from "./IAuthoredHumanTrunkDirection";
 import { prepareHumanTrunkTargetDirection } from "./prepareHumanTrunkTargetDirection";
@@ -22,6 +24,7 @@ export function prepareAuthoredHumanTrunkDirection(
   opening: IAutoMovieMotionHumanPosture,
   start: number,
   heading: number = 0,
+  axis: string = "by",
 ): IAutoMovieResult<IAuthoredHumanTrunkDirection, IAutoMovieMotionError, null> {
   if (target === undefined) {
     const facing: number = opening.yaw + heading;
@@ -35,6 +38,19 @@ export function prepareAuthoredHumanTrunkDirection(
           ({ success: true, value: facing - posture.yaw }),
       },
     };
+  }
+  let most: number | undefined;
+  if (target.most !== undefined) {
+    const admitted: ReturnType<typeof admitHumanNumericRange> =
+      admitHumanNumericRange(`${axis}.most`, target.most, {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "deg",
+        open: "minimum",
+      });
+    if (!admitted.success) return admitted;
+    most = admitted.value;
   }
   const wayTo: ReturnType<typeof prepareHumanTrunkTargetDirection> =
     prepareHumanTrunkTargetDirection(context, target);
@@ -55,7 +71,16 @@ export function prepareAuthoredHumanTrunkDirection(
         origin: { x: 0, y: 0, z: 0 },
         yaw: posture.yaw,
       })(way.value);
-      return { ...way, value: (Math.atan2(local.x, local.z) * 180) / Math.PI };
+      const azimuth: number = (Math.atan2(local.x, local.z) * 180) / Math.PI;
+      // `IAutoMovieMotionHumanTrunkTarget.most` bounds the turn toward the
+      // target to +/- `most` degrees; without it the joints' own ranges alone
+      // limit the turn.
+      return {
+        ...way,
+        value: most === undefined
+          ? azimuth
+          : AutoMovieCoreMath.clamp(azimuth, -most, most),
+      };
     },
   };
   return { ...first, value };

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMobilityAid } from "../../props/equipment/AutoMovieArchetypeMobilityAid";
+import type { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment/AutoMovieArchetypeMobilityAid";
 import { CANE_BANDS } from "./CANE_BANDS";
 import { INFUSION_STAND_BANDS } from "./INFUSION_STAND_BANDS";
 import { WALKER_BANDS } from "./WALKER_BANDS";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePalette } from "../../props/equipment/AutoMovieArchetypePalette";
+import type { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
 
 /**
  * An artist's hand palette, a sheet of cloth and a length of ribbon: flat

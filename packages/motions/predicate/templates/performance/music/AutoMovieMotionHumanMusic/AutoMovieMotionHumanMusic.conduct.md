@@ -1,5 +1,13 @@
 # src/templates/performance/music/AutoMovieMotionHumanMusic.ts#AutoMovieMotionHumanMusic.conduct
 
-## @evidence ../../../../../src/templates/performance/music/AutoMovieMotionHumanMusic.ts#AutoMovieMotionHumanMusic.conduct
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for conducting with a held baton. Paths are under `packages/motions/src/`. The method forwards to `internal/conducting/conductHuman.ts#conductHuman`, which reads the meter's ictus table, states the baton's rebound figure and beat phases with `internal/conducting/declareHumanBeatFigure.ts#declareHumanBeatFigure`, the kept grip as a `custodyCarry`, and runs the constant composition `internal/conducting/CONDUCT.ts#CONDUCT` built by `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. Mapping beat names and mirroring the table for the other hand are declaration arithmetic; beat times and the arm are computed by the compiler's phase clock and `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Returns the prepared conducting action from src/internal/conducting/conductHuman.ts#conductHuman for the held baton, tip site, meter and music cues, composing baton beat-figure trace and grip declarations for the Motion compiler.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanMusic.conduct calls conductHuman, which combines the authored beat source and meter with the conducting declarations and holds; the Motion compiler evaluates cue beats and solves the baton arm.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanMusic.conduct declares: Returns the prepared conducting action from src/internal/conducting/conductHuman.ts#conductHuman for the held baton, tip site, meter and music cues, composing baton beat-figure trace and grip declarations for the Motion compiler. The public SDK feature cases in packages/motions/src/executable/cases/feature/musicFeatures.ts ("stand", "take", "conduct") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

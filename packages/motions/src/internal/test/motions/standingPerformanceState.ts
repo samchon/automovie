@@ -8,7 +8,7 @@ import type {
 import { requireMotionValue } from "./requireMotionValue";
 import { AutoMovieMotionHumanChain } from "../../../index";
 
-import { prepareEnteredBase } from "../../entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "../../motion-compiler/composition/prepareEnteredBase";
 import { prepareHumanAuthoringResult } from "../../part-composition/prepareHumanAuthoringResult";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { HumanPerformanceState } from "../../performance-state/HumanPerformanceState";

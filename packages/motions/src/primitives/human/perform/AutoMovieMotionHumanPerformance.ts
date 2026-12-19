@@ -32,7 +32,7 @@ import type {
 
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../../internal/action-placement/human-segment-clock/FADE";
 import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../../../internal/action-placement/human-segment-clock/STEP";
-import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 
 /**
  * Plays an authored performance: its people and props at film seconds.

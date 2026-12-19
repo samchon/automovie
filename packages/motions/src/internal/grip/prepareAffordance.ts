@@ -23,7 +23,7 @@ import type {
 
 import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
-import { varyHumanQuantity } from "../seeded-variation/varyHumanQuantity";
+import { varyQuantity as varyHumanQuantity } from "../motion-compiler/variation/varyQuantity";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../grasp/HUMAN_GRIP_CANDIDATES_CONTACT";
 import type { IHumanGripChoiceChosen } from "../grasp/IHumanGripChoiceChosen";

@@ -6,7 +6,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
-import { prepareHumanTrunkWithinReach } from "./prepareHumanTrunkWithinReach";
+import { prepareTrunkWithinReach as prepareHumanTrunkWithinReach } from "../motion-compiler/reach/trunk/prepareTrunkWithinReach";
 
 describe("prepareHumanTrunkWithinReach", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

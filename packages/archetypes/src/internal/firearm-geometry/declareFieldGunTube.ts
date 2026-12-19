@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { FIELD_GUN_ESTIMATES } from "./FIELD_GUN_ESTIMATES";
 import { FIELD_GUN_TUBE } from "./FIELD_GUN_TUBE";
 

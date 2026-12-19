@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageShaftProp } from "../../props/equipment/AutoMovieArchetypeStageShaftProp";
+import type { AutoMovieArchetypeStageShaftProp } from "../../models/props/equipment/AutoMovieArchetypeStageShaftProp";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
 import { STAGE_SHAFT_HEADS } from "./STAGE_SHAFT_HEADS";
 

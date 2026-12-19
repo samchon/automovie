@@ -1,5 +1,13 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanToolUse.ts#AutoMovieMotionHumanToolUse.useToolPlaying
 
-## @evidence ../../../../../src/templates/interaction/handling/AutoMovieMotionHumanToolUse.ts#AutoMovieMotionHumanToolUse.useToolPlaying
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template helper for chains. `useToolPlaying` wraps the given parameters and the `useTool` template into a named playing record. It declares no motion of its own and computes nothing.
+Motion template. It names the tool-use template as one `useTool` play of a chain with the supplied parameters, carrying the template identity and params for later compiler preparation.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls no helper and returns the literal `{ name: "useTool", template: useTool, params }` playing record without computing anything.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanToolUse.useToolPlaying: Motion template. It names the tool-use template as one `useTool` play of a chain with the supplied parameters, carrying the template identity and params for later compiler preparation. The concrete case `tool-hammer` in `packages/motions/src/executable/cases/feature/toolFeatures.ts` exercises `AutoMovieMotionHumanToolUse.useToolPlaying` through the public motion composition.

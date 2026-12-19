@@ -4,9 +4,8 @@ import {
 } from "@automovie/core";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeNecklace } from "../../props/equipment/AutoMovieArchetypeNecklace";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
 import { NECKLACE_BANDS } from "./NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "./NECKLACE_CLASP";
 import { NECKLACE_PIECES } from "./NECKLACE_PIECES";
@@ -71,7 +70,7 @@ export function createNecklaceArchetype(
   const { name, thread, color, material, hold } = LOOKS[kind];
   const semiDepth: number = AutoMovieCoreGeometry.ellipseSemiAxisRamanujan1(
     length,
-    sumArchetypeTerms([0.5, breadth]),
+    0.5 * breadth,
   );
   const depth: number = AutoMovieCoreModelCompiler.derive(
     { terms: [{ factor: 2, powers: { semiDepth: 1 } }] },
@@ -112,8 +111,8 @@ export function createNecklaceArchetype(
             {
               center: { x: 0, y: 0 },
               radii: {
-                x: sumArchetypeTerms([0.5, breadth]),
-                y: sumArchetypeTerms([0.5, depth]),
+                x: 0.5 * breadth,
+                y: 0.5 * depth,
               },
               from: -90,
               to: 270,
@@ -127,7 +126,7 @@ export function createNecklaceArchetype(
         id: "pendant",
         shape: {
           type: "cylinder",
-          radius: sumArchetypeTerms([0.5, disc]),
+          radius: 0.5 * disc,
           height: 0.004,
         },
         color: "#c9a227",
@@ -140,7 +139,7 @@ export function createNecklaceArchetype(
       },
       {
         // The disc lies in the loop's plane, its rim on the loop's front.
-        parent: { ...round(180), reach: { y: sumArchetypeTerms([0.5, disc]) } },
+        parent: { ...round(180), reach: { y: 0.5 * disc } },
         child: { part: "pendant", turn: { x: 90 } },
       },
     ],

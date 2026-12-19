@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
-import { varyHumanQuantity } from "../seeded-variation/varyHumanQuantity";
+import { varyQuantity as varyHumanQuantity } from "../motion-compiler/variation/varyQuantity";
 import { humanJointsAdd } from "../action-channels/humanJointsAdd";
 import { humanArmPhraseSwing } from "../arm-motion-phrases/humanArmPhraseSwing";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";

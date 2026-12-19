@@ -6,8 +6,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeHandcuffs } from "../../props/equipment/AutoMovieArchetypeHandcuffs";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHandcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
 import { HANDCUFFS_BANDS } from "./HANDCUFFS_BANDS";
 import { HANDCUFFS_CUFF_LENGTH } from "./HANDCUFFS_CUFF_LENGTH";
 import { HANDCUFFS_MODELS } from "./HANDCUFFS_MODELS";
@@ -79,6 +79,7 @@ export function createHandcuffsArchetype(
     },
     { chain, bore },
   );
+  const negativeBore: number = -bore;
   const cuffs = [
     {
       box: "wornBox",
@@ -152,7 +153,7 @@ export function createHandcuffsArchetype(
           parent: {
             part: box,
             align: { x: far },
-            offset: { x: -sign * bore },
+            offset: { x: sign === 1 ? negativeBore : bore },
             turn: { x: 90 },
           },
           child: { part },
@@ -196,7 +197,7 @@ export function createHandcuffsArchetype(
           at: {
             part: box,
             align: { x: far },
-            offset: { x: -sign * bore, z: -bore },
+            offset: { x: sign === 1 ? negativeBore : bore, z: negativeBore },
             facing: {
               out: { x: 0, y: 0, z: 1 },
               along: { x: sign, y: 0, z: 0 },

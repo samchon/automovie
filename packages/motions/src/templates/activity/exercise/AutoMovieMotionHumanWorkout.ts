@@ -4,10 +4,16 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanConditioning,
   IAutoMovieMotionHumanDance,
+  IAutoMovieMotionHumanDriveKey,
+  IAutoMovieMotionHumanDriveKeys,
   IAutoMovieMotionHumanExercise,
   IAutoMovieMotionHumanGymMachine,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesRanged,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStand,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWorkoutLoad,
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
@@ -20,13 +26,13 @@ import { danceTurn } from "../../../internal/dance-choreography/danceTurn";
 import { aSkip as skipOnKnees } from "../../../internal/workout-planning/aSkip";
 import { floorWorkoutHold } from "../../../internal/workout-planning/floorWorkoutHold";
 import { jumpRope as skipRope } from "../../../internal/workout-planning/jumpRope";
-import { cycleMachine } from "../../../internal/workout-planning/machine/cycleMachine";
-import { rowMachine } from "../../../internal/workout-planning/machine/rowMachine";
 import { repeatStance } from "../../../internal/workout-planning/repeatStance";
 import { STANDING_WORKOUT_ROWS } from "../../../internal/workout-planning/standing-workout/STANDING_WORKOUT_ROWS";
-import { workoutSeconds } from "../../../internal/workout-planning/standing-workout/workoutSeconds";
 import { standingExercise } from "../../../internal/workout-planning/standingExercise";
 import { wallSit } from "../../../internal/workout-planning/wallSit";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { AutoMovieMotionHumanApparatus } from "./AutoMovieMotionHumanApparatus";
 
@@ -68,7 +74,32 @@ export namespace AutoMovieMotionHumanWorkout {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return cycleMachine(context);
+    const { count, period, crank }: IAutoMovieMotionHumanGymMachine.ICycling =
+      context.params;
+    const turns: readonly number[] = Array.from(
+      { length: count },
+      (_, index) => index + 1,
+    );
+    return performMachineRide(context, {
+      phases: [
+        ...turns.map((n) => ({ name: `drive${n}`, length: period })),
+        { name: "pedalled", length: 0 },
+      ],
+      joints: [
+        {
+          articulation: crank,
+          keys: [
+            ...turns.map((n) => ({
+              time: `drive${n}`,
+              travel: 360 * (n - 1),
+              stop: n === 1,
+            })),
+            { time: "pedalled", travel: 360 * count, stop: true },
+          ],
+        },
+      ],
+      decisive: "pedalled",
+    });
   }
 
   /**
@@ -89,7 +120,52 @@ export namespace AutoMovieMotionHumanWorkout {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return rowMachine(context);
+    const {
+      count,
+      legs,
+      pull,
+      handsAway,
+      recover,
+      seatTravel,
+      handleTravel,
+      seatStroke,
+      handleStroke,
+    }: IAutoMovieMotionHumanGymMachine.IRowing = context.params;
+    const strokes: readonly number[] = Array.from(
+      { length: count },
+      (_, index) => index + 1,
+    );
+    const slide = (
+      articulation: string,
+      stroke: number,
+    ): Omit<IAutoMovieMotionHumanDriveKeys, "prop"> => ({
+      articulation,
+      keys: [
+        ...strokes.flatMap((n): IAutoMovieMotionHumanDriveKey[] => [
+          { time: `catch${n}`, travel: 0, stop: true },
+          { time: `legsEnd${n}`, travel: seatStroke, stop: true },
+          { time: `finish${n}`, travel: stroke, stop: true },
+          { time: `handsAway${n}`, travel: seatStroke, stop: true },
+        ]),
+        { time: "returned", travel: 0, stop: true },
+      ],
+    });
+    return performMachineRide(context, {
+      phases: [
+        ...strokes.flatMap((n) => [
+          { name: `catch${n}`, length: legs },
+          { name: `legsEnd${n}`, length: pull },
+          { name: `finish${n}`, length: handsAway },
+          { name: `handsAway${n}`, length: recover },
+        ]),
+        { name: "returned", length: 0 },
+      ],
+      joints: [
+        slide(seatTravel, seatStroke),
+        slide(handleTravel, handleStroke),
+      ],
+      decisive: `finish${count}`,
+    });
   }
 
   /**
@@ -488,7 +564,7 @@ export namespace AutoMovieMotionHumanWorkout {
     /** Let each repetition take its own trial of the leg's seconds. */
     function varied(step: typeof first): typeof first {
       return typeof step.seconds === "number"
-        ? { ...step, seconds: workoutSeconds(kind, step.leave, step.seconds) }
+        ? { ...step, seconds: declareWorkoutSeconds(kind, step.leave, step.seconds) }
         : step;
     }
   }
@@ -554,4 +630,99 @@ export namespace AutoMovieMotionHumanWorkout {
   > {
     return apparatusHold(context, "rings");
   }
+}
+
+let machineRideMotion:
+  | ReturnType<typeof AutoMovieMotionCompiler.human<string, string>>
+  | undefined;
+
+function performMachineRide(
+  context: IAutoMovieMotionHumanActionContext<
+    IAutoMovieMotionHumanGymMachine.ISites & { ready: number }
+  >,
+  plan: {
+    phases: readonly IAutoMovieMotionHumanPhases.IPhase<string>[];
+    joints: readonly Omit<IAutoMovieMotionHumanDriveKeys, "prop">[];
+    decisive: string;
+  },
+): IAutoMovieResult<
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPrepared | null
+> {
+  const { on, seat, feet, hands, ready } = context.params;
+  machineRideMotion ??= AutoMovieMotionCompiler.human<string, string>({
+    type: "human",
+    timing: { type: "input" },
+    base: { type: "entered", props: {} },
+    parts: [
+      { type: "inputs", index: 0, over: [0] },
+      { type: "inputs", index: 1, over: [0, 1] },
+      { type: "inputs", index: 2, over: [0, 1, 2] },
+    ],
+    policy: {},
+  });
+  return machineRideMotion(context, {
+    decisive: plan.decisive,
+    timing: {
+      phases: [
+        { name: "acquire", length: ready, fixed: true },
+        { name: "ready", length: 0, fixed: true },
+        ...plan.phases.map((phase) => ({ ...phase, fixed: true })),
+      ],
+    },
+    groups: [
+      [
+        AutoMovieMotionHumanBase.ride<string>({
+          site: { type: "site", entity: on, site: seat },
+          posture: "seat",
+          feet: {
+            left: { type: "site", entity: on, site: feet.left },
+            right: { type: "site", entity: on, site: feet.right },
+          },
+        }),
+      ],
+      (["left", "right"] as const).map((side) =>
+        AutoMovieMotionHumanGrip.on<string>({
+          side,
+          target: { type: "site", entity: on, site: hands[side] },
+          time: "ready",
+          take: false,
+        }),
+      ),
+      plan.joints.map((joint) => ({
+        type: "drive" as const,
+        props: { prop: on, ...joint },
+      })),
+    ] as readonly (readonly IAutoMovieMotionHumanOperand[])[],
+  });
+}
+
+const WORKOUT_SCATTER: readonly [number, number] = [0.1, 0.04];
+
+const WORKOUT_SOURCE: IAutoMovieMotionHumanVariation.IRange["source"] = {
+  type: "provisional",
+  missing:
+    "the repetition-to-repetition spread of a leg's seconds in novice and trained lifters at a prescribed tempo",
+};
+
+function declareWorkoutSeconds(
+  kind: string,
+  leg: string,
+  seconds: number,
+): number | IAutoMovieMotionHumanPhasesRanged {
+  return seconds === 0
+    ? seconds
+    : {
+        type: "range",
+        range: {
+          key: `workout.${kind}.${leg}`,
+          novice: seconds,
+          elite: seconds,
+          unit: "s",
+          axis: "timing",
+          scatter: WORKOUT_SCATTER,
+          source: WORKOUT_SOURCE,
+        },
+      };
 }

@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.place
 
-## @evidence ../../../../../../src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.place
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares setting a held prop down, putting it on a body or mounting it, with optional stages, an approach and a second supporting hand. It returns an `IAutoMovieMotionHumanPartCustodyPlace`, the operand `custodyPlace` carrying the authored props, and calls no function.
+Motion primitive. It declares a held prop set down, worn or mounted on another prop with its stages, approach and freedom; the Motion compiler places the prop and changes its carrier.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` serves the operand with `packages/motions/src/internal/custody/custodyPlace.ts#custodyPlace`. That service aims the held site at the destination frame, chooses the setback from the authored value or the default, fits the arm (retrying with a pinned wrist when a fixed bearing cannot be met), admits a rest against the surface, hands the prop to its new carrier, optionally closes the supporting hand, and relaxes the placing hand.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It uses no helper and returns the literal `custodyPlace` operation from the given props.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanCustody.place: Motion primitive. It declares a held prop set down, worn or mounted on another prop with its stages, approach and freedom; the Motion compiler places the prop and changes its carrier. The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("custody place keeps prop, hand, destination and instants") exercises `AutoMovieMotionHumanCustody.place` directly and asserts that custody place keeps prop, hand, destination and instants.

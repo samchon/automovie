@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanTextile.ts#AutoMovieMotionHumanTextile.pullRope
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanTextile.ts#AutoMovieMotionHumanTextile.pullRope
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for drawing a rope with two grips. Paths are under `packages/motions/src/`. The method gives the single `pulled` arrival, from the caller's stroke, to `internal/textile-actions/handleTextile.ts#handleTextile`, which declares each hand's grip with `primitives/human/authoring/custody/AutoMovieMotionHumanGrip.ts#AutoMovieMotionHumanGrip.on` on the two named particles and performs them with `internal/layered-action/performLayered.ts#performLayered`. `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion` holds the layered composition and `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` computes the contacts and reaches.
+Motion template. Composes the two-handed rope draw through src/internal/textile-actions/handleTextile.ts#handleTextile with the authored grasp, approach, hold, withdraw and the single pulled stroke marked decisive.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanTextile.pullRope forwards the authored contacts and stroke to handleTextile, which emits the paired grip and transport declarations; the Motion compiler solves the coupled hand motion.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The source function `AutoMovieMotionHumanTextile.pullRope` draws a soft rope by two named material particles through its pull stroke and releases after `pulled` without taking the rope as a rigid hold, refusing a rigid prop; its test `draws a rope from its two material particles without taking the root` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTextile.test.ts` specifies decisive `pulled`, grasped/pulled/released cue times 0.25, 0.5 and 0.75 s, zero rigid holds, two hand grips on material particles 0 and 4 and the rigid-prop refusal.

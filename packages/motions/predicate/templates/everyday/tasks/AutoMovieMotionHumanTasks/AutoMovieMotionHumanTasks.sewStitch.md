@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.sewStitch
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.sewStitch
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for one hand-sewn running stitch. Paths are under `packages/motions/src/`. The method forwards to `internal/textile-actions/passNeedle.ts#passNeedle`, which declares a `traceAlong` of the needle's point through the caller's five points with `primitives/human/authoring/contact/AutoMovieMotionHumanTrace.ts#AutoMovieMotionHumanTrace.tool`, the kept grip with `internal/prop-custody/carryHeld.ts#carryHeld`, the caller's digit keys with `AutoMovieMotionHumanHand.sequence` when there are any, and runs `internal/layered-action/performLayered.ts#performLayered` with phases of the caller's seconds. The needle path, the arm and the digits are computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Returns the prepared running stitch from src/internal/textile-actions/passNeedle.ts#passNeedle for the held needle, tip, fabric frame, stitch waypoints, timing, hand and digit keys, composing the needle path, grips and digit declarations.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanTasks.sewStitch delegates to passNeedle, which emits the authored needle-point transports, pinch grip and digit key declarations; the Motion compiler solves the stitch path and finger poses.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanTasks.sewStitch declares: Returns the prepared running stitch from src/internal/textile-actions/passNeedle.ts#passNeedle for the held needle, tip, fabric frame, stitch waypoints, timing, hand and digit keys, composing the needle path, grips and digit declarations. The public SDK test packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTasks.test.ts ("tasks work craft plans", "held tool strokes", "refuses missing sites, collapsed pulls and simultaneous digit keys") exercises this behavior through the public SDK and checks the compiled result.

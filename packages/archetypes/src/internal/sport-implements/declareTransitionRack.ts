@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTransitionRack } from "../../sport/equipment/AutoMovieArchetypeTransitionRack";
+import type { AutoMovieArchetypeTransitionRack } from "../../models/sport/equipment/AutoMovieArchetypeTransitionRack";
 import { TRANSITION_RACK_BAR } from "./TRANSITION_RACK_BAR";
 import { TRANSITION_RACK_STEEL } from "./TRANSITION_RACK_STEEL";
 

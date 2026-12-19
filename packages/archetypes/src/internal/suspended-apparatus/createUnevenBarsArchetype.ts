@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeUnevenBars } from "../../gym/AutoMovieArchetypeUnevenBars";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeUnevenBars } from "../../models/gym/AutoMovieArchetypeUnevenBars";
 import { UNEVEN_BARS_BANDS } from "./UNEVEN_BARS_BANDS";
 import { UNEVEN_BARS_UNITS } from "./UNEVEN_BARS_UNITS";
 import { declareUnevenBars } from "./declareUnevenBars";

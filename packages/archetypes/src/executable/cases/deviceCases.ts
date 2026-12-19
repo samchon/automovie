@@ -1,7 +1,8 @@
-import { AutoMovieArchetypeCamera } from "../../props/instrument/AutoMovieArchetypeCamera";
-import { AutoMovieArchetypeLaptop } from "../../props/instrument/AutoMovieArchetypeLaptop";
-import { AutoMovieArchetypePhone } from "../../props/instrument/AutoMovieArchetypePhone";
-import { AutoMovieArchetypeTablet } from "../../props/instrument/AutoMovieArchetypeTablet";
+import { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
+import { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
+import { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
+import { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
+import { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -80,6 +81,10 @@ const LAPTOP_SCREEN: readonly IArchetypePromise[] = (
 
 /** The devices' cases. */
 export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
+  "device-dispatch-phone-screen": {
+    create: () => AutoMovieArchetypeDevice.create({ kind: "phone" }, 1),
+    promises: screenPromises("body", { axis: "z", side: "max" }),
+  },
   "device-phone-screen": {
     create: () => AutoMovieArchetypePhone.create({}, 1),
     promises: screenPromises("body", { axis: "z", side: "max" }),

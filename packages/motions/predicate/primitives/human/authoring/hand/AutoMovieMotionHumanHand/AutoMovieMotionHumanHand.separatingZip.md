@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.separatingZip
 
-## @evidence ../../../../../../src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.separatingZip
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares joining or parting a separating zipper with one hand on the pin and one on the pull. It returns an `IAutoMovieMotionHumanPartHandSeparatingZip`, the operand `handSeparatingZip` with its props, and calls no function.
+Motion primitive. It declares two hands joining or parting a separating zipper by pin and pull; the Motion compiler solves the two-hand timing and slider contacts.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` calls `packages/motions/src/internal/fastening/prepareHumanSeparatingZip.ts#prepareHumanSeparatingZip`. The compiler orders the two strokes, requires both hands free, admits the guide and the entry state of the sliders, then runs `prepareHumanHandFasten` once for each end and publishes the stroke cues.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and returns only the `handSeparatingZip` declaration built from props.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanHand.separatingZip: Motion primitive. It declares two hands joining or parting a separating zipper by pin and pull; the Motion compiler solves the two-hand timing and slider contacts. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand separatingZip keeps the two sliders and retainer sites") exercises `AutoMovieMotionHumanHand.separatingZip` directly and asserts that hand separatingZip keeps the two sliders and retainer sites.

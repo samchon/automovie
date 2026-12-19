@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeBox } from "../../props/container/AutoMovieArchetypeBox";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
 import { BOX_CARTON_SOURCE } from "./BOX_CARTON_SOURCE";
 import { BOX_LOAD } from "./BOX_LOAD";
 

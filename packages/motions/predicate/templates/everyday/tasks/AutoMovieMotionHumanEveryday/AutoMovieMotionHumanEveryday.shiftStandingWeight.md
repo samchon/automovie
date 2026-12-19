@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.shiftStandingWeight
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.shiftStandingWeight
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for a sideways weight shift. Paths are under `packages/motions/src/`. `internal/everyday/everydayShiftStandingWeight.ts#everydayShiftStandingWeight` states the transfer, hold and optional return and one operand from the balance primitive `AutoMovieMotionHumanBalance.lateralShift` for `internal/everyday/EVERYDAY_SHIFT_STANDING_WEIGHT.ts#EVERYDAY_SHIFT_STANDING_WEIGHT`, which requires a standing entry and is built by `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The hips' travel is computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Returns the prepared lateral weight shift from src/internal/everyday/everydayShiftStandingWeight.ts#everydayShiftStandingWeight for the authored distance, hold and return timing.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanEveryday.shiftStandingWeight delegates to everydayShiftStandingWeight, which emits the shift, hold and return declarations and cited standing data; the Motion compiler fits the feet-planted motion.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanEveryday.shiftStandingWeight declares: Returns the prepared lateral weight shift from src/internal/everyday/everydayShiftStandingWeight.ts#everydayShiftStandingWeight for the authored distance, hold and return timing. The public SDK feature cases in packages/motions/src/executable/cases/feature/everydayFeatures.ts ("shift", "tilt") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

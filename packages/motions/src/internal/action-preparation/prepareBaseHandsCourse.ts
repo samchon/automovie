@@ -30,7 +30,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
-import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
+import { prepareGripFrame as prepareHumanGripFrame } from "../motion-compiler/grip/prepareGripFrame";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";

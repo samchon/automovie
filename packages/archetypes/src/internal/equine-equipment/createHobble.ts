@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeHobble } from "../../animals/equine/AutoMovieArchetypeHobble";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHobble } from "../../models/animals/equine/AutoMovieArchetypeHobble";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { EQUINE_HOBBLE_CUFF } from "./EQUINE_HOBBLE_CUFF";
 import { declareHobble } from "./declareHobble";
 import { fitEquineTack } from "./fitEquineTack";

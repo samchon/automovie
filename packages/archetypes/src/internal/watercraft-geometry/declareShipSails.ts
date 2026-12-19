@@ -3,8 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicShip } from "../../vehicles/water/AutoMovieArchetypeScenicShip";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { declareBars } from "../vehicle-structures/declareBars";
 
 /**
@@ -24,8 +23,8 @@ export function declareShipSails(
       [0.25, 1.45],
     ] as const
   ).flatMap(([share, beams], mast) => {
-    const z: number = sumArchetypeTerms([share, d.length]);
-    const height: number = sumArchetypeTerms([beams, d.beam]);
+    const z: number = share * d.length;
+    const height: number = beams * d.beam;
     const at = (x: number, y: number): IAutoMovieModelAnchor => ({
       part: null,
       offset: { x, y, z },
@@ -36,22 +35,19 @@ export function declareShipSails(
           id: `mast-${mast}`,
           radius: 0.12,
           from: at(0, d.freeboard),
-          to: at(0, sumArchetypeTerms([1, d.freeboard], [1, height])),
+          to: at(0, (d.freeboard + height)),
           ...spar,
         },
       ]),
       ...[0, 1].flatMap((tier): IAutoMovieModelElement[] => {
-        const y: number = sumArchetypeTerms(
-          [1, d.freeboard],
-          [0.57 + tier * 0.31, height],
-        );
-        const half: number = sumArchetypeTerms([(0.95 - tier * 0.26) / 2, d.beam]);
+        const y: number = d.freeboard + (0.57 + tier * 0.31) * height;
+        const half: number = ((0.95 - tier * 0.26) / 2) * d.beam;
         return [
           ...declareBars([
             {
               id: `yard-${mast}-${tier}`,
               radius: 0.055,
-              from: at(sumArchetypeTerms([-1, half]), y),
+              from: at(-half, y),
               to: at(half, y),
               ...spar,
             },
@@ -65,15 +61,15 @@ export function declareShipSails(
                 [
                   [half, y, z],
                   [
-                    sumArchetypeTerms([0.86, half]),
-                    sumArchetypeTerms([1, y], [-0.24, height]),
-                    sumArchetypeTerms([1, z], [0.38]),
+                    0.86 * half,
+                    (y - 0.24 * height),
+                    (z + 0.38),
                   ],
                 ] as const
               ).map(([x, up, fore]) => {
-                const left: number = sumArchetypeTerms([-1, x]);
-                const front: number = sumArchetypeTerms([1, fore], [-0.035]);
-                const back: number = sumArchetypeTerms([1, fore], [0.035]);
+                const left: number = -x;
+                const front: number = (fore - 0.035);
+                const back: number = (fore + 0.035);
                 return [
                   { x: left, y: up, z: front },
                   { x, y: up, z: front },

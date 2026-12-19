@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelPoint,
 } from "@automovie/interface";
 
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -38,19 +37,12 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
   const body = CAR_LOOKS.body;
   // The bonnet's leading edge lies as far below the belt as a sedan's does,
   // and the bonnet rises from it to the belt at the windscreen's foot.
-  const lead: number = sumArchetypeTerms(
-    [1, belt],
-    [-(CAR_RECIPE_ROCKER + CAR_RECIPE_BELT - CAR_BODY_LEADING)],
-  );
-  const bonnetFoot: number = sumArchetypeTerms([1, lead], [-1, floor]);
-  const bonnetHead: number = sumArchetypeTerms([1, belt], [-1, floor]);
-  const lidFoot: number = sumArchetypeTerms([1, bonnetFoot], [LID]);
-  const lidHead: number = sumArchetypeTerms([1, bonnetHead], [LID]);
-  const roofHeight: number = sumArchetypeTerms(
-    [1, top],
-    [-ROOF],
-    [-1, floor],
-  );
+  const lead: number = (belt - (CAR_RECIPE_ROCKER + CAR_RECIPE_BELT - CAR_BODY_LEADING));
+  const bonnetFoot: number = (lead - floor);
+  const bonnetHead: number = (belt - floor);
+  const lidFoot: number = (bonnetFoot + LID);
+  const lidHead: number = (bonnetHead + LID);
+  const roofHeight: number = (top - ROOF - floor);
   const nose: IAutoMovieModelAnchor = {
     part: "floor",
     align: { y: "max", z: "max" },
@@ -67,7 +59,7 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
       id: "bumper",
       size: [
         l.d.width,
-        sumArchetypeTerms([CAR_BODY_BUMPER], [-1, floor]),
+        (CAR_BODY_BUMPER - floor),
         BUMPER,
       ],
       on: nose,
@@ -110,7 +102,7 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
         id: "bonnet-lid",
         shape: {
           type: "convex",
-          points: across(sumArchetypeTerms([1, half], [-0.02]), [
+          points: across((half - 0.02), [
             shiftCarAnchor(nose, { y: bonnetFoot }),
             shiftCarAnchor(nose, { y: lidFoot }),
             shiftCarAnchor(at.firewall, { y: bonnetHead }),
@@ -161,7 +153,7 @@ function across(
   half: number,
   profile: readonly IAutoMovieModelAnchor[],
 ): IAutoMovieModelPoint[] {
-  const left: number = sumArchetypeTerms([-1, half]);
+  const left: number = -half;
   return profile.flatMap((corner) => [
     shiftCarAnchor(corner, { x: left }),
     shiftCarAnchor(corner, { x: half }),
@@ -182,19 +174,19 @@ function pillars(l: ICarLayout): IBarRow[] {
     .flatMap(([end, foot, lean]) =>
       (
         [
-          ["left", sumArchetypeTerms([1, l.half], [-0.03])],
-          ["right", sumArchetypeTerms([0.03], [-1, l.half])],
+          ["left", (l.half - 0.03)],
+          ["right", (0.03 - l.half)],
         ] as const
       ).map(([side, x]) => ({
         id: `pillar-${end}-${side}`,
         radius: 0.03,
         from: shiftCarAnchor(foot, {
           x,
-          y: sumArchetypeTerms([1, l.belt], [-1, l.floor]),
+          y: (l.belt - l.floor),
         }),
         to: shiftCarAnchor(foot, {
           x,
-          y: sumArchetypeTerms([1, l.top], [-ROOF], [-1, l.floor]),
+          y: (l.top - ROOF - l.floor),
           z: lean,
         }),
         ...CAR_LOOKS.body,

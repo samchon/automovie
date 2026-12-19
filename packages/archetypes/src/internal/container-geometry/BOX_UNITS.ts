@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBox } from "../../props/container/AutoMovieArchetypeBox";
+import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
 
 /** Each box dimension's unit, which its band shares. */
 export const BOX_UNITS: Readonly<

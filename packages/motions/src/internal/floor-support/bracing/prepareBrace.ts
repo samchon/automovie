@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { varyHumanQuantity } from "../../seeded-variation/varyHumanQuantity";
+import { varyQuantity as varyHumanQuantity } from "../../motion-compiler/variation/varyQuantity";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { prepareHumanArmTargetGoal } from "../../arm-targeting/prepareHumanArmTargetGoal";
 import { prepareGroundedBalance } from "../../balance-reading/prepareGroundedBalance";

@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { varyHumanAccuracy } from "../varyHumanAccuracy";
-import { varyHumanOffset } from "../varyHumanOffset";
+import { varyAccuracy as varyHumanAccuracy } from "../../motion-compiler/variation/varyAccuracy";
+import { varyOffset as varyHumanOffset } from "../../motion-compiler/variation/varyOffset";
 import { HUMAN_REACH_VARIATION_LEAST } from "./HUMAN_REACH_VARIATION_LEAST";
 import { HUMAN_REACH_VARIATION_NONE } from "./HUMAN_REACH_VARIATION_NONE";
 import type { IHumanReachVariationScattered } from "./IHumanReachVariationScattered";

@@ -1,5 +1,13 @@
 # src/templates/scene/AutoMovieMotionHumanScene.ts#AutoMovieMotionHumanScene.mountedPropDisplay
 
-## @evidence ../../../../src/templates/scene/AutoMovieMotionHumanScene.ts#AutoMovieMotionHumanScene.mountedPropDisplay
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Scene recipe for showing a prop while riding. Paths are under `packages/motions/src/`. The method forwards to `internal/scene/sceneMountedPropDisplay.ts#sceneMountedPropDisplay`, which refuses a display hand that also holds a ride site, then appends an optional `AutoMovieMotionHumanSeatedTransitions.sitCarried`, a `AutoMovieMotionHumanVehicleRiding.rideSeated` and an overlaid `AutoMovieMotionHumanStageFight.propCue`, synced to the caller's cue when one is given. It only composes templates on the chain; the chain's acts are computed by the motion compiler.
+Motion template combinator. Appends the mount, ride and display plays to a performer's chain through src/internal/scene/sceneMountedPropDisplay.ts#sceneMountedPropDisplay for the authored props and anchor, returning the updated chain or a channel-claim finding.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanScene.mountedPropDisplay calls sceneMountedPropDisplay, which appends template intents to the chain and reports claim conflicts as data; the Motion compiler prepares the film later and no display motion is computed here.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanScene.mountedPropDisplay declares: Motion template combinator. Appends the mount, ride and display plays to a performer's chain through src/internal/scene/sceneMountedPropDisplay.ts#sceneMountedPropDisplay for the authored props and anchor, returning the updated chain or a channel-claim The public SDK feature cases in packages/motions/src/executable/cases/feature/propCueFeatures.ts ("scene-prop-cue-fall", "scene-mounted-prop-display") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

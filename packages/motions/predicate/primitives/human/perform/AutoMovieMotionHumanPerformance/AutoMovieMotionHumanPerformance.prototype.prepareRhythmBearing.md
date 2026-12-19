@@ -1,7 +1,13 @@
 # src/primitives/human/perform/AutoMovieMotionHumanPerformance.ts#AutoMovieMotionHumanPerformance.prototype.prepareRhythmBearing
 
-## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionHumanPerformance.ts#AutoMovieMotionHumanPerformance.prototype.prepareRhythmBearing
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Reader of what bears on a person's arms and trunk, for rhythm checks. The playback reads the person with `internal/human-performance-reading/readHumanPerformancePerson.ts#readHumanPerformancePerson` and binds `internal/human-motion-verdict/prepareHumanRhythmBearing.ts#prepareHumanRhythmBearing` to their segments and holds. Paths are under `packages/motions/src/`.
+Motion playback reader. Returns the rhythm bearing reader of upper-body support and prop custody for the named person from this.playback.prepareRhythmBearing(subject).
 
-It reads the compiled segments; nothing is planned again.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanPerformance.prototype.prepareRhythmBearing delegates to the compiled playback's prepared reader and computes no support or grip value.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanPerformance.prototype.prepareRhythmBearing returns the upper-body support and prop-custody reader for a named person. The public SDK test 'returns the rhythm bearing of held custody and prepares target aims' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts verifies both hands report custody for left and right held props, the trunk reports no seat or chest support, and repeat reads agree.

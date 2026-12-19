@@ -17,7 +17,7 @@ import type {
 import type { IHumanMeetingDemand } from "../../meeting-contacts/IHumanMeetingDemand";
 import { HUMAN_TARGET_DEFAULTS } from "../../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { readHumanVariationRange } from "../../seeded-variation/readHumanVariationRange";
-import { varyHumanAccuracy } from "../../seeded-variation/varyHumanAccuracy";
+import { varyAccuracy as varyHumanAccuracy } from "../variation/varyAccuracy";
 import type { IMeetingContactRole } from "./IMeetingContactRole";
 import { placeMeetingContact } from "./placeMeetingContact";
 import { readMeetingRest } from "./readMeetingRest";

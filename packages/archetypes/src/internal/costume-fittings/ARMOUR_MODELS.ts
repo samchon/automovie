@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { armourRecordDimensions } from "./armourRecordDimensions";
 
 /**

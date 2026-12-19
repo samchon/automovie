@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
 import { TRAY_UNREAD_SOURCE } from "./TRAY_UNREAD_SOURCE";
 
 /** The band of each free dimension, by kind. */

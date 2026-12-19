@@ -2,6 +2,7 @@ import type { IAutoMovieSweepSectionBSpline } from "./IAutoMovieSweepSectionBSpl
 import type { IAutoMovieSweepSectionBezier } from "./IAutoMovieSweepSectionBezier";
 import type { IAutoMovieSweepSectionPolygon } from "./IAutoMovieSweepSectionPolygon";
 import type { IAutoMovieSweepSectionRadial } from "./IAutoMovieSweepSectionRadial";
+import type { IAutoMovieSweepSectionSketch } from "./IAutoMovieSweepSectionSketch";
 import type { IAutoMovieSweepSectionSuperellipse } from "./IAutoMovieSweepSectionSuperellipse";
 
 /**
@@ -16,7 +17,8 @@ export type IAutoMovieSweepSection =
   | IAutoMovieSweepSectionBSpline
   | IAutoMovieSweepSectionBezier
   | IAutoMovieSweepSectionPolygon
-  | IAutoMovieSweepSectionRadial;
+  | IAutoMovieSweepSectionRadial
+  | IAutoMovieSweepSectionSketch;
 
 /** Named closed-curve variants and local point records for sweep sections. */
 export namespace IAutoMovieSweepSection {

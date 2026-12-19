@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeWindow } from "../../architecture/building/AutoMovieArchetypeWindow";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { IWindowChoices } from "./IWindowChoices";
 import { WINDOW_BANDS } from "./WINDOW_BANDS";
 import { WINDOW_UNITS } from "./WINDOW_UNITS";

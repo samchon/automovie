@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMagazine } from "../../weapons/AutoMovieArchetypeMagazine";
+import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
 
 /** Each magazine dimension's unit. */
 export const MAGAZINE_UNITS: Readonly<

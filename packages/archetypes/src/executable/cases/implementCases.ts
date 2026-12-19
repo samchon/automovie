@@ -1,8 +1,17 @@
-import { AutoMovieArchetypeHoseLine } from "../../props/equipment/AutoMovieArchetypeHoseLine";
-import { AutoMovieArchetypeLure } from "../../props/equipment/AutoMovieArchetypeLure";
-import { AutoMovieArchetypeSledgehammer } from "../../props/equipment/AutoMovieArchetypeSledgehammer";
-import { AutoMovieArchetypeStageJacket } from "../../props/equipment/AutoMovieArchetypeStageJacket";
-import { AutoMovieArchetypeFishingRod } from "../../props/tool/AutoMovieArchetypeFishingRod";
+import { AutoMovieArchetypeHoseLine } from "../../models/props/equipment/AutoMovieArchetypeHoseLine";
+import { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
+import { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
+import { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
+import { AutoMovieArchetypeFishingRod } from "../../models/props/tool/AutoMovieArchetypeFishingRod";
+import { AutoMovieArchetypeTransitionRack } from "../../models/sport/equipment/AutoMovieArchetypeTransitionRack";
+import { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
+import { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
+import { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
+import { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
+import { AutoMovieArchetypeTrebuchet } from "../../models/siege/AutoMovieArchetypeTrebuchet";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -88,6 +97,271 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       apart("tip", "nozzle", "z", { equals: -0.2 }),
       apart("tip", "bail", "z", { equals: -0.08 }),
       apart("tip", "backup", "z", { equals: -1.25 }),
+    ],
+  },
+  "implement-transition-rack": {
+    create: () => AutoMovieArchetypeTransitionRack.create({}, 1),
+    promises: [
+      {
+        name: "the rack's frames stand on the floor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the saddle bar tops the bay at its height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "bar" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+      {
+        name: "the bar runs the bay's length along X",
+        read: { type: "size", site: "bar", of: "width" },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the bar faces up",
+        read: { type: "angle", from: { site: "bar", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "implement-long-gun-carbine": {
+    create: () => AutoMovieArchetypeLongGun.create({ kind: "carbine" }, 1),
+    promises: [
+      {
+        name: "the gun lies from its butt at the origin to its muzzle at its length",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { z: "max" } },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the muzzle stands at the gun's length along +Z",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "muzzle" },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the butt plate sits at the origin along the gun",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "butt" },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the muzzle faces forward along +Z",
+        read: { type: "angle", from: { site: "muzzle", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "implement-handgun-fullsize": {
+    create: () => AutoMovieArchetypeHandgun.create({ frame: "fullSize" }, 1),
+    promises: [
+      {
+        name: "the pistol spans its length from backstrap to muzzle",
+        read: { type: "extent", along: "z" },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the trigger stands its trigger reach ahead of the backstrap",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "trigger" },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "triggerReach" } },
+        within: 1e-9,
+      },
+      {
+        name: "the muzzle faces forward along +Z",
+        read: { type: "angle", from: { site: "muzzle", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "implement-cannon-field-gun": {
+    create: () => AutoMovieArchetypeCannon.create({ kind: "fieldGun" }, 1),
+    promises: [
+      {
+        name: "the field gun stands on its wheels and trail",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the muzzle faces forward along +Z at rest elevation",
+        read: { type: "angle", from: { site: "muzzle", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "implement-siege-engine-trebuchet": {
+    create: () =>
+      AutoMovieArchetypeSiegeEngine.create({ kind: "trebuchet" }, 1),
+    promises: [
+      {
+        name: "the engine stands on its base",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the throwing arm hinges at the axle height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "arm" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "axleHeight" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "implement-trebuchet": {
+    create: () => AutoMovieArchetypeTrebuchet.create({}, 1),
+    promises: [
+      {
+        name: "the trebuchet stands on its base",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the throwing arm hinges at the axle height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "arm" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "axleHeight" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "implement-stage-matchlock": {
+    create: () => ({
+      success: true,
+      value: AutoMovieArchetypeStageMatchlock.create({}),
+    }),
+    promises: [
+      {
+        name: "the matchlock runs from its butt at the origin to its muzzle at its length",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "muzzle" },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the butt faces back along -Z",
+        read: { type: "angle", from: { site: "butt", axis: "y" }, to: "z" },
+        equals: 180,
+        within: 1e-6,
+      },
+      {
+        name: "the muzzle faces out along +Z",
+        read: { type: "angle", from: { site: "muzzle", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "implement-stage-percussion-rifle": {
+    create: () => ({
+      success: true,
+      value: AutoMovieArchetypeStagePercussionRifle.create({}),
+    }),
+    promises: [
+      {
+        name: "the rifle runs from its butt at the origin to its muzzle at its length",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "muzzle" },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the muzzle faces out along +Z",
+        read: { type: "angle", from: { site: "muzzle", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "implement-stage-bayonet": {
+    create: () => AutoMovieArchetypeStageBayonet.create({}),
+    promises: [
+      {
+        name: "the tip stands a blade length above the shoulder at the origin",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "tip" },
+        },
+        equals: { read: { type: "dimension", id: "blade" } },
+        within: 1e-9,
+      },
+      {
+        name: "the tip runs out along +Y",
+        read: { type: "angle", from: { site: "tip", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
     ],
   },
   "implement-stage-jacket": {

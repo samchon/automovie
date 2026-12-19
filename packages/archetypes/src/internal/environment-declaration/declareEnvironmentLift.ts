@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { ELEVATOR_WALL } from "../passenger-conveyance/ELEVATOR_WALL";
 import { createElevatorCallPlate } from "../passenger-conveyance/createElevatorCallPlate";

@@ -1,7 +1,13 @@
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.slipOnIce
 
-## @evidence ../../../../../src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.slipOnIce
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Template composition of slipping on ice, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>` from `packages/motions/src/internal/human-reaction/environment/slipOnIce.ts#slipOnIce`. It states the two authored intervals, a `trunkLean` backward (heading 180 degrees) by the authored lean through the spine and a `footSlide` of the authored heel by the authored travel. All numbers are parameters or literals.
+Motion template. Compiles once through AutoMovieMotionCompiler.human a trunkLean and footSlide composition on the enteredStanding base with the authored side, slip and recover seconds and lean and travel values; the Motion compiler solves the heel slide and recovery.
 
-`packages/motions/src/internal/human-reaction/environment/slip-on-ice/SLIP_ON_ICE.ts#SLIP_ON_ICE` is the composition it applies, built by `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The compiler computes the lean in `packages/motions/src/internal/trunk-authoring/prepareAuthoredHumanTrunkLean.ts#prepareAuthoredHumanTrunkLean` and the sliding heel, leg reach and ground contact in `packages/motions/src/internal/foot/footSlide.ts#footSlide`.
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanReaction.slipOnIce constructs the timing names slipped, caught and recovered, the heading lean and footSlide operands from its parameters, and applies the compiled composition; it computes no foot trajectory or body balance.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanReaction.slipOnIce declares: Compiles once through AutoMovieMotionCompiler.human a trunkLean and footSlide composition on the enteredStanding base with the authored side, slip and recover seconds and lean and travel values; the Motion compiler solves the heel slide and recovery. The public SDK feature cases in packages/motions/src/executable/cases/feature/reactionFeatures.ts ("startle", "grabbed", "shoved") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

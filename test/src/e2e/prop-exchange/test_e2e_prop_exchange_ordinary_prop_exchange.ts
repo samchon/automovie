@@ -72,6 +72,8 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
   });
   const bounded = prepareExchange({ body, carton, widen: false });
   const wide = prepareExchange({ body, carton });
+  assert.deepEqual(bounded.errors, [], JSON.stringify(bounded.errors));
+  assert.deepEqual(wide.errors, [], JSON.stringify(wide.errors));
   const observed = transferWitness(bounded);
 
   // 1. The bounded and widened films share the exchange's times and chain its segments.

@@ -5,8 +5,8 @@ import type {
   IAutoMovieModelEllipticArc,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSignPost } from "../../architecture/structure/AutoMovieArchetypeSignPost";
-import type { AutoMovieArchetypeStreetFixture } from "../../architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
+import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 import type { IStreetFixtureChoices } from "./IStreetFixtureChoices";
 
 /**

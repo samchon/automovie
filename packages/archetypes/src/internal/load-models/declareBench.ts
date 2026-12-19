@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
+import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
 import { BENCH_INSET } from "./BENCH_INSET";
 import { BENCH_LEG } from "./BENCH_LEG";
 import { BENCH_PAD } from "./BENCH_PAD";

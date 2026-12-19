@@ -1,7 +1,13 @@
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.give
 
-## @evidence ../../../../../src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.give
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Template composition of giving way at a contact, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>` from `packages/motions/src/internal/human-reaction/contact-response/give.ts#give`. From the authored part, way, intensity and target it declares either a `trunkLean` with hips shift, or a `lookTilt` of the head, chosen by side through a `sided` rule when a target is named; the target is framed by `packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanFrame.ts#AutoMovieMotionHumanFrame.of`. Three range lengths form the clock.
+Motion template. Compiles once through AutoMovieMotionCompiler.human a head lookTilt or trunkLean or sided reaction on the entered base, selecting the part, way, target and intensity from authored values and cited give rise, hold, return, lean, shift, tilt and turn ranges; the Motion compiler solves it.
 
-`packages/motions/src/internal/human-reaction/contact-response/give/GIVE.ts#GIVE` is the composition, built by `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The compiler reads the ranges, picks the side and computes the pose in `packages/motions/src/internal/gaze/prepareHumanLookTilt.ts#prepareHumanLookTilt` or `packages/motions/src/internal/trunk-authoring/prepareAuthoredHumanTrunkLean.ts#prepareAuthoredHumanTrunkLean`.
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanReaction.give emits literal window, lookTilt, trunkLean and sided declarations with AutoMovieMotionHumanFrame.of targets and AutoMovieMotionHumanCut tables; no yield pose or head turn is computed in the template.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanReaction.give declares: Compiles once through AutoMovieMotionCompiler.human a head lookTilt or trunkLean or sided reaction on the entered base, selecting the part, way, target and intensity from authored values and cited give rise, hold, return, lean, shift, tilt and turn ranges; the The public SDK test packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts ("records both feet and the seat", "sport balance recovery plan", "Start the capture response at the scheduled disturbance cue") exercises this behavior through the public SDK and checks the compiled result.

@@ -1,5 +1,13 @@
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.flickOff
 
-## @evidence ../../../../../src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.flickOff
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `flickOff` returns a prepared-action result from `packages/motions/src/internal/coupled-choreography/humanSocialFlickOff.ts#humanSocialFlickOff`: a fingertip stroke with the flick manner passed to `packages/motions/src/templates/interaction/touch/AutoMovieMotionHumanTouch.ts#AutoMovieMotionHumanTouch.touch`, its repetition set by `packages/motions/src/internal/touch-contact/HUMAN_TOUCH_FLICK_SECONDS.ts#HUMAN_TOUCH_FLICK_SECONDS` (0.151 s, a proxy from a pointing-device flick study). The stroke itself is computed by the compiler.
+Motion template. It composes a single fingertip flick stroke on the partner by calling the touch template with fingertips, stroke kind, the flick manner preset and the flick duration; the touch helper builds the reach, repeat stroke and return layers.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls `src/internal/coupled-choreography/humanSocialFlickOff.ts#humanSocialFlickOff`, which passes literal `MOTION_MANNER_PRESETS.flick` and `HUMAN_TOUCH_FLICK_SECONDS` data to `AutoMovieMotionHumanTouch.touch`. No stroke distance or timing is calculated here; the Motion compiler solves the flick.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanSocial.flickOff: Motion template. It composes a single fingertip flick stroke on the partner by calling the touch template with fingertips, stroke kind, the flick manner preset and the flick duration; the touch helper builds the reach, repeat stroke and return layers. The concrete case `social-flickOff` in `packages/motions/src/executable/cases/feature/socialFeatures.ts` exercises `AutoMovieMotionHumanSocial.flickOff` through the public motion composition.

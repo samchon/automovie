@@ -1,4 +1,3 @@
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CAR_LOOKS } from "./CAR_LOOKS";
 import { CAR_RECIPE_BACK_DEPTH } from "./CAR_RECIPE_BACK_DEPTH";
@@ -35,7 +34,7 @@ export function declareCarSeats(l: ICarLayout): ICarGroup {
     {
       id: "passengerSeat",
       name: "passenger",
-      x: sumArchetypeTerms([-1, l.driver]),
+      x: -l.driver,
       at: l.at.seat,
       width: 0.5,
       holds: {
@@ -47,12 +46,12 @@ export function declareCarSeats(l: ICarLayout): ICarGroup {
       name: "rear",
       x: 0,
       at: row(l.at.seat, { z: -CAR_RECIPE_ROW_PITCH }),
-      width: sumArchetypeTerms([1, l.d.width], [-0.3]),
+      width: (l.d.width - 0.3),
       holds: {},
     },
   ] as const;
   const rows = seats.slice(0, l.kind === "van" ? 2 : 3);
-  const cushionTop: number = sumArchetypeTerms([1, l.cushion], [-1, l.floor]);
+  const cushionTop: number = (l.cushion - l.floor);
   return {
     ...declareBoxes(
       rows.flatMap(({ name, x, at, width }) => [

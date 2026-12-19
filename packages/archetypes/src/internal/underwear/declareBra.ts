@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUnderwear as Underwear } from "../../garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
@@ -165,6 +165,7 @@ function figures(
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { hpsToBust, hpsToWaistBack, waistToArmpit, waistToHips } = measures;
   return [
+    { id: "slopeAngle", value: measures.shoulderSlope ?? FREESEWING_BODY.shoulderSlope },
     // The pieces are placed by it: the high point of the shoulder above the waist.
     { id: "waistBack", value: hpsToWaistBack },
     { id: "bustLevel", value: hpsToBust },
@@ -293,7 +294,7 @@ function pieces(
   side: Side,
   face: Face,
 ): IAutoMovieGarmentDeclaration.IPiece[] {
-  const { measures, segments, allowance } = params;
+  const { segments, allowance } = params;
   const hemY: IAutoMovieGarmentDeclaration.Coordinate = of({ underbust: -1 });
   const rimY: IAutoMovieGarmentDeclaration.Coordinate = of({
     underbust: -1,
@@ -310,7 +311,7 @@ function pieces(
     turn: { y: face === "front" ? 0 : 180 },
   });
   const curve = { segments, allowance };
-  const seam = sidePoints(measures);
+  const seam = sidePoints();
   const width = share("x", ORIGIN, "hem", BIBI_BLOCK.band.length);
   return [
     {
@@ -318,7 +319,7 @@ function pieces(
       grain: UP,
       mirror,
       placement: placement(0),
-      points: [...seam, ...topPoints(measures, face)],
+      points: [...seam, ...topPoints(face)],
       runs: [
         // 504-512. The side ends square to it, so the source's curve is straight.
         { id: "hem", from: { x: 0, y: hemY }, ...curve },
@@ -373,28 +374,25 @@ function pieces(
 }
 
 /** The side from the bust line down to the hem. */
-function sidePoints(
-  measures: Underwear.IMeasures,
-): readonly IAutoMovieGarmentDeclaration.Construction[] {
-  const { hpsToBust, hpsToWaistBack } = measures;
+function sidePoints(): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const chest: IAutoMovieGarmentDeclaration.Coordinate = of({ chestWidth: 1 });
   const waist: IAutoMovieGarmentDeclaration.Coordinate = of({ waistWidth: 1 });
   return [
-    { type: "point", id: "bust", x: chest, y: -hpsToBust },
+    { type: "point", id: "bust", x: chest, y: of({ bustLevel: -1 }) },
     // 180-187.
     {
       type: "point",
       id: "bustHandle",
       x: chest,
-      y: of({ bustDrop: -1 }, -hpsToBust),
+      y: of({ bustDrop: -1, bustLevel: -1 }),
     },
-    { type: "point", id: "waist", x: waist, y: -hpsToWaistBack },
+    { type: "point", id: "waist", x: waist, y: of({ waistBack: -1 }) },
     // 452.
     {
       type: "point",
       id: "waistHandle",
       x: waist,
-      y: of({ waistRise: 1 }, -hpsToWaistBack),
+      y: of({ waistRise: 1, waistBack: -1 }),
     },
     // 352-367.
     {
@@ -415,7 +413,6 @@ function sidePoints(
 
 /** The armhole, the strap and the neckline. */
 function topPoints(
-  measures: Underwear.IMeasures,
   face: Face,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const shoulder: IAutoMovieGarmentDeclaration.Coordinate = of({ shoulder: 1 });
@@ -429,7 +426,7 @@ function topPoints(
       type: "shift",
       id: "slope",
       from: "high",
-      degrees: -(measures.shoulderSlope ?? FREESEWING_BODY.shoulderSlope),
+      degrees: of({ slopeAngle: -1 }),
       length: shoulder,
     },
     {

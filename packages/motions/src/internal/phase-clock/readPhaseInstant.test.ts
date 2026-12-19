@@ -8,8 +8,8 @@ import { beforeAll, describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+import { readPhaseInstant } from "../motion-compiler/timing/readPhaseInstant";
 import { prepareAuthoredHumanPhaseSequenceResult } from "./prepareAuthoredHumanPhaseSequenceResult";
-import { readPhaseInstant } from "./readPhaseInstant";
 
 describe("readPhaseInstant", () => {
   let context: IAutoMovieMotionHumanActionContext;

@@ -2,7 +2,9 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanReachGoalStage,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, test } from "vitest";
@@ -169,6 +171,64 @@ test("a phase takes the stretch between two events, and an unknown event lists t
   );
   assert.equal(refused.axis, "length.end");
   assert.match(refused.fix, /first, second/);
+});
+
+test("a leap times its measured release and touchdown without inventing the rise", (): void => {
+  const identity = { x: 0, y: 0, z: 0, w: 1 } as const;
+  const frame = (x: number): IAutoMovieRigidTransform => ({
+    position: { x, y: 0.5, z: 0 },
+    rotation: identity,
+  });
+  const seat: IAutoMovieMotionHumanProp = {
+    subject: "seat",
+    frame: frame(0),
+    points: { seat: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } } },
+    motion: (t: number): IAutoMovieRigidTransform => frame(0.4 * t),
+  };
+  const seated: IAutoMovieMotionHumanActionContext = motionActionContext(context.body, {}, {
+    at: { x: 0, y: 0.5, z: 0 },
+    props: [seat],
+    base: { kind: "seated" },
+    supports: [{ part: "seat", kind: "seat", support: { kind: "prop", subject: "seat", point: "seat" } }],
+  });
+  const operation = AutoMovieMotionHumanFlight.leap({
+    start: "leave",
+    time: "touch",
+    end: "end",
+    seat: { type: "site", entity: "seat", site: "seat" },
+  });
+  const measured: IHumanOperationTiming = requireMotionValue(
+    timeHumanOperation(seated, "length.operation", operation),
+  );
+  assert.ok(measured.seconds > 0);
+  assert.equal(second(measured, "left"), 0);
+  assert.equal(second(measured, "touchdown"), measured.seconds);
+  assert.equal(measured.events.some(({ name }) => name === "stood"), false);
+});
+
+test("a tether times the first measured taut, lowest and rebound instants", (): void => {
+  const elevated: IAutoMovieMotionHumanActionContext = motionActionContext(context.body, {}, {
+    at: { x: 0, y: 3, z: 0 },
+  });
+  const root = elevated.entry.posture.root;
+  const length = 1;
+  const slack = 0.3;
+  const operation = AutoMovieMotionHumanFlight.tether({
+    anchor: at(root.x, root.y + length - slack, root.z),
+    length,
+    stiffness: context.body.massModel.mass * 49,
+    damping: 0,
+    start: "cord",
+    end: "end",
+  });
+  const measured: IHumanOperationTiming = requireMotionValue(
+    timeHumanOperation(elevated, "length.operation", operation),
+  );
+  assert.ok(measured.seconds > 0);
+  assert.deepEqual(measured.events.map(({ name }) => name), ["taut", "lowest", "rebound"]);
+  assert.ok(second(measured, "taut") < second(measured, "lowest"));
+  assert.equal(second(measured, "lowest"), measured.seconds);
+  assert.equal(second(measured, "rebound"), measured.seconds);
 });
 
 test("an operation no law times is refused at its own address", (): void => {

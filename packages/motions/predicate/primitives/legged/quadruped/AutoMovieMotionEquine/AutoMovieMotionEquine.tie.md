@@ -1,7 +1,0 @@
-# src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.tie
-
-## @evidence ../../../../../src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.tie
-
-Motion primitive for tying a halter hitch. It declares a `hitch` movement whose passes follow the knot's order, one equal authored or cited pass after another from the start.
-
-It calls only array mapping; pass seconds are the act's timing. Routing the rope through the ring and strands is the compiler's; `packages/motions/src/internal/motion-compiler/movement/prepareMovements.ts#prepareMovements` has no `hitch` case yet.

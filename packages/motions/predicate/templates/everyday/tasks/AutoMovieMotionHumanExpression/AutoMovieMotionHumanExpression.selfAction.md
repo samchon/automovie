@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanExpression.ts#AutoMovieMotionHumanExpression.selfAction
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanExpression.ts#AutoMovieMotionHumanExpression.selfAction
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for a roll, a raise or a fist pump. Paths are under `packages/motions/src/`. The method forwards to `internal/human-expression/selfAction.ts#selfAction`, which selects `internal/human-expression/selfActionRoll.ts#selfActionRoll`, `internal/human-expression/selfActionRaise.ts#selfActionRaise` or `internal/human-expression/selfActionFistPump.ts#selfActionFistPump` by kind. Each states its phases and an orbit repeat, a two-arm reach or a one-arm stroke from primitives, with places from `internal/human-expression/declareRaisedHand.ts#declareRaisedHand`, and hands them to the composition `internal/human-expression/SELF_ACTION.ts#SELF_ACTION` built by `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The joint orbit, the reaches and the time of each operation are computed by the compiler's `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`; the top-level `orbit` repeat stroke of a roll is one the compiler's repeated-stroke step sends to the arm path, a known compiler gap.
+Motion template. Returns the prepared self-directed action from src/internal/human-expression/selfAction.ts#selfAction for the authored roll, stretch or fist-pump selection, count, hand and manner.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanExpression.selfAction delegates to prepareSelfAction, which composes the selected stroke, keyed joint or reach declarations through Motion compiler primitives and emits the authored phases; it computes no pose.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanExpression.selfAction declares: Returns the prepared self-directed action from src/internal/human-expression/selfAction.ts#selfAction for the authored roll, stretch or fist-pump selection, count, hand and manner. The public SDK test packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanExpression.test.ts ("everyday expression plan", "Check everyday expression cues, self-contact and self-action roll plans") exercises this behavior through the public SDK and checks the compiled result.

@@ -1,5 +1,0 @@
-# src/templates/locomotion/terrain/AutoMovieMotionHumanTerrain.ts#AutoMovieMotionHumanTerrain.traverse
-
-## @evidence ../../../../../src/templates/locomotion/terrain/AutoMovieMotionHumanTerrain.ts#AutoMovieMotionHumanTerrain.traverse
-
-Motion template. It composes authored footfalls on uneven ground as a `footwork` part, one phase per step and a final `arrived` hold. `packages/motions/src/internal/terrain/performTraverse.ts#performTraverse` calls `AutoMovieMotionHumanBase.footwork`, names each landing instant and marks `forefoot` on a swing that follows the other foot, from the order of the authored sides. The compiler's `footwork` service computes every swing.

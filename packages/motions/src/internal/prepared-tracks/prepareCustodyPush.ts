@@ -44,8 +44,8 @@ import { joinHumanParts } from "../part-composition/joinHumanParts";
 import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimbGoal";
 import { prepareReadPosedLimb } from "../prepared-track-sampling/prepareReadPosedLimb";
 import { measureCustodyPush } from "../prop-custody/measureCustodyPush";
-import { prepareAuthoredHumanTrunkLean } from "../trunk-authoring/prepareAuthoredHumanTrunkLean";
-import { prepareAuthoredHumanTrunkCrouch } from "../trunk-crouch/prepareAuthoredHumanTrunkCrouch";
+import { prepareTrunkCrouch } from "../motion-compiler/reach/trunk/prepareTrunkCrouch";
+import { prepareTrunkLean } from "../motion-compiler/reach/trunk/prepareTrunkLean";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import type { IContactKey } from "./prepare-custody-push/IContactKey";
@@ -130,9 +130,9 @@ export function prepareCustodyPush<Instant extends string>(
   // one forearm radius so the wrist has room to turn. Keep the walking
   // feet and bind the load's entry offset on this lowered root.
   const depth: number = context.body.measure.hipHeight - measured.height;
-  const lower: ReturnType<typeof prepareAuthoredHumanTrunkCrouch> | undefined =
+  const lower: ReturnType<typeof prepareTrunkCrouch> | undefined =
     props.path === undefined && depth > 0
-      ? prepareAuthoredHumanTrunkCrouch(context, {
+      ? prepareTrunkCrouch(context, {
           phases: props.phases,
           start: props.set ?? props.start,
           end: props.release ?? props.end,
@@ -169,10 +169,10 @@ export function prepareCustodyPush<Instant extends string>(
   const course: IPushCourse = courseResult.value;
   // With a set, the lean opens there and is at full weight as the hands
   // close and the carrier starts.
-  const leaned: ReturnType<typeof prepareAuthoredHumanTrunkLean> | undefined =
+  const leaned: ReturnType<typeof prepareTrunkLean> | undefined =
     lean === 0
       ? undefined
-      : prepareAuthoredHumanTrunkLean(support, {
+      : prepareTrunkLean(support, {
           phases: props.phases,
           start: props.set ?? props.start,
           end: props.end,

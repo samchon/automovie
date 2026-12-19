@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/pose/AutoMovieMotionHumanFrame.ts#AutoMovieMotionHumanFrame.surfacePatch
 
-## @evidence ../../../../../../src/primitives/human/authoring/pose/AutoMovieMotionHumanFrame.ts#AutoMovieMotionHumanFrame.surfacePatch
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. It returns the declaration `IAutoMovieMotionFrameTargetSurfacePatch` by spreading the caller's surface and placement after `type: "surfacePatch"`. Nothing is called.
+Motion primitive. Returns the IAutoMovieMotionFrameTargetSurfacePatch declaration { type: "surfacePatch", ...props } with the caller's surface and placement; the Motion compiler evaluates the patch.
 
-The nearest point of a disc or the offset from its centre is computed by the compiler when the reach, look or contact operation that holds the frame reads it.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanFrame.surfacePatch copies its props into the literal surfacePatch declaration and calls no helper or computed placement.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanFrame.surfacePatch declares: Returns the IAutoMovieMotionFrameTargetSurfacePatch declaration { type: "surfacePatch", ...props } with the caller's surface and placement. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanFrame.test.ts ("surfacePatch carries the caller's surface placement and of frame") calls surfacePatch with a site target and offset placement, checks the returned declaration has type surfacePatch, preserves of and placement, and is a fresh object.

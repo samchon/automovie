@@ -1,9 +1,7 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieVehicleAckermann } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 
 /**
  * The car's running gear as a vehicle law reads it
@@ -16,27 +14,18 @@ import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 export function vehicleCarArchetype(
   car: AutoMovieArchetype<AutoMovieArchetypeCar.Affordance, AutoMovieArchetypeCar.Dimension>,
 ): IAutoMovieVehicleAckermann<AutoMovieArchetypeCar.Affordance> {
-  const radius: number = sumArchetypeTerms([0.5, car.dimensions.wheelDiameter!]);
+  const radius: number = 0.5 * car.dimensions.wheelDiameter!;
   return {
     type: "ackermann",
     wheelbase: car.dimensions.wheelbase!,
     // Between the compiled front steering pivots, the left one on `+X`.
-    track: AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 1, powers: { left: 1 } },
-          { factor: -1, powers: { right: 1 } },
-        ],
-      },
-      {
-        left: car.affordance("frontLeftWheel").frame.translation.x,
-        right: car.affordance("frontRightWheel").frame.translation.x,
-      },
-    ),
-    rear: sumArchetypeTerms([0.5, car.dimensions.wheelbase!]),
+    track:
+      car.affordance("frontLeftWheel").frame.translation.x -
+      car.affordance("frontRightWheel").frame.translation.x,
+    rear: 0.5 * car.dimensions.wheelbase!,
     column: "wheel",
     ratio: car.dimensions.steeringRatio!,
-    lock: sumArchetypeTerms([180, car.dimensions.lockTurns!]),
+    lock: 180 * car.dimensions.lockTurns!,
     wheels: [
       { spin: "frontLeftSpin", steer: "frontLeftWheel", radius },
       { spin: "frontRightSpin", steer: "frontRightWheel", radius },

@@ -14,7 +14,7 @@
 
 ## Verify
 
-Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/human test <path>` from the root, and inspect realistic skin visuals with `pnpm inspect` or `pnpm capture` (`src/executable/subjects.ts`). Keep F1-specific constants, fixtures, presets, logic and references out of `test/` and every `packages/*/src/**/*.test.ts` suite; unit tests verify only universal geometric, mathematical or anatomical invariants, domain contracts and polygon-man checks. Verify canonical body or skeleton changes in affected `packages/motions/src` unit suites. [Verification](.agents/skills/verification/SKILL.md) · [Inspection commands](docs/inspection.md#commands) · [Selectors](docs/inspection.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)
+Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/human test <path>` from the root. Run the prepared-skin, archive and digest suites with `pnpm --filter @automovie/human test:e2e <path>`; CI runs them in the `e2e` `host` job. Inspect realistic skin visuals with `pnpm inspect` or `pnpm capture` (`src/executable/subjects.ts`). Keep F1-specific constants, fixtures, presets, logic and references out of `test/` and every `packages/*/src/**/*.test.ts` suite; unit tests verify only universal geometric, mathematical or anatomical invariants, domain contracts and polygon-man checks. Verify canonical body or skeleton changes in affected `packages/motions/src` unit suites. [Verification](.agents/skills/verification/SKILL.md) · [Inspection commands](docs/inspection.md#commands) · [Selectors](docs/inspection.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)
 
 ## Polygon man
 

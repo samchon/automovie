@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.pressFacing
 
-## @evidence ../../../../../../src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.pressFacing
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares the frame of a hand that presses a site, for use as a palm target of an arm reach. It returns an `IAutoMovieMotionFrameTargetAimed`: aimed at the site, toward a point one unit up the site's own Y axis, with its roll taken from the performer's root or from the named subject's root.
+Motion primitive. It returns an aimed frame target whose palm faces the named site along the performer's heading; the Motion compiler aligns the hand frame with that live target.
 
-It calls no function and reads no posture. The frame is only a description, resolved live by the compiler's frame services when a reach goal that names it is prepared.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper; the target is literal frame data consisting of the site reference, a constant upward offset transform and a root roll rule, with no pose or geometry computation.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanHand.pressFacing: Motion primitive. It returns an aimed frame target whose palm faces the named site along the performer's heading; the Motion compiler aligns the hand frame with that live target. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand pressFacing builds an aimed press frame with the authored offset") exercises `AutoMovieMotionHumanHand.pressFacing` directly and asserts that hand pressFacing builds an aimed press frame with the authored offset.

@@ -1,5 +1,13 @@
 # src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.ts#AutoMovieMotionHumanReach.meet
 
-## @evidence ../../../../../../src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.ts#AutoMovieMotionHumanReach.meet
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. It states two hands coming together at a site in front of the body, returned as a `reachBoth` part built by `packages/motions/src/internal/reach/declareHumanReachMeet.ts#declareHumanReachMeet`: the left hand is framed on the site facing inward (or laid on it for a clasp) and the right is set against the left hand's matching surface, held from the contact instant to any release. The values are fixed frames and site names; placing them on the body is the compiler's `reachBoth` service.
+Motion primitive. It declares both hands meeting at one site with the chosen surfaces and instants; the Motion compiler solves the two arms and checks their mutual contact.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls `src/internal/reach/declareHumanReachMeet.ts#declareHumanReachMeet`, which only builds the `reachBoth` declaration from the site, contact kind and instants; the fixed inward offset target is literal frame data, so no calculation is hidden in the helper.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanReach.meet: Motion primitive. It declares both hands meeting at one site with the chosen surfaces and instants; the Motion compiler solves the two arms and checks their mutual contact. The concrete case `reach-meet-palms` in `packages/motions/src/executable/cases/feature/reachArmFeatures.ts` exercises `AutoMovieMotionHumanReach.meet` through the public motion composition.

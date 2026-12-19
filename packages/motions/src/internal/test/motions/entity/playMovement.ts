@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieMotionCompiler } from "../../../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../../../compiler/AutoMovieMotionCompiler";
 
 /**
  * Compile a declared movement through the motion compiler, the way every

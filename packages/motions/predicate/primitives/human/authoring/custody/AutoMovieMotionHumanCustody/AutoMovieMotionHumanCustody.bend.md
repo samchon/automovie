@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.bend
 
-## @evidence ../../../../../../src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.bend
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares bending a held, hinged pole whose tip is planted while the top hand travels. It returns an `IAutoMovieMotionHumanPartCustodyBend`, the operand `custodyBend` with its props, and calls no function.
+Motion primitive. It declares a held hinged pole bending between a planted tip and the top hand's grip over an interval; the Motion compiler solves the pole's hinge bending and contact.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` passes the operand and its path to `packages/motions/src/internal/motion-compiler/grip/prepareCustodyBend.ts#prepareCustodyBend`. At each instant the compiler measures the distance from the plant to the grip, turns it into hinge travels, halves a span until the tip stays on the plant within half the site tolerance, and turns the prop in the hand so that its tip meets the plant.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and returns the literal `custodyBend` operation from its props.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanCustody.bend: Motion primitive. It declares a held hinged pole bending between a planted tip and the top hand's grip over an interval; the Motion compiler solves the pole's hinge bending and contact. The concrete case `custody-bend-pole` in `packages/motions/src/executable/cases/feature/custodyFeatures.ts` exercises `AutoMovieMotionHumanCustody.bend` through the public motion composition.

@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.brace
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.brace
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for a braced stance. Paths are under `packages/motions/src/`. `internal/everyday/everydayBrace.ts#everydayBrace` states the set instant, the hold and one `brace` operand whose anticipation carries the force source and balance, and runs it through `internal/everyday/EVERYDAY_BRACE.ts#EVERYDAY_BRACE`, compiled by `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The stance and its footwork are computed in `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Returns the prepared staggered brace response from src/internal/everyday/everydayBrace.ts#everydayBrace for the authored force source, brace kind and duration; the Motion compiler solves the stance and contacts.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanEveryday.brace delegates to everydayBrace, whose declaration builder emits the timed stance, raised-palm force and foot support data; it computes no balance or foot placement.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanEveryday.brace declares: Returns the prepared staggered brace response from src/internal/everyday/everydayBrace.ts#everydayBrace for the authored force source, brace kind and duration; the Motion compiler solves the stance and contacts. The public SDK test packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions.test.ts ("everyday kneeling rows plan", "Each kneeling row bears on its knee and keeps its own hold and ending", "kneelBriefly ends on both feet at every skill") exercises this behavior through the public SDK and checks the compiled result.

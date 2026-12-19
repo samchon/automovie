@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStageBladeProp } from "../../props/equipment/AutoMovieArchetypeStageBladeProp";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
 import { STAGE_BLADE_LENGTH } from "./STAGE_BLADE_LENGTH";
 import { STAGE_BLADE_LENGTHS } from "./STAGE_BLADE_LENGTHS";
 import { STAGE_BLADE_UNITS } from "./STAGE_BLADE_UNITS";

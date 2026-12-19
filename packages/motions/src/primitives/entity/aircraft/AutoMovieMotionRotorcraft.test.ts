@@ -8,8 +8,11 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieMotionRotorcraft } from "./AutoMovieMotionRotorcraft";
 import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { movementRig } from "../../../internal/test/motions/movementRig";
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 
 /**
@@ -78,4 +81,51 @@ test("the autorotation lands the stock helicopter archetype on its skids, turnin
       Math.abs(hub.position.x - touchdown.root.position.x) <= 1e-9,
     JSON.stringify(hub.position),
   );
+});
+
+/** A quadrotor follows its waypoints and turns all four blades. */
+test("flight carries a quadrotor through its waypoints and turns every rotor", (): void => {
+  const xAxis: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+  const yAxis: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  const zAxis: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+  const spin = [
+    { link: "rear" as const, position: { x: 0, y: 0, z: -1 }, spin: "clockwise" as const },
+    { link: "right" as const, position: xAxis, spin: "counterclockwise" as const },
+    { link: "front" as const, position: zAxis, spin: "clockwise" as const },
+    { link: "left" as const, position: { x: -1, y: 0, z: 0 }, spin: "counterclockwise" as const },
+  ];
+  const zero = { x: 0, y: 0, z: 0 };
+  const entity = movementRig.entity("quadrotor", [
+    movementRig.bone("base", null, zero, { type: "fixed" }),
+    ...spin.map(({ link, position }) =>
+      movementRig.bone(link, "base", position, movementRig.continuous(yAxis)),
+    ),
+  ]);
+  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+    AutoMovieMotionRotorcraft.flight({
+      entity,
+      start: 0,
+      course: {
+        mass: 4,
+        inertia: { x: 1, y: 1, z: 1 },
+        tilt: 30,
+        waypoints: [
+          { time: 0, position: { x: 0, y: 3, z: 0 }, velocity: zero },
+          { time: 1, position: { x: 0, y: 4, z: 0 } },
+          { time: 2, position: { x: 0, y: 7, z: 0 }, velocity: { x: 0, y: 4, z: 0 } },
+        ],
+        rotors: spin.map(({ link, position, spin: direction }) => ({
+          link,
+          position,
+          spin: direction,
+          thrust: 10,
+          moment: 1,
+          speed: 2,
+        })),
+      },
+    }),
+  );
+  assert.ok(plan.pose(2).root.position.y > plan.pose(0).root.position.y);
+  for (const { link } of spin)
+    assert.ok(Math.abs(plan.pose(2).travels[link] ?? 0) > 1, `${link} did not turn`);
 });

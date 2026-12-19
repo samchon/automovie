@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
+import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
 
 /**
  * The microphone stand sizes no source read gives, metres, each an estimate:

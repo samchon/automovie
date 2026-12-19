@@ -7,17 +7,71 @@ import type {
   IAutoMovieModelDraw,
   IAutoMovieModelFigures,
   IAutoMovieModelLaw,
+  IAutoMovieModelShapeLoft,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IModelCompilation } from "../internal/model-compiler/IModelCompilation";
 import { compileModelDeclaration } from "../internal/model-compiler/compileModelDeclaration";
+import { declareRectangularTube } from "../internal/model-compiler/declareRectangularTube";
 import { deriveModelDimension } from "../internal/model-compiler/deriveModelDimension";
 import { drawModel } from "../internal/model-compiler/drawModel";
+import { fitsModelValue } from "../internal/model-compiler/fitsModelValue";
 import { spreadModelFigures } from "../internal/model-compiler/spreadModelFigures";
 
 /** Computes models from what their families declare. */
 export namespace AutoMovieCoreModelCompiler {
+  /**
+   * Declare an open rectangular tube from Y = 0 to its height, in metres.
+   *
+   * Width and depth measure the outside along X and Z. The four walls have
+   * equal thickness. Compilation checks the resulting loft.
+   */
+  export function rectangularTube(
+    width: number,
+    height: number,
+    depth: number,
+    wall: number,
+  ): IAutoMovieModelShapeLoft {
+    return declareRectangularTube(width, height, depth, wall);
+  }
+
+  /**
+   * Check a dimension against the limits imposed by other parts.
+   *
+   * @param value Dimension in the same unit as the limits.
+   * @param range Optional bounds, inclusive unless marked open.
+   * @returns Whether the value is finite and meets every stated restriction.
+   */
+  export function fits(
+    value: number,
+    range: {
+      minimum?: number;
+      maximum?: number;
+      open?: "minimum" | "maximum" | "both";
+      whole?: boolean;
+    },
+  ): boolean {
+    return fitsModelValue(value, range);
+  }
+
+  /**
+   * Form a single-value band from a measurement subject to a lower limit.
+   * A draw compares the original input with this band and refuses a shortfall.
+   *
+   * @param measurement Measured dimension in the band's unit.
+   * @param band Lower limit, unit and source of the measurement.
+   * @returns A band fixed at the greater of the measurement and the limit.
+   */
+  export function fixedBand(
+    measurement: number,
+    band: Omit<IAutoMovieModelBand, "maximum">,
+  ): IAutoMovieModelBand {
+    const value: number = Math.max(measurement, band.minimum);
+    return { ...band, minimum: value, maximum: value };
+  }
+
   /**
    * Decide a variant's dimensions and choices.
    *
@@ -82,6 +136,63 @@ export namespace AutoMovieCoreModelCompiler {
     values: Readonly<Record<Dimension, number>>,
   ): number {
     return deriveModelDimension(law, values);
+  }
+
+  /**
+   * Loft one polygon through a series of axis scales and translations.
+   *
+   * @param outline Corresponding corners in local units, in winding order.
+   * @param sections Signed metres per unit on each axis and the origin of each
+   *   section in metres. An omitted offset starts at the part origin.
+   * @returns A solid loft declaration with the corners in part space.
+   */
+  export function scaledLoft(
+    outline: readonly (readonly [x: number, y: number, z: number])[],
+    sections: readonly {
+      scale: IAutoMovieVector3;
+      offset?: Partial<IAutoMovieVector3>;
+    }[],
+  ): IAutoMovieModelShapeLoft {
+    return {
+      type: "loft",
+      outer: sections.map(({ scale, offset }) =>
+        outline.map(([x, y, z]) => ({
+          x: x * scale.x + (offset?.x ?? 0),
+          y: y * scale.y + (offset?.y ?? 0),
+          z: z * scale.z + (offset?.z ?? 0),
+        })),
+      ),
+    };
+  }
+
+  /**
+   * Expand a normalized XY outline into rectangular sections centred on Z = 0.
+   *
+   * @param sections Each station's Y coordinate and its two X limits, in order.
+   * @param halfDepth Distance from the centre plane to either face in outline units.
+   * @param scale Metres per outline unit.
+   * @returns A solid loft declaration for the model compiler.
+   */
+  export function rectangularLoft(
+    sections: readonly (readonly [y: number, left: number, right: number])[],
+    halfDepth: number,
+    scale: number,
+  ): IAutoMovieModelShapeLoft {
+    const z: number = halfDepth * scale;
+    return {
+      type: "loft",
+      outer: sections.map(([station, left, right]) => {
+        const y: number = station * scale;
+        const x0: number = left * scale;
+        const x1: number = right * scale;
+        return [
+          { x: x0, y, z: -z },
+          { x: x1, y, z: -z },
+          { x: x1, y, z },
+          { x: x0, y, z },
+        ];
+      }),
+    };
   }
 
   /**

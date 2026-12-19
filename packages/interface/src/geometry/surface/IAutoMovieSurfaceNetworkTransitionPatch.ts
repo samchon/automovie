@@ -65,4 +65,7 @@ export interface IAutoMovieSurfaceNetworkTransitionPatch {
 
   /** The patch's rectangle in texture space; omitted, the sampler assigns one. */
   uv?: IAutoMovieSurfaceNetwork.IUvRect;
+
+  /** Optional semantic region name for the patch's cage faces. */
+  semanticTag?: string;
 }

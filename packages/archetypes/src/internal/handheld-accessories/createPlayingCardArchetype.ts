@@ -1,5 +1,5 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePlayingCard } from "../../props/equipment/AutoMovieArchetypePlayingCard";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { PLAYING_CARD } from "./PLAYING_CARD";
 import { declareTabletopSites } from "./declareTabletopSites";

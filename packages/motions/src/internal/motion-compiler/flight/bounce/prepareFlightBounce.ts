@@ -20,7 +20,7 @@ import type {
 
 import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../../../body-kinematics/humanPostureHeading";
-import { prepareAssembleHumanPosture } from "../../../body-kinematics/prepareAssembleHumanPosture";
+import { prepareAssembleSelectedHumanPosture } from "../../../body-kinematics/prepareAssembleSelectedHumanPosture";
 import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
@@ -89,7 +89,7 @@ export function prepareFlightBounce<Instant extends string>(
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const feet: readonly ["leftFoot", "rightFoot"] = ["leftFoot", "rightFoot"];
   const bones: IAutoMovieResolvedBones = preparePoseBones(body, feet)(
-    prepareAssembleHumanPosture(body)(entry).pose,
+    prepareAssembleSelectedHumanPosture(body, body.skeleton.bones)(entry).pose,
   );
   for (const side of feet) {
     const index: number = AutoMovieCoreBoneIndex[side];

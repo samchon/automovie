@@ -9,6 +9,7 @@ import type {
   IAutoMovieEnvironmentRideCar,
   IAutoMovieEnvironmentStation,
   IAutoMovieError,
+  IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -123,6 +124,128 @@ describe("draftEnvironmentRide", (): void => {
     assert.deepEqual(
       errors.map(({ path: where }) => where),
       ["entries.coaster.content.stations.finish"],
+    );
+    const metallic = refuse([
+      {
+        id: "coaster",
+        content: ride({
+          path,
+          stations: [
+            start,
+            { ...finish, finish: { ...GATE.finish, metallic: 0.55 } },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      metallic.map(({ path: where }) => where),
+      ["entries.coaster.content.stations.finish"],
+    );
+  });
+
+  it("paints metallic rail finishes, keeps an absent metallic at zero and shares equal materials", (): void => {
+    const base = {
+      color: "#696f7d",
+      roughness: 0.52,
+      material: "steel",
+    } as const;
+    const material = (metallic?: number): IAutoMovieMaterial => {
+      const placed = compile([
+        {
+          id: "coaster",
+          content: ride({
+            rail: {
+              ...RAIL,
+              finish: {
+                ...base,
+                ...(metallic === undefined ? {} : { metallic }),
+              },
+            },
+          }),
+        },
+      ]);
+      const track = placed.stage.set.find(
+        ({ node }) => node === "yard/coaster/track",
+      )!;
+      const model = placed.runtime.models.find(
+        ({ id }) => id === track.model,
+      )!;
+      return model.materials[0]!;
+    };
+    const omitted = material();
+    const zero = material(0);
+    const one = material(1);
+    const metal = material(0.55);
+    assert.equal(omitted.metallic, 0);
+    assert.deepEqual(zero, omitted);
+    assert.equal(one.metallic, 1);
+    assert.match(one.id, /-metal1(?:-|$)/);
+    assert.notEqual(one.id, omitted.id);
+    assert.equal(metal.metallic, 0.55);
+    assert.match(metal.id, /-metal0\.55(?:-|$)/);
+    assert.notEqual(metal.id, omitted.id);
+  });
+
+  it("refuses invalid metallic finish factors with truthful paths and no live result", (): void => {
+    for (const metallic of [
+      -0.1,
+      1.1,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+    ]) {
+      const finish = { ...RAIL.finish, metallic };
+      const content = ride({ rail: { ...RAIL, finish } });
+      const snapshot = structuredClone(content);
+      const memory = createEnvironmentMemory();
+      const result = compileEnvironment(
+        { id: "yard", entries: [{ id: "coaster", content }] },
+        memory,
+      );
+      assert.ok(!result.success);
+      assert.equal(result.value, null);
+      assert.deepEqual(content, snapshot);
+      assert.deepEqual(
+        result.errors.map(({ path }) => path),
+        ["entries.coaster.content.rail.finish"],
+      );
+      assert.deepEqual(result.errors[0]!.value, finish);
+      assert.ok(
+        result.errors[0]!.reason.includes(
+          `its metallic of ${metallic} lies outside 0 to 1`,
+        ),
+        result.errors[0]!.reason,
+      );
+      const valid = compileEnvironment(
+        {
+          id: "yard",
+          entries: [{ id: "coaster", content: ride({}) }],
+        },
+        memory,
+      );
+      assert.ok(valid.success, JSON.stringify(valid));
+    }
+    const station = refuse([
+      {
+        id: "coaster",
+        content: ride({
+          stations: [
+            {
+              ...GATE,
+              finish: { ...GATE.finish, metallic: -0.1 },
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      station.map(({ path }) => path),
+      ["entries.coaster.content.stations.gate.finish"],
+    );
+    assert.ok(
+      station[0]!.reason.includes(
+        "its metallic of -0.1 lies outside 0 to 1",
+      ),
+      station[0]!.reason,
     );
   });
 
@@ -239,6 +362,214 @@ describe("draftEnvironmentRide", (): void => {
       errors.map(({ path }) => path),
       ["entries.coaster.content.path.points.1"],
     );
+  });
+
+  it("refuses a non-finite rail width without a second finding for its gauge", (): void => {
+    const errors = refuse([
+      {
+        id: "coaster",
+        content: ride({ rail: { ...RAIL, width: Number.NaN } }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      ["entries.coaster.content.rail.width"],
+    );
+  });
+
+  it("refuses non-finite and negative ride fields in declaration order", (): void => {
+    const errors = refuse([
+      {
+        id: "coaster",
+        content: ride({
+          rail: { ...RAIL, height: Number.NaN },
+          stations: [
+            {
+              ...GATE,
+              length: 0,
+              width: Number.NaN,
+              thickness: -1,
+              gap: -0.1,
+              at: Number.NaN,
+              finish: { color: "red" },
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [
+        path.slice("entries.coaster.content.".length),
+        value,
+      ]),
+      [
+        ["rail.height", Number.NaN],
+        ["stations.gate.length", 0],
+        ["stations.gate.width", Number.NaN],
+        ["stations.gate.thickness", -1],
+        ["stations.gate.gap", -0.1],
+        ["stations.gate.at", Number.NaN],
+        ["stations.gate.finish", { color: "red" }],
+      ],
+    );
+  });
+
+  it("refuses a non-finite path and a tilted ride with a platform", (): void => {
+    const badPath = refuse([
+      {
+        id: "coaster",
+        content: ride({
+          path: {
+            points: [
+              { x: Number.NaN, y: 0, z: 0 },
+              { x: 0, y: 0, z: 10 },
+            ],
+            tilt: [Number.POSITIVE_INFINITY, 0],
+            up: { x: Number.NaN, y: 1, z: 0 },
+          },
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      badPath.map(({ path }) => path.slice("entries.coaster.content.".length)),
+      ["path.points.0", "path.tilt.0", "path.up"],
+    );
+    const tilted = refuse([
+      {
+        id: "coaster",
+        content: ride({}),
+        place: {
+          turn: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+        },
+      },
+    ]);
+    assert.deepEqual(
+      tilted.map(({ path }) => path),
+      ["entries.coaster.content.space"],
+    );
+    assert.match(tilted[0]!.reason, /leans/);
+  });
+
+  it("refuses a car with no measured part", (): void => {
+    const empty: IAutoMovieModel = {
+      id: "empty",
+      name: "empty",
+      origin: "generated",
+      parts: [],
+      skeleton: null,
+      body: null,
+      materials: [],
+      asset: null,
+    };
+    const errors = refuse([
+      {
+        id: "coaster",
+        content: ride({
+          cars: [
+            FRONT,
+            { ...REAR, model: { type: "compiled", model: empty } },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [["entries.coaster.content.cars.rear.model", "empty"]],
+    );
+    assert.match(errors[0]!.reason, /no measured part/);
+  });
+
+  it("refuses a boarding site that faces across the car or turns its back on the car's up", (): void => {
+    const rotated = (rotation: {
+      x: number;
+      y: number;
+      z: number;
+      w: number;
+    }): IAutoMovieModel => ({
+      ...CAR,
+      affordances: CAR.affordances!.map((site) =>
+        site.id === "board"
+          ? { ...site, frame: { ...site.frame, rotation } }
+          : site,
+      ),
+    });
+    const yaw = (degrees: number): { x: number; y: number; z: number; w: number } => {
+      const half: number = (degrees * Math.PI) / 360;
+      return { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) };
+    };
+    const entries = (model: IAutoMovieModel): IAutoMovieEnvironmentEntry[] => [
+      {
+        id: "coaster",
+        content: ride({
+          cars: [
+            { ...FRONT, model: { type: "compiled", model } },
+            REAR,
+          ],
+        }),
+      },
+    ];
+    compile(entries(rotated(yaw(180))));
+    for (const rotation of [
+      yaw(90),
+      yaw(270),
+      { x: 1, y: 0, z: 0, w: 0 },
+    ]) {
+      const errors = refuse(entries(rotated(rotation)));
+      assert.deepEqual(
+        errors.map(({ path }) => path),
+        ["entries.coaster.content.stations.gate"],
+      );
+      assert.match(
+        errors[0]!.reason,
+        /boarding site "board".*level, upward and side-aligned/,
+      );
+    }
+  });
+
+  it("refuses a boarding site that names no side or has no positive size", (): void => {
+    const withBoard = (
+      change: (site: NonNullable<IAutoMovieModel["affordances"]>[number]) => NonNullable<
+        IAutoMovieModel["affordances"]
+      >[number],
+    ): IAutoMovieModel => ({
+      ...CAR,
+      affordances: CAR.affordances!.map((site) =>
+        site.id === "board" ? change(site) : site,
+      ),
+    });
+    const centered = withBoard((site) => ({
+      ...site,
+      frame: {
+        ...site.frame,
+        translation: { ...site.frame.translation, x: 0 },
+      },
+    }));
+    const flat = withBoard((site) => ({ ...site, width: 0 }));
+    for (const [model, boarding, reason] of [
+      [CAR, "ghost", /no surface/],
+      [centered, "board", /lies on the middle/],
+      [flat, "board", /no positive width/],
+    ] as const) {
+      const errors = refuse([
+        {
+          id: "coaster",
+          content: ride({
+            cars: [
+              {
+                ...FRONT,
+                boarding,
+                model: { type: "compiled", model },
+              },
+            ],
+          }),
+        },
+      ]);
+      assert.deepEqual(
+        errors.map(({ path, value }) => [path, value]),
+        [["entries.coaster.content.cars.front.boarding", boarding]],
+      );
+      assert.match(errors[0]!.reason, reason);
+    }
   });
 });
 

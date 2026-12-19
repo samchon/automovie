@@ -23,7 +23,7 @@ import type { FlightIncomingPoint } from "../../airborne-motion/FlightIncomingPo
 import { prepareHumanFlightIncoming } from "../../airborne-motion/prepareHumanFlightIncoming";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
-import { refuseFlightLanding } from "../../jump/refuseFlightLanding";
+import { refuseFlightLanding } from "./refuseFlightLanding";
 import { prepareFindPreparedSegment } from "../../prepared-track-sampling/prepareFindPreparedSegment";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";

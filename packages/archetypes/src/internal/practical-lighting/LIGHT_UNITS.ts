@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLight } from "../../props/household/AutoMovieArchetypeLight";
+import type { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
 
 /** Common units for the saved practical-light measurement tables. */
 export const LIGHT_UNITS: Readonly<

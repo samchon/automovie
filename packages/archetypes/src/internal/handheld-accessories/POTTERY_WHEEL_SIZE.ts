@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePotteryWheel } from "../../props/household/AutoMovieArchetypePotteryWheel";
+import type { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
 
 /**
  * A potter's wheel with a centred clay form. No source is read: the head's

@@ -1,17 +1,18 @@
 /**
- * Write the gradient and Hessian of `|u x w|^2` over the six components
- * of `u` and `w`, and return its value.
+ * Write the gradient and, when given, the Hessian of `|u x w|^2` over the six
+ * components of `u` and `w`, and return its value.
  *
  * Codim-IPC 9c6cbe3a (Apache-2.0), `Math/Distance/EDGE_EDGE_MOLLIFIER.h`,
- * `Edge_Edge_Cross_Norm2` with its derivatives.
+ * `Edge_Edge_Cross_Norm2` with its derivatives. A null Hessian asks for the
+ * gradient alone.
  */
 export function differentiateGarmentCross(
   y: Float64Array,
   gradient: Float64Array,
-  hessian: Float64Array,
+  hessian: Float64Array | null,
 ): number {
   gradient.fill(0);
-  hessian.fill(0);
+  if (hessian) hessian.fill(0);
   let uu: number = 0;
   let uw: number = 0;
   let ww: number = 0;
@@ -25,6 +26,7 @@ export function differentiateGarmentCross(
     const w: number = y[3 + i]!;
     gradient[i] = 2 * (ww * u - uw * w);
     gradient[3 + i] = 2 * (uu * w - uw * u);
+    if (!hessian) continue;
     for (let j: number = 0; j < 3; ++j) {
       const same: number = i === j ? 1 : 0;
       hessian[9 * i + j] = 2 * (ww * same - w * y[3 + j]!);

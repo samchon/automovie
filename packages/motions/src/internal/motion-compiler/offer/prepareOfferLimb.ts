@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { readPhaseInstant } from "../../phase-clock/readPhaseInstant";
+import { readPhaseInstant } from "../timing/readPhaseInstant";
 import { prepareLimbOffer } from "./prepareLimbOffer";
 
 /**

@@ -5,6 +5,7 @@ import {
   AutoMovieCoreRigidTransform,
 } from "@automovie/core";
 import type {
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
@@ -22,13 +23,13 @@ import { describe, test } from "vitest";
 import { heldToolContext } from "../../../../internal/test/motions/heldToolContext";
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";
+import { prepareHumanAuthoringResult } from "../../../../internal/part-composition/prepareHumanAuthoringResult";
 import { preparedMotion } from "../../../../internal/test/motions/preparedMotion";
 import { readMotionFinding } from "../../../../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { AutoMovieMotionHumanHandFrame } from "../hand/AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanAuthoring } from "../pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
@@ -65,7 +66,7 @@ function show(
   part: IAutoMovieMotionHumanPreparedPart,
 ) {
   const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    prepareHumanAuthoringResult(context, {
       phases,
       base: preparedMotion.part(),
       parts: [part],
@@ -302,6 +303,51 @@ describe("trace commands prepared in a context", () => {
       const finding = readMotionFinding(refused);
       assert.equal(finding.kind, "parameter");
       assert.equal(finding.axis, "speed");
+    }
+  });
+});
+
+describe("trace variation and path start", () => {
+  /** amplitude returns a fresh nominal range carrying the authored scatter. */
+  test("amplitude returns a fresh nominal trace range with its path scatter", (): void => {
+    const first = AutoMovieMotionHumanTrace.amplitude();
+    assert.equal(first.novice, 1);
+    assert.equal(first.elite, 1);
+    assert.equal(first.axis, "path");
+    assert.deepEqual(first.scatter, [0.1, 0.05]);
+    first.novice = 0.5;
+    const second = AutoMovieMotionHumanTrace.amplitude();
+    assert.equal(second.novice, 1);
+    assert.notEqual(first, second);
+  });
+
+  /** start returns the path's first point as an offset in its own live frame. */
+  test("start reads the polyline's first point in the path's world frame", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context = motionActionContext(body, {});
+    const frame: IAutoMovieMotionFrameTarget = {
+      type: "world",
+      transform: {
+        position: { x: 1, y: 2, z: 3 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    };
+    const result = AutoMovieMotionHumanTrace.start(context, {
+      path: {
+        type: "polyline",
+        points: [
+          { x: 0.1, y: 0.2, z: 0.3 },
+          { x: 1.1, y: 0.2, z: 0.3 },
+        ],
+      },
+      frame,
+    });
+    assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+    const target = result.value;
+    assert.equal(target.type, "offset");
+    if (target.type === "offset") {
+      assert.deepEqual(target.transform.position, { x: 0.1, y: 0.2, z: 0.3 });
+      assert.deepEqual(target.of, frame);
     }
   });
 });

@@ -1,7 +1,13 @@
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.knockdown
 
-## @evidence ../../../../../src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.knockdown
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Template composition of being knocked down, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>` from `packages/motions/src/internal/human-reaction/balance/knockdown.ts#knockdown`. It states range-valued falling and seated intervals, the authored or one-second hold on the floor and one `lieDown` declaration routed through `sit` and `supine`.
+Motion template. Compiles once through AutoMovieMotionCompiler.human a physical lieDown composition on the entered base with the authored hold and manner, using cited SEATED and ROLLED ranges, phase names stroke and relax and an all-time reflex cut table; the Motion compiler solves the fall and floor contact.
 
-`packages/motions/src/internal/human-reaction/balance/knockdown/KNOCKDOWN.ts#KNOCKDOWN` takes that declaration as its base and is built by `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The compiler reads the ranges in `packages/motions/src/internal/phase-clock/measurePhaseLength.ts#measurePhaseLength` and computes the descent, floor contact and resting pose in `packages/motions/src/internal/base/baseLieDown.ts#baseLieDown`.
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanReaction.knockdown passes the lieDown route, phase range data, SEATED/ROLLED constants, AutoMovieMotionHumanCut table and compiled composition to the Motion compiler; it computes no fall trajectory or floor contact.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanReaction.knockdown declares: Compiles once through AutoMovieMotionCompiler.human a physical lieDown composition on the entered base with the authored hold and manner, using cited SEATED and ROLLED ranges, phase names stroke and relax and an all-time reflex cut table; the Motion compiler The public SDK feature cases in packages/motions/src/executable/cases/feature/reactionFeatures.ts ("startle", "grabbed", "shoved"); packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts ("records both feet and the seat", "sport balance recovery plan", "Start the capture response at the scheduled disturbance cue") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { baseSupport } from "../../base/baseSupport";
+import { prepareBaseSupport } from "../support/prepareBaseSupport";
 import type { IHumanOperationTiming } from "./IHumanOperationTiming";
 
 /** Time ordered supports by the moves between them that the compiler fits. */
@@ -13,7 +13,7 @@ export function timeHumanStances(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ISupportStances,
 ): IAutoMovieResult<IHumanOperationTiming, IAutoMovieMotionError, null> {
-  const fitted: ReturnType<typeof baseSupport> = baseSupport(context, props);
+  const fitted: ReturnType<typeof prepareBaseSupport> = prepareBaseSupport(context, props);
   if (!fitted.success) return { ...fitted, value: null };
   return {
     ...fitted,

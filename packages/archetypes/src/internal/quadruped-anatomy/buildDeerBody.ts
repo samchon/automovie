@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { DEER_BODY_CONSTRUCTION } from "./DEER_BODY_CONSTRUCTION";
 import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
 import { DEER_COHORTS_SKELETONS } from "./DEER_COHORTS_SKELETONS";
@@ -6,7 +6,6 @@ import type { DeerCohortsName } from "./DeerCohortsName";
 import type { IDeerCohortsMeasures } from "./IDeerCohortsMeasures";
 import type { IDeerCohortsSkeleton } from "./IDeerCohortsSkeleton";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
-import { scaleQuadrupedMeasure } from "./scaleQuadrupedMeasure";
 
 /**
  * A coarse adult Boso sika body with separately sampled same-sex skeletal
@@ -34,8 +33,7 @@ export function buildDeerBody(
 ): AutoMovieArchetypeQuadrupedBody.IBody {
   const m: Readonly<IDeerCohortsMeasures> = DEER_COHORTS_MEASURES[cohort];
   const bone: Readonly<IDeerCohortsSkeleton> = DEER_COHORTS_SKELETONS[cohort];
-  const ofHeight = (share: number): number =>
-    scaleQuadrupedMeasure(share, m.withers);
+  const ofHeight = (share: number): number => share * m.withers;
   const distal: number = ofHeight(DEER_BODY_CONSTRUCTION.distalLength);
   return buildQuadrupedBodyProfile({
     measures: {

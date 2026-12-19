@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanTextile.ts#AutoMovieMotionHumanTextile.tieShoelace
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanTextile.ts#AutoMovieMotionHumanTextile.tieShoelace
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for crossing, threading and tightening a shoelace. Paths are under `packages/motions/src/`. The method lists the `crossed`, `threaded` and `cinched` arrivals from the caller's strokes, with `cinched` decisive, for `internal/textile-actions/handleTextile.ts#handleTextile`. Each hand's grip is declared with `primitives/human/authoring/custody/AutoMovieMotionHumanGrip.ts#AutoMovieMotionHumanGrip.on` and performed through `internal/layered-action/performLayered.ts#performLayered` over the composition of `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The compiler computes the hands in `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`; the lace's self-contact belongs to the material simulation and is not computed here.
+Motion template. Composes the cross, thread and cinch strokes through src/internal/textile-actions/handleTextile.ts#handleTextile with the authored anchored course, named events and decisive cinched.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanTextile.tieShoelace delegates the authored two-hand strokes and contacts to handleTextile, which emits grip, transport and release declarations; the Motion compiler solves the hands and checks the declared contacts.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The source function `AutoMovieMotionHumanTextile.tieShoelace` crosses, threads and cinches a rooted shoelace by two free-end material particle grips through `crossed`, `threaded`, `cinched` and `released` and refuses an unanchored lace; its test `crosses, threads and cinches an anchored lace through two grips` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTextile.test.ts` specifies decisive `cinched`, crossed/threaded/cinched/released cue times 0.5, 0.75, 1 and 1.25 s, two hand grip contacts and the unanchored-lace refusal.

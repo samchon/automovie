@@ -1,6 +1,6 @@
-import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
-import type { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { createEquidArchetype } from "../equine-equipment/createEquidArchetype";
 import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";
 import { shapeEquineGaitedProfileArchetype } from "./shapeEquineGaitedProfileArchetype";

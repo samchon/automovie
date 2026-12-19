@@ -18,7 +18,7 @@ Write one `IAutoMovieMotionHumanComposition` from `@automovie/interface`.
 4. List the parts in the order they write. A later part overwrites an earlier one on the same joints. Use an `input` part for an operation that depends on the parameters.
 5. Where a part must be solved on the body an earlier part moved, name that part's slot in `over`. Where it must only wait for that part's success, name the slot in `requires`.
 6. State the policy: the decisive event, the cuts and the channels another action may take.
-7. Compile the composition once with the [compiler](../../../src/primitives/compiler/AutoMovieMotionCompiler.ts), outside the function that each occurrence calls.
+7. Compile the composition once with the [compiler](../../../src/compiler/AutoMovieMotionCompiler.ts), outside the function that each occurrence calls.
 8. In that function, turn the parameters into operations, bind them and return the result.
 
 Declare each clock and part by the operation that produces it, never as a [finished result](principle.md#what-a-template-or-primitive-never-holds).

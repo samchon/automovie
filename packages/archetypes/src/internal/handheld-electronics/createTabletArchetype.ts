@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeTablet } from "../../props/instrument/AutoMovieArchetypeTablet";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
 import { declareFacedDevice } from "./declareFacedDevice";
 import { drawHandheldDevice } from "./drawHandheldDevice";
 

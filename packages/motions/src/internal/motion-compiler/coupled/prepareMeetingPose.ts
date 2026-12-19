@@ -28,7 +28,7 @@ import type {
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { HUMAN_POSTURE_LIMBS } from "../../body-kinematics/HUMAN_POSTURE_LIMBS";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
-import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { prepareAssembleSelectedHumanPosture } from "../../body-kinematics/prepareAssembleSelectedHumanPosture";
 import { prepareDisplayHumanPosture } from "../../body-kinematics/prepareDisplayHumanPosture";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
@@ -134,8 +134,8 @@ export function prepareMeetingPose<Instant extends string>(
     prepareHumanBeneathObservation(context, phases.end);
   const display: ReturnType<typeof prepareDisplayHumanPosture> =
     prepareDisplayHumanPosture(body);
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
-    prepareAssembleHumanPosture(body);
+  const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> =
+    prepareAssembleSelectedHumanPosture(body, body.skeleton.bones);
   const frame: ReturnType<typeof prepareReferenceFrameAt> =
     prepareReferenceFrameAt(context, { target: props.frame });
   const trunk: ReadonlySet<string> = new Set(

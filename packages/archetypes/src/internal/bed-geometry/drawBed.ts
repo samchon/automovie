@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
+import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { BED_BANDS } from "./BED_BANDS";
 import { BED_UNITS } from "./BED_UNITS";
 import { MATTRESS_SIZES } from "./MATTRESS_SIZES";

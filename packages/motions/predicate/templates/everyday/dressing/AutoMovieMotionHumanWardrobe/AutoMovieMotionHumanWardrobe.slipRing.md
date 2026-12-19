@@ -1,5 +1,13 @@
 # src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.slipRing
 
-## @evidence ../../../../../src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.slipRing
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template sliding a ring onto a partner's finger; return type `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. Under `packages/motions/src/internal/`: `apparel/slipRing.ts#slipRing` builds the frame records, six phases and two operands. It looks up bone and site names with `apparel/slip-ring/fingerOf.ts#fingerOf` (reads a fixed table by name), uses the constants `apparel/SLIP_RING_SEAT.ts#SLIP_RING_SEAT` and `apparel/SLIP_RING_LINE_UP.ts#SLIP_RING_LINE_UP` (data), `wardrobe/declareHeldTravel.ts#declareHeldTravel` (builder) and `AutoMovieMotionHumanPhases.pause` (`phase-clock/readHumanPhasePause.ts#readHumanPhasePause`, data lookup). `apparel/SLIP_RING.ts#SLIP_RING` is the data composition lowered by `motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The motion compiler computes the palm and ring hands in `reach/reachArm.ts#reachArm` and `custody/custodyPlace.ts#custodyPlace`, and the times in `phase-clock/measurePhaseLength.ts#measurePhaseLength`.
+Motion template. Returns the prepared ring-slide action from src/internal/apparel/slipRing.ts#slipRing for the dresser, ring and partner's presented hand, composing brace, approach, slide and wear declarations; the Motion compiler solves the finger path.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanWardrobe.slipRing calls prepareSlipRing, which emits the authored phase lengths, brace contact, ring reach stages and custody transfer as declarations; no ring trajectory or clearance is computed locally.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanWardrobe.slipRing declares: Returns the prepared ring-slide action from src/internal/apparel/slipRing.ts#slipRing for the dresser, ring and partner's presented hand, composing brace, approach, slide and wear declarations; the Motion compiler solves the finger path. The public SDK feature cases in packages/motions/src/executable/cases/feature/ringFeatures.ts ("dress-slip-ring", "present", "slip") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

@@ -236,7 +236,62 @@ describe("prepareFlightLand", () => {
       { time: "end", end: "start" },
       "operands[0]",
     );
-    assert.equal(readMotionFinding(refused).axis, "operands[0].props.end");
+    const finding = readMotionFinding(refused);
+    assert.equal(finding.axis, "operands[0].props.end");
+    assert.equal(finding.kind, "parameter");
+    assert.equal(finding.value, 0);
+    assert.ok(
+      finding.feasible?.kind === "range" &&
+        finding.feasible.minimum === 1 &&
+        finding.feasible.maximum === 1 &&
+        finding.feasible.open === "minimum",
+    );
+  });
+
+  test("refuses an out-of-range depth, a target on the free foot, and a rising entry on one foot", async () => {
+    const { context, phases } = await fixture();
+    const deep = prepareFlightLand(
+      context,
+      phases,
+      { time: "start", end: "end", depth: 131 },
+      "operands[1]",
+    );
+    const deepFinding = readMotionFinding(deep);
+    assert.equal(deepFinding.kind, "parameter");
+    assert.equal(deepFinding.axis, "operands[1].props.depth");
+    assert.equal(deepFinding.value, 131);
+    assert.ok(deepFinding.feasible?.kind === "range" && deepFinding.feasible.maximum === 130);
+
+    const world = {
+      type: "world",
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    } as const;
+    const free = prepareFlightLand(
+      context,
+      phases,
+      { time: "start", end: "end", feet: "left", target: { right: world } },
+      "operands[1]",
+    );
+    const freeFinding = readMotionFinding(free);
+    assert.equal(freeFinding.kind, "reach");
+    assert.equal(freeFinding.axis, "operands[1].props.target");
+
+    const rising = await fixture({ velocity: { x: 0, y: 0.5, z: 0 } });
+    const lifted = prepareFlightLand(
+      rising.context,
+      rising.phases,
+      { time: "start", end: "end", feet: "left" },
+      "operands[1]",
+    );
+    const liftFinding = readMotionFinding(lifted);
+    assert.equal(liftFinding.kind, "parameter");
+    assert.equal(liftFinding.axis, "incoming descent");
+    assert.equal(liftFinding.value, -0.5);
+    assert.ok(
+      liftFinding.feasible?.kind === "range" &&
+        liftFinding.feasible.minimum === 0 &&
+        liftFinding.feasible.open === "minimum",
+    );
   });
 });
 

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeArrow } from "../../archery/AutoMovieArchetypeArrow";
+import type { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
 
 /**
  * Historical war arrow specimens whole, the default first:

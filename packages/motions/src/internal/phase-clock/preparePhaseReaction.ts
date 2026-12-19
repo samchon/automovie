@@ -13,8 +13,8 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import type { IHumanAnswerDecision } from "../motion-compiler/timing/IHumanAnswerDecision";
 import { decideHumanAnswer } from "../motion-compiler/timing/decideHumanAnswer";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { varyHumanQuantity } from "../seeded-variation/varyHumanQuantity";
-import { varyHumanReaction } from "../seeded-variation/varyHumanReaction";
+import { varyQuantity as varyHumanQuantity } from "../motion-compiler/variation/varyQuantity";
+import { varyReaction as varyHumanReaction } from "../motion-compiler/variation/varyReaction";
 import { reaction as drawReaction } from "../striking-timing/human-skill/reaction";
 import type { IPhaseTimingAnchor } from "./IPhaseTimingAnchor";
 import { findPhaseEvent } from "./findPhaseEvent";

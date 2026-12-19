@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFood } from "../../props/household/AutoMovieArchetypeFood";
+import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
 
 /**
  * An apple's stalk, metres: a construction estimate that no act reads and no

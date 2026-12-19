@@ -1,6 +1,6 @@
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import { TABLE_ADM } from "./TABLE_ADM";
 import { TABLE_EN527 } from "./TABLE_EN527";
 import { TABLE_NKBA } from "./TABLE_NKBA";

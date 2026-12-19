@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeDinghy } from "../../vehicles/water/AutoMovieArchetypeDinghy";
+import { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** A dinghy with its boom out, its sheet swung and its block lifted. */

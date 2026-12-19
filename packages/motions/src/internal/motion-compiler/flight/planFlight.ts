@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareBallistic } from "../../human-reaction/fall/prepare-human-fall/prepareBallistic";
+import { admitFlightTurns } from "./turns/admitFlightTurns";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
@@ -38,7 +39,6 @@ export function planFlight(
   path: string,
 ): IAutoMovieResult<IFlightPlan, IAutoMovieMotionError, null> {
   for (const [axis, given] of [
-    ["turns", props.turns],
     ["arrival", props.arrival],
     ["lift", props.lift],
   ] as const)
@@ -50,7 +50,16 @@ export function planFlight(
         reason: `the compiler has no flight service yet for a declared ${axis}`,
         fix: `fly without ${axis}`,
       }, context.offset);
-  const landing: NonNullable<typeof props.landing> = props.landing ?? "point";
+  if (props.turns !== undefined) {
+    const turns: ReturnType<typeof admitFlightTurns> = admitFlightTurns(
+      props.turns,
+      `${path}.turns`,
+      context.offset,
+    );
+    if (!turns.success) return turns;
+  }
+  const landing: NonNullable<typeof props.landing> =
+    props.landing ?? (props.turns === undefined ? "point" : "feet");
   if (landing === "hands" || landing === "body")
     return refuseHumanMotion({
       kind: "parameter",
@@ -82,8 +91,10 @@ export function planFlight(
       ? undefined
       : prepareReferenceFrameAt(context, { target: props.land })(0);
   if (target?.success === false) return withContactWarnings(target, point);
-  const plane: number = target?.value.position.y ?? release.lowest.y;
   const from: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(release.position, offset);
+  // Without a stated land, the landing part returns to its own take-off level:
+  // the flying point's level, or the soles' level for a foot landing.
+  const plane: number = target?.value.position.y ?? from.y;
   const drop: number = from.y - plane;
   const seconds: number = prepareBallistic(
     { position: from, velocity: release.velocity },
@@ -128,6 +139,7 @@ export function planFlight(
       gravity,
       seconds,
       offset,
+      plane,
       ...(apex > 0 && apex < seconds ? { apex } : {}),
     },
   }, point, target);

@@ -14,6 +14,7 @@ import type { IEnvironmentModel } from "../IEnvironmentModel";
 import { admitEnvironmentNumber } from "../admitEnvironmentNumber";
 import { admitEnvironmentSpan } from "../admitEnvironmentSpan";
 import { describeEnvironmentId } from "../describeEnvironmentId";
+import { FURNISH_SIDES } from "./FURNISH_SIDES";
 import type { IFurnishPiece } from "./IFurnishPiece";
 import type { IFurnishSet } from "./IFurnishSet";
 import type { IFurnishSite } from "./IFurnishSite";
@@ -203,6 +204,36 @@ function admitNumbers(
   path: string,
   report: (finding: IEnvironmentFinding) => void,
 ): void {
+  if (relation.type === "beside") {
+    const side: unknown = relation.side;
+    if (typeof side !== "string" || !Object.hasOwn(FURNISH_SIDES, side))
+      report({
+        kind: "parameter",
+        axis: `${path}.side`,
+        value: side,
+        reason: `"${String(side)}" is no side of a piece`,
+        fix: "state one of the sides of the piece",
+        feasible: { kind: "alternatives", values: Object.keys(FURNISH_SIDES) },
+      });
+    if (relation.faces !== undefined) {
+      const faces: unknown = relation.faces;
+      if (
+        typeof faces !== "string" ||
+        !["same", "opposite", "toward", "away"].includes(faces)
+      )
+        report({
+          kind: "parameter",
+          axis: `${path}.faces`,
+          value: faces,
+          reason: `"${String(faces)}" is no facing`,
+          fix: "state how the piece faces the other",
+          feasible: {
+            kind: "alternatives",
+            values: ["same", "opposite", "toward", "away"],
+          },
+        });
+    }
+  }
   const numbers: Record<string, readonly [number | undefined, number | null]> =
     {};
   if ("elevation" in relation) numbers.elevation = [relation.elevation, 0];
@@ -211,15 +242,32 @@ function admitNumbers(
   if ("heading" in relation) numbers.heading = [relation.heading, null];
   if ("along" in relation)
     admitEnvironmentSpan(`${path}.along`, relation.along, report);
-  if ("at" in relation) {
-    numbers["at.x"] = [relation.at?.x, null];
-    numbers["at.z"] = [relation.at?.z, null];
+  if (relation.type === "at") {
+    if (relation.at === undefined)
+      report({
+        kind: "parameter",
+        axis: `${path}.at`,
+        value: null,
+        reason: "the relation states no point",
+        fix: "state its x and z",
+      });
+    else {
+      numbers["at.x"] = [relation.at.x, null];
+      numbers["at.z"] = [relation.at.z, null];
+    }
+  } else if ("at" in relation && relation.at !== undefined) {
+    numbers["at.x"] = [relation.at.x, null];
+    numbers["at.z"] = [relation.at.z, null];
   }
   for (const [name, [value, minimum]] of Object.entries(numbers))
-    if (value !== undefined)
+    if (
+      value !== undefined ||
+      name === "at.x" ||
+      name === "at.z"
+    )
       admitEnvironmentNumber(
         `${path}.${name}`,
-        value,
+        value as number,
         { minimum, maximum: null, unit: name === "heading" ? "deg" : "m" },
         report,
       );
@@ -231,7 +279,7 @@ function admitFree(
   report: (finding: IEnvironmentFinding) => void,
 ): void {
   const names: Set<string> = new Set();
-  for (const { name, depth, width, minimumWidth, along } of spaces) {
+  for (const { name, side, depth, width, minimumWidth, along } of spaces) {
     const axis: string = `${path}.${name}`;
     const bad: string | null = names.has(name)
       ? `two free spaces are named "${name}"`
@@ -244,6 +292,16 @@ function admitFree(
         value: name,
         reason: bad,
         fix: "give each free space of the piece a name of its own",
+      });
+    const sideValue: unknown = side;
+    if (typeof sideValue !== "string" || !Object.hasOwn(FURNISH_SIDES, sideValue))
+      report({
+        kind: "parameter",
+        axis: `${axis}.side`,
+        value: sideValue,
+        reason: `"${String(sideValue)}" is no side of a piece`,
+        fix: "state one of the sides of the piece",
+        feasible: { kind: "alternatives", values: Object.keys(FURNISH_SIDES) },
       });
     if (width !== undefined && minimumWidth !== undefined)
       report({

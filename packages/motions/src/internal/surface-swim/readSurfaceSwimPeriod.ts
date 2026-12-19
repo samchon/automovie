@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { varyHumanQuantity } from "../seeded-variation/varyHumanQuantity";
+import { varyQuantity as varyHumanQuantity } from "../motion-compiler/variation/varyQuantity";
 
 /**
  * The seconds of one crawl or tread cycle for this swimmer and take, before

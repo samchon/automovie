@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeKerb } from "../../architecture/structure/AutoMovieArchetypeKerb";
+import type { AutoMovieArchetypeKerb } from "../../models/architecture/structure/AutoMovieArchetypeKerb";
 
 /** The discrete choice a raised step is made by. */
 export interface IKerbChoices {

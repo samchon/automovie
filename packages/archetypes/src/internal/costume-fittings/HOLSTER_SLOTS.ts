@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 
 /**
  * The slots of the kinds that have them: a quiver at most the 50 arrows the

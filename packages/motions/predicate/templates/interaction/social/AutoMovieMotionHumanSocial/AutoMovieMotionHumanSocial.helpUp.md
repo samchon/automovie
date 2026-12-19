@@ -1,5 +1,13 @@
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.helpUp
 
-## @evidence ../../../../../src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.helpUp
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `helpUp` returns a mutual record from `packages/motions/src/internal/coupled-choreography/humanCoupledHelpUp.ts#humanCoupledHelpUp`, in which helper and helped each perform `support` through four 0.65 s stances with a hand-to-palm grip, preferring postures from `packages/motions/src/internal/floor-support/recovery/GET_UP_POSES.ts#GET_UP_POSES`. The posture angles are provisional authored data. Support solving and weight transfer are left to the compiler.
+Motion template. It returns a mutual record casting `helper` and `helped`, both performing `support` with declared four-stance sequences, contact sets, preferred get-up poses and events up to standing.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls `src/internal/coupled-choreography/humanCoupledHelpUp.ts#humanCoupledHelpUp`, which only selects literal stance durations from `STANCE_SECONDS`, contact records and authored pose references from `GET_UP_POSES` for each role; the Motion compiler solves the hands, bodies and support.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanSocial.helpUp: Motion template. It returns a mutual record casting `helper` and `helped`, both performing `support` with declared four-stance sequences, contact sets, preferred get-up poses and events up to standing. The public SDK test `packages/motions/src/templates/interaction/social/AutoMovieMotionHumanSocial.test.ts` ("social helpUp casts helper and helped support actions on the authored hand") exercises `AutoMovieMotionHumanSocial.helpUp` directly and asserts that social helpUp casts helper and helped support actions on the authored hand.

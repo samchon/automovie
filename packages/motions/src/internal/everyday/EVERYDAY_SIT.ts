@@ -1,4 +1,4 @@
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { SIT_INTERRUPTS } from "./SIT_INTERRUPTS";

@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCarryBasket } from "../../props/container/AutoMovieArchetypeCarryBasket";
-import type { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
+import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
 import { TRAY_CLEARANCE } from "./TRAY_CLEARANCE";
 import { TRAY_GRIP } from "./TRAY_GRIP";
 import { TRAY_WALL } from "./TRAY_WALL";

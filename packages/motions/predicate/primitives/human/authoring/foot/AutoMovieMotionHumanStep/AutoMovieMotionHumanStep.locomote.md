@@ -1,5 +1,0 @@
-# src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.locomote
-
-## @evidence ../../../../../../src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.locomote
-
-Motion primitive. It declares travel in a mode, along a path or in place, through a medium or on terrain, by returning a `stepLocomote` record of the caller's mode, path, pace, facing, terrain, medium and window. It calls nothing. The motion compiler turns the mode into cycles and footfalls: `packages/motions/src/internal/step/stepLocomote.ts#stepLocomote` receives the `IAutoMovieMotionHumanPartStepLocomote`.

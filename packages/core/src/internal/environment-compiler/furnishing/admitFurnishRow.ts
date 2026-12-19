@@ -73,6 +73,27 @@ export function admitFurnishRow(
         { minimum: 1, maximum: row.count, unit: "", whole: true },
         report,
       );
+    const moveType: unknown = relation.type;
+    if (moveType !== "at") {
+      report({
+        kind: "parameter",
+        axis: `${axis}.relation.type`,
+        value: moveType,
+        reason: `"${String(moveType)}" is no move relation`,
+        fix: 'state an "at" relation',
+      });
+      continue;
+    }
+    if (relation.at === undefined) {
+      report({
+        kind: "parameter",
+        axis: `${axis}.relation.at`,
+        value: null,
+        reason: "the move states no point",
+        fix: "state its x and z",
+      });
+      continue;
+    }
     for (const [name, value, minimum] of [
       ["at.x", relation.at.x, null],
       ["at.z", relation.at.z, null],

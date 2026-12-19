@@ -1,4 +1,5 @@
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
+import type { IAutoMovieEnvironmentModelSource } from "./declaration/IAutoMovieEnvironmentModelSource";
 import type { IAutoMovieFurnishingClearance } from "./IAutoMovieFurnishingClearance";
 import type { IAutoMovieFurnishingRelation } from "./IAutoMovieFurnishingRelation";
 
@@ -11,8 +12,11 @@ import type { IAutoMovieFurnishingRelation } from "./IAutoMovieFurnishingRelatio
  * `place` with the override's absolute position.
  */
 export interface IAutoMovieFurnishingPiece {
-  /** Rigid model with its affordances, exposed as `<role>/<affordance id>`. */
-  readonly model: IAutoMovieModel;
+  /**
+   * Rigid model with its affordances, exposed as `<role>/<affordance id>`, or a
+   * compiled or declared source.
+   */
+  readonly model: IAutoMovieModel | IAutoMovieEnvironmentModelSource;
 
   /** Wall, facing or absolute placement in the room frame. */
   readonly place: IAutoMovieFurnishingRelation;

@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
+import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import { JUMP_ROPE_BANDS } from "./JUMP_ROPE_BANDS";
 import type { JumpRopeHandleDimension } from "./JumpRopeHandleDimension";
 
@@ -68,7 +68,7 @@ export function declareJumpRopeHandle(
         at: {
           part: "barrel",
           axes: "model",
-          align: { z: "max" },
+          align: { y: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
       },

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPartTravel,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import type { AutoMovieMotionHumanLocomotion } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";

@@ -1,5 +1,13 @@
 # src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.ts#AutoMovieMotionHumanGroup.manoeuvre
 
-## @evidence ../../../../../../src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.ts#AutoMovieMotionHumanGroup.manoeuvre
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive for a change of formation. It returns one `IAutoMovieMotionHumanManoeuvre.IPart` per member from `packages/motions/src/internal/group/groupManoeuvre.ts#groupManoeuvre`, which reads a named drill rule, the drill's step interval, wheel paces and room, and states a `reforming` movement with `packages/motions/src/internal/group/declareGroupFrames.ts#declareGroupFrames` over members listed by `packages/motions/src/internal/group/declareGroupWalker.ts#declareGroupWalker`. The function assigns no slot and computes no path. The member frames name a group spacing that no compiler operation reads today, so members cannot yet be moved by them.
+Motion primitive. Returns member frames from src/internal/group/groupManoeuvre.ts#groupManoeuvre, declaring the drill rule, formations, gait and cited wheel/interval data for the Motion compiler.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanGroup.manoeuvre delegates to groupManoeuvre, which resolves HUMAN_MANOEUVRES data and passes formation frames through declareGroupFrames and declareGroupWalker declarations without solving paths.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanGroup.manoeuvre declares one part per member with the chosen drill or authored rule, gait, pivot, timing, room and arrival rule. The public SDK test 'declares a manoeuvre per member with its named or authored drill, gait, pivot and arrival rule' in packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.test.ts verifies the square drill, custom rule, landing arrival, member frames and deterministic repeats.

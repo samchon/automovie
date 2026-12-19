@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanFace.ts#AutoMovieMotionHumanFace.applyLipstick
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanFace.ts#AutoMovieMotionHumanFace.applyLipstick
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for drawing a lipstick across the lips. Paths are under `packages/motions/src/`. The method selects the one-rub row `applyLipstick` of `internal/face-gestures/hand-to-face-rows/HABIT_ROWS.ts#HABIT_ROWS`; `internal/face-gestures/playFaceTask.ts#playFaceTask` states the rub from `internal/touch-contact/TOUCH_STROKES.ts#TOUCH_STROKES` across the face. The stroke and arm are computed in `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Draws a lipstick tip across the lips by delegating to AutoMovieMotionHumanFace.handToFace with HABIT_ROWS.applyLipstick and the authored hand or prop parameters.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanFace.applyLipstick calls handToFace with the cited lipstick row; the row's mouth target and stroke declarations are solved by the Motion compiler.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanFace.applyLipstick declares: Draws a lipstick tip across the lips by delegating to AutoMovieMotionHumanFace.handToFace with HABIT_ROWS.applyLipstick and the authored hand or prop parameters. The public SDK feature cases in packages/motions/src/executable/cases/feature/faceRestFeatures.ts ("habit", "rest"); packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanFace.test.ts ("everyday hand to face", "Hand-to-face rows preserve their cues, dwell and displayed contact", "Drinking and phone acts keep prop custody and their authored clocks") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

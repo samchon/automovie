@@ -1,7 +1,13 @@
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.dodge
 
-## @evidence ../../../../../src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.dodge
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Template that forwards to `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.step` with the literal direction `right` and one step, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. That step is `packages/motions/src/internal/striking-actions/playStep.ts#playStep`, which declares a shuffle through `packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.shuffle`, guard hands through `packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGuard.ts#AutoMovieMotionHumanGuard.hold` and a sided guard stance with `packages/motions/src/internal/guard-pose/actBySide.ts#actBySide` when a turn needs a pivot.
+Motion template. Delegates to AutoMovieMotionHumanStrike.step with direction right and one step for the authored step length, turn and guard, composing the striking template.
 
-It performs them with `packages/motions/src/internal/layered-action/performLayered.ts#performLayered`, whose layers are compositions built by `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The compiler computes foot travel in `packages/motions/src/internal/step/stepShuffleResult.ts#stepShuffleResult`.
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanReaction.dodge forwards the occurrence with the fixed right direction and single-step count to the strike-step template; the Motion compiler solves the step and guard.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanReaction.dodge declares: Delegates to AutoMovieMotionHumanStrike.step with direction right and one step for the authored step length, turn and guard, composing the striking template. The public SDK test packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts ("records both feet and the seat", "sport balance recovery plan", "Start the capture response at the scheduled disturbance cue") exercises this behavior through the public SDK and checks the compiled result.

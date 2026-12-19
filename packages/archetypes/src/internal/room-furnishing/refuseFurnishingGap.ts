@@ -1,3 +1,5 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
 import type { IArchetypeErrorInput } from "../seeded-parameters/IArchetypeErrorInput";
 
 /** The finding on a kit's gap below zero, or none. */
@@ -5,7 +7,7 @@ export function refuseFurnishingGap(
   axis: string,
   gap: number,
 ): Omit<IArchetypeErrorInput, "archetype">[] {
-  return gap >= 0
+  return AutoMovieCoreModelCompiler.fits(gap, { minimum: 0 })
     ? []
     : [
         {

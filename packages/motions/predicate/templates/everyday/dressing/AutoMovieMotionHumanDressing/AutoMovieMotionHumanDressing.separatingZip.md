@@ -1,5 +1,13 @@
 # src/templates/everyday/dressing/AutoMovieMotionHumanDressing.ts#AutoMovieMotionHumanDressing.separatingZip
 
-## @evidence ../../../../../src/templates/everyday/dressing/AutoMovieMotionHumanDressing.ts#AutoMovieMotionHumanDressing.separatingZip
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for a straight separating zipper. It returns `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. It calls `packages/motions/src/internal/fastening/prepareSeparatingZipAction.ts#prepareSeparatingZipAction` (builds declarations: four fixed authored lengths, one `handSeparatingZip` operand, the decisive cue by direction), which applies `packages/motions/src/internal/fastening/SEPARATING_ZIP.ts#SEPARATING_ZIP` (data composition from `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion` and `packages/motions/src/primitives/compiler/AutoMovieMotionCompiler.ts#AutoMovieMotionCompiler.human`). The motion compiler computes the pinches and sliders through `packages/motions/src/internal/fastening/prepareHumanSeparatingZip.ts#prepareHumanSeparatingZip`, dispatched by `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Returns the prepared separating-zip action from src/internal/fastening/prepareSeparatingZipAction.ts#prepareSeparatingZipAction for the fixed retainer, pin and pull sliders, composing supplied approach, stroke and settle phases; the Motion compiler solves the hands and contacts.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanDressing.separatingZip calls prepareSeparatingZipAction, which only composes authored phase lengths, grip/reach/contact declarations and custody handoff through the Motion compiler; it computes no hand path or clearance.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanDressing.separatingZip declares: Returns the prepared separating-zip action from src/internal/fastening/prepareSeparatingZipAction.ts#prepareSeparatingZipAction for the fixed retainer, pin and pull sliders, composing supplied approach, stroke and settle phases; the Motion compiler solves the The public SDK feature cases in packages/motions/src/executable/cases/feature/fastenFeatures.ts ("dress-separating-zip-close", "zip", "button") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

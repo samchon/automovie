@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSled } from "../../gym/AutoMovieArchetypeSled";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
 import { SLED_BANDS } from "./SLED_BANDS";
 import { SLED_MODELS } from "./SLED_MODELS";
 import { SLED_UNITS } from "./SLED_UNITS";

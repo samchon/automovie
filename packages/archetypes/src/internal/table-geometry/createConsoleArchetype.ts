@@ -6,9 +6,9 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeConsole } from "../../furniture/AutoMovieArchetypeConsole";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
 import { CONSOLE_BANDS } from "./CONSOLE_BANDS";
 import { CONSOLE_SIZES } from "./CONSOLE_SIZES";
 import { CONSOLE_UNITS } from "./CONSOLE_UNITS";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMirror } from "../../architecture/interior/AutoMovieArchetypeMirror";
+import type { AutoMovieArchetypeMirror } from "../../models/architecture/interior/AutoMovieArchetypeMirror";
 
 /** The discrete choices a mirror is made by. */
 export interface IMirrorChoices {

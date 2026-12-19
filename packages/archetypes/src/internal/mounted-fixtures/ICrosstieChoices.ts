@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeObstacle } from "../../architecture/structure/AutoMovieArchetypeObstacle";
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 
 /** The discrete choices a crosstie is made by. */
 export interface ICrosstieChoices {

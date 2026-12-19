@@ -5,10 +5,10 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
-import type { AutoMovieArchetypeEquinePackLoad } from "../../animals/equine/AutoMovieArchetypeEquinePackLoad";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquinePackLoad } from "../../models/animals/equine/AutoMovieArchetypeEquinePackLoad";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 
 type Dimension = AutoMovieArchetypeEquinePackLoad.Dimension;
 
@@ -24,7 +24,6 @@ export function prepareEquinePackLoadArchetype(
     horse.affordanceResult("leftLoad");
   if (!pad.success) return pad;
   // A side of the box is longer than nothing, so each band starts above zero.
-  const thickness: number = Math.max(load.thickness, Number.MIN_VALUE);
   const dimensions = AutoMovieCoreModelCompiler.draw<Dimension>({
     family: "packLoad",
     units: { length: "m", height: "m", thickness: "m" },
@@ -40,11 +39,11 @@ export function prepareEquinePackLoadArchetype(
         pad.value.depth!,
         "the pad's run down the side",
       ),
-      thickness: AutoMovieArchetypeBand.metres(
-        thickness,
-        thickness,
-        "the author's load",
-      ),
+      thickness: AutoMovieCoreModelCompiler.fixedBand(load.thickness, {
+        minimum: Number.MIN_VALUE,
+        unit: "m",
+        source: "the author's load",
+      }),
     },
   });
   if (!dimensions.success) return dimensions;

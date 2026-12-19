@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRacket } from "../../sport/equipment/AutoMovieArchetypeRacket";
+import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
 
 /**
  * Racket head thickness in metres. Padel uses the FIP overall limit. Other

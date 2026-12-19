@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePuck } from "../../sport/ball/AutoMovieArchetypePuck";
+import type { AutoMovieArchetypePuck } from "../../models/sport/ball/AutoMovieArchetypePuck";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { declareBallSites } from "./declareBallSites";
 

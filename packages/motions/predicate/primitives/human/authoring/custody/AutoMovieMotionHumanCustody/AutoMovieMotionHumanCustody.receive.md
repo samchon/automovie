@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.receive
 
-## @evidence ../../../../../../src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.receive
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares the receiving half of a hand-over. It returns an `IAutoMovieMotionHumanPartCustodyReceive`, the operand `custodyReceive` with its props, and calls no function.
+Motion primitive. It declares the receiver's half of a hand-over, the taking site and stages after the take; the Motion compiler solves the meeting contact and new custody.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` passes it to `packages/motions/src/internal/custody/custodyReceive.ts#custodyReceive`. A declined hand-over moves nothing. A withdrawn or mimed one only reaches toward the meeting. Otherwise the compiler checks that the offered prop can follow a hand and has a free site, then plans the grip with `packages/motions/src/internal/grip/planGrip.ts#planGrip`, trying the other end of a long handle when the first is out of reach, and adds a `taken` event when the clock has none.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and wraps the supplied props as the literal `custodyReceive` operation.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanCustody.receive: Motion primitive. It declares the receiver's half of a hand-over, the taking site and stages after the take; the Motion compiler solves the meeting contact and new custody. The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("custody receive keeps the receiving site and meeting") exercises `AutoMovieMotionHumanCustody.receive` directly and asserts that custody receive keeps the receiving site and meeting.

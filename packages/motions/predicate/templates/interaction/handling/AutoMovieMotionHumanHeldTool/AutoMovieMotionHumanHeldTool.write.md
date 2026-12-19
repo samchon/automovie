@@ -1,5 +1,13 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanHeldTool.ts#AutoMovieMotionHumanHeldTool.write
 
-## @evidence ../../../../../src/templates/interaction/handling/AutoMovieMotionHumanHeldTool.ts#AutoMovieMotionHumanHeldTool.write
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `write` returns a prepared-action result from `packages/motions/src/internal/surface-writing/prepareHeldToolWritingAction.ts#prepareHeldToolWritingAction`, which declares a phase per segment and a `traceAlong` of the pen tip through the authored vertices on the paper frame with a custody carry. The only edit to the points is setting the mark's height to the paper; the compiler times and follows the path.
+Motion template. It composes a held tool's carry, a timed `traceAlong` stroke over the pen tip's authored vertices in the paper frame, and approach/stroke/lift phases with each segment's seconds, decisive at `strokeStart`.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls `src/internal/surface-writing/prepareHeldToolWritingAction.ts#prepareHeldToolWritingAction`, which only maps authored segments, vertices and durations into phase records, a polyline trace operand and the precompiled `HELD_TOOL_WRITE` binding. The Motion compiler solves the pen, grip and traced path.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanHeldTool.write: Motion template. It composes a held tool's carry, a timed `traceAlong` stroke over the pen tip's authored vertices in the paper frame, and approach/stroke/lift phases with each segment's seconds, decisive at `strokeStart`. The concrete case `handling-write-stroke` in `packages/motions/src/executable/cases/feature/writingFeatures.ts` exercises `AutoMovieMotionHumanHeldTool.write` through the public motion composition.

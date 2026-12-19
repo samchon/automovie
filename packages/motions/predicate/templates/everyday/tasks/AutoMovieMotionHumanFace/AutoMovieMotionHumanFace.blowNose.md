@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanFace.ts#AutoMovieMotionHumanFace.blowNose
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanFace.ts#AutoMovieMotionHumanFace.blowNose
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for bowing to a tissue. Paths are under `packages/motions/src/`. The method copies the row `blowNose` of `internal/face-gestures/hand-to-face-rows/HABIT_ROWS.ts#HABIT_ROWS` with the caller's head bow and passes it to `handToFace`. `internal/face-gestures/playFaceTask.ts#playFaceTask` states half of the bow on the neck and half on the head as a pose declaration. The bow and the arm are computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Bows the head to meet a tissue or miming palm by delegating to AutoMovieMotionHumanFace.handToFace with HABIT_ROWS.blowNose carrying the authored head bow.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanFace.blowNose merges the authored head value into the cited blowNose row and calls handToFace; the Motion compiler solves the bow and nose contact.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanFace.blowNose declares: Bows the head to meet a tissue or miming palm by delegating to AutoMovieMotionHumanFace.handToFace with HABIT_ROWS.blowNose carrying the authored head bow. The public SDK feature cases in packages/motions/src/executable/cases/feature/faceRestFeatures.ts ("habit", "rest"); packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanFace.test.ts ("everyday hand to face", "Hand-to-face rows preserve their cues, dwell and displayed contact", "Drinking and phone acts keep prop custody and their authored clocks") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

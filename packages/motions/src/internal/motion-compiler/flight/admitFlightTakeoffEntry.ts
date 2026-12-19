@@ -19,7 +19,7 @@ import { admitHumanEntryPlanted } from "../../action-entry/admitHumanEntryPlante
 import { readHumanEntrySupport } from "../../action-entry/readHumanEntrySupport";
 import { fixedFlightSurface } from "../../flight/fixedFlightSurface";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { isLevelFlightSupport } from "../../jump/isLevelFlightSupport";
+import { isLevelFlightSupport } from "./isLevelFlightSupport";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
@@ -47,6 +47,7 @@ export function admitFlightTakeoffEntry(
   context: IAutoMovieMotionHumanActionContext,
   seconds: number,
   start: number,
+  declared?: Support,
 ): IAutoMovieResult<Record<AutoMovieHumanSide, Support>, IAutoMovieMotionError, null> {
   const filmTime: number = context.offset + start;
   const based = admitHumanEntryBase(context, ["standing"]);
@@ -89,6 +90,12 @@ export function admitFlightTakeoffEntry(
 
   const supports: Partial<Record<AutoMovieHumanSide, Support>> = {};
   const planes: IAutoMovieResult<number, IAutoMovieMotionError, null>[] = [];
+  const claimed: ReturnType<typeof fixedFlightSurface> | undefined =
+    declared === undefined ? undefined : fixedFlightSurface(context, declared);
+  if (claimed !== undefined) {
+    if (!claimed.success) return claimed;
+    planes.push(claimed);
+  }
   for (const side of ["left", "right"] as const) {
     const flat: IAutoMovieMotionHumanFoot.IPlacement = context.entry.feet[side];
     const ball: IAutoMovieVector3 = AutoMovieCoreVector3.add(
@@ -108,7 +115,17 @@ export function admitFlightTakeoffEntry(
         reason: `the ${side} foot must push off level ground or a fixed level prop`,
         fix: "stand both feet on level ground or a fixed level prop before the push",
       }, filmTime, ball);
-    const plane: ReturnType<typeof fixedFlightSurface> = fixedFlightSurface(context, bearing);
+    if (declared !== undefined && !sameSupport(declared, bearing))
+      return withContactWarnings(refuseHumanMotion({
+        kind: "base",
+        axis: "support",
+        value: declared,
+        feasible: { kind: "alternatives", values: [supportName(bearing)] },
+        reason: `the ${side} foot stands on ${supportName(bearing)}, not the declared support`,
+        fix: "state the support the feet already stand on, or omit it",
+      }, filmTime, ball), ...planes);
+    const support: Support = declared ?? bearing;
+    const plane: ReturnType<typeof fixedFlightSurface> = fixedFlightSurface(context, support);
     if (!plane.success) return withContactWarnings(plane, ...planes);
     planes.push(plane);
     const off: number = ball.y - plane.value;
@@ -118,7 +135,7 @@ export function admitFlightTakeoffEntry(
     )
       return withContactWarnings(refuseHumanMotion({
         kind: "base",
-        axis: `entry.${side}Foot`,
+        axis: declared === undefined ? `entry.${side}Foot` : "support",
         value: off,
         feasible: {
           kind: "range",
@@ -129,7 +146,7 @@ export function admitFlightTakeoffEntry(
         reason: `the ${side} foot must start flat with its ball on the level support it bears on`,
         fix: "settle both feet flat on their support before the push",
       }, filmTime, ball), ...planes);
-    supports[side] = bearing;
+    supports[side] = support;
   }
   return withContactWarnings(
     {
@@ -138,4 +155,28 @@ export function admitFlightTakeoffEntry(
     },
     ...planes,
   );
+}
+
+function sameSupport(
+  declared: Support,
+  entered: IAutoMovieMotionHumanActionContext["entry"]["supports"][number]["support"],
+): boolean {
+  if (entered.kind !== "ground" && entered.kind !== "prop") return false;
+  if (declared.kind !== entered.kind) return false;
+  if (declared.kind === "ground" && entered.kind === "ground")
+    return Math.abs(
+      (declared.frame?.position.y ?? declared.height ?? 0) -
+        (entered.frame?.position.y ?? entered.height ?? 0),
+    ) <= AutoMovieCoreFilmTolerance.SITE;
+  if (declared.kind === "prop" && entered.kind === "prop")
+    return declared.subject === entered.subject &&
+      declared.point === entered.point &&
+      declared.affordance === entered.affordance;
+  return false;
+}
+
+function supportName(support: Support): string {
+  return support.kind === "ground"
+    ? `ground at ${support.frame?.position.y ?? support.height ?? 0} m`
+    : `${support.subject}${support.point === undefined ? "" : `.${support.point}`}`;
 }

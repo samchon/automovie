@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBin } from "../../architecture/structure/AutoMovieArchetypeBin";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { BIN_MODELS } from "../street-fixtures/BIN_MODELS";
 import { BIN_UNITS } from "./BIN_UNITS";
 import type { IBinChoices } from "./IBinChoices";

@@ -1,5 +1,13 @@
 # src/templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks.ts#AutoMovieMotionHumanUtensilTasks.serviceWheel
 
-## @evidence ../../../../../src/templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks.ts#AutoMovieMotionHumanUtensilTasks.serviceWheel
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `serviceWheel` appends to the chain through `packages/motions/src/internal/workshop-actions/playHumanWheelService.ts#playHumanWheelService`: kneel, take and use the wrench, crank the jack, reseat the wheel, lower and retighten, walking between stations when given. It only orders existing templates with the authored parameters.
+Motion template. It appends a complete wheel-service sequence to a performer's chain—kneel, wrench pick-up and loosening turn, rest, jack raise, wheel take and reseat, jack lower, wrench re-pick and tightening turn, rest—with optional get-up, walk and kneel station plays.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls `src/internal/workshop-actions/playHumanWheelService.ts#playHumanWheelService`, which only orders existing template plays and builds their authored parameter records from the supplied wrench, jack, wheel, stroke and station data. The chain and Motion compiler prepare every action without a calculation in this template.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanUtensilTasks.serviceWheel: Motion template. It appends a complete wheel-service sequence to a performer's chain—kneel, wrench pick-up and loosening turn, rest, jack raise, wheel take and reseat, jack lower, wrench re-pick and tightening turn, rest—with optional get-up, walk and kneel station plays. The public SDK test `packages/motions/src/templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks.remaining.test.ts` ("utensil serviceWheel appends the complete wheel service sequence to a chain") exercises `AutoMovieMotionHumanUtensilTasks.serviceWheel` directly and asserts that utensil serviceWheel appends the complete wheel service sequence to a chain.

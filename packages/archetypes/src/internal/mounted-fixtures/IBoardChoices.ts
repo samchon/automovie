@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoard } from "../../architecture/structure/AutoMovieArchetypeBoard";
+import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
 
 /** The discrete choices a wall board is made by. */
 export interface IBoardChoices {

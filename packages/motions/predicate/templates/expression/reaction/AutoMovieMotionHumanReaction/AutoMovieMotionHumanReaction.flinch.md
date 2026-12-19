@@ -1,7 +1,13 @@
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.flinch
 
-## @evidence ../../../../../src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.flinch
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Template composition of a flinch, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>` from `packages/motions/src/internal/human-reaction/contact-response/flinch.ts#flinch`. It takes the authored intensity, else the manner's, else 1, and states a `trunkLean` away from the target through `packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanFrame.ts#AutoMovieMotionHumanFrame.of`, an `add` of neck flexion and two `freeHand` reaches from `packages/motions/src/internal/human-reaction/contact-response/flinch/declareFlinchCover.ts#declareFlinchCover`. Intensity is passed as a share of ranges; the compiler reads the ranges.
+Motion template. Compiles once through AutoMovieMotionCompiler.human a trunkLean, neck add and free-hand cover composition on the entered base, using the authored manner, target and intensity with cited flinch rise, return, lean, shift and duck ranges and fixed cut tables; the Motion compiler solves the flinch.
 
-`packages/motions/src/internal/human-reaction/contact-response/flinch/FLINCH.ts#FLINCH` is the composition, built by `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion` with cuts from `packages/motions/src/internal/action-cuts/defineHumanCuts.ts#defineHumanCuts`. Range durations are read by `packages/motions/src/internal/phase-clock/measurePhaseLength.ts#measurePhaseLength`; lean, angles and fists are solved by the compiler's `trunkLean`, `add` and `reachArm` operations.
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanReaction.flinch builds operands from FLINCH_RISE/RETURN/LEAN/SHIFT/DUCK data, declareFlinchCover declarations, AutoMovieMotionHumanFrame.of and AutoMovieMotionHumanCut tables; the authored intensity selects shares and no solver or pose fit runs in the template.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanReaction.flinch declares: Compiles once through AutoMovieMotionCompiler.human a trunkLean, neck add and free-hand cover composition on the entered base, using the authored manner, target and intensity with cited flinch rise, return, lean, shift and duck ranges and fixed cut tables; the The public SDK feature cases in packages/motions/src/executable/cases/feature/reactionFeatures.ts ("startle", "grabbed", "shoved"); packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts ("records both feet and the seat", "sport balance recovery plan", "Start the capture response at the scheduled disturbance cue") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

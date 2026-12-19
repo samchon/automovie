@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStageCasing } from "../../weapons/AutoMovieArchetypeStageCasing";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
 import { STAGE_CASING } from "./STAGE_CASING";
 import { declareStageCasing } from "./declareStageCasing";
 

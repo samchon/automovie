@@ -17,6 +17,7 @@ import { endModelBar } from "../endModelBar";
 import { placeModelAnchor } from "../placeModelAnchor";
 import type { IModelPartReading } from "../IModelPartReading";
 import { readModelPart } from "../readModelPart";
+import { reuseModelForm } from "../reuseModelForm";
 import { sizeModelOval } from "../shapes/sizeModelOval";
 import type { IModelSkinMesh } from "./IModelSkinMesh";
 import type { IModelSkinSection } from "./IModelSkinSection";
@@ -30,23 +31,7 @@ import { tubeModelSkin } from "./tubeModelSkin";
 
 /** Draws a `skin` over the placed parts it names, in the model's frame. */
 export const MODEL_SKIN_SERVICE: IModelLaidService<IAutoMovieModelShapeSkin> = {
-  reads: (shape: IAutoMovieModelShapeSkin): IModelLaidService.IReads => {
-    const parts: string[] = [];
-    const anchors: IAutoMovieModelAnchor[] = [];
-    for (const tube of shape.tubes)
-      if (tube.type === "cover") parts.push(...tube.parts, ...tube.bones);
-      else if (tube.type === "sections")
-        for (const { at, influences } of tube.sections) {
-          anchors.push(at);
-          parts.push(...influences.map(({ part }): string => part));
-        }
-      else {
-        parts.push(...tube.bars.map(({ part }): string => part));
-        for (const end of [tube.before, tube.before?.within, tube.after])
-          if (end !== undefined) parts.push(end.part);
-      }
-    return { parts, anchors };
-  },
+  reads: readsOf,
   lay: (
     context: IModelContext,
     _: IModelMember,
@@ -54,37 +39,101 @@ export const MODEL_SKIN_SERVICE: IModelLaidService<IAutoMovieModelShapeSkin> = {
   ): IModelLaidService.ILaid => {
     if (shape.tubes.length === 0)
       throw new Error("its skin has no piece to draw");
-    const mesh: IModelSkinMesh = {
-      positions: [],
-      normals: [],
-      indices: [],
-      influences: [],
-    };
-    for (const tube of shape.tubes)
-      if (tube.type === "cover")
-        coverModelSolids(
-          mesh,
-          tube.parts.flatMap((part: string) => corners(context, part)),
-          tube.bones.map((part: string) => ({
-            part,
-            axis: axisOf(context, part),
-          })),
-        );
-      else tubeModelSkin(mesh, tube, sectionsOf(context, tube));
-    return {
-      form: {
-        solids: [],
-        drawn: {
-          type: "mesh",
-          mesh: bindModelSkin(mesh, (part) => joint(context, part)),
-        },
-        surface: null,
-        nested: null,
+    const tubes: PreparedTube[] = shape.tubes.map(
+      (tube): PreparedTube =>
+        tube.type === "cover"
+          ? {
+              kind: "cover",
+              tube,
+              corners: tube.parts.flatMap((part: string) => corners(context, part)),
+              bones: tube.bones.map((part: string) => ({
+                part,
+                axis: axisOf(context, part),
+              })),
+            }
+          : {
+              kind: "tube",
+              tube,
+              sections: sectionsOf(context, tube),
+            },
+    );
+    const placements: object[] = [...new Set(readsOf(shape).parts)].map(
+      (part: string): object => {
+        const reading: IModelPartReading = readModelPart(context, part);
+        return {
+          part,
+          frame: reading.member.frame,
+          local: reading.frame,
+          ids: reading.ids,
+          solids: reading.solids,
+          drawn: reading.drawn,
+        };
       },
+    );
+    return {
+      form: reuseModelForm(
+        context,
+        "skin",
+        { shape, tubes, placements },
+        () => {
+          const mesh: IModelSkinMesh = {
+            positions: [],
+            normals: [],
+            indices: [],
+            influences: [],
+          };
+          for (const prepared of tubes)
+            if (prepared.kind === "cover")
+              coverModelSolids(mesh, prepared.corners, prepared.bones);
+            else tubeModelSkin(mesh, prepared.tube, prepared.sections);
+          return {
+            solids: [],
+            drawn: {
+              type: "mesh",
+              mesh: bindModelSkin(mesh, (part) => joint(context, part)),
+            },
+            surface: null,
+            nested: null,
+          };
+        },
+      ),
       frame: MODEL_ORIGIN,
     };
   },
 };
+
+type PreparedTube =
+  | {
+      kind: "cover";
+      tube: IAutoMovieModelShapeSkin.ICover;
+      corners: IAutoMovieVector3[];
+      bones: readonly { part: string; axis: ModelSegment }[];
+    }
+  | {
+      kind: "tube";
+      tube: IAutoMovieModelShapeSkin.IChain | IAutoMovieModelShapeSkin.ISections;
+      sections: IModelSkinSection[];
+    };
+
+function readsOf(
+  shape: IAutoMovieModelShapeSkin,
+): IModelLaidService.IReads {
+  const parts: string[] = [];
+  const anchors: IAutoMovieModelAnchor[] = [];
+  for (const tube of shape.tubes)
+    if (tube.type === "cover") parts.push(...tube.parts, ...tube.bones);
+    else if (tube.type === "sections")
+      for (const { at, influences } of tube.sections) {
+        anchors.push(at);
+        parts.push(...influences.map(({ part }): string => part));
+      }
+    else {
+      parts.push(...tube.bars.map(({ part }): string => part));
+      for (const end of [tube.before, tube.before?.within, tube.after])
+        if (end !== undefined) parts.push(end.part);
+    }
+  return { parts, anchors };
+}
 
 function sectionsOf(
   context: IModelContext,

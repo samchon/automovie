@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShot } from "../../sport/equipment/AutoMovieArchetypeShot";
+import type { AutoMovieArchetypeShot } from "../../models/sport/equipment/AutoMovieArchetypeShot";
 
 /** An iron ball resting on the floor. */
 export function declareShot(

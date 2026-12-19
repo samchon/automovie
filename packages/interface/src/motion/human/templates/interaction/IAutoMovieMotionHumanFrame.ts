@@ -5,6 +5,7 @@ import type { IAutoMovieRigidTransform } from "../../../../geometry/primitive/IA
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionFrameSample } from "../../../frame/IAutoMovieMotionFrameSample";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetSurfacePatch } from "../../../frame/IAutoMovieMotionFrameTargetSurfacePatch";
 import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
@@ -28,6 +29,95 @@ export interface IAutoMovieMotionHumanFrame {
 
 /** The props of `AutoMovieMotionHumanFrame`'s readers. */
 export namespace IAutoMovieMotionHumanFrame {
+  /** Ordered inputs held fixed while a frame plan is in use. */
+  export interface IInputs {
+    /** Target and facing to resolve on entry. */
+    target: [props: IOf];
+    /** Signed fraction of an entered body length. */
+    distance: [measure: "stature" | "hand" | "arm", share: number];
+    /** Arm-relative coordinates and optional outward clearance in metres. */
+    armOffset: [side: AutoMovieHumanSide, share: IAutoMovieVector3, radius?: number | undefined];
+    /** Prop conditions at the declared action second. */
+    affords: [props: IAffordsProps];
+    /** Frame whose up axis is tested at each read. */
+    level: [props: Pick<ILevelProps, "target">];
+    /** Material face sampled at each read. */
+    face: [props: Pick<IFaceProps, "prop" | "site">];
+    /** Moving target and its reference frame. */
+    relative: [props: Pick<IRelative, "target" | "in">];
+    /** Target whose world frame is read at each second, and the reaction delay. */
+    at: [props: Pick<IAt, "target" | "delay">];
+    /** Target whose world frame and its rates are read at each second, and the reaction delay. */
+    sample: [props: Pick<IAt, "target" | "delay">];
+    /** The two targets whose origins are measured apart at each second. */
+    separation: [props: Pick<IDistanceProps, "from" | "to">];
+    /** Cast constraints fixed across changing rays. */
+    hit: [props: Pick<IHit, "entity" | "distance" | "links" | "delay">];
+    /** Passage selection. */
+    doorway: [props: IDoorwayProps];
+    /** Supporting site. */
+    onTop: [props: IOnTopProps];
+    /** Board and instant for one sample. */
+    binding: [props: IBindingProps];
+    /** Board for repeated samples. */
+    bindings: [props: Pick<IBindingProps, "board">];
+    /** Board and tested edge. */
+    boardEdge: [props: IBoardEdgeProps];
+    /** Bar contact request. */
+    bar: [props: IBarProps];
+    /** Wall contact request. */
+    wall: [props: IWallProps];
+    /** Obstacle and landing constraints. */
+    beyond: [props: IBeyondProps];
+  }
+
+  /** One inspectable frame request independent of the action context. */
+  export type IQuery<K extends keyof IInputs = keyof IInputs> = {
+    [P in K]: { readonly type: P; readonly args: IInputs[P] };
+  }[K];
+
+  /** Binding results or live readers in action-local seconds. */
+  export interface IOutputs {
+    /** Resolved goal or refusal. */
+    target: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null>;
+    /** Signed metres. */
+    distance: number;
+    /** Side-oriented offset in metres. */
+    armOffset: IAutoMovieVector3;
+    /** Whether all prop conditions hold. */
+    affords: boolean;
+    /** World up agreement. */
+    level: (t: number) => IAutoMovieResult<boolean, IAutoMovieMotionError, null>;
+    /** Opening if the contact exposes one. */
+    face: (t: number) => IAutoMovieResult<IFace | null, IAutoMovieMotionError, null>;
+    /** Target transform in the reference frame. */
+    relative: (t: number) => IPlaceResult;
+    /** World frame of the target. */
+    at: (t: number) => IPlaceResult;
+    /** World frame of the target with its velocity, angular velocity and acceleration. */
+    sample: (t: number) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null>;
+    /** Metres between the two origins. */
+    separation: (t: number) => IAutoMovieResult<number, IAutoMovieMotionError, null>;
+    /** Contact frame from the supplied ray. */
+    hit: (ray: Pick<IHit, "from" | "direction" | "time">) => IPlaceResult;
+    /** Positioned passage. */
+    doorway: IDoorwayResult;
+    /** Containment on the support. */
+    onTop: (query: IOnTopQuery) => IAutoMovieResult<boolean, IAutoMovieMotionError, boolean | null>;
+    /** Paired bindings at one time. */
+    binding: IBindingResult;
+    /** Paired bindings retaining their entry assignment. */
+    bindings: (t: number) => IBindingResult;
+    /** Whether the chosen edge bites at the stated snow level. */
+    boardEdge: (query: IBoardEdgeQuery) => IAutoMovieResult<boolean, IAutoMovieMotionError, null>;
+    /** Bar contact in world space. */
+    bar: IPlaceResult;
+    /** Wall contact in world space. */
+    wall: IPlaceResult;
+    /** Place across the obstacle in world space. */
+    beyond: IPlaceResult;
+  }
+
   /**
    * A displayed hand contact to verify after placement.
    */

@@ -10,6 +10,7 @@ import type {
   IAutoMovieEnvironmentFurnishing,
   IAutoMovieEnvironmentPiece,
   IAutoMovieEnvironmentRelation,
+  IAutoMovieEnvironmentRelationAt,
   IAutoMovieEnvironmentSpan,
   IAutoMovieError,
   IAutoMovieModel,
@@ -669,6 +670,259 @@ describe("draftEnvironmentFurnishing", (): void => {
     assert.equal(new Set(result.value.stage.set.map(({ model }) => model)).size, 1);
     stands(result.value, "two/sofa", { x: 9, y: 0, z: -1 });
   });
+
+  it("refuses non-finite at, gap and heading values", (): void => {
+    const errors = refuse(
+      room([
+        piece("sofa", SOFA, { type: "wall", wall: "-z" }),
+        piece("table", TABLE, {
+          type: "beside",
+          piece: "sofa",
+          side: "front",
+          gap: Number.NaN,
+        }),
+        piece("cup", CUP, {
+          type: "on",
+          piece: "table",
+          site: "top",
+          at: { x: Number.NaN, z: Number.POSITIVE_INFINITY },
+          heading: Number.NEGATIVE_INFINITY,
+        }),
+        piece("lamp", CUP, {
+          type: "at",
+          at: { x: 0, z: 0 },
+          heading: Number.POSITIVE_INFINITY,
+        }),
+      ]),
+    );
+    assert.deepEqual(
+      errors.map(({ path, value }) => [
+        path.slice("entries.room.content.pieces.".length),
+        value,
+      ]),
+      [
+        ["table.relation.gap", Number.NaN],
+        ["cup.relation.heading", Number.NEGATIVE_INFINITY],
+        ["cup.relation.at.x", Number.NaN],
+        ["cup.relation.at.z", Number.POSITIVE_INFINITY],
+        ["lamp.relation.heading", Number.POSITIVE_INFINITY],
+      ],
+    );
+  });
+
+  it("refuses a free space that states both width and minimumWidth", (): void => {
+    const errors = refuse(
+      room([
+        {
+          ...piece("sofa", SOFA, { type: "at", at: { x: 0, z: 0 } }),
+          clear: [
+            {
+              name: "reach",
+              side: "front",
+              depth: 0.5,
+              width: 1,
+              minimumWidth: 0.8,
+            },
+          ],
+        },
+      ]),
+    );
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [["entries.room.content.pieces.sofa.clear.reach.minimumWidth", 0.8]],
+    );
+  });
+
+  it("refuses two keepClear areas with one name", (): void => {
+    const errors = refuse({
+      type: "furnishing",
+      room: { type: "size", width: 3.8, depth: 3 },
+      keepClear: [
+        {
+          id: "door",
+          outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 },
+        },
+        {
+          id: "door",
+          outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 },
+        },
+      ],
+    });
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [["entries.room.content.keepClear.door", "door"]],
+    );
+    assert.match(errors[0]!.reason, /two areas are named "door"/);
+  });
+
+  it("refuses a relation at with no point and a row move that is not at", (): void => {
+    const errors = refuse({
+      type: "furnishing",
+      room: { type: "size", width: 5, depth: 5 },
+      pieces: [
+        piece("sofa", SOFA, {
+          type: "at",
+        } as unknown as IAutoMovieEnvironmentRelation),
+      ],
+      rows: [
+        {
+          id: "desk",
+          count: 1,
+          aisle: 1,
+          pieces: [
+            piece("table", TABLE, { type: "at", at: { x: 0, z: 0 } }),
+          ],
+          moves: [
+            {
+              number: 1,
+              piece: "table",
+              relation: {
+                type: "wall",
+                wall: "-z",
+              } as unknown as IAutoMovieEnvironmentRelationAt,
+            },
+          ],
+        },
+      ],
+    });
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [
+        ["entries.room.content.pieces.sofa.relation.at", null],
+        ["entries.room.content.rows.desk.moves.0.relation.type", "wall"],
+      ],
+    );
+  });
+
+  it("refuses an unknown room branch", (): void => {
+    const errors = refuse({
+      type: "furnishing",
+      room: { type: "circle" } as unknown as IAutoMovieEnvironmentFurnishing["room"],
+    });
+    assert.deepEqual(
+      errors.map(({ path, value }) => [path, value]),
+      [["entries.room.content.room.type", "circle"]],
+    );
+  });
+
+  it("places a piece on every side of another with each facing", (): void => {
+    const host = piece("host", HOST, { type: "at", at: { x: 0, z: 0 } });
+    const cases: readonly [
+      side: "front" | "back" | "left" | "right",
+      faces: "same" | "opposite" | "toward" | "away",
+      at: IAutoMovieVector3,
+      front: IAutoMovieVector3,
+    ][] = [
+      ["front", "same", { x: 0, y: 0, z: 0.85 }, { x: 0, y: 0, z: 1 }],
+      ["front", "opposite", { x: 0, y: 0, z: 0.85 }, { x: 0, y: 0, z: -1 }],
+      ["front", "toward", { x: 0, y: 0, z: 0.85 }, { x: 0, y: 0, z: -1 }],
+      ["front", "away", { x: 0, y: 0, z: 0.85 }, { x: 0, y: 0, z: 1 }],
+      ["back", "same", { x: 0, y: 0, z: -0.85 }, { x: 0, y: 0, z: 1 }],
+      ["back", "opposite", { x: 0, y: 0, z: -0.85 }, { x: 0, y: 0, z: -1 }],
+      ["back", "toward", { x: 0, y: 0, z: -0.85 }, { x: 0, y: 0, z: 1 }],
+      ["back", "away", { x: 0, y: 0, z: -0.85 }, { x: 0, y: 0, z: -1 }],
+      ["left", "same", { x: 1.45, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }],
+      ["left", "opposite", { x: 1.45, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }],
+      ["left", "toward", { x: 1.35, y: 0, z: 0 }, { x: -1, y: 0, z: 0 }],
+      ["left", "away", { x: 1.35, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }],
+      ["right", "same", { x: -1.45, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }],
+      ["right", "opposite", { x: -1.45, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }],
+      ["right", "toward", { x: -1.35, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }],
+      ["right", "away", { x: -1.35, y: 0, z: 0 }, { x: -1, y: 0, z: 0 }],
+    ];
+    for (const [side, faces, at, front] of cases) {
+      const place = compile({
+        type: "furnishing",
+        room: { type: "size", width: 10, depth: 10 },
+        pieces: [
+          host,
+          piece("guest", GUEST, {
+            type: "beside",
+            piece: "host",
+            side,
+            gap: 0.25,
+            faces,
+          }),
+        ],
+      });
+      stands(place, "room/guest", at, front);
+    }
+  });
+
+  it("widens a free space to minimumWidth only when its side is narrower", (): void => {
+    for (const clear of [
+      { name: "reach", side: "front" as const, depth: 0.5, width: 0.9 },
+      { name: "reach", side: "front" as const, depth: 0.5, minimumWidth: 0.9 },
+    ]) {
+      const place = compile(
+        room([
+          {
+            ...piece("shelf", SHELF, {
+              type: "wall",
+              wall: "-z",
+              along: { align: "start" },
+              withClear: true,
+            }),
+            clear: [clear],
+          },
+        ]),
+      );
+      stands(place, "room/shelf", { x: -1.9 + 0.45, y: 0, z: -1.35 });
+    }
+    const narrower = compile(
+      room([
+        {
+          ...piece("shelf", SHELF, {
+            type: "wall",
+            wall: "-z",
+            along: { align: "start" },
+            withClear: true,
+          }),
+          clear: [
+            { name: "reach", side: "front", depth: 0.5, minimumWidth: 0.2 },
+          ],
+        },
+      ]),
+    );
+    stands(narrower, "room/shelf", { x: -1.9 + 0.25, y: 0, z: -1.35 });
+  });
+
+  it("refuses invalid sides, facings, clear sides and span alignments", (): void => {
+    const errors = refuse(
+      room([
+        {
+          ...piece("sofa", SOFA, { type: "at", at: { x: 0, z: 0 } }),
+          clear: [
+            {
+              name: "aisle",
+              side: "up" as never,
+              depth: 0.5,
+            },
+          ],
+        },
+        piece("chair", CHAIR, {
+          type: "beside",
+          piece: "sofa",
+          side: "diagonal" as never,
+          faces: "sideways" as never,
+          along: { align: "tip" as never, own: "root" as never },
+        }),
+      ]),
+    );
+    assert.deepEqual(
+      errors.map(({ path, value }) => [
+        path.slice("entries.room.content.pieces.".length),
+        value,
+      ]),
+      [
+        ["sofa.clear.aisle.side", "up"],
+        ["chair.relation.side", "diagonal"],
+        ["chair.relation.faces", "sideways"],
+        ["chair.relation.along.align", "tip"],
+        ["chair.relation.along.own", "root"],
+      ],
+    );
+  });
 });
 
 /** Where a frame stands and which way its front looks. */
@@ -757,6 +1011,8 @@ function surface(
 }
 
 const SOFA: IAutoMovieModel = box("sofa", 2, 0.8, 1);
+const HOST: IAutoMovieModel = box("host", 2, 0.5, 1);
+const GUEST: IAutoMovieModel = box("guest", 0.4, 0.4, 0.2);
 const SHELF: IAutoMovieModel = box("shelf", 0.5, 1.8, 0.3);
 const CHAIR: IAutoMovieModel = box("chair", 0.5, 0.9, 0.5);
 const CUP: IAutoMovieModel = box("cup", 0.1, 0.1, 0.1);

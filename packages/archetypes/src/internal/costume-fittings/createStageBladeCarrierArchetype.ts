@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageBladeCarrier } from "../../models/weapons/AutoMovieArchetypeStageBladeCarrier";
 import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
 import { HOLSTER_BLADES } from "../wearable-geometry/HOLSTER_BLADES";
 import { HOLSTER_OPTIONS } from "../wearable-geometry/HOLSTER_OPTIONS";

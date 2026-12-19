@@ -1,7 +1,13 @@
 # src/primitives/human/perform/AutoMovieMotionTracks.ts#AutoMovieMotionTracks.hydrate
 
-## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionTracks.ts#AutoMovieMotionTracks.hydrate
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Playback reader over baked samples. It calls `packages/motions/src/internal/motion-tracks/hydrateMotionTracks.ts#hydrateMotionTracks`, which indexes the samples by their exact second, refuses a duplicate second and returns the packet with a lookup.
+Motion playback sample reader. Indexes the baked samples into constant-time lookup through src/internal/motion-tracks/hydrateMotionTracks.ts#hydrateMotionTracks and returns the playback reader with its verdict packet.
 
-It only rearranges data the compiler's film already produced; no sample is interpolated or recomputed.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionTracks.hydrate calls hydrateMotionTracks, which builds a Map, rejects duplicate sample times and returns a lookup closure; it stores and reads supplied snapshots only, computing no motion values.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionTracks.hydrate indexes baked samples into constant-time lookup with the baked verdict packet. The public SDK test 'hydrates exact sample lookup and refuses duplicate or missing seconds' in packages/motions/src/primitives/human/perform/AutoMovieMotionTracks.test.ts verifies the packet and exact sample references returned at baked times, refusal of duplicate sample times on hydration and a RangeError for an unsampled time.

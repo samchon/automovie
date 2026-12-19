@@ -1,5 +1,13 @@
 # src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.tipHat
 
-## @evidence ../../../../../src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.tipHat
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template lifting and reseating a worn hat; returns `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. `packages/motions/src/internal/apparel/tipHat.ts#tipHat` (declaration builder) states the brim site, worn and lifted frames with the literal ratio 1/3 of a head radius, a `gripOn` operand and four `aimed`/`transport` phases, then applies `packages/motions/src/internal/apparel/TIP_HAT.ts#TIP_HAT`, a data composition with literal `stand` and `walk` cuts, lowered through `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion` and `AutoMovieMotionCompiler.human`. The motion compiler holds and re-places the hat in `packages/motions/src/internal/grip/gripOn.ts#gripOn` and times each travel in `packages/motions/src/internal/phase-clock/measurePhaseLength.ts#measurePhaseLength`.
+Motion template. Returns the prepared hat lift and reseat from src/internal/apparel/tipHat.ts#tipHat for the wearer, worn hat and acting hand, composing grip, reach and custody declarations for the Motion compiler.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanWardrobe.tipHat delegates to prepareTipHat, whose helper composes only the authored hat phases, contacts and custody events; the Motion compiler solves the lift and seating.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanWardrobe.tipHat declares: Returns the prepared hat lift and reseat from src/internal/apparel/tipHat.ts#tipHat for the wearer, worn hat and acting hand, composing grip, reach and custody declarations for the Motion compiler. The public SDK feature cases in packages/motions/src/executable/cases/feature/dressFeatures.ts ("dress-tip-hat", "pickUp", "dress") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

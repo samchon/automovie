@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelLaw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
+import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
 import { MICROPHONE_ESTIMATES } from "./MICROPHONE_ESTIMATES";
 
 /**

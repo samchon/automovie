@@ -3,13 +3,12 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
+import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 import { LONG_GUN_FORE_END } from "../stage-mechanisms/LONG_GUN_FORE_END";
 import { LONG_GUN_NAMES } from "../stage-mechanisms/LONG_GUN_NAMES";
 import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { LONG_GUN_BARREL_RADIUS } from "./LONG_GUN_BARREL_RADIUS";
-import { sumDrawnSizes } from "./sumDrawnSizes";
 
 /**
  * A long gun along `+Z` from its butt plate at the origin, the barrel's line at
@@ -42,18 +41,16 @@ export function declareLongGun(
     Record<AutoMovieArchetypeLongGun.Dimension, number>
   >;
   const steel: string = "#2c2f33";
-  const breech: number = sumDrawnSizes(0, [1, length], [-1, barrel]);
+  const breech: number = length - barrel;
   // The stock ends behind the grip by the room a hand takes.
-  const neck: number = sumDrawnSizes(-0.175, [1, pull]);
+  const neck: number = pull - 0.175;
   const root: number =
-    kind === "carbine"
-      ? sumDrawnSizes(-0.012, [1, neck], [-1, travel])
-      : sumDrawnSizes(-0.02, [1, neck]);
-  const wristEnd: number = sumDrawnSizes(-0.08, [1, pull]);
-  const receiver: number = sumDrawnSizes(0.1, [1, breech], [-1, pull]);
-  const foreBack: number = sumDrawnSizes(-0.1, [1, hold]);
-  const foreFront: number = sumDrawnSizes(0.1, [1, hold]);
-  const trigger: number = sumDrawnSizes(-0.055, [1, pull]);
+    kind === "carbine" ? neck - travel - 0.012 : neck - 0.02;
+  const wristEnd: number = pull - 0.08;
+  const receiver: number = breech - pull + 0.1;
+  const foreBack: number = hold - 0.1;
+  const foreFront: number = hold + 0.1;
+  const trigger: number = pull - 0.055;
   const comb: number = -0.035;
   const rear = { part: "barrel", align: { y: "min" }, axes: "model" } as const;
   const muzzle = {

@@ -23,8 +23,8 @@ import { test } from "vitest";
 import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 import { AutoMovieMotionLegged } from "./AutoMovieMotionLegged";
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
-import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { AutoMovieMotionFactory } from "../../compiler/AutoMovieMotionFactory";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionFactory } from "../../../compiler/AutoMovieMotionFactory";
 import { AutoMovieMotionQuadrupedGait } from "./AutoMovieMotionQuadrupedGait";
 
 type Kind = "dog" | "cat" | "camel";

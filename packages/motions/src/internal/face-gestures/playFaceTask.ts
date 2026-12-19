@@ -20,6 +20,7 @@ import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reac
 import { AutoMovieMotionHumanRepeat } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanRepeat";
 import { actBySide } from "../guard-pose/actBySide";
 import { interrupts } from "../held-prop/hand-to-face/interrupts";
+import type { ILayeredAction } from "../layered-action/ILayeredAction";
 import { performLayered } from "../layered-action/performLayered";
 import type { ITouchStroke } from "../touch-contact/ITouchStroke";
 import { TOUCH_STROKES } from "../touch-contact/TOUCH_STROKES";
@@ -54,6 +55,21 @@ export function playFaceTask(
       : p.kind.type === "named"
         ? ROWS[p.kind.name]
         : p.kind.row;
+  return performLayered<Instant>(
+    context,
+    { ...declareFaceTask(p, row, false), overlay: true },
+    row.region === null && row.view !== "level"
+      ? ["walk", declareFaceTask(p, row, true)]
+      : undefined,
+  );
+}
+
+/** Declare a complete clock and its goals for one viewing posture. */
+function declareFaceTask(
+  p: IAutoMovieMotionHumanHandToFace.IParams,
+  row: IAutoMovieMotionHumanHandToFaceRows.IRow,
+  walking: boolean,
+): Omit<ILayeredAction<Instant>, "overlay" | "chained"> {
   const point: string | undefined = p.point ?? row.point;
   const form: ITouchStroke = TOUCH_STROKES[row.kind];
   const still: boolean =
@@ -75,7 +91,7 @@ export function playFaceTask(
       row,
       region,
       side,
-      context.carrier?.name === "walk",
+      walking,
     );
     if (prop === undefined)
       return {
@@ -282,9 +298,8 @@ export function playFaceTask(
           true,
         );
 
-  return performLayered<Instant>(context, {
+  return {
     family: "handToFace",
-    overlay: true,
     decisive: row.at,
     interrupts,
     timing: {
@@ -357,7 +372,7 @@ export function playFaceTask(
               })),
           ]),
     ],
-  });
+  };
 }
 
 function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {

@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanRitual.ts#AutoMovieMotionHumanRitual.signOfCross
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanRitual.ts#AutoMovieMotionHumanRitual.signOfCross
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for the sign of the cross, returning a prepared result. Paths are under `packages/motions/src/`. `internal/ritual/signOfCross.ts#signOfCross` declares five phases, aimed by frames from one body site to the next, and one `reachArm` operand with a goal per region, then hands them to the composition `internal/ritual/SIGN_OF_CROSS.ts#SIGN_OF_CROSS`, built by `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. No pose or time is computed here; the motion compiler times the phases and solves the arm through `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Returns the prepared cross-touch sequence from src/internal/ritual/signOfCross.ts#signOfCross for the authored hand and Latin or Byzantine rite, composing the forehead, sternum and shoulder touch declarations and return for the Motion compiler.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanRitual.signOfCross delegates to ritualSignOfCross, which emits the ordered touch regions, fingertip contact stages and rest return declarations; the Motion compiler solves each arm reach and contact.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanRitual.signOfCross declares: Returns the prepared cross-touch sequence from src/internal/ritual/signOfCross.ts#signOfCross for the authored hand and Latin or Byzantine rite, composing the forehead, sternum and shoulder touch declarations and return for the Motion compiler. The public SDK feature cases in packages/motions/src/executable/cases/feature/mannerFeatures.ts ("cross", "genuflect", "kneel") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

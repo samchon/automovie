@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import { HANDHELD_DEVICE_PHONE_SOURCE } from "./HANDHELD_DEVICE_PHONE_SOURCE";
 import { HANDHELD_DEVICE_REMOTE_SOURCE } from "./HANDHELD_DEVICE_REMOTE_SOURCE";
 

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
+import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
 import { PROJECTILE_ASH } from "./PROJECTILE_ASH";
 
 /**

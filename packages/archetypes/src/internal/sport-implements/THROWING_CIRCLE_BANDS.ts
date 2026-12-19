@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeThrowingCircle } from "../../sport/field/AutoMovieArchetypeThrowingCircle";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
 import { THROWING_CIRCLE_MASS } from "../track-apparatus/THROWING_CIRCLE_MASS";
 import { THROWING_CIRCLE_RULES_SOURCE } from "../track-apparatus/THROWING_CIRCLE_RULES_SOURCE";
 

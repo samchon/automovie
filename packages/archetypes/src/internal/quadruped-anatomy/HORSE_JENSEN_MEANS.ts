@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 
 /** The measured warmbloods' means every equid's size is anchored on. */
 export const HORSE_JENSEN_MEANS: Readonly<AutoMovieArchetypeEquine.IMeans> = {

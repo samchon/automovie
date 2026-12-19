@@ -1,5 +1,13 @@
 # src/primitives/human/authoring/timing/AutoMovieMotionHumanRepeat.ts#AutoMovieMotionHumanRepeat.start
 
-## @evidence ../../../../../../src/primitives/human/authoring/timing/AutoMovieMotionHumanRepeat.ts#AutoMovieMotionHumanRepeat.start
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Public read of where a repeated stroke begins, for an approach goal. It returns `IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null>` and forwards to `packages/motions/src/internal/repeat-placement/readHumanRepeatStart.ts#readHumanRepeatStart`. A between, slide or pivot stroke's stated target comes back unchanged. A trace asks the compiler's `packages/motions/src/internal/trace/traceStart.ts#traceStart` and a meeting its `packages/motions/src/internal/motion-compiler/coupled/findMeetingPlace.ts#findMeetingPlace`. A twist, an aim, a joint stroke or an orbit is refused. Nothing here solves a pose.
+Motion primitive. Reads the stroke's first point or frame through src/internal/motion-compiler/timing/readRepeatStart.ts#readRepeatStart for the authored repeated stroke; the Motion compiler supplies the frame or the parameter refusal.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanRepeat.start delegates directly to the compiler's readRepeatStart service and performs no stroke-goal inspection or point extraction itself.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanRepeat.start reads the first point or frame where a repeated stroke begins. The public SDK test 'reports where each repeated stroke starts and refuses a stroke that starts where the hand already is' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanRepeat.test.ts verifies start readings for between, slide, pivot and trace strokes and the refusal when a stroke starts at the hand's existing place.

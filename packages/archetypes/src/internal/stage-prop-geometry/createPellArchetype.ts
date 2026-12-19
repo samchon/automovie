@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePell } from "../../weapons/AutoMovieArchetypePell";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
 import { PELL_BANDS } from "./PELL_BANDS";
 import { PELL_UNITS } from "./PELL_UNITS";
 import { declarePell } from "./declarePell";

@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWall } from "../../architecture/building/AutoMovieArchetypeWall";
+import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
 import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";
 
 /**

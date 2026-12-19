@@ -1,7 +1,14 @@
 # src/primitives/human/perform/AutoMovieMotionHumanStyle.ts#AutoMovieMotionHumanStyle.reaches
 
-## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionHumanStyle.ts#AutoMovieMotionHumanStyle.reaches
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Report on declarations: which stated style preferences fill an action's own control. It calls `packages/motions/src/internal/human-performance-reading/human-performance-style/reaches.ts#reaches`.
+Motion primitive. Returns the declared reach report for each style preference against an action family and its parameters, consulting src/internal/human-performance-reading/human-performance-style/admits.ts#admits for the manner vocabulary table.
 
-That function and `reachArmSwing`, `reachEffort` and `reachManner` beside it only test whether the family admits a preference and whether the authored parameters already set it. They read the family name, the parameters and the style, never a body, scene or neighbouring action, so there is no value the compiler would have to recompute.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanStyle.reaches inspects only the supplied family, authored params and style record using admits' static vocabulary lookup; it returns applied, explicit or unsupported records and derives no pose, timing or body-dependent value.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+
+AutoMovieMotionHumanStyle.reaches declares which style and skill preferences each action family honors, which ones its parameters fix explicitly, and which it does not support. The public SDK tests in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanStyle.test.ts exercise the reached, explicit and unsupported outcomes for each action family through the public SDK.

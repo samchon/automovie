@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { INFUSION_STAND_SOURCE } from "./INFUSION_STAND_SOURCE";
 
 /** The band of each of an infusion stand's free dimensions. */

@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.ts#AutoMovieMotionHumanGroup.assistedTransferBody
 
-## @evidence ../../../../../../src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.ts#AutoMovieMotionHumanGroup.assistedTransferBody
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive for one role of a helped change of seats, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>` from `packages/motions/src/internal/assisted-transitions/prepareAssistedTransferRole.ts#prepareAssistedTransferRole`.
+Motion primitive. Prepares the performer's shared-transfer role through src/internal/assisted-transitions/prepareAssistedTransferRole.ts#prepareAssistedTransferRole, which declares the role's grip, support and clock for the Motion compiler.
 
-That function declares the shared clock with `packages/motions/src/internal/assisted-transitions/declareAssistedTransferClock.ts#declareAssistedTransferClock` and, for the helped person, the seat supports with `packages/motions/src/internal/assisted-transitions/declareAssistedTransferSupport.ts#declareAssistedTransferSupport`. Contacts, the grip, the reach and the keyed postures are declarations. The motion compiler solves them inside `packages/motions/src/internal/assisted-transitions/ASSISTED_TRANSFER_HELPER.ts#ASSISTED_TRANSFER_HELPER` or `packages/motions/src/internal/assisted-transitions/ASSISTED_TRANSFER_HELPED.ts#ASSISTED_TRANSFER_HELPED`, the compositions built by `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanGroup.assistedTransferBody delegates to prepareAssistedTransferRole and its declareAssistedTransferClock and declareAssistedTransferSupport helpers, which only assemble the role's declarations from parameters and cited seat-transfer timing.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanGroup.assistedTransferBody prepares the helper or helped body on the shared transfer clock. The public SDK test 'prepares the assisted transfer helper on the shared transfer clock' in packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.test.ts verifies the 1.4 s end, clasped event, contacts and repeatable result through the public SDK.

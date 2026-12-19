@@ -1,4 +1,4 @@
-import { AutoMovieArchetypePram } from "../../vehicles/land/AutoMovieArchetypePram";
+import { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** A pram drawn at seeds 1 and 5: its drawn length and handle height hold on the model. */

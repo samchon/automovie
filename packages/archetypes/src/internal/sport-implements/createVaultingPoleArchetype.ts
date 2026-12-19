@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeVaultingPole } from "../../sport/equipment/AutoMovieArchetypeVaultingPole";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
 import { VAULTING_POLE_BANDS } from "./VAULTING_POLE_BANDS";
 import { VAULTING_POLE_SERIES } from "./VAULTING_POLE_SERIES";
 import { VAULTING_POLE_UNITS } from "./VAULTING_POLE_UNITS";

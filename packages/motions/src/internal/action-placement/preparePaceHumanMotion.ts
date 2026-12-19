@@ -44,13 +44,13 @@ import { span } from "./span";
  * the whole time it needs. The slower time reaches the template through the
  * action's time scale (`IAutoMovieMotionHumanActionContext.tempo`).
  */
-export function preparePaceHumanMotion<Motion, Fallback = Motion>(
+export function preparePaceHumanMotion<Motion, Fallback = Motion, P extends object = object>(
   prepare: (
-    context: IAutoMovieMotionHumanActionContext,
+    context: IAutoMovieMotionHumanActionContext<P>,
   ) => IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback>,
   placing: boolean = false,
 ): (
-  context: IAutoMovieMotionHumanActionContext,
+  context: IAutoMovieMotionHumanActionContext<P>,
   previous?: IPreparePaceHumanMotionResults,
   armTrial?: IAlignedArmTrial,
 ) => IPreparePaceHumanMotionPaced<IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback | null>> {
@@ -61,7 +61,7 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
     previous: Trial | undefined;
   };
   return (
-    context: IAutoMovieMotionHumanActionContext,
+    context: IAutoMovieMotionHumanActionContext<P>,
     previous?: IPreparePaceHumanMotionResults,
     armTrial?: IAlignedArmTrial,
   ): IPreparePaceHumanMotionPaced<Outcome> => {
@@ -71,7 +71,7 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
       sources: readonly Trial[],
       earlier: IPreparePaceHumanMotionResults | undefined,
     ): IPreparePaceHumanMotionPaced<Outcome> {
-      const paced: IAutoMovieMotionHumanActionContext =
+      const paced: IAutoMovieMotionHumanActionContext<P> =
         tempo === first
           ? context
           : preserveHumanSettlement(context, { ...context, tempo });

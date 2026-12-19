@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeLoad } from "../../furniture/AutoMovieArchetypeLoad";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
 import { LOAD_CONTENTS } from "./LOAD_CONTENTS";
 
 const EURO: string =

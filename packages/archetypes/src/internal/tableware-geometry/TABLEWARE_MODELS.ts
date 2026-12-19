@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTableware } from "../../props/household/AutoMovieArchetypeTableware";
+import type { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
 
 /**
  * Whole round-plate and platter measurements. Each row keeps one model's

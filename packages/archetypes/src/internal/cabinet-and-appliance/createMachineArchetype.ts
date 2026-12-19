@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeMachine } from "../../architecture/interior/AutoMovieArchetypeMachine";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { createAtmArchetype } from "./createAtmArchetype";
 import { createPayStationArchetype } from "./createPayStationArchetype";
 import { createVendingMachineArchetype } from "./createVendingMachineArchetype";

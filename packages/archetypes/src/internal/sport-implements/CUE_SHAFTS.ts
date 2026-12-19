@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeCue } from "../../sport/equipment/AutoMovieArchetypeCue";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMovieArchetypeCue";
 
 /** Each cue shaft's tip diameter, metres. */
 export const CUE_SHAFTS: Readonly<Record<AutoMovieArchetypeCue.Shaft, Readonly<{ tip: number }>>> = {

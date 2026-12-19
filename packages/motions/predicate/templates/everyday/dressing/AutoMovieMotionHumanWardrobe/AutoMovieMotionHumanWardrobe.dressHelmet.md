@@ -1,5 +1,13 @@
 # src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.dressHelmet
 
-## @evidence ../../../../../src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.dressHelmet
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template lowering a rigid helmet; returns `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. `packages/motions/src/internal/wardrobe/wardrobeDressHelmet.ts#wardrobeDressHelmet` takes four fixed authored phases from `packages/motions/src/internal/wardrobe/declareWardrobeOverheadClock.ts#declareWardrobeOverheadClock` (declaration builder), states one `reachOverHead` operand and applies `packages/motions/src/internal/wardrobe/WARDROBE_OVERHEAD.ts#WARDROBE_OVERHEAD` (data composition with `packages/motions/src/internal/wardrobe/WARDROBE_RECOVERY_CUTS.ts#WARDROBE_RECOVERY_CUTS`), lowered by `prepareBuiltinMotion` and `AutoMovieMotionCompiler.human`. The route, clearance and both arms are computed by the motion compiler in `packages/motions/src/internal/apparel/overhead/prepareHumanReachOverHead.ts#prepareHumanReachOverHead`.
+Motion template. Returns the prepared helmet lift and seat from src/internal/wardrobe/wardrobeDressHelmet.ts#wardrobeDressHelmet for the helmet and authored lift, lower, seat and recover seconds, composing lift, two-hand support and custody declarations.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanWardrobe.dressHelmet delegates to wardrobeDressHelmet, which emits the authored phase durations and reach, grip and wear declarations; the Motion compiler solves the clearance and placement.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanWardrobe.dressHelmet declares: Returns the prepared helmet lift and seat from src/internal/wardrobe/wardrobeDressHelmet.ts#wardrobeDressHelmet for the helmet and authored lift, lower, seat and recover seconds, composing lift, two-hand support and custody declarations. The public SDK feature cases in packages/motions/src/executable/cases/feature/helmetFeatures.ts ("helmet-put-on", "helmet") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

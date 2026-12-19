@@ -13,7 +13,7 @@ import type {
 import { fixedFlightSurface } from "../../flight/fixedFlightSurface";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { refuseFlightLanding } from "../../jump/refuseFlightLanding";
+import { refuseFlightLanding } from "./refuseFlightLanding";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IFlightLandFeet } from "./IFlightLandFeet";
 import { prepareFlightLandFeet } from "./prepareFlightLandFeet";

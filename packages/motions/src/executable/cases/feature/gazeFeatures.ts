@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -273,11 +273,9 @@ function act(
   IAutoMovieMotionHumanPrepared | null
 > {
   return (context) =>
-    AutoMovieMotionHumanAuthoring.prepareResult<
+    AutoMovieMotionCompiler.human<
       "delay" | "approach" | "contact" | "release"
-    >(
-      context,
-      {
+    >({
         type: "human",
         timing: {
           type: "sequence",
@@ -293,17 +291,15 @@ function act(
         base: { type: "entered", props: {} },
         parts: [{ type: "input", operation: "lookAt", index: 0 }],
         policy: { decisive: "contact" },
-      },
-      {
-        operands: [
-          AutoMovieMotionHumanLook.at<"approach" | "contact" | "end">({
-            start: "approach",
-            end: "end",
-            ...look,
-          }),
-        ],
-      },
-    );
+    })(context, {
+      operands: [
+        AutoMovieMotionHumanLook.at<"approach" | "contact" | "end">({
+          start: "approach",
+          end: "end",
+          ...look,
+        }),
+      ],
+    });
 }
 
 /** A target as the point a look is turned to. */

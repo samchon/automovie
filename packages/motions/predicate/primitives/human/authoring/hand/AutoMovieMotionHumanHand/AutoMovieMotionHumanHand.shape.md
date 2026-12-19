@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.shape
 
-## @evidence ../../../../../../src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.shape
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares the fingers of one hand holding a named shape over a window, optionally curled. It returns an `IAutoMovieMotionHumanPartHandShape`, the operand `handShape` with its props, and calls no function.
+Motion primitive. It declares a finger-only `handShape` with the named shape, optional curl and window; the Motion compiler solves the digit angles and checks clearances.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` serves it with `packages/motions/src/internal/hand/handShape.ts#handShape`. The compiler takes the shape's joint table, adds the curl to the four fingers, clamps each joint to the body's range and writes a replacing joint track over the influence of the window.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and returns the literal `{ type: "handShape", props }` record unchanged.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanHand.shape: Motion primitive. It declares a finger-only `handShape` with the named shape, optional curl and window; the Motion compiler solves the digit angles and checks clearances. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand shape keeps the hand, shape, curl and window") exercises `AutoMovieMotionHumanHand.shape` directly and asserts that hand shape keeps the hand, shape, curl and window.

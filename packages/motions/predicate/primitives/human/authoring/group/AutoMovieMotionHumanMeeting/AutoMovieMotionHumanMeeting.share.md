@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.ts#AutoMovieMotionHumanMeeting.share
 
-## @evidence ../../../../../../src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.ts#AutoMovieMotionHumanMeeting.share
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive names the place each role takes in one kind of shared contact. It forwards to `packages/motions/src/internal/meeting-contacts/declareHumanMeetingShare.ts#declareHumanMeetingShare`, which gives every role a frame target of type `meeting` and copies the width, dwell and amplitude of the kind from `packages/motions/src/internal/meeting-contacts/HUMAN_MEETING_KINDS.ts#HUMAN_MEETING_KINDS`. It computes no point.
+Motion primitive. It declares a shared meeting's per-role meeting frame targets, width, dwell and optional amplitude; the Motion compiler finds the meeting place from both bodies and places each role's surface.
 
-The compiler computes the place when a goal reads the frame: `packages/motions/src/internal/motion-compiler/coupled/readMeetingFrame.ts#readMeetingFrame` checks the cast and each role's hand, solves the shared meeting from both bodies or the named point, and turns the contact by the kind's facing.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls `src/internal/meeting-contacts/declareHumanMeetingShare.ts#declareHumanMeetingShare`, which reads the literal row of `HUMAN_MEETING_KINDS` and maps role names to meeting frame target records. It computes no point or timing.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanMeeting.share: Motion primitive. It declares a shared meeting's per-role meeting frame targets, width, dwell and optional amplitude; the Motion compiler finds the meeting place from both bodies and places each role's surface. The public SDK test `packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanRepeat.test.ts` ("reports where each repeated stroke starts and refuses a stroke that starts where the hand already is") exercises `AutoMovieMotionHumanMeeting.share` directly and asserts that reports where each repeated stroke starts and refuses a stroke that starts where the hand already is.

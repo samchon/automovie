@@ -1,7 +1,13 @@
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.stagger
 
-## @evidence ../../../../../src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.stagger
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Template composition of catching a push with steps, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>` from `packages/motions/src/internal/human-reaction/balance/stagger.ts#stagger`. It declares an `answerForce` part with outcome `step` through `packages/motions/src/primitives/human/authoring/balance/AutoMovieMotionHumanForce.ts#AutoMovieMotionHumanForce.respond`, naming the source by `packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanFrame.ts#AutoMovieMotionHumanFrame.of`, and asks the clock to take its interval lengths from the operation itself.
+Motion template. Compiles once through AutoMovieMotionCompiler.human a physical answerForce step composition on the enteredStanding base for the authored target and speed and manner, using AutoMovieMotionHumanForce.respond, PUSH_INTERRUPTS and an all-time reflex cut table; the Motion compiler solves the catch steps.
 
-The composition is `packages/motions/src/internal/human-reaction/balance/stagger/STAGGER.ts#STAGGER`, built by `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion` over an entered standing base. Step count, landing times and the reach of the push belong to the compiler's `answerForce` service: `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` runs `packages/motions/src/internal/motion-compiler/physics/prepareAnswerForce.ts#prepareAnswerForce`, and `packages/motions/src/internal/motion-compiler/physics/judgeAnswerForce.ts#judgeAnswerForce` refuses a push the planted feet absorb or the steps cannot catch.
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanReaction.stagger builds the answerForce declaration through AutoMovieMotionHumanForce.respond with the optional target frame, defines operation-length phases and passes them to the compiled composition; no step count or path is computed in the template.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanReaction.stagger declares: Compiles once through AutoMovieMotionCompiler.human a physical answerForce step composition on the enteredStanding base for the authored target and speed and manner, using AutoMovieMotionHumanForce.respond, PUSH_INTERRUPTS and an all-time reflex cut table; the The public SDK feature cases in packages/motions/src/executable/cases/feature/reactionFeatures.ts ("startle", "grabbed", "shoved"); packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts ("records both feet and the seat", "sport balance recovery plan", "Start the capture response at the scheduled disturbance cue") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
+import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
 import type { ITentChoices } from "./ITentChoices";
 import { TENT_SLAB } from "./TENT_SLAB";
 

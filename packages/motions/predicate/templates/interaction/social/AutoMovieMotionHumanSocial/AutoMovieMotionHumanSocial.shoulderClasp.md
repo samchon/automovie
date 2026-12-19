@@ -1,5 +1,13 @@
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.shoulderClasp
 
-## @evidence ../../../../../src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.shoulderClasp
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `shoulderClasp` returns a mutual record from `packages/motions/src/internal/coupled-choreography/shoulderClasp.ts#shoulderClasp` in which both roles perform `touch`, a right-palm hold on the other's left shoulder, 1 s by default. No positions or times are calculated.
+Motion template. It returns a mutual record casting `one` and `other`, each performing `touch` with a right palm hold on the opposite role's left shoulder; the record maps role subjects and params for a mutual chain cast.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls `src/internal/coupled-choreography/shoulderClasp.ts#shoulderClasp`, which only constructs the literal role action record and its parameter callback; no measurement or pose is computed in the template.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanSocial.shoulderClasp: Motion template. It returns a mutual record casting `one` and `other`, each performing `touch` with a right palm hold on the opposite role's left shoulder; the record maps role subjects and params for a mutual chain cast. The concrete case `social-shoulderClasp` in `packages/motions/src/executable/cases/feature/socialFeatures.ts` exercises `AutoMovieMotionHumanSocial.shoulderClasp` through the public motion composition.

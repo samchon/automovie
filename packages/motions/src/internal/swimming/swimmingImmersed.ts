@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanSwimImmersed,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanWater } from "../../primitives/human/perform/AutoMovieMotionHumanWater";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 

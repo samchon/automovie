@@ -1,17 +1,23 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieComposition,
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanPutDown,
   IAutoMovieMotionHumanScene,
+  IAutoMovieMotionTarget,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { clearMug as sceneHouseholdClearMug } from "../../internal/scene/scene-household/clearMug";
-import { respond as sceneSocialRespond } from "../../internal/scene/scene-social/respond";
 import { sceneCanine } from "../../internal/scene/sceneCanine";
 import { sceneLookBack } from "../../internal/scene/sceneLookBack";
 import { sceneMountedPropDisplay } from "../../internal/scene/sceneMountedPropDisplay";
 import { scenePropCueResponse } from "../../internal/scene/scenePropCueResponse";
+import { sceneResponseLook } from "../../internal/scene/sceneResponseLook";
+import { sceneResponseStill } from "../../internal/scene/sceneResponseStill";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanEveryday } from "../everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanGait } from "../locomotion/walking/AutoMovieMotionHumanGait";
 
 /** Stock scene recipes that append an authored beat to a performer's chain. */
 export namespace AutoMovieMotionHumanScene {
@@ -88,7 +94,28 @@ export namespace AutoMovieMotionHumanScene {
     clear: IAutoMovieMotionHumanScene.IClearMug,
     anchor?: string,
   ): Chain {
-    return sceneHouseholdClearMug(chain, clear, anchor);
+    const hand: AutoMovieHumanSide = clear.hand ?? "right";
+    const taken: Chain = chain.play({
+      name: "pickUp",
+      template: AutoMovieMotionHumanHandling.pickUp,
+      params: { prop: clear.mug, handle: clear.handle, hand },
+    });
+    const carried: Chain =
+      clear.walk === undefined
+        ? taken
+        : taken.play({
+            name: "walk",
+            template: AutoMovieMotionHumanGait.walk,
+            params: clear.walk,
+          });
+    const deposit: IAutoMovieMotionHumanPutDown.IParams =
+      clear.deposit.type === "receptacle"
+        ? { type: "socket", prop: clear.mug, hand, onto: clear.deposit.onto }
+        : { type: "world", prop: clear.mug, hand, to: clear.deposit.to };
+    return carried.play({
+      ...AutoMovieMotionHumanHandling.putDownPlaying(deposit),
+      ...(anchor === undefined ? {} : { anchor }),
+    });
   }
 
   /**
@@ -110,7 +137,37 @@ export namespace AutoMovieMotionHumanScene {
     address: IAutoMovieMotionHumanScene.IAddress,
     anchor?: string,
   ): Chain {
-    return sceneSocialRespond(chain, address, anchor);
+    if (address.response.type === "still")
+      return chain
+        .play({
+          name: "stand",
+          template: sceneResponseStill,
+          params: { hold: address.response.hold },
+          ...(anchor === undefined ? {} : { anchor }),
+        })
+        .sync(address.cue);
+
+    const speaker: IAutoMovieMotionTarget = {
+      kind: "person",
+      subject: address.speaker,
+      region: "face",
+    };
+    const looking: Chain = chain
+      .play({
+        name: "look",
+        template: sceneResponseLook,
+        params: { target: speaker },
+        reads: [address.speaker],
+        ...(anchor === undefined ? {} : { anchor }),
+      })
+      .sync(address.cue);
+    return address.response.type === "look"
+      ? looking
+      : looking.play({
+          name: "gesture",
+          template: AutoMovieMotionHumanEveryday.gesture,
+          params: { kind: "nod" },
+        });
   }
 
   /**

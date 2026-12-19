@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageFootwear } from "../../props/equipment/AutoMovieArchetypeStageFootwear";
+import type { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
 import type { IStageFootwearProfile } from "./IStageFootwearProfile";
 import { STAGE_FOOTWEAR_HEEL_SEAT } from "./STAGE_FOOTWEAR_HEEL_SEAT";
 import { STAGE_FOOTWEAR_PROFILES } from "./STAGE_FOOTWEAR_PROFILES";
@@ -32,6 +32,7 @@ export function declareStageFootwear(
     mass,
   }: IStageFootwearProfile = STAGE_FOOTWEAR_PROFILES[kind];
   const outer: number = length + 2 * wall;
+  const heelSeat: number = wall + STAGE_FOOTWEAR_HEEL_SEAT;
   const uppers = [
     { id: "left-upper", side: "max", grip: "heelLeft", out: 1 },
     { id: "right-upper", side: "min", grip: "heelRight", out: -1 },
@@ -146,7 +147,7 @@ export function declareStageFootwear(
             at: {
               part: upper,
               align: { y: "max", z: "min" },
-              offset: { z: wall + STAGE_FOOTWEAR_HEEL_SEAT },
+              offset: { z: heelSeat },
               facing: {
                 out: { x: out, y: 0, z: 0 },
                 along: { x: 0, y: -1, z: 0 },
@@ -173,7 +174,7 @@ export function declareStageFootwear(
         at: {
           part: "sole",
           align: { y: "max", z: "min" },
-          offset: { z: wall + STAGE_FOOTWEAR_HEEL_SEAT },
+          offset: { z: heelSeat },
         },
       },
     ],

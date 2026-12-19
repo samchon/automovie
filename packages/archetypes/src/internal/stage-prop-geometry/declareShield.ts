@@ -1,4 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -6,7 +5,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
+import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
 import { SHIELD_BOARD } from "./SHIELD_BOARD";
 import { SHIELD_BOSS } from "./SHIELD_BOSS";
 import { SHIELD_GRIP } from "./SHIELD_GRIP";
@@ -27,13 +26,7 @@ export function declareShield(
     Record<AutoMovieArchetypeShield.Dimension, number>
   >;
   const strapped: boolean = params.kind === "strapped";
-  /** A share of the board's diameter. */
-  const share = (factor: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { diameter: 1 } }] },
-      { diameter },
-    );
-  const radius: number = share(0.5);
+  const radius: number = 0.5 * diameter;
   const bar: number = SHIELD_GRIP / 2;
   const front = { part: "board", align: { y: "max" } } as const;
   const back = {
@@ -41,14 +34,14 @@ export function declareShield(
     align: { y: "min" },
     axes: "model",
   } as const;
-  const strap = { x: share(-0.19), half: share(0.095) } as const;
+  const strap = { x: -0.19 * diameter, half: 0.095 * diameter } as const;
   const loops = [
     { id: "strap-low", end: "min", y: -strap.half },
     { id: "strap-high", end: "max", y: strap.half },
   ] as const;
   const facing = { out: { x: 0, y: 0, z: 1 } } as const;
   const grip = strapped
-    ? { x: share(0.225), along: { x: 0, y: 1, z: 0 } }
+    ? { x: 0.225 * diameter, along: { x: 0, y: 1, z: 0 } }
     : { x: 0, along: { x: 1, y: 0, z: 0 } };
   const behind = { x: 0, y: 0, z: -1 } as const;
   return {

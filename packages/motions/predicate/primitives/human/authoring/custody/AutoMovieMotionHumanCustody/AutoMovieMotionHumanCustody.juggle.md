@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.juggle
 
-## @evidence ../../../../../../src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.juggle
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares a siteswap juggle: its pattern, height, dwell, props, leading hand and drops. It returns an `IAutoMovieMotionHumanPartCustodyJuggle`, the operand `custodyJuggle` with its props, and calls no function.
+Motion primitive. It declares both hands juggling props in an authored siteswap with height, dwell and count; the Motion compiler plans every throw, flight and catch.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` calls `packages/motions/src/internal/prepared-tracks/prepareCustodyJuggle.ts#prepareCustodyJuggle` with its ballistic velocity law. The compiler reads the throw schedule, keys each hand between its release and catch places, solves every flight to the receiving palm, and publishes launches, catches, contacts, holds and `throwN` and `catchN` events. The hand places are fixed shares of stature that the service's own comment calls provisional.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and returns the literal `custodyJuggle` operation containing the pattern and props.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanCustody.juggle: Motion primitive. It declares both hands juggling props in an authored siteswap with height, dwell and count; the Motion compiler plans every throw, flight and catch. The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("custody juggle keeps the pattern, props and leading hand") exercises `AutoMovieMotionHumanCustody.juggle` directly and asserts that custody juggle keeps the pattern, props and leading hand.

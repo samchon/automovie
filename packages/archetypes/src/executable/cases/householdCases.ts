@@ -1,7 +1,8 @@
-import { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
-import { AutoMovieArchetypeBook } from "../../props/household/AutoMovieArchetypeBook";
-import { AutoMovieArchetypeCandle } from "../../props/household/AutoMovieArchetypeCandle";
-import { AutoMovieArchetypeStandingLamp } from "../../props/household/AutoMovieArchetypeStandingLamp";
+import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import { AutoMovieArchetypeAshtray } from "../../models/props/household/AutoMovieArchetypeAshtray";
+import { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
+import { AutoMovieArchetypeCandle } from "../../models/props/household/AutoMovieArchetypeCandle";
+import { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -116,6 +117,46 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   "household-tote-overloaded-refused": {
     create: () => AutoMovieArchetypeBag.create({ kind: "tote", load: 16.1 }),
     refused: true,
+  },
+  "household-ashtray": {
+    create: () => AutoMovieArchetypeAshtray.create({ model: "harris" }, 2),
+    promises: [
+      ON_FLOOR,
+      {
+        name: "the ashtray spans its diameter across",
+        read: { type: "extent", along: "x" },
+        equals: { read: { type: "dimension", id: "diameter" } },
+        within: 1e-9,
+      },
+      {
+        name: "the ashtray stands its height tall",
+        read: { type: "extent", along: "y" },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+      {
+        name: "the rim stands at the rim height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "rim" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+      {
+        name: "the supported inside floor stands above the base and below the rim",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "inside" },
+          along: "y",
+        },
+        least: 0.001,
+        most: { read: { type: "dimension", id: "height" } },
+      },
+    ],
   },
   "household-candle": {
     create: () => AutoMovieArchetypeCandle.create(),

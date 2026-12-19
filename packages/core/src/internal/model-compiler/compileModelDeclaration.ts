@@ -25,6 +25,7 @@ import { fragmentModel } from "./properties/fragmentModel";
 import { stretchModelLines } from "./properties/stretchModelLines";
 import { weighModel } from "./properties/weighModel";
 import { publishModelParts } from "./publishModelParts";
+import { sharedModelForms } from "./sharedModelForms";
 
 /**
  * Compile a declaration: admit its ids, build and place its parts, then compute
@@ -37,7 +38,7 @@ import { publishModelParts } from "./publishModelParts";
  */
 export function compileModelDeclaration(
   declaration: IAutoMovieModelDeclaration,
-  forms: Map<string, IModelForm> = new Map(),
+  forms: Map<string, IModelForm> = sharedModelForms,
 ): IAutoMovieResult<IModelCompilation, IAutoMovieArchetypeError, null> {
   const context: IModelContext = createModelContext(declaration, forms);
   const { errors } = context;

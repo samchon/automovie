@@ -30,6 +30,7 @@ import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoi
 import type { IFlightTakeoffPlan } from "./IFlightTakeoffPlan";
 import type { IFlightTakeoffWindow } from "./IFlightTakeoffWindow";
 import { admitFlightTakeoffEntry } from "./admitFlightTakeoffEntry";
+import { prepareFlightCoursePush } from "./prepareFlightCoursePush";
 import { prepareFlightLaunch } from "./prepareFlightLaunch";
 
 /**
@@ -84,16 +85,16 @@ export function planFlightTakeoff(
       reason: "the compiler has no service yet for a push off one foot",
       fix: "push off both feet",
     }, context.offset + start);
-  if (props.give !== undefined || props.support !== undefined)
+  if (props.give !== undefined)
     return refuseHumanMotion({
       kind: "parameter",
-      axis: `${path}.${props.give !== undefined ? "give" : "support"}`,
+      axis: `${path}.give`,
       value: undefined,
-      reason: "the compiler has no service yet for a push off a named or giving support",
+      reason: "the compiler has no service yet for a push off a giving support",
       fix: "push off the rigid support the feet stand on",
     }, context.offset + start);
   const seconds: number = time - start;
-  const entered = admitFlightTakeoffEntry(context, seconds, start);
+  const entered = admitFlightTakeoffEntry(context, seconds, start, props.support);
   if (!entered.success) return entered;
   const share: number = window.lowest === undefined
     ? props.descent ?? JUMP_PUSH_DESCENT
@@ -104,21 +105,6 @@ export function planFlightTakeoff(
   if (!lowered.success) return lowered;
   const propulsion: number = seconds * (1 - share);
   const lead: number = propulsion / JUMP_PUSH_SPEED_LIMIT;
-  const launched: ReturnType<typeof prepareFlightLaunch> = prepareFlightLaunch(
-    context,
-    props.launch,
-    lead,
-    context.entry.velocity.linear,
-    time,
-    `${path}.launch`,
-  );
-  if (!launched.success) return launched;
-  const velocity: IAutoMovieVector3 = launched.value;
-  const upward = admitHumanNumericRange(`${path}.launch.y`, velocity.y, {
-    kind: "range", minimum: 0, maximum: null, unit: "m/s", open: "minimum",
-  });
-  if (!upward.success) return upward;
-
   const entry: IAutoMovieMotionHumanPosture = humanBeneathPosed(
     context.entry.pose,
     context.entry.posture,
@@ -150,6 +136,43 @@ export function planFlightTakeoff(
     hips.left.y - feet.left.ankle.y,
     hips.right.y - feet.right.ankle.y,
   );
+  let velocity: IAutoMovieVector3;
+  let ahead: number;
+  let raised: number;
+  let launchStage: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> | undefined;
+  if ("type" in props.launch && props.launch.type === "course") {
+    const course: ReturnType<typeof prepareFlightCoursePush> = prepareFlightCoursePush(
+      context,
+      props.launch,
+      `${path}.launch`,
+      lead,
+      span,
+      lift,
+    );
+    if (!course.success) return course;
+    launchStage = course;
+    velocity = course.value.velocity;
+    ahead = course.value.ahead;
+    raised = course.value.raised;
+  } else {
+    const launched: ReturnType<typeof prepareFlightLaunch> = prepareFlightLaunch(
+      context,
+      props.launch,
+      lead,
+      context.entry.velocity.linear,
+      time,
+      `${path}.launch`,
+    );
+    if (!launched.success) return launched;
+    launchStage = launched;
+    velocity = launched.value;
+    ahead = 0;
+    raised = 0;
+  }
+  const upward = admitHumanNumericRange(`${path}.launch.y`, velocity.y, {
+    kind: "range", minimum: 0, maximum: null, unit: "m/s", open: "minimum",
+  });
+  if (!upward.success) return upward;
   const level: number = Math.hypot(velocity.x, velocity.z);
   const leaning = admitHumanNumericRange(`${path}.launch`, level, {
     kind: "range",
@@ -158,8 +181,10 @@ export function planFlightTakeoff(
     unit: "m/s",
   });
   if (!leaning.success) return leaning;
-  const ahead: number = level * lead;
-  const raised: number = lift - (span - Math.sqrt(span * span - ahead * ahead));
+  if (!("type" in props.launch && props.launch.type === "course")) {
+    ahead = level * lead;
+    raised = lift - (span - Math.sqrt(span * span - ahead * ahead));
+  }
   // The propulsion's rise at the quintic's speed limit, from the crouch.
   const required: number = velocity.y * lead - raised;
   const shorten: ReturnType<typeof prepareHumanPostureShort> = prepareHumanPostureShort(body);
@@ -240,5 +265,5 @@ export function planFlightTakeoff(
       feet,
       supports: entered.value,
     },
-  }, entered);
+  }, entered, launchStage);
 }

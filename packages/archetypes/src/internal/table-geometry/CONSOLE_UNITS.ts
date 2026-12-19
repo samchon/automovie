@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeConsole } from "../../furniture/AutoMovieArchetypeConsole";
+import type { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
 
 /** Metres for width and height, kilograms for the model mass. */
 export const CONSOLE_UNITS: Readonly<

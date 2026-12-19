@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { positive } from "../../flight/positive";
+import { positive } from "./positive";
 import { JUMP_PUSH_DESCENT } from "../../jump/JUMP_PUSH_DESCENT";
 import { JUMP_PUSH_SPEED_LIMIT } from "../../jump/JUMP_PUSH_SPEED_LIMIT";
 

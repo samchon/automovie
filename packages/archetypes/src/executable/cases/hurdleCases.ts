@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHurdle } from "../../sport/field/AutoMovieArchetypeHurdle";
+import { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The men's 110 m sprint hurdle: 1.067 m high, 1.2 m wide. */

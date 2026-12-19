@@ -7,9 +7,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { prepareHumanHandFrameAt } from "../../../../internal/motion-compiler/hand-frame/prepareHumanHandFrameAt";
-import { prepareHumanHandFrameOf } from "../../../../internal/motion-compiler/hand-frame/prepareHumanHandFrameOf";
-import { prepareHumanHandFrameOfPose } from "../../../../internal/motion-compiler/hand-frame/prepareHumanHandFrameOfPose";
+import { AutoMovieMotionBodyCompiler } from "../../../../compiler/AutoMovieMotionBodyCompiler";
 
 /**
  * Read a posed hand surface's point and directions in world space.
@@ -49,7 +47,10 @@ export namespace AutoMovieMotionHumanHandFrame {
     surface: IAutoMovieMotionHumanHand.Surface,
     shape?: IAutoMovieMotionHumanHand.Shape,
   ): (t: number) => IAutoMovieMotionHumanHand.IFrame {
-    return prepareHumanHandFrameAt(performance, subject, side, surface, shape);
+    return AutoMovieMotionBodyCompiler.compile({
+      type: "displayed",
+      args: [subject, side, surface, shape],
+    })(performance);
   }
 
   /**
@@ -72,7 +73,10 @@ export namespace AutoMovieMotionHumanHandFrame {
     surface: IAutoMovieMotionHumanHand.Surface,
     shape?: IAutoMovieMotionHumanHand.Shape,
   ): (pose: IAutoMoviePose) => IAutoMovieMotionHumanHand.IFrame {
-    return prepareHumanHandFrameOfPose(body, side, surface, shape);
+    return AutoMovieMotionBodyCompiler.compile({
+      type: "posed",
+      args: [side, surface, shape],
+    })(body);
   }
 
   /**
@@ -101,6 +105,9 @@ export namespace AutoMovieMotionHumanHandFrame {
       | undefined
     )[],
   ) => IAutoMovieMotionHumanHand.IFrame {
-    return prepareHumanHandFrameOf(body, side, surface, shape);
+    return AutoMovieMotionBodyCompiler.compile({
+      type: "resolved",
+      args: [side, surface, shape],
+    })(body);
   }
 }

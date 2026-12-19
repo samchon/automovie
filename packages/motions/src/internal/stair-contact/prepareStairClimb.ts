@@ -12,7 +12,7 @@ import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { defaultsNumber } from "../defaults/defaultsNumber";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { varyHumanQuantity } from "../seeded-variation/varyHumanQuantity";
+import { varyQuantity as varyHumanQuantity } from "../motion-compiler/variation/varyQuantity";
 import { climbStairsStepTiming } from "./climbStairsStepTiming";
 import { planHumanClimb } from "./planHumanClimb";
 import { STAIR_STEP } from "./prepare-stair-climb/STAIR_STEP";

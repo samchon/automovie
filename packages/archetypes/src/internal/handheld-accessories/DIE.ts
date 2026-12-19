@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDie } from "../../props/equipment/AutoMovieArchetypeDie";
+import type { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
 
 /**
  * A six-sided die: "Common dice are small cubes, most often 1.6 cm (0.63 in)

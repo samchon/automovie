@@ -3,15 +3,19 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTrunkTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAuthoredHumanTrunkDirection } from "./IAuthoredHumanTrunkDirection";
+import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import type { IAuthoredHumanTrunkDirection } from "./IAuthoredHumanTrunkDirection";
 import { prepareAuthoredHumanTrunkDirection } from "./prepareAuthoredHumanTrunkDirection";
 
 describe("prepareAuthoredHumanTrunkDirection", async () => {
@@ -59,5 +63,85 @@ describe("prepareAuthoredHumanTrunkDirection", async () => {
     assert.equal(direction.live, true);
     // Two metres along +X the way is (-1, 0, 1).
     assert.ok(Math.abs(requireMotionValue(direction.azimuth(posture(0, 2), 1)) + 45) < 1e-9);
+  });
+
+  test("clamps a target's azimuth to the declared most and reports its own axis", (): void => {
+    const side = (x: number): IAutoMovieMotionHumanTrunkTarget => ({
+      type: "target",
+      target: {
+        type: "world",
+        transform: {
+          position: { x: rest.x + x, y: rest.y, z: rest.z },
+          rotation: AutoMovieCoreQuaternion.identity(),
+        },
+      },
+      most: 35,
+    });
+    for (const x of [10, -10]) {
+      const direction: IAuthoredHumanTrunkDirection = requireMotionValue(
+        prepareAuthoredHumanTrunkDirection(context, side(x), posture(0), 0),
+      );
+      assert.equal(
+        requireMotionValue(direction.azimuth(posture(0), 0)),
+        Math.sign(x) * 35,
+      );
+    }
+    for (const [axis, result] of [
+      ["by", prepareAuthoredHumanTrunkDirection(
+        context,
+        { ...side(10), most: 0 },
+        posture(0),
+        0,
+        0,
+        "by",
+      )],
+      ["toward", prepareAuthoredHumanTrunkDirection(
+        context,
+        { ...side(10), most: 0 },
+        posture(0),
+        0,
+        0,
+        "toward",
+      )],
+    ] as const) {
+      assert.ok(!result.success);
+      assert.equal(result.errors[0]?.axis, `${axis}.most`);
+    }
+  });
+
+  test("reports most through the public turn and lean APIs", async (): Promise<void> => {
+    const phases: IAutoMovieMotionHumanPhases = requireMotionValue(
+      prepareAuthoredHumanPhase(context, { approach: 0.6, hold: 0.5, release: 0.4 }),
+    );
+    const target: IAutoMovieMotionHumanTrunkTarget = {
+      type: "target",
+      target: {
+        type: "world",
+        transform: {
+          position: { x: rest.x + 10, y: rest.y, z: rest.z },
+          rotation: AutoMovieCoreQuaternion.identity(),
+        },
+      },
+      most: 0,
+    };
+    assert.equal(
+      readMotionFinding(AutoMovieMotionHumanTrunk.turn(context, {
+        phases,
+        start: "start",
+        end: "end",
+        by: target,
+      })).axis,
+      "by.most",
+    );
+    assert.equal(
+      readMotionFinding(AutoMovieMotionHumanTrunk.lean(context, {
+        phases,
+        start: "start",
+        end: "end",
+        toward: target,
+        angle: 10,
+      })).axis,
+      "toward.most",
+    );
   });
 });

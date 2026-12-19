@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrampoline } from "../../gym/AutoMovieArchetypeTrampoline";
+import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
 import { TRAMPOLINE_BED } from "./TRAMPOLINE_BED";
 import { TRAMPOLINE_MARGIN } from "./TRAMPOLINE_MARGIN";
 import { TRAMPOLINE_RAIL } from "./TRAMPOLINE_RAIL";

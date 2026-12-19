@@ -4,6 +4,8 @@ import type {
   IAutoMovieMotionMovementLeggedPose,
 } from "@automovie/interface";
 
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
+
 /**
  * State an act between two square stands.
  *
@@ -22,30 +24,5 @@ export function declareEquineAct(
   gather?: Omit<IAutoMovieMotionLegged.IPoseKey, "time">,
   end?: Pick<IAutoMovieMotionLegged.IPoseKey, "reaches">,
 ): IAutoMovieMotionMovementLeggedPose {
-  const held: number = props.start + props.entry;
-  return {
-    type: "leggedPose",
-    entity: props.entity,
-    table: props.table,
-    body: props.body,
-    ground: props.ground,
-    keys: [
-      { time: props.start, posture: "stand", stop: true },
-      ...(gather === undefined
-        ? []
-        : [{ ...gather, time: props.start + props.entry / 2 }]),
-      ...keys.map(
-        ({ share, ...key }): IAutoMovieMotionLegged.IPoseKey => ({
-          ...key,
-          time: held + share * props.hold,
-        }),
-      ),
-      {
-        ...end,
-        time: held + props.hold + props.exit,
-        posture: "stand",
-        stop: true,
-      },
-    ],
-  };
+  return AutoMovieMotionCompiler.leggedPose(props, { type: "keyed", keys, gather, end });
 }

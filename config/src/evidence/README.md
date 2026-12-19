@@ -1,48 +1,37 @@
 # Predicate statements
 
-Every public function of the cleanup targets owes one statement here. A statement proves, from the function's implementation and every helper it reaches, that the function computes nothing itself.
+Every public function of the configured claims owes truthful Evidence statements in separate documents under `predicate/`. A statement proves, from the function's implementation and every helper it reaches, that the function computes nothing itself and hides no calculation moved into a compiler or internal folder.
 
-The [motions](../../../packages/motions/evidence.config.ts) and [archetypes](../../../packages/archetypes/evidence.config.ts) configurations enroll the functions: everything exported from `packages/motions/src/primitives` (without `compiler`), `packages/motions/src/templates` and `packages/archetypes/src` (without `internal` and `executable`), including namespace members, static and instance methods, and functions that barrels re-export. Each one is public through its package entry.
+## Claims and contract clauses
 
-## The obligation {#obligation}
+Each package's `evidence.config.ts` selects source files under `root: "src"` and separate Markdown statement documents. Each reference is a Markdown file in that package's `.agents/skills/contracts/` directory with `symbol: "h2"` and `checklist: true`; every function of the claim answers every selected `h2` clause.
 
-State that the function only does what its kind allows, and that the compiler of its kind performs every calculation its result needs.
+| Package | Claim | Source files under `src/` | Statement documents | Contract clauses |
+| --- | --- | --- | --- | --- |
+| motions | Motion primitives | `primitives/**/*.ts` without tests | `predicate/primitives/**/*.md` | `.agents/skills/contracts/primitives.md` |
+| motions | Motion templates | `templates/**/*.ts` without tests | `predicate/templates/**/*.md` | `.agents/skills/contracts/templates.md` |
+| archetypes | Archetype models | `models/**/*.ts` without tests | `predicate/models/**/*.md` | `.agents/skills/contracts/models.md` |
+| archetypes | Environment layouts | `environments/**/*.ts` without tests | `predicate/environments/**/*.md` | `.agents/skills/contracts/environments.md` |
 
-| Kind | Allowed | Compiler |
-| --- | --- | --- |
-| Motion primitive | Declares goals, contacts, constraints, freedoms, clocks and effects | Motion compiler |
-| Motion template | Combines primitives: what happens, when and with whom | Motion compiler |
-| Archetype family or shared base | Declares dimensions, parts, connections, joints, materials, mass properties and contact sites, and no motion | Model compiler |
-| Room, building, terrain, lift or ride | Declares the layout data | Environment compiler |
-| Playback reader | Reads a compiled result | The compiler that produced it |
-
-A calculation is any value that would have to be computed again when the body, the scene, a neighbouring part or a neighbouring action changed. [The compiler computes all motion](../../../packages/motions/.agents/skills/action-design/principle.md) and [the compiler builds every model](../../../packages/archetypes/.agents/skills/construction/principle.md) give the tests for a hidden calculation.
-
-The statement names:
-
-1. The function's kind and what it declares, combines or reads, with the declaration types it returns.
-2. Every function it calls, followed to the end, each as `path#name`, and for each whether it holds the subject's data, builds a declaration, or belongs to which compiler.
-3. Where a value is computed instead, the compiler operation that now computes it.
-
-Write the statement only when every point holds. When the function still computes, remove the calculation first, then write the statement. While it cannot be removed, write no statement, so the function stays missing.
+The obligations themselves live in the contract skill pages. The primitives and templates pages require, beyond their kind-specific declaration rules, that no helper on the call path is an old calculation renamed, rearranged or moved into a compiler or internal folder.
 
 ## A statement document
 
-One document per function, at `packages/<package>/predicate/<path under src without .ts>/<accessor>.md`. For `AutoMovieArchetype.prototype.site` in `packages/archetypes/src/core/AutoMovieArchetype.ts`, that is `packages/archetypes/predicate/core/AutoMovieArchetype/AutoMovieArchetype.prototype.site.md`.
+The H1 names one selected function using its package-root address as `pnpm exec evidence list` prints it. Beneath it, one `## @evidence <contract path>#<heading-slug>` section answers each selected contract `h2` clause in English prose. Cite nothing outside the claim's selected contract clauses.
 
 ```md
-# src/core/AutoMovieArchetype.ts#AutoMovieArchetype.prototype.site
+# src/primitives/human/authoring/foot/AutoMovieMotionHumanFoot.ts#AutoMovieMotionHumanFoot.plant
 
-## @evidence ../../../src/core/AutoMovieArchetype.ts#AutoMovieArchetype.prototype.site
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The statement, in English.
+The function declares only the foot contact outcome; the Motion compiler computes the pose and contact.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+Its call path reaches no renamed or moved calculation and only genuine Motion compiler paths.
 ```
 
-- The H1 is the function's address from its package root, as `pnpm exec evidence list` prints it under its declaring file.
-- The `@evidence` heading cites the same function, relative to the document. Cite nothing else.
-- Write each statement from the function's own implementation. Copy no text from another statement, and generate none.
-
-Write no statement or tag in source code, and no `@evidenceExclude`. When you delete or rename a function, delete or move its document in the same change.
+Write each answer from the function's own implementation. Copy no text from another statement, and generate none. Write no statement or tag in source code, and no `@evidenceExclude`. When you delete or rename a function, delete or move its document in the same change. Reproduce and truthfully satisfy the contract before writing its statement.
 
 ## Commands
 
@@ -53,26 +42,19 @@ Run `pnpm predicate` from the repository root. Run individual Evidence commands 
 | `pnpm predicate` | The gate: the checker's report, then the statement policy. Only exit code 0 counts as complete |
 | `pnpm exec evidence list` | Every enrolled function with its addresses |
 | `pnpm exec evidence inspect '<address>'` | One function and its statements |
-| `pnpm exec evidence check --only <file or address>` | The checker's report for one file or function, once at least one statement document exists |
+| `pnpm exec evidence check --only <file or address>` | The checker's report for one file or function |
 
 Until the first document exists, the checker reports `evidence-files-empty` and the analysis is incomplete.
 
 ## What the gate proves
 
-The checker refuses:
-
-- a function without a statement, and a function with two;
-- an exclusion;
-- a document whose H1 names no enrolled function.
+The checker refuses a function missing a statement or a selected contract clause, duplicate evidence, an exclusion, an unresolvable or out-of-population target, and a document whose H1 names no enrolled function.
 
 `pnpm predicate` also refuses what the checker accepts:
 
-- a statement in source code;
-- a statement that cites another function than its H1;
-- a document with several functions or several statements;
-- one text in two statements;
-- an enrolled function that its package entry does not export.
+- a statement written in source code instead of a predicate document;
+- a statement that represents several functions;
+- a statement that cites its own function instead of a selected contract clause;
+- one text repeated for two statements.
 
-Neither judges whether a statement is true. After changing a function or helper, review again the statement of every public function that reaches it.
-
-A function-typed interface member, such as `AutoMovieArchetypeVessel.IProducers.bowl`, is enrolled by its signature. State the getter of `PRODUCERS` or the object that implements it, and review the statement again after changing that implementation.
+Neither judges whether a statement is true. After changing a function or helper, review the statement of every public function that reaches it.

@@ -52,10 +52,12 @@ export function prepareSparseLdl(
   return {
     factor: (ax): boolean => {
       let positive: number = 0;
-      marks.fill(0);
-      y.fill(0);
-      d.fill(0);
-      next.set(lp.subarray(0, n));
+      for (let i: number = 0; i < n; ++i) {
+        marks[i] = 0;
+        y[i] = 0;
+        d[i] = 0;
+        next[i] = lp[i]!;
+      }
       for (let k: number = 0; k < n; ++k) {
         let size: number = 0;
         for (let p: number = ap[k]!; p < ap[k + 1]!; ++p) {

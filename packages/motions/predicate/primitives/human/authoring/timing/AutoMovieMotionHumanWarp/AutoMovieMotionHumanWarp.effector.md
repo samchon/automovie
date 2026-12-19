@@ -1,5 +1,13 @@
 # src/primitives/human/authoring/timing/AutoMovieMotionHumanWarp.ts#AutoMovieMotionHumanWarp.effector
 
-## @evidence ../../../../../../src/primitives/human/authoring/timing/AutoMovieMotionHumanWarp.ts#AutoMovieMotionHumanWarp.effector
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive for where one hand or foot's path lands, in two forms. Given only the props, it returns `IAutoMovieMotionHumanPartWarpEffector`, type `warpEffector`, and calls nothing. Given an action's context, it takes the phases from the props and forwards the rest to the compiler's `packages/motions/src/internal/motion-compiler/path/prepareWarpEffector.ts#prepareWarpEffector`, which refuses effectors that are not a hand or foot, warps the point path, fits limb keys until the error meets the film tolerance and reports an unreachable span. The method computes nothing.
+Motion primitive. Returns an IAutoMovieMotionHumanPartWarpEffector declaration { type: "warpEffector", props } or prepares it through src/internal/motion-compiler/path/prepareWarpEffector.ts#prepareWarpEffector over the parts beneath the context.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanWarp.effector emits the literal warp declaration or calls the Motion compiler's prepareWarpEffector service with the phases and remaining props; the warp path and mask correction are computed only by the compiler.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanWarp.effector declares or prepares an effector warp that lays the wrist path onto its target over the authored window. The public SDK test 'declares and prepares an effector warp that brings the wrist path onto its target' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanWarp.test.ts verifies the declaration, the prepared wrist path reaching the target and return behavior over the window.

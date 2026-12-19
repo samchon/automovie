@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeExerciseBike } from "../../gym/AutoMovieArchetypeExerciseBike";
+import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
 import { EXERCISE_BIKE_BRACKET } from "./EXERCISE_BIKE_BRACKET";
 import { EXERCISE_BIKE_FOOTPRINT } from "./EXERCISE_BIKE_FOOTPRINT";
 import { EXERCISE_BIKE_GRIP } from "./EXERCISE_BIKE_GRIP";
@@ -240,7 +240,7 @@ export function declareExerciseBike(
           at: {
             part: "handlebar",
             axes: "model",
-            align: { x: end },
+            align: { y: end },
             offset: { x: -sign * 0.06 },
             facing: upright,
           },

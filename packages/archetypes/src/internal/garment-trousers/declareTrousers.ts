@@ -3,7 +3,7 @@ import type {
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrousers as Trousers } from "../../garment/AutoMovieArchetypeTrousers";
+import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
@@ -82,7 +82,7 @@ export function declareTrousers(
     ]),
     solve: SIDES.flatMap((side): IAutoMovieGarmentDeclaration.IFitting[] => {
       const names = (runs: typeof outseam, face: Face) =>
-        runs(params, side, face).map((one) => ({
+        runs(side, face).map((one) => ({
           piece: `${side}${FACE[face]}`,
           ...one,
         }));
@@ -150,8 +150,8 @@ export function declareTrousers(
             ["outseam", outseam],
           ] as readonly (readonly [string, typeof outseam])[]
         ).map(([id, runs]) => {
-          const first = runs(params, side, a!);
-          const second = runs(params, side, b!);
+          const first = runs(side, a!);
+          const second = runs(side, b!);
           const sewn = sewRuns(
             `${side}.${id}`,
             `${side}${FACE[a!]}`,
@@ -221,8 +221,8 @@ function piece(
 ): IAutoMovieGarmentDeclaration.IPiece {
   const { segments } = params;
   const { seam, waist, hem } = params.allowance;
-  const leg: Trousers.ILeg = params[side];
-  const covered: boolean = leg.knee < leg.inseam;
+  const shin = { figure: `${side}.shin`, positive: true };
+  const short = { ...shin, positive: false };
   const dart: Trousers.IDart | undefined = params.darts.find(
     (one) => one.quarter === quarters(side)[FACES.indexOf(face)],
   );
@@ -241,7 +241,7 @@ function piece(
       pivot: top("fork"),
       translation: {
         x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
-        y: -params.rise,
+        y: { at: 0, plus: { rise: -1 } },
         z: GARMENT_STAND.bottoms[face],
       },
       turn: { y: face === "front" ? 0 : 180 },
@@ -296,27 +296,25 @@ function piece(
         ...curve,
       },
       // `back.mjs` 26-32, `front.mjs` 25-31.
-      {
+      ...[shin, short].map((when) => ({
         id: "inseam",
         from: top("fork"),
-        bend: ["inseamHandle", "kneeInHandle"],
-        ...(covered ? {} : { notches }),
+        bend: ["inseamHandle", "kneeInHandle"] as const,
+        when,
+        ...(when.positive ? {} : { notches }),
         ...curve,
-      },
-      ...(covered
-        ? [{ id: "inseam.shin", from: "kneeIn", allowance: seam, notches }]
-        : []),
-      {
+      })),
+      { id: "inseam.shin", from: "kneeIn", allowance: seam, notches, when: shin },
+      ...[shin, short].map((when) => ({
         id: "hem",
-        from: covered ? "floorIn" : "kneeIn",
+        from: when.positive ? "floorIn" : "kneeIn",
+        when,
         segments,
         allowance: hem,
         opening: `${side}.cuff`,
-      },
+      })),
       // `back.mjs` 36-58, `front.mjs` 35-57.
-      ...(covered
-        ? [{ id: "outseam.shin", from: "floorOut", allowance: seam }]
-        : []),
+      { id: "outseam.shin", from: "floorOut", allowance: seam, when: shin },
       // One curve that ends in the hip where the waist is wide, else two.
       {
         id: "outseam",
@@ -420,22 +418,17 @@ function drawn({ when }: ISeamRun): Pick<ISeamRun, "when"> {
 }
 
 /** The inseam's runs from the fork down. */
-function inseam(params: Trousers.IParams, side: Side): readonly ISeamRun[] {
-  return params[side].knee < params[side].inseam
-    ? [{ run: "inseam" }, { run: "inseam.shin" }]
-    : [{ run: "inseam" }];
+function inseam(side: Side): readonly ISeamRun[] {
+  return [
+    { run: "inseam" },
+    { run: "inseam.shin", when: { figure: `${side}.shin`, positive: true } },
+  ];
 }
 
 /** The outseam's runs from the hem up. */
-function outseam(
-  params: Trousers.IParams,
-  side: Side,
-  face: Face,
-): readonly ISeamRun[] {
+function outseam(side: Side, face: Face): readonly ISeamRun[] {
   return [
-    ...(params[side].knee < params[side].inseam
-      ? [{ run: "outseam.shin" }]
-      : []),
+    { run: "outseam.shin", when: { figure: `${side}.shin`, positive: true } },
     { run: "outseam" },
     { run: "outseam.hip", when: wideWaist(side, face, false) },
   ];
@@ -446,6 +439,13 @@ function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
   const eases = { reason: "an ease is a finite length" };
   return [
     ...garmentLimits("", params, ["rise", "band"], positive),
+    {
+      path: "segments",
+      value: params.segments,
+      minimum: 4,
+      maximum: 64,
+      reason: "straight pieces are a whole number from 4 to 64",
+    },
     { path: "density", value: params.density ?? 1, ...positive },
     ...(params.spacing === undefined
       ? []

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { AutoMovieArchetypeFlower } from "../../nature/AutoMovieArchetypeFlower";
-import { AutoMovieArchetypeGrass } from "../../nature/AutoMovieArchetypeGrass";
-import { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
-import { AutoMovieArchetypeShrub } from "../../nature/AutoMovieArchetypeShrub";
-import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
+import { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
+import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import { readArchetypeDirection } from "./internal/readArchetypeDirection";
 import { spanArchetypeParts } from "./internal/spanArchetypeParts";
 

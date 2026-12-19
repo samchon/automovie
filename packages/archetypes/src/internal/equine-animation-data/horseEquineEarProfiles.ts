@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelLaw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedEars } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEars";
+import type { AutoMovieArchetypeQuadrupedEars } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEars";
 import { EQUINE_EAR_PROFILES_DONKEY } from "./EQUINE_EAR_PROFILES_DONKEY";
 import { EQUINE_EAR_PROFILES_HORSE } from "./EQUINE_EAR_PROFILES_HORSE";
 import { profileEquineEarProfiles } from "./profileEquineEarProfiles";

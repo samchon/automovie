@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.ts#AutoMovieMotionHumanPose.risingAngles
 
-## @evidence ../../../../../../src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.ts#AutoMovieMotionHumanPose.risingAngles
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive exposing action data as `Record<IAutoMovieMotionHumanGetUp.Stage, IAutoMovieMotionHumanJoints.Angles>`. It returns fresh `structuredClone` copies of the six rising postures in `packages/motions/src/internal/floor-support/recovery/GET_UP_POSES.ts#GET_UP_POSES`.
+Motion primitive. Returns fresh copies of the cited get-up joint angles sit, squat, prone, quadruped, halfKneel and stood from src/internal/floor-support/recovery/GET_UP_POSES.ts#GET_UP_POSES for the compiler's rising posture keys.
 
-Those tables are fixed module data: `packages/motions/src/internal/floor-support/recovery/get-up-poses/keyed.ts#keyed` and `packages/motions/src/internal/floor-support/recovery/lie-down-poses/pose.ts#pose` arrange authored numbers beside `packages/motions/src/internal/hand-kinematics/presets/HumanHandShape.ts#HumanHandShape`; `prone` and `quadruped` come from `LIE_DOWN_POSES`. Nothing depends on a body or scene; get-up operations of the compiler read the angles.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanPose.risingAngles structuredClones each stored joint table and calls no solver; the provisional angles remain declaration data consumed by the Motion compiler.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanPose.risingAngles declares: Returns fresh copies of the cited get-up joint angles sit, squat, prone, quadruped, halfKneel and stood from src/internal/floor-support/recovery/GET_UP_POSES.ts#GET_UP_POSES for the compiler's rising posture keys. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.test.ts ("a planted foot stays on its goal while the root is lowered to reach it", "the hip reader puts both hip joints where the resolved posture shows them", "a carried posture turns and moves with its frame, its heading included") exercises this behavior through the public SDK and checks the compiled result.

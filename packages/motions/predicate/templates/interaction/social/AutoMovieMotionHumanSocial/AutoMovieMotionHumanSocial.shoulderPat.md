@@ -1,5 +1,13 @@
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.shoulderPat
 
-## @evidence ../../../../../src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.shoulderPat
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `shoulderPat` returns a prepared-action result from `packages/motions/src/internal/coupled-choreography/humanSocialShoulderPat.ts#humanSocialShoulderPat`, which spreads `packages/motions/src/internal/coupled-choreography/presets/HUMAN_TOUCH_SOCIAL_SHOULDER_PAT.ts#HUMAN_TOUCH_SOCIAL_SHOULDER_PAT` (two palm pats) into `packages/motions/src/templates/interaction/touch/AutoMovieMotionHumanTouch.ts#AutoMovieMotionHumanTouch.touch`. The caller names the shoulder; the compiler computes the pats.
+Motion template. It composes two palm pats on a partner's shoulder by merging the `HUMAN_TOUCH_SOCIAL_SHOULDER_PAT` preset into the touch parameters; `src/internal/coupled-choreography/humanSocialShoulderPat.ts#humanSocialShoulderPat` forwards the result to `AutoMovieMotionHumanTouch.touch`.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The `humanSocialShoulderPat` helper only spreads the preset data into the params and calls `AutoMovieMotionHumanTouch.touch`; the preset builder holds count and kind data, and the Motion compiler solves the pats.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanSocial.shoulderPat: Motion template. It composes two palm pats on a partner's shoulder by merging the `HUMAN_TOUCH_SOCIAL_SHOULDER_PAT` preset into the touch parameters; `src/internal/coupled-choreography/humanSocialShoulderPat.ts#humanSocialShoulderPat` forwards the result to `AutoMovieMotionHumanTouch.touch`. The concrete case `social-shoulderPat` in `packages/motions/src/executable/cases/feature/socialFeatures.ts` exercises `AutoMovieMotionHumanSocial.shoulderPat` through the public motion composition.

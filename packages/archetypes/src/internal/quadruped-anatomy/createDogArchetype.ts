@@ -1,10 +1,9 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
 import { DOG_RECIPE_TEMPO } from "./DOG_RECIPE_TEMPO";
@@ -109,19 +108,10 @@ export function createDogArchetype(
       foot: "paw",
       ears: true,
       fragments: [
-        declareDogEars(
-          cohort,
-          sumArchetypeTerms([1, body.head.radius, withers]),
-        ),
+        declareDogEars(cohort, body.head.radius * withers),
         ...(collar === undefined
           ? []
-          : [
-              declareQuadrupedLead(
-                collar,
-                sumArchetypeTerms([1, body.neck.radius, withers]),
-                HAND,
-              ),
-            ]),
+          : [declareQuadrupedLead(collar, body.neck.radius * withers, HAND)]),
       ],
     }),
   );

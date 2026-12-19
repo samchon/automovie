@@ -1,21 +1,26 @@
 import { classifyGarmentPair } from "./classifyGarmentPair";
+import { garmentEdgeEdgeTime, garmentPointTriangleTime } from "./garmentPairCcd";
 import { measureGarmentPair } from "./measureGarmentPair";
 import { readGarmentPair } from "./readGarmentPair";
 
 /** Part of the current separation kept at the end of a step. */
 const REMAINDER: number = 0.1;
+/** Time below which the source retries with the plain offset and rescales. */
+const SMALL_TIME: number = 1e-6;
 
 const pose: Float64Array = new Float64Array(9);
-const motion: Float64Array = new Float64Array(9);
+const start: Float64Array = new Float64Array(12);
+const end: Float64Array = new Float64Array(12);
 
 /**
  * Shorten a step so that one pair stays outside its offset.
  *
- * Additive continuous collision detection of Codim-IPC 9c6cbe3a
- * (Apache-2.0), `Math/Distance/CCD.h`, `Point_Triangle_CCD` and
- * `Edge_Edge_CCD`, with `eta` at 0.1. The relative coordinates remove the
- * mean motion from the distance, so it enters only the motion bound.
- * Return the given step when the pair stays clear over all of it.
+ * Codim-IPC 9c6cbe3a (Apache-2.0), `Math/Distance/CCD_OIPC.h`,
+ * `Point_Triangle_CCD` and `Edge_Edge_CCD`: find the time at which the pair
+ * reaches the offset plus a tenth of its current separation with
+ * `CTCD::vertexFaceCTCD` or `CTCD::edgeEdgeCTCD`. A hit below one
+ * microsecond retries against the offset itself and takes nine tenths of
+ * that time. Return the given step when the pair stays clear over all of it.
  */
 export function advanceGarmentPair(
   edges: boolean,
@@ -28,26 +33,36 @@ export function advanceGarmentPair(
   const bound: number = boundMotion(edges, vertices, steps);
   if (bound === 0) return limit;
   readGarmentPair(edges, vertices, positions, pose);
-  readGarmentPair(edges, vertices, steps, motion);
   let square: number = separate(edges);
   if (edges && square <= offset * offset) square = endpoints();
-  let distance: number = Math.sqrt(square);
-  let free: number = (square - offset * offset) / (distance + offset);
-  const gap: number = REMAINDER * free;
-  let time: number = 0;
-  for (;;) {
-    const advance: number = (1 - REMAINDER) * free / bound;
-    for (let i: number = 0; i < 9; ++i) pose[i]! += advance * motion[i]!;
-    square = separate(edges);
-    if (edges && square <= offset * offset) square = endpoints();
-    distance = Math.sqrt(square);
-    free = (square - offset * offset) / (distance + offset);
-    if (time && free < gap) return time;
-    time += advance;
-    if (time > limit) return limit;
-    // A pair that does not start outside its offset admits no motion.
-    if (!(advance > 0)) return 0;
+  const distance: number = Math.sqrt(square);
+  const free: number = (square - offset * offset) / (distance + offset);
+  // A pair that does not start outside its offset admits no motion.
+  if (!(free > 0)) return 0;
+  // The distance cannot fall faster than the relative motion bound.
+  if ((1 - REMAINDER) * free > bound * limit) return limit;
+  for (let k: number = 0; k < 4; ++k)
+    for (let axis: number = 0; axis < 3; ++axis) {
+      const slot: number = 3 * vertices[k]! + axis;
+      start[3 * k + axis] = positions[slot]!;
+      end[3 * k + axis] = positions[slot]! + steps[slot]!;
+    }
+  const target: number = offset + REMAINDER * free;
+  const earliest: number | null = timeOfImpact(edges, target);
+  if (earliest === null) return limit;
+  let time: number = earliest;
+  if (time < SMALL_TIME) {
+    const raw: number | null = timeOfImpact(edges, offset);
+    if (raw === null) return limit;
+    time = (1 - REMAINDER) * raw;
   }
+  return Math.min(limit, time);
+}
+
+function timeOfImpact(edges: boolean, distance: number): number | null {
+  return edges
+    ? garmentEdgeEdgeTime(start, end, distance)
+    : garmentPointTriangleTime(start, end, distance);
 }
 
 function separate(edges: boolean): number {

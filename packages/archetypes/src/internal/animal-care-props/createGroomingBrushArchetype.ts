@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeGroomingBrush } from "../../animals/equine/AutoMovieArchetypeGroomingBrush";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equine/AutoMovieArchetypeGroomingBrush";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { GROOMING_BRUSH_BANDS } from "./GROOMING_BRUSH_BANDS";
 import { GROOMING_BRUSH_UNITS } from "./GROOMING_BRUSH_UNITS";
 import { declareGroomingBrush } from "./declareGroomingBrush";

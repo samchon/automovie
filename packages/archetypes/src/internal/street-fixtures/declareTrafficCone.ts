@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStreetFixture } from "../../architecture/structure/AutoMovieArchetypeStreetFixture";
-import type { AutoMovieArchetypeTrafficCone } from "../../architecture/structure/AutoMovieArchetypeTrafficCone";
+import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
 import type { IStreetFixtureChoices } from "./IStreetFixtureChoices";
 import { TRAFFIC_CONE_PROPORTIONS } from "./TRAFFIC_CONE_PROPORTIONS";
 

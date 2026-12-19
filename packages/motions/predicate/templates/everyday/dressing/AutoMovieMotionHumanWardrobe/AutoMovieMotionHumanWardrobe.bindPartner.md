@@ -1,11 +1,13 @@
 # src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.bindPartner
 
-## @evidence ../../../../../src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.bindPartner
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template tying a restraint on a partner, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. All paths are under `packages/motions/src/`.
+Motion template. Returns the prepared restraint action from src/internal/apparel/bindPartner.ts#bindPartner for a held restraint tied on another performer, composing reach, tie-stroke and slack-link declarations; the Motion compiler solves both performers.
 
-- `internal/apparel/bindPartner.ts#bindPartner` chooses the bond target by a parameter and builds it, using `internal/reference-frames/declareHumanTargetFrame.ts#declareHumanTargetFrame` (declaration builder) when no region is named.
-- `internal/apparel/bindDressPartner.ts#bindDressPartner` builds the clock and `custodyPlace` operand with `internal/wardrobe/declareHeldTravel.ts#declareHeldTravel` and `primitives/human/authoring/timing/AutoMovieMotionHumanPhases.ts#AutoMovieMotionHumanPhases.pause`, which returns `internal/phase-clock/readHumanPhasePause.ts#readHumanPhasePause` from the table `internal/authored-motion-timing/HUMAN_TIMING_PAUSES.ts#HUMAN_TIMING_PAUSES` (data).
-- `internal/apparel/DRESS_PARTNER.ts#DRESS_PARTNER` is a data composition lowered by `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion` and `AutoMovieMotionCompiler.human` (motion compiler).
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The motion compiler computes placement and the tie in `internal/custody/custodyPlace.ts#custodyPlace`, and the approach time in `internal/phase-clock/measurePhaseLength.ts#measurePhaseLength`.
+AutoMovieMotionHumanWardrobe.bindPartner calls prepareBindPartner, a declaration composer that emits the authored restraint phases, contacts and custody effects without computing partner clearance or hand paths.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The source function `AutoMovieMotionHumanWardrobe.bindPartner` lays a held restraint on a partner's named region and ties it to a second region or target within the declared slack, transferring wear at stroke and keeping binding contacts while refusing an absent partner; its test `dressPartner, bindPartner and coatPartner reach the partner region and transfer on their cue` in `packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts` verifies stroke decisiveness, restraint wear, binding contacts and the absent-partner refusal.

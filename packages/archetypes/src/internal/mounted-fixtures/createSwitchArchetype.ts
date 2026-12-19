@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeSwitch } from "../../architecture/structure/AutoMovieArchetypeSwitch";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { SWITCH_BANDS } from "./SWITCH_BANDS";
 import { SWITCH_UNITS } from "./SWITCH_UNITS";
 import { declareSwitch } from "./declareSwitch";

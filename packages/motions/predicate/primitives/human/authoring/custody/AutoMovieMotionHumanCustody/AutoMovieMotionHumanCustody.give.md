@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.give
 
-## @evidence ../../../../../../src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.give
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares the giving half of a hand-over at a meeting both performers name. It returns an `IAutoMovieMotionHumanPartCustodyGive`, the operand `custodyGive` with its props, and calls no function.
+Motion primitive. It declares the giver's half of a prop hand-over at a shared meeting; the Motion compiler places the meeting, moves the giving hand and transfers custody.
 
-The operand is answered by `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` through `packages/motions/src/internal/custody/custodyGive.ts#custodyGive`. The compiler finds the held prop, requires the default hand-over overlap before the release when the prop is transferred, reads the meeting frame at the contact, turns it for an upright prop or a round handle, reaches the hand there, opens the fingers after a transfer and publishes the grip contact and the `release` event.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and returns the literal `custodyGive` operation from its props.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanCustody.give: Motion primitive. It declares the giver's half of a prop hand-over at a shared meeting; the Motion compiler places the meeting, moves the giving hand and transfers custody. The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("custody give keeps the prop, giving hand and meeting") exercises `AutoMovieMotionHumanCustody.give` directly and asserts that custody give keeps the prop, giving hand and meeting.

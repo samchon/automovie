@@ -13,7 +13,7 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { TREE_BANDS } from "../internal/vegetation-geometry/TREE_BANDS";
-import type { AutoMovieArchetypeTree } from "../nature/AutoMovieArchetypeTree";
+import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 
 function box(
@@ -55,7 +55,7 @@ function parcel(
 
 /** The parcel the public call declares, as the environment compiler places it. */
 function declare(recipe: IAutoMovieTerrainRecipe, seed?: number): IAutoMovieEnvironmentTerrain {
-  return requireArchetypeFixture(AutoMovieArchetypeEnvironment.terrain(recipe)(seed));
+  return requireArchetypeFixture(AutoMovieArchetypeEnvironment.terrain(recipe, seed));
 }
 
 function compile(recipe: IAutoMovieTerrainRecipe, seed?: number): IAutoMovieCompiledEnvironment {
@@ -70,7 +70,7 @@ function compile(recipe: IAutoMovieTerrainRecipe, seed?: number): IAutoMovieComp
 }
 
 function refuse(recipe: IAutoMovieTerrainRecipe): readonly IAutoMovieError[] {
-  const declared = AutoMovieArchetypeEnvironment.terrain(recipe)();
+  const declared = AutoMovieArchetypeEnvironment.terrain(recipe);
   if (!declared.success) return declared.errors;
   const result = AutoMovieCoreEnvironmentCompiler.compile({
     id: "yard",
@@ -296,6 +296,7 @@ describe("the trees of a wood, each its own", (): void => {
   test("grows the same wood from the same seed and another from another", (): void => {
     assert.deepEqual(plants(compile(stand(), 7)), plants(compile(stand(), 7)));
     assert.notDeepEqual(plants(compile(stand(), 8)), plants(compile(stand(), 7)));
+    assert.deepEqual(declare(stand(), 7).plantings, declare(stand(), 7).plantings);
   });
 
   test("keeps every widest trunk off the lane and inside the parcel over twenty seeds", (): void => {
@@ -322,5 +323,83 @@ describe("the trees of a wood, each its own", (): void => {
       assert.ok(tilt <= 4 + 1e-9, `${tilt} degrees`);
       if (tilt > 1e-6) assert.ok(up.x > 0 && Math.abs(up.z) < 1e-9, "toward +X");
     }
+  });
+});
+
+describe("one terrain name shared by a path, trees, a wood and an amenity", (): void => {
+  test("publishes each feature under its own kind with one shared name", (): void => {
+    const recipe: IAutoMovieTerrainRecipe = {
+      size: { width: 40, depth: 40 },
+      relief: { kind: "level" },
+      paths: {
+        copse: {
+          points: [
+            { type: "local", x: 2, z: 34 },
+            { type: "local", x: 38, z: 34 },
+          ],
+          width: 2,
+        },
+      },
+      trees: { copse: { center: { x: 32, z: 8 }, radius: 5, count: 2 } },
+      woods: {
+        copse: {
+          outline: box(2, 2, 12, 12),
+          spacing: 3,
+        },
+      },
+      amenities: { copse: { x: 26, z: 26 } },
+    };
+    const place = compile(recipe, 3);
+    const anchors = Object.keys(place.anchors);
+    for (const id of ["paths/copse/start", "paths/copse/end", "amenities/copse"])
+      assert.ok(anchors.includes(`land/${id}`), anchors.join(", "));
+    assert.deepEqual(
+      place.runtime.world.instanceSets.map(({ id }) => id),
+      ["yard/land/trees/copse", "yard/land/woods/copse"],
+    );
+  });
+
+  test("grades a pad at its height, with its shoulder and slope options changing the falloff", (): void => {
+    const recipe = (pad: IAutoMovieTerrainRecipe.IPad): IAutoMovieTerrainRecipe => ({
+      size: { width: 40, depth: 40 },
+      relief: { kind: "level" },
+      pads: { yard: pad },
+    });
+    const heightAt = (pad: IAutoMovieTerrainRecipe.IPad, x: number) => {
+      const place = compile(recipe(pad));
+      return AutoMovieCoreSpace.prepareHeightAt(place.stage.space!)(x, 20)!;
+    };
+    const pad = { height: 0.5, outline: box(18, 18, 4, 4) };
+    assert.ok(nclose(heightAt(pad, 20), 0.5, 1e-6), "pad centre at its height");
+    const wide = { ...pad, shoulder: 4, slope: 4 };
+    assert.ok(
+      heightAt(wide, 23.5) > heightAt(pad, 23.5),
+      "a wider shoulder carries the grade farther out",
+    );
+  });
+
+  test("takes one in two where the author states no slope, and theirs where they do", (): void => {
+    const declared = requireArchetypeFixture(
+      AutoMovieArchetypeEnvironment.terrain({
+        size: { width: 40, depth: 40 },
+        relief: { kind: "level" },
+        pads: {
+          first: { height: 0.5, outline: box(18, 18, 4, 4) },
+          second: {
+            height: 0.5,
+            outline: box(18, 18, 4, 4),
+            shoulder: 3,
+            slope: 1.5,
+          },
+        },
+      }),
+    );
+    assert.deepEqual(
+      declared.pads!.map(({ grade }) => grade),
+      [
+        { shoulder: 1, cut: 0.5, fill: 0.5 },
+        { shoulder: 3, cut: 1.5, fill: 1.5 },
+      ],
+    );
   });
 });

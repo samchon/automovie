@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.sequence
 
-## @evidence ../../../../../../src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.sequence
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares one hand's digits passing through keys of poses and contacts, as in signing or knitting. It returns an `IAutoMovieMotionHumanPartHandSequence`, the operand `handSequence` with its props, and calls no function.
+Motion primitive. It declares ordered finger poses and contacts in a `handSequence`; the Motion compiler interpolates digit angles and keeps the stated contacts.
 
-The compiler reaches it from `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` through `packages/motions/src/internal/gesture-vocabulary/phrases/prepareHumanHandSequence.ts#prepareHumanHandSequence`. It admits the keys, fits each contacted digit on the body shown at its own key, refuses a miss beyond the touch default or a joint past its range, keeps held contacts, writes stop or pass joint curves and certifies that the digits clear each other.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It uses no helper and returns the given keys and holding prop inside the literal `handSequence` operation.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanHand.sequence: Motion primitive. It declares ordered finger poses and contacts in a `handSequence`; the Motion compiler interpolates digit angles and keeps the stated contacts. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand sequence keeps the ordered poses and contact times") exercises `AutoMovieMotionHumanHand.sequence` directly and asserts that hand sequence keeps the ordered poses and contact times.

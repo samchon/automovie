@@ -1,7 +1,14 @@
 # src/primitives/human/perform/AutoMovieMotionHumanPerformance.ts#AutoMovieMotionHumanPerformance.prototype.posture
 
-## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionHumanPerformance.ts#AutoMovieMotionHumanPerformance.prototype.posture
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Reader of a person's active posture before layers, bound per subject by `internal/human-performance-reading/prepareHumanPerformancePosture.ts#prepareHumanPerformancePosture` on the compiled state. Path under `packages/motions/src/`.
+Motion playback reader. Returns the active pre-layer posture reader for the named person from this.playback.posture(subject).
 
-The method forwards the subject and returns the seconds reader.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanPerformance.prototype.posture delegates to the compiled playback's posture reader and computes no joint values.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+
+AutoMovieMotionHumanPerformance.prototype.posture declares reading a performer's displayed posture at a film second. The public SDK test in packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.test.ts reads postures through it, and prepareMotionFeaturePoint.ts uses the same posture reader for feature-case measurements.

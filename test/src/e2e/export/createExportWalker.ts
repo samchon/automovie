@@ -61,10 +61,7 @@ export function createExportWalker() {
   if (!take.success) assert.fail(JSON.stringify(take.errors));
   const pose = take.value.pose(subject);
   const duration = take.value.end;
-  assert.ok(
-    duration > 0 && duration < 2,
-    "The binary32 half-step assumes a sub-two-second walk.",
-  );
+  assert.ok(duration > 0);
   const boundaries = new Set([0, duration]);
   for (const segment of take.value.segments(subject)) {
     assert.ok(!segment.attempted);
@@ -280,8 +277,8 @@ async function deliver(
       limits: { captureBytes: 4096, outputBytes: 1024 * 1024, samples: 4096 },
       budgets: [
         { feature: "geometry", metric: "position-m", maximum: 1e-6, coverage: "sampled" },
-        // Below two seconds the nearest binary32 instant is at most 2^-24 s away.
-        { feature: "timing", metric: "time-s", maximum: 2 ** -24, coverage: "sampled" },
+        // The nearest binary32 instant to any second in [0, clip.duration].
+        { feature: "timing", metric: "time-s", maximum: binary32HalfStep(clip.duration), coverage: "sampled" },
         // At 3,985 calls the sampled sum of root error and rotation
         // contributions reaches 0.569 mm with a 0.25 mm root budget and
         // 0.426 mm with 0.125 mm. A uniform worst-case angular allowance
@@ -310,4 +307,11 @@ async function deliver(
     return pointer;
   });
   return { files: result.value.files, pointers };
+}
+
+/** The largest distance from a second in [0, span] to its nearest binary32 value. */
+function binary32HalfStep(span: number): number {
+  const exponent: number = Math.log2(span);
+  const power: number = Math.floor(exponent);
+  return 2 ** (Number.isInteger(exponent) ? power - 25 : power - 24);
 }

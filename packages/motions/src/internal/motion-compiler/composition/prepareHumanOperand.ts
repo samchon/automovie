@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartHoldsProp,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { admitHumanEntryHeld } from "../../action-entry/admitHumanEntryHeld";
@@ -27,8 +29,8 @@ import { baseRoll } from "../../base/baseRoll";
 import { baseScoot } from "../../base/baseScoot";
 import { baseStand } from "../../base/baseStand";
 import { baseStandUp } from "../../base/baseStandUp";
-import { baseSupport } from "../../base/baseSupport";
-import { baseTravel } from "../../base/baseTravel";
+import { prepareBaseSupport } from "../support/prepareBaseSupport";
+import { prepareBaseTravel } from "../support/prepareBaseTravel";
 import { bearingBear } from "../../bearing/bearingBear";
 import { bearingCompress } from "../../bearing/bearingCompress";
 import { ballistic } from "../../custody/ballistic";
@@ -44,7 +46,7 @@ import { prepareCustodyCarry } from "../../custody/prepareCustodyCarry";
 import { prepareHumanSeparatingZip } from "../../fastening/prepareHumanSeparatingZip";
 import { prepareBaseCrawlDescent } from "../../floor-support/crawl/prepareBaseCrawlDescent";
 import { footBounce } from "../../foot/footBounce";
-import { footPlant } from "../../foot/footPlant";
+import { prepareFootPlant } from "../support/prepareFootPlant";
 import { footSlide } from "../../foot/footSlide";
 import { prepareHumanLookAt } from "../../gaze/prepareHumanLookAt";
 import { prepareHumanLookTilt } from "../../gaze/prepareHumanLookTilt";
@@ -57,12 +59,14 @@ import { handDriveHeld } from "../../hand/handDriveHeld";
 import { handShape } from "../../hand/handShape";
 import { prepareAuthoredHumanHeadPlacement } from "../../head-placement/prepareAuthoredHumanHeadPlacement";
 import { prepareHumanReachFace } from "../../held-prop/prepareHumanReachFace";
+import { measureFrameTargetDistance } from "../../reference-frames/measureFrameTargetDistance";
+import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanMeetingLinkPart } from "../../linked-meeting/readHumanMeetingLinkPart";
-import { poseAdd } from "../../pose/poseAdd";
+import { preparePoseAdd } from "./preparePoseAdd";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { poseKeysResult } from "../../pose/poseKeysResult";
+import { preparePoseKeys } from "./preparePoseKeys";
 import { prepare as prepareStepOver } from "../../prepared-tracks/prepare-step-over/prepare";
 import { prepareCustodyJuggle } from "../../prepared-tracks/prepareCustodyJuggle";
 import { prepareCustodyPush } from "../../prepared-tracks/prepareCustodyPush";
@@ -75,16 +79,16 @@ import { reachBoth } from "../../reach/reachBoth";
 import { reachLeg } from "../../reach/reachLeg";
 import { reachPoint } from "../../reach/reachPoint";
 import { reachStrike } from "../../reach/reachStrike";
-import { prepareHumanRepeatedStroke } from "../../repeat-placement/prepareHumanRepeatedStroke";
+import { prepareRepeatedStroke } from "../timing/prepareRepeatedStroke";
 import { prepareStairClimb } from "../../stair-contact/prepareStairClimb";
 import { stepLocomote } from "../../step/stepLocomote";
 import { stepShuffleResult } from "../../step/stepShuffleResult";
 import { prepareBaseSwim } from "../../surface-swim/prepareBaseSwim";
-import { traceAlong } from "../../trace/traceAlong";
-import { traceSwipe } from "../../trace/traceSwipe";
-import { prepareAuthoredHumanTrunkLean } from "../../trunk-authoring/prepareAuthoredHumanTrunkLean";
-import { prepareAuthoredHumanTrunkTurn } from "../../trunk-authoring/prepareAuthoredHumanTrunkTurn";
-import { prepareAuthoredHumanTrunkCrouch } from "../../trunk-crouch/prepareAuthoredHumanTrunkCrouch";
+import { prepareTraceAlong } from "../path/prepareTraceAlong";
+import { prepareTraceSwipe } from "../path/prepareTraceSwipe";
+import { prepareTrunkCrouch } from "../reach/trunk/prepareTrunkCrouch";
+import { prepareTrunkLean } from "../reach/trunk/prepareTrunkLean";
+import { prepareTrunkTurn } from "../reach/trunk/prepareTrunkTurn";
 import { hatchJointLimits } from "../coupled/hatchJointLimits";
 import { prepareJointLimits } from "../coupled/prepareJointLimits";
 import { prepareKeepClear } from "../coupled/prepareKeepClear";
@@ -92,8 +96,13 @@ import { prepareMeetingPose } from "../coupled/prepareMeetingPose";
 import { measureFlightTakeoffRelease } from "../flight/measureFlightTakeoffRelease";
 import { prepareFlight } from "../flight/prepareFlight";
 import { prepareFlightFall } from "../flight/prepareFlightFall";
+import { bindWalkRoute } from "../../step/bindWalkRoute";
+import { prepareFlightBounce } from "../flight/bounce/prepareFlightBounce";
+import { prepareFlightImpact } from "../flight/impact/prepareFlightImpact";
 import { prepareFlightLand } from "../flight/prepareFlightLand";
+import { prepareFlightLeap } from "../flight/leap/prepareFlightLeap";
 import { prepareFlightTakeoff } from "../flight/prepareFlightTakeoff";
+import { prepareFlightTether } from "../flight/tether/prepareFlightTether";
 import { prepareCustodyBend } from "../grip/prepareCustodyBend";
 import { prepareCustodyTool } from "../grip/prepareCustodyTool";
 import { prepareCustodyTransfer } from "../grip/prepareCustodyTransfer";
@@ -105,12 +114,16 @@ import { prepareAnswerForce } from "../physics/prepareAnswerForce";
 import { prepareBalanceKeep } from "../physics/prepareBalanceKeep";
 import { prepareBalanceLeanInto } from "../physics/prepareBalanceLeanInto";
 import { prepareFollow } from "../physics/prepareFollow";
+import { prepareTumble } from "../physics/prepareTumble";
 import { prepareAim } from "../reach/prepareAim";
 import { entersOneFooted } from "./entersOneFooted";
+import { holdsEntryProp } from "./holdsEntryProp";
 import { humanOperandPath } from "./humanOperandPath";
 import { prepareEnteredStandingBase } from "./prepareEnteredStandingBase";
 import { prepareHumanClosure } from "./prepareHumanClosure";
 import { prepareHumanDriveKeys } from "./prepareHumanDriveKeys";
+import { prepareImmersed } from "./prepareImmersed";
+import { preparePressSites } from "./preparePressSites";
 import { readHumanSide } from "./readHumanSide";
 
 /**
@@ -159,7 +172,10 @@ export function prepareHumanOperand<Instant extends string>(
           ? nested(operand.operation, `${path}.operation`)
           : prepareHumanPart({});
       case "holdsProp":
-        return chosen(context.entry.holds[operand.side] === operand.prop, operand);
+        return chosen(
+          holdsEntryProp(context.entry.holds, operand.prop, operand.side),
+          operand,
+        );
       case "oneFooted":
         return chosen(entersOneFooted(context), operand);
       case "jointLimits":
@@ -235,7 +251,7 @@ export function prepareHumanOperand<Instant extends string>(
       case "gripDriveTool":
         return gripDriveTool(context, { ...operand.props, phases });
       case "trunkLean":
-        return prepareAuthoredHumanTrunkLean(context, {
+        return prepareTrunkLean(context, {
           ...operand.props,
           phases,
         });
@@ -250,7 +266,7 @@ export function prepareHumanOperand<Instant extends string>(
       case "bearingBear":
         return bearingBear(context, { ...operand.props, phases });
       case "trunkTurn":
-        return prepareAuthoredHumanTrunkTurn(context, {
+        return prepareTrunkTurn(context, {
           ...operand.props,
           phases,
         });
@@ -271,20 +287,23 @@ export function prepareHumanOperand<Instant extends string>(
         return footBounce(context, { ...operand.props, phases });
       case "reachOpenPalmReturn": {
         const { target, setback, ...palm } = operand.props;
-        if (target.type !== "world" || typeof setback === "object")
-          return refuseHumanMotion({
-            kind: "parameter",
-            axis: path,
-            value: operand.props,
-            reason: "the open-palm service requires a world frame and a setback in metres",
-            fix: "give a world target and a numeric setback",
-          }, context.offset);
-        return prepareHumanOpenPalmReturn(context, {
+        const ready: number = phases.time(palm.time);
+        const frame: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+          prepareReferenceFrameAt(context, { target })(ready);
+        if (!frame.success) return frame;
+        const distance: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+          setback === undefined
+            ? { success: true, value: 0 }
+            : typeof setback === "number"
+              ? { success: true, value: setback }
+              : measureFrameTargetDistance(context, `${path}.setback`, setback);
+        if (!distance.success) return withContactWarnings(distance, frame);
+        return withContactWarnings(prepareHumanOpenPalmReturn(context, {
           ...palm,
-          frame: target.transform,
-          ...(setback === undefined ? {} : { setback }),
+          frame: frame.value,
+          ...(setback === undefined ? {} : { setback: distance.value }),
           phases,
-        });
+        }), frame, distance);
       }
       case "stand":
         return baseStand(context, { ...operand.props, phases });
@@ -324,7 +343,7 @@ export function prepareHumanOperand<Instant extends string>(
           phases,
         });
       case "stanceSupport": {
-        const outcome: ReturnType<typeof baseSupport> = baseSupport(
+        const outcome: ReturnType<typeof prepareBaseSupport> = prepareBaseSupport(
           context,
           operand.props,
         );
@@ -350,6 +369,28 @@ export function prepareHumanOperand<Instant extends string>(
         return baseGlide(context, { ...operand.props, phases });
       case "follow":
         return prepareFollow(context, phases, operand.props, path);
+      case "walkSchedule": {
+        const walked = bindWalkRoute(operand.props)(context);
+        if (!walked.success && walked.value === null) return { ...walked, value: null };
+        const { phases: clock, base } = walked.value!;
+        if (clock.end !== phases.end)
+          return refuseHumanMotion({
+            kind: "parameter",
+            axis: path,
+            value: phases.end,
+            reason: "the walking schedule must span its natural clock",
+            fix: "use the walk schedule as the action's sole fixed phase length",
+          }, context.offset);
+        return { ...walked, value: base };
+      }
+      case "flightBounce":
+        return prepareFlightBounce(context, { ...operand.props, phases });
+      case "flightImpact":
+        return prepareFlightImpact(context, { ...operand.props, phases });
+      case "flightLeap":
+        return prepareFlightLeap(context, { ...operand.props, phases });
+      case "flightTether":
+        return prepareFlightTether(context, { ...operand.props, phases });
       case "flightLand":
         return prepareFlightLand(context, phases, operand.props, path);
       case "flightFall":
@@ -378,13 +419,13 @@ export function prepareHumanOperand<Instant extends string>(
         );
       }
       case "travel":
-        return baseTravel(context, { ...operand.props, phases });
+        return prepareBaseTravel(context, { ...operand.props, phases });
       case "stepLocomote":
         return stepLocomote(context, { ...operand.props, phases });
       case "reachPoint":
         return reachPoint(context, { ...operand.props, phases });
       case "traceSwipe":
-        return traceSwipe(context, { ...operand.props, phases });
+        return prepareTraceSwipe(context, { ...operand.props, phases });
       case "swing":
         return prepareBaseHangingSwing(context, { ...operand.props, phases });
       case "hang":
@@ -404,7 +445,7 @@ export function prepareHumanOperand<Instant extends string>(
       case "handShape":
         return handShape(context, { ...operand.props, phases });
       case "traceAlong":
-        return traceAlong(context, { ...operand.props, phases });
+        return prepareTraceAlong(context, { ...operand.props, phases });
       case "custodyPlace":
         return custodyPlace(context, { ...operand.props, phases });
       case "custodyMove":
@@ -435,13 +476,13 @@ export function prepareHumanOperand<Instant extends string>(
       case "lieDown":
         return baseLieDown(context, { ...operand.props, phases });
       case "support":
-        return baseSupport(context, { ...operand.props, phases });
+        return prepareBaseSupport(context, { ...operand.props, phases });
       case "poseKeys":
-        return poseKeysResult(context, { ...operand.props, phases });
+        return preparePoseKeys(context, { ...operand.props, phases });
       case "drive":
         return prepareHumanDriveKeys(context, phases, operand.props, path);
       case "add": {
-        const result: ReturnType<typeof poseAdd> = poseAdd(context, {
+        const result: ReturnType<typeof preparePoseAdd> = preparePoseAdd(context, {
           ...operand.props,
           phases,
         });
@@ -458,7 +499,7 @@ export function prepareHumanOperand<Instant extends string>(
             };
       }
       case "of":
-        return prepareHumanRepeatedStroke(context, {
+        return prepareRepeatedStroke(context, {
           ...operand.props,
           phases,
         });
@@ -469,7 +510,7 @@ export function prepareHumanOperand<Instant extends string>(
       case "custodyCarry":
         return prepareCustodyCarry(context, { ...operand.props, phases });
       case "trunkCrouch":
-        return prepareAuthoredHumanTrunkCrouch(context, {
+        return prepareTrunkCrouch(context, {
           ...operand.props,
           phases,
         });
@@ -506,7 +547,7 @@ export function prepareHumanOperand<Instant extends string>(
       case "gripOn":
         return gripOn(context, { ...operand.props, phases });
       case "footPlant":
-        return footPlant(context, { ...operand.props, phases });
+        return prepareFootPlant(context, { ...operand.props, phases });
       case "lookTilt":
         return prepareHumanLookTilt(context, { ...operand.props, phases });
       case "lookAt":
@@ -515,23 +556,26 @@ export function prepareHumanOperand<Instant extends string>(
         return prepareGripDrive(context, { ...operand.props, phases });
       case "handBack":
         return gripHandBack(context, { ...operand.props, phases });
+      case "tumble":
+        return prepareTumble(context, { ...operand.props, phases });
+      case "immersed":
+        return prepareImmersed(context, phases, operand.props);
+      case "pressSites":
+        return preparePressSites(context, phases, operand.props, path);
       case "bearPerson":
       case "coast":
       case "crawl":
       case "drawAcross":
       case "exertForce":
-      case "immersed":
       case "intercept":
       case "lower":
       case "nestle":
-      case "pressSites":
       case "seatCycle":
       case "seatKeys":
       case "settle":
       case "stepLunge":
       case "strike":
       case "together":
-      case "tumble":
       default:
         return refuseHumanMotion({
           kind: "parameter",

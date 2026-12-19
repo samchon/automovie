@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/pose/AutoMovieMotionHumanFrame.ts#AutoMovieMotionHumanFrame.floor
 
-## @evidence ../../../../../../src/primitives/human/authoring/pose/AutoMovieMotionHumanFrame.ts#AutoMovieMotionHumanFrame.floor
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive giving the readers of a floor frame, `IAutoMovieMotionHumanFrame.IFloor`. It forwards the origin and heading to `packages/motions/src/internal/reference-frames/prepareHumanReferenceFloor.ts#prepareHumanReferenceFloor`.
+Motion primitive. Returns a horizontal floor frame declaration and its frame readers from src/internal/reference-frames/prepareHumanReferenceFloor.ts#prepareHumanReferenceFloor for the authored world origin and yaw; the readers convert coordinates of those parameters only.
 
-That function copies the origin, binds the frame through the crawl `prepareHumanFrame`, and returns the forward vector from `humanFrameForward`, the turn from `humanFrameTurn` and point transforms between the frame and the world. Every value is arithmetic on the passed origin and heading alone: no body, scene or neighbouring action is read, so nothing would be computed again when they change. It is a change of representation of the authored frame, not a calculation the motion compiler owns.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanFrame.floor delegates to prepareHumanReferenceFloor, whose prepareHumanFrame, humanFrameForward and humanFrameTurn helpers perform closed coordinate transforms of the two authored parameters; no body, scene or motion value is solved.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanFrame.floor declares: Returns a horizontal floor frame declaration and its frame readers from src/internal/reference-frames/prepareHumanReferenceFloor.ts#prepareHumanReferenceFloor for the authored world origin and yaw; the readers convert coordinates of those parameters only. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanFrame.test.ts ("floor converts world and local points and heading projects the forward axis") calls floor at an offset origin and yaw 0 and 90, checks origin, yaw and forward, world and local point and direction round trips, offset points, and that the turn quaternion rotates +Z to forward.

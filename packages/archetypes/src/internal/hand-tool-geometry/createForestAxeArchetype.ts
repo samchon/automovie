@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeForestAxe } from "../../props/tool/AutoMovieArchetypeForestAxe";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
 import { FOREST_AXE_HEAD_THICKNESS } from "./FOREST_AXE_HEAD_THICKNESS";
 import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";

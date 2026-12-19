@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.ts#AutoMovieMotionHumanMeeting.link
 
-## @evidence ../../../../../../src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.ts#AutoMovieMotionHumanMeeting.link
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares keeping hands, a forearm, an elbow or the chest on a moving partner, leading or following. It returns an `IAutoMovieMotionHumanPartMeetingLink` of type `meetingLink` with its props and calls nothing.
+Motion primitive. It declares hands, elbow, forearm or chest kept on a partner while both move, with lead or follow role and compliance; the Motion compiler keeps the contact through the motion.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` answers with `packages/motions/src/internal/linked-meeting/readHumanMeetingLinkPart.ts#readHumanMeetingLinkPart`. A prepared pair returns the role that matches this performer, body and clock and refuses any other. Otherwise the compiler fits the requested partner hold itself.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and returns the literal `meetingLink` operation from the supplied props.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanMeeting.link declares a meeting link holding the partner, holds, role and compliance window. The public SDK tests 'declares a link with its partner, holds, role and compliance and compiles or refuses it' and 'meeting link keeps the partner, holds and role in a meetingLink operation' in packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.test.ts verify the meetingLink operation, preserved props, compilation and invalid-window refusals.

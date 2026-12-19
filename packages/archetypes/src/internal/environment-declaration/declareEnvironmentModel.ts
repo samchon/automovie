@@ -1,12 +1,25 @@
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieEnvironmentModel,
+  IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
+  IAutoMovieModel,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { declareModelSource } from "./declareModelSource";
 import { declareRigidFrame } from "./declareRigidFrame";
+
+/** The model or declaration identity that runs a finding about the supplied model. */
+function declareModelName(
+  model: IAutoMovieModel | IAutoMovieEnvironmentModelSource,
+): string {
+  if (!("type" in model)) return model.id;
+  return model.type === "compiled"
+    ? model.model.id
+    : (model.declaration.id ?? model.declaration.dimensions.family);
+}
 
 /**
  * A supplied model with its anchors, support and prop facts, as an object for the
@@ -29,7 +42,7 @@ export function declareEnvironmentModel({
   const frames: Record<string, IAutoMovieRigidTransform> = {};
   for (const [name, frame] of Object.entries(anchors ?? {})) {
     const rigid: ReturnType<typeof declareRigidFrame> = declareRigidFrame(
-      model.id,
+      declareModelName(model),
       `anchors.${name}`,
       frame,
     );
@@ -41,7 +54,7 @@ export function declareEnvironmentModel({
     success: true,
     value: {
       type: "object",
-      model: { type: "compiled", model },
+      model: declareModelSource(model),
       ...(anchors === undefined ? {} : { anchors: frames }),
       ...(space === undefined ? {} : { space }),
       ...(prop === undefined ? {} : { prop }),

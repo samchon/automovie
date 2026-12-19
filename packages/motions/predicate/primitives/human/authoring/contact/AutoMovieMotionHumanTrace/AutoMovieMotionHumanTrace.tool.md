@@ -1,5 +1,13 @@
 # src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.ts#AutoMovieMotionHumanTrace.tool
 
-## @evidence ../../../../../../src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.ts#AutoMovieMotionHumanTrace.tool
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. The one-argument form is `along` restricted to a held effector, so it declares a `traceAlong` operation. The context form calls `packages/motions/src/internal/trace/traceTool.ts#traceTool`, which states a pace clock from the named start and the clock's end and passes the held point, polyline, frame and elbow rule to `packages/motions/src/internal/trace-placement/prepareHumanToolTrace.ts#prepareHumanToolTrace`. That is the motion compiler's tool-trace service, the one `traceAlong` uses for a held effector; it lays the path, times the points and keys the arm. The times come from `packages/motions/src/internal/trace-placement/prepare-human-tool-trace/prepareToolTraceTimes.ts#prepareToolTraceTimes`: for this pace clock it adds the segment lengths, ends at the start plus length over speed, refuses a speed that is not positive or an end past the action, and times each point by its distance over the speed; a window clock instead shares the given window by distance or by ratios. The dispatched `traceAlong` states a window clock, so the pace branch of that service is reached from this context form.
+Motion primitive. Without a context it returns the `traceAlong` declaration of a held tool point traced at a pace; with a context it returns the prepared part or refusal from `src/internal/motion-compiler/path/prepareTraceTool.ts#prepareTraceTool`.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+The immediate branch routes through the local `along` declaration wrapper; the context branch calls the compiler's `prepareTraceTool` service, which opens a pace clock and delegates to `src/internal/trace-placement/prepareHumanToolTrace.ts#prepareHumanToolTrace`. No calculation remains in this primitive; the compiler service owns the trace preparation.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanTrace.tool: Motion primitive. Without a context it returns the `traceAlong` declaration of a held tool point traced at a pace; with a context it returns the prepared part or refusal from `src/internal/motion-compiler/path/prepareTraceTool.ts#prepareTraceTool`. The public SDK test `packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.test.ts` ("A held tool") exercises `AutoMovieMotionHumanTrace.tool` directly and asserts that A held tool.

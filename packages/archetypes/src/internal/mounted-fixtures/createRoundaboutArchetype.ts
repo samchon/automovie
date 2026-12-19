@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeRoundabout } from "../../architecture/structure/AutoMovieArchetypeRoundabout";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { ROUNDABOUT_BANDS } from "./ROUNDABOUT_BANDS";
 import { ROUNDABOUT_UNITS } from "./ROUNDABOUT_UNITS";
 import { declareRoundabout } from "./declareRoundabout";

@@ -1,7 +1,6 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { AXLE } from "../vehicle-structures/AXLE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -19,8 +18,8 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
       {
         id: `${prefix}axle`,
         radius: 0.03,
-        from: placeCart(sumArchetypeTerms([-0.5, track]), radius, z),
-        to: placeCart(sumArchetypeTerms([0.5, track]), radius, z),
+        from: placeCart(-0.5 * track, radius, z),
+        to: placeCart(0.5 * track, radius, z),
         color: AutoMovieArchetypeCart.COLORS.metal,
       },
       ...CART_SIDES.flatMap(({ side, sign }): IBarRow[] => {

@@ -13,7 +13,7 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPosture,
 } from "../../../../index";
-import { prepareEnteredBase } from "../../../entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "../../../motion-compiler/composition/prepareEnteredBase";
 import { evaluatorPrepareRead } from "../../../evaluator/evaluatorPrepareRead";
 import { prepareHumanAuthoringResult } from "../../../part-composition/prepareHumanAuthoringResult";
 import { prepareAuthoredHumanPhase } from "../../../phase-clock/prepareAuthoredHumanPhase";

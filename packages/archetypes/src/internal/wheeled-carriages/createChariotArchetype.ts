@@ -1,9 +1,8 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
-import type { AutoMovieArchetypeChariot } from "../../vehicles/land/AutoMovieArchetypeChariot";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeChariot } from "../../models/vehicles/land/AutoMovieArchetypeChariot";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -47,7 +46,7 @@ const AXLE_MIDDLE: IAutoMovieModelAnchor = { part: "axle", axes: "model" };
 function declareChariot(
   d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
 ): ICartForm[] {
-  const radius: number = sumArchetypeTerms([0.5, d.wheelDiameter]);
+  const radius: number = 0.5 * d.wheelDiameter;
   const siding = { color: AutoMovieArchetypeCart.COLORS.paint, density: 0.3 };
   const wood = { color: AutoMovieArchetypeCart.COLORS.wood };
   const { parts, connections } = declareBoxes([

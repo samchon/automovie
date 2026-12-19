@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.knitStitch
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.knitStitch
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for one knit stitch against a resting needle. Paths are under `packages/motions/src/`. The method forwards to `internal/textile-actions/drawLoop.ts#drawLoop`, which declares a `traceAlong` of the working needle in the resting needle's frame with `primitives/human/authoring/contact/AutoMovieMotionHumanTrace.ts#AutoMovieMotionHumanTrace.tool`, both kept grips with `internal/prop-custody/carryHeld.ts#carryHeld`, the caller's digit keys with `AutoMovieMotionHumanHand.sequence` when there are any, and runs `internal/layered-action/performLayered.ts#performLayered` with phases of the caller's seconds. The path, arm and digits are computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Returns the prepared knit stitch from src/internal/textile-actions/drawLoop.ts#drawLoop for the two held needles, tip waypoints, timing, hand and digit keys, composing the needle moves, grips and digit declarations for the Motion compiler.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanTasks.knitStitch calls drawLoop, which emits the authored waypoint transports, persistent grips and digit key declarations; the Motion compiler fits the hands and tools.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanTasks.knitStitch declares: Returns the prepared knit stitch from src/internal/textile-actions/drawLoop.ts#drawLoop for the two held needles, tip waypoints, timing, hand and digit keys, composing the needle moves, grips and digit declarations for the Motion compiler. The public SDK test packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTasks.test.ts ("tasks work craft plans", "held tool strokes", "refuses missing sites, collapsed pulls and simultaneous digit keys") exercises this behavior through the public SDK and checks the compiled result.

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeSeesaw } from "../../architecture/structure/AutoMovieArchetypeSeesaw";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { SEESAW_BANDS } from "./SEESAW_BANDS";
 import { SEESAW_UNITS } from "./SEESAW_UNITS";
 import { declareSeesaw } from "./declareSeesaw";

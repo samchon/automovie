@@ -1,5 +1,13 @@
 # src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.ts#AutoMovieMotionHumanReach.travel
 
-## @evidence ../../../../../../src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.ts#AutoMovieMotionHumanReach.travel
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. It states, as an `effector` distance record, which limb, effector and target an aimed or transport phase is timed over. No distance is measured here: `packages/motions/src/internal/phase-clock/measurePhaseLength.ts#measurePhaseLength` asks for it when it times the phase and draws the performer's movement time from it.
+Motion primitive. It returns an `effector` length naming the limb, effector and target whose approach or transport the Motion compiler measures.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and simply spreads the provided limb, effector and target fields beside the literal `type: "effector"` tag.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanReach.travel: Motion primitive. It returns an `effector` length naming the limb, effector and target whose approach or transport the Motion compiler measures. The public SDK test `packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts` ("draws a strike tangent within the region radius, at the centre without variation and refusing bad manner") exercises `AutoMovieMotionHumanReach.travel` directly and asserts that draws a strike tangent within the region radius, at the centre without variation and refusing bad manner.

@@ -1,10 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePolearm } from "../../weapons/AutoMovieArchetypePolearm";
+import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
 import { POLEARM_HEAD_THICKNESS } from "./POLEARM_HEAD_THICKNESS";
 import { POLEARM_LANCE_LENGTH } from "./POLEARM_LANCE_LENGTH";
 
@@ -26,46 +25,17 @@ export function declarePolearm(
       Record<AutoMovieArchetypePolearm.Dimension, number>
     >;
   const length: number =
-    kind === "lance"
-      ? AutoMovieCoreModelCompiler.derive(
-          {
-            terms: [
-              { factor: POLEARM_LANCE_LENGTH },
-              { factor: -1, powers: { headLength: 1 } },
-            ],
-          },
-          { headLength },
-        )
-      : drawn.length;
+    kind === "lance" ? POLEARM_LANCE_LENGTH - headLength : drawn.length;
   const bare: boolean = kind === "staff";
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
-    { diameter },
-  );
+  const radius: number = 0.5 * diameter;
   // The head's measured mass as a share of the whole, the shaft taking the rest.
   const head = bare
     ? null
-    : (() => {
-        const share: number = AutoMovieCoreModelCompiler.derive(
-          { terms: [{ factor: 1, powers: { headMass: 1, mass: -1 } }] },
-          { headMass, mass },
-        );
-        return {
-          share,
-          rest: AutoMovieCoreModelCompiler.derive(
-            { terms: [{ factor: 1 }, { factor: -1, powers: { share: 1 } }] },
-            { share },
-          ),
-          width: AutoMovieCoreModelCompiler.derive(
-            {
-              terms: [
-                { factor: POLEARM_HEAD_THICKNESS, powers: { headWidth: 1 } },
-              ],
-            },
-            { headWidth },
-          ),
-        };
-      })();
+    : {
+        share: headMass / mass,
+        rest: 1 - headMass / mass,
+        width: POLEARM_HEAD_THICKNESS * headWidth,
+      };
   const top = { part: bare ? "shaft" : "head", align: { y: "max" } } as const;
   const behind = {
     out: { x: 0, y: 0, z: -1 },

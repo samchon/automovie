@@ -8,7 +8,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStairs } from "../../architecture/building/AutoMovieArchetypeStairs";
+import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
 import type { IStairsChoices } from "./IStairsChoices";
 import { STAIRS_CLEARANCE } from "./STAIRS_CLEARANCE";
 import { STAIRS_EXTENSION } from "./STAIRS_EXTENSION";

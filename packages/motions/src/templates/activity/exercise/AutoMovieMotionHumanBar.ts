@@ -185,7 +185,7 @@ export namespace AutoMovieMotionHumanBar {
           type: "offset",
           of: bar,
           transform: {
-            position: { x: side === "left" ? width / 2 : -width / 2, y: 0, z: 0 },
+            position: { x: (side === "left" ? width : -width) / 2, y: 0, z: 0 },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
           },
         },

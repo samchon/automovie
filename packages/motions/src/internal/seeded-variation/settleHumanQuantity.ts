@@ -10,13 +10,13 @@ import type {
 import { defaultsValue } from "../defaults/defaultsValue";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanQuantitySettled } from "./IHumanQuantitySettled";
-import { chooseHumanVariation } from "./chooseHumanVariation";
-import { drawHumanVariationBetween } from "./drawHumanVariationBetween";
-import { varyHumanAnticipation } from "./varyHumanAnticipation";
+import { varyChoice as chooseHumanVariation } from "../motion-compiler/variation/varyChoice";
+import { varyBetween as drawHumanVariationBetween } from "../motion-compiler/variation/varyBetween";
+import { varyAnticipation as varyHumanAnticipation } from "../motion-compiler/variation/varyAnticipation";
 import { varyHumanFault } from "./varyHumanFault";
-import { varyHumanOffset } from "./varyHumanOffset";
-import { varyHumanQuantity } from "./varyHumanQuantity";
-import { varyHumanReaction } from "./varyHumanReaction";
+import { varyOffset as varyHumanOffset } from "../motion-compiler/variation/varyOffset";
+import { varyQuantity as varyHumanQuantity } from "../motion-compiler/variation/varyQuantity";
+import { varyReaction as varyHumanReaction } from "../motion-compiler/variation/varyReaction";
 
 /**
  * Settle a declared quantity for this performer and occurrence, with what it

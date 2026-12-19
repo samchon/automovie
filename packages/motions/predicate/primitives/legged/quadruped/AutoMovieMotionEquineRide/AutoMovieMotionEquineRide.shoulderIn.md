@@ -1,7 +1,0 @@
-# src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.shoulderIn
-
-## @evidence ../../../../../src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.shoulderIn
-
-Motion primitive for shoulder-in. It states the alignment as a relation: the inside hind hoof steps behind the outside fore, without an angle.
-
-It calls no function. The body angle that satisfies the relation on this horse is computed by the compiler, which `packages/motions/src/internal/motion-compiler/movement/prepareMovements.ts#prepareMovements` hands to `packages/motions/src/internal/motion-compiler/movement/prepareLeggedMovement.ts#prepareLeggedMovement`, which refuses `figures` today.

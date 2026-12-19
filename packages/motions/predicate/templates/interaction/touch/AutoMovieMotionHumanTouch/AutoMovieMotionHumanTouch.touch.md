@@ -1,5 +1,13 @@
 # src/templates/interaction/touch/AutoMovieMotionHumanTouch.ts#AutoMovieMotionHumanTouch.touch
 
-## @evidence ../../../../../src/templates/interaction/touch/AutoMovieMotionHumanTouch.ts#AutoMovieMotionHumanTouch.touch
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `touch` returns a prepared-action result from `packages/motions/src/internal/touch-contact/playTouch.ts#playTouch`. It selects the kind's row in `packages/motions/src/internal/touch-contact/TOUCH_STROKES.ts#TOUCH_STROKES` and the hand surface, then declares reach, stroke, dwell and return phases with arm, finger, carry and balance operands from the Reach, Hand, Custody, Balance and Repeat primitives. Its only arithmetic is the repetition count times seconds; contact, joints and travel times are left to the compiler. The amounts in the stroke table are provisional apart from the 5 cm/s stroking speed it attributes to Loken et al. 2009.
+Motion template. It combines the reach, repeat stroke, hand shape or close, custody carry and optional balance kept primitives for touching a place with one or both hands; `src/internal/touch-contact/playTouch.ts#playTouch` builds the phases and layers and passes them to `src/internal/layered-action/performLayered.ts#performLayered` with `AutoMovieMotionCompiler.human`.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The `playTouch` helper only maps authored touch data (`TOUCH_STROKES`, `HUMAN_TOUCH_EFFECTORS`) and target descriptors through `locateTouch`, `touchSpread` and `touchingHand` into operand declarations; the Motion compiler solves reach, stroke timing, contacts and refusals.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanTouch.touch: Motion template. It combines the reach, repeat stroke, hand shape or close, custody carry and optional balance kept primitives for touching a place with one or both hands; `src/internal/touch-contact/playTouch.ts#playTouch` builds the phases and layers and passes them to `src/internal/layered-action/performLayered.ts#performLayered` with `AutoMovieMotionCompiler.human`. The public SDK test `packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts` ("The stage fight") exercises `AutoMovieMotionHumanTouch.touch` directly and asserts that The stage fight.

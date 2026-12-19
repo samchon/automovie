@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePadelCourt } from "../../sport/court/AutoMovieArchetypePadelCourt";
+import type { AutoMovieArchetypePadelCourt } from "../../models/sport/court/AutoMovieArchetypePadelCourt";
 import { PADEL_COURT_LENGTH } from "./PADEL_COURT_LENGTH";
 import { PADEL_COURT_NET } from "./PADEL_COURT_NET";
 import { PADEL_COURT_STEP } from "./PADEL_COURT_STEP";

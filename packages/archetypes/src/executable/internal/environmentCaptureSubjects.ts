@@ -1,7 +1,7 @@
 import type {
   IAutoMovieEnvironment,
-  IAutoMovieEnvironmentItem,
-  IAutoMovieEnvironmentRecipe,
+  IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentEntry,
   IAutoMovieModel,
 } from "@automovie/interface";
 import {
@@ -15,6 +15,7 @@ import * as THREE from "three";
 
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { deriveArchetypeSeed } from "../../internal/seeded-parameters/deriveArchetypeSeed";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { ENVIRONMENT_LAND_RECIPES } from "./ENVIRONMENT_LAND_RECIPES";
 
@@ -43,15 +44,22 @@ export function environmentCaptureSubjects(): Readonly<
   };
 }
 
-function draw(recipe: IAutoMovieEnvironmentRecipe): IAutoMovieRenderDrawSubject {
+function draw(
+  declaration: IAutoMovieEnvironmentDeclaration,
+): IAutoMovieRenderDrawSubject {
   return {
     create: async (): Promise<IAutoMovieRenderDrawScene> => {
       const place: IAutoMovieEnvironment = requireArchetypeFixture(
-        AutoMovieArchetypeEnvironment.create(recipe),
+        AutoMovieArchetypeEnvironment.create(declaration),
       );
       return build(place);
     },
   };
+}
+
+/** The seed of one entry, drawn from the declaration's seed and the entry's name. */
+function seedOf(id: string, entry: string, seed: number): number {
+  return deriveArchetypeSeed(seed, `${id}/${entry}`);
 }
 
 /** Draw every staged piece under one sun with shadows. */
@@ -163,183 +171,238 @@ function window(
   };
 }
 
-const HOUSE: IAutoMovieEnvironmentRecipe = {
+const HOUSE: IAutoMovieEnvironmentDeclaration = {
   id: "site",
   seed: 5,
-  items: {
-    land: {
-      at: { x: -5, y: 0, z: -5 },
+  entries: [
+    {
+      id: "land",
+      place: { offset: { x: -5, y: 0, z: -5 } },
       // The ground is open under the house, up to the outer faces of its walls.
-      use: AutoMovieArchetypeEnvironment.terrain({
-        size: { width: 20, depth: 20 },
-        pads: {
-          house: {
-            outline: [
-              { x: 4.925, z: 4.925 },
-              { x: 15.075, z: 4.925 },
-              { x: 15.075, z: 14.075 },
-              { x: 4.925, z: 14.075 },
-            ],
-            height: 0,
-            cut: true,
-          },
-        },
-      }),
-    },
-    house: {
-      use: AutoMovieArchetypeEnvironment.building({
-        type: "levels",
-        levels: [
+      content: requireArchetypeFixture(
+        AutoMovieArchetypeEnvironment.terrain(
           {
-            id: "ground",
-            rooms: { hall: PLANS.hall, living: PLANS.front, kitchen: PLANS.back },
-            openings: [
+            size: { width: 20, depth: 20 },
+            pads: {
+              house: {
+                outline: [
+                  { x: 4.925, z: 4.925 },
+                  { x: 15.075, z: 4.925 },
+                  { x: 15.075, z: 14.075 },
+                  { x: 4.925, z: 14.075 },
+                ],
+                height: 0,
+                cut: true,
+              },
+            },
+          },
+          seedOf("site", "land", 5),
+        ),
+      ),
+    },
+    {
+      id: "house",
+      content: requireArchetypeFixture(
+        AutoMovieArchetypeEnvironment.building(
+          {
+            type: "levels",
+            levels: [
               {
-                id: "entrance",
-                kind: "door",
-                between: { from: "hall", to: null },
-                edge: { from: { x: 0, z: 0 }, to: { x: 4, z: 0 } },
-                offset: -0.8,
-                open: 70,
+                id: "ground",
+                rooms: {
+                  hall: PLANS.hall,
+                  living: PLANS.front,
+                  kitchen: PLANS.back,
+                },
+                openings: [
+                  {
+                    id: "entrance",
+                    kind: "door",
+                    between: { from: "hall", to: null },
+                    edge: { from: { x: 0, z: 0 }, to: { x: 4, z: 0 } },
+                    offset: -0.8,
+                    open: 70,
+                  },
+                  {
+                    id: "arch",
+                    kind: "passage",
+                    between: { from: "hall", to: "living" },
+                    // Clear of the bookcase in the middle of the wall.
+                    offset: -1.6,
+                    width: 1.4,
+                    height: 2.2,
+                  },
+                  {
+                    id: "service",
+                    kind: "door",
+                    between: { from: "hall", to: "kitchen" },
+                    open: 90,
+                  },
+                  window("living-view", "living", { x: 10, z: 0 }, { x: 10, z: 5 }),
+                  window("kitchen-view", "kitchen", { x: 10, z: 5 }, { x: 10, z: 9 }),
+                ],
               },
               {
-                id: "arch",
-                kind: "passage",
-                between: { from: "hall", to: "living" },
-                // Clear of the bookcase in the middle of the wall.
-                offset: -1.6,
-                width: 1.4,
-                height: 2.2,
+                id: "upper",
+                rooms: {
+                  landing: PLANS.hall,
+                  bedroom: PLANS.front,
+                  study: PLANS.back,
+                },
+                openings: [
+                  {
+                    id: "bedroom-door",
+                    kind: "door",
+                    between: { from: "landing", to: "bedroom" },
+                  },
+                  {
+                    id: "study-door",
+                    kind: "door",
+                    between: { from: "landing", to: "study" },
+                    offset: -1.3,
+                    open: 90,
+                  },
+                  window("bedroom-view", "bedroom", { x: 10, z: 0 }, { x: 10, z: 5 }),
+                  window("study-view", "study", { x: 10, z: 5 }, { x: 10, z: 9 }),
+                ],
               },
+            ],
+            stairs: [
               {
-                id: "service",
-                kind: "door",
-                between: { from: "hall", to: "kitchen" },
-                open: 90,
+                id: "main",
+                from: { level: "ground", room: "hall" },
+                to: { level: "upper", room: "landing" },
+                run: { from: { x: 0.6, z: 1.5 }, to: { x: 0.6, z: 6.26 } },
+                width: 1,
+                steps: 17,
               },
-              window("living-view", "living", { x: 10, z: 0 }, { x: 10, z: 5 }),
-              window("kitchen-view", "kitchen", { x: 10, z: 5 }, { x: 10, z: 9 }),
             ],
           },
-          {
-            id: "upper",
-            rooms: { landing: PLANS.hall, bedroom: PLANS.front, study: PLANS.back },
-            openings: [
-              { id: "bedroom-door", kind: "door", between: { from: "landing", to: "bedroom" } },
-              {
-                id: "study-door",
-                kind: "door",
-                between: { from: "landing", to: "study" },
-                offset: -1.3,
-                open: 90,
-              },
-              window("bedroom-view", "bedroom", { x: 10, z: 0 }, { x: 10, z: 5 }),
-              window("study-view", "study", { x: 10, z: 5 }, { x: 10, z: 9 }),
-            ],
-          },
-        ],
-        stairs: [
-          {
-            id: "main",
-            from: { level: "ground", room: "hall" },
-            to: { level: "upper", room: "landing" },
-            run: { from: { x: 0.6, z: 1.5 }, to: { x: 0.6, z: 6.26 } },
-            width: 1,
-            steps: 17,
-          },
-        ],
-      }),
+          seedOf("site", "house", 5),
+        ),
+      ),
     },
-    living: {
-      at: { anchor: "house/ground/living" },
-      use: AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({
-        room: { width: 5.85, depth: 4.85 },
-      }),
+    {
+      id: "living",
+      place: { on: "house/ground/living" },
+      content: requireArchetypeFixture(
+        AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit(
+          { room: { width: 5.85, depth: 4.85 } },
+          seedOf("site", "living", 5),
+        ),
+      ),
     },
-    kitchen: {
-      at: { anchor: "house/ground/kitchen" },
-      use: AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({
-        room: { width: 5.85, depth: 3.85 },
-      }),
+    {
+      id: "kitchen",
+      place: { on: "house/ground/kitchen" },
+      content: requireArchetypeFixture(
+        AutoMovieArchetypeEnvironmentFurnishing.kitchenKit(
+          { room: { width: 5.85, depth: 3.85 } },
+          seedOf("site", "kitchen", 5),
+        ),
+      ),
     },
-    bedroom: {
-      at: { anchor: "house/upper/bedroom" },
-      use: AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({
-        room: { width: 5.85, depth: 4.85 },
-      }),
+    {
+      id: "bedroom",
+      place: { on: "house/upper/bedroom" },
+      content: requireArchetypeFixture(
+        AutoMovieArchetypeEnvironmentFurnishing.bedroomKit(
+          { room: { width: 5.85, depth: 4.85 } },
+          seedOf("site", "bedroom", 5),
+        ),
+      ),
     },
-    study: {
-      at: { anchor: "house/upper/study" },
-      use: AutoMovieArchetypeEnvironmentFurnishing.officeKit({
-        room: { width: 5.85, depth: 3.85 },
-        desks: 1,
-      }),
+    {
+      id: "study",
+      place: { on: "house/upper/study" },
+      content: requireArchetypeFixture(
+        AutoMovieArchetypeEnvironmentFurnishing.officeKit(
+          { room: { width: 5.85, depth: 3.85 }, desks: 1 },
+          seedOf("site", "study", 5),
+        ),
+      ),
     },
-  },
+  ],
 };
 
 /**
  * A room of 3 by 3 m with its floor at `y`, whose opening `room/gate` lies at `z`
  * and faces the way that `side` states.
  */
-function gatehouse(x: number, y: number, z: number, side: 1 | -1): IAutoMovieEnvironmentItem {
+function gatehouse(
+  id: string,
+  seed: number,
+  x: number,
+  y: number,
+  z: number,
+  side: 1 | -1,
+): IAutoMovieEnvironmentEntry {
   return {
-    at: { x, y, z },
-    use: AutoMovieArchetypeEnvironment.building({
-      type: "levels",
-      levels: [
+    id,
+    place: { offset: { x, y, z } },
+    content: requireArchetypeFixture(
+      AutoMovieArchetypeEnvironment.building(
         {
-          id: "room",
-          rooms: {
-            inside: {
-              type: "rectangle",
-              value: { x: -1.5, z: side === 1 ? -3 : 0, width: 3, depth: 3 },
-            },
-          },
-          openings: [
+          type: "levels",
+          levels: [
             {
-              id: "gate",
-              kind: "passage",
-              between: { from: "inside", to: null },
-              edge: { from: { x: -1.5, z: 0 }, to: { x: 1.5, z: 0 } },
-              width: 1.6,
-              height: 2.2,
+              id: "room",
+              rooms: {
+                inside: {
+                  type: "rectangle",
+                  value: { x: -1.5, z: side === 1 ? -3 : 0, width: 3, depth: 3 },
+                },
+              },
+              openings: [
+                {
+                  id: "gate",
+                  kind: "passage",
+                  between: { from: "inside", to: null },
+                  edge: { from: { x: -1.5, z: 0 }, to: { x: 1.5, z: 0 } },
+                  width: 1.6,
+                  height: 2.2,
+                },
+              ],
             },
           ],
         },
-      ],
-    }),
+        seed,
+      ),
+    ),
   };
 }
 
-const PASSAGES: IAutoMovieEnvironmentRecipe = {
+const PASSAGES: IAutoMovieEnvironmentDeclaration = {
   id: "spans",
   seed: 5,
-  items: {
-    "bridge-from": gatehouse(0, 2, 0, 1),
-    "bridge-to": gatehouse(0, 2, 5, -1),
-    bridge: {
-      use: AutoMovieArchetypeEnvironment.passage({
+  entries: [
+    gatehouse("bridge-from", seedOf("spans", "bridge-from", 5), 0, 2, 0, 1),
+    gatehouse("bridge-to", seedOf("spans", "bridge-to", 5), 0, 2, 5, -1),
+    {
+      id: "bridge",
+      content: AutoMovieArchetypeEnvironment.passage({
         kind: "bridge",
         from: "bridge-from/room/gate",
         to: "bridge-to/room/gate",
         width: 1.5,
       }),
     },
-    "ramp-from": gatehouse(5, 0, 0, 1),
-    "ramp-to": gatehouse(5, 0.8, 8, -1),
-    ramp: {
-      use: AutoMovieArchetypeEnvironment.passage({
+    gatehouse("ramp-from", seedOf("spans", "ramp-from", 5), 5, 0, 0, 1),
+    gatehouse("ramp-to", seedOf("spans", "ramp-to", 5), 5, 0.8, 8, -1),
+    {
+      id: "ramp",
+      content: AutoMovieArchetypeEnvironment.passage({
         kind: "ramp",
         from: "ramp-from/room/gate",
         to: "ramp-to/room/gate",
         width: 1.5,
       }),
     },
-    "stairs-from": gatehouse(10, 0, 0, 1),
-    "stairs-to": gatehouse(10, 2, 3.6, -1),
-    stairs: {
-      use: AutoMovieArchetypeEnvironment.passage({
+    gatehouse("stairs-from", seedOf("spans", "stairs-from", 5), 10, 0, 0, 1),
+    gatehouse("stairs-to", seedOf("spans", "stairs-to", 5), 10, 2, 3.6, -1),
+    {
+      id: "stairs",
+      content: AutoMovieArchetypeEnvironment.passage({
         kind: "stairs",
         from: "stairs-from/room/gate",
         to: "stairs-to/room/gate",
@@ -347,5 +410,5 @@ const PASSAGES: IAutoMovieEnvironmentRecipe = {
         steps: 12,
       }),
     },
-  },
+  ],
 };

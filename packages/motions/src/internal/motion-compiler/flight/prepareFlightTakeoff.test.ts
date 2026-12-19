@@ -15,7 +15,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { prepareAssembleSelectedHumanPosture } from "../../body-kinematics/prepareAssembleSelectedHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
@@ -25,6 +25,7 @@ import { preparedMotion } from "../../test/motions/preparedMotion";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { measureFlight } from "./measureFlight";
 import { measureFlightTakeoffRelease } from "./measureFlightTakeoffRelease";
+import { planFlightTakeoff } from "./planFlightTakeoff";
 import { prepareFlight } from "./prepareFlight";
 import { prepareFlightLandFoot } from "./prepareFlightLandFoot";
 import { prepareFlightTakeoff } from "./prepareFlightTakeoff";
@@ -135,7 +136,7 @@ describe("prepareFlightTakeoff", () => {
     });
     const balls = (time: number): number[] => {
       const bones = preparePoseBones(body)(
-        prepareAssembleHumanPosture(body)(read(time, [], undefined, context.entry.posture)).pose,
+        prepareAssembleSelectedHumanPosture(body, body.skeleton.bones)(read(time, [], undefined, context.entry.posture)).pose,
       );
       return (["ballLeft", "ballRight"] as const).map((socket) => {
         const frame = body.surfaces.sockets[socket];
@@ -199,5 +200,31 @@ describe("prepareFlightTakeoff", () => {
     );
     assert.ok(!refused.success);
     assert.equal(refused.errors[0]!.axis, "takeoff.feet");
+  });
+
+  test("reads an explicit support and refuses one the feet do not stand on", () => {
+    const declared = planFlightTakeoff(
+      context,
+      { ...takeoff, support: { kind: "ground", height: 0 } },
+      { start: 0, time: PUSH },
+      "takeoff",
+    );
+    assert.ok(declared.success, JSON.stringify(declared));
+    assert.deepEqual(declared.value.supports.left, { kind: "ground", height: 0 });
+    assert.deepEqual(declared.value.supports.right, { kind: "ground", height: 0 });
+    for (const support of [
+      { kind: "ground" as const, height: 0.2 },
+      { kind: "prop" as const, subject: "mat" },
+    ]) {
+      const refused = planFlightTakeoff(
+        context,
+        { ...takeoff, support },
+        { start: 0, time: PUSH },
+        "takeoff",
+      );
+      assert.ok(!refused.success);
+      assert.equal(refused.errors[0]!.kind, "base");
+      assert.equal(refused.errors[0]!.axis, "support");
+    }
   });
 });

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSquashCourt } from "../../sport/court/AutoMovieArchetypeSquashCourt";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSquashCourt } from "../../models/sport/court/AutoMovieArchetypeSquashCourt";
 import { declareSquashCourt } from "./declareSquashCourt";
 
 /** Compile a singles squash court at the World Squash Federation's dimensions. */

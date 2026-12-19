@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import { TREE_CROWN } from "./TREE_CROWN";
 import { TREE_FIR_MOISTURE } from "./TREE_FIR_MOISTURE";
 import { TREE_LIVE_CROWN } from "./TREE_LIVE_CROWN";

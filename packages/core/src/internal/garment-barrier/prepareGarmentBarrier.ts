@@ -18,7 +18,19 @@ const RELATIVE: readonly (readonly [number, number, number, number])[] = [
   [0.5, -0.5, 0.5, -0.5],
   [0.5, -0.5, -0.5, 0.5],
 ];
+const THREE: readonly (readonly [number, number, number])[] = [
+  [Math.SQRT1_2, -Math.SQRT1_2, 0],
+  [1 / Math.sqrt(6), 1 / Math.sqrt(6), -2 / Math.sqrt(6)],
+];
+const TWO: readonly (readonly [number, number])[] = [[Math.SQRT1_2, -Math.SQRT1_2]];
 const EVERY: readonly number[] = [0, 1, 2, 3];
+
+interface IProjection {
+  readonly active: readonly number[];
+  readonly basis: readonly (readonly number[])[];
+  readonly chunks: number;
+  readonly frame: readonly (readonly number[])[];
+}
 
 /**
  * The incremental potential contact barrier of Codim-IPC 9c6cbe3a
@@ -56,14 +68,37 @@ export function prepareGarmentBarrier(activation: number): {
   const vectors: Float64Array = new Float64Array(81);
   const values: Float64Array = new Float64Array(27);
   const emitted: Float64Array = new Float64Array(9);
-  // RELATIVE is orthonormal and the basis rows sum to zero, so
-  // basis = frames * RELATIVE.
-  const frames = {
-    point: garmentPairBasis.point.map((row) => RELATIVE.map((unit) =>
-      row.reduce<number>((sum, value, i) => sum + value * unit[i]!, 0))),
-    edges: garmentPairBasis.edges.map((row) => RELATIVE.map((unit) =>
-      row.reduce<number>((sum, value, i) => sum + value * unit[i]!, 0))),
+  // Each closest feature projects only its active vertices' relative motions:
+  // two vertices give 3 coordinates, three give 6 and four give 9. The source
+  // projects the same subspaces as its 6 by 6, 9 by 9 and 12 by 12 blocks.
+  const projections = {
+    point: garmentPairShapes.point.map(({ vertices }) => projection(false, vertices)),
+    edges: garmentPairShapes.edges.map(({ vertices }) => projection(true, vertices)),
   };
+  const parallelProjection = {
+    point: projection(false, EVERY),
+    edges: projection(true, EVERY),
+  };
+
+  function basis(count: number): readonly (readonly number[])[] {
+    if (count === 2) return TWO;
+    if (count === 3) return THREE;
+    return RELATIVE;
+  }
+
+  function projection(edges: boolean, active: readonly number[]): IProjection {
+    const units = basis(active.length);
+    const rows = edges ? garmentPairBasis.edges : garmentPairBasis.point;
+    const frame: number[][] = [0, 1, 2].map((ky: number): number[] =>
+      units.map((unit: readonly number[]): number => {
+        let sum: number = 0;
+        for (let a: number = 0; a < active.length; ++a)
+          sum += rows[ky]![active[a]!]! * unit[a]!;
+        return sum;
+      }),
+    );
+    return { active, basis: units, chunks: active.length - 1, frame };
+  }
 
   function square(pair: IGarmentPair, positions: ArrayLike<number>): number {
     readGarmentPair(pair.edges, pair.vertices, positions, y);
@@ -96,8 +131,8 @@ export function prepareGarmentBarrier(activation: number): {
     differentiate: (pairs, positions, force, block): boolean => {
       for (const { edges, vertices, type, offset, parallel } of pairs) {
         readGarmentPair(edges, vertices, positions, y);
-        const d: number = differentiateGarmentPair(edges, type, y, gradient, hessian) -
-          offset * offset;
+        const d: number = differentiateGarmentPair(edges, type, y, gradient,
+          block ? hessian : null) - offset * offset;
         const m: number = activation * activation + 2 * activation * offset;
         if (d >= m) continue;
         const log: number = Math.log(d / m);
@@ -105,35 +140,39 @@ export function prepareGarmentBarrier(activation: number): {
         const b1: number = -2 * t * log - t * t / d;
         const b2: number = -2 * log - 4 * t / d + (t / d) ** 2;
         if (parallel) {
-          const c: number = differentiateGarmentCross(y, slope, curve);
+          const c: number = differentiateGarmentCross(y, slope, block ? curve : null);
           const ratio: number = c / parallel;
           const e0: number = (2 - ratio) * ratio;
           const e1: number = 2 * (1 - ratio) / parallel;
-          const e2: number = -2 / (parallel * parallel);
           const b0: number = -t * t * log;
-          for (let i: number = 0; i < 9; ++i)
-            for (let j: number = 0; j < 9; ++j)
-              hessian[9 * i + j] =
-                b0 * (e2 * slope[i]! * slope[j]! + e1 * curve[9 * i + j]!) +
-                e1 * b1 * (slope[i]! * gradient[j]! + gradient[i]! * slope[j]!) +
-                e0 * (b2 * gradient[i]! * gradient[j]! + b1 * hessian[9 * i + j]!);
+          if (block) {
+            const e2: number = -2 / (parallel * parallel);
+            for (let i: number = 0; i < 9; ++i)
+              for (let j: number = 0; j < 9; ++j)
+                hessian[9 * i + j] =
+                  b0 * (e2 * slope[i]! * slope[j]! + e1 * curve[9 * i + j]!) +
+                  e1 * b1 * (slope[i]! * gradient[j]! + gradient[i]! * slope[j]!) +
+                  e0 * (b2 * gradient[i]! * gradient[j]! + b1 * hessian[9 * i + j]!);
+          }
           for (let i: number = 0; i < 9; ++i)
             gradient[i] = e1 * b0 * slope[i]! + e0 * b1 * gradient[i]!;
         } else {
-          for (let i: number = 0; i < 9; ++i)
-            for (let j: number = 0; j < 9; ++j)
-              hessian[9 * i + j] = b2 * gradient[i]! * gradient[j]! + b1 * hessian[9 * i + j]!;
+          if (block)
+            for (let i: number = 0; i < 9; ++i)
+              for (let j: number = 0; j < 9; ++j)
+                hessian[9 * i + j] = b2 * gradient[i]! * gradient[j]! + b1 * hessian[9 * i + j]!;
           for (let i: number = 0; i < 9; ++i) gradient[i]! *= b1;
         }
-        const basis = edges ? garmentPairBasis.edges : garmentPairBasis.point;
-        const active: readonly number[] = parallel ? EVERY
-          : (edges ? garmentPairShapes.edges : garmentPairShapes.point)[type]!.vertices;
-        for (const i of active) {
+        const selected: IProjection = parallel
+          ? (edges ? parallelProjection.edges : parallelProjection.point)
+          : (edges ? projections.edges : projections.point)[type]!;
+        const pairBasis = edges ? garmentPairBasis.edges : garmentPairBasis.point;
+        for (const i of selected.active) {
           let fx: number = 0;
           let fy: number = 0;
           let fz: number = 0;
           for (let k: number = 0; k < 3; ++k) {
-            const weight: number = basis[k]![i]!;
+            const weight: number = pairBasis[k]![i]!;
             fx += weight * gradient[3 * k]!;
             fy += weight * gradient[3 * k + 1]!;
             fz += weight * gradient[3 * k + 2]!;
@@ -141,20 +180,24 @@ export function prepareGarmentBarrier(activation: number): {
           force(vertices[i]!, fx, fy, fz);
         }
         if (!block) continue;
-        restrict(edges ? frames.edges : frames.point);
-        if (!projectSemidefinite(9, relative, vectors, values)) return false;
-        for (const i of active)
-          for (const j of active) {
-            if (vertices[i]! < vertices[j]!) continue;
+        restrict(selected.frame, selected.chunks);
+        const dimension: number = 3 * selected.chunks;
+        if (!projectSemidefinite(dimension, relative, vectors, values)) return false;
+        for (let i: number = 0; i < selected.active.length; ++i)
+          for (let j: number = 0; j < selected.active.length; ++j) {
+            const row: number = selected.active[i]!;
+            const column: number = selected.active[j]!;
+            if (vertices[row]! < vertices[column]!) continue;
             emitted.fill(0);
-            for (let k: number = 0; k < 3; ++k)
-              for (let l: number = 0; l < 3; ++l) {
-                const weight: number = RELATIVE[k]![i]! * RELATIVE[l]![j]!;
+            for (let k: number = 0; k < selected.chunks; ++k)
+              for (let l: number = 0; l < selected.chunks; ++l) {
+                const weight: number = selected.basis[k]![i]! * selected.basis[l]![j]!;
                 for (let p: number = 0; p < 3; ++p)
                   for (let q: number = 0; q < 3; ++q)
-                    emitted[3 * p + q]! += weight * relative[9 * (3 * k + p) + 3 * l + q]!;
+                    emitted[3 * p + q]! += weight *
+                      relative[dimension * (3 * k + p) + 3 * l + q]!;
               }
-            block(vertices[i]!, vertices[j]!, emitted);
+            block(vertices[row]!, vertices[column]!, emitted);
           }
       }
       return true;
@@ -163,9 +206,15 @@ export function prepareGarmentBarrier(activation: number): {
       Float64Array.from(pairs, (pair) => square(pair, positions) - pair.offset * pair.offset),
   };
 
-  /** Write `frame^T hessian frame` into `relative`. */
-  function restrict(frame: readonly (readonly number[])[]): void {
-    for (let k: number = 0; k < 3; ++k)
+  /**
+   * Write the active relative Hessian into `relative`.
+   *
+   * `frame` maps the active relative chunks to the pair's `u`, `w`, `v`
+   * chunks. Only the active subspace is projected, matching the source's
+   * per-feature Hessian size.
+   */
+  function restrict(frame: readonly (readonly number[])[], chunks: number): void {
+    for (let k: number = 0; k < chunks; ++k)
       for (let p: number = 0; p < 3; ++p)
         for (let j: number = 0; j < 9; ++j) {
           let sum: number = 0;
@@ -173,13 +222,15 @@ export function prepareGarmentBarrier(activation: number): {
             sum += frame[l]![k]! * hessian[9 * (3 * l + p) + j]!;
           scratch[9 * (3 * k + p) + j] = sum;
         }
-    for (let i: number = 0; i < 9; ++i)
-      for (let k: number = 0; k < 3; ++k)
-        for (let q: number = 0; q < 3; ++q) {
-          let sum: number = 0;
-          for (let l: number = 0; l < 3; ++l)
-            sum += scratch[9 * i + 3 * l + q]! * frame[l]![k]!;
-          relative[9 * i + 3 * k + q] = sum;
-        }
+    const dimension: number = 3 * chunks;
+    for (let k: number = 0; k < chunks; ++k)
+      for (let p: number = 0; p < 3; ++p)
+        for (let l: number = 0; l < chunks; ++l)
+          for (let q: number = 0; q < 3; ++q) {
+            let sum: number = 0;
+            for (let m: number = 0; m < 3; ++m)
+              sum += scratch[9 * (3 * k + p) + 3 * m + q]! * frame[m]![l]!;
+            relative[dimension * (3 * k + p) + 3 * l + q] = sum;
+          }
   }
 }

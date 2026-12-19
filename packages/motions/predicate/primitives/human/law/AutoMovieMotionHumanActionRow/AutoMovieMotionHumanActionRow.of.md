@@ -1,7 +1,13 @@
 # src/primitives/human/law/AutoMovieMotionHumanActionRow.ts#AutoMovieMotionHumanActionRow.of
 
-## @evidence ../../../../../src/primitives/human/law/AutoMovieMotionHumanActionRow.ts#AutoMovieMotionHumanActionRow.of
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Declaration of a named row of an existing action law. It returns `packages/motions/src/internal/action-row/actionRowOf.ts#actionRowOf`, which builds a law record under the new name.
+Motion primitive. Returns a narrowed action law from src/internal/action-row/actionRowOf.ts#actionRowOf that fixes the named parameters and forwards resolve, plan, demands and plants callbacks to the supplied law.
 
-The record merges the fixed parameters over the given ones and otherwise hands `plan`, `demands`, `plants` and the law's flags through unchanged. No number is derived; whatever the row's plan declares is prepared by the compiler exactly as for the original law.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanActionRow.of delegates to actionRowOf, which merges fixed parameters and delegates each callback to the original law's callback; the law's declarations are executed by the Motion compiler and no calculation is evaluated in this wrapper.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanActionRow.of declares: Returns a narrowed action law from src/internal/action-row/actionRowOf.ts#actionRowOf that fixes the named parameters and forwards resolve, plan, demands and plants callbacks to the supplied law. The public SDK test packages/motions/src/primitives/human/law/AutoMovieMotionHumanActionRow.test.ts ("fixes named parameters over caller input and derives the family from the owner", "carries explicit family and owner callbacks onto the row law") calls of with a fixed parameter, checks resolve sees the overridden value while preserving caller fields, checks plan returns the supplied plan, checks the family derives from the base law's name or uses an explicit family, and checks demands and plants return the supplied callbacks' results.

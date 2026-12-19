@@ -9,7 +9,7 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeStartingGate } from "../../sport/field/AutoMovieArchetypeStartingGate";
+import { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
 
 type Contact = AutoMovieArchetypeStartingGate.Affordance;
 

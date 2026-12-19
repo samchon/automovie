@@ -1,10 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePell } from "../../weapons/AutoMovieArchetypePell";
+import type { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
 
 /** One upright post on the ground, struck on its `+Z` side. */
 export function declarePell(
@@ -17,10 +16,7 @@ export function declarePell(
   const { height, diameter, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypePell.Dimension, number>
   >;
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
-    { diameter },
-  );
+  const radius: number = 0.5 * diameter;
   return {
     id,
     name: "pell",

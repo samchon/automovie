@@ -1,5 +1,13 @@
 # src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.placeOverHead
 
-## @evidence ../../../../../src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.placeOverHead
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template lowering a neck loop onto a recipient; return type `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. It calls `packages/motions/src/internal/wardrobe/wardrobePlaceOverHead.ts#wardrobePlaceOverHead`, which builds only declarations: the clock from `packages/motions/src/internal/wardrobe/declareWardrobeOverheadClock.ts#declareWardrobeOverheadClock` and a `neckLoop` form of the `reachOverHead` operand (loop, partner, optional side), on `packages/motions/src/internal/wardrobe/WARDROBE_OVERHEAD.ts#WARDROBE_OVERHEAD` (data composition of the motion compiler). Course, hand gaps and the custody transfer are computed by the motion compiler in `packages/motions/src/internal/apparel/overhead/prepareHumanReachOverHead.ts#prepareHumanReachOverHead`.
+Motion template. Returns the prepared neck-loop placement from src/internal/wardrobe/wardrobePlaceOverHead.ts#wardrobePlaceOverHead for a dresser, held loop and recipient, composing reach, pass-over and custody declarations for the Motion compiler.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanWardrobe.placeOverHead calls wardrobePlaceOverHead, which constructs phase, target and custody declarations from authored fields; any ring-over-head clearance and fit are computed by the Motion compiler.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanWardrobe.placeOverHead declares: Returns the prepared neck-loop placement from src/internal/wardrobe/wardrobePlaceOverHead.ts#wardrobePlaceOverHead for a dresser, held loop and recipient, composing reach, pass-over and custody declarations for the Motion compiler. The public SDK feature cases in packages/motions/src/executable/cases/feature/medalFeatures.ts ("medal-over-head", "bow", "award") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

@@ -1,7 +1,13 @@
 # src/primitives/human/perform/AutoMovieMotionHumanContinuation.ts#AutoMovieMotionHumanContinuation.compile
 
-## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionHumanContinuation.ts#AutoMovieMotionHumanContinuation.compile
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Entry that rebuilds a saved take with a replacement suffix. It compiles the source with `packages/motions/src/primitives/compiler/AutoMovieMotionCompiler.ts#AutoMovieMotionCompiler.film` and calls the returned playback's `continue` with the join second, the kept group count and the replacement.
+Motion primitive. Compiles a replacement continuation on the prepared film through src/compiler/AutoMovieMotionCompiler.ts#AutoMovieMotionCompiler.film(input).continue with the saved source second, retained outer groups and suffix composition, returning the compiler outcome.
 
-Both are the Motion compiler: `film` is `compileMotionFilm`, and `continue` is `packages/motions/src/internal/motion-compiler/film/continueMotionFilm.ts#continueMotionFilm`. The method chooses no time and computes no motion.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanContinuation.compile dispatches to the public compiler film continuation service and returns its source reader, branch reader and join second or findings unchanged; it computes no replacement motion itself.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanContinuation.compile rebuilds a take with a replacement after complete leading action groups. The public SDK tests 'keeps every source frame before the join and plays the replacement after it' and 'refuses a join without a head, a tail, a replacement or a valid saved second and keeps the source' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanContinuation.test.ts verify the join second, retained prefix poses, replacement schedule and refusals at the retainedParts, sourceTime and suffix paths while the source reader remains available.

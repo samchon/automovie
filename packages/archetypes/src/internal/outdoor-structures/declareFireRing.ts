@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFireRing } from "../../nature/AutoMovieArchetypeFireRing";
+import type { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
 import { FIRE_RING_SEGMENTS } from "./FIRE_RING_SEGMENTS";
 import type { IFireRingChoices } from "./IFireRingChoices";
 

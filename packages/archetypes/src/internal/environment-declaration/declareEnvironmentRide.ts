@@ -6,6 +6,8 @@ import type {
   IAutoMovieTrackedRide,
 } from "@automovie/interface";
 
+import { declareModelSource } from "./declareModelSource";
+
 /** The coarse rails' gauge unless the author states one, metres. */
 const GAUGE: number = 1.2;
 
@@ -26,7 +28,8 @@ const PLATFORM_THICKNESS: number = 0.18;
  *
  * The rails and the platforms have the sizes of `createTrackedRide` of automovie
  * `aae68a6b2c` (`track-construction/createTrackedRide.ts`), whose platforms were
- * surfaces without a body.
+ * surfaces without a body. The rail finish is that of `createTrackedRails` of
+ * the same commit (`track-construction/createTrackedRails.ts`).
  *
  * @param input Path, car, rest distance, stops and gauge.
  */
@@ -52,10 +55,20 @@ export function declareEnvironmentRide({
         width: 0.1,
         height: 0.12,
         segments: 32,
-        finish: { color: "#696f7d", roughness: 0.52 },
+        finish: {
+          color: "#696f7d",
+          metallic: 0.55,
+          roughness: 0.52,
+          material: "steel",
+        },
       },
       cars: [
-        { id: CAR, model: { type: "compiled", model: car }, boarding, rest },
+        {
+          id: CAR,
+          model: declareModelSource(car),
+          boarding,
+          rest,
+        },
       ],
       stations: Object.entries(stops).map(
         ([id, at]): IAutoMovieEnvironmentStation => ({

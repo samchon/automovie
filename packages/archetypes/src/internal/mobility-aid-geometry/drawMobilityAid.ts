@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMobilityAid } from "../../props/equipment/AutoMovieArchetypeMobilityAid";
+import type { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment/AutoMovieArchetypeMobilityAid";
 import { CANE_BANDS } from "./CANE_BANDS";
 import { INFUSION_STAND_BANDS } from "./INFUSION_STAND_BANDS";
 import { MOBILITY_AID_MODELS } from "./MOBILITY_AID_MODELS";

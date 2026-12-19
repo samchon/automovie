@@ -1,9 +1,9 @@
-import { AutoMovieArchetypeChessBoard } from "../../props/equipment/AutoMovieArchetypeChessBoard";
-import { AutoMovieArchetypeDie } from "../../props/equipment/AutoMovieArchetypeDie";
-import { AutoMovieArchetypePlayingCard } from "../../props/equipment/AutoMovieArchetypePlayingCard";
-import { AutoMovieArchetypeRadio } from "../../props/instrument/AutoMovieArchetypeRadio";
-import { AutoMovieArchetypeRemote } from "../../props/instrument/AutoMovieArchetypeRemote";
-import { AutoMovieArchetypeShovel } from "../../props/tool/AutoMovieArchetypeShovel";
+import { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
+import { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
+import { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
+import { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
+import { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
+import { AutoMovieArchetypeShovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

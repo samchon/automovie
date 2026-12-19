@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeShrub } from "../../nature/AutoMovieArchetypeShrub";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
 import { SHRUB_BANDS } from "./SHRUB_BANDS";
 import { SHRUB_UNITS } from "./SHRUB_UNITS";
 import { declareShrub } from "./declareShrub";

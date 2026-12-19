@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.fasten
 
-## @evidence ../../../../../../src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.fasten
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares passing a button through its opening or drawing a zip with a thumb-and-index pinch, to close or open it. It returns an `IAutoMovieMotionHumanPartHandFasten`, the operand `handFasten` with its props, and calls no function.
+Motion primitive. It declares a thumb and index buttoning or zipping a fastener with `pinched` and `fastened` events; the Motion compiler solves the grip and slider travel.
 
-The compiler serves it from `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` with `packages/motions/src/internal/prepared-tracks/prepareHumanHandFasten.ts#prepareHumanHandFasten`. It solves the pinch width from the fastener's faces, fits the wrist stroke and arm, drives the slider and any turning button, checks the displayed pads against the faces and publishes `pinched` and `fastened`.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and returns the `handFasten` operation carrying the props verbatim.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanHand.fasten: Motion primitive. It declares a thumb and index buttoning or zipping a fastener with `pinched` and `fastened` events; the Motion compiler solves the grip and slider travel. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand fasten keeps the hand, fastener, direction and instants") exercises `AutoMovieMotionHumanHand.fasten` directly and asserts that hand fasten keeps the hand, fastener, direction and instants.

@@ -1,5 +1,13 @@
 # src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.ts#AutoMovieMotionHumanVariation.coordination
 
-## @evidence ../../../../../../src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.ts#AutoMovieMotionHumanVariation.coordination
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive for how a chain of segments is recruited. It returns `IAutoMovieResult<IAutoMovieMotionHumanVariation.ICoordinated, IAutoMovieMotionError, null>` by forwarding to the compiler's own kernel `packages/motions/src/internal/seeded-variation/varyHumanCoordination.ts#varyHumanCoordination`, which admits the chain and derives each segment's gain and delay and the coupling at the performer's skill. The primitive computes nothing.
+Motion primitive. Declares a chain coordination query { type: "coordination", props } or binds it through src/compiler/AutoMovieMotionVariationCompiler.ts#AutoMovieMotionVariationCompiler.compile for the occurrence's skill.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanVariation.coordination builds the literal query or dispatches it to AutoMovieMotionVariationCompiler, which calls the Motion compiler's varyCoordination service; gains, delays and coupling are computed only there.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanVariation.coordination declares a chain coordination query or binds its settled value for an occurrence's skill and discipline. The public SDK test 'binds and declares chain coordination from skill and discipline mechanisms, refusing invalid chains' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts verifies skill- and discipline-driven coordination, deterministic replay, and refusal of invalid chains.

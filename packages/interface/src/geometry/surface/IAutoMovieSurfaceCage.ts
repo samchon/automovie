@@ -1,4 +1,5 @@
 import type { IAutoMovieSubdivisionCage } from "../mesh/IAutoMovieSubdivisionCage";
+import type { IAutoMovieSubdivisionCrease } from "../mesh/IAutoMovieSubdivisionCrease";
 import type { AutoMovieSurfaceTier } from "./AutoMovieSurfaceTier";
 import type { IAutoMovieSurfaceCoordinate } from "./IAutoMovieSurfaceCoordinate";
 
@@ -53,6 +54,19 @@ export interface IAutoMovieSurfaceCage {
 
   /** Vertex indices of each named ring in loop order. */
   rings: Record<string, number[]>;
+
+  /**
+   * Optional semantic loop vertex indices, keyed by each ring's semantic tag.
+   */
+  semanticLoops?: Record<string, number[]>;
+
+  /**
+   * Optional cage face indices by semantic patch tag.
+   */
+  patchTags?: Record<string, number[]>;
+
+  /** Collected subdivision creases on cage edges. */
+  creases?: readonly IAutoMovieSubdivisionCrease[];
 
   /**
    * Largest distance between a fitted vertex's limit point and its target,

@@ -4,8 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKettlebell } from "../../gym/AutoMovieArchetypeKettlebell";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
 import { KETTLEBELL_WINDOW } from "./KETTLEBELL_WINDOW";
 
 /** A round body with a level handle on two horns over its top. */
@@ -23,15 +22,15 @@ export function declareKettlebell(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeKettlebell.Dimension, number>
     >;
-  const slim: number = sumArchetypeTerms([0.5, handleDiameter]);
-  const under: number = sumArchetypeTerms([-1, slim]);
+  const slim: number = 0.5 * handleDiameter;
+  const under: number = -slim;
   // The handle tops out at the height, and its ends lie its radius beyond the
   // window.
   const end = (side: 1 | -1) =>
     ({
       part: null,
       offset: { x: (side * KETTLEBELL_WINDOW) / 2, y: height },
-      reach: { x: sumArchetypeTerms([side, slim]), y: under },
+      reach: { x: side * slim, y: under },
     }) as const;
   return {
     id,
@@ -41,7 +40,7 @@ export function declareKettlebell(
       {
         id: "body",
         color: "#2c2f33",
-        shape: { type: "sphere", radius: sumArchetypeTerms([0.5, diameter]) },
+        shape: { type: "sphere", radius: 0.5 * diameter },
       },
       {
         id: "handle",
@@ -67,7 +66,7 @@ export function declareKettlebell(
             to: {
               part: "body",
               offset: { x: (side * KETTLEBELL_WINDOW) / 2 },
-              reach: { x: sumArchetypeTerms([side, slim]) },
+              reach: { x: side * slim },
             },
           },
         }),

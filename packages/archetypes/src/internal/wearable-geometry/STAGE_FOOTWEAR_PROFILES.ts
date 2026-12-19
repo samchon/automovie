@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageFootwear } from "../../props/equipment/AutoMovieArchetypeStageFootwear";
+import type { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
 import type { IStageFootwearProfile } from "./IStageFootwearProfile";
 
 /**

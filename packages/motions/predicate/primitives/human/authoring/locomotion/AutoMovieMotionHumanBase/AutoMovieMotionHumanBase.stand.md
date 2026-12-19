@@ -1,5 +1,0 @@
-# src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.stand
-
-## @evidence ../../../../../../src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.stand
-
-Motion primitive. It declares quiet standing with a `stand` part that carries the sway's RMS, the signing side and the prop stood on, all as given. It calls nothing; settling upright and swaying are produced by `packages/motions/src/internal/base/baseStand.ts#baseStand` from the `IAutoMovieMotionHumanPartStand`.

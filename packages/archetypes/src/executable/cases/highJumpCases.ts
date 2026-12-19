@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHighJump } from "../../sport/equipment/AutoMovieArchetypeHighJump";
+import { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The high jump and the pole vault: standards, the bar across them, the box. */

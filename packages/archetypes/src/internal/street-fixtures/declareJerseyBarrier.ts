@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJerseyBarrier } from "../../architecture/structure/AutoMovieArchetypeJerseyBarrier";
+import type { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
 import { JERSEY_BARRIER_LOWER_FACE } from "./JERSEY_BARRIER_LOWER_FACE";
 
 /**
@@ -130,14 +130,14 @@ export function declareJerseyBarrier(
       {
         id: "top",
         kind: "surface",
-        at: { part: "upper", align: { y: "max" } },
+        at: { part: "upper", align: { y: "max", z: "center" } },
         width: length,
         depth: top,
       },
       {
         id: "edge",
         kind: "ledge",
-        at: { part: "upper", align: { y: "max" }, offset: { z: edge(1) } },
+        at: { part: "upper", align: { y: "max", z: "center" }, offset: { z: edge(1) } },
         length,
       },
     ],

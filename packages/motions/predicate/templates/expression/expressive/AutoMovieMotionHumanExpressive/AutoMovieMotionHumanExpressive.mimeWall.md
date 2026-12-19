@@ -1,7 +1,13 @@
 # src/templates/expression/expressive/AutoMovieMotionHumanExpressive.ts#AutoMovieMotionHumanExpressive.mimeWall
 
-## @evidence ../../../../../src/templates/expression/expressive/AutoMovieMotionHumanExpressive.ts#AutoMovieMotionHumanExpressive.mimeWall
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Template composition of a palm on an imaginary wall, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>` from `packages/motions/src/internal/expressive/expressiveMimeWall.ts#expressiveMimeWall`. The builder states three fixed phases from the caller's approach, hold and recover seconds and one `reachArm` declaration whose stage reaches the authored wall frame with a flat palm, a slab freedom normal to the wall and a return to the entry goal. The only literal numbers are that unit normal.
+Motion template. Returns the prepared imaginary-wall palm press from src/internal/expressive/expressiveMimeWall.ts#expressiveMimeWall, composing the entered base with a flat-palm reach to the authored world frame, hold and withdrawal.
 
-The composition `packages/motions/src/internal/expressive/EXPRESSIVE_MIME_WALL.ts#EXPRESSIVE_MIME_WALL` is built once by `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The arm fit, contact and refusal of an occupied or unreachable wall point are computed by the compiler's `reachArm` service, `packages/motions/src/internal/reach/reachArm.ts#reachArm`.
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanExpressive.mimeWall calls expressiveMimeWall, which declares the palm reach, target frame contact, hold and return events from authored parameters; the Motion compiler solves the arm motion.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanExpressive.mimeWall declares: Returns the prepared imaginary-wall palm press from src/internal/expressive/expressiveMimeWall.ts#expressiveMimeWall, composing the entered base with a flat-palm reach to the authored world frame, hold and withdrawal. The public SDK feature cases in packages/motions/src/executable/cases/feature/expressiveFeatures.ts ("mimeWall"); packages/motions/src/templates/expression/expressive/AutoMovieMotionHumanExpressive.test.ts ("expressive plan", "Exercise the fingerspelling, wall mime and coin reveal templates") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

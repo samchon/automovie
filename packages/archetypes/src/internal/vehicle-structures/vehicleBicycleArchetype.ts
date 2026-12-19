@@ -1,12 +1,11 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieVector3,
   IAutoMovieVehicle,
   IAutoMovieVehicleTwoWheel,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBicycle } from "../../vehicles/land/AutoMovieArchetypeBicycle";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { BICYCLE_LEAN } from "./BICYCLE_LEAN";
 
 /**
@@ -38,24 +37,10 @@ export function vehicleBicycleArchetype(
   return {
     type: "two-wheel",
     // From the rear axle to the front one, as the compiled model places them.
-    wheelbase: AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 1, powers: { fore: 1 } },
-          { factor: -1, powers: { rear: 1 } },
-        ],
-      },
-      { fore: fore.z, rear },
-    ),
-    rear: AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: -1, powers: { rear: 1 } }] },
-      { rear },
-    ),
+    wheelbase: fore.z - rear,
+    rear: -rear,
     // The steering axis's rake from vertical.
-    caster: AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: 90 }, { factor: -1, powers: { head: 1 } }] },
-      { head: headAngle },
-    ),
+    caster: 90 - headAngle,
     lean: BICYCLE_LEAN,
     wheels: [
       { spin: "frontSpin", radius },

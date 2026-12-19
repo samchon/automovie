@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWeaponRack } from "../../weapons/AutoMovieArchetypeWeaponRack";
+import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
 
 /**
  * The stands whole, the default first: Medieval Extreme's 66 x 23 cm base and

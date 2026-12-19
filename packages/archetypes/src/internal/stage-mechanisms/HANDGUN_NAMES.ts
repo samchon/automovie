@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
+import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 
 /** Each frame's model name. */
 export const HANDGUN_NAMES: Readonly<

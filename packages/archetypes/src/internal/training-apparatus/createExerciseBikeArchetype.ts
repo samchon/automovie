@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeExerciseBike } from "../../gym/AutoMovieArchetypeExerciseBike";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
 import { EXERCISE_BIKE_BANDS } from "./EXERCISE_BIKE_BANDS";
 import { EXERCISE_BIKE_UNITS } from "./EXERCISE_BIKE_UNITS";
 import { declareExerciseBike } from "./declareExerciseBike";

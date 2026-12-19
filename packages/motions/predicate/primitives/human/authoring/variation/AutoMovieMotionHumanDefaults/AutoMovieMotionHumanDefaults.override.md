@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/variation/AutoMovieMotionHumanDefaults.ts#AutoMovieMotionHumanDefaults.override
 
-## @evidence ../../../../../../src/primitives/human/authoring/variation/AutoMovieMotionHumanDefaults.ts#AutoMovieMotionHumanDefaults.override
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive declaring replacement defaults for one occurrence. With the overrides alone it returns `IAutoMovieMotionHumanPartDefaults`, type `defaults`, and calls nothing; the compiler replaces the values before the clock runs, so `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` prepares an empty part for the operand.
+Motion primitive. Returns an IAutoMovieMotionHumanPartDefaults declaration { type: "defaults", props } or prepares the override part through src/internal/motion-compiler/occurrence/prepareDefaults.ts#prepareDefaults, reporting every finding.
 
-With a context it returns `IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>` from the compiler's `packages/motions/src/internal/motion-compiler/occurrence/prepareDefaults.ts#prepareDefaults`, which checks each key, value kind and citation and carries the values as overridden uses that `packages/motions/src/internal/defaults/defaultsValue.ts#defaultsValue` reads from the parts beneath.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanDefaults.override emits the literal defaults part for composition or delegates the prepared form to the Motion compiler's prepareDefaults service; it neither validates nor applies overrides outside the compiler.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanDefaults.override declares the defaults operand or prepares cited overrides for an occurrence. The public SDK tests 'applies the latest override part over scaling and reports its citation' and 'declares overrides as a compiler operand and refuses malformed overrides' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanDefaults.test.ts verify that the latest override wins with a cited source and that unknown keys, blank citations, nonfinite values, mistyped values, out-of-range values and duplicate keys are refused at their paths.

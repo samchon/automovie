@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBin } from "../../architecture/structure/AutoMovieArchetypeBin";
+import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const BIN_UNITS: Readonly<

@@ -1,6 +1,6 @@
-import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
-import type { AutoMovieArchetypeCanoe } from "../../vehicles/water/AutoMovieArchetypeCanoe";
-import type { AutoMovieArchetypeRowboat } from "../../vehicles/water/AutoMovieArchetypeRowboat";
+import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeCanoe } from "../../models/vehicles/water/AutoMovieArchetypeCanoe";
+import type { AutoMovieArchetypeRowboat } from "../../models/vehicles/water/AutoMovieArchetypeRowboat";
 
 /** The read boats by kind, each whole; a launch is stated by its bands alone. */
 export interface IBoatModels {

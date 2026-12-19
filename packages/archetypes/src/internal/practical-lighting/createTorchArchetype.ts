@@ -1,8 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeTorch } from "../../props/equipment/AutoMovieArchetypeTorch";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
 import { TORCH_HEAD } from "./TORCH_HEAD";
 import { TORCH_HEAD_DIAMETER } from "./TORCH_HEAD_DIAMETER";
 import { TORCH_MODELS } from "./TORCH_MODELS";
@@ -48,7 +47,7 @@ export function createTorchArchetype(
     { terms: [{ factor: 1, powers: { barrel: 1 } }, { factor: -0.02 }] },
     { barrel },
   );
-  const radius: number = sumArchetypeTerms([0.5, diameter]);
+  const radius: number = 0.5 * diameter;
   return AutoMovieArchetype.compile<
     AutoMovieArchetypeTorch.Affordance,
     AutoMovieArchetypeTorch.Dimension
@@ -98,7 +97,7 @@ export function createTorchArchetype(
         symmetry: "round",
         at: {
           part: null,
-          offset: { y: sumArchetypeTerms([0.5, barrel]) },
+          offset: { y: 0.5 * barrel },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",

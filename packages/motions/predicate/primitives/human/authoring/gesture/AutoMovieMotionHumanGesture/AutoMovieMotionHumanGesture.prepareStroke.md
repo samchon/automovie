@@ -1,18 +1,13 @@
 # src/primitives/human/authoring/gesture/AutoMovieMotionHumanGesture.ts#AutoMovieMotionHumanGesture.prepareStroke
 
-## @evidence ../../../../../../src/primitives/human/authoring/gesture/AutoMovieMotionHumanGesture.ts#AutoMovieMotionHumanGesture.prepareStroke
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive for a gesture. It returns `IAutoMovieMotionHumanGesture.IStroke`: a clock of four phases and the operands on them. Its one call is `packages/motions/src/internal/human-gesture/declareHumanGesture.ts#declareHumanGesture`, which builds the declaration.
+Motion primitive. Returns an IAutoMovieMotionHumanGesture.IStroke clock and operation declarations by calling src/internal/human-gesture/declareHumanGesture.ts#declareHumanGesture; the Motion compiler solves the gesture strokes and pose.
 
-That builder reads the authored data `packages/motions/src/internal/human-gesture/GESTURE_STROKES.ts#GESTURE_STROKES`, `packages/motions/src/internal/human-gesture/GESTURE_ARMS.ts#GESTURE_ARMS` and `packages/motions/src/internal/human-gesture/GESTURE_TEMPO.ts#GESTURE_TEMPO`, and calls these builders:
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-- `packages/motions/src/internal/human-gesture/declareGestureJoints.ts#declareGestureJoints`, joint-angle operands.
-- `packages/motions/src/internal/human-gesture/declareGestureArm.ts#declareGestureArm`, one reach operand, with `packages/motions/src/internal/human-gesture/declareGesturePlace.ts#declareGesturePlace` for the hand's frame in the performer's measures and the data `packages/motions/src/internal/human-gesture/GESTURE_AMPLITUDE.ts#GESTURE_AMPLITUDE`.
-- `packages/motions/src/internal/human-gesture/declareGestureTouch.ts#declareGestureTouch`, a reach to a face site.
-- `packages/motions/src/internal/reach/declareHumanReachMeet.ts#declareHumanReachMeet`, two hands to one site.
-- `packages/motions/src/internal/human-gesture/declareGestureEmblem.ts#declareGestureEmblem`, finger angles.
-- `packages/motions/src/internal/reference-frames/declareHumanTargetFrame.ts#declareHumanTargetFrame`, the pointed target.
+AutoMovieMotionHumanGesture.prepareStroke delegates to declareHumanGesture and its declareGestureArm, declareGestureJoints, declareGestureTouch and declareGestureEmblem declaration builders, using GESTURE_ARM/STROKE/TEMPO data; those helpers only emit phase and operand declarations and no solver runs.
 
-All of them arrange records. Mirroring by side and the phase names restate the arguments.
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The values that depend on the body or the scene are computed by the compiler. Phase seconds are settled in `packages/motions/src/internal/phase-clock/measurePhaseLength.ts#measurePhaseLength`, with hand travel from `packages/motions/src/internal/phase-clock/measurePhaseTravel.ts#measurePhaseTravel`. `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` sends the operands to `packages/motions/src/internal/reach/reachArm.ts#reachArm`, `packages/motions/src/internal/reach/reachBoth.ts#reachBoth`, `packages/motions/src/internal/reach/reachPoint.ts#reachPoint`, `packages/motions/src/internal/gesture-vocabulary/phrases/prepareHumanHandSequence.ts#prepareHumanHandSequence` and `packages/motions/src/internal/repeat-placement/prepareHumanRepeatedStroke.ts#prepareHumanRepeatedStroke`.
+AutoMovieMotionHumanGesture.prepareStroke declares: Returns the four-phase gesture stroke clock and timed hand, head and trunk operations for the authored stroke options and optional point target. The public SDK test packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGesture.test.ts ("prepareStroke returns the four named phases and hand operations for its authored options", "prepareStroke adds the pointing operation only when a point target is authored") calls prepareStroke for left and right waves, checks the prepare/strokeStart/strokeEnd/retract phases and side-specific reach operations, checks changing count changes timing and repeated calls match, and checks only a point gesture with a target adds a reachPoint operation.

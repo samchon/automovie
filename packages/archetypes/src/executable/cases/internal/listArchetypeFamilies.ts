@@ -1,17 +1,17 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
-import * as animals from "../../../animals";
-import * as architecture from "../../../architecture";
-import * as furniture from "../../../furniture";
-import * as gym from "../../../gym";
-import * as music from "../../../music";
-import * as nature from "../../../nature";
-import * as props from "../../../props";
-import * as siege from "../../../siege";
-import * as sport from "../../../sport";
-import * as vehicles from "../../../vehicles";
-import * as weapons from "../../../weapons";
+import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
+import * as animals from "../../../models/animals";
+import * as architecture from "../../../models/architecture";
+import * as furniture from "../../../models/furniture";
+import * as gym from "../../../models/gym";
+import * as music from "../../../models/music";
+import * as nature from "../../../models/nature";
+import * as props from "../../../models/props";
+import * as siege from "../../../models/siege";
+import * as sport from "../../../models/sport";
+import * as vehicles from "../../../models/vehicles";
+import * as weapons from "../../../models/weapons";
 import type { IArchetypeFamily } from "./IArchetypeFamily";
 import { isArchetypeFamily } from "./isArchetypeFamily";
 
@@ -80,6 +80,11 @@ const ALTERNATIVES: Readonly<
 const RECORDS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieArchetypeBow: ["draw"],
   AutoMovieArchetypeCannon: ["ball"],
+  AutoMovieArchetypeDonkey: ["tempo"],
+  "AutoMovieArchetypeDoor/sliding": ["force"],
+  AutoMovieArchetypeHorse: ["tempo"],
+  AutoMovieArchetypeMule: ["tempo"],
+  AutoMovieArchetypePony: ["tempo"],
   AutoMovieArchetypeSiegeEngine: ["armMass", "counterweight", "projectile"],
   AutoMovieArchetypeSpinningRod: ["retrieve"],
   AutoMovieArchetypeTrebuchet: ["armMass", "counterweight", "projectile"],
@@ -180,7 +185,7 @@ export function listArchetypeFamilies(): Readonly<
           );
         },
         consumers: consumerOf(name, value),
-        records: RECORDS[name],
+        records: RECORDS[`${name}/${key}`] ?? RECORDS[name],
         BANDS: (nested ? bands[key] : bands) as Record<
           string,
           IAutoMovieModelBand

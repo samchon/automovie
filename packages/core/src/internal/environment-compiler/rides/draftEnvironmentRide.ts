@@ -215,18 +215,20 @@ function admitRail(
   { rail }: IAutoMovieEnvironmentRide,
   report: (finding: IEnvironmentFinding) => void,
 ): void {
-  for (const name of ["width", "height"] as const)
-    admitEnvironmentNumber(
-      `rail.${name}`,
-      rail[name],
-      { minimum: 0, maximum: null, unit: "m", open: "minimum" },
-      report,
-    );
+  const sized: boolean[] = (["width", "height"] as const).map(
+    (name): boolean =>
+      admitEnvironmentNumber(
+        `rail.${name}`,
+        rail[name],
+        { minimum: 0, maximum: null, unit: "m", open: "minimum" },
+        report,
+      ),
+  );
   admitEnvironmentNumber(
     "rail.gauge",
     rail.gauge,
     {
-      minimum: Math.max(0, rail.width),
+      minimum: sized[0] ? Math.max(0, rail.width) : 0,
       maximum: null,
       unit: "m",
       open: "minimum",

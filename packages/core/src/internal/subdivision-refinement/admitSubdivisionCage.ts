@@ -53,16 +53,24 @@ export function admitSubdivisionCage(
       throw new Error(
         `subdivision cage crease ${i} must join two cage vertices`,
       );
-    if (crease.sharpness < 0 || crease.sharpness > 10)
+    if (
+      !(
+        crease.sharpness === Infinity ||
+        (Number.isFinite(crease.sharpness) &&
+          crease.sharpness >= 0 &&
+          crease.sharpness <= 10)
+      )
+    )
       throw new Error(
-        `subdivision cage crease ${i} sharpness must be from 0 to 10`,
+        `subdivision cage crease ${i} sharpness must be from 0 to 10 or Infinity`,
       );
     const edge: number = key(crease.from, crease.to);
     if (sharpness.has(edge))
       throw new Error(
         `subdivision cage crease ${i} repeats edge ${crease.from}-${crease.to}`,
       );
-    sharpness.set(edge, crease.sharpness);
+    // OpenSubdiv Sdc::Crease represents infinite sharpness as 10.0f.
+    sharpness.set(edge, Math.min(10, crease.sharpness));
   }
   const topology: IAutoMovieSubdivisionTopology = buildSubdivisionTopology(
     vertexCount,

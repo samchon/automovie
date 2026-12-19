@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.prepareLaunch
 
-## @evidence ../../../../../../src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.prepareLaunch
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares releasing a held prop into flight toward a target, a velocity, a rebound or with the hand's own velocity. It returns an `IAutoMovieMotionHumanPartCustodyLaunch`, the operand `custodyLaunch` with its props, and calls no function.
+Motion primitive. It declares a held prop released into flight with its aim, optional swing and the end of the hold; the Motion compiler ends the grip and plans the flight.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` calls `packages/motions/src/internal/custody/custodyLaunch.ts#custodyLaunch`. The compiler reads which hands hold the prop, the pose of the prop on the displayed body at the release, the aim with its scatter and the sphere of a ball, then plans the flight, the end of the grip contacts and, for a rebound, the hold at the return.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and wraps the given props in the literal `custodyLaunch` operation.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanCustody.prepareLaunch: Motion primitive. It declares a held prop released into flight with its aim, optional swing and the end of the hold; the Motion compiler ends the grip and plans the flight. The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("custody prepareLaunch keeps the released prop, hands and flight aim") exercises `AutoMovieMotionHumanCustody.prepareLaunch` directly and asserts that custody prepareLaunch keeps the released prop, hands and flight aim.

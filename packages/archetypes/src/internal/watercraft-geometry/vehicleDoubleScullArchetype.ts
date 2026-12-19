@@ -1,8 +1,7 @@
 import type { IAutoMovieVehicleHull } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDoubleScull } from "../../vehicles/water/AutoMovieArchetypeDoubleScull";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 import { DOUBLE_SCULL_BLADE_LENGTH } from "./DOUBLE_SCULL_BLADE_LENGTH";
 import { readHullOar } from "./readHullOar";
 
@@ -13,10 +12,10 @@ export function vehicleDoubleScullArchetype(
     AutoMovieArchetypeDoubleScull.Dimension
   >,
 ): IAutoMovieVehicleHull<AutoMovieArchetypeDoubleScull.Affordance> {
-  const half: number = sumArchetypeTerms([0.5, hull.dimensions.length!]);
-  const beam: number = sumArchetypeTerms([0.5, hull.dimensions.beam!]);
-  const aft: number = sumArchetypeTerms([-1, half]);
-  const starboard: number = sumArchetypeTerms([-1, beam]);
+  const half: number = 0.5 * hull.dimensions.length!;
+  const beam: number = 0.5 * hull.dimensions.beam!;
+  const aft: number = -half;
+  const starboard: number = -beam;
   return {
     type: "hull",
     samples: [

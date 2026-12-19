@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeControl } from "../../architecture/interior/AutoMovieArchetypeControl";
+import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
 import { controlLeverRow } from "./controlLeverRow";
 
 /**

@@ -6,7 +6,6 @@ import type {
 
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
 import { EQUINE_STIRRUP_FILLIS } from "./EQUINE_STIRRUP_FILLIS";
 import { EQUINE_STIRRUP_HANG } from "./EQUINE_STIRRUP_HANG";
@@ -51,7 +50,10 @@ export function declareEquineStirrup({
   const eye: number = EQUINE_STIRRUP_FILLIS.eye / 2 + steel;
   const above: number = EQUINE_STIRRUP_FILLIS.height - thickness - steel;
   const lower: number = above - 2 * wrap;
-  const half: number = sumArchetypeTerms([0.5, width], [steel]);
+  const turn: number = lower - wrap;
+  const arch: number = lower - steel;
+  const eyeCentre: number = eye - steel / 2;
+  const half: number = width / 2 + steel;
   const metal = { color: EQUINE_TACK_METAL, share: 0 } as const;
   const leather = { color, share: 0 } as const;
   const last: number = EQUINE_HARNESS_ESTIMATES.arc - 1;
@@ -113,7 +115,7 @@ export function declareEquineStirrup({
       ...metal,
       shape: {
         type: "box",
-        width: sumArchetypeTerms([2, half]),
+        width: 2 * half,
         height: thickness / 2,
         depth,
       },
@@ -129,15 +131,15 @@ export function declareEquineStirrup({
           round: true,
           points: [
             {
-              x: sumArchetypeTerms([end, half], [-end / 2, steel]),
+              x: end * half - (end * steel) / 2,
               y: -steel,
               z: 0,
             },
             {
-              center: { x: end * (eye - steel / 2), y: steel },
+              center: { x: end * eyeCentre, y: steel },
               radii: {
-                x: sumArchetypeTerms([1, half], [-eye]),
-                y: lower - steel,
+                x: half - eye,
+                y: arch,
               },
               from: end > 0 ? 0 : 180,
               to: 90,
@@ -149,7 +151,11 @@ export function declareEquineStirrup({
     ),
     ...declareBars([
       ...([1, -1] as const).map((end) =>
-        rail(`${prefix}-eye-${end}`, [end * eye, lower], [end * eye, above]),
+        rail(
+          `${prefix}-eye-${end}`,
+          [end * eye, lower],
+          [end * eye, above],
+        ),
       ),
       rail(bearing, [-eye, lower], [eye, lower]),
       rail(`${prefix}-crown`, [-eye, above], [eye, above]),
@@ -164,8 +170,8 @@ export function declareEquineStirrup({
         round: true,
         points: [
           { x: 0, y: lower, z: -wrap },
-          { x: 0, y: lower - wrap, z: -wrap },
-          { x: 0, y: lower - wrap, z: wrap },
+          { x: 0, y: turn, z: -wrap },
+          { x: 0, y: turn, z: wrap },
           { x: 0, y: lower, z: wrap },
         ],
       },

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLandingMat } from "../../sport/equipment/AutoMovieArchetypeLandingMat";
+import type { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
 
 /**
  * The figures each landing mat layout fixes, by kind, the default first: the

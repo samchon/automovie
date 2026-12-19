@@ -1,6 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
@@ -15,10 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanObjectArticulateSite } from "../../../internal/object-articulation/readHumanObjectArticulateSite";
-import { prepareHumanGripFrame } from "../../../internal/object-grips/prepareHumanGripFrame";
-import { prepareHumanObstacleBlocking } from "../../../internal/object-obstacles/prepareHumanObstacleBlocking";
-import { prepareHumanObjectHeldFit } from "../../../internal/object-placement/prepareHumanObjectHeldFit";
+import { prepareObstacleBlocking } from "../../../internal/motion-compiler/certificate/prepareObstacleBlocking";
+import { readObjectArticulateSite } from "../../../internal/motion-compiler/film/readObjectArticulateSite";
+import { prepareGripFrame } from "../../../internal/motion-compiler/grip/prepareGripFrame";
+import { prepareObjectHeldFit } from "../../../internal/motion-compiler/grip/prepareObjectHeldFit";
+import { AutoMovieMotionObjectCompiler } from "../../../compiler/AutoMovieMotionObjectCompiler";
 
 /**
  * Stage a model in a performance so that actions can name its affordances.
@@ -52,33 +51,7 @@ export namespace AutoMovieMotionHumanObject {
     placement: IAutoMovieMotionHumanObject.IPlacement,
     movement?: IAutoMovieMotionMovement,
   ): IAutoMovieMotionHumanProp {
-    const affordances: readonly IAutoMovieAffordance[] = model.affordances ?? [];
-    return {
-      subject,
-      model,
-      movement,
-      frame: stand(placement),
-      fixed: placement.fixed,
-      affordances,
-      points: Object.fromEntries(
-        affordances.map(
-          ({ id, frame }): [string, IAutoMovieMotionHumanProp.IPointsEntry] => [
-            id,
-            {
-              point: frame.translation,
-              normal: AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
-                x: 0,
-                y: 1,
-                z: 0,
-              }),
-            },
-          ],
-        ),
-      ),
-      shapes: model.shapes?.(),
-      body: model.body ?? undefined,
-      hasArticulations: model.hasArticulations,
-    };
+    return AutoMovieMotionObjectCompiler.stage(subject, placement, movement)(model);
   }
 
   /**
@@ -156,21 +129,7 @@ export namespace AutoMovieMotionHumanObject {
     id: string | undefined,
     carrier: string,
   ): IAutoMovieMotionHumanSeated.ISeat {
-    const seat: IAutoMovieAffordance | undefined = model.affordances?.find(
-      (affordance: IAutoMovieAffordance): boolean =>
-        affordance.kind === "seat" && (id ?? affordance.id) === affordance.id,
-    );
-    return {
-      carrier,
-      point: id,
-      depth: seat?.depth,
-      back: seat?.back,
-      workingSeat: seat?.workingSeat,
-      astride: seat?.astride,
-      mount: seat?.mount,
-      footrestPoints: seat?.footrests,
-      handholdPoints: seat?.handholds,
-    };
+    return AutoMovieMotionObjectCompiler.seat(carrier, id)(model);
   }
 
   /**
@@ -209,7 +168,7 @@ export namespace AutoMovieMotionHumanObject {
     | IAutoMovieMotionFrameTarget
     | ((bones: IAutoMovieResolvedBones) => IAutoMovieRigidTransform) {
     if ("skeleton" in first)
-      return prepareHumanGripFrame(first, second as IAutoMovieMotionHumanObject.IGrip);
+      return prepareGripFrame(first, second as IAutoMovieMotionHumanObject.IGrip);
     const grip: IAutoMovieMotionHumanObject.IGrip = first;
     const performer: string | undefined = second as string | undefined;
     return grip.bone === undefined
@@ -231,7 +190,7 @@ export namespace AutoMovieMotionHumanObject {
   export function articulateSite(
     prop: Pick<IAutoMovieMotionHumanProp, "articulate" | "articulateSite">,
   ): IAutoMovieMotionHumanProp["articulateSite"] {
-    return readHumanObjectArticulateSite(prop);
+    return readObjectArticulateSite(prop);
   }
 
   /**
@@ -253,7 +212,7 @@ export namespace AutoMovieMotionHumanObject {
     handA: IAutoMovieRigidTransform,
     handB: IAutoMovieRigidTransform,
   ) => IAutoMovieRigidTransform {
-    return prepareHumanObjectHeldFit(offsetA, offsetB);
+    return prepareObjectHeldFit(offsetA, offsetB);
   }
 
   /**
@@ -273,22 +232,6 @@ export namespace AutoMovieMotionHumanObject {
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
   ) => IAutoMovieMotionHumanObstacle.IBlock | null {
-    return prepareHumanObstacleBlocking(obstacles, need);
-  }
-
-  /** A placement as the world frame a prop states. */
-  function stand(
-    placement: IAutoMovieMotionHumanObject.IPlacement,
-  ): IAutoMovieRigidTransform {
-    return placement.position === undefined
-      ? {
-          position: placement.at,
-          rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
-            x: 0,
-            y: 1,
-            z: 0,
-          })(placement.yaw),
-        }
-      : { position: placement.position, rotation: placement.rotation };
+    return prepareObstacleBlocking(obstacles, need);
   }
 }

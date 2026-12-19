@@ -12,6 +12,7 @@ import { subtract } from "../../vectors/vector3/subtract";
 import type { IModelContext } from "../IModelContext";
 import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
+import { reuseModelForm } from "../reuseModelForm";
 import { createModelPrimitive } from "./createModelPrimitive";
 import type { IModelRun } from "./IModelRun";
 import { readModelRun } from "./readModelRun";
@@ -43,19 +44,24 @@ export const MODEL_PLATE_SERVICE: IModelLaidService<IAutoMovieModelShapePlate> =
         forward: across,
       });
       return {
-        form: {
-          solids: [
-            createModelPrimitive({
-              type: "box",
-              width,
-              height: thickness,
-              depth: run.length,
-            }),
-          ],
-          drawn: null,
-          surface: null,
-          nested: null,
-        },
+        form: reuseModelForm(
+          context,
+          "plate",
+          { shape, length: run.length },
+          () => ({
+            solids: [
+              createModelPrimitive({
+                type: "box",
+                width,
+                height: thickness,
+                depth: run.length,
+              }),
+            ],
+            drawn: null,
+            surface: null,
+            nested: null,
+          }),
+        ),
         frame: {
           position: add(
             run.middle,

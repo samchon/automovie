@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeStartingGate } from "../../sport/field/AutoMovieArchetypeStartingGate";
+import { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 const PITCH: number = AutoMovieArchetypeStartingGate.PITCH;

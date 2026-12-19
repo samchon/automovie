@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeRack } from "../../gym/AutoMovieArchetypeRack";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
 import { RACK_BANDS } from "./RACK_BANDS";
 import { RACK_UNITS } from "./RACK_UNITS";
 import { declareRack } from "./declareRack";

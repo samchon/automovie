@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
-import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
+import { prepareGripFrame as prepareHumanGripFrame } from "../motion-compiler/grip/prepareGripFrame";
 
 /** Locate both sides of a rope entry before assigning a leading hand or support. */
 export function readRopeEntryPair(

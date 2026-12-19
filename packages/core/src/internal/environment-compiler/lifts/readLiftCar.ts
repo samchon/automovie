@@ -17,6 +17,7 @@ import { identity as unturned } from "../../rotation/quaternion/identity";
 import { unionSubjectBoxes } from "../../shot-framing/unionSubjectBoxes";
 import type { IEnvironmentDraftContext } from "../IEnvironmentDraftContext";
 import type { IEnvironmentModel } from "../IEnvironmentModel";
+import { admitEnvironmentNumber } from "../admitEnvironmentNumber";
 import type { IBuildingDivision } from "../buildings/IBuildingDivision";
 import type { IBuildingLeaf } from "../buildings/IBuildingLeaf";
 import { divideBuildingModel } from "../buildings/divideBuildingModel";
@@ -59,6 +60,18 @@ export function readLiftCar(
     });
     return null;
   }
+  let sized: boolean = true;
+  for (const name of ["width", "height"] as const)
+    if (
+      !admitEnvironmentNumber(
+        `car.entrance.${name}`,
+        entrance[name] as number,
+        { minimum: 0, maximum: null, unit: "m", open: "minimum" },
+        report,
+      )
+    )
+      sized = false;
+  if (!sized) return null;
   const model: IAutoMovieModel = rebase(modeled.model, entrance.frame);
   const division: IBuildingDivision | null = divideBuildingModel(
     model,

@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
-import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "../motion-compiler/composition/prepareEnteredBase";
 import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { prepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";

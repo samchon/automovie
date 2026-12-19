@@ -33,7 +33,7 @@ import type {
 import { HUMAN_KEY_FINEST } from "../../action-preparation/HUMAN_KEY_FINEST";
 import { prepareFrameHumanBone } from "../../action-preparation/prepareFrameHumanBone";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { prepareAssembleSelectedHumanPosture } from "../../body-kinematics/prepareAssembleSelectedHumanPosture";
 import { defaultsNumber } from "../../defaults/defaultsNumber";
 import type { IHumanMotionFinding } from "../../human-refusal-diagnostics/IHumanMotionFinding";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
@@ -114,8 +114,8 @@ export function prepareFollow<Instant extends string>(
 
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> =
     prepareHumanBeneathObservation(context, phases.end);
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
-    prepareAssembleHumanPosture(body);
+  const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> =
+    prepareAssembleSelectedHumanPosture(body, body.skeleton.bones);
   const driverOf: ReturnType<typeof prepareFrameHumanBone> =
     prepareFrameHumanBone(body, driver);
   function place(

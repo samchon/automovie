@@ -20,7 +20,7 @@ import { humanPostureHeading } from "../../../body-kinematics/humanPostureHeadin
 import { humanPostureHeadingAngles } from "../../../body-kinematics/humanPostureHeadingAngles";
 import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
 import { prepareHumanPostureShort } from "../../../jump/prepareHumanPostureShort";
-import { refuseFlightLanding } from "../../../jump/refuseFlightLanding";
+import { refuseFlightLanding } from "../refuseFlightLanding";
 import { prepareHumanLegGoal } from "../../../limb-chain-placement/prepareHumanLegGoal";
 import { prepareHumanLegReader } from "../../../limb-swivel/prepareHumanLegReader";
 import { prepareStandRoot } from "../../../locomotion/prepareStandRoot";

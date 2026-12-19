@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 
 /**
  * The retained measured profiles.

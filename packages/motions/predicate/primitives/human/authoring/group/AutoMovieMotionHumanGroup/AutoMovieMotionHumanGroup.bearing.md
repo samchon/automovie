@@ -1,5 +1,13 @@
 # src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.ts#AutoMovieMotionHumanGroup.bearing
 
-## @evidence ../../../../../../src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.ts#AutoMovieMotionHumanGroup.bearing
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive for carrying another person. It returns the result of `packages/motions/src/internal/assisted-transitions/humanCarriedBearing.ts#humanCarriedBearing`: from the carry's name and an optional second helper it picks the couple role, states the clock through `packages/motions/src/internal/assisted-transitions/declareHumanCarriedClock.ts#declareHumanCarriedClock` and the hold through `packages/motions/src/internal/assisted-transitions/declareHumanCarriedWeight.ts#declareHumanCarriedWeight`, and runs `packages/motions/src/internal/assisted-transitions/HUMAN_CARRIED_BEARING.ts#HUMAN_CARRIED_BEARING` over the bearer's own motion. The choice uses only parameters. Bearing the load, posing the arms and the partner's place are the compiler's, and its `bearPerson` operation does not exist yet.
+Motion primitive. Prepares the bearer role through src/internal/assisted-transitions/humanCarriedBearing.ts#humanCarriedBearing, declaring which performer bears whom and the shared carry clock for the Motion compiler.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanGroup.bearing delegates to humanCarriedBearing with declareHumanCarriedClock and declareHumanCarriedWeight helpers that select roles from authored parameters and emit declarations only.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanGroup.bearing prepares the bearing role on the bearer's shared clock. The public SDK test 'prepares the bearing role on the shared bearer clock' in packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.test.ts compiles the bearing role and currently receives the compiler finding 'the compiler has no service for bearPerson yet' at groups[0][0].

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { CAMEL_BODY_CONSTRUCTION } from "./CAMEL_BODY_CONSTRUCTION";
 import { CAMEL_COHORTS_DEFAULT } from "./CAMEL_COHORTS_DEFAULT";
 import { CAMEL_COHORTS_MEASURES } from "./CAMEL_COHORTS_MEASURES";
@@ -6,8 +6,6 @@ import { CAMEL_LIMB_SEGMENTS } from "./CAMEL_LIMB_SEGMENTS";
 import type { CamelCohortsName } from "./CamelCohortsName";
 import type { ICamelCohortsMeasures } from "./ICamelCohortsMeasures";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
-import { ratioQuadrupedMeasure } from "./ratioQuadrupedMeasure";
-import { scaleQuadrupedMeasure } from "./scaleQuadrupedMeasure";
 
 /**
  * A coarse dromedary body from explicit body and limb reference cohorts.
@@ -37,22 +35,19 @@ export function buildCamelBody(
   cohort: CamelCohortsName,
 ): AutoMovieArchetypeQuadrupedBody.IBody {
   const m: Readonly<ICamelCohortsMeasures> = CAMEL_COHORTS_MEASURES[cohort];
-  const scale: number = ratioQuadrupedMeasure(
-    m.withers,
-    CAMEL_COHORTS_MEASURES[CAMEL_COHORTS_DEFAULT].withers,
-  );
-  const carried = (length: number): number =>
-    scaleQuadrupedMeasure(length, scale);
+  const scale: number =
+    m.withers / CAMEL_COHORTS_MEASURES[CAMEL_COHORTS_DEFAULT].withers;
+  const carried = (length: number): number => length * scale;
   return buildQuadrupedBodyProfile({
     measures: {
       withers: m.withers,
       girth: m.girth,
       body: m.body,
       neck: m.neck,
-      neckRadius: ratioQuadrupedMeasure(m.neckGirth, 2 * Math.PI),
+      neckRadius: m.neckGirth / (2 * Math.PI),
       head: m.head,
       headDiameter: m.headBreadth,
-      tail: scaleQuadrupedMeasure(CAMEL_BODY_CONSTRUCTION.tailLength, m.withers),
+      tail: CAMEL_BODY_CONSTRUCTION.tailLength * m.withers,
     },
     fore: [
       carried(CAMEL_LIMB_SEGMENTS.fore[0]),

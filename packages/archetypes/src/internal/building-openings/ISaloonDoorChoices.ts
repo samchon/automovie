@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSaloonDoor } from "../../architecture/building/AutoMovieArchetypeSaloonDoor";
+import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
 
 /** The discrete choices a pair of saloon doors is made by. */
 export interface ISaloonDoorChoices {

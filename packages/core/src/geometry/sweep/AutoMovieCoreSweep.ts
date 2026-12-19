@@ -49,6 +49,7 @@ import {
   type IAutoMovieSweepRig,
   type IAutoMovieSweepSection,
   type IAutoMovieSweepSectionRadial,
+  type IAutoMovieSweepSectionSketch,
   type IAutoMovieSweepSpine,
   type IAutoMovieSweepSurface,
   type IAutoMovieSweepTransport,
@@ -72,6 +73,7 @@ import { pathSweepTransport as pathSweepTransportImplementation } from "../../in
 import { poseSweep as poseSweepImplementation } from "../../internal/mesh-sweep/poseSweep";
 import { rigSweep as rigSweepImplementation } from "../../internal/mesh-sweep/rigSweep";
 import { sampleParameterSweep as sampleParameterSweepImplementation } from "../../internal/mesh-sweep/sampleParameterSweep";
+import { sampleSketchSection as sampleSketchSectionImplementation } from "../../internal/mesh-sweep/sampleSketchSection";
 import { sampleSweepSection as sampleSweepSectionImplementation } from "../../internal/mesh-sweep/sampleSweepSection";
 import { transportSweepSpine as transportSweepSpineImplementation } from "../../internal/mesh-sweep/transportSweepSpine";
 import { fitSubdivisionLimit as fitSubdivisionLimitImplementation } from "../../internal/subdivision-limit/fitSubdivisionLimit";
@@ -294,6 +296,27 @@ export namespace AutoMovieCoreSweep {
     props: IAutoMovieSampleSweepSection.IProps,
   ): number[] {
     return sampleSweepSectionImplementation(props);
+  }
+
+  /**
+   * Sample one mixed-degree sketch section at a loop parameter.
+   *
+   * Parameters wrap modulo one turn. The result holds the section point,
+   * exact derivative with respect to the loop parameter, and the start-knot
+   * sharpness of the containing segment. Positions and derivatives are metres
+   * and metres per turn.
+   *
+   * @param section Sketch section, only read.
+   * @param at Loop parameter in turns; finite and wrapped modulo one.
+   * @returns Point, derivative and sharpness.
+   * @throws Error when the loop is not closed, a weight is not positive, a
+   *   segment is degenerate or the parameter is not finite.
+   */
+  export function sampleSketchSection(
+    section: IAutoMovieSweepSectionSketch,
+    at: number,
+  ): IAutoMovieSweepSectionSketch.ISample {
+    return sampleSketchSectionImplementation(section, at);
   }
 
   /**

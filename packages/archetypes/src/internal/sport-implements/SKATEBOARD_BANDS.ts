@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeSkateboard } from "../../sport/equipment/AutoMovieArchetypeSkateboard";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
 import { SKATEBOARD_POWELL_SOURCE } from "../wearable-geometry/SKATEBOARD_POWELL_SOURCE";
 import { SKATEBOARD_TRUCK_SOURCE } from "../wearable-geometry/SKATEBOARD_TRUCK_SOURCE";
 import { SKATEBOARD_VENEER_SOURCE } from "../wearable-geometry/SKATEBOARD_VENEER_SOURCE";

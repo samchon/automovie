@@ -1,7 +1,14 @@
 # src/primitives/human/chain/AutoMovieMotionHumanChainCore.ts#AutoMovieMotionHumanChainCore.prototype.sync
 
-## @evidence ../../../../../src/primitives/human/chain/AutoMovieMotionHumanChainCore.ts#AutoMovieMotionHumanChainCore.prototype.sync
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Template composition of a timing constraint. It returns a new chain. `packages/motions/src/internal/human-action-chain/syncHumanActionChain.ts#syncHumanActionChain` reads the sequence with `packages/motions/src/internal/human-action-chain/readHumanActionChainParts.ts#readHumanActionChainParts`, checks the tail, names a hit's track with `packages/motions/src/internal/human-hit-resolution/human-hit-track/name.ts#name` and the data `packages/motions/src/internal/human-hit-resolution/human-hit-track/EVENT.ts#EVENT`, copies a latency choice with `packages/motions/src/internal/human-action-chain/syncHumanActionChainApplyLatency.ts#syncHumanActionChainApplyLatency` and wraps the last part in Core's `AutoMovieCoreComposition.at` with offset, event, index and align. It builds a declaration.
+Motion primitive. Aligns the last action to an instant through src/internal/human-action-chain/syncHumanActionChain.ts#syncHumanActionChain, which builds an AutoMovieCoreComposition.at node with the authored offset, event and alignment.
 
-The aligned second is computed by the compiler's `packages/motions/src/internal/performance-schedule/resolveHumanPerformanceSchedule.ts#resolveHumanPerformanceSchedule`.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanChainCore.sync delegates to syncHumanActionChain, which names hit tracks, copies latency through syncHumanActionChainApplyLatency and wraps the action in an at node; no synchronization timing is solved in the primitive.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+
+AutoMovieMotionHumanChainCore.prototype.sync declares that an action starts on a named cue or event of another source. The public SDK scenario in test/src/fixtures/e2e-template-sdk/test_sdk_motion_compose.ts exercises .sync() on the 90 bpm score beat and checks the third-beat start; feature cases under packages/motions/src/executable/cases/feature/ also bind cued starts through .sync().

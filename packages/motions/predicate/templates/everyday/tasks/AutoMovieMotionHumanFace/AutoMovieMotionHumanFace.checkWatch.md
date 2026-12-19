@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanFace.ts#AutoMovieMotionHumanFace.checkWatch
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanFace.ts#AutoMovieMotionHumanFace.checkWatch
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for reading a watch on the left wrist. Paths are under `packages/motions/src/`. The method states `hand: "left"` and the row `checkWatch` of `internal/face-gestures/hand-to-face-rows/HABIT_ROWS.ts#HABIT_ROWS` and gives them to the public `handToFace`, which runs `internal/face-gestures/playFaceTask.ts#playFaceTask`. It computes nothing; the compiler computes the arm in `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Brings the left wrist to a watch glance by delegating to AutoMovieMotionHumanFace.handToFace with HABIT_ROWS.checkWatch and hand "left", composing the row's face descent and return declarations for the Motion compiler.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanFace.checkWatch forwards to handToFace and playFaceTask with the cited habit-row data; the Motion compiler solves the wrist reach and hand pose.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanFace.checkWatch declares: Brings the left wrist to a watch glance by delegating to AutoMovieMotionHumanFace.handToFace with HABIT_ROWS.checkWatch and hand "left", composing the row's face descent and return declarations for the Motion compiler. The public SDK feature cases in packages/motions/src/executable/cases/feature/faceRestFeatures.ts ("habit", "rest") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

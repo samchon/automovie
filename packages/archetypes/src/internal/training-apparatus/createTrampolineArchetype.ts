@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeTrampoline } from "../../gym/AutoMovieArchetypeTrampoline";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
 import { TRAMPOLINE_BANDS } from "./TRAMPOLINE_BANDS";
 import { TRAMPOLINE_UNITS } from "./TRAMPOLINE_UNITS";
 import { declareTrampoline } from "./declareTrampoline";

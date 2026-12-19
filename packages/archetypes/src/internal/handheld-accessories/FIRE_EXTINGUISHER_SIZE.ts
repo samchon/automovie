@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFireExtinguisher } from "../../props/equipment/AutoMovieArchetypeFireExtinguisher";
+import type { AutoMovieArchetypeFireExtinguisher } from "../../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
 
 /**
  * A 5 lb ABC dry-chemical extinguisher, Buckeye's spec sheet as a search

@@ -5,8 +5,9 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
+import { prepareCarrierBinding } from "../motion-compiler/prepareCarrierBinding";
 import type { ILayeredAction } from "./ILayeredAction";
 
 /**
@@ -18,9 +19,14 @@ import type { ILayeredAction } from "./ILayeredAction";
 export function performLayered<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   action: ILayeredAction<Instant>,
+  carried?: readonly [string, Omit<ILayeredAction<Instant>, "overlay" | "chained">],
 ): ReturnType<ReturnType<typeof declare>> {
   const { overlay = false, chained = false, ...bound }: typeof action = action;
-  return DECLARED[Number(overlay) * 2 + Number(chained)]!(context, bind(bound));
+  const prepare: ReturnType<typeof declare> =
+    DECLARED[Number(overlay) * 2 + Number(chained)]!;
+  return carried === undefined
+    ? prepare(context, bind(bound))
+    : prepareCarrierBinding(prepare, context, bind(bound), carried[0], bind(carried[1]));
 }
 
 /** Bind an action's clock and layers, with what may happen instead. */

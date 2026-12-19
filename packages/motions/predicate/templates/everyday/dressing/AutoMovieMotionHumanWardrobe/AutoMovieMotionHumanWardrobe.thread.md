@@ -1,5 +1,13 @@
 # src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.thread
 
-## @evidence ../../../../../src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.thread
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template passing a limb through a sleeve or shoe; returns `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. `packages/motions/src/internal/wardrobe/wardrobeThread.ts#wardrobeThread` reads a row of `packages/motions/src/internal/wardrobe/prepare-wardrobe-thread/THREAD_ROWS.ts#THREAD_ROWS` (data) and builds one `reachThread` operand, using `operation` lengths for any unauthored phase. It applies `packages/motions/src/internal/wardrobe/WARDROBE_SLEEVE.ts#WARDROBE_SLEEVE` or `packages/motions/src/internal/wardrobe/WARDROBE_FOOTWEAR.ts#WARDROBE_FOOTWEAR` (data compositions of `AutoMovieMotionCompiler.human`). The motion compiler computes the passage in `packages/motions/src/internal/action-preparation/prepareHumanReachThread.ts#prepareHumanReachThread`, and each operation length in `packages/motions/src/internal/phase-clock/measurePhaseLength.ts#measurePhaseLength`.
+Motion template. Returns the prepared sleeve or footwear passage from src/internal/wardrobe/wardrobeThread.ts#wardrobeThread for the staged garment, side and authored lengths, composing reach, contact and custody declarations.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanWardrobe.thread delegates to wardrobeThread, which emits passage phases, goals, contacts and events from parameters and garment data; the Motion compiler solves the limb passage.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanWardrobe.thread declares: Returns the prepared sleeve or footwear passage from src/internal/wardrobe/wardrobeThread.ts#wardrobeThread for the staged garment, side and authored lengths, composing reach, contact and custody declarations. The public SDK feature cases in packages/motions/src/executable/cases/feature/jacketFeatures.ts ("handling-jacket-sleeves-in", "stand", "pickUp") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

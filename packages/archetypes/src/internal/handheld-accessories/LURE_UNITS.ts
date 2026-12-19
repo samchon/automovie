@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLure } from "../../props/equipment/AutoMovieArchetypeLure";
+import type { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
 
 /** Each dimension's unit. */
 export const LURE_UNITS: Readonly<

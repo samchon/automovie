@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeCart,
+  AutoMovieArchetypeWheelchair,
+} from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import {
   AutoMovieCoreEntity,
   AutoMovieCoreMotionTrajectoryPlanner,
   AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
@@ -15,7 +19,10 @@ import type {
 } from "@automovie/interface";
 
 import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { movementRig } from "../../../internal/test/motions/movementRig";
+import { vehicleEntities } from "../../../internal/test/motions/vehicleEntities";
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import { AutoMovieMotionRail } from "./AutoMovieMotionRail";
 import { AutoMovieMotionVehicle } from "./AutoMovieMotionVehicle";
 
 /** A stock wheelchair, its rig and its sheet, driven along a timed path. */
@@ -101,4 +108,139 @@ test("rolls a wheelchair's rear wheels apart by its track times the swept headin
       `at ${seconds} s the wheels differ by ${actual}, not ${expected}`,
     );
   }
+});
+
+const SLIP = { from: 4, to: 12, ramp: 2, friction: 0.85, peak: 10, front: 1.2 };
+
+function road() {
+  return vehicleEntities.plan({
+    start: { x: 0, z: -10, heading: 0 },
+    time: 0,
+    cruise: 3,
+    startSpeed: 3,
+    endSpeed: 3,
+    legs: [{ kind: "straight", length: 30 }],
+  });
+}
+
+function yawOf(pose: IAutoMovieMotionPose<string>): number {
+  const forward = AutoMovieCoreQuaternion.rotateVector(pose.root.rotation, {
+    x: 0,
+    y: 0,
+    z: 1,
+  });
+  return Math.atan2(forward.x, forward.z);
+}
+
+/** A drifting car yaws its chassis across the route while a straight skid does not. */
+test("drift countersteers through its slide while skid keeps the chassis straight", (): void => {
+  const car = vehicleEntities.car();
+  const drift = playMovementRig(
+    AutoMovieMotionVehicle.drift({
+      entity: car.entity,
+      vehicle: car.vehicle,
+      trajectory: road(),
+      slide: { ...SLIP, angle: 15 },
+    }),
+  );
+  const skid = playMovementRig(
+    AutoMovieMotionVehicle.skid({
+      entity: car.entity,
+      vehicle: car.vehicle,
+      trajectory: road(),
+      slide: SLIP,
+    }),
+  );
+  assert.ok(Math.abs(yawOf(skid.pose(4))) <= 1e-3, `${yawOf(skid.pose(4))}`);
+  assert.ok(Math.abs(yawOf(drift.pose(4))) > 0.02, `${yawOf(drift.pose(4))}`);
+});
+
+/** A handbrake turn turns the chassis through the authored angle with locked rear wheels. */
+test("handbrakeTurn yaws the chassis through the authored angle", (): void => {
+  const car = vehicleEntities.car();
+  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+    AutoMovieMotionVehicle.handbrakeTurn({
+      entity: car.entity,
+      vehicle: car.vehicle,
+      trajectory: road(),
+      slide: { ...SLIP, angle: 20 },
+    }),
+  );
+  assert.ok(Math.abs(yawOf(plan.pose(4))) > 0.02);
+});
+
+/** An imprint movement presses tracks at the authored wheel contacts. */
+test("imprint declares tyre tracks from the driving source at each contact", (): void => {
+  const car = vehicleEntities.car();
+  const source = AutoMovieMotionVehicle.drive({
+    entity: car.entity,
+    vehicle: car.vehicle,
+    trajectory: road(),
+  });
+  const outline = [
+    { x: 0, y: 0, z: 0 },
+    { x: 0.1, y: 0, z: 0 },
+    { x: 0.1, y: 0, z: 0.2 },
+    { x: 0, y: 0, z: 0.2 },
+  ];
+  const moved = playMovement(
+    AutoMovieMotionVehicle.imprint({
+      source,
+      material: { compliance: 0.002, depth: 0.02, compression: 0.5, repose: 30, spacing: 0.05 },
+      contacts: [
+        { wheel: "rearLeftSpin", start: 0, end: 2, load: 400, outline },
+        { wheel: "rearRightSpin", start: 2, end: 4, load: 400, outline },
+      ],
+    }),
+  );
+  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+  assert.ok(moved.value.surface !== undefined);
+});
+
+/** A towed cart trails behind the leader's hitch while its wheels roll. */
+test("tow trails a cart behind its leader's coupling site", (): void => {
+  const cart = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "cart" }));
+  const sheet = requireArchetypeFixture(AutoMovieArchetypeCart.towed(cart));
+  const site = {
+    id: "hitch",
+    link: "base",
+    affordance: {
+      id: "hitch",
+      kind: "hook" as const,
+      frame: { translation: { x: 0, y: 0.4, z: 0.5 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+      extent: null,
+    },
+  };
+  const leaderEntity = movementRig.entity(
+    "tractor",
+    [movementRig.bone("base", null, { x: 0, y: 0, z: 0 }, { type: "fixed" })],
+    { sites: [site] },
+  );
+  const leader = AutoMovieMotionRail.tram({
+    car: { entity: leaderEntity, length: 2 },
+    path: {
+      points: [
+        { x: 0, y: 0, z: 0 },
+        { x: 0, y: 0, z: 20 },
+      ],
+      join: "straight",
+    },
+    run: { from: 0, to: 20, start: 0, rate: 4, acceleration: 2, jerk: 2 },
+  });
+  const moved = playMovement(
+    AutoMovieMotionVehicle.tow({
+      entity: AutoMovieCoreEntity.fromModel(cart),
+      vehicle: sheet,
+      leader,
+      site: "hitch",
+      start: 0,
+      end: 5,
+    }),
+  );
+  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+  assert.ok(moved.value.bodies.length >= 2);
+  const [drawn, trailed] = moved.value.bodies;
+  assert.ok(
+    AutoMovieCoreVector3.distance(drawn!.pose(2).root.position, trailed!.pose(2).root.position) > 0.5,
+  );
 });

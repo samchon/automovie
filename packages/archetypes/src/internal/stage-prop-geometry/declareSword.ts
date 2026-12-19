@@ -1,11 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
+import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { CREATE_SWORD_SHAPES_NAMES } from "./CREATE_SWORD_SHAPES_NAMES";
 import { CREATE_SWORD_SHAPES_SHAPES } from "./CREATE_SWORD_SHAPES_SHAPES";
 import { SWORD_GRIP } from "./SWORD_GRIP";
@@ -34,24 +33,10 @@ export function declareSword(
     >;
   const shape: AutoMovieArchetypeSword.IShape =
     CREATE_SWORD_SHAPES_SHAPES[params.kind];
-  const grip: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { hiltLength: 1 } },
-        { factor: -(SWORD_GUARD + 2 * shape.pommel) },
-      ],
-    },
-    { hiltLength },
-  );
+  const grip: number = hiltLength - (SWORD_GUARD + 2 * shape.pommel);
   // The blade's mean width, and its half, where an edge lies.
-  const width: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: (1 + SWORD_TAPER) / 2, powers: { bladeWidth: 1 } }] },
-    { bladeWidth },
-  );
-  const half: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { width: 1 } }] },
-    { width },
-  );
+  const width: number = 0.5 * (1 + SWORD_TAPER) * bladeWidth;
+  const half: number = 0.5 * width;
 
   return {
     id: params.id,

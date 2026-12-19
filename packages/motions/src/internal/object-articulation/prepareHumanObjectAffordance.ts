@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanObjectAffordanceReader } from "./IHumanObjectAffordanceReader";
-import { readHumanObjectArticulateSite } from "./readHumanObjectArticulateSite";
+import { readObjectArticulateSite as readHumanObjectArticulateSite } from "../motion-compiler/film/readObjectArticulateSite";
 import { readHumanObjectArticulation } from "./readHumanObjectArticulation";
 
 /** Bind rest, externally posed, and articulated views of one prop affordance. */

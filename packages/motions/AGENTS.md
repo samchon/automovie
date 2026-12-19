@@ -10,6 +10,7 @@ Trace a change through the displayed action. A successful fit can still lose con
 | --- | --- |
 | Start any change to a template, a primitive or the compiler | [The compiler computes all motion](.agents/skills/action-design/principle.md) |
 | Write or change a primitive or a template, or combine movements and partners | [Action design](.agents/skills/action-design/SKILL.md) |
+| State the contract clauses for a motion primitive or template | [Motion contracts](.agents/skills/contracts/SKILL.md) |
 | Add an operation, or plan, order, time, share and reuse work in the compiler | [Compiler](.agents/skills/compiler/SKILL.md) |
 | Solve poses, fit paths, prepare playback or adapt recorded motion in a compiler service | [Motion optimization](.agents/skills/optimization/SKILL.md) |
 | Check a declaration, a plan, a replay or a displayed performance | [Verification](.agents/skills/verification/SKILL.md) |

@@ -7,10 +7,9 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
-import type { AutoMovieArchetypeDeck } from "../../vehicles/water/AutoMovieArchetypeDeck";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
+import type { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { DECK_BANDS } from "./DECK_BANDS";
 import { DECK_PAINT } from "./DECK_PAINT";
@@ -60,7 +59,7 @@ function admitDeckSite(
   breadth: number | undefined,
 ): IAutoMovieArchetypeError[] {
   const errors: IAutoMovieArchetypeError[] = [];
-  if (!Number.isFinite(length) || length <= 0)
+  if (!AutoMovieCoreModelCompiler.fits(length, { minimum: 0, open: "minimum" }))
     errors.push(
       createArchetypeError({
         kind: "parameter",
@@ -79,10 +78,12 @@ function admitDeckSite(
       }),
     );
   const stanchions: number | undefined =
-    breadth === undefined ? undefined : sumArchetypeTerms([2, breadth]);
+    breadth === undefined ? undefined : 2 * breadth;
   if (
-    !Number.isFinite(beam) ||
-    (stanchions !== undefined && beam <= stanchions)
+    !AutoMovieCoreModelCompiler.fits(
+      beam,
+      stanchions === undefined ? {} : { minimum: stanchions, open: "minimum" },
+    )
   )
     errors.push(
       createArchetypeError({
@@ -118,17 +119,13 @@ function declareDeck(
     Record<AutoMovieArchetypeDeck.Dimension, number>
   >;
   // The lower rails run from the lowest up to the toprail's underside.
-  const rise: number = sumArchetypeTerms(
-    [1, d.height],
-    [-1, d.toprail],
-    [-1, d.lowest],
-  );
-  const post: number = sumArchetypeTerms([1, d.height], [-0.5, d.toprail]);
-  const toprail: number = sumArchetypeTerms([0.5, d.toprail]);
-  const rail: number = sumArchetypeTerms([0.5, d.rail]);
-  const lowest: number = sumArchetypeTerms([1, d.lowest], [1, rail]);
-  const step: number = sumArchetypeTerms([1, d.rail], [1, d.opening]);
-  const clear: number = sumArchetypeTerms([1, beam], [-2, d.breadth]);
+  const rise: number = (d.height - d.toprail - d.lowest);
+  const post: number = (d.height - 0.5 * d.toprail);
+  const toprail: number = 0.5 * d.toprail;
+  const rail: number = 0.5 * d.rail;
+  const lowest: number = (d.lowest + rail);
+  const step: number = (d.rail + d.opening);
+  const clear: number = (beam - 2 * d.breadth);
   const sides = [
     { side: "left", edge: "max", sign: 1 },
     { side: "right", edge: "min", sign: -1 },
@@ -178,12 +175,12 @@ function declareDeck(
         from: {
           part: "plate",
           align: { x: edge, y: "max", z: "min" },
-          offset: { x: sumArchetypeTerms([-0.5 * sign, d.breadth]), y },
+          offset: { x: -0.5 * sign * d.breadth, y },
         },
         to: {
           part: "plate",
           align: { x: edge, y: "max", z: "max" },
-          offset: { x: sumArchetypeTerms([-0.5 * sign, d.breadth]), y },
+          offset: { x: -0.5 * sign * d.breadth, y },
         },
         color: DECK_RAIL_PAINT,
         surface: "steel",
@@ -241,7 +238,7 @@ function declareDeck(
             part: "plate",
             align: { x: edge, y: "max", z: "min" },
             offset: {
-              x: sumArchetypeTerms([-0.5 * sign, d.breadth]),
+              x: -0.5 * sign * d.breadth,
               y: lowest,
             },
           },

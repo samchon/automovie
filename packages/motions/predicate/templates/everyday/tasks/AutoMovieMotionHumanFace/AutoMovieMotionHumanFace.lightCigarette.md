@@ -1,5 +1,13 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanFace.ts#AutoMovieMotionHumanFace.lightCigarette
 
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanFace.ts#AutoMovieMotionHumanFace.lightCigarette
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template for bringing a flame to an implied cigarette. Paths are under `packages/motions/src/`. The method selects the row `lightCigarette` of `internal/face-gestures/hand-to-face-rows/HABIT_ROWS.ts#HABIT_ROWS`, whose level place stands 7 cm out from the lips as `internal/face-gestures/locateFaceTask.ts#locateFaceTask` states it, and passes it to `internal/face-gestures/playFaceTask.ts#playFaceTask`. Nothing touches; the hand's approach is computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+Motion template. Brings a lighter toward a cigarette by delegating to AutoMovieMotionHumanFace.handToFace with HABIT_ROWS.lightCigarette, composing a stopped approach and return declaration for the Motion compiler.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanFace.lightCigarette forwards the lightCigarette row through handToFace; the row declares the ahead stop and return and the Motion compiler solves the reach.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanFace.lightCigarette declares: Brings a lighter toward a cigarette by delegating to AutoMovieMotionHumanFace.handToFace with HABIT_ROWS.lightCigarette, composing a stopped approach and return declaration for the Motion compiler. The public SDK feature cases in packages/motions/src/executable/cases/feature/faceRestFeatures.ts ("habit", "rest"); packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanFace.test.ts ("everyday hand to face", "Hand-to-face rows preserve their cues, dwell and displayed contact", "Drinking and phone acts keep prop custody and their authored clocks") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

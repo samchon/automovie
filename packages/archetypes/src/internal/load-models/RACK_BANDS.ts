@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeRack } from "../../gym/AutoMovieArchetypeRack";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
 import { RACK_IPF } from "./RACK_IPF";
 
 /** The band of each free dimension, by kind. */

@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.strike
 
-## @evidence ../../../../../../src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.strike
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares a loose prop sent away by a body part or a held tool at an impact instant. It returns an `IAutoMovieMotionHumanPartCustodyStrike`, the operand `custodyStrike` with its props, and calls no function.
+Motion primitive. It declares a struck prop sent away by a surface or held tool toward a target, velocity or deflection; the Motion compiler solves the impact and resulting flight.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` runs `packages/motions/src/internal/custody/custodyStrike.ts#custodyStrike`. The compiler refuses a fixed or carried prop, computes a deflection from the striking surface or aims at the target or velocity, checks tangency for a sphere contact, and publishes the launch with an event at the impact.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It uses no helper and returns the literal `custodyStrike` operation from its props.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanCustody.strike: Motion primitive. It declares a struck prop sent away by a surface or held tool toward a target, velocity or deflection; the Motion compiler solves the impact and resulting flight. The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("custody strike keeps the struck prop and impact metadata") exercises `AutoMovieMotionHumanCustody.strike` directly and asserts that custody strike keeps the struck prop and impact metadata.

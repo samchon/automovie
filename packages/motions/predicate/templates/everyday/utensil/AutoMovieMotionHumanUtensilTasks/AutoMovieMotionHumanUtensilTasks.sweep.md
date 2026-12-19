@@ -1,5 +1,13 @@
 # src/templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks.ts#AutoMovieMotionHumanUtensilTasks.sweep
 
-## @evidence ../../../../../src/templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks.ts#AutoMovieMotionHumanUtensilTasks.sweep
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. `sweep` returns a prepared-action result from `packages/motions/src/internal/floor-cleaning/prepareHumanSweep.ts#prepareHumanSweep`, which hands both named grips and the `swept` event to `packages/motions/src/internal/floor-cleaning/prepareHumanCleaningStroke.ts#prepareHumanCleaningStroke`; that declares one `custodyShare` course through the authored poses. Hands are solved by the compiler.
+Motion template. It composes a two-handed broom's shared world course—one `custodyShare` path with both shaft grips and ready, far and recovered poses over stroke and recover phases—decisive at `swept`.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls `src/internal/floor-cleaning/prepareHumanSweep.ts#prepareHumanSweep`, which forwards the two grip sites and family/event names to `prepareHumanCleaningStroke`; that helper builds literal custodyShare holders, path poses, phase lengths and repeat-grip cuts on the precompiled `CLEANING_STROKE` template. The Motion compiler solves the broom, hands and arms.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanUtensilTasks.sweep: Motion template. It composes a two-handed broom's shared world course—one `custodyShare` path with both shaft grips and ready, far and recovered poses over stroke and recover phases—decisive at `swept`. The concrete case `tool-sweep` in `packages/motions/src/executable/cases/toolUtensilCases.ts` exercises `AutoMovieMotionHumanUtensilTasks.sweep` through the public motion composition.

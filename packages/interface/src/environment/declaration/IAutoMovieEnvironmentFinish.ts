@@ -10,6 +10,15 @@ export interface IAutoMovieEnvironmentFinish {
   color: string;
 
   /**
+   * Metallic factor; 0 when absent, as the Model compiler paints a flat
+   * material.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  metallic?: number;
+
+  /**
    * Microfacet roughness; 0.8 when absent, as for a model's part.
    *
    * @minimum 0

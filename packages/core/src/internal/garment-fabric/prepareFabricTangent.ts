@@ -45,6 +45,29 @@ export function prepareFabricTangent(
   const values: Float64Array = new Float64Array(18);
   const emitted: Float64Array = new Float64Array(9);
   const slopes: Float64Array = new Float64Array(12 * bends.length);
+  const bendScratch: Float64Array = new Float64Array(12);
+  const u: Float64Array = new Float64Array(3);
+  const v: Float64Array = new Float64Array(3);
+  // Each yarn's corner gradient on the relative motions depends only on its
+  // fixed material frame; compute it once at preparation. The four block
+  // coefficients of the membrane Hessian are fixed in the same frame.
+  const elementEnds = elements.map(({ warp, weft }) => RELATIVE.map(
+    ([first, second, third]) => [
+      (second - first) * warp[0] + (third - first) * warp[1],
+      (second - first) * weft[0] + (third - first) * weft[1],
+    ] as const,
+  ));
+  const elementWeights = elements.map(({ area }, index) => {
+    const ends = elementEnds[index]!;
+    const [u0, v0] = ends[0]!;
+    const [u1, v1] = ends[1]!;
+    return Float64Array.of(
+      area * u0 * u0, area * u0 * v0, area * v0 * u0, area * v0 * v0,
+      area * u0 * u1, area * u0 * v1, area * v0 * u1, area * v0 * v1,
+      area * u1 * u0, area * u1 * v0, area * v1 * u0, area * v1 * v0,
+      area * u1 * u1, area * u1 * v1, area * v1 * u1, area * v1 * v1,
+    );
+  });
   // Each face's particles, and each hinge's places among them.
   const supports = curvature.map((weights) => {
     const vertices: number[] = [...new Set(weights.flatMap(({ bend }) => bends[bend]!.vertices))];
@@ -56,17 +79,16 @@ export function prepareFabricTangent(
   const widest: number = supports.reduce((size, { vertices }) => Math.max(size, vertices.length), 0);
   const modes: Float64Array = new Float64Array(9 * widest);
   return (xyz, block): boolean => {
-    for (const { vertices, area, warp, weft } of elements) {
+    for (let index: number = 0; index < elements.length; ++index) {
+      const { vertices, warp, weft } = elements[index]!;
       const a: number = 3 * vertices[0];
       const b: number = 3 * vertices[1];
       const c: number = 3 * vertices[2];
-      const u: number[] = [];
-      const v: number[] = [];
       for (let k: number = 0; k < 3; ++k) {
         const x: number = xyz[b + k]! - xyz[a + k]!;
         const y: number = xyz[c + k]! - xyz[a + k]!;
-        u.push(warp[0] * x + warp[1] * y);
-        v.push(weft[0] * x + weft[1] * y);
+        u[k] = warp[0] * x + warp[1] * y;
+        v[k] = weft[0] * x + weft[1] * y;
       }
       const s: number = yarnStress(fabric.warp, u[0]! * u[0]! + u[1]! * u[1]! + u[2]! * u[2]!);
       const t: number = yarnStress(fabric.weft, v[0]! * v[0]! + v[1]! * v[1]! + v[2]! * v[2]!);
@@ -81,46 +103,68 @@ export function prepareFabricTangent(
           local[6 * (3 + q) + p] = mixed;
         }
       // Each yarn's corner gradient, resolved on the relative motions.
-      const ends: readonly (readonly [number, number])[] = RELATIVE.map(
-        ([first, second, third]) => [
-          (second - first) * warp[0] + (third - first) * warp[1],
-          (second - first) * weft[0] + (third - first) * weft[1],
-        ]);
-      for (const [i, [ui, vi]] of ends.entries())
-        for (const [j, [uj, vj]] of ends.entries())
-          for (let p: number = 0; p < 3; ++p)
+      const weights = elementWeights[index]!;
+      for (let i: number = 0; i < 2; ++i)
+        for (let j: number = 0; j < 2; ++j) {
+          const at: number = 4 * (2 * i + j);
+          const aij: number = weights[at]!;
+          const bij: number = weights[at + 1]!;
+          const cij: number = weights[at + 2]!;
+          const dij: number = weights[at + 3]!;
+          for (let p: number = 0; p < 3; ++p) {
+            const row: number = 6 * (3 * i + p) + 3 * j;
+            const top: number = 6 * p;
+            const bottom: number = 6 * (3 + p);
             for (let q: number = 0; q < 3; ++q)
-              nodal[6 * (3 * i + p) + 3 * j + q] = area *
-                (ui * (uj * local[6 * p + q]! + vj * local[6 * p + 3 + q]!) +
-                  vi * (uj * local[6 * (3 + p) + q]! + vj * local[6 * (3 + p) + 3 + q]!));
+              nodal[row + q] = aij * local[top + q]! + bij * local[top + 3 + q]! +
+                cij * local[bottom + q]! + dij * local[bottom + 3 + q]!;
+          }
+        }
       if (!projectSemidefinite(6, nodal, vectors, values)) return false;
       for (let i: number = 0; i < 3; ++i)
         for (let j: number = 0; j < 3; ++j) {
           if (vertices[i]! < vertices[j]!) continue;
           emitted.fill(0);
-          for (const [k, unit] of RELATIVE.entries())
-            for (const [l, other] of RELATIVE.entries())
-              for (let p: number = 0; p < 3; ++p)
-                for (let q: number = 0; q < 3; ++q)
-                  emitted[3 * p + q]! += unit[i]! * other[j]! * nodal[6 * (3 * k + p) + 3 * l + q]!;
+          for (let k: number = 0; k < 2; ++k) {
+            const first: number = RELATIVE[k]![i]!;
+            for (let l: number = 0; l < 2; ++l) {
+              const weight: number = first * RELATIVE[l]![j]!;
+              for (let p: number = 0; p < 3; ++p) {
+                const source: number = 6 * (3 * k + p) + 3 * l;
+                const target: number = 3 * p;
+                emitted[target]! += weight * nodal[source]!;
+                emitted[target + 1]! += weight * nodal[source + 1]!;
+                emitted[target + 2]! += weight * nodal[source + 2]!;
+              }
+            }
+          }
           block(vertices[i]!, vertices[j]!, emitted);
         }
     }
     if (!fabric.bending) return true;
-    for (const [i, bend] of bends.entries())
-      bend.gradient(xyz, slopes.subarray(12 * i, 12 * i + 12));
-    for (const [face, { vertices, rows }] of supports.entries()) {
-      const stiffness: number = fabric.bending * elements[face]!.area;
+    for (let i: number = 0; i < bends.length; ++i) {
+      const result: ArrayLike<number> | null = bends[i]!.gradient(xyz, bendScratch);
+      if (result !== null)
+        for (let k: number = 0; k < 12; ++k) slopes[12 * i + k] = result[k]!;
+    }
+    for (let face: number = 0; face < supports.length; ++face) {
+      const { vertices, rows } = supports[face]!;
+      const stiffness: number =
+        fabric.bending * elements[face]!.area;
       const size: number = 3 * vertices.length;
       modes.fill(0, 0, 3 * size);
       for (const { bend, parts, places } of rows)
-        for (const [i, place] of places.entries())
+        for (let i: number = 0; i < places.length; ++i) {
+          const place: number = places[i]!;
           for (let mode: number = 0; mode < 3; ++mode)
             for (let axis: number = 0; axis < 3; ++axis)
               modes[size * mode + 3 * place + axis]! +=
                 parts[mode]! * slopes[12 * bend + 3 * i + axis]!;
-      for (const [i, row] of vertices.entries())
-        for (const [j, column] of vertices.entries()) {
+        }
+      for (let i: number = 0; i < vertices.length; ++i)
+        for (let j: number = 0; j < vertices.length; ++j) {
+          const row: number = vertices[i]!;
+          const column: number = vertices[j]!;
           if (row < column) continue;
           for (let p: number = 0; p < 3; ++p)
             for (let q: number = 0; q < 3; ++q) {

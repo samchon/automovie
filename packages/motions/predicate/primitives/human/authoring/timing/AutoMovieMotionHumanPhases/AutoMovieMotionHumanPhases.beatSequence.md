@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.ts#AutoMovieMotionHumanPhases.beatSequence
 
-## @evidence ../../../../../../src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.ts#AutoMovieMotionHumanPhases.beatSequence
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive for a lead-in before each beat and a hold after the last one. With the specification alone it returns `IAutoMovieMotionHumanPhases.IBeatSequenceTiming`: `packages/motions/src/internal/beat-clock/declareHumanBeatSequence.ts#declareHumanBeatSequence` states beat-anchored phase lengths, the lead share and the windows without reading any beat second.
+Motion primitive. Returns a declared IAutoMovieMotionHumanPhases.IBeatSequenceTiming from src/internal/beat-clock/declareHumanBeatSequence.ts#declareHumanBeatSequence or prepares the timed sequence through src/internal/beat-clock/prepareHumanBeatSequence.ts#prepareHumanBeatSequence for the Motion compiler.
 
-With a context it returns `IAutoMovieResult<IAutoMovieMotionHumanPhases.IBeatSequence, IAutoMovieMotionError, IAutoMovieMotionHumanPhases.IBeatSequence | null>` from `packages/motions/src/internal/beat-clock/prepareHumanBeatSequence.ts#prepareHumanBeatSequence`. The compiler admits the lead, times the declared sequence with `packages/motions/src/internal/phase-clock/prepareAuthoredHumanPhaseSequenceResult.ts#prepareAuthoredHumanPhaseSequenceResult`, and on a short source reads the beats with `packages/motions/src/internal/beat-clock/readHumanBeatTimes.ts#readHumanBeatTimes` to keep the sequence over those it gives. The method computes nothing.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanPhases.beatSequence uses declareHumanBeatSequence to name beat phases and prepareHumanBeatSequence to time them through the compiler-owned phase-clock sequence result and readHumanBeatTimes beat reader; these are declaration and timing-service paths, with no pose or path solver.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanPhases.beatSequence declares and prepares a beat sequence timing with fixed beat and hold times. The public SDK test 'declares and prepares beat sequences with fixed beat and hold times' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts verifies the sequence timing declaration and that the prepared clock keeps each beat and hold at its authored second.

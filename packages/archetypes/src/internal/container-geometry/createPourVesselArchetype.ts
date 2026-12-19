@@ -6,8 +6,8 @@ import type {
   IAutoMovieModelRoundSection,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
 import { POUR_VESSEL_BANDS } from "./POUR_VESSEL_BANDS";
 import { POUR_VESSEL_UNITS } from "./POUR_VESSEL_UNITS";
 

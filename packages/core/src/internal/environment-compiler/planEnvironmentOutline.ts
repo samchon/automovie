@@ -25,21 +25,29 @@ export function planEnvironmentOutline(
   path: string,
   report: (finding: IEnvironmentFinding) => void,
 ): IEnvironmentOutline | null {
+  const type: unknown = outline.type;
   if (outline.type === "rectangle") {
     const { x, z, width, depth } = outline;
-    const admitted: boolean[] = (
-      [
-        ["width", width],
-        ["depth", depth],
-      ] as const
-    ).map(([name, value]): boolean =>
+    const coordinate = (name: "x" | "z", value: number): boolean =>
+      admitEnvironmentNumber(
+        `${path}.${name}`,
+        value,
+        { minimum: null, maximum: null, unit: "m" },
+        report,
+      );
+    const size = (name: "width" | "depth", value: number): boolean =>
       admitEnvironmentNumber(
         `${path}.${name}`,
         value,
         { minimum: 0, maximum: null, unit: "m", open: "minimum" },
         report,
-      ),
-    );
+      );
+    const admitted: boolean[] = [
+      coordinate("x", x),
+      coordinate("z", z),
+      size("width", width),
+      size("depth", depth),
+    ];
     if (admitted.includes(false)) return null;
     return plan(
       [
@@ -52,11 +60,55 @@ export function planEnvironmentOutline(
       (at: number): string => SIDES[at]!,
     );
   }
-  const outer: IAutoMoviePlanarPoint[] = outline.vertices.map(flatten);
-  const holes: IAutoMoviePlanarPoint[][] = (outline.holes ?? []).map(
-    (ring: readonly IAutoMovieEnvironmentPlanPoint[]): IAutoMoviePlanarPoint[] =>
-      ring.map(flatten),
+  if (type !== "polygon") {
+    report({
+      kind: "parameter",
+      axis: `${path}.type`,
+      value: type,
+      reason: `"${String(type)}" is no outline`,
+      fix: 'state a "rectangle" or a "polygon"',
+    });
+    return null;
+  }
+  const readPoints = (
+    points: readonly IAutoMovieEnvironmentPlanPoint[],
+    where: string,
+  ): IAutoMoviePlanarPoint[] | null => {
+    let clear: boolean = true;
+    const read: IAutoMoviePlanarPoint[] = points.map(
+      (point: IAutoMovieEnvironmentPlanPoint, at: number): IAutoMoviePlanarPoint => {
+        for (const axis of ["x", "z"] as const)
+          if (
+            !admitEnvironmentNumber(
+              `${where}.${at}.${axis}`,
+              point[axis],
+              { minimum: null, maximum: null, unit: "m" },
+              report,
+            )
+          )
+            clear = false;
+        return flatten(point);
+      },
+    );
+    return clear ? read : null;
+  };
+  const outer: IAutoMoviePlanarPoint[] | null = readPoints(
+    outline.vertices,
+    `${path}.vertices`,
   );
+  const holes: IAutoMoviePlanarPoint[][] = [];
+  let clear: boolean = outer !== null;
+  (outline.holes ?? []).forEach(
+    (ring: readonly IAutoMovieEnvironmentPlanPoint[], at: number): void => {
+      const read: IAutoMoviePlanarPoint[] | null = readPoints(
+        ring,
+        `${path}.holes.${at}`,
+      );
+      if (read === null) clear = false;
+      else holes.push(read);
+    },
+  );
+  if (!clear || outer === null) return null;
   return plan(outer, holes, (at: number, ring: number): string =>
     ring === 0 ? `${at}` : `holes.${ring - 1}.${at}`,
   );

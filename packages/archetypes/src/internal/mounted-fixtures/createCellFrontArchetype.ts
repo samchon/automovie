@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeCellFront } from "../../architecture/building/AutoMovieArchetypeCellFront";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { CELL_FRONT_BANDS } from "./CELL_FRONT_BANDS";
 import { CELL_FRONT_UNITS } from "./CELL_FRONT_UNITS";
 import { declareCellFront } from "./declareCellFront";

@@ -1,5 +1,0 @@
-# src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.measureOver
-
-## @evidence ../../../../../../src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.measureOver
-
-Motion primitive declaring a clock length. It returns an `IAutoMovieMotionHumanOperationLength` that names a `stepOver` operation and, optionally, the two events bounding the phase. It performs no timing itself and calls nothing: the motion compiler takes the phase's seconds from that operation when it schedules it: `packages/motions/src/internal/motion-compiler/timing/timeHumanOperation.ts#timeHumanOperation` routes `stepOver` to `timeHumanStepOver`.

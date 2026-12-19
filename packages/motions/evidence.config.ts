@@ -1,22 +1,35 @@
 import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 
-const files: string[] = ["src/index.ts", "src/primitives/**/*.ts", "!src/primitives/compiler/**", "src/templates/**/*.ts", "!src/**/*.test.ts"];
-
 const config = {
   claims: [
     {
-      name: "motions public functions",
+      name: "motion primitives",
       type: "typescript",
-      files,
+      root: "src",
+      files: ["primitives/**/*.ts", "!**/*.test.ts"],
       symbol: "function",
-      evidenceFiles: ["predicate/**/*.md"],
+      evidenceFiles: ["predicate/primitives/**/*.md"],
       reference: {
-        type: "typescript",
-        files,
-        symbol: "function",
+        type: "markdown",
+        files: [".agents/skills/contracts/primitives.md"],
+        symbol: "h2",
+        checklist: true,
         noEvidenceExclude: true,
-        uniqueEvidence: true,
-        singleEvidencePerSymbol: true,
+      },
+    },
+    {
+      name: "motion templates",
+      type: "typescript",
+      root: "src",
+      files: ["templates/**/*.ts", "!**/*.test.ts"],
+      symbol: "function",
+      evidenceFiles: ["predicate/templates/**/*.md"],
+      reference: {
+        type: "markdown",
+        files: [".agents/skills/contracts/templates.md"],
+        symbol: "h2",
+        checklist: true,
+        noEvidenceExclude: true,
       },
     },
   ],

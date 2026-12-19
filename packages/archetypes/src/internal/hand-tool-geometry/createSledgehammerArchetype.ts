@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSledgehammer } from "../../props/equipment/AutoMovieArchetypeSledgehammer";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
 import { SLEDGEHAMMER_BANDS } from "./SLEDGEHAMMER_BANDS";
 import { SLEDGEHAMMER_HANDLE_RADIUS } from "./SLEDGEHAMMER_HANDLE_RADIUS";
 import { SLEDGEHAMMER_HANDLE_WEIGHT } from "./SLEDGEHAMMER_HANDLE_WEIGHT";
@@ -61,7 +61,7 @@ export function createSledgehammerArchetype(
       {
         id: "head",
         shape: pick
-          ? { type: "box", width: 0.04, height: 0.05, depth: 0.56 }
+          ? { type: "box", width: 0.04, height: eye, depth: 0.56 }
           : { type: "box", width: 0.08, height: eye, depth: head },
         color: "#5c6066",
         mass: headMass,

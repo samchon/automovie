@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelLaw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
+import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import { JUMP_ROPE_CORD } from "./JUMP_ROPE_CORD";
 import type { JumpRopeDrawDimension } from "./JumpRopeDrawDimension";
 
@@ -72,19 +72,22 @@ export function declareJumpRope(
       { factor: side.sign, powers: { handleLength: 1 } },
     ),
   }));
-  const legs: IAutoMovieModelElement[] =
-    leg > 0
-      ? sides.map(({ sign, end }) => ({
-          id: `cordLeg${sign}`,
-          color: "#d4a017",
-          shape: {
-            type: "strut",
-            radius: JUMP_ROPE_CORD / 2,
-            from: { part: null, offset: { x: end } },
-            to: { part: null, offset: { x: end, y: leg } },
-          },
-        }))
-      : [];
+  const hasLegs = AutoMovieCoreModelCompiler.fits(leg, {
+    minimum: 0,
+    open: "minimum",
+  });
+  const legs: IAutoMovieModelElement[] = hasLegs
+    ? sides.map(({ sign, end }) => ({
+        id: `cordLeg${sign}`,
+        color: "#d4a017",
+        shape: {
+          type: "strut",
+          radius: JUMP_ROPE_CORD / 2,
+          from: { part: null, offset: { x: end } },
+          to: { part: null, offset: { x: end, y: leg } },
+        },
+      }))
+    : [];
   return {
     id: params.id,
     name: `skipping rope ${handle}, ${cable} cable`,

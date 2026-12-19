@@ -14,7 +14,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
 import { prepareHumanTrunkPoseTwistRoom } from "../trunk-pose/prepareHumanTrunkPoseTwistRoom";
-import { prepareAuthoredHumanTrunkTurn } from "./prepareAuthoredHumanTrunkTurn";
+import { prepareTrunkTurn as prepareAuthoredHumanTrunkTurn } from "../motion-compiler/reach/trunk/prepareTrunkTurn";
 
 describe("prepareAuthoredHumanTrunkTurn", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

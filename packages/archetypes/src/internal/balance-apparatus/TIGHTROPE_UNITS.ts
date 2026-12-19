@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTightrope } from "../../gym/AutoMovieArchetypeTightrope";
+import type { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
 
 /** Each dimension's unit. */
 export const TIGHTROPE_UNITS: Readonly<

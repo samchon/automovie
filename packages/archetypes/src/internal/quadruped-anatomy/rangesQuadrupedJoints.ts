@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelJointLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { DOG_LIMB_SEGMENTS } from "./DOG_LIMB_SEGMENTS";
 import type { IQuadrupedIncludedAngles } from "./IQuadrupedIncludedAngles";
 import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";

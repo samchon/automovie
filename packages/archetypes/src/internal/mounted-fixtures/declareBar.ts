@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBar } from "../../architecture/structure/AutoMovieArchetypeBar";
+import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
 import { BAR_GAP } from "./BAR_GAP";
 import type { IBarChoices } from "./IBarChoices";
 

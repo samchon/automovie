@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDimensions } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
+import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 
-import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "../motion-compiler/composition/prepareEnteredBase";
 import { prepareMotionDemand } from "../motion-compiler/demand/prepareMotionDemand";
 import { prepareHumanFootwork } from "../prepared-tracks/prepareHumanFootwork";
 

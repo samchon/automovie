@@ -16,23 +16,26 @@ import { srgbHexToLinearColor } from "../color-transfer/srgbColor/srgbHexToLinea
  * A texture samples its image over the colour and cuts away what falls below its
  * alpha cutoff, as glTF 2.0's `MASK` alpha mode does.
  *
- * @throws {Error} If the swatch, opacity, roughness or cutoff is none, or a
- *   textured part is not opaque.
+ * @throws {Error} If the swatch, opacity, metallic, roughness or cutoff is
+ *   none, or a textured part is not opaque.
  */
 export function paintModelPart(
   part: Pick<
     IAutoMovieModelElement,
     "color" | "opacity" | "roughness" | "texture"
-  > &
+  > & {
+    readonly metallic?: number;
+  } &
     Pick<IAutoMovieModelLine, "color">,
   thin: boolean = false,
   decal: boolean = false,
 ): IAutoMovieMaterial {
-  const { color = NEUTRAL, opacity = 1, roughness, texture } = part;
+  const { color = NEUTRAL, opacity = 1, metallic = 0, roughness, texture } = part;
   const cutoff: number | undefined =
     texture === undefined ? undefined : (texture.cutoff ?? CUTOFF);
   for (const [name, value] of [
     ["opacity", opacity],
+    ["metallic", metallic],
     ["roughness", roughness ?? ROUGHNESS],
     ["cutoff", cutoff ?? CUTOFF],
   ] as const)
@@ -47,10 +50,10 @@ export function paintModelPart(
   const map: string =
     texture === undefined ? "" : `-map-${texture.image}-cut${cutoff}`;
   return {
-    id: `flat-${color.slice(1).toLowerCase()}${clear}${map}${roughness === undefined ? "" : `-rough${roughness}`}${thin ? "-thin" : ""}${decal ? "-decal" : ""}`,
+    id: `flat-${color.slice(1).toLowerCase()}${clear}${map}${metallic === 0 ? "" : `-metal${metallic}`}${roughness === undefined ? "" : `-rough${roughness}`}${thin ? "-thin" : ""}${decal ? "-decal" : ""}`,
     name: null,
     baseColor: srgbHexToLinearColor(color),
-    metallic: 0,
+    metallic,
     roughness: roughness ?? ROUGHNESS,
     emissive: null,
     opacity,

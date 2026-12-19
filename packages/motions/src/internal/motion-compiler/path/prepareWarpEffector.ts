@@ -27,7 +27,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { prepareAssembleSelectedHumanPosture } from "../../body-kinematics/prepareAssembleSelectedHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
@@ -109,8 +109,8 @@ export function prepareWarpEffector<Instant extends string>(
     : prepareOffset(body, side, effector.surface ?? "palm")().point;
   const { chain, parent } = body.chains[limb]!;
   const tip: number = AutoMovieCoreBoneIndex[chain.effector];
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
-    prepareAssembleHumanPosture(body);
+  const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> =
+    prepareAssembleSelectedHumanPosture(body, body.skeleton.bones);
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
     chain.effector,
     chain.lower,

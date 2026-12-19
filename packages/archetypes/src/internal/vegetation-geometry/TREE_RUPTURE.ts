@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
+import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 
 /**
  * Green wood's modulus of rupture in static bending, pascals: Wood Handbook,

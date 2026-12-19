@@ -10,8 +10,7 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { createHumanBody } from "../../../internal/motion-compiler/body/createHumanBody";
-import { narrowHumanBody } from "../../../internal/motion-compiler/body/narrowHumanBody";
+import { AutoMovieMotionBodyCompiler } from "../../../compiler/AutoMovieMotionBodyCompiler";
 
 /**
  * Prepares the body a performer's actions act on.
@@ -64,7 +63,10 @@ export namespace AutoMovieMotionHumanBody {
     anthropometry?: IAutoMovieHumanBodyAnthropometry,
     sex?: AutoMovieHumanSex,
   ): IAutoMovieResult<IAutoMovieMotionHumanBody, IAutoMovieMotionError, null> {
-    return createHumanBody(skeleton, profile, anthropometry, sex);
+    return AutoMovieMotionBodyCompiler.compile({
+      type: "create",
+      args: [profile, anthropometry, sex],
+    })(skeleton);
   }
 
   /**
@@ -87,6 +89,9 @@ export namespace AutoMovieMotionHumanBody {
       Partial<Record<AutoMovieHumanoidBone, IAutoMovieMotionHumanLimits.IJoint>>
     >,
   ): IAutoMovieMotionHumanBody {
-    return narrowHumanBody(body, joints);
+    return AutoMovieMotionBodyCompiler.compile({
+      type: "narrow",
+      args: [joints],
+    })(body);
   }
 }

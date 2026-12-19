@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSled } from "../../gym/AutoMovieArchetypeSled";
+import type { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
 import { SLED_BASE } from "./SLED_BASE";
 import { SLED_HAND } from "./SLED_HAND";
 import { SLED_POLE } from "./SLED_POLE";

@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.cradle
 
-## @evidence ../../../../../../src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.cradle
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares laying a carried body in the crook of one arm, with an optional sway. It returns an `IAutoMovieMotionHumanPartCustodyCradle`, the operand `custodyCradle` with its props, and calls no function.
+Motion primitive. It declares a carried body cradled in one arm's crook with optional sway; the Motion compiler solves the cradle pose and the carried body's motion.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` serves it with `packages/motions/src/internal/prop-custody/prepareCustodyCradle.ts#prepareCustodyCradle`. The compiler requires a nape or crook site, lays that site on the cradling elbow, sets the other palm under the body's back, moves both arms there from the entry pose on a minimum-jerk share, and rocks both goals about the lead shoulder by the sway.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It calls no helper and returns the literal `custodyCradle` operation holding its props.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanCustody.cradle: Motion primitive. It declares a carried body cradled in one arm's crook with optional sway; the Motion compiler solves the cradle pose and the carried body's motion. The public SDK test `packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts` ("custody cradle keeps the carried body and supporting arm") exercises `AutoMovieMotionHumanCustody.cradle` directly and asserts that custody cradle keeps the carried body and supporting arm.

@@ -11,6 +11,7 @@ import type { ILeggedTimingGeneration } from "../transport/ILeggedTimingGenerati
 import { prepareLeggedTransportBinding } from "../transport/prepareLeggedTransportBinding";
 import type { MovementError } from "./MovementError";
 import type { MovementResult } from "./MovementResult";
+import { planLeggedFormation } from "./planLeggedFormation";
 import { refuseMovement } from "./refuseMovement";
 
 /**
@@ -47,24 +48,15 @@ export function prepareLeggedMovement(
             null,
           ).errors,
   );
-  const { trajectory } = movement;
-  if ("leader" in trajectory)
-    unserved.push(
-      ...refuseMovement(
-        {
-          kind: "type",
-          path: "$input.trajectory",
-          value: trajectory,
-          expected: "a planned trajectory",
-          reason: "The compiler has no service for a place beside a leader yet.",
-          fix: "Give the trajectory the entity follows.",
-          location,
-        },
-        null,
-      ).errors,
-    );
   if (unserved.length !== 0)
     return { success: false, value: null, errors: unserved };
+  let trajectory = movement.trajectory;
+  if ("leader" in trajectory) {
+    const planned = planLeggedFormation(trajectory, location);
+    if (!planned.success)
+      return { success: false, value: null, errors: planned.errors };
+    trajectory = planned.value;
+  }
   const {
     type: _type,
     entity,
@@ -85,7 +77,7 @@ export function prepareLeggedMovement(
     type: "leggedTiming",
     name: "movement",
     generation: 0,
-    value: { ...timing, trajectory } as IAutoMovieMotionLegged.IProps<string, string, string>,
+    value: { ...timing, trajectory },
   });
   if (entity === undefined) {
     const planned: IAutoMovieMotionLegged.IPlanResult = clock.reader.footfalls();

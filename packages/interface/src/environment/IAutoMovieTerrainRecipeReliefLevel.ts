@@ -2,6 +2,6 @@
 export interface IAutoMovieTerrainRecipeReliefLevel {
   /** Level base. */
   kind: "level";
-  /** Vertical offset in metres from the module origin. The default is zero. */
+  /** Vertical offset in metres from the terrain origin. The default is zero. */
   height?: number;
 }

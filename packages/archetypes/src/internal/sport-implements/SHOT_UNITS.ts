@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShot } from "../../sport/equipment/AutoMovieArchetypeShot";
+import type { AutoMovieArchetypeShot } from "../../models/sport/equipment/AutoMovieArchetypeShot";
 
 /** Each shot dimension's unit. */
 export const SHOT_UNITS: Readonly<

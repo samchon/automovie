@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanGesture } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { GESTURE_INTERRUPTS } from "../human-gesture/GESTURE_INTERRUPTS";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 

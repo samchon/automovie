@@ -1,9 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelDimensions } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCloth } from "../../props/household/AutoMovieArchetypeCloth";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
 import { CLOTH_BANDS } from "./CLOTH_BANDS";
 import { CLOTH_UNITS } from "./CLOTH_UNITS";
 
@@ -121,8 +120,8 @@ function flag(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeCloth.Dimension, number>
     >;
-  const clear: number = sumArchetypeTerms([1, staffLength], [-1, width]);
-  const radius: number = sumArchetypeTerms([0.5, staffDiameter]);
+  const clear: number = staffLength - width;
+  const radius: number = 0.5 * staffDiameter;
   // The cloth's volume density follows from its areal mass and thickness.
   const density: number = AutoMovieCoreModelCompiler.derive(
     {
@@ -177,7 +176,7 @@ function flag(
         symmetry: "round",
         at: {
           part: null,
-          offset: { y: sumArchetypeTerms([0.5, clear]) },
+          offset: { y: 0.5 * clear },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",

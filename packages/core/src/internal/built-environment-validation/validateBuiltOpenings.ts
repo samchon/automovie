@@ -7,7 +7,8 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { polygonsOverlap } from "../planar-outline/polygonsOverlap";
+import { polygonInteriorTriangles } from "../planar-outline/polygonInteriorTriangles";
+import { polygonTrianglesOverlapInterior } from "../planar-outline/polygonTrianglesOverlapInterior";
 import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
 import { validateBuiltOpeningOperation } from "./validateBuiltOpeningOperation";
 import { validateVoid } from "./validateVoid";
@@ -30,6 +31,7 @@ export function validateBuiltOpenings(
   for (const boundary of environment.boundaries)
     if (!declared.has(boundary.id)) declared.set(boundary.id, boundary);
   const hulls: Map<number, IAutoMoviePlanarPoint[]> = new Map();
+  const triangulated: Map<number, [number, number][][]> = new Map();
   environment.openings.forEach(
     (opening: IAutoMovieBuiltOpening, index: number): void => {
       const path: string = `${root}.openings[${index}]`;
@@ -55,7 +57,12 @@ export function validateBuiltOpenings(
         boundaries.faces.get(opening.boundary),
         collector,
       );
-      if (hull !== null) hulls.set(index, hull);
+      if (hull !== null) {
+        hulls.set(index, hull);
+        const triangles: ReturnType<typeof polygonInteriorTriangles> =
+          polygonInteriorTriangles(hull);
+        if (triangles !== null) triangulated.set(index, triangles);
+      }
       validateBuiltOpeningOperation({
         opening,
         path,
@@ -69,15 +76,17 @@ export function validateBuiltOpenings(
   // Position keys preserve distinct records even when their declared ids repeat.
   environment.openings.forEach(
     (opening: IAutoMovieBuiltOpening, index: number): void => {
-      const hull: IAutoMoviePlanarPoint[] | undefined = hulls.get(index);
-      if (hull === undefined) return;
+      const subject: [number, number][][] | undefined =
+        triangulated.get(index);
+      if (subject === undefined) return;
       for (let other: number = 0; other < index; ++other) {
         const earlier: IAutoMovieBuiltOpening = environment.openings[other]!;
-        const against: IAutoMoviePlanarPoint[] | undefined = hulls.get(other);
+        const against: [number, number][][] | undefined =
+          triangulated.get(other);
         if (
           against !== undefined &&
           earlier.boundary === opening.boundary &&
-          polygonsOverlap(hull, against)
+          polygonTrianglesOverlapInterior(subject, against)
         )
           collector.push(
             "range",

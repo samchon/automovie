@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/variation/AutoMovieMotionHumanSecondary.ts#AutoMovieMotionHumanSecondary.breath
 
-## @evidence ../../../../../../src/primitives/human/authoring/variation/AutoMovieMotionHumanSecondary.ts#AutoMovieMotionHumanSecondary.breath
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive declaring a breathing layer, returning `IAutoMovieResult<IAutoMovieMotionHumanLayerBreath, IAutoMovieMotionError, IAutoMovieMotionHumanLayerBreath | null>`. It calls `packages/motions/src/internal/motion-compiler/film/layers/admitBreathLayer.ts#admitBreathLayer`, which admits the rate and bouts and returns the options tagged `breath`, dropping refused bouts.
+Motion primitive. Declares or refuses a breathing layer through src/internal/motion-compiler/film/layers/admitBreathLayer.ts#admitBreathLayer for the authored resting rate and exertion bouts; the Motion compiler admits the layer.
 
-Admission runs `packages/motions/src/internal/performance-breath/prepareBreath.ts#prepareBreath` and `packages/motions/src/internal/performance-breath/prepare-breath/admitExertion.ts#admitExertion`, whose bout envelope from `packages/motions/src/internal/performance-breath/prepare-breath/prepareExertion.ts#prepareExertion` depends on the declared bouts alone and is discarded. The breathing keys are computed later by the compiler, when `packages/motions/src/internal/motion-compiler/film/layers/prepareFilmLayer.ts#prepareFilmLayer` turns the declaration into a layer with the performer's seeded rate and window.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanSecondary.breath delegates directly to the Motion compiler's admitBreathLayer service and computes no breath rhythm or bout scaling itself.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanSecondary.breath declares: Declares or refuses a breathing layer through src/internal/motion-compiler/film/layers/admitBreathLayer.ts#admitBreathLayer for the authored resting rate and exertion bouts; the Motion compiler admits the layer. The public SDK test test/src/fixtures/e2e-template-sdk/test_sdk_motion_compose.ts ("stand", "walk", "gesture") exercises this behavior through the public SDK and checks the compiled result.

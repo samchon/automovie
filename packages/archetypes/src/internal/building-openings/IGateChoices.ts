@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGate } from "../../architecture/building/AutoMovieArchetypeGate";
+import type { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
 
 /** The discrete choices a gate is made by. */
 export interface IGateChoices {

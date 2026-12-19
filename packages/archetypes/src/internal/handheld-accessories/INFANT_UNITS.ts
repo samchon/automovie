@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInfant } from "../../props/equipment/AutoMovieArchetypeInfant";
+import type { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
 
 /** Units of each dimension. */
 export const INFANT_UNITS: Readonly<

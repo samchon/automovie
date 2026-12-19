@@ -6,9 +6,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeAircraft } from "../../vehicles/air/AutoMovieArchetypeAircraft";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -52,35 +51,32 @@ function declareAircraft(
   >;
   // Stations along +Z from the main axle: the spinner's tip, the propeller's
   // plane, the firewall, the wing's leading and trailing edges and the tail.
-  const tip: number = sumArchetypeTerms([SPINNER_AHEAD, length]);
-  const propeller: number = sumArchetypeTerms([1, tip], [-SPINNER_RADIUS]);
-  const firewall: number = sumArchetypeTerms([FIREWALL_AHEAD, length]);
+  const tip: number = SPINNER_AHEAD * length;
+  const propeller: number = tip - SPINNER_RADIUS;
+  const firewall: number = FIREWALL_AHEAD * length;
   const chord: number = AutoMovieCoreModelCompiler.derive(
     { terms: [{ factor: WING_AREA, powers: { span: -1 } }] },
     { span },
   );
-  const lead: number = sumArchetypeTerms([WING_LEAD_AHEAD, length]);
-  const trail: number = sumArchetypeTerms([1, lead], [-1, chord]);
-  const tail: number = sumArchetypeTerms([1, tip], [-1, length]);
+  const lead: number = WING_LEAD_AHEAD * length;
+  const trail: number = lead - chord;
+  const tail: number = tip - length;
 
   // Heights: the propeller's axis clears the ground by the POH's clearance
   // with a blade straight down.
   const axis: number = PROPELLER_CLEARANCE + PROPELLER_DIAMETER / 2;
-  const bottom: number = sumArchetypeTerms([FUSELAGE_BOTTOM, height]);
-  const roof: number = sumArchetypeTerms([ROOF, height]);
+  const bottom: number = FUSELAGE_BOTTOM * height;
+  const roof: number = ROOF * height;
   const cowl: number = axis + COWL_HALF_HEIGHT;
   const chin: number = axis - COWL_HALF_HEIGHT;
-  const half: number = sumArchetypeTerms([FUSELAGE_WIDTH / 2, span]);
-  const tailTop: number = sumArchetypeTerms([TAIL_TOP, height]);
-  const tailplane: number = sumArchetypeTerms([TAILPLANE_CHORD, length]);
-  const strut: number = sumArchetypeTerms([1 - STRUT_CHORD, chord]);
+  const half: number = (FUSELAGE_WIDTH / 2) * span;
+  const tailTop: number = TAIL_TOP * height;
+  const tailplane: number = TAILPLANE_CHORD * length;
+  const strut: number = (1 - STRUT_CHORD) * chord;
   // The fin stands from the tail's top up to the overall height.
-  const fin: number = sumArchetypeTerms([1, height], [-1, tailTop]);
+  const fin: number = height - tailTop;
   // The strut's root above the cabin's floor and its reach along the wing.
-  const root: number = sumArchetypeTerms(
-    [STRUT_ROOT, roof],
-    [-STRUT_ROOT, bottom],
-  );
+  const root: number = STRUT_ROOT * (roof - bottom);
 
   const hulls: IAutoMovieModelElement[] = [
     {
@@ -90,12 +86,7 @@ function declareAircraft(
         type: "convex",
         points: [
           ...fuselageStation(firewall, bottom, cowl, half),
-          ...fuselageStation(
-            propeller,
-            chin,
-            cowl,
-            sumArchetypeTerms([COWL_HALF_WIDTH, half]),
-          ),
+          ...fuselageStation(propeller, chin, cowl, COWL_HALF_WIDTH * half),
         ],
       },
       color: BODY,
@@ -123,9 +114,9 @@ function declareAircraft(
           ...fuselageStation(trail, bottom, roof, half),
           ...fuselageStation(
             tail,
-            sumArchetypeTerms([TAIL_BOTTOM, height]),
+            TAIL_BOTTOM * height,
             tailTop,
-            sumArchetypeTerms([TAIL_HALF_WIDTH, half]),
+            TAIL_HALF_WIDTH * half,
           ),
         ],
       },
@@ -138,8 +129,8 @@ function declareAircraft(
         type: "convex",
         points: [FIN_THICKNESS / 2, -FIN_THICKNESS / 2].flatMap((x) => [
           { x, y: 0, z: 0 },
-          { x, y: 0, z: sumArchetypeTerms([FIN_ROOT, length]) },
-          { x, y: fin, z: sumArchetypeTerms([FIN_TIP, length]) },
+          { x, y: 0, z: FIN_ROOT * length },
+          { x, y: fin, z: FIN_TIP * length },
           { x, y: fin, z: 0 },
         ]),
       },
@@ -155,7 +146,7 @@ function declareAircraft(
     // One wing across the roof, its chord the POH's area over the span.
     {
       id: "wing",
-      size: [span, sumArchetypeTerms([WING_THICKNESS, chord]), chord],
+      size: [span, WING_THICKNESS * chord, chord],
       on: { part: "cabin", align: { y: "max", z: "min" } },
       by: { y: "min", z: "min" },
       color: BODY,
@@ -163,8 +154,8 @@ function declareAircraft(
     {
       id: "tailplane",
       size: [
-        sumArchetypeTerms([TAILPLANE_SPAN, length]),
-        sumArchetypeTerms([TAILPLANE_THICKNESS, tailplane]),
+        TAILPLANE_SPAN * length,
+        TAILPLANE_THICKNESS * tailplane,
         tailplane,
       ],
       on: { part: null, offset: { y: tailTop, z: tail } },
@@ -201,7 +192,7 @@ function declareAircraft(
           part: "wing",
           align: { y: "min", z: "min" },
           offset: {
-            x: sumArchetypeTerms([(sign * STRUT_REACH) / 2, span]),
+            x: ((sign * STRUT_REACH) / 2) * span,
             z: strut,
           },
         },
@@ -212,7 +203,7 @@ function declareAircraft(
         radius: GEAR_LEG_RADIUS,
         from: {
           part: null,
-          offset: { x: sumArchetypeTerms([sign, half]), y: bottom },
+          offset: { x: sign * half, y: bottom },
         },
         to: { part: `${side}-wheel`, align: { y: "min" } },
         color: TRIM,
@@ -223,20 +214,14 @@ function declareAircraft(
         from: {
           part: null,
           offset: {
-            x: sumArchetypeTerms(
-              [(sign * TRACK) / 2, span],
-              [(-sign * TYRE_WIDTH) / 2],
-            ),
+            x: ((sign * TRACK) / 2) * span - (sign * TYRE_WIDTH) / 2,
             y: MAIN_TYRE_RADIUS,
           },
         },
         to: {
           part: null,
           offset: {
-            x: sumArchetypeTerms(
-              [(sign * TRACK) / 2, span],
-              [(sign * TYRE_WIDTH) / 2],
-            ),
+            x: ((sign * TRACK) / 2) * span + (sign * TYRE_WIDTH) / 2,
             y: MAIN_TYRE_RADIUS,
           },
         },

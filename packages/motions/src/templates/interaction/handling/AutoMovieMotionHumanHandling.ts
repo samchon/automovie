@@ -2,10 +2,13 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetProportional,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanDrawFromCarrier,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPlay,
@@ -17,7 +20,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanPour } from "../../../internal/action-preparation/pour/prepareHumanPour";
 import { prepareHumanCarrierDraw } from "../../../internal/carrier-draw/prepareHumanCarrierDraw";
 import { prepareHumanPlay } from "../../../internal/instrument-performance/prepareHumanPlay";
 import { CARRIER_PICKUP_CUTS } from "../../../internal/pickup/CARRIER_PICKUP_CUTS";
@@ -27,6 +29,7 @@ import { prepareHumanSiteBring } from "../../../internal/prop-handling/prepareHu
 import { PUT_DOWN_CUTS } from "../../../internal/put-down/PUT_DOWN_CUTS";
 import { prepareHumanPutDown } from "../../../internal/put-down/prepareHumanPutDown";
 import { prepareHumanPutDownAperture } from "../../../internal/put-down/prepareHumanPutDownAperture";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 
 /** Taking, placing, pouring and playing things with the hands. */
 export namespace AutoMovieMotionHumanHandling {
@@ -49,7 +52,83 @@ export namespace AutoMovieMotionHumanHandling {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return prepareHumanPour(context);
+    const {
+      source,
+      target,
+      hand = "right",
+      tilt,
+      gap,
+      timing,
+    }: IAutoMovieMotionHumanPour.IParams = context.params;
+    const lip: IAutoMovieMotionHumanEffectorHeld = {
+      type: "held",
+      prop: source,
+      site: "lip",
+    };
+    const mouth: IAutoMovieMotionFrameTargetSite = {
+      type: "site",
+      entity: target,
+      site: "mouth",
+    };
+    const above: IAutoMovieMotionFrameTargetProportional = {
+      type: "proportional",
+      of: { type: "site", entity: source, site: "lip" },
+      axes: "heading",
+      x: { from: mouth },
+      y: { from: mouth, metres: gap },
+      z: { from: mouth },
+    };
+    const upright: IAutoMovieMotionHumanEffectorGoal = {
+      effector: lip,
+      target: above,
+      align: "frame",
+      freedom: { type: "fixed" },
+      track: "frozen",
+    };
+    pourMotion ??= AutoMovieMotionCompiler.human<PourPhase>({
+      type: "human",
+      timing: { type: "input" },
+      base: { type: "entered", props: {} },
+      parts: [
+        { type: "input", operation: "reachArm", index: 0 },
+        { type: "input", operation: "custodyCarry", index: 1 },
+      ],
+      policy: { decisive: "flowStart" },
+    });
+    return pourMotion(context, {
+      timing: {
+        phases: [
+          { name: "approachStart", length: timing.approach },
+          { name: "tipStart", length: timing.tip },
+          { name: "flowStart", length: timing.flow },
+          { name: "flowEnd", length: timing.right },
+          { name: "retreatStart", length: timing.retreat },
+        ],
+      },
+      operands: [
+        {
+          type: "reachArm",
+          props: {
+            side: hand,
+            stages: [
+              { type: "goal", goal: upright, start: "tipStart" },
+              {
+                type: "goal",
+                goal: { ...upright, target: { ...above, pitch: tilt } },
+                start: "flowStart",
+                end: "flowEnd",
+              },
+              { type: "goal", goal: upright, start: "retreatStart" },
+            ],
+            back: "end",
+          },
+        },
+        {
+          type: "custodyCarry",
+          props: { prop: source, sides: [hand], start: "start", end: "end" },
+        },
+      ],
+    });
   }
 
   /**
@@ -298,3 +377,14 @@ export namespace AutoMovieMotionHumanHandling {
     prop: string;
   }
 }
+
+type PourPhase =
+  | "approachStart"
+  | "tipStart"
+  | "flowStart"
+  | "flowEnd"
+  | "retreatStart";
+
+let pourMotion:
+  | ReturnType<typeof AutoMovieMotionCompiler.human<PourPhase>>
+  | undefined;

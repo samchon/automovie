@@ -1,7 +1,13 @@
 # src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.driveHeld
 
-## @evidence ../../../../../../src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.ts#AutoMovieMotionHumanHand.driveHeld
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-This Motion primitive declares one finger of the holding hand working a hinge or slider of the held prop. It returns an `IAutoMovieMotionHumanPartHandDriveHeld`, the operand `handDriveHeld` with its props, and calls no function.
+Motion primitive. It declares one finger driving a held prop's hinge or slider between the named instants; the Motion compiler solves the digit and articulation path.
 
-`packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` calls `packages/motions/src/internal/hand/handDriveHeld.ts#handDriveHeld`. The service requires a contact that rides a joint with a declared travel, orders the four instants, rides the pad goal along the stops between rest and travel and publishes the digit tracks with the joint's drive curve.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It uses no helper and returns the literal `handDriveHeld` operation from its props.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+AutoMovieMotionHumanHand.driveHeld: Motion primitive. It declares one finger driving a held prop's hinge or slider between the named instants; the Motion compiler solves the digit and articulation path. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand driveHeld keeps the held prop, digit joint and interval") exercises `AutoMovieMotionHumanHand.driveHeld` directly and asserts that hand driveHeld keeps the held prop, digit joint and interval.
