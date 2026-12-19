@@ -30,6 +30,17 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-12,
       },
       {
+        name: "the belly socket sits 4.5 in up, where the pin is widest",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "belly" },
+          along: "y",
+        },
+        equals: 4.5 * INCH,
+        within: 1e-12,
+      },
+      {
         name: "the pin weighs at least USBC's 3 lb 6 oz",
         read: { type: "mass" },
         least: 54 * OUNCE,
@@ -129,6 +140,34 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         equals: 0,
+        within: 1e-12,
+      },
+      {
+        name: "the rim strikes at the puck's +Z edge",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "rim" },
+          along: "z",
+        },
+        equals: 0.076 / 2,
+        within: 1e-12,
+      },
+      {
+        name: "the rim strikes half the thickness up",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "rim" },
+          along: "y",
+        },
+        equals: 0.025 / 2,
+        within: 1e-12,
+      },
+      {
+        name: "the rim spans the puck's whole thickness",
+        read: { type: "size", site: "rim", of: "depth" },
+        equals: 0.025,
         within: 1e-12,
       },
     ],

@@ -10,7 +10,7 @@ The implementation of `AutoMovieArchetypePuck.create` reaches only `createPuckAr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePuck.create` builds an ice hockey puck lying flat. `ballCases.ts` case "ball-puck" checks that the puck is 76 mm across and 25 mm thick and lies flat on the ice. `AutoMovieArchetypeBall.test.ts` checks that the ball selector's `puck` kind builds the same body from seeds 1 and 7.
+The `AutoMovieArchetypePuck.create` builds an ice hockey puck lying flat. `ballCases.ts` case "ball-puck" checks that the puck is 76 mm across and 25 mm thick and lies flat on the ice, and that its rim site strikes at the +Z edge, half the thickness up, spanning the whole thickness. `AutoMovieArchetypePuck.test.ts` "slides on the ice at its sliding friction of about 0.05" checks the puck's ice resistance at seeds 1 to 3. `AutoMovieArchetypeBall.test.ts` checks that the ball selector's `puck` kind builds the same body from seeds 1 and 7.
 
 # src/models/sport/ball/AutoMovieArchetypeShuttlecock.ts#AutoMovieArchetypeShuttlecock.create
 
@@ -192,7 +192,7 @@ The `AutoMovieArchetypeBowlingPin.create` has no body work beyond `createBowling
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBowlingPin.create` builds a USBC ten-pin standing on its base. `ballCases.ts` case "ball-bowling-pin" checks that the pin stands 15 in tall, is 4.766 in across its belly, and weighs between the USBC's 3 lb 6 oz and 3 lb 10 oz.
+The `AutoMovieArchetypeBowlingPin.create` builds a USBC ten-pin standing on its base. `ballCases.ts` case "ball-bowling-pin" checks that the pin stands 15 in tall, is 4.766 in across its belly with the belly socket 4.5 in up, and weighs between the USBC's 3 lb 6 oz and 3 lb 10 oz.
 
 # src/models/sport/equipment/AutoMovieArchetypeCricketBat.ts#AutoMovieArchetypeCricketBat.create
 
@@ -570,7 +570,7 @@ The implementation of `AutoMovieArchetypeSphericalBall.create` reaches only `cre
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSphericalBall.create` builds a round sports ball of the chosen kind. `ballCases.ts` case "ball-spherical" checks that the ball rests on the ground, and `AutoMovieArchetypeBall.test.ts` checks that each of the ball selector's 17 round kinds builds the same body as this family from seeds 1 and 7.
+The `AutoMovieArchetypeSphericalBall.create` builds a round sports ball of the chosen kind. `ballCases.ts` case "ball-spherical" checks that the ball rests on the ground, and `AutoMovieArchetypeBall.test.ts` checks that each of the ball selector's 17 round kinds builds the same body as this family from seeds 1 and 7. `AutoMovieArchetypeSphericalBall.test.ts` checks in "rests every kind on the ground with its top at its diameter" every kind at seeds 1 to 3, in "returns each ball at the square root of its rule's rebound over its drop" the basketball, tennis, football and table-tennis restitution against each rule's drop and rebound, and in "carries an authored restitution and rolling resistance for a staged grounder, and none unread" the authored baseball contact and its absence by default.
 
 # src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.create
 

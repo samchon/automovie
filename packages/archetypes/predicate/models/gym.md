@@ -10,7 +10,7 @@ The implementation of `AutoMovieArchetypeBalanceBeam.create` reaches only `creat
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBalanceBeam.create` builds a gymnastics balance beam on its stands. `gymCases.ts` case "gym-balance-beam" checks that the beam spans its `height` upward and its `length` along z, and that its walking surface is at that height.
+The `AutoMovieArchetypeBalanceBeam.create` builds a gymnastics balance beam on its stands. `gymCases.ts` case "gym-balance-beam" checks that the beam spans its `height` upward and its `length` along z, and that its walking surface is at that height and its `width` wide; that the beam's section spans its `sectionWidth` across and its `sectionDepth` deep; and that each of the front and back feet stands on the floor with its stand rising from the foot to the beam's underside.
 
 # src/models/gym/AutoMovieArchetypeBalancePole.ts#AutoMovieArchetypeBalancePole.create
 
@@ -346,7 +346,7 @@ The implementation of `AutoMovieArchetypeTightrope.create` reaches only `createT
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTightrope.create` builds a tightrope wire strung between its supports. `gymCases.ts` case "gym-tightrope" checks that the wire spans its `span` along x and that its `bar` site is at its `height` dimension.
+The `AutoMovieArchetypeTightrope.create` builds a tightrope wire strung between its supports. `gymCases.ts` case "gym-tightrope" checks that the wire spans its `span` along x, centred on the origin, and that its `bar` site is at its `height` dimension and walks the whole span; and that each post stands on the floor just outside its end of the wire, touching it, and rises above the wire.
 
 # src/models/gym/AutoMovieArchetypeTrampoline.ts#AutoMovieArchetypeTrampoline.create
 
