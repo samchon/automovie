@@ -119,7 +119,6 @@ export type * from "./IAutoMovieRecoilPush";
 export type * from "./IAutoMovieRecordPhysicalContact";
 export type * from "./IAutoMovieResolvePhysicalSupportRedundancy";
 export type * from "./IAutoMovieSampleContactSurfaceResponse";
-export type * from "./IAutoMovieSamplePhysicalAuthoredTargets";
 export type * from "./IAutoMovieSamplePhysicalRecoveryGoal";
 export type * from "./IAutoMovieSamplePhysicalRecoverySupport";
 export type * from "./IAutoMovieSamplePhysicalTarget";
