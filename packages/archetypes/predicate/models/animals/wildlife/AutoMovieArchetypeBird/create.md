@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeBird.create` builds the pigeon's body and articulated wings from its drawn length, span and mass; `archetypeFamilies.test.ts` checks its sound default, band extrema and refusals under the shared model laws, and `birdModel.test.ts` checks the wing joint limits and the grounded leg-bone entity.
+The source function `AutoMovieArchetypeBird.create` builds the pigeon's body and articulated wings from its drawn length, span and mass; `archetypeFamilies.test.ts` checks its sound default, band extrema and refusals under the shared model laws, and `birdModel.test.ts` checks the refusal of a length, span and mass of nothing together, the wing joint limits, the arm wing on Johnston's humerus and ulna, each hand wing under its arm wing with the wrist turning about the wings' normal, the wing rising on a positive shoulder travel and the hand sweeping back on a positive wrist travel, and the grounded leg-bone entity.
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 

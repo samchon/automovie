@@ -1,9 +1,10 @@
-import { AutoMovieCoreEntity } from "@automovie/core";
+import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 
 const SIDES = ["left", "right"] as const;
 
@@ -40,6 +41,70 @@ describe("a pigeon", (): void => {
             `${joint} at ${travel}`,
           );
       }
+  });
+
+  test("lays the arm wing on Johnston's 45.4 mm humerus and 54.9 mm ulna at the band's middle", (): void => {
+    const bird = requireArchetypeFixture(AutoMovieArchetypeBird.create({}));
+    for (const side of SIDES) {
+      const shoulder = bird.affordance(`${side}Shoulder`).frame.translation;
+      const wrist = bird.affordance(`${side}Wrist`).frame.translation;
+      assert.ok(
+        Math.abs(Math.abs(wrist.x - shoulder.x) - (0.0454 + 0.0549)) <= 1e-12,
+        side,
+      );
+    }
+  });
+
+  test("lays each hand wing under its arm wing and turns the wrist about the wings' normal", (): void => {
+    const bird = requireArchetypeFixture(AutoMovieArchetypeBird.create({}));
+    for (const side of SIDES) {
+      assert.ok(
+        archetypeExtent(bird, "y", [`${side}-hand-wing`]).high <=
+          archetypeExtent(bird, "y", [`${side}-arm-wing`]).low + 1e-12,
+        `${side} hand wing under the arm wing`,
+      );
+      const normal = AutoMovieCoreQuaternion.rotateVector(
+        bird.affordance(`${side}Wrist`).frame.rotation,
+        { x: 0, y: 1, z: 0 },
+      );
+      assert.ok(Math.abs(Math.abs(normal.y) - 1) <= 1e-12, `${side} wrist axis`);
+    }
+  });
+
+  test("raises each wing on a positive shoulder travel and sweeps each hand back on a positive wrist travel", (): void => {
+    const prepared = AutoMovieCoreEntity.prepare(
+      AutoMovieCoreEntity.fromModel(
+        requireArchetypeFixture(AutoMovieArchetypeBird.create({})),
+      ),
+    );
+    const root = {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    const rest = prepared.pose({ root, links: {}, travels: {} }).links;
+    for (const side of SIDES) {
+      const raised = prepared.pose({
+        root,
+        links: {},
+        travels: { [`${side}Shoulder`]: 40 },
+      }).links;
+      assert.ok(
+        raised[`${side}Wrist`]!.position.y >
+          rest[`${side}Wrist`]!.position.y + 0.05,
+        `${side} wrist rises`,
+      );
+      const tucked = prepared.pose({
+        root,
+        links: {},
+        travels: { [`${side}Wrist`]: 60 },
+      }).links;
+      // The wrist frame's +X runs out along the hand; tucked, it points back.
+      const along = AutoMovieCoreQuaternion.rotateVector(
+        tucked[`${side}Wrist`]!.rotation,
+        { x: 1, y: 0, z: 0 },
+      );
+      assert.ok(along.z < -0.8, `${side} hand sweeps back: ${along.z}`);
+    }
   });
 
   test("is an entity whose legs have Johnston's bones and stand their soles on the floor", (): void => {

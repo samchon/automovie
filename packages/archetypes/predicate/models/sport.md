@@ -444,7 +444,7 @@ For `AutoMovieArchetypeOvalBall.create`, the `createOvalBallArchetype(params, se
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeOvalBall.create` builds a rugby or American football ball lying on its side. `ballCases.ts` case "ball-oval" checks that a 0.29 by 0.19 m rugby ball lies on the ground centred along X. `AutoMovieArchetypeBall.test.ts` checks that the ball selector's `rugby` and `americanFootball` kinds build the same body from seeds 1 and 7.
+The `AutoMovieArchetypeOvalBall.create` builds a rugby or American football ball lying on its side. `ballCases.ts` case "ball-oval" checks that a 0.29 by 0.19 m rugby ball lies on the ground centred along X, is held round its middle, and has its top contact its height up over its middle. Cases "ball-oval-rugby-rule-1" to "-3" and "ball-oval-americanFootball-rule-1" to "-3" check each seed's length and girth within World Rugby Law 2's 280 to 300 mm and 580 to 620 mm and the NFL's 11 to 11.25 in and 21 to 21.25 in. `AutoMovieArchetypeBall.test.ts` checks that the ball selector's `rugby` and `americanFootball` kinds build the same body from seeds 1 and 7.
 
 # src/models/sport/equipment/AutoMovieArchetypePoloMallet.ts#AutoMovieArchetypePoloMallet.create
 
@@ -640,7 +640,7 @@ The `AutoMovieArchetypeWaterPoloBall.create` has no body work beyond `createWate
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeWaterPoloBall.create` builds a water polo ball that floats about its centre. `ballCases.ts` case "ball-water-polo" checks that the ball floats centred on the origin. `archetypeFamilies.test.ts` checks that the ball builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
+The `AutoMovieArchetypeWaterPoloBall.create` builds a water polo ball that floats about its centre. `ballCases.ts` case "ball-water-polo" checks that the ball floats centred on the origin, is held round its centre with the grip closing on its diameter, and has its top contact a radius up. Cases "ball-water-polo-rule-1" to "-3" check each seed's circumference within the rules' 68 to 71 cm and its mass within 400 to 450 g. `archetypeFamilies.test.ts` checks that the ball builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/field/AutoMovieArchetypeCricketWicket.ts#AutoMovieArchetypeCricketWicket.create
 

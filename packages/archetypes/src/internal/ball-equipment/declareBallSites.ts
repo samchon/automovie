@@ -29,9 +29,15 @@ export function declareBallSites(
       aperture: high,
     },
     {
+      // The ball's highest point over its middle; on a long ball's own axes
+      // `y` would run along the ball to its end.
       id: "top",
       kind: "surface",
-      at: { part: "ball", axes: "model", align: { y: "max" }, facing },
+      at: {
+        part: null,
+        align: { x: "center", y: "max", z: "center" },
+        facing,
+      },
     },
   ];
 }
