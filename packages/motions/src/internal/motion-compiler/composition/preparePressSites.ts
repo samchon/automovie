@@ -23,12 +23,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPosture as Posture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
-import { AutoMovieMotionHumanPhases as PhaseCompiler } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareFitHumanDigits } from "../../body-kinematics/prepareFitHumanDigits";
 import { defaultsValue } from "../../defaults/defaultsValue";
 import { readHumanDigitBones } from "../../hand-kinematics/readHumanDigitBones";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { HUMAN_DIGIT_NAMES } from "../../hand-kinematics/HUMAN_DIGIT_NAMES";
 import { MIN_FACING } from "../../gesture-vocabulary/phrases/human-hand-sequence/MIN_FACING";
 import { readPhaseInstant } from "../timing/readPhaseInstant";
@@ -439,7 +439,7 @@ export function preparePressSites(
     if (boundaries.at(-1) === phases.end) instant.set(phases.end, "end");
     if (segments.length === 0)
       return { success: true, value: prepareHumanPart({}) };
-    const clock = PhaseCompiler.sequenceResult(context, {
+    const clock = prepareAuthoredHumanPhaseSequenceResult(context, {
       phases: segments.map(({ name, length }) => ({
         name,
         length,

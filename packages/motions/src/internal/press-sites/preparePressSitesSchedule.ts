@@ -15,10 +15,10 @@ import { defaultsNumber } from "../defaults/defaultsNumber";
 import { INTERVAL } from "../device-touch/type-text-timing/INTERVAL";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { varyQuantity } from "../motion-compiler/variation/varyQuantity";
 import { varyTransport } from "../motion-compiler/variation/varyTransport";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareJitter } from "../striking-timing/human-skill/prepareJitter";
-import { AutoMovieMotionHumanVariation as Variation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import type { IPressSitesEntry } from "./IPressSitesEntry";
 import type { IPressSitesSchedule } from "./IPressSitesSchedule";
 import type { IScheduleOptions } from "./IScheduleOptions";
@@ -213,7 +213,7 @@ export function preparePressSitesSchedule(
   const arrival = varyTransport(context, { distance, target: 0 });
   if (!arrival.success) return arrival;
   variations.push(...arrival.value.uses);
-  const qualified: ReturnType<typeof Variation.quantity> = Variation.quantity(
+  const qualified: ReturnType<typeof varyQuantity> = varyQuantity(
     context,
     { range: INTERVAL },
   );

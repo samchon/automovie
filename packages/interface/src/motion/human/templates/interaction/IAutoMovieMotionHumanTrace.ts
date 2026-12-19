@@ -131,14 +131,6 @@ export namespace IAutoMovieMotionHumanTrace {
     speed?: number | IAutoMovieMotionHumanPhasesDefault;
   }
 
-  /** Where a path starts, as a frame target an approach goal can take. */
-  export interface IStart {
-    /** The path. */
-    path: IPath;
-    /** Its frame. */
-    frame: IAutoMovieMotionFrameTarget;
-  }
-
   /** How long a path takes at a pace (`AutoMovieMotionHumanTrace.length`). */
   export interface ILength {
     /** The path. */

@@ -103,10 +103,4 @@ export namespace IAutoMovieMotionHumanRepeat {
     /** An authored cycle duration in seconds, used in place of the pace. */
     cycleSeconds?: number;
   }
-
-  /** Where a stroke starts. */
-  export interface IStart {
-    /** The stroke. */
-    stroke: IStroke;
-  }
 }
