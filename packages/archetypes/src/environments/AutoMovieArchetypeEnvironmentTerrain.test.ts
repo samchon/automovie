@@ -296,6 +296,7 @@ describe("the trees of a wood, each its own", (): void => {
   test("grows the same wood from the same seed and another from another", (): void => {
     assert.deepEqual(plants(compile(stand(), 7)), plants(compile(stand(), 7)));
     assert.notDeepEqual(plants(compile(stand(), 8)), plants(compile(stand(), 7)));
+    assert.deepEqual(declare(stand(), 7).plantings, declare(stand(), 7).plantings);
   });
 
   test("keeps every widest trunk off the lane and inside the parcel over twenty seeds", (): void => {
@@ -374,6 +375,31 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
     assert.ok(
       heightAt(wide, 23.5) > heightAt(pad, 23.5),
       "a wider shoulder carries the grade farther out",
+    );
+  });
+
+  test("takes one in two where the author states no slope, and theirs where they do", (): void => {
+    const declared = requireArchetypeFixture(
+      AutoMovieArchetypeEnvironment.terrain({
+        size: { width: 40, depth: 40 },
+        relief: { kind: "level" },
+        pads: {
+          first: { height: 0.5, outline: box(18, 18, 4, 4) },
+          second: {
+            height: 0.5,
+            outline: box(18, 18, 4, 4),
+            shoulder: 3,
+            slope: 1.5,
+          },
+        },
+      }),
+    );
+    assert.deepEqual(
+      declared.pads!.map(({ grade }) => grade),
+      [
+        { shoulder: 1, cut: 0.5, fill: 0.5 },
+        { shoulder: 3, cut: 1.5, fill: 1.5 },
+      ],
     );
   });
 });

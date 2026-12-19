@@ -156,6 +156,22 @@ describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
 });
 
 describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
+  test("reads an end by its name, as an anchor or as an opening that it fits", (): void => {
+    const span = (from: AutoMovieArchetypeEnvironment.IPassageEndpoint) =>
+      AutoMovieArchetypeEnvironment.passage({
+        kind: "bridge",
+        from,
+        to: "far",
+        width: 2,
+      });
+    assert.deepEqual(span({ type: "anchor", anchor: "near" }), span("near"));
+    assert.deepEqual(span("near").fit, []);
+    assert.equal(span("near").from, "near");
+    assert.deepEqual(span({ opening: "near" }), {
+      ...span("near"),
+      fit: ["from"],
+    });
+  });
   function compile(
     props: AutoMovieArchetypeEnvironment.IPassageProps,
     height: number,

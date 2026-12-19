@@ -75,6 +75,25 @@ describe("a tracked ride with the coaster car", (): void => {
     assert.ok(nclose(car.x, 0));
   });
 
+  test("declares steel rails and compiles the coaster car with its stops, rails and platforms", (): void => {
+    const content = declare({
+      path: {
+        points: [
+          { x: 0, y: 0, z: 0 },
+          { x: 0, y: 0, z: 30 },
+        ],
+        join: "straight",
+      },
+      rest: 5,
+      stops: { entry: 5, exit: 25 },
+    });
+    assert.equal(content.rail.finish.material, "steel");
+    const place = compile(content);
+    const anchors: string[] = Object.keys(place.anchors);
+    for (const id of ["stops/entry", "stops/exit", "carrier", "carrier/seat"])
+      assert.ok(anchors.includes(`ride/${id}`), anchors.join(", "));
+  });
+
   test("anchors a stop at the boarding threshold of the car held there", (): void => {
     const place = compile(declare());
     const wanted = threshold();

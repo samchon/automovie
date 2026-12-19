@@ -93,10 +93,22 @@ describe("stage prop shafts and ornaments", (): void => {
       const model = requireArchetypeFixture(
         AutoMovieArchetypeStageShaftProp.create({ kind, height: 1.5 }, 1),
       );
-      near(requireExtent(model, "y").high, 1.5, kind);
+      const vertical = requireExtent(model, "y");
+      near(vertical.low, 0, `${kind} foot`);
+      near(vertical.high, 1.5, kind);
+      const shaft = archetypeExtent(model, "y", ["shaft"]);
       const grip = model.affordance("grip");
       assert.equal(grip.kind, "handle");
-      assert.ok(grip.frame.translation.y > 0 && grip.frame.translation.y < 1.5);
+      assert.ok(
+        grip.length != null &&
+          grip.frame.translation.y - grip.length / 2 > shaft.low &&
+          grip.frame.translation.y + grip.length / 2 < shaft.high,
+        `${kind} grip in shaft`,
+      );
+      const approach = AutoMovieArchetypeFrame.axis(grip.frame, "x");
+      near(approach.y, 1, `${kind} grip +X`);
+      const facing = AutoMovieArchetypeFrame.axis(grip.frame, "y");
+      near(facing.z, -1, `${kind} grip +Y`);
       assert.deepEqual(inspectArchetypeModel(model), []);
     }
     assert.ok(!AutoMovieArchetypeStageShaftProp.create({ kind: "pike", height: 0 }).success);
@@ -106,10 +118,22 @@ describe("stage prop shafts and ornaments", (): void => {
     const model = requireArchetypeFixture(
       AutoMovieArchetypeStageMaceProp.create({ height: 1.5 }, 1),
     );
-    near(requireExtent(model, "y").high, 1.5, "mace");
-    assert.equal(model.affordance("grip").kind, "handle");
-    assert.ok(model.affordances.some(({ id }) => id === "point"));
-    assert.ok(model.affordances.some(({ id }) => id === "strike"));
+    const height = 1.5;
+    const vertical = requireExtent(model, "y");
+    near(vertical.low, 0, "mace foot");
+    near(vertical.high, height, "mace");
+    const grip = model.affordance("grip");
+    const point = model.affordance("point");
+    const strike = model.affordance("strike");
+    assert.equal(grip.kind, "handle");
+    assert.ok(Math.abs(point.frame.translation.y - height) <= 1e-12);
+    assert.ok(
+      Math.abs(
+        strike.frame.translation.z -
+          archetypeExtent(model, "z", ["ornament"]).high,
+      ) <= 1e-12,
+    );
+    assert.ok(strike.frame.translation.y > grip.frame.translation.y);
     assert.deepEqual(inspectArchetypeModel(model), []);
     assert.ok(!AutoMovieArchetypeStageMaceProp.create({ height: 0 }).success);
   });
@@ -144,40 +168,70 @@ describe("stage prop shafts and ornaments", (): void => {
   });
 
   test("the weapon prop factory builds each outline at its height with its own contacts", (): void => {
+    const height = 1.5;
     for (const kind of ["mace", "pike", "shuo", "halberd", "longBlade", "offsetHammer", "linked"] as const) {
       const model = requireArchetypeFixture(
-        AutoMovieArchetypeStageWeaponProp.create({ kind, height: 1.5 }, 1),
+        AutoMovieArchetypeStageWeaponProp.create({ kind, height }, 1),
       );
-      near(requireExtent(model, "y").high, 1.5, kind);
+      const vertical = requireExtent(model, "y");
+      near(vertical.low, 0, `${kind} foot`);
+      near(vertical.high, height, kind);
       assert.equal(model.affordance("grip").kind, "handle");
       assert.deepEqual(inspectArchetypeModel(model), []);
     }
+    for (const kind of ["mace", "pike", "shuo", "halberd"] as const) {
+      const model = requireArchetypeFixture(
+        AutoMovieArchetypeStageWeaponProp.create({ kind, height }, 1),
+      );
+      const shaft = archetypeExtent(model, "y", ["shaft"]);
+      const grip = model.affordance("grip");
+      assert.ok(
+        grip.length != null &&
+          grip.frame.translation.y - grip.length / 2 > shaft.low &&
+          grip.frame.translation.y + grip.length / 2 < shaft.high,
+        `${kind} grip in shaft`,
+      );
+      const approach = AutoMovieArchetypeFrame.axis(grip.frame, "x");
+      near(approach.y, 1, `${kind} grip +X`);
+      const facing = AutoMovieArchetypeFrame.axis(grip.frame, "y");
+      near(facing.z, -1, `${kind} grip +Y`);
+    }
     const mace = requireArchetypeFixture(
-      AutoMovieArchetypeStageWeaponProp.create({ kind: "mace", height: 1.5 }, 1),
+      AutoMovieArchetypeStageWeaponProp.create({ kind: "mace", height }, 1),
     );
+    const pike = requireArchetypeFixture(
+      AutoMovieArchetypeStageWeaponProp.create({ kind: "pike", height }, 1),
+    );
+    const shuo = requireArchetypeFixture(
+      AutoMovieArchetypeStageWeaponProp.create({ kind: "shuo", height }, 1),
+    );
+    const halberd = requireArchetypeFixture(
+      AutoMovieArchetypeStageWeaponProp.create({ kind: "halberd", height }, 1),
+    );
+    const width = (weapon: Parameters<typeof archetypeExtent>[0]): number =>
+      archetypeExtent(weapon, "x", ["ornament"]).size;
     assert.ok(
       Math.abs(
-        archetypeExtent(mace, "x", ["ornament"]).size -
-          archetypeExtent(mace, "y", ["ornament"]).size,
+        width(mace) - archetypeExtent(mace, "y", ["ornament"]).size,
       ) <= 1e-9,
       "the mace ornament is round",
     );
-    const pike = requireArchetypeFixture(
-      AutoMovieArchetypeStageWeaponProp.create({ kind: "pike", height: 1.5 }, 1),
-    );
-    const shuo = requireArchetypeFixture(
-      AutoMovieArchetypeStageWeaponProp.create({ kind: "shuo", height: 1.5 }, 1),
-    );
-    assert.ok(
-      archetypeExtent(pike, "x", ["ornament"]).size <
-        archetypeExtent(shuo, "x", ["ornament"]).size,
-      "the pike is narrower than the shuo",
-    );
-    const halberd = requireArchetypeFixture(
-      AutoMovieArchetypeStageWeaponProp.create({ kind: "halberd", height: 1.5 }, 1),
-    );
+    assert.ok(width(pike) < width(shuo), "the pike is narrower than the shuo");
+    assert.ok(width(shuo) < width(mace), "the shuo is narrower than the mace");
     const side = archetypeExtent(halberd, "x");
     assert.ok(side.high > 2 * -side.low, "the halberd has a side ornament");
+    const point = mace.affordance("point");
+    const strike = mace.affordance("strike");
+    assert.ok(Math.abs(point.frame.translation.y - height) <= 1e-12);
+    assert.ok(
+      Math.abs(
+        strike.frame.translation.z -
+          archetypeExtent(mace, "z", ["ornament"]).high,
+      ) <= 1e-12,
+    );
+    assert.ok(
+      strike.frame.translation.y > mace.affordance("grip").frame.translation.y,
+    );
     assert.ok(!AutoMovieArchetypeStageWeaponProp.create({ kind: "mace", height: 0 }).success);
   });
 
@@ -228,9 +282,12 @@ describe("stage prop shafts and ornaments", (): void => {
         continue;
       const thickness =
         axis === "x" ? part.geometry.shape.width : part.geometry.shape.depth;
-      near(
-        Math.abs(part.transform.translation[axis]) - thickness / 2,
-        openingWidth / 2,
+      assert.ok(
+        Math.abs(
+          Math.abs(part.transform.translation[axis]) -
+            thickness / 2 -
+            openingWidth / 2,
+        ) <= 1e-15,
         `${id} inner face`,
       );
     }
