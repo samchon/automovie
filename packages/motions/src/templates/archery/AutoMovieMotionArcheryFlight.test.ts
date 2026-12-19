@@ -1,31 +1,58 @@
 import { AutoMovieArchetypeArrow } from "@automovie/archetypes";
 import { AutoMovieCoreEntity } from "@automovie/core";
+import type { IAutoMovieMotionMoved, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionArcheryFlight } from "./AutoMovieMotionArcheryFlight";
 import { playMovement } from "../../internal/test/motions/entity/playMovement";
 import { requireArchetypeFixture } from "../../internal/test/requireArchetypeFixture";
+import { AutoMovieMotionArcheryFlight } from "./AutoMovieMotionArcheryFlight";
 
-/** An arrow's flight leaves along its velocity and stays after the ground or target impact. */
-test("archery flight prepare declares the arrow's world flight and target set", (): void => {
+/**
+ * An arrow shot at a butt standing in its path leaves from the nock's place,
+ * strikes the butt before the ground, and stays where it struck.
+ */
+test("archery flight prepare stops the arrow in the first target it strikes", (): void => {
   const arrow = AutoMovieCoreEntity.fromModel(
     requireArchetypeFixture(AutoMovieArchetypeArrow.create({ id: "arrow" })),
   );
-  const movement = AutoMovieMotionArcheryFlight.prepare({
-    entity: arrow,
-    motion: {
-      origin: { x: 0, y: 1.2, z: 0 },
-      velocity: { x: 0, y: 0, z: 20 },
-      start: 0,
-      duration: 1,
-      length: 0.78,
-      embed: 0.1,
-      floor: 0,
-    },
-  });
-  assert.equal(movement.type, "rigid");
-  assert.equal(movement.bodies[0]?.entity, arrow);
-  const moved = playMovement(movement);
+  const origin: IAutoMovieVector3 = { x: 0, y: 1.2, z: 0 };
+  const moved = playMovement(
+    AutoMovieMotionArcheryFlight.prepare({
+      entity: arrow,
+      motion: {
+        origin,
+        velocity: { x: 0, y: 0, z: 20 },
+        start: 0,
+        duration: 1,
+        length: 0.78,
+        floor: 0,
+        targets: [
+          {
+            type: "plane",
+            id: "butt",
+            point: { x: 0, y: 1.2, z: 5 },
+            normal: { x: 0, y: 0, z: -1 },
+          },
+        ],
+      },
+    }),
+  );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+  const body: IAutoMovieMotionMoved.IBody | undefined = moved.value.bodies[0];
+  assert.ok(body !== undefined);
+  assert.equal(body.entity, arrow);
+  assert.deepEqual(body.pose(body.start).root.position, origin);
+  const names: string[] = body.instants.map(({ name }) => name);
+  assert.ok(names.includes("impact:butt"), `no butt among ${names}`);
+  assert.ok(!names.includes("impact:ground"), `the ground among ${names}`);
+  const impact: number | undefined = body.instants.find(
+    ({ name }) => name === "impact",
+  )?.time;
+  assert.ok(impact !== undefined && impact > body.start && impact < body.end);
+  assert.ok(body.pose(impact).root.position.z > origin.z);
+  assert.deepEqual(
+    body.pose((impact + body.end) / 2).root,
+    body.pose(body.end).root,
+  );
 });
