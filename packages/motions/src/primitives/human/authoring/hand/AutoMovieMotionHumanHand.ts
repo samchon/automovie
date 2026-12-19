@@ -243,10 +243,12 @@ export namespace AutoMovieMotionHumanHand {
   }
 
   /**
-   * Declare the frame of a hand that presses a site, its palm on the site and its
-   * fingers along the performer's heading.
+   * Declare the frame a palm presses on a site: its +Y out of the site and its +Z
+   * along the performer's heading.
    *
-   * Give it as the target of a palm's goal in `AutoMovieMotionHumanReach.arm`.
+   * Give it as the target of a palm's `contact` goal in
+   * `AutoMovieMotionHumanReach.arm`, which lays the palm on the site with the
+   * fingers along the heading. A `frame` goal turns the palm away from the site.
    *
    * @param props The site and the performer.
    * @returns The frame, read live.

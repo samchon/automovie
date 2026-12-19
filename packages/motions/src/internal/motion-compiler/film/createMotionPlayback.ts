@@ -3,6 +3,9 @@ import type {
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieComposition,
   IAutoMovieInteractionEvent,
+  IAutoMovieMotionCondition,
+  IAutoMovieMotionConditionVerdict,
+  IAutoMovieMotionEntityReader,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBallPlay,
   IAutoMovieMotionHumanContinuation,
@@ -49,6 +52,14 @@ import { prepareHumanSoftGripLoad } from "../../soft-prop-display/prepareHumanSo
 import { prepareHumanSoftParticlePositions } from "../../soft-prop-display/prepareHumanSoftParticlePositions";
 import { prepareHumanSoftRim } from "../../soft-prop-display/prepareHumanSoftRim";
 import { prepareHumanTetherSpan } from "../../tethered-props/prepareHumanTetherSpan";
+import { performers } from "../../performance-state/human-performance-entities/performers";
+import { judgeMotionCondition } from "../condition/judgeMotionCondition";
+import type {
+  IFilmConditionPerson,
+  IFilmConditionSources,
+} from "../condition/prepareFilmConditionReads";
+import { prepareFilmConditionReads } from "../condition/prepareFilmConditionReads";
+import type { MovementResult } from "../movement/MovementResult";
 import type { IMotionFilm } from "./IMotionFilm";
 import { continueMotionFilm } from "./continueMotionFilm";
 import { prepareSubjectReaders } from "./prepareSubjectReaders";
@@ -80,6 +91,24 @@ export function createMotionPlayback(
       type: "findings",
       errors,
     });
+  const conditionSources = (): IFilmConditionSources => {
+    const readers: readonly IAutoMovieMotionEntityReader[] = performers(state);
+    return {
+      end: state.end,
+      time: playback.time,
+      bones: playback.bones,
+      prop: playback.prop,
+      propAttachments: playback.propAttachments,
+      props: state.props.map(({ prop }) => prop),
+      people: state.people.map(
+        (
+          { performer: { body } }: IAutoMovieMotionHumanSegment.IPerson,
+          index: number,
+        ): IFilmConditionPerson => ({ body, reader: readers[index]! }),
+      ),
+      entities: state.entities,
+    };
+  };
   const playback: IAutoMovieMotionHumanPlayback = {
     schedule: readRealizedSchedule(state),
     end: state.end,
@@ -177,6 +206,16 @@ export function createMotionPlayback(
       prepareHumanSoftGripLoad(state, subject, person, side),
     simulations: (): readonly IAutoMovieMotionHumanSimulation[] =>
       readHumanPlaybackSimulations(windows),
+    judge: (
+      condition: IAutoMovieMotionCondition,
+      step: number,
+    ): ReturnType<IAutoMovieMotionHumanPlayback["judge"]> => {
+      const verdict: MovementResult<IAutoMovieMotionConditionVerdict> =
+        judgeMotionCondition(condition, prepareFilmConditionReads(conditionSources(), step), "$input");
+      return verdict.success
+        ? verdict
+        : { success: false, value: null, errors: verdict.errors };
+    },
     simulate: (
       window: IAutoMovieMotionHumanSimulationWindow,
       mode: IAutoMoviePerformanceMode,

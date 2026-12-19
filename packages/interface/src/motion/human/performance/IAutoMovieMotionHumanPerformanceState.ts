@@ -6,6 +6,7 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { IAutoMovieResolvedBones } from "../../../pose/IAutoMovieResolvedBones";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionJointTiming } from "../../chain/IAutoMovieMotionJointTiming";
+import type { IAutoMovieMotionEntityPlan } from "../../entity/prop/IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionEntityReader } from "../../entity/prop/IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionPropHold } from "../../entity/prop/IAutoMovieMotionPropHold";
 import type { IAutoMovieMotionPropLaunch } from "../../entity/prop/IAutoMovieMotionPropLaunch";
@@ -195,6 +196,12 @@ export namespace IAutoMovieMotionHumanPerformanceState {
 
     /** Its reader; none before it is planned. */
     reader: IAutoMovieMotionEntityReader | undefined;
+
+    /**
+     * Its plan, which the reader reads: its pose with every joint's travel, as
+     * a condition on the film reads it. None before it is planned.
+     */
+    plan: IAutoMovieMotionEntityPlan | undefined;
   }
 
   /** A declared prop and what the performance prepares of it. */

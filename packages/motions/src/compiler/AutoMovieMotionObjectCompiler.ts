@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareObstacleBlocking } from "../internal/motion-compiler/certificate/prepareObstacleBlocking";
+import { bindFilmPropJoints } from "../internal/motion-compiler/film/bindFilmPropJoints";
 import { readFilmPropModel } from "../internal/motion-compiler/film/readFilmPropModel";
 import { readObjectArticulateSite } from "../internal/motion-compiler/film/readObjectArticulateSite";
 import { prepareGripFrame } from "../internal/motion-compiler/grip/prepareGripFrame";
@@ -20,7 +21,10 @@ import { prepareObjectHeldFit } from "../internal/motion-compiler/grip/prepareOb
 
 /** Compile object placement and seat references before binding a model. */
 export namespace AutoMovieMotionObjectCompiler {
-  /** Resolve the placement once and bind each model's own local contacts. */
+  /**
+   * Resolve the placement once and bind each model's own local contacts and
+   * joints: the model posed at stated travels and its one-site reader.
+   */
   export function stage(
     subject: string,
     placement: IAutoMovieMotionHumanObject.IPlacement,
@@ -30,7 +34,7 @@ export namespace AutoMovieMotionObjectCompiler {
     const fixed: boolean | undefined = placement.fixed;
     return (model: IAutoMovieMotionHumanObject.IModel): IAutoMovieMotionHumanProp => {
       const { affordances, shapes } = readFilmPropModel(model);
-      return {
+      return bindFilmPropJoints({
         subject,
         model,
         movement,
@@ -55,7 +59,7 @@ export namespace AutoMovieMotionObjectCompiler {
         shapes,
         body: model.body ?? undefined,
         hasArticulations: model.hasArticulations,
-      };
+      }).prop;
     };
   }
 

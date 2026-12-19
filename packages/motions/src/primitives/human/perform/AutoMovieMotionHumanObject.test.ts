@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeHammer, AutoMovieArchetypeHandcuffs, AutoMovieArchetypeScissors } from "@automovie/archetypes";
 import {
   AutoMovieCoreBoneIndex,
   AutoMovieCoreFilmTolerance,
@@ -10,6 +11,7 @@ import type {
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
+  IAutoMovieSoftSolver,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -20,6 +22,7 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
 } from "../../../index";
+import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
 
 /** A length on the film's refinement grid, so places within it read alike. */
@@ -27,55 +30,90 @@ function grid(value: number): number {
   return Math.round(value / AutoMovieCoreFilmTolerance.REFINEMENT) * AutoMovieCoreFilmTolerance.REFINEMENT + 0;
 }
 
-const ORIGIN: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
+/**
+ * cord hangs a soft cord on a span of another prop: on the handcuffs' chain it
+ * starts and stays on the chain's two ends, and no particle lies farther from
+ * an end than the chain's rest length, at any length of film.
+ */
+test("object cord hangs a soft cord on the handcuffs' chain, its ends on the chain's ends and none of it farther from an end than the chain is long", async (): Promise<void> => {
+  const body = await humanFixtureBody("m-average");
+  const model = requireArchetypeFixture(AutoMovieArchetypeHandcuffs.create());
+  const length: number = model.spans.find(({ id }) => id === "chain")!.length!;
+  const span = model.span("chain");
+  assert.ok(span.success);
+  // The handcuffs hang at chest height ahead of the performer, a fixture.
+  const at = { x: 0, y: 1.2, z: 0.5 };
+  const owner: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop("cuffs", model, {
+    position: at,
+    rotation: AutoMovieCoreQuaternion.identity(),
+    fixed: true,
+  });
+  const ends = [span.value.from, span.value.to].map((end) => AutoMovieCoreVector3.add(at, end));
+  const read = (links: number) => {
+    const film = AutoMovieMotionHumanPerformance.prepare({
+      seed: "cord",
+      performers: [{ subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } }],
+      props: [owner, AutoMovieMotionHumanObject.cord("chain", { subject: "chain", owner, links, mass: CHAIN_MASS, solver: SOLVER, friction: 0 })],
+      composition: AutoMovieMotionHumanChain.subject("a").play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 1 } }).node,
+    });
+    if (!film.success) return JSON.stringify(film.errors);
+    const soft = film.value.soft("chain");
+    if (!soft.success) return JSON.stringify(soft.errors);
+    return [0, 0.5, 1].map((t) => {
+      const packed: number[] = soft.value(t);
+      const points = Array.from({ length: packed.length / 3 }, (_, i) => ({ x: packed[3 * i]!, y: packed[3 * i + 1]!, z: packed[3 * i + 2]! }));
+      return {
+        ends: [points[0]!, points[points.length - 1]!].map((point, i) => AutoMovieCoreVector3.distance(point, ends[i]!) <= AutoMovieCoreFilmTolerance.RIGID),
+        within: points.every((point) => ends.every((end) => AutoMovieCoreVector3.distance(point, end) <= length + AutoMovieCoreFilmTolerance.RIGID)),
+      };
+    });
+  };
+  const kept = [0, 0.5, 1].map(() => ({ ends: [true, true], within: true }));
+  assert.deepEqual({ coarse: read(8), fine: read(24) }, { coarse: kept, fine: kept });
+});
+
+/**
+ * articulateSite reads one site of a staged articulated prop at stated
+ * travels: the scissors' thumb ring turns about the pivot's +Y as the pivot
+ * opens, keeping its distance from the pivot and its height, while the finger
+ * ring, which rides nothing, stays; an unknown site reads as none, and a rigid
+ * prop gives no reader.
+ */
+test("object articulateSite turns the scissors' thumb ring about the pivot as it opens and leaves the finger ring, and gives a rigid prop no reader", (): void => {
+  const scissors = AutoMovieMotionHumanObject.prop("scissors", requireArchetypeFixture(AutoMovieArchetypeScissors.create()), { at: { x: 0, y: 0, z: 0 }, yaw: 0 });
+  const reader = AutoMovieMotionHumanObject.articulateSite(scissors);
+  assert.ok(reader !== undefined);
+  const site = (id: string, pivot: number) => reader(id, { pivot })?.frame.translation;
+  const pivot = site("pivot", 0)!;
+  const closed = site("thumbRing", 0)!;
+  const opened = site("thumbRing", 20)!;
+  const { RIGID, SITE } = AutoMovieCoreFilmTolerance;
+  assert.deepEqual(
+    {
+      moved: AutoMovieCoreVector3.distance(closed, opened) > SITE,
+      radius: Math.abs(AutoMovieCoreVector3.distance(opened, pivot) - AutoMovieCoreVector3.distance(closed, pivot)) <= RIGID,
+      level: Math.abs(opened.y - closed.y) <= RIGID,
+      finger: AutoMovieCoreVector3.distance(site("fingerRing", 0)!, site("fingerRing", 20)!) <= RIGID,
+      unknown: reader("none", { pivot: 20 }),
+      rigid: AutoMovieMotionHumanObject.articulateSite(AutoMovieMotionHumanObject.prop("hammer", requireArchetypeFixture(AutoMovieArchetypeHammer.create()), { at: { x: 0, y: 0, z: 0 }, yaw: 0 })),
+    },
+    { moved: true, radius: true, level: true, finger: true, unknown: undefined, rigid: undefined },
+  );
+});
+
+/** The chain's mass, kilograms, a staged test input. */
+const CHAIN_MASS: number = 0.05;
+
+/** The cord's solver, a staged test input: a 240 Hz step under standard gravity. */
+const SOLVER: IAutoMovieSoftSolver = {
+  fixedStepDuration: 1 / 240,
+  gravity: { x: 0, y: -9.80665, z: 0 },
+  drag: 0,
+  iterations: 20,
+  stiffness: { structural: 1, shear: 1, bend: 0 },
+  referenceSpeed: 1,
+  maxSteps: 100000,
 };
-
-/** cord hangs a soft cord from its owner's named span and carries its material. */
-test("object cord builds a soft cord prop on the owner's span", (): void => {
-  const owner = { subject: "frame", frame: ORIGIN } as unknown as IAutoMovieMotionHumanProp;
-  const cord = AutoMovieMotionHumanObject.cord("sling", {
-    subject: "rope",
-    owner,
-    mass: 0.4,
-    length: 1.2,
-    radius: 0.008,
-    contact: {},
-  } as never);
-  assert.equal(cord.subject, "rope");
-  const soft = cord.soft as unknown as { type?: string; owner?: string; span?: string; mass?: number };
-  assert.equal(soft.type, "cord");
-  assert.equal(soft.owner, "frame");
-  assert.equal(soft.span, "sling");
-  assert.equal(soft.mass, 0.4);
-  assert.deepEqual(cord.frame, ORIGIN);
-});
-
-/** articulateSite prefers the explicit site reader over the articulation companion. */
-test("object articulateSite selects the explicit reader before the articulation site", (): void => {
-  const explicit = (): never => {
-    throw new Error("explicit");
-  };
-  const companion = (): never => {
-    throw new Error("companion");
-  };
-  const prop = {
-    articulateSite: explicit,
-    articulate: { site: companion },
-  } as unknown as Pick<IAutoMovieMotionHumanProp, "articulate" | "articulateSite">;
-  assert.equal(AutoMovieMotionHumanObject.articulateSite(prop), explicit);
-  assert.equal(
-    AutoMovieMotionHumanObject.articulateSite({
-      articulate: { site: companion },
-    } as unknown as Pick<IAutoMovieMotionHumanProp, "articulate" | "articulateSite">),
-    companion,
-  );
-  assert.equal(
-    AutoMovieMotionHumanObject.articulateSite({} as Pick<IAutoMovieMotionHumanProp, "articulate" | "articulateSite">),
-    undefined,
-  );
-});
 
 /**
  * prepareBlocking names the nearest obstacle a body of the stated breadth and

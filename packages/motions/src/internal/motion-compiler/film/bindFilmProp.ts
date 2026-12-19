@@ -1,7 +1,5 @@
 import type {
-  IAutoMovieArchetypeError,
   IAutoMovieMotionError,
-  IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionMoved,
   IAutoMovieResult,
@@ -14,7 +12,7 @@ import type { MovementError } from "../movement/MovementError";
 import type { MovementResult } from "../movement/MovementResult";
 import type { PrepareMovement } from "../movement/PrepareMovement";
 import { bindFilmCloth } from "./bindFilmCloth";
-import { readFilmPropModel } from "./readFilmPropModel";
+import { bindFilmPropJoints } from "./bindFilmPropJoints";
 
 /**
  * Bind a staged prop to its model's joints and to its declared movement, once
@@ -40,42 +38,9 @@ export function bindFilmProp(
   path: string,
   cast: readonly string[] = [],
 ): IAutoMovieResult<IAutoMovieMotionHumanProp, IAutoMovieMotionError> {
-  const { model, movement }: IAutoMovieMotionHumanProp = prop;
-  const posed: ((
-    state: Readonly<Record<string, number>>,
-  ) => IAutoMovieMotionHumanProp.ArticulationResult) | undefined =
-    model?.articulate === undefined
-      ? undefined
-      : (
-          state: Readonly<Record<string, number>>,
-        ): IAutoMovieMotionHumanProp.ArticulationResult => {
-          const result:
-            | IAutoMovieMotionHumanObject.IModel
-            | IAutoMovieResult<
-                IAutoMovieMotionHumanObject.IModel,
-                IAutoMovieArchetypeError
-              > = model.articulate!(state);
-          return "success" in result
-            ? { ...result, value: readFilmPropModel(result.value) }
-            : { success: true, value: readFilmPropModel(result) };
-        };
-  const site: IAutoMovieMotionHumanProp["articulateSite"] =
-    model?.prepareArticulateSite?.();
-  const jointed: IAutoMovieMotionHumanProp = {
-    ...prop,
-    ...(prop.articulate !== undefined
-      ? {}
-      : posed === undefined
-        ? prop.articulateSite === undefined && site !== undefined
-          ? { articulateSite: site }
-          : {}
-        : {
-            articulate: Object.assign(
-              posed,
-              site === undefined ? {} : { site },
-            ),
-          }),
-  };
+  const { movement }: IAutoMovieMotionHumanProp = prop;
+  const { prop: jointed, posed }: ReturnType<typeof bindFilmPropJoints> =
+    bindFilmPropJoints(prop);
   if (movement === undefined) return { success: true, value: jointed };
   if (movement.type === "clothFollow")
     return bindFilmCloth(jointed, movement, cast, `${path}.movement`);

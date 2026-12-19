@@ -13,6 +13,7 @@ import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHuma
 import type { IHumanPerformanceState } from "../../../performance-state/IHumanPerformanceState";
 import { planAdvancingGroup } from "./planAdvancingGroup";
 import { planAvoidingGroup } from "./planAvoidingGroup";
+import { planReformingGroup } from "./planReformingGroup";
 
 type Ways = IAutoMovieResult<
   ReadonlyMap<string, IAutoMovieMotionHumanFormationTrajectory>,
@@ -68,9 +69,10 @@ function plan(
     }
     case "avoiding":
       return planAvoidingGroup(group.spacing, performer);
+    case "reforming":
+      return planReformingGroup(group.spacing, performer);
     case "coupled":
     case "driven":
-    case "reforming":
     case "steered":
     default:
       return refuseHumanMotion({

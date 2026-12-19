@@ -1,380 +1,287 @@
 import {
   AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanPartTrunkLean,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResolvedBones,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import {
-  AutoMovieMotionCompiler,
-  AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanTrunk,
-} from "../../../../index";
-import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
-import { readMotionFinding } from "../../../../internal/test/motions/readMotionFinding";
-import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";
-import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
+import { AutoMovieMotionHumanTrunk } from "../../../../index";
+import { FamilyCaseKit } from "../../../../executable/cases/FamilyCaseKit";
+import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
+import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
+import { readMotionFeatureInstant } from "../../../../executable/cases/feature/readMotionFeatureInstant";
+import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
-const identity = { x: 0, y: 0, z: 0, w: 1 };
+/** The bodies every played case runs on, by their fixture names. */
+const BODIES = ["m-average", "f-small"] as const;
 
-function compilePart(
-  context: IAutoMovieMotionHumanActionContext,
-  operation: "trunkLean" | "trunkTurn" | "trunkCrouch" | "trunkHead",
-  part: IAutoMovieMotionHumanOperand<"start" | "end" | "move" | "wait">,
-): IAutoMovieMotionHumanPrepared {
-  return requireMotionValue(preparePart(context, operation, part));
-}
-
-function preparePart(
-  context: IAutoMovieMotionHumanActionContext,
-  operation: "trunkLean" | "trunkTurn" | "trunkCrouch" | "trunkHead",
-  part: IAutoMovieMotionHumanOperand<"start" | "end" | "move" | "wait">,
-): ReturnType<ReturnType<typeof AutoMovieMotionCompiler.human<"wait" | "move">>> {
-  const prepare = AutoMovieMotionCompiler.human<"wait" | "move">({
-    type: "human",
-    timing: AutoMovieMotionHumanPhases.sequenceResult<"wait" | "move">({
-      phases: [
-        { name: "wait", length: 0.5, fixed: true, event: false },
-        { name: "move", length: 0.5, fixed: true, event: false },
-      ],
-    }),
-    base: { type: "entered", props: {} },
-    parts: [{ type: "input", operation, index: 0 }],
-    policy: {},
-  });
-  return prepare(context, { operands: [part] });
-}
-
-function shown(
-  body: IAutoMovieMotionHumanBody,
-  context: IAutoMovieMotionHumanActionContext,
-  motion: IAutoMovieMotionHumanPrepared,
-) {
-  const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-  return (time: number): {
-    posture: IAutoMovieMotionHumanPosture;
-    bones: IAutoMovieResolvedBones;
-  } => {
-    const posture = read(time, [], undefined, context.entry.posture);
-    return { posture, bones: body.poseResolution.resolveMap(display(posture)) };
-  };
-}
-
-function bone(bones: IAutoMovieResolvedBones, name: keyof typeof AutoMovieCoreBoneIndex) {
-  return bones[AutoMovieCoreBoneIndex[name]]!;
-}
+/** Degrees a displayed angle may lie from the authored one. */
+const ANGLE: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
 
 describe("AutoMovieMotionHumanTrunk", () => {
-  let body: IAutoMovieMotionHumanBody;
-  let context: IAutoMovieMotionHumanActionContext;
-
-  const setup = async (): Promise<void> => {
-    body ??= await humanFixtureBody("m-average");
-    context ??= motionActionContext(body, {});
-  };
-
-  test("bow pitches the trunk forward from the hips with the authored back shift and recovers", async (): Promise<void> => {
-    await setup();
-    const bow = AutoMovieMotionHumanTrunk.bow({
-      start: "start",
-      end: "end",
-      angle: 25,
-      back: 0.05,
-    }) as IAutoMovieMotionHumanPartTrunkLean<"start" | "end">;
-    const motion = compilePart(context, "trunkLean", bow);
-    const read = shown(body, context, motion);
-    const entry = read(0);
-    const peak = read(0.5);
-    const end = read(1);
-    const forward = (state: ReturnType<typeof read>): number =>
-      bone(state.bones, "head").worldPosition.z -
-      bone(state.bones, "hips").worldPosition.z;
-    assert.ok(forward(peak) > forward(entry) + 0.05, `${forward(peak)} vs ${forward(entry)}`);
-    assert.ok(bone(peak.bones, "head").worldPosition.y < bone(entry.bones, "head").worldPosition.y - 0.02);
-    assert.ok(AutoMovieCoreVector3.distance(bone(peak.bones, "leftFoot").worldPosition, bone(entry.bones, "leftFoot").worldPosition) < 1e-6);
-    assert.ok(AutoMovieCoreVector3.distance(end.posture.root, entry.posture.root) < 1e-6);
-    assert.ok(
-      AutoMovieCoreVector3.distance(
-        bone(end.bones, "head").worldPosition,
-        bone(entry.bones, "head").worldPosition,
-      ) < 0.01,
+  test("bow pitches the held trunk forward by the authored angle about the hips, carries the hips back by the authored travel, keeps both feet planted and stands up again, for any body", (): void => {
+    const bowed = (body: string, back?: number): IMotionFeatureCase => leaned(
+      `trunk-bow-${body}-${back ?? "none"}`,
+      body,
+      AutoMovieMotionHumanTrunk.bow({ ...SPAN, angle: 25, ...(back === undefined ? {} : { back }) }),
+      [
+        ...PLANTED,
+        { type: "bend", bone: "spine", axis: "flexion", since: own("lean"), during: HELD, minimum: -ANGLE, maximum: ANGLE },
+        { type: "travel", point: { type: "joint", bone: "head" }, from: own("lean"), to: own("rest"), maximum: AutoMovieCoreFilmTolerance.SITE },
+        ...(back === undefined
+          ? []
+          : [{ type: "travel", point: { type: "joint", bone: "hips" }, from: own("lean"), to: own("held"), measure: "floor", minimum: back - AutoMovieCoreFilmTolerance.SITE, maximum: back + AutoMovieCoreFilmTolerance.SITE } as const]),
+      ],
     );
-    const back = compilePart(
-      context,
-      "trunkLean",
-      AutoMovieMotionHumanTrunk.bow({
-        start: "start",
-        end: "end",
-        angle: 25,
-      }) as IAutoMovieMotionHumanPartTrunkLean<"start" | "end">,
-    );
-    const noBack = shown(body, context, back)(0.5);
-    assert.ok(
-      bone(peak.bones, "hips").worldPosition.z < bone(noBack.bones, "hips").worldPosition.z - 0.02,
-      "back shifts the hips behind the facing",
-    );
-    assert.deepEqual(
-      AutoMovieMotionHumanTrunk.bow({ start: "start", end: "end", angle: 25, back: 0.05 }),
-      bow,
-    );
+    const cases = BODIES.flatMap((body) => [bowed(body), bowed(body, 0.05)]);
+    playHumanOperand.keeps(cases, stated(cases, (film) => {
+      const pitch = trunkPitch(film);
+      return [typeof pitch === "string" ? pitch : Math.abs(pitch - 25) <= ANGLE || `pitched ${pitch.toFixed(2)} degrees`, true];
+    }));
   });
 
-  test("lean accepts a direction and positive angle, shifts or leans, and refuses malformed input", async (): Promise<void> => {
-    await setup();
-    const declared = AutoMovieMotionHumanTrunk.lean<"start" | "end">({
-      start: "start",
-      end: "end",
-      toward: { type: "heading", azimuth: 0 },
-      angle: 15,
-      share: "hips",
-    });
-    assert.equal(declared.type, "trunkLean");
-    const motion = compilePart(context, "trunkLean", declared);
-    const read = shown(body, context, motion);
-    const entry = read(0);
-    const peak = read(0.5);
-    const end = read(1);
-    const reach = (state: ReturnType<typeof read>): number =>
-      bone(state.bones, "head").worldPosition.z - bone(state.bones, "hips").worldPosition.z;
-    // A 15 degree hinge about the hips carries the head forward by about sin(15) of the trunk.
-    assert.ok(reach(peak) > reach(entry) + 0.03, `${reach(peak)} vs ${reach(entry)}`);
-    for (const side of ["left", "right"] as const)
-      assert.ok(AutoMovieCoreVector3.distance(
-        bone(peak.bones, `${side}Foot`).worldPosition,
-        bone(entry.bones, `${side}Foot`).worldPosition,
-      ) < 1e-3, `${side} foot stays planted`);
-    assert.ok(AutoMovieCoreVector3.distance(end.posture.root, entry.posture.root) < 1e-6);
-    // Toward azimuth 90 (the performer's left) the head goes to +X, not forward.
-    const left = shown(body, context, compilePart(context, "trunkLean", AutoMovieMotionHumanTrunk.lean<"start" | "end">({
-      start: "start",
-      end: "end",
-      toward: { type: "heading", azimuth: 90 },
-      angle: 15,
-      share: "hips",
-    })))(0.5);
-    assert.ok(bone(left.bones, "head").worldPosition.x > bone(entry.bones, "head").worldPosition.x + 0.03);
-    assert.ok(Math.abs(reach(left) - reach(entry)) < 0.02);
-
-    const shifted = shown(body, context, compilePart(context, "trunkLean", AutoMovieMotionHumanTrunk.lean<"start" | "end">({
-      start: "start",
-      end: "end",
-      toward: { type: "heading", azimuth: 0 },
-      shift: 0.08,
-    })))(0.5);
-    assert.ok(
-      bone(shifted.bones, "hips").worldPosition.z > bone(entry.bones, "hips").worldPosition.z + 0.03,
-      "a forward shift moves the hips forward",
-    );
-    const repeated = compilePart(context, "trunkLean", AutoMovieMotionHumanTrunk.lean<"start" | "end">({
-      start: "start",
-      end: "end",
-      toward: { type: "heading", azimuth: 0 },
-      angle: 15,
-      share: "hips",
-    }));
-    assert.deepEqual(shown(body, context, repeated)(0.5).posture, peak.posture);
-  });
-
-  test("lean is refused through the compiler without a direction, without an angle or shift, and for a negative angle", async (): Promise<void> => {
-    await setup();
-    for (const [props, axis] of [
-      [{ start: "start" as const, end: "end" as const, angle: 15 }, "toward"],
-      [{ start: "start" as const, end: "end" as const, toward: { type: "heading" as const, azimuth: 0 } }, "angle"],
-      [{
-        start: "start" as const,
-        end: "end" as const,
-        toward: { type: "heading" as const, azimuth: 0 },
-        angle: -5,
-      }, "angle"],
-    ] as const) {
-      const finding = readMotionFinding(preparePart(context, "trunkLean", AutoMovieMotionHumanTrunk.lean(props)));
-      assert.deepEqual([finding.kind, finding.axis], ["parameter", axis]);
-    }
-  });
-
-  test("lean within leans just enough to keep a hand goal in reach, and is refused for a goal no hinge can serve", async (): Promise<void> => {
-    await setup();
-    const target = {
-      type: "world" as const,
-      transform: { position: { x: -0.2, y: 1.05, z: 0.65 }, rotation: identity },
-    };
-    const motion = compilePart(context, "trunkLean", AutoMovieMotionHumanTrunk.lean<"start" | "end" | "move">({
-      start: "start",
-      end: "end",
-      within: [{ effector: { type: "hand", side: "right", surface: "palm" }, target }],
-    }));
-    const read = shown(body, context, motion);
-    const entry = read(0);
-    const peak = read(0.5);
-    assert.ok(
-      bone(peak.bones, "head").worldPosition.z - bone(peak.bones, "hips").worldPosition.z >
-        bone(entry.bones, "head").worldPosition.z - bone(entry.bones, "hips").worldPosition.z + 0.02,
-    );
-    assert.ok(AutoMovieCoreVector3.distance(read(1).posture.root, entry.posture.root) < 1e-6);
-    const refused = readMotionFinding(preparePart(context, "trunkLean", AutoMovieMotionHumanTrunk.lean<"start" | "end">({
-      start: "start",
-      end: "end",
-      within: [{ effector: { type: "foot", side: "right", point: "sole" }, target }],
-    })));
-    assert.equal(refused.kind, "parameter");
-    assert.match(refused.axis, /effector$/u);
-  });
-
-  test("turn twists the spine, keeps the head facing with righting, and refuses an excessive yaw", async (): Promise<void> => {
-    await setup();
-    const turned = compilePart(context, "trunkTurn", AutoMovieMotionHumanTrunk.turn<"start" | "end">({
-      start: "start",
-      end: "end",
-      by: { type: "yaw", degrees: 30 },
-    }));
-    const read = shown(body, context, turned);
-    const entry = read(0);
-    const peak = read(0.5);
-    const headTwist = (state: ReturnType<typeof read>): number =>
-      (state.posture.joints.spine?.[2] ?? 0) +
-      (state.posture.joints.chest?.[2] ?? 0) +
-      (state.posture.joints.neck?.[2] ?? 0) +
-      (state.posture.joints.head?.[2] ?? 0);
-    assert.ok(Math.abs(headTwist(peak) - 30) < 1, `${headTwist(peak)}`);
-    assert.ok(Math.abs(headTwist(entry)) < 1e-6);
-    assert.ok(AutoMovieCoreVector3.distance(read(1).posture.root, entry.posture.root) < 1e-6);
-
-    // The opposite yaw twists the other way by the same amount.
-    const opposite = shown(body, context, compilePart(context, "trunkTurn", AutoMovieMotionHumanTrunk.turn<"start" | "end">({
-      start: "start",
-      end: "end",
-      by: { type: "yaw", degrees: -30 },
-    })))(0.5);
-    assert.ok(Math.abs(headTwist(opposite) + 30) < 1, `${headTwist(opposite)}`);
-    const righted = compilePart(context, "trunkTurn", AutoMovieMotionHumanTrunk.turn<"start" | "end">({
-      start: "start",
-      end: "end",
-      by: { type: "yaw", degrees: 30 },
-      righting: true,
-    }));
-    const rightedPeak = shown(body, context, righted)(0.5);
-    assert.ok(
-      Math.abs(headTwist(rightedPeak) - 30) > Math.abs(headTwist(peak) - 30) + 5,
-      "righting counters the turn in the neck and head",
-    );
-    const refused = readMotionFinding(preparePart(context, "trunkTurn", AutoMovieMotionHumanTrunk.turn<"start" | "end">({
-      start: "start",
-      end: "end",
-      by: { type: "yaw", degrees: 150 },
-    })));
-    assert.deepEqual([refused.kind, refused.axis], ["parameter", "by.degrees"]);
-  });
-
-  test("crouch sinks the hips into bent knees by the authored depth and pitch", async (): Promise<void> => {
-    await setup();
-    const part = compilePart(context, "trunkCrouch", AutoMovieMotionHumanTrunk.crouch<"start" | "end">({
-      start: "start",
-      end: "end",
-      depth: { type: "knee", degrees: 70 },
-      pitch: 20,
-    }));
-    const read = shown(body, context, part);
-    const entry = read(0);
-    const peak = read(0.5);
-    const end = read(1);
-    assert.ok(bone(peak.bones, "hips").worldPosition.y < bone(entry.bones, "hips").worldPosition.y - 0.05);
-    const kneeAngle = (state: ReturnType<typeof read>, side: "left" | "right"): number => {
-      const hip = bone(state.bones, `${side}UpperLeg`).worldPosition;
-      const knee = bone(state.bones, `${side}LowerLeg`).worldPosition;
-      const ankle = bone(state.bones, `${side}Foot`).worldPosition;
-      const a = AutoMovieCoreVector3.subtract(hip, knee);
-      const b = AutoMovieCoreVector3.subtract(ankle, knee);
-      const cos = AutoMovieCoreVector3.dot(a, b) / (Math.hypot(a.x, a.y, a.z) * Math.hypot(b.x, b.y, b.z));
-      return (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
-    };
-    assert.ok(kneeAngle(peak, "left") > 50, `${kneeAngle(peak, "left")}`);
-    assert.ok(AutoMovieCoreVector3.distance(end.posture.root, entry.posture.root) < 1e-6);
-    assert.ok(AutoMovieCoreVector3.distance(peak.posture.root, entry.posture.root) > 0.05);
-
-    for (const side of ["left", "right"] as const)
-      assert.ok(AutoMovieCoreVector3.distance(
-        bone(peak.bones, `${side}Foot`).worldPosition,
-        bone(entry.bones, `${side}Foot`).worldPosition,
-      ) < 1e-3, `${side} foot stays planted`);
-    const shallower = compilePart(context, "trunkCrouch", AutoMovieMotionHumanTrunk.crouch<"start" | "end">({
-      start: "start",
-      end: "end",
-      depth: { type: "knee", degrees: 35 },
-      pitch: 20,
-    }));
-    const shallowPeak = shown(body, context, shallower)(0.5);
-    assert.ok(
-      bone(peak.bones, "hips").worldPosition.y < bone(shallowPeak.bones, "hips").worldPosition.y - 0.03,
-    );
-    const negative = readMotionFinding(preparePart(context, "trunkCrouch", AutoMovieMotionHumanTrunk.crouch<"start" | "end">({
-      start: "start",
-      end: "end",
-      depth: { type: "knee", degrees: -10 },
-      pitch: 20,
-    })));
-    assert.equal(negative.kind, "parameter");
-    assert.equal(negative.axis, "depth.degrees");
-  });
-
-  test("head brings the authored head point to a world goal and refuses another effector", async (): Promise<void> => {
-    await setup();
-    const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-    const standing = body.poseResolution.resolveMap(display(context.entry.posture));
-    const mouth = body.surfaces.regions.mouth;
-    const at = {
-      x: standing[AutoMovieCoreBoneIndex[mouth.bone]]!.worldPosition.x + mouth.point.x + 0.02,
-      y: standing[AutoMovieCoreBoneIndex[mouth.bone]]!.worldPosition.y + mouth.point.y + 0.02,
-      z: standing[AutoMovieCoreBoneIndex[mouth.bone]]!.worldPosition.z + mouth.point.z + 0.07,
-    };
-    const part = AutoMovieMotionHumanTrunk.head<"start" | "move" | "end">({
-      start: "start",
-      time: "move",
-      holdEnd: "move",
-      end: "end",
-      goal: {
-        effector: { type: "head", point: "mouth" },
-        target: { type: "world", transform: { position: at, rotation: identity } },
-        align: "contact",
-      },
-    });
-    const motion = compilePart(context, "trunkHead", part);
-    const read = shown(body, context, motion);
-    const peak = read(0.5);
-    const moved = body.poseResolution.resolveMap(
-      AutoMovieMotionHumanPosture.prepareDisplay(body)(peak.posture),
-    );
-    const actual = AutoMovieCoreVector3.add(
-      moved[AutoMovieCoreBoneIndex[mouth.bone]]!.worldPosition,
-      { x: mouth.point.x, y: mouth.point.y, z: mouth.point.z },
-    );
-    assert.ok(AutoMovieCoreVector3.distance(actual, at) < 0.05, `${AutoMovieCoreVector3.distance(actual, at)}`);
-    const entry = read(0);
-    assert.ok(AutoMovieCoreVector3.distance(read(1).posture.root, entry.posture.root) < 1e-6);
-
-    const refused = readMotionFinding(preparePart(context, "trunkHead", {
-      type: "trunkHead",
-      props: {
-        start: "start",
-        time: "move",
-        end: "end",
-        goal: {
-          effector: { type: "hand", side: "right", surface: "palm" },
-          target: { type: "world", transform: { position: at, rotation: identity } },
+  test("lean tilts the trunk by the authored angle toward the authored heading, shifts the weight upright by the authored travel, keeps both feet planted, and is refused without a heading, without an angle or shift, or for a negative angle, for any body", (): void => {
+    const toward = (azimuth: number) => ({ type: "heading" as const, azimuth });
+    const cases = BODIES.flatMap((body) => [
+      leaned(`trunk-lean-ahead-${body}`, body, AutoMovieMotionHumanTrunk.lean({ ...SPAN, toward: toward(0), angle: 15, share: "hips" }), PLANTED),
+      leaned(`trunk-lean-left-${body}`, body, AutoMovieMotionHumanTrunk.lean({ ...SPAN, toward: toward(90), angle: 15, share: "hips" }), PLANTED),
+      leaned(`trunk-lean-shift-${body}`, body, AutoMovieMotionHumanTrunk.lean({ ...SPAN, toward: toward(0), shift: 0.08 }), [
+        ...PLANTED,
+        { type: "travel", point: { type: "joint", bone: "hips" }, from: own("lean"), to: own("held"), measure: "floor", minimum: 0.08 - AutoMovieCoreFilmTolerance.SITE, maximum: 0.08 + AutoMovieCoreFilmTolerance.SITE },
+      ]),
+      leaned(`trunk-lean-no-heading-${body}`, body, AutoMovieMotionHumanTrunk.lean({ ...SPAN, angle: 15 }), [{ type: "refuse", axis: axis("toward") }]),
+      leaned(`trunk-lean-no-angle-${body}`, body, AutoMovieMotionHumanTrunk.lean({ ...SPAN, toward: toward(0) }), [{ type: "refuse", axis: axis("angle") }]),
+      leaned(`trunk-lean-negative-${body}`, body, AutoMovieMotionHumanTrunk.lean({ ...SPAN, toward: toward(0), angle: -5 }), [{ type: "refuse", axis: axis("angle") }]),
+    ]);
+    const played = cases.filter(({ name }) => /-(ahead|left|shift)-/u.test(name));
+    playHumanOperand.keeps(cases, stated(played, (film, { name }) => {
+      const lean = trunkLean(film);
+      if (typeof lean === "string") return [lean, true];
+      // The body faces +Z with its left at +X: azimuth 0 leans ahead, 90 to the left.
+      const [angle, heading] = name.includes("-shift-") ? [0, null] : [15, name.includes("-left-") ? 90 : 0];
+      return [
+        {
+          angle: Math.abs(lean.angle - angle) <= ANGLE || `leaned ${lean.angle.toFixed(2)} degrees`,
+          heading: heading === null || Math.abs(lean.heading - heading) <= ANGLE || `toward ${lean.heading.toFixed(2)} degrees`,
         },
-      },
+        { angle: true, heading: true },
+      ];
     }));
-    assert.deepEqual([refused.kind, refused.axis], ["parameter", "goal.effector"]);
+  });
+
+  test("lean within leans just far enough that a hand goal out of the standing reach comes within the arm's reach, and is refused for a goal of an effector no lean serves, for any body", (): void => {
+    const goal = (body: string) => {
+      const { shoulder, arm } = reachOf(body);
+      return { type: "world" as const, transform: { position: { x: shoulder.x, y: shoulder.y - 0.2 * arm, z: shoulder.z + 1.15 * arm }, rotation: IDENTITY } };
+    };
+    const cases = BODIES.flatMap((body) => [
+      leaned(`trunk-within-${body}`, body, AutoMovieMotionHumanTrunk.lean({ ...SPAN, within: [{ effector: { type: "hand", side: "right", surface: "palm" }, target: goal(body) }] }), PLANTED),
+      leaned(`trunk-within-foot-${body}`, body, AutoMovieMotionHumanTrunk.lean({ ...SPAN, within: [{ effector: { type: "foot", side: "right", point: "sole" }, target: goal(body) }] }), [{ type: "refuse", axis: axis("within[0].effector") }]),
+    ]);
+    playHumanOperand.keeps(cases, stated(cases.filter(({ name }) => !name.includes("-foot-")), (film, { name }) => {
+      const body: string = name.replace("trunk-within-", "");
+      const at = readMotionFeatureInstant(film, own("held"));
+      if (typeof at === "string") return [at, true];
+      const bones = film.bones("a")(at);
+      const joint = (bone: "rightUpperArm" | "rightLowerArm" | "rightHand") => bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
+      const arm: number = AutoMovieCoreVector3.distance(joint("rightUpperArm"), joint("rightLowerArm")) + AutoMovieCoreVector3.distance(joint("rightLowerArm"), joint("rightHand"));
+      const reach: number = AutoMovieCoreVector3.distance(joint("rightUpperArm"), goal(body).transform.position);
+      return [reach <= arm + AutoMovieCoreFilmTolerance.SITE || `the goal lies ${reach.toFixed(3)} m from the shoulder, the arm ${arm.toFixed(3)} m`, true];
+    }));
+  });
+
+  test("turn yaws the trunk by the authored angle either way, carries the head with it unless righting keeps it facing ahead, keeps both feet planted, and is refused past the trunk's range, for any body", (): void => {
+    const turned = (body: string, degrees: number, righting?: true): IMotionFeatureCase => leaned(
+      `trunk-turn-${body}-${degrees}${righting === true ? "-righting" : ""}`,
+      body,
+      AutoMovieMotionHumanTrunk.turn({ ...SPAN, by: { type: "yaw", degrees }, ...(righting === undefined ? {} : { righting }) }),
+      degrees > 90 ? [{ type: "refuse", axis: axis("by.degrees") }] : PLANTED,
+    );
+    const cases = BODIES.flatMap((body) => [turned(body, 30), turned(body, -30), turned(body, 30, true), turned(body, 150)]);
+    playHumanOperand.keeps(cases, stated(cases.filter(({ name }) => !name.includes("-150")), (film, { name }) => {
+      const degrees: number = name.includes("--30") ? -30 : 30;
+      const chest = yawSince(film, "chest");
+      const head = yawSince(film, "head");
+      if (typeof chest === "string" || typeof head === "string") return [[chest, head], true];
+      const facing: number = name.endsWith("-righting") ? 0 : degrees;
+      return [
+        {
+          trunk: Math.abs(chest - degrees) <= ANGLE || `the chest turned ${chest.toFixed(2)} degrees`,
+          head: Math.abs(head - facing) <= ANGLE || `the head turned ${head.toFixed(2)} degrees`,
+        },
+        { trunk: true, head: true },
+      ];
+    }));
+  });
+
+  test("crouch bends the knees by the authored flexion, deeper for a deeper crouch, inclines the trunk by the authored pitch, keeps both feet planted, and is refused for a negative depth, for any body", (): void => {
+    const crouched = (body: string, knee: number): IMotionFeatureCase => leaned(
+      `trunk-crouch-${body}-${knee}`,
+      body,
+      AutoMovieMotionHumanTrunk.crouch({ ...SPAN, depth: { type: "knee", degrees: knee }, pitch: 20 }),
+      knee < 0
+        ? [{ type: "refuse", axis: axis("depth.degrees") }]
+        : [
+            ...PLANTED,
+            ...(["leftLowerLeg", "rightLowerLeg"] as const).map((bone): IMotionFeaturePromise => ({
+              type: "bend", bone, axis: "flexion", during: HELD, minimum: knee - ANGLE, maximum: knee + ANGLE,
+            })),
+          ],
+    );
+    const cases = BODIES.flatMap((body) => [crouched(body, 70), crouched(body, 35), crouched(body, -10)]);
+    playHumanOperand.keeps(cases, stated(cases.filter(({ name }) => !name.endsWith("--10")), (film) => {
+      const pitch = trunkPitch(film, false);
+      return [typeof pitch === "string" ? pitch : Math.abs(pitch - 20) <= ANGLE || `inclined ${pitch.toFixed(2)} degrees`, true];
+    }));
+  });
+
+  test("head brings the mouth onto a goal ahead of it, holds it there and returns, and is refused for an effector that is not of the head, for any body", (): void => {
+    const target = (body: string): IAutoMovieVector3 => {
+      const { body: man } = FamilyCaseKit.body(body);
+      const head = man.rest[AutoMovieCoreBoneIndex.head]!;
+      return { x: head.x, y: head.y - 0.05, z: head.z + 0.2 };
+    };
+    const kissed = (body: string, effector: "head" | "hand"): IMotionFeatureCase => leaned(
+      `trunk-head-${body}-${effector}`,
+      body,
+      AutoMovieMotionHumanTrunk.head({
+        start: "lean",
+        time: "held",
+        holdEnd: "release",
+        end: "rest",
+        goal: {
+          effector: effector === "head" ? { type: "head", point: "mouth" } : { type: "hand", side: "right", surface: "palm" },
+          target: { type: "world", transform: { position: target(body), rotation: IDENTITY } },
+          align: "contact",
+        },
+      }),
+      effector === "head"
+        ? [...PLANTED, { type: "meet", a: { type: "region", region: "mouth" }, b: { type: "world", point: target(body) }, during: { type: "between", from: own("held"), to: own("release") } }]
+        : [{ type: "refuse", axis: axis("goal.effector") }],
+    );
+    playHumanOperand.keeps(BODIES.flatMap((body) => [kissed(body, "head"), kissed(body, "hand")]));
   });
 });
+
+/** The lean's interval: it rises from `lean` to `held` and falls from `release` to `rest`. */
+const SPAN = {
+  start: "lean",
+  end: "rest",
+  rise: { start: "lean", end: "held" },
+  fall: { start: "release", end: "rest" },
+} as const;
+
+/** The span the trunk holds its lean. */
+const HELD: IMotionFeatureCase.Span = { type: "at", instants: [{ type: "event", subject: "a", event: "held", action: "act" }] };
+
+/** Both soles stay planted from the lean to the rest. */
+const PLANTED: readonly IMotionFeaturePromise[] = (["leftFoot", "rightFoot"] as const).map((part): IMotionFeaturePromise => ({
+  type: "contact", part, kind: "plant", open: true, during: { type: "between", from: own("lean"), to: own("rest") },
+}));
+
+/** One trunk operation of a standing performer over the lean's clock. */
+function leaned(
+  name: string,
+  body: string,
+  operation: unknown,
+  promises: readonly IMotionFeaturePromise[],
+): IMotionFeatureCase {
+  return {
+    name,
+    performers: [{ subject: "a", body }],
+    composition: playHumanOperand.compose({
+      phases: [
+        { name: "settle", length: 0.4 },
+        { name: "lean", length: 0.8, event: true },
+        { name: "held", length: 0.6, event: true },
+        { name: "release", length: 0.8, event: true },
+        { name: "rest", length: 0.4, event: true },
+      ],
+      declare: () => [operation],
+    }),
+    promises,
+  };
+}
+
+/** The refusal's place on the one declared operation. */
+function axis(path: string): string {
+  return `groups[0][0].props.${path}`;
+}
+
+/** Stated outcomes of each case, read once off its film. */
+function stated(
+  cases: readonly IMotionFeatureCase[],
+  read: (film: IAutoMovieMotionHumanPerformance.IView, feature: IMotionFeatureCase) => readonly [unknown, unknown],
+): Record<string, readonly [unknown, unknown]> {
+  return Object.fromEntries(cases.map((feature) => {
+    const film = playMotionFeatureCase(feature);
+    return [`${feature.name}-stated`, film.success ? read(film.value, feature) : [film.errors.map(({ axis, reason }) => `${axis}: ${reason}`), true]];
+  }));
+}
+
+/**
+ * The trunk's line from the hips to the neck at the hold: its tilt from the
+ * vertical in degrees and the heading it tilts toward, degrees from +Z toward
+ * +X.
+ */
+function trunkLean(film: IAutoMovieMotionHumanPerformance.IView): { angle: number; heading: number } | string {
+  const at = readMotionFeatureInstant(film, own("held"));
+  if (typeof at === "string") return at;
+  const bones = film.bones("a")(at);
+  const line = AutoMovieCoreVector3.subtract(bones[AutoMovieCoreBoneIndex.neck]!.worldPosition, bones[AutoMovieCoreBoneIndex.hips]!.worldPosition);
+  return {
+    angle: (Math.atan2(Math.hypot(line.x, line.z), line.y) * 180) / Math.PI,
+    heading: (Math.atan2(line.x, line.z) * 180) / Math.PI,
+  };
+}
+
+/** The trunk's forward tilt at the hold, since the lean began or from the vertical. */
+function trunkPitch(film: IAutoMovieMotionHumanPerformance.IView, relative: boolean = true): number | string {
+  const pitch = (event: string): number | string => {
+    const at = readMotionFeatureInstant(film, own(event));
+    if (typeof at === "string") return at;
+    const bones = film.bones("a")(at);
+    const line = AutoMovieCoreVector3.subtract(bones[AutoMovieCoreBoneIndex.neck]!.worldPosition, bones[AutoMovieCoreBoneIndex.hips]!.worldPosition);
+    return (Math.atan2(line.z, line.y) * 180) / Math.PI;
+  };
+  const held = pitch("held");
+  const before = relative ? pitch("lean") : 0;
+  if (typeof held === "string") return held;
+  if (typeof before === "string") return before;
+  return held - before;
+}
+
+/** How far a bone's facing has turned about the vertical from the lean to the hold, degrees toward +X. */
+function yawSince(film: IAutoMovieMotionHumanPerformance.IView, bone: "chest" | "head"): number | string {
+  const yaw = (event: string): number | string => {
+    const at = readMotionFeatureInstant(film, own(event));
+    if (typeof at === "string") return at;
+    const facing = AutoMovieCoreQuaternion.rotateVector(film.bones("a")(at)[AutoMovieCoreBoneIndex[bone]]!.worldRotation, { x: 0, y: 0, z: 1 });
+    return (Math.atan2(facing.x, facing.z) * 180) / Math.PI;
+  };
+  const held = yaw("held");
+  const before = yaw("lean");
+  if (typeof held === "string") return held;
+  if (typeof before === "string") return before;
+  return held - before;
+}
+
+/** The right shoulder at rest and the arm's length to the wrist. */
+function reachOf(name: string): { shoulder: IAutoMovieVector3; arm: number } {
+  const { body } = FamilyCaseKit.body(name);
+  return { shoulder: body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!, arm: body.measure.upperArm + body.measure.forearm };
+}
+
+/** An event of the performer's played operations. */
+function own(event: string): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", event, action: "act" };
+}
+
+/** The unturned rotation. */
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };

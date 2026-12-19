@@ -1,9 +1,16 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreEntity,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionMovement,
   IAutoMovieMotionMovementLeggedPose,
   IAutoMovieMotionFrameTargetWorld,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -26,6 +33,9 @@ const TARGET: IAutoMovieMotionFrameTargetWorld = {
 function phases() {
   return { ...horseSubject(), start: 0, entry: 0.5, hold: 1, exit: 0.5 };
 }
+
+/** The middle of {@link phases}'s hold. */
+const HOLD: number = 1;
 
 function sided() {
   return { ...phases(), side: "left" as const };
@@ -108,6 +118,63 @@ test.each(EQUINE_ACTS)("equine act %s compiles over its authored phases", (name,
   assert.equal(movement.type, "leggedPose", name);
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(movement);
   assert.ok(plan.end > plan.start, `${name}: ${plan.start}..${plan.end}`);
+});
+
+test("equine acts carry the trunk by the authored pitch, shift, turn and hops, the airs at their cited angles", (): void => {
+  const posed = AutoMovieCoreEntity.prepare(horseSubject().entity);
+  /** The trunk's world frame at a second of the played act. */
+  const trunk = (movement: IAutoMovieMotionMovement, at: (plan: IAutoMovieMotionEntityPlan) => number) => {
+    const plan: IAutoMovieMotionEntityPlan = playMovementRig(movement);
+    return posed.pose(plan.pose(at(plan))).links.trunk;
+  };
+  const forward = (rotation: IAutoMovieQuaternion): IAutoMovieVector3 =>
+    AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+  /** Degrees the trunk's forward axis rises from the start to the middle of the hold. */
+  const pitched = (movement: IAutoMovieMotionMovement): number => {
+    const [start, held] = [trunk(movement, () => 0), trunk(movement, () => HOLD)];
+    return (Math.asin(forward(held.rotation).y) - Math.asin(forward(start.rotation).y)) * 180 / Math.PI;
+  };
+  /** Metres the trunk moves from the start to the middle of the hold. */
+  const shifted = (movement: IAutoMovieMotionMovement): IAutoMovieVector3 =>
+    AutoMovieCoreVector3.subtract(trunk(movement, () => HOLD).position, trunk(movement, () => 0).position);
+  /** Degrees the trunk turns about +Y, and metres it goes forward, by the act's end. */
+  const ended = (movement: IAutoMovieMotionMovement) => {
+    const [start, end] = [trunk(movement, () => 0), trunk(movement, ({ end }) => end)];
+    const [from, to] = [forward(start.rotation), forward(end.rotation)];
+    return {
+      turn: (Math.atan2(to.x, to.z) - Math.atan2(from.x, from.z)) * 180 / Math.PI,
+      ahead: end.position.z - start.position.z,
+    };
+  };
+  const near = (actual: number, expected: number, tolerance: number): boolean => Math.abs(actual - expected) <= tolerance;
+  const nearVector = (actual: IAutoMovieVector3, expected: IAutoMovieVector3): boolean =>
+    AutoMovieCoreVector3.distance(actual, expected) <= AutoMovieCoreFilmTolerance.SITE;
+  const ANGLE: number = AutoMovieCoreFilmTolerance.SITE_ATTITUDE;
+  assert.deepEqual(
+    {
+      rear: [30, 15].map((pitch) => near(pitched(AutoMovieMotionEquine.rear({ ...phases(), pitch })), pitch, ANGLE)),
+      // Pesade 45 degrees, levade the middle of its 30 to 35 (IFCE Equipedia).
+      air: ([["pesade", 45], ["levade", 32.5]] as const).map(([air, pitch]) => near(pitched(AutoMovieMotionEquine.air({ ...phases(), air })), pitch, ANGLE)),
+      shift: [{ x: 0.1, y: 0, z: 0.05 }, { x: -0.05, y: -0.03, z: 0 }].map((shift) => nearVector(shifted(AutoMovieMotionEquine.shift({ ...phases(), shift })), shift)),
+      // The startle's cited drop and draw back (doi:10.5187/jast.2021.e51).
+      startle: nearVector(shifted(AutoMovieMotionEquine.startle(phases())), { x: 0, y: -0.05, z: -0.06 }),
+      // The baulk braces back and down against going forward, never sideways.
+      baulk: ((brace: IAutoMovieVector3) => brace.z < -AutoMovieCoreFilmTolerance.SITE && brace.y < 0 && Math.abs(brace.x) <= AutoMovieCoreFilmTolerance.SITE)(
+        shifted(AutoMovieMotionEquine.baulk(phases())),
+      ),
+      spin: [30, -15].map((degrees) => near(ended(AutoMovieMotionEquine.spin({ ...phases(), degrees, about: "haunches" })).turn, degrees, ANGLE)),
+      hop: [[2, 0.2], [1, 0.3]].map(([count, length]) => near(ended(AutoMovieMotionEquine.hop({ ...phases(), count: count!, length: length! })).ahead, count! * length!, AutoMovieCoreFilmTolerance.SITE)),
+    },
+    {
+      rear: [true, true],
+      air: [true, true],
+      shift: [true, true],
+      startle: true,
+      baulk: true,
+      spin: [true, true],
+      hop: [true, true],
+    },
+  );
 });
 
 /** Idle repeats its authored habits over the standing window and seed. */

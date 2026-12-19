@@ -1,18 +1,26 @@
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
+  IAutoMovieComposition,
   IAutoMovieMotionHumanAssistedTransfer,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCueTrack,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanFormationMember,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieScheduleCue,
   IAutoMovieSteerCrowd,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
+import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
+import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
+import { readMotionFeatureInstant } from "../../../../executable/cases/feature/readMotionFeatureInstant";
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";
+import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 import { readMotionFinding } from "../../../../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
 import {
@@ -22,6 +30,8 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanVariation,
 } from "../../../../index";
+import { AutoMovieMotionHumanGait } from "../../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
+import { AutoMovieMotionHumanCue } from "../../perform/AutoMovieMotionHumanCue";
 
 let body: Awaited<ReturnType<typeof humanFixtureBody>>;
 
@@ -29,18 +39,75 @@ beforeAll(async (): Promise<void> => {
   body = await humanFixtureBody("m-average");
 });
 
+/** The metres between the two files of {@link FORMATION}. */
+const LATERAL: number = 1;
+
 const FORMATION: IAutoMovieMotionHumanFormation = {
   blocks: [{
     layout: {
       kind: "line",
       ranks: 1,
       files: 2,
-      spacing: { lateral: 1, depth: 1 },
+      spacing: { lateral: LATERAL, depth: 1 },
     },
     count: 2,
   }],
   frame: { kind: "fixed", at: { x: 0, y: 0, z: 0 }, heading: 0 },
 };
+
+/** The end of the film. */
+const END: IMotionFeatureCase.Span = { type: "at", instants: [{ type: "film", bound: "end" }] };
+
+/** A member's played walk. */
+interface IWalked {
+  /** The film second of its first toe-off. */
+  departs: number;
+
+  /** The film second of its last footfall. */
+  arrives: number;
+
+  /** The floor metres its hips go from the film's start to its end. */
+  distance: number;
+}
+
+/** A member's played walk, or why the case did not play it. */
+function walked(feature: IMotionFeatureCase, subject: string): IWalked | string {
+  const film = playMotionFeatureCase(feature);
+  if (!film.success) return film.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("; ");
+  const at = (event: string): number | string =>
+    readMotionFeatureInstant(film.value, { type: "event", subject, event, action: "walk" });
+  const offs: readonly number[] = [at("leftToeOff1"), at("rightToeOff1")].filter(
+    (time): time is number => typeof time === "number",
+  );
+  const arrives: number | string = at("lastFootfall");
+  if (offs.length === 0) return `${subject} takes no step`;
+  if (typeof arrives === "string") return arrives;
+  const hips = (time: number): IAutoMovieVector3 =>
+    film.value.bones(subject)(time)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
+  const [from, to] = [hips(0), hips(film.value.end)];
+  return { departs: Math.min(...offs), arrives, distance: Math.hypot(to.x - from.x, to.z - from.z) };
+}
+
+/**
+ * A member's walk keeping the one slot that stands on a group frame. The walk
+ * reads its end and its way from the station, so `to` only names the mark.
+ */
+function keep(frame: IAutoMovieMotionHumanFormationMember, to: IAutoMovieVector3): IAutoMovieComposition {
+  return AutoMovieMotionHumanChain.subject(frame.subject).play({
+    name: "walk",
+    template: AutoMovieMotionHumanGait.walk,
+    params: {
+      to,
+      station: {
+        formation: {
+          blocks: [{ layout: { kind: "line", ranks: 1, files: 1, spacing: { lateral: LATERAL, depth: 1 } }, count: 1 }],
+          frame,
+        },
+        slot: 0,
+      },
+    },
+  }).node;
+}
 
 function ensemble(count: number = 2, seed: string = "group"): IAutoMovieMotionHumanEnsemble.IInput {
   return { id: "team", seed, count, bodies: [body], formation: FORMATION };
@@ -133,163 +200,263 @@ describe("AutoMovieMotionHumanGroup", () => {
     assert.equal(selected.end, undefined);
   });
 
-  test("declares the queue's exit, start, delay and walker order for every member", () => {
-    const exit = { x: 2, y: 0, z: 3 };
-    const on = { of: "door", event: "release", index: 1 };
-    const frames = AutoMovieMotionHumanGroup.queue({
-      ensemble: ensemble(3),
-      exit,
-      time: on,
-      delay: 0.4,
+  test("queue walks the head out to the exit and steps the follower up into the head's place, and is refused when released on a cue track the film lacks", () => {
+    const exit: IAutoMovieVector3 = { x: 0, y: 0, z: 2 };
+    const head: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const queued = (
+      name: string,
+      time: Parameters<typeof AutoMovieMotionHumanGroup.queue>[0]["time"],
+      promises: IMotionFeatureCase["promises"],
+      delay?: number,
+    ): IMotionFeatureCase => ({
+      name,
+      performers: [
+        { subject: "team.0", body: "m-average", at: head },
+        { subject: "team.1", body: "m-average", at: { x: 0, y: 0, z: -1 } },
+      ],
+      composition: {
+        type: "parallel",
+        parts: AutoMovieMotionHumanGroup.queue({
+          ensemble: { id: "team", seed: "group", count: 2, bodies: [body] },
+          exit,
+          time,
+          ...(delay === undefined ? {} : { delay }),
+        }).map((frame, member) => keep(frame, member === 0 ? exit : head)),
+      },
+      promises,
     });
-    assert.deepEqual(frames.map(({ subject }) => subject), ["team.0", "team.1", "team.2"]);
-    assert.ok(frames.every(({ kind }) => kind === "member"));
-    for (const frame of frames) {
-      assert.equal(frame.group, frames[0]!.group);
-      assert.equal(frame.group.type, "group");
-      const spacing = frame.group.spacing;
-      assert.equal(spacing.type, "advancing");
-      assert.deepEqual(spacing.members.map(({ subject }) => subject), ["team.0", "team.1", "team.2"]);
-      assert.deepEqual(spacing.exit, exit);
-      assert.deepEqual(spacing.start, on);
-      assert.equal(spacing.delay, 0.4);
-      assert.equal(spacing.pace.gait, "walk");
-      assert.equal(spacing.pace.seed, "group");
-      assert.equal(spacing.delay, 0.4);
-    }
-    assert.deepEqual(
-      AutoMovieMotionHumanGroup.queue({ ensemble: ensemble(3), exit, time: 1 }),
-      AutoMovieMotionHumanGroup.queue({ ensemble: ensemble(3), exit, time: 1 }),
+    const advanced: IMotionFeatureCase["promises"] = [
+      { type: "meet", a: { type: "root", subject: "team.0" }, b: { type: "world", point: exit }, during: END, on: "floor" },
+      { type: "meet", a: { type: "root", subject: "team.1" }, b: { type: "world", point: head }, during: END, on: "floor" },
+    ];
+    const DELAY: number = 2;
+    const delayed: IMotionFeatureCase = queued("group-queue-delay", 1, advanced, DELAY);
+    const [leader, waiter, prompt] = [walked(delayed, "team.0"), walked(delayed, "team.1"), walked(queued("group-queue-prompt", 1, advanced), "team.1")];
+    playHumanOperand.keeps(
+      [
+        queued("group-queue-advance", 1, advanced),
+        delayed,
+        queued("group-queue-no-track", { of: "desk", event: "release", index: 0 }, [
+          { type: "refuse", axis: "group.spacing.start.of", value: "desk" },
+        ]),
+      ],
+      {
+        "the follower waits the delay out after the head sets off": [
+          typeof leader === "string" || typeof waiter === "string" ? [leader, waiter] : waiter.departs >= leader.departs + DELAY,
+          true,
+        ],
+        "the delay sets the follower off later than none does": [
+          typeof prompt === "string" || typeof waiter === "string" ? [prompt, waiter] : waiter.departs > prompt.departs,
+          true,
+        ],
+      },
     );
-    const noDelay = AutoMovieMotionHumanGroup.queue({ ensemble: ensemble(2), exit, time: 1 });
-    const spacing = noDelay[0]!.group.spacing;
-    assert.equal(spacing.type, "advancing");
-    if (spacing.type === "advancing") assert.equal(spacing.delay, undefined);
   });
 
-  test("declares each crowd member's goals, gait, window, latency, obstacles, panic and together groups", () => {
-    const goals = [
-      [{ x: 1, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }],
-      [{ x: 1, y: 0, z: 1 }],
-    ];
-    const obstacle: IAutoMovieMotionHumanObstacle = {
-      subject: "wall",
+  test("crowd walks members past one another and round an obstacle to their goals, keeps a set together, sets out by its latency, hurries in a panic and refuses a set that overlaps", () => {
+    type Crowd = Parameters<typeof AutoMovieMotionHumanGroup.crowd>[0];
+    const crowded = (
+      name: string,
+      at: readonly IAutoMovieVector3[],
+      goals: readonly IAutoMovieVector3[],
+      promises: IMotionFeatureCase["promises"],
+      options: Partial<Omit<Crowd, "ensemble" | "goals" | "start" | "end">> = {},
+    ): IMotionFeatureCase => ({
+      name,
+      performers: at.map((place, member) => {
+        const goal: IAutoMovieVector3 = goals[member]!;
+        return { subject: `team.${member}`, body: "m-average", at: place, yaw: (Math.atan2(goal.x - place.x, goal.z - place.z) * 180) / Math.PI };
+      }),
+      composition: {
+        type: "parallel",
+        parts: AutoMovieMotionHumanGroup.crowd({
+          ensemble: { id: "team", seed: "group", count: at.length, bodies: [body] },
+          goals: goals.map((goal) => [goal]),
+          gait: "walk",
+          start: 0,
+          end: 8,
+          ...options,
+        }).map((frame, member) => keep(frame, goals[member]!)),
+      },
+      promises,
+    });
+    const reached = (goals: readonly IAutoMovieVector3[]): IMotionFeatureCase["promises"] =>
+      goals.map((goal, member) => ({
+        type: "meet" as const,
+        a: { type: "root" as const, subject: `team.${member}` },
+        b: { type: "world" as const, point: goal },
+        during: END,
+        on: "floor" as const,
+      }));
+    const starts: readonly IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }, { x: 0.2, y: 0, z: 4 }];
+    const goals: readonly IAutoMovieVector3[] = [{ x: 0, y: 0, z: 4 }, { x: 0.2, y: 0, z: 0 }];
+    // A post 0.4 m square on the straight way.
+    const post: IAutoMovieMotionHumanObstacle = {
+      subject: "post",
       footprint: [
-        { x: 4, y: 0, z: -1 },
-        { x: 5, y: 0, z: -1 },
-        { x: 5, y: 0, z: 1 },
-        { x: 4, y: 0, z: 1 },
+        { x: -0.2, y: 0, z: 1.8 },
+        { x: 0.2, y: 0, z: 1.8 },
+        { x: 0.2, y: 0, z: 2.2 },
+        { x: -0.2, y: 0, z: 2.2 },
       ],
       bottom: 0,
       top: 2,
     };
-    const panic: IAutoMovieSteerCrowd.IPanic = {
-      body: 1,
-      friction: 0.5,
-      speed: 1.5,
-    };
-    const frames = AutoMovieMotionHumanGroup.crowd({
-      ensemble: ensemble(),
-      goals,
-      gait: "run",
-      start: 1,
-      end: 4,
-      latency: { mean: 0.2, spread: 0.05 },
-      obstacles: [obstacle],
-      panic,
-      groups: [{ index: 0, members: [0, 1] }],
-    });
-    assert.deepEqual(frames.map(({ subject }) => subject), ["team.0", "team.1"]);
-    assert.equal(frames[0]!.group, frames[1]!.group);
-    const spacing = frames[0]!.group.spacing;
-    assert.equal(spacing.type, "avoiding");
-    assert.deepEqual(spacing.members.map(({ subject, goals: memberGoals }) => ({ subject, goals: memberGoals })), [
-      { subject: "team.0", goals: goals[0] },
-      { subject: "team.1", goals: goals[1] },
-    ]);
-    assert.equal(spacing.pace.gait, "run");
-    assert.equal(spacing.start, 1);
-    assert.equal(spacing.end, 4);
-    assert.deepEqual(spacing.latency, { mean: 0.2, spread: 0.05 });
-    assert.deepEqual(spacing.obstacles, [obstacle]);
-    assert.deepEqual(spacing.flight, panic);
-    assert.deepEqual(spacing.together, [["team.0", "team.1"]]);
-    const defaulted = AutoMovieMotionHumanGroup.crowd({
-      ensemble: ensemble(1),
-      goals: [[{ x: 0, y: 0, z: 0 }]],
-      gait: "walk",
-      start: 0,
-      end: 2,
-    });
-    const defaultSpacing = defaulted[0]!.group.spacing;
-    assert.equal(defaultSpacing.type, "avoiding");
-    if (defaultSpacing.type === "avoiding") {
-      assert.equal(defaultSpacing.latency, "reaction");
-      assert.equal(defaultSpacing.obstacles, undefined);
-      assert.equal(defaultSpacing.flight, undefined);
-      assert.equal(defaultSpacing.together, undefined);
-    }
+    // Two side by side, the second keeping its offset to the first one's goal.
+    const pair: readonly IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }, { x: 0.8, y: 0, z: 0 }];
+    // Helbing, Farkas and Vicsek 2000 (Nature 407:487): k = 1.2e5 kg/s^2 and
+    // kappa = 2.4e5 kg/(m s) over m = 80 kg, a desired speed of 5 m/s.
+    const panic: IAutoMovieSteerCrowd.IPanic = { body: 1.2e5 / 80, friction: 2.4e5 / 80, speed: 5 };
+    const [prompt, late, calm, hurried] = [
+      walked(crowded("group-crowd-prompt", starts, goals, reached(goals), { latency: { mean: 0.2, spread: 0.05 } }), "team.0"),
+      walked(crowded("group-crowd-late", starts, goals, reached(goals), { latency: { mean: 1.5, spread: 0.05 } }), "team.0"),
+      walked(crowded("group-crowd-calm", starts, goals, reached(goals), { gait: "run" }), "team.0"),
+      walked(crowded("group-crowd-panic", starts, goals, reached(goals), { gait: "run", panic }), "team.0"),
+    ];
+    playHumanOperand.keeps(
+      [
+        crowded("group-crowd-pass", starts, goals, reached(goals)),
+        crowded("group-crowd-post", [starts[0]!], [goals[0]!], [
+          ...reached([goals[0]!]),
+          {
+            type: "apart",
+            a: { type: "root", subject: "team.0" },
+            b: { type: "world", point: { x: 0, y: 0, z: 2 } },
+            during: { type: "between", from: { type: "film", bound: "start" }, to: { type: "film", bound: "end" } },
+            on: "floor",
+            minimum: 0.2,
+          },
+        ], { obstacles: [post] }),
+        // The second's own goal lies elsewhere; the set follows the first's.
+        crowded("group-crowd-together", pair, [{ x: 0, y: 0, z: 4 }, { x: 3, y: 0, z: 0 }], [
+          ...reached([{ x: 0, y: 0, z: 4 }, { x: 0.8, y: 0, z: 4 }]),
+        ], { groups: [{ index: 0, members: [0, 1] }] }),
+        crowded("group-crowd-overlap", [starts[0]!, { x: 0.1, y: 0, z: 0 }], goals, [
+          { type: "refuse", axis: "group.spacing.together", value: "team.0" },
+        ], { groups: [{ index: 0, members: [0, 1] }] }),
+      ],
+      {
+        "a longer latency sets a member out later": [
+          typeof prompt === "string" || typeof late === "string" ? [prompt, late] : late.departs > prompt.departs,
+          true,
+        ],
+        "a panic arrives no later than a calm crowd": [
+          typeof calm === "string" || typeof hurried === "string" ? [calm, hurried] : hurried.arrives <= calm.arrives,
+          true,
+        ],
+      },
+    );
   });
 
-  test("declares a manoeuvre per member with its named or authored drill, gait, pivot and arrival rule", () => {
-    const word = { type: "event" as const, event: "march" };
-    const square = AutoMovieMotionHumanGroup.manoeuvre(ensemble(), {
-      from: FORMATION,
-      to: FORMATION,
-      rule: "square",
-      on: word,
-      time: 2,
-    });
-    assert.deepEqual(square.map(({ member }) => member), [0, 1]);
-    for (const part of square) {
-      assert.equal(part.frame.kind, "member");
-      assert.equal(part.frame.group, square[0]!.frame.group);
-      assert.deepEqual(part.arrive, { front: "kneel", all: "stand" });
-      const spacing = part.frame.group.spacing;
-      assert.equal(spacing.type, "reforming");
-      assert.equal(spacing.from, FORMATION);
-      assert.equal(spacing.to, FORMATION);
-      assert.deepEqual(spacing.rule, {
-        assign: "order",
-        path: "straight",
-        order: "together",
-        arrive: { front: "kneel", all: "stand" },
-      });
-      assert.equal(spacing.gait, "march");
-      assert.equal(spacing.start, 2);
-      assert.equal(spacing.interval, 0.5);
-      assert.deepEqual(spacing.wheel, { pivot: "left", outward: 33, ordinary: 30 });
-      assert.equal(spacing.room, 3);
-      assert.equal(spacing.seed, "group");
-      assert.deepEqual(spacing.members.map(({ subject }) => subject), ["team.0", "team.1"]);
-    }
-    const custom = AutoMovieMotionHumanGroup.manoeuvre(ensemble(1), {
-      from: FORMATION,
-      to: FORMATION,
-      rule: {
-        assign: "nearest",
-        path: "steered",
-        order: "farFirst",
-        arrive: { rear: "kneel" },
+  // No service plays a reforming group yet (#5436).
+  test("manoeuvre re-forms a two-file line after the word: opens it, kneels the rank its drill or arrival names, wheels it about the named flank and runs it at a run", () => {
+    type Manoeuvre = Parameters<typeof AutoMovieMotionHumanGroup.manoeuvre>[1];
+    const open: number = 2 * LATERAL;
+    const wide: IAutoMovieMotionHumanFormation = {
+      ...FORMATION,
+      blocks: [{ ...FORMATION.blocks[0]!, layout: { kind: "line", ranks: 1, files: 2, spacing: { lateral: open, depth: 1 } } }],
+    };
+    // Two ranks of one file: member 0 in the front rank, member 1 in the rear.
+    const column: IAutoMovieMotionHumanFormation = {
+      ...FORMATION,
+      blocks: [{ ...FORMATION.blocks[0]!, layout: { kind: "line", ranks: 2, files: 1, spacing: { lateral: LATERAL, depth: 1 } } }],
+    };
+    // The same line wheeled a quarter turn toward a flank about that flank's member,
+    // which keeps its place: left turns the facing from +Z to +X, right to -X.
+    const wheeled = (pivot: "left" | "right"): IAutoMovieMotionHumanFormation => {
+      const heading: number = pivot === "left" ? 90 : -90;
+      const radians: number = (heading * Math.PI) / 180;
+      // The frame's left after the turn, +X before it.
+      const left = { x: Math.cos(radians), z: -Math.sin(radians) };
+      // File 0 on the left flank, file 1 on the right.
+      const flank: number = pivot === "left" ? 1 : -1;
+      return {
+        ...FORMATION,
+        frame: {
+          kind: "fixed",
+          at: { x: (flank * LATERAL) / 2 - (flank * left.x * LATERAL) / 2, y: 0, z: -(flank * left.z * LATERAL) / 2 },
+          heading,
+        },
+      };
+    };
+    const reformed = (
+      name: string,
+      props: Pick<Manoeuvre, "to" | "rule"> & Partial<Pick<Manoeuvre, "gait" | "pivot">>,
+      promises: IMotionFeatureCase["promises"],
+    ): IMotionFeatureCase => ({
+      name,
+      // A line block is centred on its files, file 0 on the frame's left (+X facing +Z).
+      performers: [
+        { subject: "team.0", body: "m-average", at: { x: LATERAL / 2, y: 0, z: 0 } },
+        { subject: "team.1", body: "m-average", at: { x: -LATERAL / 2, y: 0, z: 0 } },
+      ],
+      cues: { word: AutoMovieMotionHumanCue.instants({ instants: [{ label: "march", time: 1 }] }) },
+      composition: {
+        type: "parallel",
+        parts: AutoMovieMotionHumanGroup.manoeuvre(ensemble(2), {
+          from: FORMATION,
+          on: { of: "word", event: "march" },
+          time: 1,
+          gait: "walk",
+          ...props,
+        }).map(({ frame }) => keep(frame, { x: 0, y: 0, z: 0 })),
       },
-      on: word,
-      time: 0.5,
-      gait: "run",
-      pivot: "right",
+      promises,
     });
-    const stage = custom[0]!.frame.group.spacing;
-    assert.equal(stage.type, "reforming");
-    if (stage.type === "reforming") {
-      assert.equal(stage.gait, "run");
-      assert.equal(stage.wheel.pivot, "right");
-      assert.deepEqual(stage.rule, {
-        assign: "nearest",
-        path: "steered",
-        order: "farFirst",
-        arrive: { rear: "kneel" },
-      });
-    }
-    assert.deepEqual(custom[0]!.arrive, { rear: "kneel" });
+    const spaced = (metres: number, during: IMotionFeatureCase.Span): IMotionFeatureCase["promises"][number] => ({
+      type: "apart",
+      a: { type: "root", subject: "team.0" },
+      b: { type: "root", subject: "team.1" },
+      during,
+      on: "floor",
+      minimum: metres - AutoMovieCoreFilmTolerance.SITE,
+      maximum: metres + AutoMovieCoreFilmTolerance.SITE,
+    });
+    const opened: IMotionFeatureCase["promises"] = [
+      spaced(LATERAL, { type: "at", instants: [{ type: "film", bound: "start" }] }),
+      spaced(open, END),
+    ];
+    const ends = (front: "kneeling" | "standing", rear: "kneeling" | "standing"): IMotionFeatureCase["promises"] => [
+      { type: "end", subject: "team.0", base: front },
+      { type: "end", subject: "team.1", base: rear },
+    ];
+    const [left, right, walking, running] = [
+      reformed("group-manoeuvre-wheel-left", { to: wheeled("left"), rule: "wheel", pivot: "left" }, [spaced(LATERAL, END)]),
+      reformed("group-manoeuvre-wheel-right", { to: wheeled("right"), rule: "wheel", pivot: "right" }, [spaced(LATERAL, END)]),
+      reformed("group-manoeuvre-walk", { to: wide, rule: "extend" }, opened),
+      reformed("group-manoeuvre-run", { to: wide, rule: "extend", gait: "run" }, opened),
+    ];
+    const travel = (feature: IMotionFeatureCase) => [walked(feature, "team.0"), walked(feature, "team.1")] as const;
+    const [[leftPivot, leftOuter], [rightOuter, rightPivot], [walker], [runner]] = [travel(left), travel(right), travel(walking), travel(running)];
+    playHumanOperand.keeps(
+      [
+        walking,
+        reformed("group-manoeuvre-steered", { to: wide, rule: { assign: "nearest", path: "steered", order: "farFirst" } }, opened),
+        // The square's drill kneels the front rank and stands every other.
+        reformed("group-manoeuvre-square", { to: column, rule: "square" }, ends("kneeling", "standing")),
+        reformed("group-manoeuvre-rear-kneels", {
+          to: column,
+          rule: { assign: "order", path: "straight", order: "together", arrive: { rear: "kneel" } },
+        }, ends("standing", "kneeling")),
+        left,
+        right,
+        running,
+      ],
+      {
+        "a left wheel goes less far on its left flank than on its right": [
+          typeof leftPivot === "string" || typeof leftOuter === "string" ? [leftPivot, leftOuter] : leftPivot.distance < leftOuter.distance,
+          true,
+        ],
+        "a right wheel goes less far on its right flank than on its left": [
+          typeof rightPivot === "string" || typeof rightOuter === "string" ? [rightPivot, rightOuter] : rightPivot.distance < rightOuter.distance,
+          true,
+        ],
+        "at a run the line opens sooner than at a walk": [
+          typeof walker === "string" || typeof runner === "string" ? [walker, runner] : runner.arrives < walker.arrives,
+          true,
+        ],
+      },
+    );
   });
 
   test("places each member's wave rise, peak and down time from the front, direction, start, speed and width", () => {
