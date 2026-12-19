@@ -1,5 +1,7 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
+import { combine } from "../model-laws/combine";
+
 type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
 
 /**
@@ -23,6 +25,8 @@ export function skirtPoints(
   sign: 1 | -1,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const figure = (name: string): string => `${face}.${side}.${name}`;
+  // A right angle turned toward the quarter's side of the chart.
+  const across: number = combine([90, sign]);
   const darted: IAutoMovieGarmentDeclaration.IPresence = {
     figure: figure("intake"),
     positive: true,
@@ -118,7 +122,7 @@ export function skirtPoints(
       id: `${side}.waistOutHandle`,
       point: `${side}.waistOutAim`,
       about: `${side}.waist`,
-      degrees: -90 * sign,
+      degrees: -across,
     },
     // 149-151, which reaches the hip upright from the hem, the search starting
     // three quarters along the chord.
@@ -152,6 +156,8 @@ function dartPoints(
   when: IAutoMovieGarmentDeclaration.IPresence,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const figure = (name: string): string => `${face}.${side}.${name}`;
+  // A right angle turned toward the quarter's side of the chart.
+  const across: number = combine([90, sign]);
   // The curve the waist would take without the dart. Its places are read
   // by arc length, as `constructDart` takes `startDartAlpha` and `endDartAlpha`
   // from the path by `shiftAlong`, here from the centre.
@@ -172,7 +178,7 @@ function dartPoints(
       at: 0,
       plus: {
         [figure("centre")]: 1,
-        [figure("intake")]: sideways / 2,
+        [figure("intake")]: combine([0.5, sideways]),
       },
     },
   });
@@ -221,7 +227,7 @@ function dartPoints(
       when,
       point: `${side}.waistOutWholeAim`,
       about: `${side}.waist`,
-      degrees: -90 * sign,
+      degrees: -across,
     },
     chord("dartMouthIn", -1),
     chord("dartMouthOut", 1),
@@ -249,10 +255,10 @@ function dartPoints(
       when,
       point: `${side}.dartDownAim`,
       about: `${side}.dartMid`,
-      degrees: -90 * sign,
+      degrees: -across,
     },
-    ...handle("dartMouthIn", "centre", -90 * sign),
-    ...handle("dartMouthOut", `${side}.waist`, 90 * sign),
+    ...handle("dartMouthIn", "centre", -across),
+    ...handle("dartMouthOut", `${side}.waist`, across),
   ];
 }
 

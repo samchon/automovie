@@ -1,7 +1,9 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
+import { combine } from "../model-laws/combine";
 import { TITAN_BLOCK } from "./TITAN_BLOCK";
 
 type Construction = IAutoMovieGarmentDeclaration.Construction;
@@ -28,9 +30,18 @@ export function trouserPoints(
   const block = TITAN_BLOCK.centre[face];
   const id: string = `${side}.${face}`;
   const fork: string = `${id}.fork`;
-  const balance: number = TITAN_BLOCK.leg[face] / 2;
+  const balance: number = combine([0.5, TITAN_BLOCK.leg[face]]);
   // The leg's axis, a share of the seat.
-  const axis: number = 1 - TITAN_BLOCK.grainline * (1 + TITAN_BLOCK.fork);
+  const axis: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1 },
+        { factor: -1, powers: { grainline: 1 } },
+        { factor: -1, powers: { grainline: 1, fork: 1 } },
+      ],
+    },
+    { grainline: TITAN_BLOCK.grainline, fork: TITAN_BLOCK.fork },
+  );
   const shin = { figure: `${side}.shin`, positive: true };
   const point = (id: string, x: Coordinate, y: Coordinate): Construction => ({
     type: "point",
@@ -44,7 +55,10 @@ export function trouserPoints(
   });
   const seat = of({ [`${id}.seat`]: 1 });
   const across = (girth: string, sign: 1 | -1): Coordinate =>
-    of({ [`${id}.seat`]: axis, [`${side}.${girth}`]: sign * balance });
+    of({
+      [`${id}.seat`]: axis,
+      [`${side}.${girth}`]: combine([sign, balance]),
+    });
   // The whole leg of the front moves to meet the back's, `front.mjs` 117-136.
   const height = (
     plus: Readonly<Record<string, number>>,

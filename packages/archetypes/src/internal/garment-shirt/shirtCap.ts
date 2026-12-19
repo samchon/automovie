@@ -1,5 +1,7 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
+import { combine } from "../model-laws/combine";
 import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
 
 type Construction = IAutoMovieGarmentDeclaration.Construction;
@@ -47,10 +49,34 @@ export function shirtCap(
   });
   // 38-45.
   const out = (side: 1 | -1, share: number): Coordinate => {
-    const reach: number = (side * sign * share) / 2;
+    const values = { side, sign, share, width, height };
     return {
       at: 0,
-      plus: { [girth]: reach * width, [tall]: (reach * (1 - width)) / height },
+      plus: {
+        [girth]: AutoMovieCoreModelCompiler.derive(
+          {
+            terms: [
+              { factor: 0.5, powers: { side: 1, sign: 1, share: 1, width: 1 } },
+            ],
+          },
+          values,
+        ),
+        [tall]: AutoMovieCoreModelCompiler.derive(
+          {
+            terms: [
+              {
+                factor: 0.5,
+                powers: { side: 1, sign: 1, share: 1, height: -1 },
+              },
+              {
+                factor: -0.5,
+                powers: { side: 1, sign: 1, share: 1, width: 1, height: -1 },
+              },
+            ],
+          },
+          values,
+        ),
+      },
     };
   };
   // 29-36.
@@ -123,10 +149,10 @@ export function shirtCap(
           id,
           point: `${id}.aim`,
           about: `${id}.base`,
-          degrees: aside * sign,
+          degrees: combine([aside, sign]),
         },
-        ...handle("before", before, along * sign),
-        ...handle("after", after, -along * sign),
+        ...handle("before", before, combine([along, sign])),
+        ...handle("after", after, combine([-along, sign])),
       ];
     }),
     { type: "cross", id: "crown", curve: over, x: 0 },

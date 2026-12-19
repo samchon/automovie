@@ -8,6 +8,7 @@ import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { combine } from "../model-laws/combine";
 import { trouserFigures } from "./trouserFigures";
 import { trouserPoints } from "./trouserPoints";
 
@@ -240,7 +241,7 @@ function piece(
     placement: {
       pivot: top("fork"),
       translation: {
-        x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
+        x: combine([side === "left" ? 1 : -1, GARMENT_STAND.middle]),
         y: { at: 0, plus: { rise: -1 } },
         z: GARMENT_STAND.bottoms[face],
       },

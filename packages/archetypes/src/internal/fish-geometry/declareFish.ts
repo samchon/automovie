@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
+import { combine } from "../model-laws/combine";
 import { FISH_SEGMENTS } from "./FISH_SEGMENTS";
 
 /**
@@ -25,15 +26,37 @@ export function declareFish(
   const { length } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeFish.DrawnDimension, number>
   >;
-  const step: number = (PEDUNCLE / FISH_SEGMENTS) * length;
-  const axis: number = (DEPTH / 2) * length;
+  /** `factor` times a share of the length, metres. */
+  const ofLength = (share: number, factor: number = 1): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { share: 1, length: 1 } }] },
+      { share, length },
+    );
+  /** Half a greatest measure's share of the length, at a joint's profile. */
+  const across = (profile: number, greatest: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          {
+            factor: 0.5,
+            powers: { profile: 1, greatest: 1, length: 1, deepest: -1 },
+          },
+        ],
+      },
+      { profile, greatest, length, deepest: DEEPEST },
+    );
+  const step: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { peduncle: 1, length: 1, links: -1 } }] },
+    { peduncle: PEDUNCLE, length, links: FISH_SEGMENTS },
+  );
+  const axis: number = ofLength(DEPTH, 0.5);
   const depths: readonly number[] = PROFILE.map(
-    (share: number): number => share * axis,
+    (profile: number): number => across(profile, DEPTH),
   );
   const widths: readonly number[] = PROFILE.map(
-    (share: number): number => ((share * WIDTH) / 2) * length,
+    (profile: number): number => across(profile, WIDTH),
   );
-  const thickness: number = FIN_THICKNESS * length;
+  const thickness: number = ofLength(FIN_THICKNESS);
   const aft: number = -step;
   const parts: IAutoMovieModelElement[] = [];
   const connections: IAutoMovieModelConnection[] = [];
@@ -78,8 +101,8 @@ export function declareFish(
 
   // The median fins' outlines run back from their roots and up.
   const peduncle: number = depths[FISH_SEGMENTS]!;
-  const tail: number = (1 - PEDUNCLE) * length;
-  const spread: number = (CAUDAL_SPREAD / 2) * length;
+  const tail: number = combine([1, length], [-1, ofLength(PEDUNCLE)]);
+  const spread: number = ofLength(CAUDAL_SPREAD, 0.5);
   parts.push(
     {
       id: "dorsal-fin",
@@ -90,8 +113,8 @@ export function declareFish(
           { x: 0, y: depths[DORSAL]! },
           { x: step, y: depths[DORSAL + 1]! },
           {
-            x: 0.3 * step,
-            y: depths[DORSAL]! + FIN_HEIGHT * length,
+            x: combine([0.3, step]),
+            y: combine([1, depths[DORSAL]!], [FIN_HEIGHT, length]),
           },
         ],
         holes: [],
@@ -130,10 +153,10 @@ export function declareFish(
   );
 
   // The pectoral fins lie behind the gills, on the head.
-  const pectoral: number = PECTORAL * length;
-  const down: number = -0.5 * depths[1]!;
+  const pectoral: number = ofLength(PECTORAL);
+  const down: number = combine([-0.5, depths[1]!]);
   for (const [side, x] of SIDES) {
-    const out: number = x * pectoral;
+    const out: number = combine([x, pectoral]);
     parts.push({
       id: `${side}-pectoral-fin`,
       color: FIN,
@@ -146,7 +169,7 @@ export function declareFish(
       parent: {
         part: "segment-0",
         align: { z: "min" },
-        offset: { x: x * widths[1]!, y: down },
+        offset: { x: combine([x, widths[1]!]), y: down },
       },
       child: { part: `${side}-pectoral-fin` },
     });
@@ -195,8 +218,8 @@ const OCTAGON = [
  * peduncle, of their greatest: a narrow snout, the deepest body a third of the
  * way back, and the peduncle narrowing to the tail. Provisional outline values
  * read off a trout's outline; no measurement supports them. Each is taken of
- * the deepest, a third of the way back, so that joint has the greatest depth
- * and width and the belly there rests on `Y = 0`.
+ * `DEEPEST`, a third of the way back, so that joint has the greatest depth and
+ * width and the belly there rests on `Y = 0`.
  */
 const PROFILE: readonly number[] = [
   0.3,
@@ -206,7 +229,10 @@ const PROFILE: readonly number[] = [
   0.85 - 1 / 6,
   0.85 - 1 / 3,
   0.35,
-].map((value: number): number => value / (0.3 + 2 / 3));
+];
+
+/** The deepest of `PROFILE`, a third of the way back. */
+const DEEPEST: number = 0.3 + 2 / 3;
 
 /**
  * FishBase's Bayesian length-weight relation for Oncorhynchus mykiss, `W = a
