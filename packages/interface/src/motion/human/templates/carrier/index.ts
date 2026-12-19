@@ -4,7 +4,6 @@ export type * from "./IAutoMovieMotionHumanBikeTransfer";
 export type * from "./IAutoMovieMotionHumanClaspMounted";
 export type * from "./IAutoMovieMotionHumanClaspSavedMounted";
 export type * from "./IAutoMovieMotionHumanDrawFromCarrier";
-export type * from "./IAutoMovieMotionHumanMountRider";
 export type * from "./IAutoMovieMotionHumanMounted";
 export type * from "./IAutoMovieMotionHumanRide";
 export type * from "./IAutoMovieMotionHumanRideEquestrianSingleStride";

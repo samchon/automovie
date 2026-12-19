@@ -1,15 +1,6 @@
-export type * from "./IAutoMovieMotionHumanAudit";
-export type * from "./IAutoMovieMotionHumanAuditContact";
-export type * from "./IAutoMovieMotionHumanAuditContinuity";
-export type * from "./IAutoMovieMotionHumanAuditDifference";
 export type * from "./IAutoMovieMotionHumanAuditMeasure";
 export type * from "./IAutoMovieMotionHumanAuditMotion";
 export type * from "./IAutoMovieMotionHumanAuditPartner";
-export type * from "./IAutoMovieMotionHumanAuditRange";
-export type * from "./IAutoMovieMotionHumanAuditReach";
-export type * from "./IAutoMovieMotionHumanAuditReturn";
-export type * from "./IAutoMovieMotionHumanAuditSpin";
-export type * from "./IAutoMovieMotionHumanAuditStroke";
 export type * from "./IAutoMovieMotionHumanAuditTangle";
 export type * from "./IAutoMovieMotionHumanAuditTangleModel";
 export type * from "./IAutoMovieMotionHumanAuditTiming";

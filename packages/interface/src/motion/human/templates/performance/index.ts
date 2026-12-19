@@ -8,7 +8,6 @@ export type * from "./IAutoMovieMotionHumanConduct";
 export type * from "./IAutoMovieMotionHumanCymbalStrike";
 export type * from "./IAutoMovieMotionHumanGuitarChord";
 export type * from "./IAutoMovieMotionHumanGuitarNote";
-export type * from "./IAutoMovieMotionHumanInstrument";
 export type * from "./IAutoMovieMotionHumanPianoPedal";
 export type * from "./IAutoMovieMotionHumanPianoPerformance";
 export type * from "./IAutoMovieMotionHumanPianoScore";

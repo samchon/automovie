@@ -28,7 +28,6 @@ export type * from "./IAutoMovieMotionHumanPerformanceAim";
 export type * from "./IAutoMovieMotionHumanPerformanceHold";
 export type * from "./IAutoMovieMotionHumanPerformanceSoft";
 export type * from "./IAutoMovieMotionHumanPerformanceState";
-export type * from "./IAutoMovieMotionHumanPlanMotionCaptureInstants";
 export type * from "./IAutoMovieMotionHumanPlayback";
 export type * from "./IAutoMovieMotionHumanPlaybackAttachment";
 export type * from "./IAutoMovieMotionHumanPrepared";
