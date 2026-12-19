@@ -3,6 +3,7 @@ export * from "./AutoMovieMotionCompiler";
 export * from "./AutoMovieMotionCueCompiler";
 export * from "./AutoMovieMotionFactory";
 export * from "./AutoMovieMotionFrameCompiler";
+export * from "./AutoMovieMotionGarmentCompiler";
 export * from "./AutoMovieMotionLayerCompiler";
 export * from "./AutoMovieMotionObjectCompiler";
 export * from "./AutoMovieMotionPlaybackCompiler";
