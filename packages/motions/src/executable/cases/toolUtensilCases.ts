@@ -129,7 +129,7 @@ export function toolUtensilCases(
           params: {
             chopsticks: "tool",
             side: "right",
-            indexSite: "pinch",
+            indexSite: "index",
             pinchSeconds: 0.3,
             dwellSeconds: 0.3,
             openSeconds: 0.4,
