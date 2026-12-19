@@ -272,6 +272,65 @@ describe("garmentBarrier", () => {
     assert.ok(nearParallel !== null && nclose(nearParallel, 0.5, 1e-6), String(nearParallel));
   });
 
+  it("keeps equality at both ends of a step for every closest feature", () => {
+    // Each pair reaches minDistance 1/2 exactly at one end, by its named feature.
+    const cases: readonly (readonly [string, boolean, readonly number[], readonly number[]])[] = [
+      // A point over the triangle's interior.
+      ["face", false, [0.25, 0.25, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0], [0.25, 0.25, 0.5, 0, 0, 0, 1, 0, 0, 0, 1, 0]],
+      // A point in the triangle's plane, outside its edge along X.
+      ["edge", false, [0.5, -1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0], [0.5, -0.5, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0]],
+      // Two crossing edges with interior closest points.
+      ["edges", true, [-1, 0, 0, 1, 0, 0, 0, -1, 1, 0, 1, 1], [-1, 0, 0, 1, 0, 0, 0, -1, 0.5, 0, 1, 0.5]],
+    ];
+    for (const [name, edges, far, near] of cases) {
+      const time = edges ? garmentEdgeEdgeTime : garmentPointTriangleTime;
+      assert.equal(time(Float64Array.from(far), Float64Array.from(near), 0.5), 1, name);
+      assert.equal(time(Float64Array.from(near), Float64Array.from(far), 0.5), 0, name);
+      // Short of the distance by one part in 1e9, neither end touches it.
+      const short: number = 0.5 * (1 - 1e-9);
+      assert.equal(time(Float64Array.from(far), Float64Array.from(near), short), null, name);
+    }
+  });
+
+  it("keeps an interior contact that precedes a nearly parallel instant", () => {
+    // Millimetre edges: B, its height 1 - 2t mm over A, turns about the normal
+    // of A and passes within the source's 1e-8 cross norm of parallel for
+    // 7e-5 either side of t = 0.4998, where it nearly crosses A. Its line's
+    // closest point stays within a sixth of A's half length of the middle, so
+    // the edges reach 0.5 mm at t = 0.25 with interior closest points and stay
+    // within it past the parallel instant. Their ends reach 0.5 mm only near
+    // t = 0.45.
+    const a: number = 1e-3;
+    const w: number = 2.4e-3;
+    const at = (t: number): number[] => {
+      const height: number = a * (1 - 2 * t);
+      const turn: number = 10 * (t - 0.4998);
+      return [-a, 0, 0, a, 0, 0, -a, height - a * w, -a * turn, a, height + a * w, a * turn];
+    };
+    const time = garmentEdgeEdgeTime(Float64Array.from(at(0)), Float64Array.from(at(1)), a / 2);
+    assert.ok(time !== null && nclose(time, 0.25, 1e-4), String(time));
+  });
+
+  it("stops a point over a triangle that turns during the step", () => {
+    // The triangle's corners move by up to 0.4 against its 0.3 size, so its
+    // normal turns. The point comes within the target over the face's
+    // interior by t = 0.4375 and stays outside every edge's and corner's.
+    const start: readonly number[] = [
+      -0.09576714970171452, 0.07956994278356433, -0.1465609984472394,
+      -0.18143002372235062, 0.08419074350968003, 0.0917676392942667,
+      0.06588523909449577, 0.1220309547148645, 0.06932394895702601,
+      0.18337044697254898, -0.012325828801840544, -0.15575919449329378,
+    ];
+    const steps: readonly number[] = [
+      0.0969735959544778, -0.03633949458599091, 0.19162863176316025,
+      0.048446956835687165, -0.2403186995536089, -0.2945200925692916,
+      -0.1188702343031764, 0.11210088357329369, -0.28791578505188226,
+      -0.35757352132350206, -0.27672662399709225, 0.20504561830312015,
+    ];
+    const time: number = advanceGarmentPair(false, FIRST, start, steps, 0.0005, 1);
+    assert.ok(time < 0.4375, String(time));
+  });
+
   it("retries a time below one microsecond against the offset and scales it", () => {
     const point: readonly number[] = [0.2, 0.1000001, 0.2, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     const fall: readonly number[] = [0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -346,15 +405,21 @@ describe("garmentBarrier", () => {
         : pointTriangle(at(0), at(1), at(2), at(3));
     };
     const vertices = [0, 1, 2, 3];
-    for (let iter: number = 0; iter < 160; ++iter) {
+    // Pairs stopped before their limit and pairs let through it, by kind. Short
+    // steps mostly pass the pruning bound; steps as long as the pose let the
+    // root solver decide most pairs.
+    const stopped: [number, number] = [0, 0];
+    const passed: [number, number] = [0, 0];
+    for (let iter: number = 0; iter < 320; ++iter) {
       const edges: boolean = iter % 2 === 0;
+      const reach: number = iter % 4 < 2 ? 0.1 : 0.8;
       const start: number[] = new Array<number>(12).fill(0);
       const steps: number[] = new Array<number>(12).fill(0);
       for (let i: number = 0; i < 4; ++i) {
         const p = point();
         for (let k: number = 0; k < 3; ++k) {
           start[3 * i + k] = p[k]!;
-          steps[3 * i + k] = (rnd() - 0.5) * 0.1;
+          steps[3 * i + k] = (rnd() - 0.5) * reach;
         }
       }
       if (edges && iter % 10 === 0) {
@@ -378,9 +443,11 @@ describe("garmentBarrier", () => {
           `overshoot at ${iter} t=${sampleTime} time=${time}`);
       }
       if (time < limit) {
+        ++stopped[edges ? 1 : 0];
         assert.ok(distance(edges, vertices, start, steps, time) <= target + 1e-6,
           `missed root at ${iter} time=${time}`);
       } else {
+        ++passed[edges ? 1 : 0];
         for (let sample: number = 0; sample <= 64; ++sample) {
           const sampleTime: number = limit * sample / 64;
           assert.ok(distance(edges, vertices, start, steps, sampleTime) >= target - tolerance,
@@ -388,6 +455,9 @@ describe("garmentBarrier", () => {
         }
       }
     }
+    // Both kinds meet both outcomes, so neither branch goes untested.
+    for (const kind of [0, 1])
+      assert.ok(stopped[kind]! > 0 && passed[kind]! > 0, JSON.stringify({ stopped, passed }));
   });
 
   it("stops a moving pair before its offset and admits a clear path", () => {

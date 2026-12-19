@@ -127,37 +127,40 @@ function garmentVertexFaceTime(
     length(subtract(v0, v2)),
     length(subtract(v0, v3)),
   );
+  // Skip added to the source: a point of the triangle moves as a convex
+  // combination of its corners, so the distance falls by at most `speed`
+  // over the step and a pair farther than that cannot reach `minDistance`.
   if (pointTriangleDistance(q0, q1, q2, q3) > minDistance + speed) return null;
   const e1: TimeInterval[] = [];
-  planePoly3D(
+  sidePoly3D(
     subtract(q0, q1),
-    cross(subtract(q3, q1), subtract(q2, q1)),
-    subtract(q3, q1),
     subtract(v0, v1),
-    cross(subtract(v3, v1), subtract(v2, v1)),
+    subtract(q3, q1),
     subtract(v3, v1),
+    subtract(q2, q1),
+    subtract(v2, v1),
     e1,
   );
   if (e1.length === 0) return null;
   const e2: TimeInterval[] = [];
-  planePoly3D(
+  sidePoly3D(
     subtract(q0, q2),
-    cross(subtract(q1, q2), subtract(q3, q2)),
-    subtract(q1, q2),
     subtract(v0, v2),
-    cross(subtract(v1, v2), subtract(v3, v2)),
+    subtract(q1, q2),
     subtract(v1, v2),
+    subtract(q3, q2),
+    subtract(v3, v2),
     e2,
   );
   if (e2.length === 0) return null;
   const e3: TimeInterval[] = [];
-  planePoly3D(
+  sidePoly3D(
     subtract(q0, q3),
-    cross(subtract(q2, q3), subtract(q1, q3)),
-    subtract(q2, q3),
     subtract(v0, v3),
-    cross(subtract(v2, v3), subtract(v1, v3)),
+    subtract(q2, q3),
     subtract(v2, v3),
+    subtract(q1, q3),
+    subtract(v1, v3),
     e3,
   );
   if (e3.length === 0) return null;
@@ -216,7 +219,19 @@ function edgeEdgeInteriorTime(
     raw,
   );
   if (raw.length === 0) return null;
-  let parallel: TimeInterval[] | undefined;
+  // CTCD.cpp:276-294 sorts each raw interval by the edge directions at its
+  // midpoint: nearly parallel ones only veto overlapping hits, because their
+  // barycentric conditions degenerate. The endpoint checks above them find
+  // the parallel contacts.
+  const coplane: TimeInterval[] = [];
+  const parallel: TimeInterval[] = [];
+  for (const interval of raw) {
+    const middle: number = (interval[0] + interval[1]) / 2;
+    const first: Point = add(subtract(q0, p0), scale(subtract(vq0, vp0), middle));
+    const second: Point = add(subtract(q1, p1), scale(subtract(vq1, vp1), middle));
+    (length(cross(first, second)) < PARALLEL_CROSS ? parallel : coplane).push(interval);
+  }
+  if (coplane.length === 0) return null;
   let earliest: number | null = null;
   const a0: TimeInterval[] = [];
   const a1: TimeInterval[] = [];
@@ -262,7 +277,7 @@ function edgeEdgeInteriorTime(
     b1,
   );
   if (b1.length === 0) return null;
-  for (const coplanar of raw)
+  for (const coplanar of coplane)
     for (const first of a0)
       for (const second of a1)
         for (const third of b0)
@@ -275,52 +290,11 @@ function edgeEdgeInteriorTime(
               fourth,
             ]);
             if (overlap === null) continue;
-            parallel ??= parallelIntervals(q0, p0, q1, p1, q0End, p0End, q1End, p1End);
+            // CTCD.cpp:351-360: a hit that overlaps a parallel interval is skipped.
             if (parallel.some((interval) => overlaps(interval, overlap))) continue;
             earliest = earliest === null ? overlap[0] : Math.min(earliest, overlap[0]);
           }
   return earliest;
-}
-
-/**
- * Time intervals where the two edge directions are parallel by CTCD's cross
- * norm threshold.
- *
- * CTCD.cpp tests its parallel criterion at one raw interval midpoint; testing
- * the same criterion over the whole linear motion avoids accepting the
- * degenerate barycentric equalities of a parallel endpoint.
- */
-function parallelIntervals(
-  q0: Point,
-  p0: Point,
-  q1: Point,
-  p1: Point,
-  q0End: Point,
-  p0End: Point,
-  q1End: Point,
-  p1End: Point,
-): TimeInterval[] {
-  const a0 = subtract(p0, q0);
-  const b0 = subtract(p1, q1);
-  const a1 = subtract(subtract(p0End, q0End), a0);
-  const b1 = subtract(subtract(p1End, q1End), b0);
-  const c0 = cross(a0, b0);
-  const c1 = add(cross(a1, b0), cross(a0, b1));
-  const c2 = cross(a1, b1);
-  const result: TimeInterval[] = [];
-  findIntervals(
-    [
-      dot(c2, c2),
-      2 * dot(c2, c1),
-      dot(c1, c1) + 2 * dot(c2, c0),
-      2 * dot(c1, c0),
-      dot(c0, c0) - PARALLEL_CROSS * PARALLEL_CROSS,
-    ],
-    4,
-    false,
-    result,
-  );
-  return result;
 }
 
 function vertexVertexTime(
@@ -333,6 +307,7 @@ function vertexVertexTime(
   const v1 = subtract(firstEnd, firstStart);
   const v2 = subtract(secondEnd, secondStart);
   const relative = subtract(v1, v2);
+  // Skip added to the source: the distance falls by at most the relative travel.
   if (length(subtract(firstStart, secondStart)) > minDistance + length(relative))
     return null;
   const a: number =
@@ -371,6 +346,7 @@ function vertexEdgeTime(
   const vac = subtract(v0, v1);
   const vcb = subtract(v2, v0);
   const speed: number = Math.max(length(vac), length(subtract(v0, v2)));
+  // Skip added to the source, bounded as for the triangle by the edge's ends.
   if (pointSegmentDistance(q0start, q1start, q2start) > minDistance + speed) return null;
   const e1: TimeInterval[] = [];
   findIntervals(
@@ -460,26 +436,39 @@ function barycentricPoly3D(
   );
 }
 
-function planePoly3D(
+/**
+ * Times at which a point lies on the triangle's side of one of its edges.
+ *
+ * CTCD.cpp:402-431 tests `p.((axb)xb)` >= 0, with `p` the point and `a`, `b`
+ * two edges from one corner, all moving linearly. Its `planePoly3D` carries
+ * the normal `a x b` as `a0 x b0 + t (va x vb)`, which drops the normal's
+ * linear term `t (a0 x vb + va x b0)` and puts its quadratic term in its
+ * place. A step that turns the triangle then misjudges the side, so the
+ * point can pass the offset over the triangle's interior unseen. This
+ * expands the same product with the whole normal, a quartic in time.
+ */
+function sidePoly3D(
   x10: Point,
-  x20: Point,
-  x30: Point,
   v10: Point,
-  v20: Point,
-  v30: Point,
+  xa: Point,
+  va: Point,
+  xb: Point,
+  vb: Point,
   result: TimeInterval[],
 ): void {
-  findIntervals(
-    [
-      dot(v10, cross(v20, v30)),
-      dot(x10, cross(v20, v30)) + dot(v10, cross(x20, v30)) + dot(v10, cross(v20, x30)),
-      dot(x10, cross(x20, v30)) + dot(x10, cross(v20, x30)) + dot(v10, cross(x20, x30)),
-      dot(x10, cross(x20, x30)),
-    ],
-    3,
-    true,
-    result,
-  );
+  const point: readonly Point[] = [x10, v10];
+  const normal: readonly Point[] = [
+    cross(xa, xb),
+    add(cross(xa, vb), cross(va, xb)),
+    cross(va, vb),
+  ];
+  const edge: readonly Point[] = [xa, va];
+  const ascending: number[] = [0, 0, 0, 0, 0];
+  for (let i: number = 0; i < 2; ++i)
+    for (let j: number = 0; j < 3; ++j)
+      for (let k: number = 0; k < 2; ++k)
+        ascending[i + j + k]! += dot(point[i]!, cross(normal[j]!, edge[k]!));
+  findIntervals(ascending.reverse(), 4, true, result);
 }
 
 function distancePoly3D(
@@ -521,11 +510,20 @@ function distancePoly3D(
  * Time intervals in [0, 1] where a polynomial has the requested sign.
  *
  * Polynomial coefficients descend by degree as in CTCD.cpp's `findIntervals`,
- * with `rpoly` replaced by the core's unit-interval root solver. The source's
- * sign bound skips polynomials that cannot take the requested sign on [0, 1].
- * Closed equality intervals sit at every root, including tangencies and the
- * endpoints; the source forms them from duplicate quadratic roots and its
- * `checkInterval(t, t, ...)`.
+ * with `rpoly` and `getQuadRoots` replaced by the core's unit-interval root
+ * solver. Above degree two the source's sign bound skips polynomials that
+ * cannot take the requested sign on [0, 1].
+ *
+ * The source keeps every closed interval between consecutive sorted roots
+ * whose midpoint has the sign, so a root where the sign changes closes the
+ * kept side. A root where it does not change has even multiplicity: there
+ * `getQuadRoots` (`D >= 0`) and `rpoly` return the root twice, and
+ * `checkInterval(t, t, ...)` keeps `[t, t]` because the polynomial is zero
+ * at it; a root at 0 or 1 gives `checkInterval(0, 0, ...)` or
+ * `checkInterval(1, 1, ...)` the same way. The core solver returns each
+ * distinct root once and certifies tangencies by an exact Sturm count, so a
+ * closed `[t, t]` at every root in [0, 1] keeps the same equalities without
+ * re-evaluating the rounded sign at the root.
  */
 function findIntervals(
   polynomial: readonly number[],
@@ -550,7 +548,7 @@ function findIntervals(
     if ((positive && value >= 0) || (!positive && value <= 0)) result.push([0, 1]);
     return;
   }
-  if (!couldHaveSign(reduced, reducedDegree, positive)) return;
+  if (reducedDegree > 2 && !couldHaveSign(reduced, reducedDegree, positive)) return;
   const ascending: readonly number[] = reduced.slice().reverse();
   const roots: readonly number[] = polynomialUnitRoots(ascending);
   const inner: number[] = roots.filter(
