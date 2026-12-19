@@ -15,13 +15,3 @@ export function declareModelSource(
 ): IAutoMovieEnvironmentModelSource {
   return "type" in model ? model : { type: "compiled", model };
 }
-
-/** The model or declaration identity that runs a finding about the supplied model. */
-export function declareModelName(
-  model: IAutoMovieModel | IAutoMovieEnvironmentModelSource,
-): string {
-  if (!("type" in model)) return model.id;
-  return model.type === "compiled"
-    ? model.model.id
-    : (model.declaration.id ?? model.declaration.dimensions.family);
-}
