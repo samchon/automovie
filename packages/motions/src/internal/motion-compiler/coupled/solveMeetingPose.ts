@@ -34,8 +34,8 @@ import type { IMeetingPoseSolution } from "./IMeetingPoseSolution";
  * `holosoma_retargeting/src/interaction_mesh_retargeter.py`). Contacts and
  * anchors are equalities, and joints stay within their ranges.
  *
- * Every role of the pose asks for the same solution, so it is kept by the
- * bodies and the declaration.
+ * Every role of the pose solves this same problem from the same bodies and
+ * declaration, so every role finds the same solution.
  *
  * @param bodies The performers' bodies, in the roles' order.
  * @param keys Each role's key pose, in the same order.
@@ -88,20 +88,6 @@ export function solveMeetingPose(
       ),
   );
 
-  const declaration: string = JSON.stringify([postures, held, points]);
-  const known: IKnown[] = SOLVED.get(bodies[0]!) ?? [];
-  SOLVED.set(bodies[0]!, known);
-  const found: IKnown | undefined = known.find(
-    (each: IKnown): boolean =>
-      each.declaration === declaration &&
-      each.bodies.length === bodies.length &&
-      each.bodies.every(
-        (body: IAutoMovieMotionHumanBody, role: number): boolean =>
-          body === bodies[role],
-      ),
-  );
-  if (found !== undefined) return found.solution;
-
   const people: readonly ReturnType<typeof createHumanGroupMember>[] =
     postures.map((posture: IAutoMovieMotionHumanPosture, role: number) =>
       createHumanGroupMember(bodies[role]!, posture, VARIABLES),
@@ -150,25 +136,13 @@ export function solveMeetingPose(
       ),
     ],
   });
-  const solution: IMeetingPoseSolution = {
+  return {
     postures: people.map(({ write }, role: number) =>
       write(solved.values[0]![role]!),
     ),
     violations: solved.violations,
   };
-  known.push({ bodies, declaration, solution });
-  return solution;
 }
-
-/** A solution and what it was made from. */
-interface IKnown {
-  readonly bodies: readonly IAutoMovieMotionHumanBody[];
-  readonly declaration: string;
-  readonly solution: IMeetingPoseSolution;
-}
-
-/** The solutions by the first role's body. */
-const SOLVED: WeakMap<IAutoMovieMotionHumanBody, IKnown[]> = new WeakMap();
 
 /** `InteractionMeshRetargeter.laplacian_weights`. */
 const MESH_WEIGHT: number = 10;

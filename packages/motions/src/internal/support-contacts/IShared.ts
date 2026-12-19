@@ -42,12 +42,12 @@ export interface IShared {
   /** Plan-local endpoint `pinFloor` cache keyed by pin/aim signature and posture. */
   pinFloorCache?: Map<string, Map<IAutoMovieMotionHumanPosture, ISupportPinFloor>>;
   /** Plan-local per-reader deduplication of held-leg endpoint lowest readings. */
-  legLowest?: WeakMap<
+  legLowest?: Map<
     IPrepareSupportHeldLegsReader,
     Map<IAutoMovieMotionHumanPosture, number>
   >;
   /** Plan-local per-reader deduplication of held-leg endpoint swivel seeds. */
-  legSeeds?: WeakMap<
+  legSeeds?: Map<
     IPrepareSupportHeldLegsReader,
     Map<
       IAutoMovieMotionHumanPosture,
