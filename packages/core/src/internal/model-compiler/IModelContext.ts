@@ -40,7 +40,7 @@ export interface IModelContext {
    * Surfaces compiled during this compilation by the form whose law made them.
    * This store dies with the context, so a shared form never retains one.
    */
-  readonly surfaces: WeakMap<IModelForm, IAutoMovieSweepSurface>;
+  readonly surfaces: Map<IModelForm, IAutoMovieSweepSurface>;
 
   /**
    * How far the model's frame rises for each anchor whose hanging part stands on

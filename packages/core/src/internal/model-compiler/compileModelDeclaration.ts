@@ -25,7 +25,7 @@ import { fragmentModel } from "./properties/fragmentModel";
 import { stretchModelLines } from "./properties/stretchModelLines";
 import { weighModel } from "./properties/weighModel";
 import { publishModelParts } from "./publishModelParts";
-import { sharedModelForms } from "./sharedModelForms";
+import { ModelFormCache } from "./ModelFormCache";
 
 /**
  * Compile a declaration: admit its ids, build and place its parts, then compute
@@ -34,12 +34,14 @@ import { sharedModelForms } from "./sharedModelForms";
  * Placement is the stage every other service reads, so findings up to it are
  * returned alone and those after it together.
  *
- * @param forms The forms already computed, shared with nested models.
+ * @param forms The forms already computed, shared with nested models. A caller
+ *   that compiles again after an edit passes the map it holds; otherwise the
+ *   compilation starts its own.
  */
 export function compileModelDeclaration(
   declaration: IAutoMovieModelDeclaration,
-  forms: Map<string, IModelForm> = sharedModelForms,
-): IAutoMovieResult<IModelCompilation, IAutoMovieArchetypeError, null> {
+  forms: Map<string, IModelForm> = new ModelFormCache(),
+):IAutoMovieResult<IModelCompilation, IAutoMovieArchetypeError, null> {
   const context: IModelContext = createModelContext(declaration, forms);
   const { errors } = context;
   if (errors.length !== 0) return { success: false, value: null, errors };

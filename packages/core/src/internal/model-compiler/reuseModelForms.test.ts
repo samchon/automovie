@@ -7,31 +7,13 @@ import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
 
-import { AutoMovieCoreModelCompiler } from "../../model/AutoMovieCoreModelCompiler";
 import type { IModelContext } from "./IModelContext";
 import type { IModelForm } from "./IModelForm";
 import { compileModelDeclaration } from "./compileModelDeclaration";
 import { ModelFormCache } from "./ModelFormCache";
 import { reuseModelForm } from "./reuseModelForm";
-import { sharedModelForms } from "./sharedModelForms";
 
 describe("model form reuse", () => {
-  test("the public compile holds forms behind it", () => {
-    sharedModelForms.clear();
-    const first = AutoMovieCoreModelCompiler.compile(boxes(0.4));
-    assert.equal(first.success, true);
-    const entries: number = sharedModelForms.size;
-    assert.ok(entries > 0);
-    const second = AutoMovieCoreModelCompiler.compile(boxes(0.4));
-    assert.equal(second.success, true);
-    assert.equal(sharedModelForms.size, entries);
-    assertClose(
-      second.success ? second.value : null,
-      first.success ? first.value : null,
-    );
-    sharedModelForms.clear();
-  });
-
   test("after one dimension changes, only a changed independent shape is formed", () => {
     const forms = new ModelFormCache();
     const first = compile(boxes(0.4), forms);
