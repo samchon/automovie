@@ -129,6 +129,51 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "length" } },
         within: 1e-9,
       },
+      {
+        name: "the blade stands on the ground",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["head"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the yoke rises from the shaft's end",
+        read: {
+          type: "distance",
+          from: { parts: ["shaft"], align: { y: "max" } },
+          to: { parts: ["yoke"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the yoke meets the grip bar's underside",
+        read: {
+          type: "distance",
+          from: { parts: ["yoke"], align: { y: "max" } },
+          to: { parts: ["grip"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the hand holds the D grip across its bar",
+        read: { type: "size", site: "grip", of: "length" },
+        equals: { read: { type: "extent", along: "x", parts: ["grip"] } },
+        within: 1e-9,
+      },
+      {
+        name: "the hand closes round the shaft's diameter on the bar",
+        read: { type: "size", site: "grip", of: "aperture" },
+        equals: { read: { type: "dimension", id: "shaftDiameter" } },
+        within: 1e-9,
+      },
     ],
   },
   "handheld-shovel-negative-shaft-refused": {

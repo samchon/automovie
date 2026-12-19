@@ -10,7 +10,7 @@ The implementation of `AutoMovieArchetypeBroom.create` reaches only `createBroom
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBroom.create` builds an upright broom whose head sweeps the floor. `swungCases.ts` case "swung-broom" checks that the broom rests at height zero, stands as tall as its `length` dimension, sweeps a 30 cm width, and has its sweeping face at the origin.
+The `AutoMovieArchetypeBroom.create` builds an upright broom whose head sweeps the floor. `swungCases.ts` case "swung-broom" checks that the broom rests at height zero, stands as tall as its `length` dimension, sweeps a 30 cm width, and has its sweeping face at the origin; that the face sweeps the head's full width; and that the shaft site spans the bare shaft from the head's top to the shaft's end.
 
 # src/models/props/tool/AutoMovieArchetypeCraftTool.ts#AutoMovieArchetypeCraftTool.create
 
@@ -192,7 +192,7 @@ The `AutoMovieArchetypeShovel.create` has no body work beyond `createShovelArche
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeShovel.create` builds an upright shovel standing on its blade's cutting edge. `handheldCases.ts` case "handheld-shovel" checks that the shovel rests at height zero, has its cutting edge at the origin, and is as long as its `length` dimension. Case "handheld-shovel-negative-shaft-refused" checks that a -0.03 m shaft diameter is refused.
+The `AutoMovieArchetypeShovel.create` builds an upright shovel standing on its blade's cutting edge. `handheldCases.ts` case "handheld-shovel" checks that the shovel rests at height zero, has its cutting edge at the origin, and is as long as its `length` dimension; that the blade stands on the ground; that the yoke rises from the shaft's end to the grip bar's underside; and that the hand holds the D grip across the bar's length, closing round the `shaftDiameter`. Case "handheld-shovel-negative-shaft-refused" checks that a -0.03 m shaft diameter is refused.
 
 # src/models/props/tool/AutoMovieArchetypeSpinningRod.ts#AutoMovieArchetypeSpinningRod.create
 

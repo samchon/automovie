@@ -58,6 +58,25 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-9,
       },
+      {
+        name: "the face sweeps the head's full width",
+        read: { type: "size", site: "face", of: "width" },
+        equals: { read: { type: "extent", along: "x", parts: ["head"] } },
+        within: 1e-9,
+      },
+      {
+        name: "the hands hold the bare shaft from the head's top to the shaft's end",
+        read: { type: "size", site: "shaft", of: "length" },
+        equals: {
+          read: {
+            type: "distance",
+            from: { parts: ["head"], align: { y: "max" } },
+            to: { parts: ["shaft"], align: { y: "max" } },
+            along: "y",
+          },
+        },
+        within: 1e-9,
+      },
     ],
   },
   "swung-hammer": {

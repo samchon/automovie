@@ -106,7 +106,7 @@ The `AutoMovieArchetypeFoodPortion.create` builds a served portion picked from i
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFork.create` builds a table fork that touches food with its tines. `tablewareCases.ts` case "tableware-fork" checks that the fork's contact is at its tines' tip. Case "tableware-fork-negative-grip-refused" checks that a grip diameter of -0.01 m is refused.
+The `AutoMovieArchetypeFork.create` builds a table fork that touches food with its tines. `tablewareCases.ts` case "tableware-fork" checks that the fork's contact is at its tines' tip, that the handle runs up to the tines, and that the working face looks out along +Y. Case "tableware-fork-negative-grip-refused" checks that a grip diameter of -0.01 m is refused.
 
 # src/models/props/household/AutoMovieArchetypeLadle.ts#AutoMovieArchetypeLadle.create
 
@@ -116,7 +116,7 @@ The `AutoMovieArchetypeFork.create` builds a table fork that touches food with i
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLadle.create` builds a ladle with a round bowl on its handle. `tablewareCases.ts` case "tableware-ladle" checks that the bowl is as wide as its diameter.
+The `AutoMovieArchetypeLadle.create` builds a ladle with a round bowl on its handle. `tablewareCases.ts` case "tableware-ladle" checks that the bowl is as wide as its diameter, that the handle runs up to the bowl, and that the bowl's face opens along +Z.
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.create
 
@@ -236,7 +236,7 @@ The `AutoMovieArchetypeServingTray.create` builds a flat serving tray. `carrierC
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSpoon.create` builds a table spoon. `tablewareCases.ts` case "tableware-spoon" checks a default spoon 15 cm long. Case "tableware-spoon-overlong-refused" checks that a 1 m spoon is refused.
+The `AutoMovieArchetypeSpoon.create` builds a table spoon. `tablewareCases.ts` case "tableware-spoon" checks a default spoon 15 cm long whose handle runs up to the bowl and whose bowl's face opens along +Z. Case "tableware-spoon-overlong-refused" checks that a 1 m spoon is refused.
 
 # src/models/props/household/AutoMovieArchetypeStandingLamp.ts#AutoMovieArchetypeStandingLamp.create
 
