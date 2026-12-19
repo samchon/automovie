@@ -13,7 +13,7 @@ export const EVERYDAY_SWIPE_TOUCHSCREEN: ReturnType<
       type: "human",
       timing: { type: "input" },
       base: { type: "entered", props: {} },
-      parts: [{ type: "input", operation: "traceSwipe", index: 0 }],
+      parts: [{ type: "inputs", index: 0 }],
       policy: {
         decisive: "touchOut",
         interrupts: defineHumanCuts({

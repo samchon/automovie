@@ -22,7 +22,12 @@ export function jumpRope(
     (_, index) => index + 1,
   );
   // The four spans on the floor share what a turn leaves of its flight.
-  const ground: IAutoMovieMotionHumanPhases.Length = (period - flight) / 4;
+  const ground: IAutoMovieMotionHumanPhases.Length = {
+    type: "part",
+    of: { type: "split", of: period, lead: flight, take: "rest" },
+    share: 0.25,
+  };
+  const half: IAutoMovieMotionHumanPhases.Length = { type: "part", of: flight, share: 0.5 };
   return performLayered<string>(context, {
     timing: {
       phases: [
@@ -30,8 +35,8 @@ export function jumpRope(
         ...turns.flatMap((n) => [
           { name: `turn${n}`, length: ground, fixed: true },
           { name: `dip${n}`, length: ground, fixed: true },
-          { name: `takeoff${n}`, length: flight / 2, fixed: true },
-          { name: `ropeUnder${n}`, length: flight / 2, fixed: true },
+          { name: `takeoff${n}`, length: half, fixed: true },
+          { name: `ropeUnder${n}`, length: half, fixed: true },
           { name: `landed${n}`, length: ground, fixed: true },
           { name: `absorbed${n}`, length: ground, fixed: true },
         ]),

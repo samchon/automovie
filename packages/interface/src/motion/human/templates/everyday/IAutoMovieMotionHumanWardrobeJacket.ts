@@ -8,6 +8,6 @@ export interface IAutoMovieMotionHumanWardrobeJacket {
   /** The wearable prop's scene id. */
   prop: string;
 
-  /** The hand that already holds the jacket; the right when absent. */
+  /** The hand that already holds the jacket; the one holding it when absent. */
   hand?: AutoMovieHumanSide;
 }

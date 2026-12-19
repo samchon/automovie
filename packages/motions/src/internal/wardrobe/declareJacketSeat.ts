@@ -1,23 +1,25 @@
 import type {
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartCustodyPlace,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
+import { actWithHolder } from "../prop-custody/actWithHolder";
 import { declareWardrobeCollar } from "./declareWardrobeCollar";
 
-/** Lay the held jacket's wear socket on the performer's own collar. */
+/** Lay the held jacket's wear socket on the performer's own collar, from the hand that holds it. */
 export function declareJacketSeat<const Instant extends string>({
   prop,
-  hand = "right",
+  hand,
   start,
   worn,
   end,
-}: AutoMovieMotionHumanWardrobe.IJacketSeat<Instant>): IAutoMovieMotionHumanPartCustodyPlace<Instant> {
-  return {
+}: AutoMovieMotionHumanWardrobe.IJacketSeat<Instant>): IAutoMovieMotionHumanOperand<Instant> {
+  return actWithHolder(prop, hand, (side): IAutoMovieMotionHumanPartCustodyPlace<Instant> => ({
     type: "custodyPlace",
     props: {
       prop,
-      side: hand,
+      side,
       target: {
         type: "wear",
         on: { type: "link", link: "chest" },
@@ -30,5 +32,5 @@ export function declareJacketSeat<const Instant extends string>({
       time: worn,
       end,
     },
-  };
+  }));
 }

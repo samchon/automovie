@@ -3,12 +3,15 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRelayPass,
+  IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { actWithHand } from "../guard-pose/actWithHand";
 import { performLayered } from "../layered-action/performLayered";
 import { floorPoint } from "../locomotion/floorPoint";
 
@@ -17,19 +20,42 @@ export function playRelayPass(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelayPass.IParams>,
 ): ReturnType<typeof performLayered> {
   const p: IAutoMovieMotionHumanRelayPass.IParams = context.params;
-  const side: AutoMovieHumanSide = p.hand ?? "right";
+  // The incoming runner passes with the hand that carries the baton.
+  const hand: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule =
+    p.hand ??
+    (p.role === "incoming" && p.baton !== undefined
+      ? { type: "holder", prop: p.baton }
+      : "right");
   const overlay: boolean = context.carrier !== undefined;
-  const goal: IAutoMovieMotionHumanEffectorGoal =
-    p.role === "outgoing" ? offered(p, side) : pushed(p, side);
-  const transport: IAutoMovieMotionHumanPhases.Length = {
-    type: "transport",
-    reach: AutoMovieMotionHumanReach.travel({
-      limb: `${side}Arm`,
-      side,
-      target: goal.target,
-      effector: goal.effector,
-    }),
-  };
+  function goal(side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorGoal {
+    return p.role === "outgoing" ? offered(p, side) : pushed(p, side);
+  }
+  function transport(side: AutoMovieHumanSide): IAutoMovieMotionHumanPhases.Length {
+    const { target, effector }: IAutoMovieMotionHumanEffectorGoal = goal(side);
+    return {
+      type: "transport",
+      reach: AutoMovieMotionHumanReach.travel({ limb: `${side}Arm`, side, target, effector }),
+    };
+  }
+  function transfer(
+    baton: string,
+    partnerHand: AutoMovieHumanSide | undefined,
+  ): IAutoMovieMotionHumanOperand<"pass"> {
+    return actWithHand(hand, (side) =>
+      AutoMovieMotionHumanCustody.transfer<"pass">({
+        prop: baton,
+        to: { type: "hand", subject: p.partner, side: partnerHand ?? side },
+        time: "pass",
+      }),
+    );
+  }
+  function bySide(
+    length: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanPhases.Length,
+  ): IAutoMovieMotionHumanPhases.Length {
+    return typeof hand === "string"
+      ? length(hand)
+      : { type: "sided", by: hand, left: length("left"), right: length("right") };
+  }
   return performLayered<"start" | "run" | "reach" | "pass" | "back" | "end">(
     context,
     {
@@ -40,27 +66,27 @@ export function playRelayPass(
         phases: [
           {
             name: "run",
-            length: { type: "film", time: p.time, before: transport },
+            length: bySide((side) => ({ type: "film", time: p.time, before: transport(side) })),
             event: false,
           },
-          { name: "reach", length: transport },
+          { name: "reach", length: bySide(transport) },
           {
             name: "pass",
             length: { type: "default", key: "handover.hold" },
             still: true,
             fixed: true,
           },
-          { name: "back", length: transport },
+          { name: "back", length: bySide(transport) },
         ],
       },
       limbs: [
-        AutoMovieMotionHumanReach.arm({
+        actWithHand(hand, (side) => AutoMovieMotionHumanReach.arm({
           side,
           start: "reach",
           stages: [
             {
               type: "goal",
-              goal,
+              goal: goal(side),
               start: "pass",
               end: "back",
               ...(p.role === "incoming" ? { touch: true as const } : {}),
@@ -70,22 +96,12 @@ export function playRelayPass(
           shape: p.role === "outgoing" ? "flat" : "fist",
           // The run keeps the legs and the trunk.
           ...(overlay ? { recourse: [] } : {}),
-        }),
+        })),
       ],
       effects: [
         ...(p.role === "outgoing" || p.baton === undefined
           ? []
-          : [
-              AutoMovieMotionHumanCustody.transfer<"pass">({
-                prop: p.baton,
-                to: {
-                  type: "hand",
-                  subject: p.partner,
-                  side: p.partnerHand ?? side,
-                },
-                time: "pass",
-              }),
-            ]),
+          : [transfer(p.baton, p.partnerHand)]),
         ...(p.zone === undefined
           ? []
           : [

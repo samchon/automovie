@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { actWithHand } from "../guard-pose/actWithHand";
 import { performLayered } from "../layered-action/performLayered";
+import { bladeHand } from "./bladeHand";
 import { bladePoint } from "./bladePoint";
 import { readBladeCuts } from "./readBladeCuts";
 
@@ -14,7 +16,6 @@ export function playBladeTaken(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordParry.ITaken>,
 ): ReturnType<typeof performLayered> {
   const p: IAutoMovieMotionHumanSwordParry.ITaken = context.params;
-  const side: AutoMovieHumanSide = p.hand ?? "right";
   const parry: ReturnType<typeof context.action> = context.action(p.against);
   if (!parry.success) return parry;
   const { blade, tip }: IAutoMovieMotionHumanSwordParry.IParry =
@@ -36,13 +37,13 @@ export function playBladeTaken(
       blade === undefined
         ? []
         : [
-            AutoMovieMotionHumanReach.arm({
+            actWithHand(bladeHand(p), (side: AutoMovieHumanSide) => AutoMovieMotionHumanReach.arm({
               side,
               stages: [
                 {
                   type: "goal",
                   goal: {
-                    effector: bladePoint(p, 5 / 6),
+                    effector: bladePoint(p, 5 / 6, side),
                     target: {
                       type: "between",
                       a: { type: "site", entity: blade, site: "grip" },
@@ -57,7 +58,7 @@ export function playBladeTaken(
                 },
               ],
               start: "start",
-            }),
+            })),
           ],
   });
 }

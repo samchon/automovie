@@ -9,7 +9,7 @@ export const WARDROBE_JACKET_ON: ReturnType<
     type: "human",
     timing: { type: "input" },
     base: { type: "entered", props: {} },
-    parts: [{ type: "input", operation: "custodyPlace", index: 0 }],
+    parts: [{ type: "inputs", index: 0 }],
     policy: {
       family: "wardrobe",
       decisive: "jacketWorn",

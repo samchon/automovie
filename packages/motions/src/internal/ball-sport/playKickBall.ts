@@ -1,23 +1,26 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanEffectorFoot,
   IAutoMovieMotionHumanKickBall,
+  IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanWeapon } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
+import { actWithHand } from "../guard-pose/actWithHand";
 import { performLayered } from "../layered-action/performLayered";
 import { ballBack } from "./ballBack";
 import { ballLine } from "./ballLine";
 import { sendBall } from "./sendBall";
 
-/** Draw the leg back, drive the instep through a lying ball and return. */
+/** Draw the named or dominant leg back, drive the instep through a lying ball and return. */
 export function playKickBall(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKickBall.IParams>,
 ): ReturnType<typeof performLayered> {
   const {
     ball,
-    foot = "right",
     target,
     backswing,
     followThrough,
@@ -27,7 +30,11 @@ export function playKickBall(
     manner,
   }: IAutoMovieMotionHumanKickBall.IParams = context.params;
   const line: IAutoMovieMotionFrameTarget = ballLine(ball, target);
-  const effector = { type: "foot", side: foot, point: "instep" } as const;
+  const foot: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule =
+    context.params.foot ?? { type: "dominant", limb: "foot" };
+  function instep(side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorFoot {
+    return { type: "foot", side, point: "instep" };
+  }
   return performLayered<
     "start" | "backswing" | "strokeStart" | "stroke" | "strokeEnd" | "end"
   >(context, {
@@ -45,16 +52,16 @@ export function playKickBall(
       ...(manner === undefined ? {} : { manner }),
     },
     limbs: [
-      AutoMovieMotionHumanWeapon.strike({
-        limb: `${foot}Leg`,
-        effector,
+      actWithHand(foot, (side) => AutoMovieMotionHumanWeapon.strike({
+        limb: `${side}Leg`,
+        effector: instep(side),
         target: ballBack(ball, line, {
           // The foot inclines 50 degrees inward (Asai et al., WCSF 2023, O114).
           // Its toe-down pitch follows the 30-degree setup of Sasadai et al.
           // (P-239, Table 1), which measured ankle flexion.
           facing: {
             z: { x: 0, y: 0, z: 1 },
-            y: { x: foot === "right" ? 0.766 : -0.766, y: -0.643, z: 0 },
+            y: { x: side === "right" ? 0.766 : -0.766, y: -0.643, z: 0 },
           },
           pitch: -30,
         }),
@@ -73,7 +80,7 @@ export function playKickBall(
             type: "pole",
             target: {
               type: "proportional",
-              of: { type: "link", link: `${foot}UpperLeg` },
+              of: { type: "link", link: `${side}UpperLeg` },
               axes: "heading",
               z: { shares: { thigh: 1 } },
             },
@@ -82,9 +89,13 @@ export function playKickBall(
         // The support knee bends into the kick (Augustus et al. 2017, PMID
         // 26954358).
         recourse: ["lower"],
-      }),
+      })),
     ],
-    effects: sendBall({ ball, line, speed, lift, effector, time: "stroke" }),
+    effects: sendBall({ ball, line, speed, lift, effector: instep("right"), time: "stroke" })
+      .map((sent) => actWithHand(foot, (side) => ({
+        ...sent,
+        props: { ...sent.props, effector: instep(side) },
+      }))),
   });
 }
 

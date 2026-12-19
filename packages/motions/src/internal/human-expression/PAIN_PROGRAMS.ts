@@ -3,8 +3,8 @@ import { compilePainClutch } from "./compilePainClutch";
 import { PAIN } from "./pain-clutch/PAIN";
 
 export const PAIN_PROGRAMS: Readonly<Record<AutoMovieMotionHumanExpression.PainSite, ReturnType<typeof compilePainClutch>>> = {
-  head: compilePainClutch(PAIN.head, "gripOn"),
-  chest: compilePainClutch(PAIN.chest, "gripOn"),
-  neck: compilePainClutch(PAIN.neck, "gripOn"),
-  back: compilePainClutch(PAIN.back, "handBack"),
+  head: compilePainClutch(PAIN.head),
+  chest: compilePainClutch(PAIN.chest),
+  neck: compilePainClutch(PAIN.neck),
+  back: compilePainClutch(PAIN.back),
 };

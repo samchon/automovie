@@ -62,7 +62,10 @@ export namespace IAutoMovieMotionHumanRelayPass {
      */
     time: number;
 
-    /** This runner's passing hand, right when absent. */
+    /**
+     * This runner's passing hand. When absent, the hand that carries the
+     * incoming runner's baton, else the right.
+     */
     hand?: AutoMovieHumanSide;
 
     /** The takeover zone the baton must pass in; unchecked when absent. */

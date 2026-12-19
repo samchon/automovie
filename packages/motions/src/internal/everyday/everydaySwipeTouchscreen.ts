@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { actWithHand } from "../guard-pose/actWithHand";
 import { EVERYDAY_SWIPE_TOUCHSCREEN } from "./EVERYDAY_SWIPE_TOUCHSCREEN";
 
 /** Reach a fixed screen, swipe across it and withdraw. */
@@ -12,7 +13,7 @@ export function everydaySwipeTouchscreen(
     screen,
     from,
     to,
-    hand = "right",
+    hand,
     duration = 0.2851,
     approach,
     withdraw,
@@ -26,18 +27,23 @@ export function everydaySwipeTouchscreen(
         { name: "withdrawn", length: 0 },
       ],
     },
-    operands: [
-      {
-        type: "traceSwipe",
-        props: {
-          at: ["touchIn", "touchOut"],
-          travel: ["approach", "withdrawn"],
-          side: hand,
-          screen: { type: "site", entity: prop, site: screen },
-          from,
-          to,
-        },
-      },
+    groups: [
+      [
+        actWithHand<"approach" | "touchIn" | "touchOut" | "withdrawn">(
+          hand ?? { type: "dominant", limb: "hand" },
+          (side) => ({
+            type: "traceSwipe",
+            props: {
+              at: ["touchIn", "touchOut"],
+              travel: ["approach", "withdrawn"],
+              side,
+              screen: { type: "site", entity: prop, site: screen },
+              from,
+              to,
+            },
+          }),
+        ),
+      ],
     ],
   });
 }

@@ -51,11 +51,15 @@ export function playForehand(
       phases: [
         {
           name: "backswing",
-          length: impact - SWING,
+          length: { type: "split", of: impact, lead: SWING, take: "rest" },
           fixed: true,
           event: false,
         },
-        { name: "strokeStart", length: SWING, fixed: true },
+        {
+          name: "strokeStart",
+          length: { type: "split", of: impact, lead: SWING, take: "lead" },
+          fixed: true,
+        },
         // The head runs on 0.065 s past impact (Landlinger et al. 2010, Table 2).
         { name: "stroke", length: 0.065, fixed: true },
         { name: "strokeEnd", length: recovery },

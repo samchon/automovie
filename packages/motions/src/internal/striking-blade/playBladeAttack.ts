@@ -3,14 +3,18 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPartStrike,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanWeapon } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
+import { actWithHand } from "../guard-pose/actWithHand";
 import { performLayered } from "../layered-action/performLayered";
 import { strikeTarget } from "../striking-actions/strikeTarget";
 import { BLADE_RANGES } from "./BLADE_RANGES";
+import { bladeHand } from "./bladeHand";
 import { bladePoint } from "./bladePoint";
 import { bladeSupport } from "./bladeSupport";
 import { readBladeCuts } from "./readBladeCuts";
@@ -61,7 +65,6 @@ export function playBladeAttack(
   speed?: IAutoMovieMotionHumanVariation.IRange,
 ): ReturnType<typeof performLayered> {
   const p: typeof context.params = context.params;
-  const side: AutoMovieHumanSide = p.hand ?? "right";
   const line: (typeof LINES)[IAutoMovieMotionHumanSword.Line] | undefined =
     p.from === undefined ? undefined : LINES[p.from];
   const aimed: IAutoMovieMotionFrameTarget = strikeTarget(
@@ -70,10 +73,23 @@ export function playBladeAttack(
   const working: boolean =
     line === undefined || (p.tip !== undefined && (p.edge ?? p.tip) === p.tip);
   const stays: boolean = p.outcome === "parried" && p.taken === true;
-  const strike: IAutoMovieMotionHumanPartStrike<Instant> =
-    AutoMovieMotionHumanWeapon.strike<Instant>({
+  const hand: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule = bladeHand(p);
+  const strikes: Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanPartStrike<Instant>>> = {
+    left: strikeWith("left"),
+    right: strikeWith("right"),
+  };
+  /** The phase length a strike gives, from the stroke of the hand that strikes. */
+  function timed(
+    length: (strike: IAutoMovieMotionHumanPartStrike<Instant>) => IAutoMovieMotionHumanPhases.Length,
+  ): IAutoMovieMotionHumanPhases.Length {
+    return typeof hand === "string"
+      ? length(strikes[hand])
+      : { type: "sided", by: hand, left: length(strikes.left), right: length(strikes.right) };
+  }
+  function strikeWith(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartStrike<Instant> {
+    return AutoMovieMotionHumanWeapon.strike<Instant>({
       limb: `${side}Arm`,
-      effector: bladePoint(p, working ? 1 : PERCUSSION),
+      effector: bladePoint(p, working ? 1 : PERCUSSION, side),
       // Faced on the performer: +Z toward them, +X to their right, +Y up.
       target: {
         type: "proportional",
@@ -113,6 +129,7 @@ export function playBladeAttack(
       time: "stroke",
       ...(stays ? {} : { end: "end" }),
     });
+  }
   return performLayered<Instant>(context, {
     family: line === undefined ? "swordThrust" : "swordCut",
     decisive: "stroke",
@@ -122,41 +139,40 @@ export function playBladeAttack(
       phases: [
         {
           name: "prepare",
-          length: { type: "operation", operation: strike, end: "windup" },
+          length: timed((operation) => ({ type: "operation", operation, end: "windup" })),
           event: false,
         },
         {
           name: "strokeStart",
-          length: {
+          length: timed((operation) => ({
             type: "operation",
-            operation: strike,
+            operation,
             start: "windup",
             end: "contact",
-          },
+          })),
         },
         {
           name: "stroke",
-          length: {
+          length: timed((operation) => ({
             type: "operation",
-            operation: strike,
+            operation,
             start: "contact",
             end: "through",
-          },
+          })),
         },
         ...(stays
           ? []
           : [
               {
                 name: "strokeEnd" as const,
-                length: {
-                  type: "operation" as const,
-                  operation: strike,
-                  start: "through",
-                },
+                length: timed((operation) => ({ type: "operation", operation, start: "through" })),
               },
             ]),
       ],
     },
-    limbs: [strike, ...bladeSupport(p, "start", "strokeStart")],
+    limbs: [
+      actWithHand(hand, (side) => strikes[side]),
+      ...bladeSupport(p, "start", "strokeStart"),
+    ],
   });
 }

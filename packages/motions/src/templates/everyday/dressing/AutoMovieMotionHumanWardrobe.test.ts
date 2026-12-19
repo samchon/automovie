@@ -52,7 +52,7 @@ describe("AutoMovieMotionHumanWardrobe", () => {
       worn: "on",
       end: "recovered",
     });
-    assert.equal(seat.type, "custodyPlace");
+    assert.ok(seat.type === "custodyPlace");
     assert.equal(seat.props.prop, "jacket");
     assert.equal(seat.props.side, "left");
     assert.equal(seat.props.start, "ready");
@@ -68,8 +68,10 @@ describe("AutoMovieMotionHumanWardrobe", () => {
       worn: "b",
       end: "c",
     });
-    assert.equal(defaultHand.props.side, "right");
-    assert.equal(defaultHand.props.time, "b");
+    assert.ok(defaultHand.type === "sided");
+    assert.deepEqual(defaultHand.by, { type: "holder", prop: "coat" });
+    assert.ok(defaultHand.right.type === "custodyPlace");
+    assert.equal(defaultHand.right.props.time, "b");
     assert.notDeepEqual(defaultHand, seat, "prop, hand and instants change the placement");
   });
 
@@ -382,7 +384,7 @@ describe("AutoMovieMotionHumanWardrobe", () => {
       }),
     );
     assert.equal(supporting.kind, "affordance");
-    assert.equal(supporting.path, "side");
+    assert.equal(supporting.path, "require.free[0]");
     const occupied = readMotionFinding(
       AutoMovieMotionHumanWardrobe.wardrobe({
         ...context,
@@ -390,7 +392,7 @@ describe("AutoMovieMotionHumanWardrobe", () => {
       }),
     );
     assert.equal(occupied.kind, "affordance");
-    assert.equal(occupied.path, "side");
+    assert.equal(occupied.path, "require.free[0]");
   });
 
   test("dressPartner, bindPartner and coatPartner reach the partner region and transfer on their cue", async () => {

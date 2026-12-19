@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
@@ -13,12 +14,22 @@ import { declareWardrobeCollar } from "./declareWardrobeCollar";
 export function wardrobeJacketOn(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IJacketOn>,
 ): ReturnType<typeof WARDROBE_JACKET_ON> {
-  const { prop, hand = "right" }: AutoMovieMotionHumanWardrobe.IJacketOn =
-    context.params;
-  const length: IAutoMovieMotionHumanPhases.Length = {
-    type: "transport",
-    reach: declareHeldTravel(hand, prop, declareWardrobeCollar(), "wear"),
-  };
+  const { prop, hand }: AutoMovieMotionHumanWardrobe.IJacketOn = context.params;
+  const length: IAutoMovieMotionHumanPhases.Length =
+    hand === undefined
+      ? {
+          type: "sided",
+          by: { type: "holder", prop },
+          left: travel("left"),
+          right: travel("right"),
+        }
+      : travel(hand);
+  function travel(side: AutoMovieHumanSide): IAutoMovieMotionHumanPhases.Length {
+    return {
+      type: "transport",
+      reach: declareHeldTravel(side, prop, declareWardrobeCollar(), "wear"),
+    };
+  }
   return WARDROBE_JACKET_ON(context, {
     timing: {
       phases: [
@@ -27,14 +38,16 @@ export function wardrobeJacketOn(
       ],
       names: { end: "relax" },
     },
-    operands: [
-      declareJacketSeat({
-        prop,
-        hand,
-        start: "start",
-        worn: "jacketWorn",
-        end: "end",
-      }),
+    groups: [
+      [
+        declareJacketSeat({
+          prop,
+          ...(hand === undefined ? {} : { hand }),
+          start: "start",
+          worn: "jacketWorn",
+          end: "end",
+        }),
+      ],
     ],
   });
 }

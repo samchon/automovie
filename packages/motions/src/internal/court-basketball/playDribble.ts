@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
@@ -65,10 +66,10 @@ export function playDribble(
     interrupts: DRIBBLE_CUTS,
     timing: {
       phases: [
-        { name: "gather", length: period - contact, fixed: true, event: false },
-        ...pushes.flatMap((i) => [
-          { name: `push${i}`, length: contact, fixed: true },
-          { name: `release${i}`, length: period - contact, fixed: true },
+        { name: "gather", length: { type: "split", of: period, lead: contact, take: "rest" }, fixed: true, event: false },
+        ...pushes.flatMap((i): IAutoMovieMotionHumanPhases.IPhase<string>[] => [
+          { name: `push${i}`, length: { type: "split", of: period, lead: contact, take: "lead" }, fixed: true },
+          { name: `release${i}`, length: { type: "split", of: period, lead: contact, take: "rest" }, fixed: true },
         ]),
         { name: "held", length: contact, fixed: true },
       ],

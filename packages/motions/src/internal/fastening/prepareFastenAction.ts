@@ -1,12 +1,15 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFasten,
   IAutoMovieMotionHumanPhasesFrameTravel,
+  IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
+import { actBySide } from "../guard-pose/actBySide";
 import { FASTEN } from "./FASTEN";
 
-/** Pinch the fastener, draw it to its stop and bring the hands back. */
+/** Pinch the fastener with the named hand or the dominant one, draw it to its stop and bring the hands back. */
 export function prepareFastenAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFasten>,
 ): ReturnType<typeof FASTEN> {
@@ -15,30 +18,46 @@ export function prepareFastenAction(
     direction,
     steady,
     duration,
-    hand: side = "right",
+    hand,
   }: IAutoMovieMotionHumanFasten = context.params;
-  const reach: IAutoMovieMotionHumanPhasesFrameTravel = {
-    type: "frames",
-    from: { type: "link", link: `${side}Hand` },
-    to: fastener.type === "zip" ? fastener.pull[0] : fastener.button,
-  };
+  const by: IAutoMovieMotionHumanSideRule = { type: "dominant", limb: "hand" };
+  function reach(side: AutoMovieHumanSide): IAutoMovieMotionHumanPhasesFrameTravel {
+    return {
+      type: "frames",
+      from: { type: "link", link: `${hand ?? side}Hand` },
+      to: fastener.type === "zip" ? fastener.pull[0] : fastener.button,
+    };
+  }
   return FASTEN(context, {
     timing: {
       phases: [
         {
           name: "approach",
-          length: { type: "aimed", reach, target: 0 },
+          length: {
+            type: "sided",
+            by,
+            left: { type: "aimed", reach: reach("left"), target: 0 },
+            right: { type: "aimed", reach: reach("right"), target: 0 },
+          },
           event: false,
         },
         { name: "stroke", length: duration },
-        { name: "relax", length: { type: "transport", reach } },
+        {
+          name: "relax",
+          length: {
+            type: "sided",
+            by,
+            left: { type: "transport", reach: reach("left") },
+            right: { type: "transport", reach: reach("right") },
+          },
+        },
       ],
     },
     operands: [
-      {
+      actBySide(by, (side) => ({
         type: "handFasten",
         props: {
-          side,
+          side: hand ?? side,
           fastener,
           ...(direction === undefined ? {} : { direction }),
           ...(steady === undefined ? {} : { steady }),
@@ -47,7 +66,7 @@ export function prepareFastenAction(
           holdEnd: "relax",
           end: "end",
         },
-      },
+      })),
     ],
   });
 }

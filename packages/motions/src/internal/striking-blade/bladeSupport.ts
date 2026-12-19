@@ -1,10 +1,12 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanSword,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
+import { actWithHand } from "../guard-pose/actWithHand";
+import { bladeHand } from "./bladeHand";
 
 /** Take the pommel's end of the hilt with the other hand for a two-hand blade. */
 export function bladeSupport<Instant extends string>(
@@ -12,16 +14,17 @@ export function bladeSupport<Instant extends string>(
   start: Instant,
   time: Instant,
 ): readonly IAutoMovieMotionHumanOperand<Instant>[] {
-  if (wield.hands !== 2 || wield.blade === undefined) return [];
-  const side: AutoMovieHumanSide =
-    (wield.hand ?? "right") === "right" ? "left" : "right";
+  const { blade }: IAutoMovieMotionHumanSword.IWield = wield;
+  if (wield.hands !== 2 || blade === undefined) return [];
   return [
-    AutoMovieMotionHumanGrip.on({
-      target: { type: "site", entity: wield.blade, site: "grip" },
-      side,
-      along: 0,
-      start,
-      time,
-    }),
+    actWithHand(bladeHand(wield), (side) =>
+      AutoMovieMotionHumanGrip.on({
+        target: { type: "site", entity: blade, site: "grip" },
+        side: AutoMovieMotionHumanDominance.other(side),
+        along: 0,
+        start,
+        time,
+      }),
+    ),
   ];
 }

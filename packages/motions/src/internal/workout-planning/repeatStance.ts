@@ -6,6 +6,7 @@ import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locom
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { performLayered } from "../layered-action/performLayered";
+import { actWithHolder } from "../prop-custody/actWithHolder";
 import type { IStandingWorkoutRow } from "./standing-workout/IStandingWorkoutRow";
 import { STANDING_WORKOUT_BOTH_FEET } from "./standing-workout/STANDING_WORKOUT_BOTH_FEET";
 import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS";
@@ -57,12 +58,14 @@ export function repeatStance(
       load === undefined
         ? []
         : [
-            AutoMovieMotionHumanCustody.prepareCarry<string>({
-              prop: load.prop,
-              sides: [load.hand ?? "right"],
-              start: "start",
-              end: "end",
-            }),
+            actWithHolder(load.prop, load.hand, (side) =>
+              AutoMovieMotionHumanCustody.prepareCarry<string>({
+                prop: load.prop,
+                sides: [side],
+                start: "start",
+                end: "end",
+              }),
+            ),
           ],
     interrupts: STANDING_WORKOUT_CUTS,
   });

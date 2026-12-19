@@ -4,10 +4,9 @@ import { CLUTCH_RETURN } from "./CLUTCH_RETURN";
 import { RELEASE_CUTS } from "./RELEASE_CUTS";
 import type { IPain } from "./pain-clutch/IPain";
 
-/** Guard one sore area and lay a hand on it over the entered support. */
+/** Guard one sore area and lay the hand a side rule picks on it over the entered support. */
 export function compilePainClutch(
   row: IPain,
-  operation: "handBack" | "gripOn",
 ): ReturnType<
   typeof AutoMovieMotionCompiler.human<"prepare" | "clutch" | "unwind">
 > {
@@ -45,7 +44,7 @@ export function compilePainClutch(
             angles: row.angles,
           },
         },
-        { type: "input", operation, index: 0, over: [0, 1] },
+        { type: "input", operation: "sided", index: 0, over: [0, 1] },
       ],
       policy: {
         family: "painClutch",

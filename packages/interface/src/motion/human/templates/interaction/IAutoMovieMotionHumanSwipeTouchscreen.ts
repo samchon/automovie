@@ -26,7 +26,7 @@ export interface IAutoMovieMotionHumanSwipeTouchscreen {
   /** The distinct touch-out position, in the same frame and range as `from`. */
   to: number;
 
-  /** The free hand facing the screen, right when omitted. */
+  /** The free hand facing the screen, the dominant hand when omitted. */
   hand?: AutoMovieHumanSide;
 
   /**

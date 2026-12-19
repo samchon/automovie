@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhasesPart,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
@@ -46,14 +49,21 @@ export function playCourtRebound(
       : {}),
     timing: {
       phases: [
-        { name: "load", length: 0.45 * push, event: false },
-        { name: "gather", length: 0.55 * push },
+        { name: "load", length: { type: "part", of: push, share: 0.45 }, event: false },
+        { name: "gather", length: { type: "part", of: push, share: 0.55 } },
         { name: "flight", length: airtime(0.48), fixed: true, event: false },
         { name: "grab", length: airtime(0.52), fixed: true },
         ...(landed
           ? [
-              { name: "touchdown" as const, length: 0.4 * recover, event: false },
-              { name: "secure" as const, length: 0.6 * recover },
+              {
+                name: "touchdown" as const,
+                length: { type: "part", of: recover, share: 0.4 } satisfies IAutoMovieMotionHumanPhasesPart,
+                event: false,
+              },
+              {
+                name: "secure" as const,
+                length: { type: "part", of: recover, share: 0.6 } satisfies IAutoMovieMotionHumanPhasesPart,
+              },
             ]
           : []),
       ],

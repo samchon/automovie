@@ -22,9 +22,10 @@ const CLOSED: Shape = { both: { raise: 10, elbow: 10 } };
 export function jumpingJackBout(props: IExerciseBoutProps): IExerciseBout {
   const { count, kind, tempo, top }: IExerciseBoutProps = props;
   const jacks: readonly number[] = repetitionsOf(count);
+  const half: IAutoMovieMotionHumanPhases.Length = { type: "part", of: top, share: 0.5 };
   return {
     phases: [
-      { name: "enter", length: top / 2 },
+      { name: "enter", length: half },
       ...jacks.flatMap((n): IAutoMovieMotionHumanPhases.IPhase<string>[] => [
         {
           name: `eccentricStart${n}`,
@@ -39,9 +40,9 @@ export function jumpingJackBout(props: IExerciseBoutProps): IExerciseBout {
             tempo.concentricDuration,
           ),
         },
-        { name: `top${n}`, length: n === count ? top / 2 : top },
+        { name: `top${n}`, length: n === count ? half : top },
       ]),
-      { name: "release", length: top / 2 },
+      { name: "release", length: half },
       { name: "relax", length: top, still: true },
     ],
     keys: [
