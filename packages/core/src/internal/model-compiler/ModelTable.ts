@@ -1,3 +1,4 @@
+import type { IModelValueHeld } from "./IModelValueHeld";
 import { hashModelValue } from "./hashModelValue";
 import { sameModelValue } from "./sameModelValue";
 
@@ -10,7 +11,18 @@ import { sameModelValue } from "./sameModelValue";
  */
 export class ModelTable<Value> {
   readonly #buckets: Map<number, ModelTable.IEntry<Value>[]> = new Map();
+  readonly #held: IModelValueHeld.Reader | undefined;
   #size: number = 0;
+
+  /** @param held Reads a key's record compared by what it holds. */
+  public constructor(held?: IModelValueHeld.Reader) {
+    this.#held = held;
+  }
+
+  /** The key's hash, as this table folds it. */
+  public hash(key: unknown): number {
+    return hashModelValue(key, this.#held);
+  }
 
   /** How many values it holds. */
   public get size(): number {
@@ -20,12 +32,12 @@ export class ModelTable<Value> {
   /** The entry of a key equal to this one, or `undefined`. */
   public find(
     key: unknown,
-    hash: number = hashModelValue(key),
+    hash: number = this.hash(key),
   ): ModelTable.IEntry<Value> | undefined {
     return this.#buckets
       .get(hash)
       ?.find((entry: ModelTable.IEntry<Value>): boolean =>
-        sameModelValue(entry.key, key),
+        sameModelValue(entry.key, key, this.#held),
       );
   }
 
@@ -41,9 +53,9 @@ export class ModelTable<Value> {
 
   /** Hold a value under a key, in place of the one an equal key holds. */
   public set(key: unknown, value: Value): this {
-    const hash: number = hashModelValue(key);
-    const held: ModelTable.IEntry<Value> | undefined = this.find(key, hash);
-    if (held !== undefined) held.value = value;
+    const hash: number = this.hash(key);
+    const known: ModelTable.IEntry<Value> | undefined = this.find(key, hash);
+    if (known !== undefined) known.value = value;
     else this.add(key, hash, value);
     return this;
   }
@@ -58,12 +70,12 @@ export class ModelTable<Value> {
   }
 
   /** Drop the value of a key equal to this one; whether there was one. */
-  public delete(key: unknown, hash: number = hashModelValue(key)): boolean {
+  public delete(key: unknown, hash: number = this.hash(key)): boolean {
     const bucket: ModelTable.IEntry<Value>[] | undefined =
       this.#buckets.get(hash);
     const at: number =
       bucket?.findIndex((entry: ModelTable.IEntry<Value>): boolean =>
-        sameModelValue(entry.key, key),
+        sameModelValue(entry.key, key, this.#held),
       ) ?? -1;
     if (at === -1) return false;
     if (bucket!.length === 1) this.#buckets.delete(hash);
@@ -89,7 +101,7 @@ export namespace ModelTable {
     /** The key. */
     readonly key: unknown;
 
-    /** The key's {@link hashModelValue}. */
+    /** The key's hash, as the table folds it. */
     readonly hash: number;
 
     /** The value. */

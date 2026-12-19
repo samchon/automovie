@@ -1,3 +1,4 @@
+import type { IModelValueHeld } from "./IModelValueHeld";
 import { isModelRecord } from "./isModelRecord";
 
 /**
@@ -10,8 +11,14 @@ import { isModelRecord } from "./isModelRecord";
  * because it is equal only to itself. Collisions are allowed: a table compares
  * the values of one hash whole, as Salsa `72657530fc` interns by
  * `hasher.hash_one(&key)` and then equality (`src/interned.rs`, `intern_id`).
+ *
+ * @param held Reads a record compared by what it holds, which folds that
+ *   holding's label in place of its fields.
  */
-export function hashModelValue(value: unknown): number {
+export function hashModelValue(
+  value: unknown,
+  held?: IModelValueHeld.Reader,
+): number {
   const view: DataView = new DataView(new ArrayBuffer(8));
   let hash: number = 0x811c9dc5;
   walk(value);
@@ -51,6 +58,12 @@ export function hashModelValue(value: unknown): number {
       for (const one of item) walk(one);
     } else if (typeof item !== "object" || !isModelRecord(item)) fold(OTHER);
     else {
+      const holding: IModelValueHeld | undefined = held?.(item);
+      if (holding !== undefined) {
+        fold(HELD);
+        text(holding.label);
+        return;
+      }
       const keys: string[] = Object.keys(item)
         .filter((key: string): boolean => item[key] !== undefined)
         .sort();
@@ -74,3 +87,4 @@ const UNDEFINED: number = 6;
 const LIST: number = 7;
 const RECORD: number = 8;
 const OTHER: number = 9;
+const HELD: number = 10;

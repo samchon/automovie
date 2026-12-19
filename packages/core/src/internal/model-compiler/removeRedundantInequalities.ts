@@ -1,6 +1,5 @@
 import type { IModelInequality } from "./IModelInequality";
 import { ModelTable } from "./ModelTable";
-import { hashModelValue } from "./hashModelValue";
 
 /**
  * Remove inequalities that always hold, and all but the tightest of those that
@@ -27,10 +26,7 @@ export function removeRedundantInequalities(
     for (const coefficient of row.terms.values())
       scale = Math.max(scale, Math.abs(coefficient));
     if (scale === 0) scale = 1;
-    // The dense row MLIR keys holds zero for an absent variable, so a zero
-    // coefficient states nothing here either.
     const key: Array<[string, number]> = [...row.terms]
-      .filter(([, value]: [string, number]): boolean => value !== 0)
       .map(([name, value]: [string, number]): [string, number] => [
         name,
         value / scale,
@@ -39,7 +35,7 @@ export function removeRedundantInequalities(
         a < b ? -1 : a > b ? 1 : 0,
       );
     const constant: number = row.constant / scale;
-    const hash: number = hashModelValue(key);
+    const hash: number = tightest.hash(key);
     const known: { slot: number; constant: number } | undefined =
       tightest.find(key, hash)?.value;
     if (known === undefined) {

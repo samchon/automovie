@@ -28,6 +28,28 @@ describe("model form reuse", () => {
     assertClose(reused, compile(boxes(0.5), new ModelFormCache()));
   });
 
+  test("a shape restated with its fields in another order keeps its form", () => {
+    const forms = new ModelFormCache();
+    compile(boxes(0.4), forms);
+    assert.equal(forms.size, 2);
+    const restated: IAutoMovieModelDeclaration = boxes(0.4);
+    restated.parts = restated.parts.map((part) =>
+      part.shape.type === "box"
+        ? {
+            id: part.id,
+            shape: {
+              depth: part.shape.depth,
+              height: part.shape.height,
+              width: part.shape.width,
+              type: "box",
+            },
+          }
+        : part,
+    );
+    compile(restated, forms);
+    assert.equal(forms.size, 2);
+  });
+
   test("a laid strut keeps its unchanged resolved form", () => {
     const forms = new ModelFormCache();
     compile(struts(1, 1), forms);

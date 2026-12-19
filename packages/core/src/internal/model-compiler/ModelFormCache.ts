@@ -1,6 +1,5 @@
 import type { IModelForm } from "./IModelForm";
 import { ModelTable } from "./ModelTable";
-import { hashModelValue } from "./hashModelValue";
 import { measureModelFormCost } from "./measureModelFormCost";
 import { MODEL_FORM_CACHE_COST_CAPACITY } from "./MODEL_FORM_CACHE_COST_CAPACITY";
 
@@ -73,7 +72,7 @@ export class ModelFormCache {
    * input, so an equal key's form is never replaced.
    */
   public set(key: unknown, form: IModelForm): this {
-    this.#insert(key, hashModelValue(key), form);
+    this.#insert(key, this.#entries.hash(key), form);
     return this;
   }
 
@@ -86,7 +85,7 @@ export class ModelFormCache {
     key: unknown,
     compute: () => Form,
   ): IModelForm | Form {
-    const hash: number = hashModelValue(key);
+    const hash: number = this.#entries.hash(key);
     const held: ModelTable.IEntry<IEntry> | undefined = this.#entries.find(
       key,
       hash,
@@ -102,7 +101,7 @@ export class ModelFormCache {
 
   /** Drop the form of an equal key; whether there was one. */
   public delete(key: unknown): boolean {
-    return this.#drop(key, hashModelValue(key));
+    return this.#drop(key, this.#entries.hash(key));
   }
 
   /** Drop every form. */
