@@ -4,7 +4,7 @@
 
 ## Shared configs
 
-Follow [tooling](.agents/skills/tooling/SKILL.md) when changing the test runner, a shared helper or the SDK boundary check.
+Follow [tooling](.agents/skills/tooling/SKILL.md) when changing the test runner, a shared helper or the SDK boundary check, or when deleting files a package no longer reaches with `pnpm unused`.
 
 `createLintConfig` supplies the workspace correctness, formatting and boundary rules. Keep `format.severity` set to `"off"` so `pnpm format` rewrites files without failing lint checks, and pass `{ documented: true }` only for packages that lint JSDoc on their own `src/`.
 

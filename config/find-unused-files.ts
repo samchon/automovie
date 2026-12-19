@@ -10,10 +10,14 @@ import { classifyUnusedFiles } from "./src/unused/classifyUnusedFiles.ts";
  * Lists, and with `--apply` deletes, the source files of the named packages
  * that neither `src/index.ts` nor `src/executable/` reaches.
  *
- *   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/find-unused-files.ts <package...> [--apply]
+ *   pnpm unused <package...> [--apply]
  *
- * The rules are those of {@link classifyUnusedFiles}. Exits with 1 when an
- * import is broken.
+ * Only a `*.test.ts` file is a test, and a test never keeps a file. Fixtures
+ * below `src/internal/test/` stay unless they import a file that leaves. A
+ * test or fixture that imports a deleted file leaves with it. `--apply` also
+ * removes the folders the deletion empties. Exits with 1 when an import names
+ * no file. Run it after a liquidation or any change that removes callers; see
+ * `config/src/unused/README.md`.
  */
 function findUnusedFiles(project: Project, root: string, name: string, apply: boolean): number {
   const folder: string = path.join(root, "packages", name);
