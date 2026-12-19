@@ -1,9 +1,13 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import { HALF } from "../model-laws/HALF";
+import { PRODUCT } from "../model-laws/PRODUCT";
+import { TWICE } from "../model-laws/TWICE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -39,9 +43,16 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
   } = EQUINE_HARNESS_ESTIMATES;
   const strap = { color: EQUINE_HARNESS_LEATHER, share: 0 } as const;
   const metal = { color: EQUINE_TACK_METAL, share: 0 } as const;
-  const head: number = body.head.radius * d.withersHeight;
   // From the head's middle to the strap that lies on its side.
-  const beside: number = head + radius;
+  const beside: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { head: 1, withersHeight: 1 } },
+        { factor: 1, powers: { strap: 1 } },
+      ],
+    },
+    { head: body.head.radius, withersHeight: d.withersHeight, strap: radius },
+  );
   const last: number = segments - 1;
   const poll = { part: "head", align: { y: "min" }, axes: "model" } as const;
   const collar: IAutoMovieModelAnchor = {
@@ -65,6 +76,9 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
   });
   const sides = EQUINE_HARNESS_SIDES.map(([side, sign]) => {
     const left: boolean = sign > 0;
+    /** A width out to this side. */
+    const out = (x: number): number =>
+      AutoMovieCoreModelCompiler.derive(PRODUCT, { a: sign, b: x });
     const toward = { x: sign, y: 0, z: 0 };
     /** A curved strap's end on this side, for one that begins on the left. */
     const endOf = (id: string): IAutoMovieModelAnchor => ({
@@ -92,13 +106,13 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
         ...strap,
         radius,
         from: { ...poll, offset: { y: beside } },
-        to: { ...poll, offset: { x: sign * beside } },
+        to: { ...poll, offset: { x: out(beside) } },
       },
       {
         id: `cheek-${side}`,
         ...strap,
         radius,
-        from: { ...poll, offset: { x: sign * beside } },
+        from: { ...poll, offset: { x: out(beside) } },
         to: { part: `bit-${side}` },
       },
     ];
@@ -171,19 +185,19 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
       ball(EQUINE_HARNESS_ENDS.terret[side], ring, metal, {
         part: "pad",
         align: { y: "min" },
-        offset: { x: sign * terret.x, y: terret.rise },
+        offset: { x: out(terret.x), y: terret.rise },
       }),
       ball(
         `tug-${side}`,
-        2 * ring,
+        AutoMovieCoreModelCompiler.derive(TWICE, { a: ring }),
         strap,
-        placeEquineFlank(sign, { x: sign * radius }),
+        placeEquineFlank(sign, { x: out(radius) }),
       ),
       ball(
         EQUINE_HARNESS_ENDS.bit[side],
         ring,
         metal,
-        placeEquineMouth(props, sign * beside),
+        placeEquineMouth(props, out(beside)),
       ),
     ];
     return {
@@ -208,7 +222,7 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
           parent: {
             part: `cheek-${side}`,
             station: { at: blinker.along },
-            offset: { x: sign * radius },
+            offset: { x: out(radius) },
             ...UPRIGHT,
           },
           child: { part: `blinker-${side}` },
@@ -310,7 +324,7 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
         {
           id: "bit",
           ...metal,
-          radius: ring / 2,
+          radius: AutoMovieCoreModelCompiler.derive(HALF, { a: ring }),
           from: { part: "bit-left" },
           to: { part: "bit-right" },
         },

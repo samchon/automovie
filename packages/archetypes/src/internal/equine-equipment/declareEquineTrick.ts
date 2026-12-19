@@ -1,3 +1,9 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
+import { DIFFERENCE } from "../model-laws/DIFFERENCE";
+import { HALF } from "../model-laws/HALF";
+import { PRODUCT } from "../model-laws/PRODUCT";
+import { SUM } from "../model-laws/SUM";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -18,15 +24,22 @@ import { placeEquineBeside } from "./placeEquineBeside";
 export function declareEquineTrick({ d }: IEquineTackProps): IEquineTackForm {
   const { deck, gripRise } = EQUINE_SADDLE_TREE_STOCK;
   const { horn, strap, hippodrome } = EQUINE_SADDLE_TRICK;
+  const sum = (a: number, b: number): number =>
+    AutoMovieCoreModelCompiler.derive(SUM, { a, b });
+  const halve = (a: number): number =>
+    AutoMovieCoreModelCompiler.derive(HALF, { a });
   // Heights from the top of the back, lengths ahead of the saddle's middle.
   const top: number = deck;
-  const pommel: number = d.seatSize / 2;
-  const half: number = EQUINE_SADDLE_SEAT_WIDTH / 2;
-  const crest: number = top + gripRise;
-  const hornTop: number = crest + horn;
-  const strapTop: number = top - deck / 2;
-  const strapEnd: number = top - strap;
-  const hippodromeTop: number = top + hippodrome;
+  const pommel: number = halve(d.seatSize);
+  const half: number = halve(EQUINE_SADDLE_SEAT_WIDTH);
+  const crest: number = sum(top, gripRise);
+  const hornTop: number = sum(crest, horn);
+  const strapTop: number = halve(deck);
+  const strapEnd: number = AutoMovieCoreModelCompiler.derive(DIFFERENCE, {
+    a: top,
+    b: strap,
+  });
+  const hippodromeTop: number = sum(top, hippodrome);
   const leather = { color: "#4a3324", share: 0 } as const;
   const place = (x: number, y: number, z: number) =>
     placeEquineBack({ x, y, z });
@@ -75,7 +88,11 @@ export function declareEquineTrick({ d }: IEquineTackProps): IEquineTackForm {
               id: `${side}Handhold`,
               kind: "handle",
               symmetry: "none",
-              at: place(sign * half, top, pommel),
+              at: place(
+                AutoMovieCoreModelCompiler.derive(PRODUCT, { a: sign, b: half }),
+                top,
+                pommel,
+              ),
               grip: "power",
               aperture: 0.03,
               length: 0.1,

@@ -1,4 +1,7 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
 import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
+import { DIFFERENCE } from "../model-laws/DIFFERENCE";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
 import { EQUINE_SADDLE_TREE_WIDTHS } from "./EQUINE_SADDLE_TREE_WIDTHS";
@@ -23,7 +26,14 @@ export function declareEquineSaddle(
   const { deck } = EQUINE_SADDLE_TREE_STOCK;
   // The stirrup bars, ahead of the saddle's middle.
   const bar: number = 0.05;
-  const cheek: number = deck - deck / 4;
+  const cheek: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.75, powers: { deck: 1 } }] },
+    { deck },
+  );
+  const tread: number = AutoMovieCoreModelCompiler.derive(DIFFERENCE, {
+    a: deck,
+    b: d.stirrupDrop,
+  });
   return [
     declareEquineSaddleTree(props, bar, trick),
     ...EQUINE_HARNESS_SIDES.map(([side, sign]) =>
@@ -31,14 +41,17 @@ export function declareEquineSaddle(
         side,
         bar: (ahead) =>
           placeEquineBack({
-            x: (sign * EQUINE_SADDLE_TREE_WIDTHS.twist) / 2,
+            x: AutoMovieCoreModelCompiler.derive(
+              { terms: [{ factor: 0.5, powers: { sign: 1, twist: 1 } }] },
+              { sign, twist: EQUINE_SADDLE_TREE_WIDTHS.twist },
+            ),
             y: cheek,
             z: ahead,
           }),
         tread: (ahead) =>
           placeEquineBeside(
             placeEquineBack({
-              y: deck - d.stirrupDrop,
+              y: tread,
               z: ahead,
             }),
             sign,

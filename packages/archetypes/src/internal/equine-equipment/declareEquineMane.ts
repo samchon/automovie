@@ -1,6 +1,9 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
 import { EQUINE_MANE_HAIR } from "../equine-body-placement/EQUINE_MANE_HAIR";
 import { EQUINE_MANE_HANDFUL } from "../equine-body-placement/EQUINE_MANE_HANDFUL";
 import { EQUINE_MANE_RUN } from "../equine-body-placement/EQUINE_MANE_RUN";
+import { HALF } from "../model-laws/HALF";
 import type { IEquineTackForm } from "./IEquineTackForm";
 
 /**
@@ -21,7 +24,9 @@ export function declareEquineMane(): IEquineTackForm {
         share: 0,
         shape: {
           type: "cylinder",
-          radius: EQUINE_MANE_HANDFUL / 2,
+          radius: AutoMovieCoreModelCompiler.derive(HALF, {
+            a: EQUINE_MANE_HANDFUL,
+          }),
           height: EQUINE_MANE_RUN,
         },
       },

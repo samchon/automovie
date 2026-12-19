@@ -1,3 +1,6 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
+import { HALF } from "../model-laws/HALF";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
@@ -22,8 +25,11 @@ export function declareEquineSurcingle(): IEquineTackForm {
   const { radius, segments } = EQUINE_SURCINGLE_STRAP;
   const quiet = { color: "#2f3a4a", share: 0 } as const;
   const z: number = EQUINE_SURCINGLE_AHEAD;
-  const foreGrip: number = grip / 2;
-  const aftGrip: number = -grip / 2;
+  const foreGrip: number = AutoMovieCoreModelCompiler.derive(HALF, { a: grip });
+  const aftGrip: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -0.5, powers: { grip: 1 } }] },
+    { grip },
+  );
   const onTop = (x: number, y: number, ahead: number) =>
     ({
       part: "surcingle",
@@ -69,7 +75,10 @@ export function declareEquineSurcingle(): IEquineTackForm {
       ),
       ...declareBars(
         EQUINE_HARNESS_SIDES.flatMap(([side, sign]): IBarRow[] => {
-          const x: number = (sign * EQUINE_SURCINGLE_SPREAD) / 2;
+          const x: number = AutoMovieCoreModelCompiler.derive(
+            { terms: [{ factor: 0.5, powers: { sign: 1, spread: 1 } }] },
+            { sign, spread: EQUINE_SURCINGLE_SPREAD },
+          );
           const aft = onTop(x, rise, aftGrip);
           const fore = onTop(x, rise, foreGrip);
           return [

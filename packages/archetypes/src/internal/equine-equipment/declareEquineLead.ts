@@ -1,5 +1,7 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
+import { HALF } from "../model-laws/HALF";
 import { EQUINE_SADDLE_HELD } from "./EQUINE_SADDLE_HELD";
 import { EQUINE_SADDLE_LEAD } from "./EQUINE_SADDLE_LEAD";
 import type { IEquineTackForm } from "./IEquineTackForm";
@@ -11,8 +13,14 @@ export function declareEquineLead({ d }: IEquineTackProps): IEquineTackForm {
   const halter: IAutoMovieModelAnchor = {
     ...nose,
     offset: {
-      x: 0.03 * d.withersHeight,
-      z: -0.05 * d.withersHeight,
+      x: AutoMovieCoreModelCompiler.derive(
+        { terms: [{ factor: 0.03, powers: { withersHeight: 1 } }] },
+        { withersHeight: d.withersHeight },
+      ),
+      z: AutoMovieCoreModelCompiler.derive(
+        { terms: [{ factor: -0.05, powers: { withersHeight: 1 } }] },
+        { withersHeight: d.withersHeight },
+      ),
     },
   };
   return {
@@ -39,10 +47,14 @@ export function declareEquineLead({ d }: IEquineTackProps): IEquineTackForm {
         from: {
           part: null,
           contact: "lead",
-          overhang: EQUINE_SADDLE_HELD.lead / 2,
+          overhang: AutoMovieCoreModelCompiler.derive(HALF, {
+            a: EQUINE_SADDLE_HELD.lead,
+          }),
         },
         to: halter,
-        radius: EQUINE_SADDLE_LEAD / 2,
+        radius: AutoMovieCoreModelCompiler.derive(HALF, {
+          a: EQUINE_SADDLE_LEAD,
+        }),
         color: "#d8d2c4",
         share: 0,
       },

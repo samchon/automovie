@@ -1,4 +1,7 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelShapeTube } from "@automovie/interface";
+
+import { HALF } from "../model-laws/HALF";
 
 /**
  * A strap closed round a bar along local Y, centred on it.
@@ -16,11 +19,12 @@ export function shapeAnnularFitting(
   outer: number,
   width: number,
 ): IAutoMovieModelShapeTube {
+  const half: number = AutoMovieCoreModelCompiler.derive(HALF, { a: width });
   return {
     type: "tube",
     stations: [
-      { y: -width / 2, inner, outer },
-      { y: width / 2, inner, outer },
+      { y: -half, inner, outer },
+      { y: half, inner, outer },
     ],
     segments: 32,
     arc: { from: -5.625, to: 354.375 },

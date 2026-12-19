@@ -1,9 +1,11 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLungeWhip } from "../../models/animals/equine/AutoMovieArchetypeLungeWhip";
+import { TWICE } from "../model-laws/TWICE";
 import { EQUINE_LUNGE_WHIP_HANDLE } from "./EQUINE_LUNGE_WHIP_HANDLE";
 import { EQUINE_LUNGE_WHIP_MASS } from "./EQUINE_LUNGE_WHIP_MASS";
 import { EQUINE_LUNGE_WHIP_SHAFT } from "./EQUINE_LUNGE_WHIP_SHAFT";
@@ -51,7 +53,9 @@ export function declareLungeWhip(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",
-        aperture: 2 * EQUINE_LUNGE_WHIP_HANDLE.radius,
+        aperture: AutoMovieCoreModelCompiler.derive(TWICE, {
+          a: EQUINE_LUNGE_WHIP_HANDLE.radius,
+        }),
       },
     ],
     physics: { mass: EQUINE_LUNGE_WHIP_MASS, material: "wood" },
