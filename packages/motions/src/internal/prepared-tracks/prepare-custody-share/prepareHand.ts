@@ -49,20 +49,20 @@ export function prepareHand<Instant extends string>(
     setup.approach?.hand(side, site, bound.wrist);
   const times: readonly number[] = holder.times;
   const instants: IShareFitKey[] = times.map(setup.at);
-  const allowed: IAutoMovieMotionContactFreedom | undefined = holder.freedom ?? (props.approach === "together"
-    ? humanContactFreedom({
-        body: context.body,
-        side,
-        affordance: site,
-        grip: site.grip ?? "power",
-        axis: AutoMovieCoreQuaternion.rotateVector(site.frame.rotation, { x: 1, y: 0, z: 0 }),
-        hand: bound.wrist.rotation,
-      })
-    : undefined);
-  const freedom: HumanContactFreedomRead | undefined =
-    allowed === undefined || allowed.type === "fixed"
-      ? undefined
-      : prepareHumanContactFreedom(context, allowed);
+  // What the hand may move on the site: the holder's, or the site's own about
+  // the bound wrist (`IAutoMovieMotionHumanCustody.IHolder.freedom`), such as a
+  // power grip's roll about a round bar, whether the grip enters held or closes.
+  const allowed: IAutoMovieMotionContactFreedom = holder.freedom ?? humanContactFreedom({
+    body: context.body,
+    side,
+    affordance: site,
+    grip: site.grip ?? "power",
+    axis: AutoMovieCoreQuaternion.rotateVector(site.frame.rotation, { x: 1, y: 0, z: 0 }),
+    hand: bound.wrist.rotation,
+  });
+  const freedom: HumanContactFreedomRead | undefined = allowed.type === "fixed"
+    ? undefined
+    : prepareHumanContactFreedom(context, allowed);
   const warnings: IAutoMovieMotionError[] = [];
   const errors: IAutoMovieMotionError[] = [];
   const keys: IHumanLimbKey[] = [];
