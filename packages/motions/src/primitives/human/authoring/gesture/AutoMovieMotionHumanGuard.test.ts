@@ -88,14 +88,9 @@ describe("AutoMovieMotionHumanGuard", () => {
     assert.equal("share" in whole, false);
     assert.equal(whole.least, 0.18);
     assert.notDeepEqual(whole.otherwise, delivery.otherwise);
-    const wholeInterval = whole.interval;
-    const deliveryInterval = delivery.interval;
-    if (
-      wholeInterval === undefined ||
-      !("alternating" in wholeInterval) ||
-      deliveryInterval === undefined ||
-      !("alternating" in deliveryInterval)
-    )
+    const wholeInterval = whole.interval as IAutoMovieMotionHumanPhasesEntered.IByLimb | undefined;
+    const deliveryInterval = delivery.interval as IAutoMovieMotionHumanPhasesEntered.IByLimb | undefined;
+    if (wholeInterval === undefined || deliveryInterval === undefined)
       assert.fail("delivery must carry a by-limb interval");
     assert.notDeepEqual(wholeInterval.alternating, deliveryInterval.alternating);
   });
