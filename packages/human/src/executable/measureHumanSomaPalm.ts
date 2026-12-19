@@ -19,8 +19,9 @@ import { turnHumanSomaAxes } from "./turnHumanSomaAxes";
  * lateral side is the back of the hand.
  *
  * @param rig The template rig.
- * @returns The palm's rows by share of wrist to knuckle III, and the share of
- *   the whole hand's depth at knuckle III on its back.
+ * @returns The palm's rows by share of wrist to knuckle III, the share of the
+ *   whole hand's depth at knuckle III on its back, and the wrist's girth and
+ *   that depth per the reach from the wrist to knuckle III.
  */
 export function measureHumanSomaPalm(rig: IHumanSomaRig): IHumanHm08Measure {
   const count: number = rig.points.length / 3;
@@ -80,7 +81,14 @@ export function measureHumanSomaPalm(rig: IHumanSomaRig): IHumanHm08Measure {
   };
   const reference: number = cutAt(wrist, elbow, 0, arm).girth;
   const whole: ISection = cutAt(wrist, knuckle, 1, arm);
+  const reach: number = V.length(V.subtract(knuckle, wrist));
   return {
+    // What the rows and the knuckles' depth are per, per the reach from the
+    // wrist to knuckle III, so a point of the rig turns into the same shares.
+    reach: {
+      wristGirth: reference / reach,
+      knuckleDepth: (whole.lateral - whole.medial) / reach,
+    },
     // Nearer the wrist the forearm's bones, and nearer the knuckles the
     // fingers' bones, carry part of the skin, and the palm's own cut no
     // longer closes around it.
