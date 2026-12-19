@@ -346,7 +346,7 @@ Around `AutoMovieArchetypeStageBladeCarrier.create`, the path through `createSta
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageBladeCarrier.create` builds a scabbard that holds a blade from its mouth down to its chape. `carriedCases.ts` case "carried-stage-blade-carrier" checks that the scabbard stands on its chape at the origin and spans its length, and that its mouth opens at that length facing up.
+The `AutoMovieArchetypeStageBladeCarrier.create` builds a scabbard that holds a blade from its mouth down to its chape. `carriedCases.ts` case "carried-stage-blade-carrier" checks that the scabbard stands on its chape at the origin and spans its length, and that its mouth opens at that length facing up. `AutoMovieArchetypeStageBladeCarrier.test.ts` checks that a scabbard and a sheath stand their body of the drawn width and thickness under a throat with one lip all round, the mouth on the throat's top facing up and the hook on its wearer face facing -X.
 
 # src/models/weapons/AutoMovieArchetypeStageCartridgeProp.ts#AutoMovieArchetypeStageCartridgeProp.create
 
