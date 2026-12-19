@@ -19,4 +19,10 @@ AutoMovieMotionHumanReach.thread passes a limb through a garment's opening betwe
 
 The test does not measure which way the hand moves through the sleeve after the opening.
 
-The test fails until threading admits a jacket that `jacketOn` has just seated (#5406).
+The test fails at HEAD. Threading no longer refuses the jacket that `jacketOn` seats (#5406). The remaining failures are:
+
+- `m-average`, right side: the play is refused on `groups[0][0].props.reach` because the posed grip cannot take the sleeve's entry, opening and exit in one roll;
+- the other three cases: at the opening, the hand is 103.1 to 148.3 mm from the sleeve's opening site. The limit is 95 mm;
+- the same three cases: during the preceding `AutoMovieMotionHumanHandling.pickUp`, the left arm passes 10.7 to 16.3 mm into the spine. The limit is 10 mm (#5361).
+
+The roll refusal and the missed opening are open under #5413, whose cause is not yet located.
