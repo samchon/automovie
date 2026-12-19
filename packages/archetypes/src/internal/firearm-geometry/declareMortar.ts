@@ -1,9 +1,11 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { combine } from "../model-laws/combine";
 import { CANNON_PIECES_ESTIMATES } from "../stage-mechanisms/CANNON_PIECES_ESTIMATES";
 import { CANNON_PIECES_MORTAR_ELEVATION } from "../stage-mechanisms/CANNON_PIECES_MORTAR_ELEVATION";
 
@@ -23,11 +25,11 @@ export function declareMortar(
     part: "bed",
     align: { y: "max" },
     offset: {
-      y: CANNON_PIECES_ESTIMATES.mortar * bedWidth,
+      y: combine([CANNON_PIECES_ESTIMATES.mortar, bedWidth]),
     },
-    turn: { x: 90 - CANNON_PIECES_MORTAR_ELEVATION },
+    turn: { x: combine([1, 90], [-1, CANNON_PIECES_MORTAR_ELEVATION]) },
   } as const;
-  const half: number = 0.5 * length;
+  const half: number = combine([0.5, length]);
   return {
     id,
     name: "mortar",
@@ -39,7 +41,7 @@ export function declareMortar(
         shape: {
           type: "box",
           width: bedWidth,
-          height: CANNON_PIECES_ESTIMATES.bed * bedWidth,
+          height: combine([CANNON_PIECES_ESTIMATES.bed, bedWidth]),
           depth: bedLength,
         },
       },
@@ -48,7 +50,10 @@ export function declareMortar(
         color: "#3f4246",
         shape: {
           type: "strut",
-          radius: (CANNON_PIECES_ESTIMATES.tube / 2) * bore,
+          radius: AutoMovieCoreModelCompiler.derive(
+            { terms: [{ factor: 0.5, powers: { tube: 1, bore: 1 } }] },
+            { tube: CANNON_PIECES_ESTIMATES.tube, bore },
+          ),
           from: { ...trunnions, reach: { y: -half } },
           to: { ...trunnions, reach: { y: half } },
         },
@@ -72,7 +77,7 @@ export function declareMortar(
           part: "tube",
           align: { y: "min" },
           offset: {
-            y: CANNON_PIECES_ESTIMATES.vent * length,
+            y: combine([CANNON_PIECES_ESTIMATES.vent, length]),
           },
           facing: { out: { x: 0, y: 0, z: -1 } },
         },

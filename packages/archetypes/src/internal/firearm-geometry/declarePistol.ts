@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import { combine } from "../model-laws/combine";
 import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { HANDGUN_RACK } from "../stage-mechanisms/HANDGUN_RACK";
@@ -28,7 +29,11 @@ export function declarePistol(
     >;
   const { slide } = HANDGUN_ACTIONS_ESTIMATES;
   const steel: string = "#2c2f33";
-  const hold = declareHandgunHold(dimensions, height - slide.height, steel);
+  const hold = declareHandgunHold(
+    dimensions,
+    combine([1, height], [-1, slide.height]),
+    steel,
+  );
   return {
     id,
     name: HANDGUN_NAMES[frame],
@@ -87,7 +92,7 @@ export function declarePistol(
         at: {
           part: "slide",
           align: { y: "max", z: "min" },
-          offset: { z: slide.sight + sightRadius },
+          offset: { z: combine([1, slide.sight], [1, sightRadius]) },
         },
       },
       {
@@ -113,7 +118,7 @@ export function declarePistol(
       },
     ],
     physics: {
-      mass: rounds + mass,
+      mass: combine([1, rounds], [1, mass]),
       material: "composite",
       acoustic: "metal",
     },

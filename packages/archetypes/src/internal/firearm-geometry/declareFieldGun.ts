@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -8,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { combine } from "../model-laws/combine";
 import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_ESTIMATES } from "./FIELD_GUN_ESTIMATES";
 import { FIELD_GUN_SCREW } from "./FIELD_GUN_SCREW";
@@ -37,14 +39,25 @@ export function declareFieldGun(
   >;
   const wood: string = "#6b5a3e";
   const iron: string = "#3f4246";
-  const radius: number = FIELD_GUN_CARRIAGE.wheel / 2;
-  const breech: number = FIELD_GUN_TUBE.breech / 2;
-  const trunnion: number = FIELD_GUN_TUBE.trunnion / 2;
-  const ring: number = FIELD_GUN_TUBE.baseRing - FIELD_GUN_TUBE.trunnionToFace;
+  const radius: number = combine([0.5, FIELD_GUN_CARRIAGE.wheel]);
+  const breech: number = combine([0.5, FIELD_GUN_TUBE.breech]);
+  const trunnion: number = combine([0.5, FIELD_GUN_TUBE.trunnion]);
+  const ring: number = combine(
+    [1, FIELD_GUN_TUBE.baseRing],
+    [-1, FIELD_GUN_TUBE.trunnionToFace],
+  );
   const width: number = FIELD_GUN_CARRIAGE.plates;
-  const depth: number = width * FIELD_GUN_ESTIMATES.stockDepth;
-  const handspike: number =
-    FIELD_GUN_SERVICE.handspike * FIELD_GUN_ESTIMATES.handspike;
+  const depth: number = combine([FIELD_GUN_ESTIMATES.stockDepth, width]);
+  const handspike: number = combine([
+    FIELD_GUN_ESTIMATES.handspike,
+    FIELD_GUN_SERVICE.handspike,
+  ]);
+  /** Half of `measure` out to one side. */
+  const sided = (side: number, measure: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 0.5, powers: { side: 1, measure: 1 } }] },
+      { side, measure },
+    );
   const contact = {
     part: null,
     offset: { z: -FIELD_GUN_CARRIAGE.trailContact },
@@ -56,14 +69,15 @@ export function declareFieldGun(
   const bored = {
     part: "tube",
     offset: {
-      y: FIELD_GUN_TUBE.bore / 2,
-      z:
-        FIELD_GUN_TUBE.trunnionToFace -
-        FIELD_GUN_TUBE.boreLength +
-        FIELD_GUN_TUBE.bore / 4,
+      y: combine([0.5, FIELD_GUN_TUBE.bore]),
+      z: combine(
+        [1, FIELD_GUN_TUBE.trunnionToFace],
+        [-1, FIELD_GUN_TUBE.boreLength],
+        [0.25, FIELD_GUN_TUBE.bore],
+      ),
     },
   } as const;
-  const lean = { x: FIELD_GUN_VENT - 90 } as const;
+  const lean = { x: combine([1, FIELD_GUN_VENT], [-1, 90]) } as const;
   const orifice = {
     part: "tube/breech",
     axes: "model",
@@ -113,7 +127,7 @@ export function declareFieldGun(
           to: {
             part: "axle",
             axes: "model",
-            offset: { y: FIELD_GUN_CARRIAGE.arm / 2 },
+            offset: { y: combine([0.5, FIELD_GUN_CARRIAGE.arm]) },
           },
         },
       },
@@ -124,10 +138,11 @@ export function declareFieldGun(
           type: "box",
           width,
           height: depth,
-          depth:
-            FIELD_GUN_CARRIAGE.trailEnd -
-            radius -
-            FIELD_GUN_CARRIAGE.trailContact,
+          depth: combine(
+            [1, FIELD_GUN_CARRIAGE.trailEnd],
+            [-1, radius],
+            [-1, FIELD_GUN_CARRIAGE.trailContact],
+          ),
         },
       },
       ...sides.map(
@@ -137,8 +152,11 @@ export function declareFieldGun(
           shape: {
             type: "box",
             width: FIELD_GUN_TUBE.trunnionLength,
-            height: FIELD_GUN_CARRIAGE.trunnionHeight - radius,
-            depth: ring + 2 * trunnion,
+            height: combine(
+              [1, FIELD_GUN_CARRIAGE.trunnionHeight],
+              [-1, radius],
+            ),
+            depth: combine([1, ring], [2, trunnion]),
           },
         }),
       ),
@@ -147,7 +165,7 @@ export function declareFieldGun(
         color: iron,
         shape: {
           type: "strut",
-          radius: FIELD_GUN_SCREW.bar / 2,
+          radius: combine([0.5, FIELD_GUN_SCREW.bar]),
           // It stands on the stock, straight under the base-ring.
           from: {
             part: "stock",
@@ -162,14 +180,14 @@ export function declareFieldGun(
         mass: FIELD_GUN_CARRIAGE.axleMass,
         shape: {
           type: "strut",
-          radius: FIELD_GUN_CARRIAGE.arm / 2,
+          radius: combine([0.5, FIELD_GUN_CARRIAGE.arm]),
           from: {
             part: null,
-            offset: { x: -FIELD_GUN_CARRIAGE.axle / 2, y: radius },
+            offset: { x: sided(-1, FIELD_GUN_CARRIAGE.axle), y: radius },
           },
           to: {
             part: null,
-            offset: { x: FIELD_GUN_CARRIAGE.axle / 2, y: radius },
+            offset: { x: sided(1, FIELD_GUN_CARRIAGE.axle), y: radius },
           },
         },
       },
@@ -203,7 +221,7 @@ export function declareFieldGun(
         (side): IAutoMovieModelConnection => ({
           parent: {
             part: "tube",
-            offset: { x: (side.side * width) / 2, z: trunnion },
+            offset: { x: sided(side.side, width), z: trunnion },
           },
           child: {
             part: side.cheek,
@@ -216,7 +234,7 @@ export function declareFieldGun(
           parent: {
             part: "axle",
             axes: "model",
-            offset: { x: (side.side * FIELD_GUN_CARRIAGE.track) / 2 },
+            offset: { x: sided(side.side, FIELD_GUN_CARRIAGE.track) },
           },
           child: { part: side.wheel },
         }),
@@ -268,7 +286,7 @@ export function declareFieldGun(
         follows: {
           type: "ratio",
           id: "screw",
-          ratio: FIELD_GUN_SCREW.pitch / 360,
+          ratio: combine([1 / 360, FIELD_GUN_SCREW.pitch]),
           reversible: true,
         },
       },
@@ -348,7 +366,7 @@ export function declareFieldGun(
         symmetry: "none",
         at: {
           ...trail,
-          offset: { z: -handspike / 2 },
+          offset: { z: combine([-0.5, handspike]) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
         grip: "power",

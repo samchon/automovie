@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -6,6 +7,8 @@ import type {
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import { QUOTIENT } from "../model-laws/QUOTIENT";
+import { combine } from "../model-laws/combine";
 import { HANDGUN_ACTIONS_CHAMBERS } from "../stage-mechanisms/HANDGUN_ACTIONS_CHAMBERS";
 import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
 import { HANDGUN_ACTIONS_HAMMER } from "../stage-mechanisms/HANDGUN_ACTIONS_HAMMER";
@@ -34,18 +37,33 @@ export function declareRevolver(
   >;
   const e: typeof HANDGUN_ACTIONS_ESTIMATES = HANDGUN_ACTIONS_ESTIMATES;
   const color: string = "#2c2f33";
-  const bore: number = height - e.bore;
-  const muzzle: number = length - e.tip;
-  const breech: number = muzzle - barrel;
-  const back: number = breech - e.cylinder;
-  const step: number = 360 / HANDGUN_ACTIONS_CHAMBERS;
+  const bore: number = combine([1, height], [-1, e.bore]);
+  const muzzle: number = combine([1, length], [-1, e.tip]);
+  const breech: number = combine([1, muzzle], [-1, barrel]);
+  const back: number = combine([1, breech], [-1, e.cylinder]);
+  /** The cylinder's turn after `chambers` chambers, degrees. */
+  const turned = (chambers: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 360, powers: { chambers: 1, count: -1 } }] },
+      { chambers, count: HANDGUN_ACTIONS_CHAMBERS },
+    );
   // The spur's read travel along its arc about the pivot.
-  const cocked: number =
-    HANDGUN_ACTIONS_HAMMER.full / e.spur / AutoMovieArchetypeUnits.DEGREE;
+  const cocked: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { full: 1, spur: -1, degree: -1 } }] },
+    {
+      full: HANDGUN_ACTIONS_HAMMER.full,
+      spur: e.spur,
+      degree: AutoMovieArchetypeUnits.DEGREE,
+    },
+  );
   // Where its maker gives none: from the groove behind the cylinder to the muzzle.
   const sightRadius: number =
-    dimensions.values.sightRadius ?? barrel + e.cylinder;
-  const hold = declareHandgunHold(dimensions, bore - e.bore, color);
+    dimensions.values.sightRadius ?? combine([1, barrel], [1, e.cylinder]);
+  const hold = declareHandgunHold(
+    dimensions,
+    combine([1, bore], [-1, e.bore]),
+    color,
+  );
   return {
     id,
     name: HANDGUN_NAMES.revolver,
@@ -63,7 +81,7 @@ export function declareRevolver(
         color,
         shape: {
           type: "strut",
-          radius: 0.5 * width,
+          radius: combine([0.5, width]),
           from: {
             part: "frame",
             align: { z: "max" },
@@ -143,7 +161,14 @@ export function declareRevolver(
         travel: 360,
         carries: ["cylinder"],
         rides: null,
-        follows: { type: "ratio", id: "hammer", ratio: step / cocked },
+        follows: {
+          type: "ratio",
+          id: "hammer",
+          ratio: AutoMovieCoreModelCompiler.derive(QUOTIENT, {
+            a: turned(1),
+            b: cocked,
+          }),
+        },
       },
       {
         id: "gate",
@@ -180,14 +205,14 @@ export function declareRevolver(
           at: {
             part: "cylinder",
             contact: "cylinder",
-            turn: { y: step * k },
+            turn: { y: turned(k) },
             reach: { z: e.chamber },
           },
         }),
       ),
     ],
     physics: {
-      mass: rounds + mass,
+      mass: combine([1, rounds], [1, mass]),
       material: "composite",
       acoustic: "metal",
     },

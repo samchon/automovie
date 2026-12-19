@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
+import { combine } from "../model-laws/combine";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
 /**
@@ -28,14 +29,14 @@ export function declarePercussionLock(
       {
         parent: {
           part: null,
-          offset: { x: 0.012, y: 0.004, z: breech + 0.01 },
+          offset: { x: 0.012, y: 0.004, z: combine([1, breech], [1, 0.01]) },
         },
         child: { part: "nipple", align: { y: "min" } },
       },
       {
         parent: {
           part: null,
-          offset: { x: 0.014, y: 0.01, z: breech - 0.025 },
+          offset: { x: 0.014, y: 0.01, z: combine([1, breech], [-1, 0.025]) },
         },
         child: { part: "hammer" },
       },

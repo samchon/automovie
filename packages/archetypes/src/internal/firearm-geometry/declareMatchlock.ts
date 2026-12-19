@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
+import { combine } from "../model-laws/combine";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
 /**
@@ -36,11 +37,17 @@ export function declareMatchlock(
     ],
     connections: [
       {
-        parent: { part: null, offset: { x: 0.02, y: 0.005, z: breech + 0.02 } },
+        parent: {
+          part: null,
+          offset: { x: 0.02, y: 0.005, z: combine([1, breech], [1, 0.02]) },
+        },
         child: { part: "pan" },
       },
       {
-        parent: { part: null, offset: { x: 0.025, z: breech - 0.04 } },
+        parent: {
+          part: null,
+          offset: { x: 0.025, z: combine([1, breech], [-1, 0.04]) },
+        },
         child: { part: "serpentine" },
       },
     ],

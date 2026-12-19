@@ -1,4 +1,8 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { QUOTIENT } from "../model-laws/QUOTIENT";
+import { combine } from "../model-laws/combine";
 import { LONG_GUN_LOCK_ESTIMATES } from "../stage-mechanisms/LONG_GUN_LOCK_ESTIMATES";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
@@ -14,8 +18,8 @@ export function declareLeverAction(
   const { lever } = LONG_GUN_LOCK_ESTIMATES;
   const color: string = "#2c2f33";
   const breech = { part: "receiver", align: { z: "max" } } as const;
-  const front: number = pull + lever.ahead;
-  const loop: number = pull + lever.ahead - lever.loop;
+  const front: number = combine([1, pull], [1, lever.ahead]);
+  const loop: number = combine([1, front], [-1, lever.loop]);
   return {
     parts: [
       {
@@ -43,7 +47,10 @@ export function declareLeverAction(
           from: { ...breech, offset: { y: lever.rise, z: -lever.back } },
           to: {
             ...breech,
-            offset: { y: lever.spur, z: lever.lean - lever.back },
+            offset: {
+              y: lever.spur,
+              z: combine([1, lever.lean], [-1, lever.back]),
+            },
           },
         },
       },
@@ -78,7 +85,10 @@ export function declareLeverAction(
         follows: {
           type: "ratio",
           id: "lever",
-          ratio: lever.hammer / lever.swing,
+          ratio: AutoMovieCoreModelCompiler.derive(QUOTIENT, {
+            a: lever.hammer,
+            b: lever.swing,
+          }),
         },
       },
     ],

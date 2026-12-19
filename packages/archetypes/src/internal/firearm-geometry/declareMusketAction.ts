@@ -1,6 +1,8 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelElement } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { combine } from "../model-laws/combine";
 import { LONG_GUN_LOCK_BAYONET_APPROACH } from "../stage-mechanisms/LONG_GUN_LOCK_BAYONET_APPROACH";
 import { LONG_GUN_LOCK_ESTIMATES } from "../stage-mechanisms/LONG_GUN_LOCK_ESTIMATES";
 import { LONG_GUN_LOCK_PIPES } from "../stage-mechanisms/LONG_GUN_LOCK_PIPES";
@@ -30,7 +32,16 @@ export function declareMusketAction(
   } as const;
   /** A pipe's end, a fixed reach from its place along the barrel. */
   const along = (k: number, reach: number): number =>
-    -pipe + reach - k * step;
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: -1, powers: { pipe: 1 } },
+          { factor: 1, powers: { reach: 1 } },
+          { factor: -1, powers: { k: 1, step: 1 } },
+        ],
+      },
+      { pipe, reach, k, step },
+    );
   return {
     parts: [
       ...lock.parts,
@@ -76,7 +87,7 @@ export function declareMusketAction(
           axes: "model",
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: barrel + ring - pipe,
+        travel: combine([1, barrel], [1, ring], [-1, pipe]),
         carries: ["ramrod"],
         rides: null,
       },

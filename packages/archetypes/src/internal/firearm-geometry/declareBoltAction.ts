@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { combine } from "../model-laws/combine";
 import { LONG_GUN_LOCK_ESTIMATES } from "../stage-mechanisms/LONG_GUN_LOCK_ESTIMATES";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
@@ -12,7 +13,7 @@ export function declareBoltAction(): IFirearmMechanism<AutoMovieArchetypeLongGun
     LONG_GUN_LOCK_ESTIMATES.bolt;
   const color: string = "#2c2f33";
   const breech = { part: "receiver", align: { z: "max" } } as const;
-  const root: number = knob - stroke - body;
+  const root: number = combine([1, knob], [-1, stroke], [-1, body]);
   return {
     parts: [
       {
@@ -21,7 +22,7 @@ export function declareBoltAction(): IFirearmMechanism<AutoMovieArchetypeLongGun
         shape: {
           type: "strut",
           radius,
-          from: { ...breech, offset: { z: -stroke - body } },
+          from: { ...breech, offset: { z: combine([-1, stroke], [-1, body]) } },
           to: breech,
         },
       },
@@ -69,7 +70,7 @@ export function declareBoltAction(): IFirearmMechanism<AutoMovieArchetypeLongGun
         kind: "socket",
         at: {
           ...breech,
-          offset: { y: well, z: -stroke / 2 },
+          offset: { y: well, z: combine([-0.5, stroke]) },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },

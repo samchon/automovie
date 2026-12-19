@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -5,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { combine } from "../model-laws/combine";
 import { CANNON_PIECES_ESTIMATES } from "../stage-mechanisms/CANNON_PIECES_ESTIMATES";
 
 /**
@@ -25,12 +27,22 @@ export function declareNavalGun(
   const { carriage, tube, trunnion, vent, elevation, depression } =
     CANNON_PIECES_ESTIMATES;
   const wood: string = "#6b5a3e";
-  const outer: number = (tube / 2) * bore;
-  const fore: number = 0.5 * frontWheelDiameter;
-  const hind: number = 0.5 * wheelDiameter;
-  // The carriage clears its taller trucks.
-  const bed: number = Math.max(fore, hind);
-  const muzzle: number = 0.5 * length;
+  const outer: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { tube: 1, bore: 1 } }] },
+    { tube, bore },
+  );
+  const fore: number = combine([0.5, frontWheelDiameter]);
+  const hind: number = combine([0.5, wheelDiameter]);
+  // The carriage clears its taller trucks: the lower of the two depths below
+  // it, turned back to a height.
+  const bed: number = combine([
+    -1,
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: -1, powers: { fore: 1 } }], most: -hind },
+      { fore },
+    ),
+  ]);
+  const muzzle: number = combine([0.5, length]);
   const trucks = [
     { id: "truck-fore-left", side: 1, end: 1, radius: fore },
     { id: "truck-hind-left", side: 1, end: -1, radius: hind },
@@ -55,7 +67,16 @@ export function declareNavalGun(
       ...trucks.map((truck): IAutoMovieModelElement => {
         // Each truck stands on the carriage's bottom face, on its side and along
         // the carriage's fore-and-aft truck spacing.
-        const share: number = 0.5 + (truck.end * carriage.trucks) / 2;
+        const share: number = AutoMovieCoreModelCompiler.derive(
+          {
+            terms: [
+              { factor: 0.5 },
+              { factor: 0.5, powers: { end: 1, trucks: 1 } },
+            ],
+          },
+          { end: truck.end, trucks: carriage.trucks },
+        );
+        const drop: number = combine([1, truck.radius], [-1, bed]);
         const from = {
           part: "carriage" as const,
           align: {
@@ -64,7 +85,7 @@ export function declareNavalGun(
             z: { share },
           },
           axes: "model" as const,
-          offset: { y: truck.radius - bed },
+          offset: { y: drop },
         };
         return {
           id: truck.id,
@@ -75,7 +96,13 @@ export function declareNavalGun(
             from,
             to: {
               ...from,
-              offset: { x: (truck.side * outer) / 2, y: truck.radius - bed },
+              offset: {
+                x: AutoMovieCoreModelCompiler.derive(
+                  { terms: [{ factor: 0.5, powers: { side: 1, outer: 1 } }] },
+                  { side: truck.side, outer },
+                ),
+                y: drop,
+              },
             },
           },
         };
@@ -112,7 +139,7 @@ export function declareNavalGun(
         at: {
           part: "tube",
           axes: "model",
-          offset: { z: -trunnion * length },
+          offset: { z: combine([-trunnion, length]) },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel: elevation,
@@ -141,7 +168,7 @@ export function declareNavalGun(
           part: "tube",
           align: { y: "min" },
           axes: "model",
-          offset: { y: outer, z: vent * length },
+          offset: { y: outer, z: combine([vent, length]) },
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
       },
