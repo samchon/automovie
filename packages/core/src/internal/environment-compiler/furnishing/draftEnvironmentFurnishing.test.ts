@@ -546,6 +546,30 @@ describe("draftEnvironmentFurnishing", (): void => {
     assert.equal(unled!.path, "entries.room.content.rows.desk.lead");
   });
 
+  it("refuses a row whose aisle has no width", (): void => {
+    const [none, ...rest] = refuse({
+      type: "furnishing",
+      room: { type: "size", width: 5, depth: 5 },
+      rows: [
+        {
+          id: "desk",
+          count: 1,
+          aisle: 0,
+          pieces: [piece("table", TABLE, { type: "at", at: { x: 0, z: 0 } })],
+        },
+      ],
+    });
+    assert.equal(rest.length, 0);
+    assert.equal(none!.path, "entries.room.content.rows.desk.aisle");
+    assert.deepEqual("feasible" in none! && none.feasible, {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "m",
+      open: "minimum",
+    });
+  });
+
   it("refuses a group whose own pieces meet before it looks for slots", (): void => {
     const errors = refuse({
       type: "furnishing",
@@ -752,17 +776,6 @@ describe("draftEnvironmentFurnishing", (): void => {
     assert.match(errors[0]!.reason, /two areas are named "door"/);
   });
 
-  it("refuses an unknown room branch", (): void => {
-    const errors = refuse({
-      type: "furnishing",
-      room: { type: "circle" } as unknown as IAutoMovieEnvironmentFurnishing["room"],
-    });
-    assert.deepEqual(
-      errors.map(({ path, value }) => [path, value]),
-      [["entries.room.content.room.type", "circle"]],
-    );
-  });
-
   it("places a piece on every side of another with each facing", (): void => {
     const host = piece("host", HOST, { type: "at", at: { x: 0, z: 0 } });
     const cases: readonly [
@@ -843,30 +856,6 @@ describe("draftEnvironmentFurnishing", (): void => {
       ]),
     );
     stands(narrower, "room/shelf", { x: -1.9 + 0.25, y: 0, z: -1.35 });
-  });
-
-  it("refuses invalid span alignments", (): void => {
-    const errors = refuse(
-      room([
-        piece("sofa", SOFA, { type: "at", at: { x: 0, z: 0 } }),
-        piece("chair", CHAIR, {
-          type: "beside",
-          piece: "sofa",
-          side: "front",
-          along: { align: "tip" as never, own: "root" as never },
-        }),
-      ]),
-    );
-    assert.deepEqual(
-      errors.map(({ path, value }) => [
-        path.slice("entries.room.content.pieces.".length),
-        value,
-      ]),
-      [
-        ["chair.relation.along.align", "tip"],
-        ["chair.relation.along.own", "root"],
-      ],
-    );
   });
 });
 

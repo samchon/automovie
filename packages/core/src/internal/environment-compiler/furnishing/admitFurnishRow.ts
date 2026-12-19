@@ -38,7 +38,7 @@ export function admitFurnishRow(
   admitEnvironmentNumber(
     `${path}.aisle`,
     row.aisle,
-    { minimum: 0, maximum: null, unit: "m" },
+    { minimum: 0, maximum: null, unit: "m", open: "minimum" },
     report,
   );
   if (row.pieces.length === 0)

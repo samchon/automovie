@@ -4,11 +4,9 @@ import { describe, it } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
 import type {
   IAutoMovieCompiledEnvironment,
-  IAutoMovieEnvironmentContent,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentMass,
-  IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
   IAutoMovieError,
   IAutoMovieModel,
@@ -281,29 +279,6 @@ describe("compileEnvironment", (): void => {
         "entries.b/c",
         "entries.a.content.height",
         "entries.d.place.by",
-      ],
-    );
-  });
-
-  it("refuses unknown content and model source branches", (): void => {
-    const errors = refuse([
-      {
-        id: "content",
-        content: { type: "bogus" } as unknown as IAutoMovieEnvironmentContent,
-      },
-      {
-        id: "source",
-        content: {
-          type: "object",
-          model: { type: "bogus" } as unknown as IAutoMovieEnvironmentModelSource,
-        },
-      },
-    ]);
-    assert.deepEqual(
-      errors.map(({ path, value }) => [path, value]),
-      [
-        ["entries.content.content.type", "bogus"],
-        ["entries.source.content.model.type", "bogus"],
       ],
     );
   });

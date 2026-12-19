@@ -8,8 +8,6 @@ import type {
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentGrade,
   IAutoMovieEnvironmentMass,
-  IAutoMovieEnvironmentPad,
-  IAutoMovieEnvironmentPathPoint,
   IAutoMovieEnvironmentPlanting,
   IAutoMovieEnvironmentSpecies,
   IAutoMovieEnvironmentTerrain,
@@ -1195,70 +1193,6 @@ describe("draftEnvironmentTerrain", (): void => {
     assert.match(
       errors[0]!.reason,
       new RegExp(`more than ${TERRAIN_CELL_LIMIT}`),
-    );
-  });
-
-  it("refuses unknown terrain branch types together", (): void => {
-    const errors = refuse([
-      {
-        id: "land",
-        content: terrain({
-          relief: {
-            type: "slope",
-          } as unknown as IAutoMovieEnvironmentTerrain["relief"],
-          pads: [
-            {
-              id: "p",
-              area: { type: "triangle" } as unknown as IAutoMovieEnvironmentPad["area"],
-              grade: GRADE,
-            },
-            {
-              id: "q",
-              area: { type: "outline", outline: box(6, 2, 2, 2) },
-              height: {
-                type: "elevation",
-                height: 2,
-              } as unknown as NonNullable<IAutoMovieEnvironmentPad["height"]>,
-              grade: GRADE,
-            },
-          ],
-          paths: [
-            {
-              id: "way",
-              points: [
-                {
-                  type: "world",
-                  x: 0,
-                  z: 0,
-                } as unknown as IAutoMovieEnvironmentPathPoint,
-                { type: "local", x: 20, z: 10, height: 0 },
-              ],
-              width: 1,
-              grade: GRADE,
-            },
-          ],
-          plantings: [
-            {
-              id: "woods",
-              area: { type: "patch" } as unknown as IAutoMovieEnvironmentPlanting["area"],
-              species: [{ id: "oak", model: MODEL, trunk: 0.1 }],
-            },
-          ],
-        }),
-      },
-    ]);
-    assert.deepEqual(
-      errors.map(({ path, value }) => [
-        path.slice("entries.land.content.".length),
-        value,
-      ]),
-      [
-        ["relief.type", "slope"],
-        ["pads.p.area.type", "triangle"],
-        ["pads.q.height.type", "elevation"],
-        ["paths.way.points.0.type", "world"],
-        ["plantings.woods.area.type", "patch"],
-      ],
     );
   });
 

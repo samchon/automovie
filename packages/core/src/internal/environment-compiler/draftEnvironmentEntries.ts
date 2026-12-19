@@ -67,17 +67,6 @@ export function draftEnvironmentEntries(
           source: IAutoMovieEnvironmentModelSource,
           path: string,
         ): IEnvironmentModel | null => {
-          const type: unknown = source.type;
-          if (type !== "compiled" && type !== "declared") {
-            findings.push({
-              kind: "parameter",
-              axis: `${path}.type`,
-              value: type,
-              reason: `"${String(type)}" is no environment model source`,
-              fix: 'state a "compiled" model or a "declared" declaration',
-            });
-            return null;
-          }
           const modeled: IEnvironmentModeled = readEnvironmentModel(
             memory,
             models,

@@ -1,6 +1,5 @@
 import type { IAutoMovieEnvironmentFinish } from "@automovie/interface";
 
-import { MODEL_ACOUSTIC } from "../model-compiler/properties/MODEL_ACOUSTIC";
 import { paintModelPart } from "../model-compiler/paintModelPart";
 import type { IEnvironmentFinding } from "./IEnvironmentFinding";
 
@@ -12,11 +11,6 @@ export function admitEnvironmentFinish(
 ): boolean {
   try {
     paintModelPart(finish);
-    if (
-      finish.material !== undefined &&
-      !Object.hasOwn(MODEL_ACOUSTIC, finish.material)
-    )
-      throw new Error(`its material "${String(finish.material)}" is unknown`);
     return true;
   } catch (error) {
     if (!(error instanceof Error)) throw error;
@@ -25,7 +19,7 @@ export function admitEnvironmentFinish(
       axis: path,
       value: finish,
       reason: error.message,
-      fix: "state a swatch such as #c0c0c0, a metallic factor and roughness from 0 to 1, and a known material",
+      fix: "state a swatch such as #c0c0c0, and a metallic factor and roughness from 0 to 1",
     });
     return false;
   }

@@ -25,7 +25,6 @@ export function planEnvironmentOutline(
   path: string,
   report: (finding: IEnvironmentFinding) => void,
 ): IEnvironmentOutline | null {
-  const type: unknown = outline.type;
   if (outline.type === "rectangle") {
     const { x, z, width, depth } = outline;
     const coordinate = (name: "x" | "z", value: number): boolean =>
@@ -59,16 +58,6 @@ export function planEnvironmentOutline(
       [],
       (at: number): string => SIDES[at]!,
     );
-  }
-  if (type !== "polygon") {
-    report({
-      kind: "parameter",
-      axis: `${path}.type`,
-      value: type,
-      reason: `"${String(type)}" is no outline`,
-      fix: 'state a "rectangle" or a "polygon"',
-    });
-    return null;
   }
   const readPoints = (
     points: readonly IAutoMovieEnvironmentPlanPoint[],

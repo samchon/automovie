@@ -33,7 +33,6 @@ export function admitLiftStops(
         reason: bad,
         fix: "give each stop a name of its own without a slash",
       });
-    const type: unknown = at.type;
     if (at.type === "local")
       admitEnvironmentNumber(
         `stops.${id}.at.height`,
@@ -41,24 +40,7 @@ export function admitLiftStops(
         { minimum: null, maximum: null, unit: "m" },
         report,
       );
-    else if (type !== "anchor")
-      report({
-        kind: "parameter",
-        axis: `stops.${id}.at.type`,
-        value: type,
-        reason: `"${String(type)}" is no stop height`,
-        fix: 'state a "local" height or an "anchor"',
-      });
   }
-  const doors: unknown = rest.doors;
-  if (doors !== "open" && doors !== "closed")
-    report({
-      kind: "parameter",
-      axis: "rest.doors",
-      value: doors,
-      reason: `"${String(doors)}" is no door state`,
-      fix: 'state "open" or "closed"',
-    });
   if (!stops.some(({ id }): boolean => id === rest.stop))
     report({
       kind: "parameter",

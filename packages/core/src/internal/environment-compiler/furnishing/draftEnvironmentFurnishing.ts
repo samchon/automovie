@@ -58,17 +58,6 @@ export function draftEnvironmentFurnishing(
   };
   const { report } = watched;
   const { room } = content;
-  const roomType: unknown = room.type;
-  if (roomType !== "size" && roomType !== "room") {
-    watched.report({
-      kind: "parameter",
-      axis: "room.type",
-      value: roomType,
-      reason: `"${String(roomType)}" is no room`,
-      fix: 'state a room "size" or name a building room',
-    });
-    return null;
-  }
   const sized: IEnvironmentRoom | null =
     room.type === "size" ? measureRoom(room, report) : null;
   const kept: IEnvironmentTaken[] = keepFloor(content, sized, report);

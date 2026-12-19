@@ -4,7 +4,6 @@ import { describe, it } from "vitest";
 import type {
   IAutoMovieEnvironmentBuilding,
   IAutoMovieEnvironmentLevel,
-  IAutoMovieEnvironmentOpeningFill,
   IAutoMovieEnvironmentOutline,
   IAutoMovieModel,
 } from "@automovie/interface";
@@ -201,18 +200,6 @@ describe("draftEnvironmentBuilding validation", (): void => {
     );
   });
 
-  it("refuses an invalid wall material", (): void => {
-    const errors = refuse({
-      ...building([room("a")]),
-      finish: { color: "#c0c0c0", material: "wooden" as never },
-    });
-    assert.deepEqual(
-      errors.map(({ path }) => path),
-      ["entries.house.content.finish"],
-    );
-    assert.match(errors[0]!.reason, /material "wooden" is unknown/);
-  });
-
   it("refuses an invalid wall override finish", (): void => {
     const base = building([room("a")]);
     const errors = refuse({
@@ -272,7 +259,7 @@ describe("draftEnvironmentBuilding validation", (): void => {
     assert.match(wall[0]!.reason, /metallic of -0\.1 lies outside 0 to 1/);
   });
 
-  it("refuses invalid void and model opening fills and invalid fill branches", (): void => {
+  it("refuses invalid void and model opening fills", (): void => {
     const south = {
       from: { x: 0, z: 0 },
       to: { x: 4, z: 0 },
@@ -304,16 +291,6 @@ describe("draftEnvironmentBuilding validation", (): void => {
             model: { type: "compiled", model: empty },
           },
         },
-        {
-          id: "branch",
-          kind: "window",
-          wall: { from: "a", to: null, edge: south },
-          fill: {
-            type: "sliding",
-            width: 1,
-            height: 2,
-          } as unknown as IAutoMovieEnvironmentOpeningFill,
-        },
       ]),
     );
     assert.deepEqual(
@@ -322,13 +299,11 @@ describe("draftEnvironmentBuilding validation", (): void => {
         "entries.house.content.levels.ground.openings.void.fill.width",
         "entries.house.content.levels.ground.openings.void.fill.height",
         "entries.house.content.levels.ground.openings.model.fill.model",
-        "entries.house.content.levels.ground.openings.branch.fill.type",
       ],
     );
     assert.equal(errors[0]!.value, 0);
     assert.equal(errors[1]!.value, -1);
     assert.equal(errors[2]!.value, "empty");
-    assert.equal(errors[3]!.value, "sliding");
   });
 
   it("refuses a building with no rooms or levels", (): void => {

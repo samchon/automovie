@@ -24,7 +24,7 @@ export interface IAutoMovieEnvironmentPieceRow {
   /**
    * Free width between groups and along the walls, metres.
    *
-   * @minimum 0
+   * @exclusiveMinimum 0
    */
   aisle: number;
 

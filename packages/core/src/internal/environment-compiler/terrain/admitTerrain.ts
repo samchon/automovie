@@ -104,21 +104,8 @@ export function admitTerrain(
       name(path, source.id, padNames);
       grade(`${path}.grade`, source.grade);
       if (source.height !== undefined) height(`${path}.height`, source.height);
-      const areaType: unknown = source.area.type;
-      if (areaType === "entry") return { source, area: null };
-      if (areaType !== "outline") {
-        report({
-          kind: "parameter",
-          axis: `${path}.area.type`,
-          value: areaType,
-          reason: `"${String(areaType)}" is no pad area`,
-          fix: 'state an "outline" or an "entry"',
-        });
-        return { source, area: null };
-      }
-      const { outline } = source.area as {
-        readonly outline: IAutoMovieEnvironmentOutline;
-      };
+      if (source.area.type === "entry") return { source, area: null };
+      const { outline } = source.area;
       if (outline.type === "polygon" && (outline.holes ?? []).length !== 0)
         report({
           kind: "parameter",
@@ -153,18 +140,7 @@ export function admitTerrain(
       });
     source.points.forEach(
       (point: IAutoMovieEnvironmentPathPoint, i: number): void => {
-        const pointType: unknown = point.type;
         if (point.type === "anchor") return;
-        if (pointType !== "local") {
-          report({
-            kind: "parameter",
-            axis: `${path}.points.${i}.type`,
-            value: pointType,
-            reason: `"${String(pointType)}" is no path point`,
-            fix: 'state a "local" point or an "anchor"',
-          });
-          return;
-        }
         number(`${path}.points.${i}.x`, point.x, PLACE);
         number(`${path}.points.${i}.z`, point.z, PLACE);
         if (point.height !== undefined)
@@ -238,31 +214,10 @@ export function admitTerrain(
   }
 
   function height(path: string, value: IAutoMovieEnvironmentHeight): void {
-    const type: unknown = value.type;
     if (value.type === "local") number(`${path}.height`, value.height, PLACE);
-    else if (type !== "anchor")
-      report({
-        kind: "parameter",
-        axis: `${path}.type`,
-        value: type,
-        reason: `"${String(type)}" is no height source`,
-        fix: 'state a "local" height or an "anchor"',
-      });
   }
 
   function relief(value: IAutoMovieEnvironmentRelief): void {
-    const type: unknown = value.type;
-    if (type !== "plane" && type !== "noise") {
-      number("relief.height", value.height ?? 0, PLACE);
-      report({
-        kind: "parameter",
-        axis: "relief.type",
-        value: type,
-        reason: `"${String(type)}" is no relief`,
-        fix: 'state a "plane" or "noise" relief',
-      });
-      return;
-    }
     number("relief.height", value.height ?? 0, PLACE);
     if (value.type === "plane") {
       number("relief.risePerX", value.risePerX ?? 0, { ...PLACE, unit: "" });
@@ -468,21 +423,6 @@ export function admitTerrain(
         maximum: 180,
         unit: "deg",
       });
-    }
-    const areaType: unknown = source.area.type;
-    if (
-      areaType !== "disk" &&
-      areaType !== "rectangle" &&
-      areaType !== "polygon"
-    ) {
-      report({
-        kind: "parameter",
-        axis: `${path}.area.type`,
-        value: areaType,
-        reason: `"${String(areaType)}" is no planting area`,
-        fix: 'state a "disk" or an outline',
-      });
-      return { source, species, spacing, area: null };
     }
     if (source.area.type !== "disk")
       return {

@@ -33,16 +33,5 @@ export function draftEnvironmentContent(
       return draftEnvironmentTerrain(content, context);
     case "lift":
       return draftEnvironmentLift(content, context);
-    default: {
-      const type: unknown = (content as { readonly type?: unknown }).type;
-      context.report({
-        kind: "parameter",
-        axis: "type",
-        value: type,
-        reason: `"${String(type)}" is no environment content`,
-        fix: 'state an "object", "mass", "building", "furnishing", "passage", "ride", "terrain" or "lift" content',
-      });
-      return null;
-    }
   }
 }
