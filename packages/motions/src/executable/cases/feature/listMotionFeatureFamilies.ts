@@ -19,6 +19,7 @@ import { catchFeatures } from "./catchFeatures";
 import { releaseFeatures } from "./releaseFeatures";
 import { sportFeatures } from "./sportFeatures";
 import { crossbowFeatures } from "./crossbowFeatures";
+import { firearmFeatures } from "./firearmFeatures";
 import { martialArtFeatures } from "./martialArtFeatures";
 import { rifleFeatures } from "./rifleFeatures";
 import { stageFightFeatures } from "./stageFightFeatures";
@@ -111,6 +112,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["affordance", affordanceFeatures],
     ["archery", archeryFeatures],
     ["crossbow", crossbowFeatures],
+    ["firearm", firearmFeatures],
     ["rifle", rifleFeatures],
     ["court", courtFeatures],
     ["catch", catchFeatures],
