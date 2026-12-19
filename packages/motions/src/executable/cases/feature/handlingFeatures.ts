@@ -30,11 +30,9 @@ export function handlingFeatures(): readonly IMotionFeatureCase[] {
           template: AutoMovieMotionHumanHandling.pickUp,
           params: { prop: "load", handle: hand, hand },
         })
-        .play({
-          name: "putDown",
-          template: AutoMovieMotionHumanHandling.putDown,
-          params: { prop: "load", hand, to: MARK },
-        }).node,
+        // The chain's put-down step, which names the action `putDown`.
+        .play(AutoMovieMotionHumanHandling.putDownPlaying({ prop: "load", hand, to: MARK }))
+        .node,
       promises: [
         {
           type: "order",
