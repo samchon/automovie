@@ -17,4 +17,4 @@ AutoMovieMotionHumanReach.overHead lifts a held rigid shell over the crown, seat
 - neither hand grips the helmet at the end;
 - the play keeps the bounds every motion keeps, and two plays give the same poses.
 
-The test fails until the helmet's seated pose clears the head (#5410). The compiler certifies the lift, raise and traverse, but refuses the descent where it ends: the shell's side walls lie inside the head's hull, with the gap at -24.25 mm on `m-average` and -18.51 mm on `f-small` against a -2.00 mm minimum.
+The test fails until the over-head route clears the head (#5405) and the helmet's seated pose does too (#5410). On HEAD, the compiler refuses the traverse over the crown. The head or body gap is -2.29 mm at 62.5% of it on `m-average` and -3.05 mm at 50.0% on `f-small`, against a -2.00 mm minimum.

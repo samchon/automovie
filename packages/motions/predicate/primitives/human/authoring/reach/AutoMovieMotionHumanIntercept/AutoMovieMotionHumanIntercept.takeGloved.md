@@ -16,4 +16,4 @@ AutoMovieMotionHumanIntercept.takeGloved catches a prop in flight in the pocket 
 - at `secured`, the glove's `pocket` site lies within the ball's radius plus `AutoMovieCoreFilmTolerance.RIGID` of the ball's centre;
 - the play keeps the bounds every motion keeps, and two plays give the same poses.
 
-The test fails until the compiler gains an operation-length law and a service for `intercept` (#5396).
+The test does not measure whether the pocket still holds the ball after `secured`. The test fails until the compiler gains an operation-length law and a service for `intercept` (#5396).

@@ -17,4 +17,4 @@ AutoMovieMotionHumanIntercept.take catches a prop in flight with the stated hand
 - at `secured`, the stated hand touches the ball;
 - the play keeps the bounds every motion keeps, and two plays give the same poses.
 
-The test fails until the compiler gains an operation-length law and a service for `intercept` (#5396).
+The test does not measure whether the touching hand closes in a grip, or whether it still holds the ball after `secured`. The test fails until the compiler gains an operation-length law and a service for `intercept` (#5396).

@@ -10,7 +10,7 @@ It calls no helper; it returns the literal `reachThread` operation with its prop
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanReach.thread passes a limb through a garment's opening between the opening and clear instants. The public SDK test "thread passes either hand through its sleeve of a worn jacket from the opening to the clear, for any body" in `packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.test.ts` checks this. On the `m-average` and `f-small` bodies, the performer picks up a stage jacket and lays it on the collar. Then each side's arm is threaded `on` through its sleeve opening. The test requires three things:
+AutoMovieMotionHumanReach.thread passes a limb through a garment's opening between the opening and clear instants. The public SDK test "thread passes either hand through its sleeve of a worn jacket from the opening to the clear, for any body" in `packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.test.ts` checks this. On the `m-average` and `f-small` bodies, the performer picks up a stage jacket and lays it on the collar. Then each side's arm is threaded `on` through its sleeve opening. The test requires four things:
 
 - the opening comes before the clear;
 - at the opening, the threading hand lies within half the sleeve's width of the sleeve's opening site, so it is inside the opening;
