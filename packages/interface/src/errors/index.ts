@@ -1,5 +1,4 @@
 export type * from "./AutoMovieCanonicalJsonErrorCategory";
-export type * from "./AutoMovieFilmEffectRuntimeErrorCode";
 export type * from "./IAutoMovieActingRhythmError";
 export type * from "./IAutoMovieAirborneIntegrationContext";
 export type * from "./IAutoMovieArchetypeError";
