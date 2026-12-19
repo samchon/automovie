@@ -64,10 +64,7 @@ export function declareDumbbell(
             },
             length: { radii: DUMBBELL_SQUAT },
             // The head stands on the handle's end and runs away from its middle.
-            from: {
-              part: null,
-              offset: { x: 0.5 * side * handle },
-            },
+            from: { part: "handle", align: { y: side > 0 ? "max" : "min" } },
             to: {
               part: null,
               offset: { x: side * handle },

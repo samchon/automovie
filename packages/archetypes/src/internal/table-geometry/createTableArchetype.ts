@@ -232,30 +232,38 @@ function declareSupport(
     case "desk":
     case "coffee":
     case "workbench":
-    case "pupilDesk": {
-      const drop: number = law([{ factor: -1, powers: { height: 1 } }]);
+    case "pupilDesk":
       return {
         parts: LEGS.map((leg): IAutoMovieModelElement => {
-          const at = {
+          // Each leg drops from under the top's corner to the floor.
+          const under = {
             part: "top",
             align: { x: leg.x, y: "min", z: leg.z },
+            offset: {
+              x: leg.dx * TABLE_LEG_INSET,
+              z: leg.dz * TABLE_LEG_INSET,
+            },
           } as const;
-          const x: number = leg.dx * TABLE_LEG_INSET;
-          const z: number = leg.dz * TABLE_LEG_INSET;
           return {
             id: leg.id,
             shape: {
               type: "strut",
               radius: TABLE_LEG_RADIUS,
-              from: { ...at, offset: { x, y: drop, z } },
-              to: { ...at, offset: { x, z } },
+              from: {
+                part: null,
+                cast: {
+                  from: under,
+                  toward: { x: 0, y: -1, z: 0 },
+                  stop: { plane: { part: null } },
+                },
+              },
+              to: under,
             },
             color: WOOD,
           };
         }),
         connections: [],
       };
-    }
     case "altar":
       return {
         parts: PEDESTALS.map(

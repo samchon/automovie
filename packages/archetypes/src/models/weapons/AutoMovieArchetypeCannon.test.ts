@@ -86,6 +86,20 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     }
   });
 
+  test("sets every wheel's spokes on its outer face, the one away from the carriage", (): void => {
+    for (const wheel of ["wheel-left", "wheel-right"]) {
+      const disc = archetypeExtent(gun(), "x", [`${wheel}/disc`]);
+      const spokes: string[] = gun()
+        .shapes()
+        .map((shape): string => shape.id)
+        .filter((id: string): boolean => id.startsWith(`${wheel}/spoke-`));
+      assert.ok(spokes.length > 0, `${wheel} has spokes`);
+      const span = archetypeExtent(gun(), "x", spokes);
+      if (disc.low > 0) near(span.low, disc.high, `${wheel} spokes on the outer face`);
+      else near(span.high, disc.low, `${wheel} spokes on the outer face`);
+    }
+  });
+
   test("draws the lanyard 12 ft behind the primer and refuses driving the screw and the elevation together", (): void => {
     const primer = gun().affordance("primer").frame.translation;
     const lanyard = gun().affordance("lanyard").frame.translation;

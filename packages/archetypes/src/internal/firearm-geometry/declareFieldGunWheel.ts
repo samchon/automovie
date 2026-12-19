@@ -55,9 +55,12 @@ export function declareFieldGunWheel(
         }),
       ),
       ...Array.from({ length: spokes / 2 }, (_, k: number) => {
+        // On the disc's outer face, one spoke radius out.
         const hub = {
-          part: null,
-          offset: { x: side * (tyre / 2 + spoke) },
+          part: "disc",
+          align: { y: side > 0 ? "max" : "min" },
+          axes: "model",
+          offset: { x: side * spoke },
           turn: { x: (360 * k) / spokes },
         } as const;
         return {
