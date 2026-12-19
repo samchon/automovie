@@ -25,11 +25,11 @@ import { prepareHumanPlay } from "../../../internal/instrument-performance/prepa
 import { CARRIER_PICKUP_CUTS } from "../../../internal/pickup/CARRIER_PICKUP_CUTS";
 import { PICKUP_CUTS } from "../../../internal/pickup/PICKUP_CUTS";
 import { prepareHumanPickUp } from "../../../internal/pickup/prepareHumanPickUp";
+import { POUR } from "../../../internal/prop-handling/POUR";
 import { prepareHumanSiteBring } from "../../../internal/prop-handling/prepareHumanSiteBring";
 import { PUT_DOWN_CUTS } from "../../../internal/put-down/PUT_DOWN_CUTS";
 import { prepareHumanPutDown } from "../../../internal/put-down/prepareHumanPutDown";
 import { prepareHumanPutDownAperture } from "../../../internal/put-down/prepareHumanPutDownAperture";
-import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 
 /** Taking, placing, pouring and playing things with the hands. */
 export namespace AutoMovieMotionHumanHandling {
@@ -85,17 +85,7 @@ export namespace AutoMovieMotionHumanHandling {
       freedom: { type: "fixed" },
       track: "frozen",
     };
-    pourMotion ??= AutoMovieMotionCompiler.human<PourPhase>({
-      type: "human",
-      timing: { type: "input" },
-      base: { type: "entered", props: {} },
-      parts: [
-        { type: "input", operation: "reachArm", index: 0 },
-        { type: "input", operation: "custodyCarry", index: 1 },
-      ],
-      policy: { decisive: "flowStart" },
-    });
-    return pourMotion(context, {
+    return POUR(context, {
       timing: {
         phases: [
           { name: "approachStart", length: timing.approach },
@@ -377,14 +367,3 @@ export namespace AutoMovieMotionHumanHandling {
     prop: string;
   }
 }
-
-type PourPhase =
-  | "approachStart"
-  | "tipStart"
-  | "flowStart"
-  | "flowEnd"
-  | "retreatStart";
-
-let pourMotion:
-  | ReturnType<typeof AutoMovieMotionCompiler.human<PourPhase>>
-  | undefined;

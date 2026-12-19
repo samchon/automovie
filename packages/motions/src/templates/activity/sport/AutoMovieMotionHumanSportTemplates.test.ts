@@ -37,16 +37,6 @@ test("court highHandContest prepares the laid contest over the authored point", 
   assert.ok(motion.end > 0);
 });
 
-/** holdsBall reports whether the performer enters holding the named ball. */
-test("court holdsBall reads the entered holding hand for the named ball", async (): Promise<void> => {
-  const fixture = await humanTemplateFixture();
-  const holding = fixture.context({}, { holds: { right: "ball" } });
-  const free = fixture.context({});
-  assert.equal(AutoMovieMotionHumanCourt.holdsBall(holding, "ball"), true);
-  assert.equal(AutoMovieMotionHumanCourt.holdsBall(free, "ball"), false);
-  assert.equal(AutoMovieMotionHumanCourt.holdsBall(holding, "other"), false);
-});
-
 /** A rebound jumps off both feet toward the rim and reaches both palms. */
 test("court rebound prepares the jump toward the authored rebound point", async (): Promise<void> => {
   const fixture = await humanTemplateFixture();

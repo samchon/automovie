@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanGymMachine,
-  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
@@ -23,7 +22,7 @@ import type { MatFamily } from "../../../internal/exercise-floor/MatFamily";
 import { burpee as jumpFromPlank } from "../../../internal/exercise-floor/burpee";
 import { hipThrust as thrustHips } from "../../../internal/exercise-floor/hipThrust";
 import { matStances } from "../../../internal/exercise-floor/matStances";
-import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
+import { performLayered } from "../../../internal/layered-action/performLayered";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
@@ -102,18 +101,7 @@ export namespace AutoMovieMotionHumanMat {
       pose: chest,
       against: { site: supportGrip, target: { type: "site", site: "sternum" } },
     };
-    benchPressMotion ??= AutoMovieMotionCompiler.human<string, string>({
-      type: "human",
-      timing: { type: "input" },
-      base: { type: "entered", props: {} },
-      parts: [
-        { type: "inputs", index: 0, over: [0] },
-        { type: "inputs", index: 1, over: [0, 1] },
-        { type: "inputs", index: 2, over: [0, 1, 2] },
-      ],
-      policy: {},
-    });
-    return benchPressMotion(context, {
+    return performLayered<string>(context, {
       decisive: "locked",
       timing: {
         phases: [
@@ -126,8 +114,7 @@ export namespace AutoMovieMotionHumanMat {
           { name: "locked", length: 0, fixed: true },
         ],
       },
-      groups: [
-        [
+      body: [
           AutoMovieMotionHumanBase.support<string>({
             contacts: [
               ...(["left", "right"] as const).map(
@@ -152,8 +139,8 @@ export namespace AutoMovieMotionHumanMat {
             balance: "free",
             ends: "lying",
           }),
-        ],
-        [
+      ],
+      limbs: [
           AutoMovieMotionHumanCustody.move<string>({
             prop,
             frame,
@@ -175,9 +162,7 @@ export namespace AutoMovieMotionHumanMat {
               start: "lower1",
             },
           }),
-        ],
-        [],
-      ] as readonly (readonly IAutoMovieMotionHumanOperand[])[],
+      ],
     });
   }
 
@@ -638,10 +623,6 @@ export namespace AutoMovieMotionHumanMat {
     });
   }
 }
-
-let benchPressMotion:
-  | ReturnType<typeof AutoMovieMotionCompiler.human<string, string>>
-  | undefined;
 
 const BENCH_LYING: IAutoMovieMotionHumanExerciseKey.IKey = {
   pitch: -90,

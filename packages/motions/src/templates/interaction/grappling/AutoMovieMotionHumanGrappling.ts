@@ -14,8 +14,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { playClinch } from "../../../internal/clinch/playClinch";
+import { performMutual } from "../../../internal/layered-action/performMutual";
 import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
@@ -138,10 +138,8 @@ export namespace AutoMovieMotionHumanGrappling {
               shape: "flat",
             }),
           ];
-    return AutoMovieMotionCompiler.human<string, string>({
-      type: "human",
+    return performMutual<GrappleInstant>(context, {
       timing: {
-        type: "agreed",
         act: "grapple",
         role,
         roles: {
@@ -149,22 +147,11 @@ export namespace AutoMovieMotionHumanGrappling {
           receiver: timed("receiver"),
         },
       },
-      base: { type: "entered", props: {} },
-      parts: [
-        { type: "inputs", index: 0, over: [0] },
-        { type: "inputs", index: 1, over: [0, 1] },
-        { type: "inputs", index: 2, over: [0, 1, 2] },
-      ],
-      policy: {},
-    })(context, {
       family: "grapple",
       decisive: "accent",
       partners: [{ role: other, subject: partner }],
-      groups: [
-        body,
-        limbs,
-        [],
-      ] as readonly (readonly IAutoMovieMotionHumanOperand[])[],
+      body,
+      limbs,
     });
   }
 
