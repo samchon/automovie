@@ -6,7 +6,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBarrel.create` builds a steel drum or a 50 L keg with two rim holds and a stacking site. `furnitureCases.ts` case "furniture-barrel-steel-drum" checks a drum 22.5 in across, 34.75 to 35.25 in tall and 38.4 to 43 lb (Pipeline Packaging DWG20459, DWG20443). Case "furniture-barrel-keg" checks a DIN keg 381 +/- 2 mm across and 600 +/- 3 mm tall (KegLand). Both cases check that the left and right holds sit at the +X and -X ends of the top rim facing out, and that the stacking site lies centred on the top inside the rim.
+The `AutoMovieArchetypeBarrel.create` builds a steel drum or a 50 L keg with two rim holds and a stacking site. `furnitureCases.ts` case "furniture-barrel-steel-drum" checks a drum 22.5 in across, 34.75 to 35.25 in tall and 38.4 to 43 lb (Pipeline Packaging DWG20459, DWG20443). Case "furniture-barrel-keg" checks a DIN keg 381 +/- 2 mm across and 600 +/- 3 mm tall (KegLand). Both cases check that the left and right holds sit at the +X and -X ends of the top rim facing out, and that the stacking site lies centred on the top inside the rim. `AutoMovieArchetypeBarrel.test.ts` checks over 200 seeds that the keg stays inside KegLand's diameter and height, and that every steel drum is 22.5 in across and one of the two Pipeline Packaging drawings, its height with that drawing's weight, both drawn.
 
 # src/models/furniture/AutoMovieArchetypeBed.ts#AutoMovieArchetypeBed.create
 
@@ -196,7 +196,7 @@ The `AutoMovieArchetypeLectern.create` builds a cabinet whose top slopes up from
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLoad.create` builds a crate or a sack whose mass is its own plus its contents. `furnitureCases.ts` case "furniture-load-crate" checks that a 2.5 kg crate with 22.5 kg of contents weighs 25 kg. Case "furniture-load-empty-crate" checks that a crate with no contents weighs its own `mass` dimension. Case "furniture-load-sack" checks that a sack weighs its full 25 kg.
+The `AutoMovieArchetypeLoad.create` builds a crate or a sack whose mass is its own plus its contents. `furnitureCases.ts` case "furniture-load-crate" checks that a 2.5 kg crate with 22.5 kg of contents weighs 25 kg. Case "furniture-load-empty-crate" checks that a crate with no contents weighs its own `mass` dimension. Case "furniture-load-sack" checks that a sack weighs its full 25 kg. `AutoMovieArchetypeLoad.test.ts` checks that a 2.5 kg crate admits contents from none to 22.5 kg, the HSE INDG143 25 kg whole, both ends included, refuses -1 kg and 22.6 kg under `load` with the feasible range 0 to 22.5 kg, and that a filled sack refuses any contents with the range 0 to 0 kg.
 
 # src/models/furniture/AutoMovieArchetypeMattress.ts#AutoMovieArchetypeMattress.create
 
