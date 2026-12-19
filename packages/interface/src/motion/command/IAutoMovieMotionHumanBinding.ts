@@ -5,8 +5,10 @@ import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMot
 import type { IAutoMovieMotionHumanDefault } from "../human/authoring/IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanPreparedCuts } from "../human/performance/IAutoMovieMotionHumanPreparedCuts";
 import type { IAutoMovieMotionHumanPhases } from "../human/timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanAgainst } from "./IAutoMovieMotionHumanAgainst";
 import type { IAutoMovieMotionHumanChance } from "./IAutoMovieMotionHumanChance";
 import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperand";
+import type { IAutoMovieMotionHumanSideRule } from "./IAutoMovieMotionHumanSideRule";
 import type { IAutoMovieMotionHumanWhenOneFooted } from "./IAutoMovieMotionHumanWhenOneFooted";
 
 /** Inputs supplied when a prepared composition runs for one occurrence. */
@@ -22,6 +24,45 @@ export interface IAutoMovieMotionHumanBinding<
 
   /** The admitted terminal posture, read only by an entry with bindEnds. */
   readonly ends?: IAutoMovieMotionHumanBase;
+
+  /**
+   * The inputs for each side, of which the side a rule picks as the action is
+   * entered replace all of these, such as the arm that shoots and the one that
+   * stays free. Read before `instead`.
+   */
+  readonly sided?: {
+    /** What decides the acting side. */
+    readonly by: IAutoMovieMotionHumanSideRule;
+
+    /** The inputs when the left side acts. */
+    readonly left: IAutoMovieMotionHumanBinding<Phase, Alias>;
+
+    /** The inputs when the right side acts. */
+    readonly right: IAutoMovieMotionHumanBinding<Phase, Alias>;
+  };
+
+  /**
+   * The inputs for each answer to a fact of another performer's action, of
+   * which the one the fact gives as the action is entered replaces all of
+   * these, such as a parry that meets a blade or closes a line. Read with
+   * `sided`, before `instead`.
+   */
+  readonly against?: {
+    /** The fact that decides. */
+    readonly when: IAutoMovieMotionHumanAgainst;
+
+    /** The inputs when the fact holds. */
+    readonly then: IAutoMovieMotionHumanBinding<Phase, Alias>;
+
+    /** The inputs when it does not. */
+    readonly otherwise: IAutoMovieMotionHumanBinding<Phase, Alias>;
+  };
+
+  /**
+   * The action's parameters for this occurrence, which replace the context's
+   * for every reader after it, such as the stances of the side a rule picks.
+   */
+  readonly params?: object;
 
   /**
    * What the same composition performs instead when a chance falls, such as a

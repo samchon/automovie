@@ -1,8 +1,12 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelLaw,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { massEquineArchetype } from "../../../internal/equine-body-placement/massEquineArchetype";
+import { EQUINE_MASS } from "../../../internal/equine-body-placement/EQUINE_MASS";
 import { EQUINE_SADDLE_BEHIND } from "../../../internal/equine-equipment/EQUINE_SADDLE_BEHIND";
 import { createEquidArchetype } from "../../../internal/equine-equipment/createEquidArchetype";
 import { HORSE_JENSEN_MEANS } from "../../../internal/quadruped-anatomy/HORSE_JENSEN_MEANS";
@@ -25,7 +29,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArche
  * - Tack: what the equid wears (`Tack`) decides which contacts (`Affordance`) it
  *   offers and which tack parts it carries.
  * - Dimensions: the withers height scales every bone; the girth follows the
- *   height by the profile and the mass follows both by `mass`, unless a model
+ *   height by the profile and the mass follows both by `MASS`, unless a model
  *   was weighed whole.
  *
  * The model faces `+Z` with its left on `+X`, stands square on level ground
@@ -241,7 +245,7 @@ export namespace AutoMovieArchetypeEquine {
    *
    * - `withersHeight`: the withers above the ground, which scales every bone.
    * - `mass`: body mass, kilograms: the read mass of a model weighed whole, else
-   *   `mass` of the height and the girth.
+   *   `MASS` of the height and the girth.
    * - `girth`: the heart girth's circumference, the perimeter of the barrel's
    *   oval section the rider's legs lie round: the profile's ratio of the
    *   height (`IProfile.girth`), or its read figure.
@@ -395,7 +399,7 @@ export namespace AutoMovieArchetypeEquine {
 
     /**
      * The read mass of a model weighed whole, kilograms; absent, the mass
-     * follows the height and the girth by `mass`.
+     * follows the height and the girth by `MASS`.
      */
     mass?: number;
 
@@ -421,7 +425,7 @@ export namespace AutoMovieArchetypeEquine {
    * (Jensen et al. 2019, Acta Vet Scand 61, Table 2, 38 adult warmbloods,
    * https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6933663/fullTextXML).
    * The paper reports no relation between the measures, so the relation is
-   * `mass`'s law.
+   * `MASS`.
    */
   export const JENSEN: Readonly<IMeans> = HORSE_JENSEN_MEANS;
 
@@ -437,15 +441,11 @@ export namespace AutoMovieArchetypeEquine {
    * every length together. Anchored on `JENSEN`'s means, an equid whose girth
    * is in the warmbloods' proportion to its height has the mass the cube of its
    * height gives. A model weighed whole carries its own read mass instead
-   * (`IProfile.mass`).
-   *
-   * @param withers The height at the withers, metres.
-   * @param girth The heart girth, metres.
-   * @returns The mass, kilograms.
+   * (`IProfile.mass`). The compiler evaluates the law
+   * (`AutoMovieCoreModelCompiler.derive`) on the withers height and the heart
+   * girth, metres, and returns kilograms.
    */
-  export function mass(withers: number, girth: number): number {
-    return massEquineArchetype(withers, girth);
-  }
+  export const MASS: IAutoMovieModelLaw<"withers" | "girth"> = EQUINE_MASS;
 
   /**
    * The seat sizes, inches: Wintec's 16, 16.5, 17, 17.5 and 18 in seats,

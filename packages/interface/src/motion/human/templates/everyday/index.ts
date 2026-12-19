@@ -1,17 +1,9 @@
-export type * from "./IAutoMovieMotionHumanBathing";
-export type * from "./IAutoMovieMotionHumanCare";
 export type * from "./IAutoMovieMotionHumanCoatPartner";
-export type * from "./IAutoMovieMotionHumanDining";
 export type * from "./IAutoMovieMotionHumanDrape";
 export type * from "./IAutoMovieMotionHumanDress";
 export type * from "./IAutoMovieMotionHumanDressPartner";
-export type * from "./IAutoMovieMotionHumanDrinkingArm";
 export type * from "./IAutoMovieMotionHumanFasten";
-export type * from "./IAutoMovieMotionHumanGetDressed";
 export type * from "./IAutoMovieMotionHumanRest";
-export type * from "./IAutoMovieMotionHumanSleep";
-export type * from "./IAutoMovieMotionHumanTendHorse";
-export type * from "./IAutoMovieMotionHumanTouchDrink";
 export type * from "./IAutoMovieMotionHumanWardrobe";
 export type * from "./IAutoMovieMotionHumanWardrobeFoot";
 export type * from "./IAutoMovieMotionHumanWardrobeJacket";

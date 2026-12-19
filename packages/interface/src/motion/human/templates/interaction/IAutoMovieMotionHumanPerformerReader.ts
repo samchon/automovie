@@ -18,11 +18,9 @@ export interface IAutoMovieMotionHumanPerformerReader {
    * Their dominant hand and foot, as the performance resolved them once for
    * that performer (`IAutoMovieMotionHumanPerformer.dominance`). A law that
    * defaults a partner's limb, such as the hand a receiver takes a handover
-   * with, reads it here, so both partners' laws agree on the side. Absent on a
-   * reader built outside a performance, which reads as the default: the right
-   * hand and the right foot (`AutoMovieMotionHumanDominance.of`).
+   * with, reads it here, so both partners' laws agree on the side.
    */
-  dominance?: IAutoMovieMotionHumanDominance;
+  dominance: IAutoMovieMotionHumanDominance;
 
   /**
    * Prepare a demand for their displayed world bones.

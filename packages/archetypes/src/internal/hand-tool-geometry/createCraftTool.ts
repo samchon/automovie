@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
+import { combine } from "../model-laws/combine";
 import { CRAFT_TOOL_SIZES } from "./CRAFT_TOOL_SIZES";
 
 /**
@@ -66,11 +67,11 @@ export function createCraftTool(
         symmetry: "round",
         at: {
           part: null,
-          offset: { z: grip / 2 },
+          offset: { z: combine([0.5, grip]) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: kind === "baton" ? "power" : "precision",
-        aperture: 2 * radius,
+        aperture: combine([2, radius]),
         length: grip,
       },
       {
@@ -84,7 +85,10 @@ export function createCraftTool(
             {
               id: "stitch",
               kind: "surface",
-              at: { part: null, offset: { y: radius, z: length - 0.02 } },
+              at: {
+                part: null,
+                offset: { y: radius, z: combine([1, length], [-1, 0.02]) },
+              },
               width: 0.01,
               depth: 0.03,
             } as const,

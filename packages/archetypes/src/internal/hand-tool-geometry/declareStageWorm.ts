@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
+import { combine } from "../model-laws/combine";
 import { FIELD_IMPLEMENTS_WORM } from "./FIELD_IMPLEMENTS_WORM";
 import type { IStageImplementRod } from "./IStageImplementRod";
 import { declareStageFieldImplement } from "./declareStageFieldImplement";
@@ -49,13 +50,13 @@ export function declareStageWorm(
       {
         id: "coil",
         color: "#4a4d52",
-        radius: circle / 2,
-        height: iron - socket,
+        radius: combine([0.5, circle]),
+        height: combine([1, iron], [-1, socket]),
       },
       {
         id: "socket",
         color: "#4a4d52",
-        radius: socketDiameter / 2,
+        radius: combine([0.5, socketDiameter]),
         height: socket,
       },
       staff,

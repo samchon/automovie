@@ -1,10 +1,12 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 
 /**
  * Each kind's read machines, each whole: its seat height, wheelbase, overall
  * width (taken as the handlebar's), tyres' outer diameters
- * (`AutoMovieArchetypeUnits.tyre`) and kerb or wet mass. The CB500 Hornet at
+ * (`AutoMovieArchetypeUnits.TYRE`) and kerb or wet mass. The CB500 Hornet at
  * Honda UK's page (the 2026 E-Clutch version: seat 785 mm, wheelbase 1,410,
  * 800 mm wide, 120/70 ZR17 and 160/60 ZR17, 191 kg;
  * https://www.honda.co.uk/motorcycles/range/street/cb500-hornet/specifications-and-price.html);
@@ -33,16 +35,16 @@ export const MOTORCYCLE_MODELS: Readonly<
       seatHeight: 0.785,
       wheelbase: 1.41,
       width: 0.8,
-      frontWheelDiameter: AutoMovieArchetypeUnits.tyre(120, 70, 17),
-      wheelDiameter: AutoMovieArchetypeUnits.tyre(160, 60, 17),
+      frontWheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 120, aspect: 70, rim: 17 }),
+      wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 160, aspect: 60, rim: 17 }),
       mass: 191,
     },
     mt07: {
       seatHeight: 0.805,
       wheelbase: 1.4,
       width: 0.745,
-      frontWheelDiameter: AutoMovieArchetypeUnits.tyre(120, 70, 17),
-      wheelDiameter: AutoMovieArchetypeUnits.tyre(180, 55, 17),
+      frontWheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 120, aspect: 70, rim: 17 }),
+      wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 180, aspect: 55, rim: 17 }),
       mass: 182,
     },
   },
@@ -51,8 +53,8 @@ export const MOTORCYCLE_MODELS: Readonly<
       seatHeight: 0.763,
       wheelbase: 1.315,
       width: 0.74,
-      frontWheelDiameter: AutoMovieArchetypeUnits.tyre(110, 70, 14),
-      wheelDiameter: AutoMovieArchetypeUnits.tyre(130, 70, 13),
+      frontWheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 110, aspect: 70, rim: 14 }),
+      wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 130, aspect: 70, rim: 13 }),
       mass: 134,
     },
   },

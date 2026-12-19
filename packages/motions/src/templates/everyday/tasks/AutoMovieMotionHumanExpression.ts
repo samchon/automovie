@@ -35,7 +35,7 @@ export namespace AutoMovieMotionHumanExpression {
     /** The sore area. */
     site: PainSite;
 
-    /** The hand to use. Right when absent. */
+    /** The hand to use. The dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /** Seconds between `grip` and `release`. Defaults to 0.75. */

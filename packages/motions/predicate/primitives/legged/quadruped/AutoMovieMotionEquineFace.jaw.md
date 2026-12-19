@@ -6,7 +6,7 @@ Returns a keyed stand declaration opening, chewing or yawning the jaw, with a ja
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Selects literal 3, 15 or 35 degree openings by action and builds the chew shake window and rate from the cited 47.1 chews per minute and authored entry hold, without sampling the jaw.
+Selects literal 3, 15 or 35 degree openings by action and declares the chew as a jaw shake over the hold window at the cited 47.1 chews per minute; AutoMovieMotionCompiler.leggedPose times the hold, so the primitive reads no phase length and samples nothing.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

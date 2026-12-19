@@ -7,7 +7,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 /**
  * The band of each free dimension of a saddle horse, with the source it was
  * read at; `createHorse.BANDS` is this table. The girth and the mass follow the
- * height (`createHorse.PROFILE.girth`, `AutoMovieArchetypeEquine.mass`), and
+ * height (`createHorse.PROFILE.girth`, `AutoMovieArchetypeEquine.MASS`), and
  * the seat and the reins are read sizes (`AutoMovieArchetypeEquine.SEATS`,
  * `AutoMovieArchetypeEquine.REINS`), so none of them is a band.
  */

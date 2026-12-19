@@ -11,6 +11,9 @@ import type {
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
+import { HALF } from "../model-laws/HALF";
+import { PRODUCT } from "../model-laws/PRODUCT";
+import { SUM } from "../model-laws/SUM";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { drawBed } from "./drawBed";
 
@@ -128,8 +131,16 @@ function declareCrib(
       ...SIDES.flatMap(([tag, side, sign]): IAutoMovieModelElement[] => [
         declareBar(
           `rail-${side}`,
-          { x: sign * x, y: top, z: near },
-          { x: sign * x, y: top, z: far },
+          {
+            x: AutoMovieCoreModelCompiler.derive(PRODUCT, { a: sign, b: x }),
+            y: top,
+            z: near,
+          },
+          {
+            x: AutoMovieCoreModelCompiler.derive(PRODUCT, { a: sign, b: x }),
+            y: top,
+            z: far,
+          },
         ),
         {
           id: `base-side-${tag}`,
@@ -143,8 +154,16 @@ function declareCrib(
         },
         declareBar(
           `rail-end-${tag}`,
-          { x: west, y: top, z: sign * z },
-          { x: east, y: top, z: sign * z },
+          {
+            x: west,
+            y: top,
+            z: AutoMovieCoreModelCompiler.derive(PRODUCT, { a: sign, b: z }),
+          },
+          {
+            x: east,
+            y: top,
+            z: AutoMovieCoreModelCompiler.derive(PRODUCT, { a: sign, b: z }),
+          },
         ),
         declareSlat(`slat-side-${tag}`, slat),
         declareSlat(`slat-end-${tag}`, slat),
@@ -242,7 +261,7 @@ function declareBar(
     id,
     shape: {
       type: "strut",
-      radius: BAR / 2,
+      radius: AutoMovieCoreModelCompiler.derive(HALF, { a: BAR }),
       from: { part: null, offset: from },
       to: { part: null, offset: to },
     },
@@ -256,7 +275,7 @@ function declareSlat(id: string, rise: number): IAutoMovieModelElement {
     id,
     shape: {
       type: "strut",
-      radius: SLAT / 2,
+      radius: AutoMovieCoreModelCompiler.derive(HALF, { a: SLAT }),
       from: { part: null },
       to: { part: null, offset: { y: rise } },
     },
@@ -284,7 +303,9 @@ function declareSlatRow(
       length: span,
       space: "around",
     },
-    spacing: { most: GAP + SLAT },
+    spacing: {
+      most: AutoMovieCoreModelCompiler.derive(SUM, { a: GAP, b: SLAT }),
+    },
     first: 1,
   };
 }

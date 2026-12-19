@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeHorse {
    * The default horse draws from the warmblood height band. Its girth follows
    * the cohort's mean proportion and its mass follows the
    * girth-squared-times-length law anchored on that cohort's mean
-   * (`AutoMovieArchetypeEquine.mass`). An explicit Icelandic horse uses its own
+   * (`AutoMovieArchetypeEquine.MASS`). An explicit Icelandic horse uses its own
    * sourced profile. The seat and reins are selected from their read sizes.
    *
    * @param params The tack, the seat and reins by their read sizes, and any

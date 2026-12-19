@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
+import { combine } from "../model-laws/combine";
 import { KEYBOARD_HARDWARE_LID } from "./KEYBOARD_HARDWARE_LID";
 import { KEYBOARD_HARDWARE_LID_THICKNESS } from "./KEYBOARD_HARDWARE_LID_THICKNESS";
 import { declareKeyboard } from "./declareKeyboard";
@@ -50,7 +51,7 @@ export function declareLaptop(
         parent: {
           part: "base",
           align: { y: "max", z: "min" },
-          turn: { x: 90 - KEYBOARD_HARDWARE_LID },
+          turn: { x: combine([1, 90], [-1, KEYBOARD_HARDWARE_LID]) },
         },
         child: { part: "lid", align: { y: "min", z: "max" } },
       },

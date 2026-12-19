@@ -4,6 +4,11 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import { DIFFERENCE } from "../model-laws/DIFFERENCE";
+import { HALF } from "../model-laws/HALF";
+import { PRODUCT } from "../model-laws/PRODUCT";
+import { SUM } from "../model-laws/SUM";
+import { TWICE } from "../model-laws/TWICE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
@@ -46,14 +51,58 @@ export function declareEquineStirrup({
   const sign: number = side === "left" ? 1 : -1;
   const prefix: string = `stirrup-${side}`;
   const { depth, thickness } = EQUINE_STIRRUP_TREAD;
-  const wrap: number = steel + EQUINE_STIRRUP_LEATHER_RADIUS;
-  const eye: number = EQUINE_STIRRUP_FILLIS.eye / 2 + steel;
-  const above: number = EQUINE_STIRRUP_FILLIS.height - thickness - steel;
-  const lower: number = above - 2 * wrap;
-  const turn: number = lower - wrap;
-  const arch: number = lower - steel;
-  const eyeCentre: number = eye - steel / 2;
-  const half: number = width / 2 + steel;
+  const sum = (a: number, b: number): number =>
+    AutoMovieCoreModelCompiler.derive(SUM, { a, b });
+  const difference = (a: number, b: number): number =>
+    AutoMovieCoreModelCompiler.derive(DIFFERENCE, { a, b });
+  const product = (a: number, b: number): number =>
+    AutoMovieCoreModelCompiler.derive(PRODUCT, { a, b });
+  const halve = (a: number): number =>
+    AutoMovieCoreModelCompiler.derive(HALF, { a });
+  /** `a` measured half of it plus `b` measured whole: a half-span past a rim. */
+  const halfPlus = (a: number, b: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 0.5, powers: { a: 1 } },
+          { factor: 1, powers: { b: 1 } },
+        ],
+      },
+      { a, b },
+    );
+  const wrap: number = sum(steel, EQUINE_STIRRUP_LEATHER_RADIUS);
+  const eye: number = halfPlus(EQUINE_STIRRUP_FILLIS.eye, steel);
+  const above: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { height: 1 } },
+        { factor: -1, powers: { thickness: 1 } },
+        { factor: -1, powers: { steel: 1 } },
+      ],
+    },
+    { height: EQUINE_STIRRUP_FILLIS.height, thickness, steel },
+  );
+  const lower: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { above: 1 } },
+        { factor: -2, powers: { wrap: 1 } },
+      ],
+    },
+    { above, wrap },
+  );
+  const turn: number = difference(lower, wrap);
+  const arch: number = difference(lower, steel);
+  const eyeCentre: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { eye: 1 } },
+        { factor: -0.5, powers: { steel: 1 } },
+      ],
+    },
+    { eye, steel },
+  );
+  const half: number = halfPlus(width, steel);
   const metal = { color: EQUINE_TACK_METAL, share: 0 } as const;
   const leather = { color, share: 0 } as const;
   const last: number = EQUINE_HARNESS_ESTIMATES.arc - 1;
@@ -115,8 +164,8 @@ export function declareEquineStirrup({
       ...metal,
       shape: {
         type: "box",
-        width: 2 * half,
-        height: thickness / 2,
+        width: AutoMovieCoreModelCompiler.derive(TWICE, { a: half }),
+        height: halve(thickness),
         depth,
       },
     },
@@ -127,18 +176,26 @@ export function declareEquineStirrup({
         ...metal,
         shape: {
           type: "path",
-          radius: steel / 2,
+          radius: halve(steel),
           round: true,
           points: [
             {
-              x: end * half - (end * steel) / 2,
+              x: AutoMovieCoreModelCompiler.derive(
+                {
+                  terms: [
+                    { factor: 1, powers: { end: 1, half: 1 } },
+                    { factor: -0.5, powers: { end: 1, steel: 1 } },
+                  ],
+                },
+                { end, half, steel },
+              ),
               y: -steel,
               z: 0,
             },
             {
-              center: { x: end * eyeCentre, y: steel },
+              center: { x: product(end, eyeCentre), y: steel },
               radii: {
-                x: half - eye,
+                x: difference(half, eye),
                 y: arch,
               },
               from: end > 0 ? 0 : 180,
@@ -153,8 +210,8 @@ export function declareEquineStirrup({
       ...([1, -1] as const).map((end) =>
         rail(
           `${prefix}-eye-${end}`,
-          [end * eye, lower],
-          [end * eye, above],
+          [product(end, eye), lower],
+          [product(end, eye), above],
         ),
       ),
       rail(bearing, [-eye, lower], [eye, lower]),
@@ -196,8 +253,8 @@ export function declareEquineStirrup({
           ...metal,
           radius: steel,
           round: true,
-          from: bar(ahead - wrap),
-          to: bar(ahead + wrap),
+          from: bar(difference(ahead, wrap)),
+          to: bar(sum(ahead, wrap)),
         },
       ]),
       ...runs.map(
@@ -208,7 +265,7 @@ export function declareEquineStirrup({
             type: "strap",
             round: "trunk",
             plane: {
-              ...tread(ahead + z),
+              ...tread(sum(ahead, z)),
               facing: { out: { x: 0, y: 0, z: 1 } },
             },
             toward: along,

@@ -1,3 +1,4 @@
+import type { AutoMovieHumanSide } from "../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
 /** A carried body's change of posture from the one it rests on its seat in. */
@@ -18,6 +19,12 @@ export interface IAutoMovieMotionHumanSeatOffset {
    * The share of each joint's own twist range it turns by, positive to the left.
    */
   readonly twist?: Readonly<Partial<Record<AutoMovieHumanoidBone, number>>>;
+
+  /**
+   * The side the roll and the twist are made to: as stated for the left, and
+   * mirrored across the body's midline for the right; the left when absent.
+   */
+  readonly side?: AutoMovieHumanSide;
 
   /**
    * The share of the pelvis's tilt each trunk joint takes back, so that the head

@@ -22,7 +22,6 @@ export type * from "./IAutoMovieMotionHumanLexiconPursuitParams";
 export type * from "./IAutoMovieMotionHumanLexiconRegraspParams";
 export type * from "./IAutoMovieMotionHumanLexiconRevolverParams";
 export type * from "./IAutoMovieMotionHumanLexiconRideParams";
-export type * from "./IAutoMovieMotionHumanLexiconRow";
 export type * from "./IAutoMovieMotionHumanLexiconSocialParams";
 export type * from "./IAutoMovieMotionHumanLexiconSportCarryParams";
 export type * from "./IAutoMovieMotionHumanLexiconSportGymParams";

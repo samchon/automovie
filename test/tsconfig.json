@@ -19,6 +19,7 @@
     "../packages/recovery/build/*.ts",
     "../config/check-sdk.ts",
     "../config/check-predicate.ts",
+    "../config/find-unused-files.ts",
     "../config/vitest.config.ts",
     "../config/src/vitest/setupBundle.ts",
     "../config/src/**/*.test.ts",

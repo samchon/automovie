@@ -1,5 +1,6 @@
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeChopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
+import { combine } from "../model-laws/combine";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { CHOPSTICKS_SIZE } from "./CHOPSTICKS_SIZE";
 
@@ -19,10 +20,10 @@ export function createChopsticksArchetype(
   AutoMovieArchetypeChopsticks.Dimension
 > {
   const { length, diameter, spread, mass } = CHOPSTICKS_SIZE;
-  const radius: number = diameter / 2;
-  const fulcrum: number = length / 3;
-  const tip: number = length - radius;
-  const pivot: number = fulcrum - length / 2;
+  const radius: number = combine([0.5, diameter]);
+  const fulcrum: number = combine([1 / 3, length]);
+  const tip: number = combine([1, length], [-1, radius]);
+  const pivot: number = combine([1, fulcrum], [-0.5, length]);
   return readArchetypeOperation(
     AutoMovieArchetype.compile({
       id: params.id,
@@ -58,13 +59,13 @@ export function createChopsticksArchetype(
           parent: {
             part: null,
             offset: { x: diameter, z: tip },
-            turn: { x: spread / 2 },
-            reach: { z: fulcrum - tip },
+            turn: { x: combine([0.5, spread]) },
+            reach: { z: combine([1, fulcrum], [-1, tip]) },
           },
           child: {
             part: "upper",
             offset: { y: pivot },
-            turn: { x: spread - 90 },
+            turn: { x: combine([1, spread], [-1, 90]) },
           },
         },
       ],
@@ -93,7 +94,7 @@ export function createChopsticksArchetype(
             facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
           grip: "precision",
-          aperture: 3 * diameter,
+          aperture: combine([3, diameter]),
           length: 0.06,
         },
         {

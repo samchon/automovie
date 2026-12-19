@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
@@ -25,25 +26,48 @@ export function declareBird(
     Record<AutoMovieArchetypeBird.Dimension, number>
   >;
   const { minimum, maximum } = BIRD_BANDS.length;
+  /** A share of the drawn length. */
+  const lengthOf = (factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { length: 1 } }] },
+      { length },
+    );
+  /** A share of the drawn span. */
+  const spanOf = (factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { span: 1 } }] },
+      { span },
+    );
 
   // The bones are Johnston's at the middle of the length band.
-  const scale: number = (2 / (minimum + maximum)) * length;
-  const arm: number = (HUMERUS + ULNA) * scale;
-  const tibiotarsus: number = TIBIOTARSUS * scale;
-  const tarsus: number = TARSOMETATARSUS * scale;
+  const BONE: number = 2 / (minimum + maximum);
+  const arm: number = lengthOf((HUMERUS + ULNA) * BONE);
 
-  const radius: number = TRUNK_RADIUS * length;
-  const reach: number = TRUNK_REACH * length;
-  const head: number = HEAD_RADIUS * length;
-  const ahead: number = ((NECK_REACH + BILL) * length + head);
+  const radius: number = lengthOf(TRUNK_RADIUS);
+  const head: number = lengthOf(HEAD_RADIUS);
+  /** The bill's tip ahead of the breast, as a share of the length. */
+  const AHEAD: number = NECK_REACH + BILL + HEAD_RADIUS;
 
-  const chord: number = (1 / ASPECT_RATIO) * span;
-  const armChord: number = ARM_CHORD * chord;
-  const lead: number = LEAD_SHARE * armChord;
-  const thickness: number = WING_THICKNESS * length;
-  // What half the span leaves beyond the shoulder and the arm.
-  const hand: number = (0.5 * span - SHOULDER_INSET * radius - arm);
-  const leg: number = LEG_RADIUS * length;
+  const CHORD: number = 1 / ASPECT_RATIO;
+  const armChord: number = spanOf(ARM_CHORD * CHORD);
+  const LEAD: number = LEAD_SHARE * ARM_CHORD * CHORD;
+  const lead: number = spanOf(LEAD);
+  const thickness: number = lengthOf(WING_THICKNESS);
+  /** What half the span leaves beyond the shoulder and the arm, on a side. */
+  const hand = (x: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 0.5 * x, powers: { span: 1 } },
+          {
+            factor: -x * (SHOULDER_INSET * TRUNK_RADIUS + (HUMERUS + ULNA) * BONE),
+            powers: { length: 1 },
+          },
+        ],
+      },
+      { span, length },
+    );
+  const leg: number = lengthOf(LEG_RADIUS);
 
   const parts: IAutoMovieModelElement[] = [
     {
@@ -52,7 +76,7 @@ export function declareBird(
       shape: {
         type: "cylinder",
         radius,
-        height: 2 * reach,
+        height: lengthOf(2 * TRUNK_REACH),
       },
     },
     { id: "breast", color: PLUMAGE, shape: { type: "sphere", radius } },
@@ -62,11 +86,11 @@ export function declareBird(
       color: HOOD,
       shape: {
         type: "strut",
-        radius: NECK_RADIUS * length,
+        radius: lengthOf(NECK_RADIUS),
         from: {
           part: "breast",
           axes: "model",
-          offset: { y: 0.5 * radius },
+          offset: { y: lengthOf(0.5 * TRUNK_RADIUS) },
         },
         to: { part: "head" },
       },
@@ -77,17 +101,17 @@ export function declareBird(
       color: HORN,
       shape: {
         type: "strut",
-        radius: BILL_RADIUS * length,
+        radius: lengthOf(BILL_RADIUS),
         from: {
           part: "head",
           axes: "model",
-          offset: { z: 0.8 * head },
+          offset: { z: lengthOf(0.8 * HEAD_RADIUS) },
         },
         to: {
           part: "head",
           align: { z: "max" },
           axes: "model",
-          offset: { z: BILL * length },
+          offset: { z: lengthOf(BILL) },
         },
       },
     },
@@ -96,10 +120,10 @@ export function declareBird(
       color: PLUMAGE,
       shape: {
         type: "box",
-        width: TAIL_WIDTH * length,
+        width: lengthOf(TAIL_WIDTH),
         height: thickness,
         // The tail ends where the bill's tip lies one length ahead.
-        depth: (length - ahead - 2 * reach - 0.5 * radius),
+        depth: lengthOf(1 - AHEAD - 2 * TRUNK_REACH - 0.5 * TRUNK_RADIUS),
       },
     },
   ];
@@ -115,8 +139,8 @@ export function declareBird(
         align: { y: "max" },
         axes: "model",
         offset: {
-          y: NECK_RISE * length,
-          z: NECK_REACH * length,
+          y: lengthOf(NECK_RISE),
+          z: lengthOf(NECK_REACH),
         },
       },
       child: { part: "head" },
@@ -125,7 +149,7 @@ export function declareBird(
       parent: {
         ...rump,
         axes: "model",
-        offset: { z: -0.5 * radius },
+        offset: { z: lengthOf(-0.5 * TRUNK_RADIUS) },
       },
       child: { part: "tail", align: { z: "max" } },
     },
@@ -139,11 +163,13 @@ export function declareBird(
     const tibia: string = `${side}-tibiotarsus`;
     const shank: string = `${side}-tarsometatarsus`;
     const toes: string = `${side}-toes`;
-    const footprint: number = x * LEG_INSET * radius;
     const belly: IAutoMovieModelAnchor = {
       part: "trunk",
       axes: "model",
-      offset: { x: footprint, y: -radius },
+      offset: {
+        x: lengthOf(x * LEG_INSET * TRUNK_RADIUS),
+        y: lengthOf(-TRUNK_RADIUS),
+      },
     };
     parts.push(
       {
@@ -156,12 +182,12 @@ export function declareBird(
           from: {
             ...belly,
             turn: { x: TIBIA_SLOPE },
-            reach: { y: 0.5 * tibiotarsus },
+            reach: { y: lengthOf(0.5 * TIBIOTARSUS * BONE) },
           },
           to: {
             ...belly,
             turn: { x: TIBIA_SLOPE },
-            reach: { y: -0.5 * tibiotarsus },
+            reach: { y: lengthOf(-0.5 * TIBIOTARSUS * BONE) },
           },
         },
       },
@@ -176,7 +202,7 @@ export function declareBird(
             align: { y: "max" },
             axes: "model",
             turn: { x: -TARSUS_SLOPE },
-            reach: { y: -tarsus },
+            reach: { y: lengthOf(-TARSOMETATARSUS * BONE) },
           },
           to: { part: tibia, align: { y: "max" } },
         },
@@ -186,9 +212,9 @@ export function declareBird(
         color: SKIN,
         shape: {
           type: "box",
-          width: 2 * leg,
+          width: lengthOf(2 * LEG_RADIUS),
           height: leg,
-          depth: MIDDLE_TOE * scale,
+          depth: lengthOf(MIDDLE_TOE * BONE),
         },
       },
     );
@@ -240,9 +266,9 @@ export function declareBird(
       part: "trunk",
       axes: "model",
       offset: {
-        x: x * SHOULDER_INSET * radius,
-        y: 0.5 * radius,
-        z: SHOULDER_AHEAD * length,
+        x: lengthOf(x * SHOULDER_INSET * TRUNK_RADIUS),
+        y: lengthOf(0.5 * TRUNK_RADIUS),
+        z: lengthOf(SHOULDER_AHEAD),
       },
     } as const;
     const out = { x, y: 0, z: 0 };
@@ -259,12 +285,12 @@ export function declareBird(
           type: "extrusion",
           outer: [
             { x: 0, y: lead },
-            { x: x * hand, y: 0 },
+            { x: hand(x), y: 0 },
             {
-              x: x * hand,
-              y: -TIP_CHORD * chord,
+              x: hand(x),
+              y: spanOf(-TIP_CHORD * CHORD),
             },
-            { x: 0, y: (lead - armChord) },
+            { x: 0, y: spanOf(LEAD - ARM_CHORD * CHORD) },
           ],
           holes: [],
           depth: thickness,
@@ -285,8 +311,8 @@ export function declareBird(
           part: armWing,
           align: { x: outer, z: "max" },
           offset: {
-            y: -thickness,
-            z: -lead,
+            y: lengthOf(-WING_THICKNESS),
+            z: spanOf(-LEAD),
           },
           turn: { x: 90 },
         },
@@ -308,7 +334,7 @@ export function declareBird(
         at: {
           part: armWing,
           align: { x: outer, z: "max" },
-          offset: { z: -lead },
+          offset: { z: spanOf(-LEAD) },
           facing: { out: { x: 0, y: x, z: 0 }, along: out },
         },
         travel: TUCK,

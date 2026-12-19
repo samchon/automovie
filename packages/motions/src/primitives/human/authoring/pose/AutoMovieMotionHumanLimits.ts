@@ -5,13 +5,13 @@ import type {
   IAutoMovieMotionHumanRange,
 } from "@automovie/interface";
 
-import { prepareHumanRangeLimit } from "../../../../internal/reach-range/prepareHumanRangeLimit";
-import { readHumanLimits } from "../../../../internal/reach-range/readHumanLimits";
+import { AutoMovieMotionPoseCompiler } from "../../../../compiler/AutoMovieMotionPoseCompiler";
 
 /** Declares joint ranges narrower than the body's own, and reads the body's own. */
 export namespace AutoMovieMotionHumanLimits {
   /**
-   * One clinical range limit of a joint, in degrees.
+   * One clinical range limit of a joint, in degrees, as the pose compiler reads
+   * it.
    *
    * @param props The bone and the motion.
    * @returns The limit, or null where the joint has no such range.
@@ -19,11 +19,11 @@ export namespace AutoMovieMotionHumanLimits {
   export function limit(
     props: IAutoMovieMotionHumanRange.ILimit,
   ): number | null {
-    return prepareHumanRangeLimit(props.bone)(props.motion);
+    return AutoMovieMotionPoseCompiler.compile({ type: "limit" })(props);
   }
 
   /**
-   * The body's joint ranges.
+   * The body's joint ranges, as the pose compiler reads them.
    *
    * @param context The occurrence's context.
    * @returns The ranges of every joint.
@@ -31,7 +31,7 @@ export namespace AutoMovieMotionHumanLimits {
   export function of(
     context: IAutoMovieMotionHumanActionContext,
   ): IAutoMovieMotionHumanLimits {
-    return readHumanLimits(context);
+    return AutoMovieMotionPoseCompiler.compile({ type: "limits" })(context);
   }
 
   /**

@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns yaw, pitch and roll for a lying body from the authored yaw and turn through Core axis-angle products with the fixed -90 degree lying constant and the same angle reader, as a posture parameter conversion.
+Motion primitive. Returns the yaw, pitch and roll of a body lying at an authored heading and turn as src/compiler/AutoMovieMotionPoseCompiler.ts#AutoMovieMotionPoseCompiler compiles the `lying` query; the primitive passes the two angles to the compiler and computes nothing.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanPose.lying calls AutoMovieCoreQuaternion.prepareAxisAngle/multiply and AutoMovieMotionHumanPose.angles on its two authored angles; it touches no body, prop or scene and computes only the stated parameter quaternion.
+AutoMovieMotionHumanPose.lying is one call to AutoMovieMotionPoseCompiler.compile({ type: "lying" }). The lying attitude and its -90 degree laid rotation belong to the pose compiler, which also uses them for lying key postures; the primitive holds no constant or product.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

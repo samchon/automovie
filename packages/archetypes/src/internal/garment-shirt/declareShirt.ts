@@ -10,6 +10,7 @@ import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
+import { combine } from "../model-laws/combine";
 import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
 import { shirtArmhole } from "./shirtArmhole";
 import { shirtCap } from "./shirtCap";
@@ -250,7 +251,7 @@ function pieces(
   const out: number = side === "left" ? 1 : -1;
   const trunk = (face: Face, gap: number) => ({
     translation: {
-      x: out * gap,
+      x: combine([out, gap]),
       y: figure("hemLevel"),
       z: GARMENT_STAND.bodice[face],
     },
@@ -329,7 +330,10 @@ function pieces(
           grain: UP,
           mirror,
           // The facing stands between the front and the middle.
-          placement: trunk(face, (isFront ? 2 : 1) * GARMENT_STAND.middle),
+          placement: trunk(
+            face,
+            combine([isFront ? 2 : 1, GARMENT_STAND.middle]),
+          ),
           points: [
             ...collar.points,
             ...shirtArmhole({ side, face, depth }),

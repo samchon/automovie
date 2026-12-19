@@ -131,6 +131,7 @@ export function declarePoolEdge(
     { factor: 1, powers: { gripHeight: 1 } },
     { factor: -1, powers: { freeboard: 1 } },
   );
+  const gripRadius: number = sum({ factor: 0.5 * grip });
   const rise: number = sum(
     { factor: 1, powers: { platformHeight: 1 } },
     { factor: -1, powers: { freeboard: 1 } },
@@ -171,14 +172,14 @@ export function declarePoolEdge(
         color: "#b9bec4",
         shape: {
           type: "strut",
-          radius: grip / 2,
+          radius: gripRadius,
           from: {
             part: null,
-            offset: { x: centre, y: hand, z: -grip / 2 },
+            offset: { x: centre, y: hand, z: -gripRadius },
           },
           to: {
             part: null,
-            offset: { x: side, y: hand, z: -grip / 2 },
+            offset: { x: side, y: hand, z: -gripRadius },
           },
         },
       },

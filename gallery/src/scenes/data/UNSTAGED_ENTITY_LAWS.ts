@@ -41,6 +41,6 @@ export const UNSTAGED_ENTITY_LAWS: Readonly<Record<string, string>> = {
   "AutoMovieMotionInvertebrate.wormUndulation": "There is no stock nematode chain to bind its wave to.",
   "AutoMovieMotionLegged.imprint": "The stock floor has no yielding surface that displays the placed feet's persistent impressions.",
   "AutoMovieMotionLegged.plan": "Prepares the gait schedule consumed by move, which plays it on the stock body.",
-  "AutoMovieMotionTracks.bake": "Samples an existing performance at the times a film requests and archives its poses, prop transforms and verdicts.",
-  "AutoMovieMotionTracks.hydrate": "Indexes archived performance samples for exact-time playback. The source performance supplies all movement.",
+  "AutoMovieMotionPlaybackCompiler.bake": "Samples an existing performance at the times a film requests and archives its poses, prop transforms and verdicts.",
+  "AutoMovieMotionPlaybackCompiler.hydrate": "Indexes archived performance samples for exact-time playback. The source performance supplies all movement.",
 };

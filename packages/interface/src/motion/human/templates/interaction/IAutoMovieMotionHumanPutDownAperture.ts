@@ -15,7 +15,7 @@ export interface IAutoMovieMotionHumanPutDownAperture {
   /** The held object's scene subject id. */
   prop: string;
 
-  /** The holding hand. Defaults to the right hand. */
+  /** The holding hand; whichever hand holds the prop when absent. */
   hand?: AutoMovieHumanSide;
 
   /** The receptacle and its ordered placement sites. */

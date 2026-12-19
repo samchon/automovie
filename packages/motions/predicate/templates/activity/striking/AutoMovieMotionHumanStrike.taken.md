@@ -6,7 +6,7 @@ Composes keeping a stopped blade on the parry that took it until the freeing act
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Delegates to playBladeTaken, which writes literal between-site targets and effector shares from the parry params and until clock, without computing blade position.
+Delegates to playBladeTaken, which declares the hold for each answer to whether the anchored parry wields a blade, with a literal share of that blade as a target, effector shares and the until clock; the compiler reads the parry and resolves its blade's point, without the template reading the parry or computing blade position.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

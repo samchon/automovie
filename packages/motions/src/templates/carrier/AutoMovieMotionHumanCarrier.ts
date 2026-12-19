@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { CARRIED_HANDS } from "../../internal/carrier/CARRIED_HANDS";
+import { CARRIED_HOLD } from "../../internal/carrier/CARRIED_HOLD";
 import { approachCarrier } from "../../internal/carrier/approachCarrier";
 import { crossDock } from "../../internal/carrier/crossDock";
 import { handleGrip } from "../../internal/carrier/handleGrip";
@@ -67,7 +68,6 @@ export namespace AutoMovieMotionHumanCarrier {
       on,
       left = "leftHandle",
       right = "rightHandle",
-      duration,
       transition,
     }: IAutoMovieMotionHumanHoldHandles = context.params;
     const times = { time: "held", release: "letGo", back: "end" };
@@ -75,7 +75,7 @@ export namespace AutoMovieMotionHumanCarrier {
       timing: {
         phases: [
           { name: "reach", length: transition, fixed: true },
-          { name: "held", length: duration - 2 * transition, still: true },
+          { name: "held", length: CARRIED_HOLD, still: true },
           { name: "letGo", length: transition, fixed: true },
         ],
         names: { held: "handlesOn", letGo: "handlesOff" },

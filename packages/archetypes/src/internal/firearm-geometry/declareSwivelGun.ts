@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -5,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { combine } from "../model-laws/combine";
 import { CANNON_PIECES_ESTIMATES } from "../stage-mechanisms/CANNON_PIECES_ESTIMATES";
 
 /**
@@ -24,8 +26,11 @@ export function declareSwivelGun(
   >;
   const { swivel, tube, vent } = CANNON_PIECES_ESTIMATES;
   const iron: string = "#3f4246";
-  const outer: number = (tube / 2) * bore;
-  const half: number = 0.5 * length;
+  const outer: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { tube: 1, bore: 1 } }] },
+    { tube, bore },
+  );
+  const half: number = combine([0.5, length]);
   const top = { part: "pin", align: { y: "max" } } as const;
   return {
     id,
@@ -35,7 +40,11 @@ export function declareSwivelGun(
       {
         id: "pin",
         color: iron,
-        shape: { type: "cylinder", radius: 0.5 * outer, height: swivel.pin },
+        shape: {
+          type: "cylinder",
+          radius: combine([0.5, outer]),
+          height: swivel.pin,
+        },
       },
       ...(
         [
@@ -48,11 +57,17 @@ export function declareSwivelGun(
           color: iron,
           shape: {
             type: "strut",
-            radius: 0.25 * outer,
+            radius: combine([0.25, outer]),
             from: top,
             to: {
               ...top,
-              offset: { x: (yoke.side * swivel.spread) / 2, y: swivel.arm },
+              offset: {
+                x: AutoMovieCoreModelCompiler.derive(
+                  { terms: [{ factor: 0.5, powers: { side: 1, spread: 1 } }] },
+                  { side: yoke.side, spread: swivel.spread },
+                ),
+                y: swivel.arm,
+              },
             },
           },
         }),
@@ -72,7 +87,7 @@ export function declareSwivelGun(
         color: "#6b5a3e",
         shape: {
           type: "strut",
-          radius: outer / 3,
+          radius: combine([1 / 3, outer]),
           from: { part: "tube", align: { y: "min" } },
           to: {
             part: "tube",
@@ -132,7 +147,7 @@ export function declareSwivelGun(
           part: "tube",
           align: { y: "min" },
           axes: "model",
-          offset: { y: outer, z: vent * length },
+          offset: { y: outer, z: combine([vent, length]) },
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
       },
@@ -146,7 +161,7 @@ export function declareSwivelGun(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
-        aperture: (2 / 3) * outer,
+        aperture: combine([2 / 3, outer]),
         length: swivel.tiller,
       },
     ],

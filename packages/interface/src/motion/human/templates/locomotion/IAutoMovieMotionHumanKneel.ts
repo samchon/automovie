@@ -46,7 +46,7 @@ export namespace IAutoMovieMotionHumanKneel {
     /** The kneeling posture; `one` when absent. */
     kind?: IAutoMovieMotionHumanKneel.Kind;
 
-    /** The knee that goes down first; `right` when absent. */
+    /** The knee that goes down first; the performer's dominant foot's when absent. */
     knee?: "left" | "right";
 
     /** Seconds held kneeling; 1.5 when absent. */

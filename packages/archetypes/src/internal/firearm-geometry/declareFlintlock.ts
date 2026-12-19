@@ -1,3 +1,4 @@
+import { combine } from "../model-laws/combine";
 import { FIREARM_FLINTLOCK } from "../stage-mechanisms/FIREARM_FLINTLOCK";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
@@ -25,7 +26,12 @@ export function declareFlintlock(): IFirearmMechanism<
       {
         id: "lock-plate",
         color,
-        shape: { type: "box", width: plate, height, depth: cock + frizzen },
+        shape: {
+          type: "box",
+          width: plate,
+          height,
+          depth: combine([1, cock], [1, frizzen]),
+        },
       },
       {
         id: "pan",
@@ -51,7 +57,10 @@ export function declareFlintlock(): IFirearmMechanism<
     ],
     connections: [
       {
-        parent: { ...hole, offset: { x: -side - plate, z: -cock } },
+        parent: {
+          ...hole,
+          offset: { x: combine([-1, side], [-1, plate]), z: -cock },
+        },
         child: { part: "lock-plate", align: { z: "min" } },
       },
       {
@@ -107,11 +116,17 @@ export function declareFlintlock(): IFirearmMechanism<
         symmetry: "none",
         at: {
           part: "spur",
-          facing: { out: { x: 0, y: rise + height, z: frizzen + cock } },
+          facing: {
+            out: {
+              x: 0,
+              y: combine([1, rise], [1, height]),
+              z: combine([1, frizzen], [1, cock]),
+            },
+          },
         },
         grip: "precision",
-        aperture: 2 * jaw,
-        length: 2 * jaw,
+        aperture: combine([2, jaw]),
+        length: combine([2, jaw]),
       },
     ],
   };

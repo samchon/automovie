@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
+import { combine } from "../model-laws/combine";
 import { KEYBOARD_HARDWARE_LID_THICKNESS } from "./KEYBOARD_HARDWARE_LID_THICKNESS";
 
 /**
@@ -32,13 +33,13 @@ export const KEYBOARD_HARDWARE_MODELS: Readonly<{
     air13: {
       width: 0.3041,
       depth: 0.215,
-      height: 0.0113 - KEYBOARD_HARDWARE_LID_THICKNESS,
+      height: combine([1, 0.0113], [-1, KEYBOARD_HARDWARE_LID_THICKNESS]),
       mass: 1.24,
     },
     air15: {
       width: 0.3404,
       depth: 0.2376,
-      height: 0.0115 - KEYBOARD_HARDWARE_LID_THICKNESS,
+      height: combine([1, 0.0115], [-1, KEYBOARD_HARDWARE_LID_THICKNESS]),
       mass: 1.51,
     },
   },

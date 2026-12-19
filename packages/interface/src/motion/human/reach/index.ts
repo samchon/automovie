@@ -1,4 +1,3 @@
-export type * from "./IAutoMovieMotionHumanIntercept";
 export type * from "./IAutoMovieMotionHumanReach";
 export type * from "./IAutoMovieMotionHumanReachCourseStage";
 export type * from "./IAutoMovieMotionHumanReachForearmLevel";

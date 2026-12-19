@@ -32,18 +32,6 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * run's posture at rest, not its speed.
  */
 export namespace IAutoMovieMotionHumanDive {
-  /** The kinds. */
-  export type Kind = "dive" | "slide";
-
-  /** Parameters. */
-  export interface IParams {
-    /** A dive to the side or a slide forward; `dive` when absent. */
-    kind?: IAutoMovieMotionHumanDive.Kind;
-
-    /** The side a dive goes to; `left` when absent; unread by a slide. */
-    side?: "left" | "right";
-  }
-
   /** The push, world launch and final ground slide. */
   export interface IGroundArrival {
     /** The last supporting foot, or both feet for a standing push. */

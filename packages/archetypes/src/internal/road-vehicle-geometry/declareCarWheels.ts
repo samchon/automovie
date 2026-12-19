@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
+import { combine } from "../model-laws/combine";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -29,16 +30,17 @@ const WHEELS = [
 export function declareCarWheels(l: ICarLayout): ICarGroup {
   const { wheelbase, wheelDiameter, steeringRatio, bumpTravel, droopTravel } =
     l.d;
-  const radius: number = 0.5 * wheelDiameter;
+  const radius: number = combine([0.5, wheelDiameter]);
   const cap: number = 0.01;
-  const outside: number = (l.half + CAR_RECIPE_HUB_PROJECTION);
-  const hub: number = 1.6 * radius;
-  const inner: number = (l.half - 0.18);
-  const outer: number = (outside - cap);
-  const pivot: number = (l.half - 0.08);
+  const outside: number = combine([1, l.half], [1, CAR_RECIPE_HUB_PROJECTION]);
+  const hub: number = combine([1.6, radius]);
+  const inner: number = combine([1, l.half], [-1, 0.18]);
+  const outer: number = combine([1, outside], [-1, cap]);
+  const pivot: number = combine([1, l.half], [-1, 0.08]);
+  const axle: number = combine([0.5, wheelbase]);
   const rows = WHEELS.map((wheel) => ({
     ...wheel,
-    z: (wheel.steer === null ? -0.5 : 0.5) * wheelbase,
+    z: wheel.steer === null ? -axle : axle,
   }));
   // Each hub caps its tyre's outer end.
   const { parts, connections } = declareBoxes(
@@ -49,7 +51,7 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
         part: `wheel-${name}`,
         align: { y: "max" },
         axes: "model",
-        offset: { x: (side * cap) / 2 },
+        offset: { x: combine([0.5, combine([side, cap])]) },
       } as const,
       ...CAR_LOOKS.metal,
     })),
@@ -62,11 +64,11 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
           radius,
           from: {
             part: null,
-            offset: { x: side * inner, y: radius, z },
+            offset: { x: combine([side, inner]), y: radius, z },
           },
           to: {
             part: null,
-            offset: { x: side * outer, y: radius, z },
+            offset: { x: combine([side, outer]), y: radius, z },
           },
           ...CAR_LOOKS.tyre,
         })),
@@ -76,7 +78,7 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
     connections,
     joints: rows.flatMap(
       ({ name, id, steer, side, z }): IAutoMovieModelJoint<CarAffordance>[] => {
-        const track: number = side * pivot;
+        const track: number = combine([side, pivot]);
         const centre: IAutoMovieModelAnchor = {
           part: null,
           offset: { x: track, y: radius, z },

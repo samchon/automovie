@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageTrailHandspike } from "../../models/props/equipment/AutoMovieArchetypeStageTrailHandspike";
+import { combine } from "../model-laws/combine";
 import { FIELD_IMPLEMENTS_HANDSPIKE } from "./FIELD_IMPLEMENTS_HANDSPIKE";
 import type { IStageImplementRod } from "./IStageImplementRod";
 import { declareStageFieldImplement } from "./declareStageFieldImplement";
@@ -28,7 +29,7 @@ export function declareStageTrailHandspike(
   const lever: IStageImplementRod = {
     id: "lever",
     color: "#b98d5b",
-    radius: (largest + upper) / 4,
+    radius: combine([0.25, largest], [0.25, upper]),
     height: AutoMovieCoreModelCompiler.derive(
       { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -conical }] },
       values,
@@ -42,7 +43,7 @@ export function declareStageTrailHandspike(
       {
         id: "foot",
         color: "#b98d5b",
-        radius: (lower + largest) / 4,
+        radius: combine([0.25, lower], [0.25, largest]),
         height: conical,
       },
       lever,

@@ -6,7 +6,7 @@ Returns a legged-pose declaration with keys for standing, falling to a side, lyi
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Builds literal key times by adding authored drop, still and rise durations to the start and trajectory end, selecting side posture names from the side, without integrating the body.
+Declares three spans, the authored drop, a wait of the authored still after the trajectory's end and the authored rise, with posture keys at shares of them, and selects the side posture name; AutoMovieMotionCompiler.leggedSpans lays the key times, so the primitive adds no seconds and integrates nothing.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

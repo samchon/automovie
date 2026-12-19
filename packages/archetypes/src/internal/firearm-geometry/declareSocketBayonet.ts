@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
+import { combine } from "../model-laws/combine";
 import { STAGE_BAYONET_ESTIMATES } from "../stage-prop-geometry/STAGE_BAYONET_ESTIMATES";
 import { STAGE_BAYONET_MASS } from "../stage-prop-geometry/STAGE_BAYONET_MASS";
 import { LONG_GUN_BARREL_RADIUS } from "./LONG_GUN_BARREL_RADIUS";
@@ -17,8 +18,9 @@ export function declareSocketBayonet(
   AutoMovieArchetypeStageBayonet.Dimension
 > {
   const { blade, socket, crank, width, wall, gap } = STAGE_BAYONET_ESTIMATES;
-  const bore: number = LONG_GUN_BARREL_RADIUS + gap;
-  const outer: number = 2 * (bore + wall);
+  const bore: number = combine([1, LONG_GUN_BARREL_RADIUS], [1, gap]);
+  const outer: number = combine([2, bore], [2, wall]);
+  const half: number = combine([0.5, width]);
   const steel: string = "#8d9096";
   // The crank's rear end, where the socket's mouth opens.
   const mouth = { part: "crank", align: { y: "max", z: "min" } } as const;
@@ -28,7 +30,7 @@ export function declareSocketBayonet(
     dimensions: {
       family: "stageBayonet",
       units: { blade: "m", socket: "m", bore: "m" },
-      values: { blade, socket, bore: 2 * bore },
+      values: { blade, socket, bore: combine([2, bore]) },
       choices: {},
       bands: {},
       figures: {},
@@ -54,7 +56,7 @@ export function declareSocketBayonet(
       {
         id: "crank",
         color: steel,
-        shape: { type: "box", width: width / 2, height: 0.02, depth: crank },
+        shape: { type: "box", width: half, height: 0.02, depth: crank },
       },
       {
         id: "blade",
@@ -62,8 +64,8 @@ export function declareSocketBayonet(
         shape: {
           type: "convex",
           points: [
-            { x: -width / 2, y: 0, z: -0.003 },
-            { x: width / 2, y: 0, z: -0.003 },
+            { x: -half, y: 0, z: -0.003 },
+            { x: half, y: 0, z: -0.003 },
             { x: 0, y: 0, z: 0.006 },
             { x: 0, y: blade, z: 0 },
           ],
@@ -102,7 +104,7 @@ export function declareSocketBayonet(
         symmetry: "round",
         at: {
           ...mouth,
-          offset: { y: -socket / 2 },
+          offset: { y: combine([-0.5, socket]) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",

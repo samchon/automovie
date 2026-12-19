@@ -1,5 +1,7 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
+import { DIFFERENCE } from "../model-laws/DIFFERENCE";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { EQUINE_SADDLE_BEHIND } from "./EQUINE_SADDLE_BEHIND";
 
@@ -22,7 +24,10 @@ export function placeEquineBack(
     ...UPRIGHT,
     offset: {
       ...offset,
-      z: (offset.z ?? 0) - EQUINE_SADDLE_BEHIND,
+      z: AutoMovieCoreModelCompiler.derive(DIFFERENCE, {
+        a: offset.z ?? 0,
+        b: EQUINE_SADDLE_BEHIND,
+      }),
     },
   };
 }

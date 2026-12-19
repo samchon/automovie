@@ -793,6 +793,7 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
       "lowering" | "stepping" | "contact" | "settled"
     >({
       knees: "one",
+      lead: "right",
       hands: "thigh",
       times: {
         start: "lowering",
@@ -816,6 +817,7 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
       "lowering" | "stepping" | "contact" | "settled" | "stand"
     >({
       knees: "one",
+      lead: "right",
       hands: "thigh",
       times: {
         start: "lowering",
@@ -1274,6 +1276,7 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
         lying,
         AutoMovieMotionHumanBase.getUp<"up" | "sit" | "squat" | "stood">({
           start: "up",
+          lead: "right",
           route: [
             { stage: "sit", time: "sit" },
             { stage: "squat", time: "squat" },

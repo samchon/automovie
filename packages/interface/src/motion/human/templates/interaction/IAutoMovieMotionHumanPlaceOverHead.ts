@@ -24,8 +24,9 @@ export interface IAutoMovieMotionHumanPlaceOverHead {
   partner: string;
 
   /**
-   * The hand that holds the loop at entry; the right when absent. The other
-   * hand takes the loop's other handle.
+   * The hand that holds the loop at entry; the one holding it as the act
+   * starts, else the dominant hand, when absent. The other hand takes the
+   * loop's other handle.
    */
   side?: AutoMovieHumanSide;
 }

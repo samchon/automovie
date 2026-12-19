@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import { combine } from "../model-laws/combine";
 import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { declareFlintlock } from "./declareFlintlock";
@@ -28,10 +29,14 @@ export function declareFlintlockPistol(
   >;
   const e: typeof HANDGUN_ACTIONS_ESTIMATES = HANDGUN_ACTIONS_ESTIMATES;
   const wood: string = "#6b4a2f";
-  const bore: number = height - e.bore;
-  const breech: number = length - barrel;
-  const stock: number = breech + e.fore * barrel;
-  const hold = declareHandgunHold(dimensions, bore - e.bore, wood);
+  const bore: number = combine([1, height], [-1, e.bore]);
+  const breech: number = combine([1, length], [-1, barrel]);
+  const stock: number = combine([1, breech], [e.fore, barrel]);
+  const hold = declareHandgunHold(
+    dimensions,
+    combine([1, bore], [-1, e.bore]),
+    wood,
+  );
   const lock = declareFlintlock();
   return {
     id,
@@ -78,7 +83,7 @@ export function declareFlintlockPistol(
       ...declareHandgunSights(barrel, 0, "socket"),
     ],
     physics: {
-      mass: rounds + mass,
+      mass: combine([1, rounds], [1, mass]),
       material: "composite",
       acoustic: "metal",
     },

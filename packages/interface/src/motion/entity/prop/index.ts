@@ -24,6 +24,5 @@ export type * from "./IAutoMovieMotionPropWearSavedTarget";
 export type * from "./IAutoMovieMotionPropWearTarget";
 export type * from "./IAutoMovieMotionTargetProp";
 export type * from "./IAutoMovieMotionWieldedTool";
-export type * from "./IAutoMovieResolvePreparedChainEffectorResolvedPreparedEffectorProps";
 export type * from "./IAutoMovieRetargetContactProps";
 export type * from "./IAutoMovieSolvePreparedChainPlantProps";

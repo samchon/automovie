@@ -1,3 +1,6 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
+import { combine } from "../model-laws/combine";
 import { PRIMING_WIRE_DIAMETER } from "./PRIMING_WIRE_DIAMETER";
 import { PRIMING_WIRE_FIELD_STEM } from "./PRIMING_WIRE_FIELD_STEM";
 import { PRIMING_WIRE_GARRISON_MASS } from "./PRIMING_WIRE_GARRISON_MASS";
@@ -21,5 +24,15 @@ export const PRIMING_WIRE: Readonly<
   wire: PRIMING_WIRE_DIAMETER,
   ring: PRIMING_WIRE_RING_DIAMETER,
   field: PRIMING_WIRE_FIELD_STEM,
-  mass: (PRIMING_WIRE_GARRISON_MASS * (PRIMING_WIRE_FIELD_STEM + PRIMING_WIRE_RING_LENGTH)) / (PRIMING_WIRE_GARRISON_STEM + PRIMING_WIRE_RING_LENGTH),
+  mass: AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { mass: 1, field: 1, garrison: -1 } }] },
+    {
+      mass: PRIMING_WIRE_GARRISON_MASS,
+      field: combine([1, PRIMING_WIRE_FIELD_STEM], [1, PRIMING_WIRE_RING_LENGTH]),
+      garrison: combine(
+        [1, PRIMING_WIRE_GARRISON_STEM],
+        [1, PRIMING_WIRE_RING_LENGTH],
+      ),
+    },
+  ),
 };

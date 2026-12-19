@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieComposition,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPutDown,
@@ -94,7 +93,7 @@ export namespace AutoMovieMotionHumanScene {
     clear: IAutoMovieMotionHumanScene.IClearMug,
     anchor?: string,
   ): Chain {
-    const hand: AutoMovieHumanSide = clear.hand ?? "right";
+    const { hand }: IAutoMovieMotionHumanScene.IClearMug = clear;
     const taken: Chain = chain.play({
       name: "pickUp",
       template: AutoMovieMotionHumanHandling.pickUp,

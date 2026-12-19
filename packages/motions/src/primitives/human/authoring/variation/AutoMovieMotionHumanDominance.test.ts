@@ -4,20 +4,10 @@ import { describe, test } from "vitest";
 import { AutoMovieMotionHumanDominance } from "../../../../index";
 
 describe("AutoMovieMotionHumanDominance", () => {
-  test("defaults an unnamed limb to the right on a context built outside a performance", () => {
-    assert.deepEqual(AutoMovieMotionHumanDominance.of({}), {
-      hand: "right",
-      foot: "right",
-    });
-    assert.equal(AutoMovieMotionHumanDominance.hand({}), "right");
-    assert.equal(AutoMovieMotionHumanDominance.stance({}), "orthodox");
-  });
-
-  test("reads a left-hander's hand, foot and stance, and keeps a named side", () => {
+  test("reads a left-hander's hand and foot, and keeps a named side", () => {
     const left = { dominance: { hand: "left", foot: "left" } } as const;
     assert.equal(AutoMovieMotionHumanDominance.hand(left), "left");
     assert.equal(AutoMovieMotionHumanDominance.foot(left), "left");
-    assert.equal(AutoMovieMotionHumanDominance.stance(left), "southpaw");
     assert.equal(AutoMovieMotionHumanDominance.hand(left, "right"), "right");
   });
 

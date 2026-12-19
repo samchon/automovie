@@ -3,6 +3,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCrutch } from "../../models/props/equipment/AutoMovieArchetypeCrutch";
+import { combine } from "../model-laws/combine";
 import { CRUTCH_BANDS } from "./CRUTCH_BANDS";
 import { CRUTCH_SHAPE } from "./CRUTCH_SHAPE";
 
@@ -48,7 +49,7 @@ export function createCrutchArchetype(
   const { shaft, baseRadius, baseHeight, cuffSection, topSetback } =
     CRUTCH_SHAPE;
   const junction = { part: null, offset: { y: height } } as const;
-  const section: number = CUFF / 2 + cuffSection;
+  const section: number = combine([0.5, CUFF], [1, cuffSection]);
   // The cuff's post tops out above the handle by a fixed rise.
   const top: number = AutoMovieCoreModelCompiler.derive(
     { terms: [{ factor: 1, powers: { height: 1 } }, { factor: RISE }] },
@@ -93,7 +94,7 @@ export function createCrutchArchetype(
         id: "handle",
         shape: {
           type: "strut",
-          radius: DIAMETER / 2,
+          radius: combine([0.5, DIAMETER]),
           from: junction,
           to: { part: null, offset: { y: height, z: HANDLE } },
         },

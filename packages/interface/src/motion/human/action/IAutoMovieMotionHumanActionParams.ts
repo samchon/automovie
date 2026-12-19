@@ -224,7 +224,7 @@ export interface IAutoMovieMotionHumanActionParams {
   getUp: IAutoMovieMotionHumanGetUp.IParams;
 
   /** Moving the body's weight across a sequence of supports. */
-  support: IAutoMovieMotionHumanSupport.IParams;
+  support: IAutoMovieMotionHumanSupport.IParams | IAutoMovieMotionHumanSupport.ISided;
 
   /** Crawling. */
   crawl: IAutoMovieMotionHumanCrawl.IParams;

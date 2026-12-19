@@ -425,13 +425,4 @@ export namespace IAutoMovieMotionHumanPhases {
     /** The value at the cue. */
     value: Value;
   }
-
-  /** A limited opening span and the rest of its nominal duration. */
-  export interface IFittedDuration {
-    /** The opening in seconds, limited by the total. */
-    opening: number;
-
-    /** Seconds after the requested opening, bounded by the minimum. */
-    remaining: number;
-  }
 }

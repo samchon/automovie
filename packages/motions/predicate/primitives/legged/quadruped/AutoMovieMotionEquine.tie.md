@@ -6,7 +6,7 @@ Returns a hitch movement declaring the authored halter-hitch rope passes with st
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Writes the fixed pass descriptors and computes each pass window from the authored start and pass duration, without solving rope geometry or contact.
+Writes the fixed pass descriptors in order with the authored start and the authored or cited pass duration; AutoMovieMotionCompiler.hitch lays each pass window, so the primitive computes no time and solves no rope geometry or contact.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoMovieArchetypeToothbrush";
+import { combine } from "../model-laws/combine";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
 import { drawCareItem } from "./drawCareItem";
@@ -42,7 +43,7 @@ export function createToothbrushArchetype(
     { terms: [{ factor: 1.6, powers: { width: 1 } }] },
     { width },
   );
-  const radius: number = 0.5 * width;
+  const radius: number = combine([0.5, width]);
   return AutoMovieArchetype.compile({
     id: params.id,
     name: GROOMING_PROP_DRAW_NAMES.toothbrush,

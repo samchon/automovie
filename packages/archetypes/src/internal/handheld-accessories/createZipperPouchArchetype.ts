@@ -6,6 +6,7 @@ import type {
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
+import { combine } from "../model-laws/combine";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 const WIDTH: number = 0.21;
@@ -41,6 +42,8 @@ const LIP_OPENING: number = 0.02;
 export function createZipperPouchArchetype(
   params: AutoMovieArchetypeZipperPouch.IParams = {},
 ): AutoMovieArchetype<string, never> {
+  // A stop stands half the run and the tab's size out from the middle.
+  const stop: number = combine([0.5, TRAVEL], [0.5, TAB]);
   return readArchetypeOperation(
     AutoMovieArchetype.compile<string, never>({
       id: params.id,
@@ -64,7 +67,7 @@ export function createZipperPouchArchetype(
             shape: {
               type: "box",
               width: WIDTH,
-              height: HEIGHT - SKIN,
+              height: combine([1, HEIGHT], [-1, SKIN]),
               depth: SKIN,
             },
           },
@@ -74,7 +77,7 @@ export function createZipperPouchArchetype(
               type: "box",
               width: SKIN,
               height: HEIGHT,
-              depth: DEPTH - 2 * SKIN,
+              depth: combine([1, DEPTH], [-2, SKIN]),
             },
           },
           {
@@ -100,7 +103,12 @@ export function createZipperPouchArchetype(
         ...SIDES.map(
           ({ lip }): IAutoMovieModelElement => ({
             id: lip,
-            shape: { type: "box", width: LIP, height: SKIN, depth: DEPTH / 2 },
+            shape: {
+              type: "box",
+              width: LIP,
+              height: SKIN,
+              depth: combine([0.5, DEPTH]),
+            },
           }),
         ),
       ],
@@ -124,7 +132,7 @@ export function createZipperPouchArchetype(
               at: {
                 part: lip,
                 align: { y: "min", z: outer },
-                turn: { z: -90 * sign },
+                turn: { z: combine([-90, sign]) },
               },
               travel: OPEN,
               carries: [lip],
@@ -168,7 +176,7 @@ export function createZipperPouchArchetype(
             {
               parent: {
                 part: null,
-                offset: { x: sign * (TRAVEL + TAB) * 0.5, y: HEIGHT },
+                offset: { x: combine([sign, stop]), y: HEIGHT },
               },
               child: { part: `stop-${sign}`, align: { x: inner, y: "min" } },
             },
@@ -229,7 +237,11 @@ export function createZipperPouchArchetype(
           kind: "surface",
           at: {
             part: null,
-            offset: { x: START - 0.008, y: HEIGHT, z: -0.032 },
+            offset: {
+              x: combine([1, START], [-1, 0.008]),
+              y: HEIGHT,
+              z: -0.032,
+            },
           },
         },
       ],

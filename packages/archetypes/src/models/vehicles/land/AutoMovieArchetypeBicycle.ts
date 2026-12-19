@@ -14,7 +14,8 @@ import { BICYCLE_SADDLE } from "../../../internal/vehicle-structures/BICYCLE_SAD
 import { BICYCLE_STEM_RISE } from "../../../internal/vehicle-structures/BICYCLE_STEM_RISE";
 import { BICYCLE_UNITS } from "../../../internal/vehicle-structures/BICYCLE_UNITS";
 import { createBicycleArchetype } from "../../../internal/vehicle-structures/createBicycleArchetype";
-import { vehicleBicycleArchetype } from "../../../internal/vehicle-structures/vehicleBicycleArchetype";
+import { readArchetypeOperation } from "../../../internal/seeded-parameters/readArchetypeOperation";
+import { BICYCLE_VEHICLE } from "../../../internal/vehicle-structures/BICYCLE_VEHICLE";
 
 /** The canonical producer and authoring contract. */
 export namespace AutoMovieArchetypeBicycle {
@@ -178,7 +179,14 @@ export namespace AutoMovieArchetypeBicycle {
     bicycle: AutoMovieArchetype<Affordance, Dimension>,
     gears: IAutoMovieVehicle.IGear[] | undefined = undefined,
   ): IAutoMovieVehicleTwoWheel<Affordance> {
-    return vehicleBicycleArchetype(bicycle, gears);
+    // The command's type decides the sheet's.
+    return readArchetypeOperation(
+      bicycle.vehicle(
+        gears === undefined
+          ? BICYCLE_VEHICLE
+          : { ...BICYCLE_VEHICLE, chain: { ...BICYCLE_VEHICLE.chain!, gears } },
+      ),
+    ) as IAutoMovieVehicleTwoWheel<Affordance>;
   }
 
   /** A pedal platform's size, the shape of `PEDAL`. */

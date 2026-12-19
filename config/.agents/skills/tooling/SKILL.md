@@ -1,6 +1,6 @@
 ---
 name: tooling
-description: Keeps shared test runs, comparison helpers and the SDK boundary check exact across workspace packages.
+description: Keeps shared test runs, comparison helpers, the SDK boundary check and the unused-file sweep exact across workspace packages.
 ---
 
 # Shared tooling
@@ -50,3 +50,7 @@ Inspect the public surface twice with the same entry contracts: from sources bef
 Resolve each exported symbol through aliases and merged namespaces to its declarations. Refuse a public name whose declaration lies in a test, an executable, a bin or a file the package excludes from publication. Report internal aliases and local declarations so a reviewer sees what an entry exposes.
 
 Refuse relative imports that cross package folders, including dynamic imports and import types in tests.
+
+## Unused files
+
+After a liquidation or any change that removes callers, run `pnpm unused <package...> --apply` from the repository root and commit the deletions with that change. The [unused-file sweep](../../../src/unused/README.md) states its roots and deletion rules. Change those rules in `classifyUnusedFiles.ts` and its test together.

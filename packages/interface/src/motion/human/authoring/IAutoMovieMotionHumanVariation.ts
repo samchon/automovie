@@ -48,7 +48,17 @@ import type { IAutoMovieMotionHumanVariationProfile } from "./IAutoMovieMotionHu
  */
 export namespace IAutoMovieMotionHumanVariation {
   /** A variation request bound to the performer only at preparation. */
-  export type IQuery = IProfileQuery | ICoordinationQuery;
+  export type IQuery = IProfileQuery | ICoordinationQuery | IDefaultQuery;
+
+  /**
+   * Read a default for the performer and the occurrence: the occurrence's
+   * override, else the entry scaled by the body or the load, else the entry as
+   * stated, with the use to report.
+   */
+  export interface IDefaultQuery {
+    type: "default";
+    props: IAutoMovieMotionHumanDefault.IValue;
+  }
 
   /** Bind the cohort's gait and proportions to the current rig. */
   export interface IProfileQuery {

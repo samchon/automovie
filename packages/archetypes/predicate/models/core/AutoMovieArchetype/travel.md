@@ -10,4 +10,4 @@ Reads the resolved articulation travel produced by the core compiled model pose.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `readModelArticulationTravel` helper only looks up the resolved travel or lists the authored articulations; it computes no travel law itself.
+Reads the travel and its refusal from the core compiled model pose's `travel`; Archetypes holds no lookup or travel law of its own.

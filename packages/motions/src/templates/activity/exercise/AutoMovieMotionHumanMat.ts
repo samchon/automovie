@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanGymMachine,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
   IAutoMovieMotionTargetProp,
@@ -262,7 +263,7 @@ export namespace AutoMovieMotionHumanMat {
     /** Seconds held still on the one arm, greater than zero. */
     hold: number;
 
-    /** The hand that bears; `right` when absent. */
+    /** The hand that bears, and the foot that steps first; the dominant hand's side when absent. */
     side?: AutoMovieHumanSide;
 
     /** Stay in the front support at the end; step in and stand when absent. */
@@ -336,12 +337,12 @@ export namespace AutoMovieMotionHumanMat {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const { side = "right", hold, stay }: ISidePlank = context.params;
+    const { side, hold, stay }: ISidePlank = context.params;
     return planned(context, {
       family: "front",
-      work: matStances.side(side, hold),
+      work: (bearing) => matStances.side(bearing, hold),
       stay,
-      lead: side,
+      lead: side ?? { type: "dominant", limb: "hand" },
     });
   }
 
@@ -364,8 +365,9 @@ export namespace AutoMovieMotionHumanMat {
     const { hold, stay }: IPlank = context.params;
     return planned(context, {
       family: "front",
-      work: matStances.still("front", hold),
+      work: () => matStances.still("front", hold),
       stay,
+      lead: STEP,
     });
   }
 
@@ -562,7 +564,13 @@ export namespace AutoMovieMotionHumanMat {
     const { hold = 0, stay = false }: ISunSalutation = context.params;
     return AutoMovieMotionHumanTerrain.support({
       ...context,
-      params: matStances.salute(hold, stay),
+      params: {
+        sided: {
+          by: STEP,
+          left: matStances.salute(hold, stay, "left"),
+          right: matStances.salute(hold, stay, "right"),
+        },
+      },
     });
   }
 
@@ -575,7 +583,7 @@ export namespace AutoMovieMotionHumanMat {
   ): ReturnType<typeof AutoMovieMotionHumanTerrain.support> {
     return planned(context, {
       family: row.family,
-      work: [
+      work: () => [
         ...(row.open === undefined ? [] : [matStances.once(row.open)]),
         ...matStances.repeat(count, row.cycle, hold),
         ...(row.close === true
@@ -584,6 +592,7 @@ export namespace AutoMovieMotionHumanMat {
       ],
       stay,
       on,
+      lead: STEP,
     });
   }
 
@@ -592,8 +601,8 @@ export namespace AutoMovieMotionHumanMat {
     /** The support it rests in. */
     family: MatFamily;
 
-    /** The exercise's own stances. */
-    work: readonly IAutoMovieMotionHumanSupport.IStance[];
+    /** The exercise's own stances, by the side that leads. */
+    work: (lead: AutoMovieHumanSide) => readonly IAutoMovieMotionHumanSupport.IStance[];
 
     /** Stay in the support at the end. */
     stay?: boolean;
@@ -601,8 +610,8 @@ export namespace AutoMovieMotionHumanMat {
     /** The raised surface it bears on. */
     on?: IAutoMovieMotionTarget;
 
-    /** The foot that steps in first on the way out. */
-    lead?: AutoMovieHumanSide;
+    /** The foot that steps first on the way in and out, or what decides it. */
+    lead: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule;
   }
 
   /** Enter the support, do the work and stand unless the body stays. */
@@ -610,19 +619,23 @@ export namespace AutoMovieMotionHumanMat {
     context: IAutoMovieMotionHumanActionContext,
     { family, work, stay = false, on, lead }: IPlanned,
   ): ReturnType<typeof AutoMovieMotionHumanTerrain.support> {
+    const stances = (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportStances => ({
+      enter: matStances.enter(family, side),
+      stances: [...work(side), ...(stay ? [] : matStances.leave(family, side))],
+      on,
+    });
     return AutoMovieMotionHumanTerrain.support({
       ...context,
-      params: {
-        enter: matStances.enter(family),
-        stances: [
-          ...work,
-          ...(stay ? [] : matStances.leave(family, lead)),
-        ],
-        on,
-      },
+      params:
+        typeof lead === "string"
+          ? stances(lead)
+          : { sided: { by: lead, left: stances("left"), right: stances("right") } },
     });
   }
 }
+
+/** The foot that steps first into and out of a support on both feet. */
+const STEP: IAutoMovieMotionHumanSideRule = { type: "dominant", limb: "foot" };
 
 const BENCH_LYING: IAutoMovieMotionHumanExerciseKey.IKey = {
   pitch: -90,

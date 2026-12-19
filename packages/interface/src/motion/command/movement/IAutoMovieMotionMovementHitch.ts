@@ -82,6 +82,17 @@ export namespace IAutoMovieMotionMovementHitch {
     readonly way: "through" | "across" | "behind";
   }
 
+  /** A hitch whose passes follow one another from `start`, each `pass` seconds. */
+  export interface IPaced extends Omit<IAutoMovieMotionMovementHitch, "type" | "passes"> {
+    readonly start: number;
+
+    /** @exclusiveMinimum 0 */
+    readonly pass: number;
+
+    /** @minItems 1 */
+    readonly passes: readonly Omit<IPass, "start" | "end">[];
+  }
+
   /**
    * The free end pulled until the bights run out and the rope comes away. An end
    * passed through a bight is drawn back out of it first.

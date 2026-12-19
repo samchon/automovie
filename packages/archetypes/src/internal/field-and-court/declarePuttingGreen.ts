@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePuttingGreen } from "../../models/sport/field/AutoMovieArchetypePuttingGreen";
+import { HALF } from "../model-laws/HALF";
+import { SUM } from "../model-laws/SUM";
 import { PUTTING_GREEN_CUP_DEPTH } from "./PUTTING_GREEN_CUP_DEPTH";
 import { PUTTING_GREEN_CUP_DIAMETER } from "./PUTTING_GREEN_CUP_DIAMETER";
 import { PUTTING_GREEN_SECTORS } from "./PUTTING_GREEN_SECTORS";
@@ -24,7 +26,9 @@ export function declarePuttingGreen(
     );
   const low: number = edge(-1);
   const high: number = edge(1);
-  const cup: number = PUTTING_GREEN_CUP_DIAMETER / 2;
+  const cup: number = AutoMovieCoreModelCompiler.derive(HALF, {
+    a: PUTTING_GREEN_CUP_DIAMETER,
+  });
   return {
     id,
     name: "putting green",
@@ -52,7 +56,10 @@ export function declarePuttingGreen(
               },
             ],
           ],
-          depth: PUTTING_GREEN_CUP_DEPTH + base,
+          depth: AutoMovieCoreModelCompiler.derive(SUM, {
+            a: PUTTING_GREEN_CUP_DEPTH,
+            b: base,
+          }),
         },
       },
       {

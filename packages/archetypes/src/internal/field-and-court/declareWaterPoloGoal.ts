@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
+import { QUOTIENT } from "../model-laws/QUOTIENT";
 import { WATER_POLO_GOAL_FRAME } from "./WATER_POLO_GOAL_FRAME";
 import { WATER_POLO_GOAL_NET } from "./WATER_POLO_GOAL_NET";
 
@@ -204,7 +205,10 @@ export function declareWaterPoloGoal(
         at: { part: null, offset: { y: rear } },
         course: { type: "line", along: "y", align: "max" },
         count: rows,
-        spacing: rear / rows,
+        spacing: AutoMovieCoreModelCompiler.derive(QUOTIENT, {
+          a: rear,
+          b: rows,
+        }),
         first: 1,
       },
     ],

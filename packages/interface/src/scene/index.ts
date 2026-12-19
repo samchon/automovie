@@ -8,7 +8,6 @@ export type * from "./IAutoMovieCameraClearanceFinding";
 export type * from "./IAutoMovieCameraClearanceReport";
 export type * from "./IAutoMovieCameraClearanceSphere";
 export type * from "./IAutoMovieCameraDepthPrecisionConstraint";
-export type * from "./IAutoMovieCameraDepthPrecisionReport";
 export type * from "./IAutoMovieClampOutcome";
 export type * from "./IAutoMovieClampViolation";
 export type * from "./IAutoMovieDirectionalLight";

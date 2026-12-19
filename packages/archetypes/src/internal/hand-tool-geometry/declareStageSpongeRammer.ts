@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageSpongeRammer } from "../../models/props/equipment/AutoMovieArchetypeStageSpongeRammer";
+import { combine } from "../model-laws/combine";
 import { FIELD_IMPLEMENTS_ASH } from "./FIELD_IMPLEMENTS_ASH";
 import { FIELD_IMPLEMENTS_HEAD_WOODS } from "./FIELD_IMPLEMENTS_HEAD_WOODS";
 import { FIELD_IMPLEMENTS_SPONGE_RAMMER } from "./FIELD_IMPLEMENTS_SPONGE_RAMMER";
@@ -59,7 +60,7 @@ export function declareStageSpongeRammer(
         id: "rammer",
         color: "#c8a874",
         density: FIELD_IMPLEMENTS_HEAD_WOODS.rammer,
-        radius: rammerDiameter / 2,
+        radius: combine([0.5, rammerDiameter]),
         height: rammer,
       },
       staff,
@@ -67,7 +68,7 @@ export function declareStageSpongeRammer(
         id: "sponge",
         color: "#3b3631",
         mass: wool,
-        radius: spongeDiameter / 2 + loops,
+        radius: combine([0.5, spongeDiameter], [1, loops]),
         height: sponge,
       },
     ],
@@ -87,7 +88,7 @@ export function declareStageSpongeRammer(
         density: FIELD_IMPLEMENTS_HEAD_WOODS.sponge,
         shape: {
           type: "cylinder",
-          radius: spongeDiameter / 2,
+          radius: combine([0.5, spongeDiameter]),
           height: sponge,
         },
       },

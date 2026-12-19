@@ -1,5 +1,6 @@
 import type { IAutoMovieModelSite } from "@automovie/interface";
 
+import { combine } from "../model-laws/combine";
 import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
 
 /**
@@ -32,7 +33,7 @@ export function declareHandgunSights(
       kind: "surface",
       at: {
         ...breech,
-        offset: { y, z: radius - behind },
+        offset: { y, z: combine([1, radius], [-1, behind]) },
       },
     },
     {

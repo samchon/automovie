@@ -8,6 +8,7 @@ import type {
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import { combine } from "../model-laws/combine";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -80,6 +81,7 @@ function declareTransitBus(
     ...seats(aisleWidth),
   ]);
   const runs = bays().map(declareBays);
+  const doorway: number = combine([2, bus.leaf]);
   return {
     id,
     name: "low-floor transit bus",
@@ -131,7 +133,7 @@ function declareTransitBus(
               offset: { x: -bus.half, z },
               facing: { out: UP, along: { x: 0, y: 0, z: 1 } },
             },
-            width: 2 * bus.leaf,
+            width: doorway,
             height: bus.doorHeight,
           },
           {
@@ -140,10 +142,10 @@ function declareTransitBus(
             at: {
               part: "deck",
               align: { y: "max" },
-              offset: { x: -bus.half + 0.195, z },
+              offset: { x: combine([-1, bus.half], [1, 0.195]), z },
             },
             width: 0.39,
-            depth: 2 * bus.leaf,
+            depth: doorway,
           },
           {
             id: `${door}GrabRail`,
@@ -156,7 +158,7 @@ function declareTransitBus(
             },
             grip: "power",
             aperture: bus.pole,
-            length: bus.ceiling - bus.floor,
+            length: combine([1, bus.ceiling], [-1, bus.floor]),
           },
         ],
       ),
@@ -176,20 +178,47 @@ function declareTransitBus(
         kind: "surface",
         at: { part: "deck", align: { y: "max" } },
         width: aisleWidth,
-        depth: 2 * (bus.end - 0.07),
+        depth: combine([2, bus.end], [-2, 0.07]),
       },
     ],
     physics: { mass: bus.mass, material: "steel" },
   };
 }
 
+/** The stations either side of each axle where its wheel arch opens. */
+function arches(): Readonly<{
+  rearAft: number;
+  rearFore: number;
+  frontAft: number;
+  frontFore: number;
+}> {
+  const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
+  return {
+    rearAft: combine([1, bus.rear], [-1, bus.arch]),
+    rearFore: combine([1, bus.rear], [1, bus.arch]),
+    frontAft: combine([1, bus.front], [-1, bus.arch]),
+    frontFore: combine([1, bus.front], [1, bus.arch]),
+  };
+}
+
+/** The wall above the doorways' height, the length of the bus. */
+function header(): readonly [number, number, number] {
+  const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
+  return [
+    bus.wall,
+    combine([1, bus.ceiling], [-1, bus.floor], [-1, bus.doorHeight]),
+    combine([2, bus.end]),
+  ];
+}
+
 /** The floor, the roof, the two ends, the bumpers and the lamps. */
 function shell(): IBoxRow[] {
   const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
-  const fullWidth: number = 2 * bus.half;
-  const fullLength: number = 2 * bus.end;
-  const deckWidth: number = 2 * (bus.half - bus.well);
-  const cabinHeight: number = bus.ceiling - bus.floor;
+  const { rearAft, rearFore, frontAft, frontFore } = arches();
+  const fullWidth: number = combine([2, bus.half]);
+  const fullLength: number = combine([2, bus.end]);
+  const deckWidth: number = combine([2, bus.half], [-2, bus.well]);
+  const cabinHeight: number = combine([1, bus.ceiling], [-1, bus.floor]);
   const roofThickness: number = 0.27;
   return [
     {
@@ -202,15 +231,15 @@ function shell(): IBoxRow[] {
     // The outer strips leave a gap for each tyre.
     ...(
       [
-        ["aft", -bus.end, bus.rear - bus.arch],
-        ["mid", bus.rear + bus.arch, bus.front - bus.arch],
-        ["fore", bus.front + bus.arch, bus.end],
+        ["aft", -bus.end, rearAft],
+        ["mid", rearFore, frontAft],
+        ["fore", frontFore, bus.end],
       ] as const
     ).flatMap(([run, start, stop]) =>
       SIDES.map(
         (side): IBoxRow => ({
           id: `deck-edge-${run}-${side}`,
-          size: [bus.well, bus.deck, stop - start],
+          size: [bus.well, bus.deck, combine([1, stop], [-1, start])],
           on: {
             part: "deck",
             align: { x: side > 0 ? "max" : "min", y: "max" },
@@ -230,7 +259,11 @@ function shell(): IBoxRow[] {
     },
     {
       id: "air-conditioning",
-      size: [1.65, bus.roof - (bus.ceiling + roofThickness), 2.6],
+      size: [
+        1.65,
+        combine([1, bus.roof], [-1, bus.ceiling], [-1, roofThickness]),
+        2.6,
+      ],
       on: { part: "roof", align: { y: "max" }, offset: { z: -2.95 } },
       by: { y: "min", z: "min" },
       ...BODY,
@@ -247,7 +280,7 @@ function shell(): IBoxRow[] {
         },
         {
           id: `end-window-${end}`,
-          size: [fullWidth, cabinHeight - 1.02, 0.07],
+          size: [fullWidth, combine([1, cabinHeight], [-1, 1.02]), 0.07],
           on: { part: `end-lower-${end}`, align: { y: "max" } },
           by: { y: "min" },
           ...GLASS,
@@ -270,7 +303,7 @@ function shell(): IBoxRow[] {
             on: {
               part: `end-lower-${end}`,
               align: { x: side > 0 ? "max" : "min", y: "min", z: endAlign },
-              offset: { x: -side * 0.17, y: 0.295 },
+              offset: { x: combine([-0.17, side]), y: 0.295 },
             },
             by: { x: side > 0 ? "max" : "min", y: "min" },
             color: end === 1 ? "#e4e4df" : "#a53f39",
@@ -283,51 +316,43 @@ function shell(): IBoxRow[] {
 
 function streetWall(): IBoxRow[] {
   const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
+  const { rearAft, rearFore, frontAft, frontFore } = arches();
   return [
     {
       id: "street-header",
-      size: [bus.wall, bus.ceiling - bus.floor - bus.doorHeight, 2 * bus.end],
+      size: header(),
       on: { part: "roof", align: { x: "max", y: "min" } },
       by: { x: "max", y: "max" },
       ...BODY,
     },
-    sill(1, "street-sill-before-rear", -bus.end, bus.rear - bus.arch),
+    sill(1, "street-sill-before-rear", -bus.end, rearAft),
     arch(1, "street-arch-rear", bus.rear),
-    sill(
-      1,
-      "street-sill-before-front",
-      bus.rear + bus.arch,
-      bus.front - bus.arch,
-    ),
+    sill(1, "street-sill-before-front", rearFore, frontAft),
     arch(1, "street-arch-front", bus.front),
-    sill(1, "street-sill-end", bus.front + bus.arch, bus.end),
+    sill(1, "street-sill-end", frontFore, bus.end),
   ];
 }
 
 /** The curb side, open at the two doorways. */
 function curbWall(): IBoxRow[] {
   const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
+  const { rearAft, rearFore, frontAft, frontFore } = arches();
   const [entry, exit] = DOORS;
-  const exitAft: number = exit.z - bus.leaf;
-  const exitFore: number = exit.z + bus.leaf;
-  const entryAft: number = entry.z - bus.leaf;
-  const entryFore: number = entry.z + bus.leaf;
+  const exitAft: number = combine([1, exit.z], [-1, bus.leaf]);
+  const exitFore: number = combine([1, exit.z], [1, bus.leaf]);
+  const entryAft: number = combine([1, entry.z], [-1, bus.leaf]);
+  const entryFore: number = combine([1, entry.z], [1, bus.leaf]);
   return [
-    sill(-1, "curb-rear-sill-before-rear", -bus.end, bus.rear - bus.arch),
+    sill(-1, "curb-rear-sill-before-rear", -bus.end, rearAft),
     arch(-1, "curb-rear-arch-rear", bus.rear),
-    sill(-1, "curb-rear-sill-end", bus.rear + bus.arch, exitAft),
-    sill(
-      -1,
-      "curb-middle-sill-before-front",
-      exitFore,
-      bus.front - bus.arch,
-    ),
+    sill(-1, "curb-rear-sill-end", rearFore, exitAft),
+    sill(-1, "curb-middle-sill-before-front", exitFore, frontAft),
     arch(-1, "curb-middle-arch-front", bus.front),
-    sill(-1, "curb-middle-sill-end", bus.front + bus.arch, entryAft),
+    sill(-1, "curb-middle-sill-end", frontFore, entryAft),
     sill(-1, "curb-front-sill-end", entryFore, bus.end),
     {
       id: "curb-header",
-      size: [bus.wall, bus.ceiling - bus.floor - bus.doorHeight, 2 * bus.end],
+      size: header(),
       on: { part: "roof", align: { x: "min", y: "min" } },
       by: { x: "min", y: "max" },
       ...BODY,
@@ -339,6 +364,9 @@ function curbWall(): IBoxRow[] {
 function bays(): IBaysRow[] {
   const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
   const [entry, exit] = DOORS;
+  const inner: number = combine([1, bus.half], [-1, bus.wall]);
+  const bottom: number = combine([1, bus.floor], [1, 0.93]);
+  const top: number = combine([1, bus.floor], [1, bus.doorHeight]);
   const run = (
     side: -1 | 1,
     id: string,
@@ -346,8 +374,8 @@ function bays(): IBaysRow[] {
     stop: number,
   ): IBaysRow => ({
     id,
-    x: mirrored(side, bus.half - bus.wall, bus.half),
-    y: [bus.floor + 0.93, bus.floor + bus.doorHeight],
+    x: mirrored(side, inner, bus.half),
+    y: [bottom, top],
     z: [start, stop],
     most: 1.45,
     post: 0.07,
@@ -356,9 +384,14 @@ function bays(): IBaysRow[] {
   });
   return [
     run(1, "street", -bus.end, bus.end),
-    run(-1, "curb-rear", -bus.end, exit.z - bus.leaf),
-    run(-1, "curb-middle", exit.z + bus.leaf, entry.z - bus.leaf),
-    run(-1, "curb-front", entry.z + bus.leaf, bus.end),
+    run(-1, "curb-rear", -bus.end, combine([1, exit.z], [-1, bus.leaf])),
+    run(
+      -1,
+      "curb-middle",
+      combine([1, exit.z], [1, bus.leaf]),
+      combine([1, entry.z], [-1, bus.leaf]),
+    ),
+    run(-1, "curb-front", combine([1, entry.z], [1, bus.leaf]), bus.end),
   ];
 }
 
@@ -372,11 +405,15 @@ function sill(
   const outer = side > 0 ? "max" : "min";
   return {
     id,
-    size: [bus.wall, bus.floor + 0.93 - bus.skirt, stop - start],
+    size: [
+      bus.wall,
+      combine([1, bus.floor], [1, 0.93], [-1, bus.skirt]),
+      combine([1, stop], [-1, start]),
+    ],
     on: {
       part: "deck",
       align: { y: "max" },
-      offset: { x: side * bus.half, y: 0.93, z: start },
+      offset: { x: combine([side, bus.half]), y: 0.93, z: start },
     },
     by: { x: outer, y: "max", z: "min" },
     ...BODY,
@@ -388,11 +425,15 @@ function arch(side: -1 | 1, id: string, axle: number): IBoxRow {
   const outer = side > 0 ? "max" : "min";
   return {
     id,
-    size: [bus.wall, bus.floor + 0.93 - bus.archTop, 2 * bus.arch],
+    size: [
+      bus.wall,
+      combine([1, bus.floor], [1, 0.93], [-1, bus.archTop]),
+      combine([2, bus.arch]),
+    ],
     on: {
       part: "deck",
       align: { y: "max" },
-      offset: { x: side * bus.half, y: 0.93, z: axle },
+      offset: { x: combine([side, bus.half]), y: 0.93, z: axle },
     },
     by: { x: outer, y: "max" },
     ...BODY,
@@ -403,9 +444,14 @@ function arch(side: -1 | 1, id: string, axle: number): IBoxRow {
 function housings(): IBoxRow[] {
   const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
   const sheet: number = 0.04;
-  const housingWidth: number = bus.well - bus.wall;
-  const wallHeight: number = bus.archTop - sheet - bus.floor;
-  const span: number = 2 * bus.arch;
+  const housingWidth: number = combine([1, bus.well], [-1, bus.wall]);
+  const endWidth: number = combine([1, housingWidth], [-1, sheet]);
+  const wallHeight: number = combine(
+    [1, bus.archTop],
+    [-1, sheet],
+    [-1, bus.floor],
+  );
+  const span: number = combine([2, bus.arch]);
   return (["front", "rear"] as const).flatMap((axle) =>
     SIDES.flatMap((side): IBoxRow[] => {
       const id: string = `wheel-housing-${axle}-${side}`;
@@ -432,14 +478,14 @@ function housings(): IBoxRow[] {
         },
         {
           id: `${id}-end--1`,
-          size: [housingWidth - sheet, wallHeight, sheet],
+          size: [endWidth, wallHeight, sheet],
           on: { part: `${id}-inner`, align: { x: outer, y: "min", z: "min" } },
           by: { x: inner, y: "min", z: "min" },
           ...DARK,
         },
         {
           id: `${id}-end-1`,
-          size: [housingWidth - sheet, wallHeight, sheet],
+          size: [endWidth, wallHeight, sheet],
           on: { part: `${id}-inner`, align: { x: outer, y: "min", z: "max" } },
           by: { x: inner, y: "min", z: "max" },
           ...DARK,
@@ -454,12 +500,16 @@ function doors(): IBoxRow[] {
   const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
   const panelHeight: number = 0.98;
   const capHeight: number = 0.12;
-  const windowHeight: number = bus.doorHeight - panelHeight - capHeight;
+  const windowHeight: number = combine(
+    [1, bus.doorHeight],
+    [-1, panelHeight],
+    [-1, capHeight],
+  );
   return DOORS.flatMap(({ door, z }) =>
     (
       [
         [`${door}Door`, z],
-        [`${door}DoorFollower`, z - bus.leaf],
+        [`${door}DoorFollower`, combine([1, z], [-1, bus.leaf])],
       ] as const
     ).flatMap(([leaf, aft]): IBoxRow[] => [
       {
@@ -495,7 +545,13 @@ function doors(): IBoxRow[] {
 function seats(aisle: number): IBoxRow[] {
   const { seat }: typeof TRANSIT_BUS = TRANSIT_BUS;
   const cushionThickness: number = 0.06;
-  const middle: number = 0.5 * aisle + seat.width;
+  const middle: number = combine([0.5, aisle], [1, seat.width]);
+  const support: readonly [number, number, number] = [
+    0.1,
+    combine([1, seat.height], [-1, cushionThickness]),
+    combine([1, seat.depth], [-1, 0.17]),
+  ];
+  const windowWidth: number = combine([1, seat.width], [-1, 0.012]);
   return (
     [
       ["street", 1],
@@ -507,11 +563,14 @@ function seats(aisle: number): IBoxRow[] {
       return [
         {
           id: `${row}-support`,
-          size: [0.1, seat.height - cushionThickness, seat.depth - 0.17],
+          size: support,
           on: {
             part: "deck",
             align: { y: "max" },
-            offset: { x: side * middle, z: front - seat.depth / 2 },
+            offset: {
+              x: combine([side, middle]),
+              z: combine([1, front], [-0.5, seat.depth]),
+            },
           },
           by: { y: "min" },
           ...DARK,
@@ -520,7 +579,12 @@ function seats(aisle: number): IBoxRow[] {
         ...(
           [
             [-side, seat.width, side > 0 ? "max" : "min", 0],
-            [side, seat.width - 0.012, side > 0 ? "min" : "max", side * 0.006],
+            [
+              side,
+              windowWidth,
+              side > 0 ? "min" : "max",
+              combine([0.006, side]),
+            ],
           ] as const
         ).flatMap(([place, width, edgeAlign, gap]): IBoxRow[] => [
           {
@@ -553,6 +617,11 @@ function seats(aisle: number): IBoxRow[] {
 /** The tyres with their hubs and the stanchion beside each doorway. */
 function bars(): IBarRow[] {
   const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
+  // A tyre stands 0.03 m in from the body's side, its width further in.
+  const tread: number = combine([1, bus.half], [-1, 0.03]);
+  const inside: number = combine([1, tread], [-1, bus.tyre]);
+  // A pole stands a leaf and 0.18 m from its doorway's middle.
+  const clear: number = combine([1, bus.leaf], [1, 0.18]);
   return [
     ...(["front", "rear"] as const).flatMap((axle) =>
       SIDES.flatMap((side): IBarRow[] => [
@@ -562,7 +631,7 @@ function bars(): IBarRow[] {
           from: {
             part: null,
             offset: {
-              x: side * (bus.half - bus.tyre - 0.03),
+              x: combine([side, inside]),
               y: bus.radius,
               z: bus[axle],
             },
@@ -570,7 +639,7 @@ function bars(): IBarRow[] {
           to: {
             part: null,
             offset: {
-              x: side * (bus.half - 0.03),
+              x: combine([side, tread]),
               y: bus.radius,
               z: bus[axle],
             },
@@ -596,10 +665,10 @@ function bars(): IBarRow[] {
     ),
     // Each pole stands in the vestibule, clear of the way through the door.
     ...DOORS.map(({ door, z, pole }): IBarRow => {
-      const at = { x: -0.63, z: z + pole * (bus.leaf + 0.18) };
+      const at = { x: -0.63, z: combine([1, z], [pole, clear]) };
       return {
         id: `${door}GrabRail-pole`,
-        radius: bus.pole / 2,
+        radius: combine([0.5, bus.pole]),
         from: { part: "deck", align: { y: "max" }, offset: at },
         to: { part: "roof", align: { y: "min" }, offset: at },
         color: "#e5b229",

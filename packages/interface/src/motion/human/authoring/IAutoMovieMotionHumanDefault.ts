@@ -63,6 +63,8 @@ export namespace IAutoMovieMotionHumanDefault {
    * - `trace.*`, `press.*`: a traced hand surface's rate and acceleration
    *   limits, and how long a pressed key is held down.
    * - `repeat.*`: a repeated stroke's speed.
+   * - `gesture.*`: how long a head, shoulder or trunk gesture takes to
+   *   prepare and to retract.
    * - `turn.*`, `dance.*`: how far the head's yaw leads the body into a turn,
    *   and the free arms' carriage through a dance turn: the shoulder's
    *   flexion and abduction and the elbow's flexion.
@@ -181,6 +183,7 @@ export namespace IAutoMovieMotionHumanDefault {
     | "press.string"
     | "press.button"
     | "repeat.speed"
+    | "gesture.travel"
     | "turn.headLead"
     | "dance.carriageShoulder"
     | "dance.carriageAbduction"

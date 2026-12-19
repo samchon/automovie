@@ -4,7 +4,6 @@ export type * from "./IAutoMovieGhoshConicApproximationBalance";
 export type * from "./IAutoMovieGhoshConicApproximationDisplacement";
 export type * from "./IAutoMovieMeshPlaneContour";
 export type * from "./IAutoMovieRecoveryContourFaceSupportCollection";
-export type * from "./IAutoMovieRecoveryContourFileMesh";
 export type * from "./IAutoMovieRecoveryContourResume";
 export type * from "./IAutoMovieRecoveryContourResumeInput";
 export type * from "./IAutoMovieRecoveryContourResumePolicy";

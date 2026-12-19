@@ -1,3 +1,6 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
+import { HALF } from "../model-laws/HALF";
 import { EQUINE_SADDLE_BAREBACK } from "./EQUINE_SADDLE_BAREBACK";
 import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import type { IEquineTackForm } from "./IEquineTackForm";
@@ -18,7 +21,11 @@ export function declareEquineBareback(
         {
           id: "seat",
           kind: "seat",
-          at: placeEquineBack({ z: EQUINE_SADDLE_BAREBACK / 2 }),
+          at: placeEquineBack({
+            z: AutoMovieCoreModelCompiler.derive(HALF, {
+              a: EQUINE_SADDLE_BAREBACK,
+            }),
+          }),
           depth: EQUINE_SADDLE_BAREBACK,
           width: EQUINE_SADDLE_SEAT_WIDTH,
           astride: true,

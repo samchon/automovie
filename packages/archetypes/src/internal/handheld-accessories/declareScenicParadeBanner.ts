@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
+import { combine } from "../model-laws/combine";
 import type { ScenicParadeBannerAffordance } from "./ScenicParadeBannerAffordance";
 import type { ScenicParadeBannerDimension } from "./ScenicParadeBannerDimension";
 
@@ -16,9 +17,9 @@ export function declareScenicParadeBanner(
 > {
   const { width, panelHeight, depth, poleHeight, poleDiameter, mass } =
     dimensions.values as Readonly<Record<ScenicParadeBannerDimension, number>>;
-  const bare: number = (poleHeight - panelHeight);
-  const radius: number = 0.5 * poleDiameter;
-  const center: number = 0.5 * bare;
+  const bare: number = combine([1, poleHeight], [-1, panelHeight]);
+  const radius: number = combine([0.5, poleDiameter]);
+  const center: number = combine([0.5, bare]);
   const poles = [
     { id: "leftPole", grip: "leftGrip", side: "min" },
     { id: "rightPole", grip: "rightGrip", side: "max" },

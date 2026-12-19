@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieModelConnection,
@@ -6,6 +7,8 @@ import type {
 
 import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import { DIFFERENCE } from "../model-laws/DIFFERENCE";
+import { HALF } from "../model-laws/HALF";
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import { ARMOUR_TORSO_COVER } from "./ARMOUR_TORSO_COVER";
 import type { IArmourShell } from "./IArmourShell";
@@ -27,44 +30,86 @@ export function declareTorsoArmour(
 ): IArmourShell {
   const mail: boolean = kind === "mail";
   const { neck, shoulder, arm, spread } = ARMOUR_TORSO_COVER;
+  /** A share of a size. */
+  const share = (of: number, factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { of: 1 } }] },
+      { of },
+    );
   const height: number =
     mail || measure === undefined
       ? values.height
-      : measure.shoulderHeight - measure.waistHeight;
+      : AutoMovieCoreModelCompiler.derive(DIFFERENCE, {
+          a: measure.shoulderHeight,
+          b: measure.waistHeight,
+        });
   const breadth: number =
     measure === undefined
-      ? (mail ? spread : 1) * values.width
+      ? share(values.width, mail ? spread : 1)
       : measure.chestBreadth;
   const girth: number =
     measure === undefined ? values.depth : measure.chestDepth;
   // The sheet of solid steel that weighs a mail shirt's mass over its cover.
   const wall: number = mail
-    ? values.mass /
-      (AutoMovieArchetypeDensity.STEEL *
-        2 *
-        ((1 - neck * shoulder) * height * breadth + (1 - arm) * height * girth))
+    ? AutoMovieCoreModelCompiler.derive(
+        {
+          terms: [
+            { factor: 0.5, powers: { mass: 1, density: -1, cover: -1 } },
+          ],
+        },
+        {
+          mass: values.mass,
+          density: AutoMovieArchetypeDensity.STEEL,
+          cover: AutoMovieCoreModelCompiler.derive(
+            {
+              terms: [
+                { factor: 1 - neck * shoulder, powers: { height: 1, breadth: 1 } },
+                { factor: 1 - arm, powers: { height: 1, girth: 1 } },
+              ],
+            },
+            { height, breadth, girth },
+          ),
+        },
+      )
     : values.thickness;
   /** A trunk's outer size round the plate or the sheet. */
-  const round = (size: number): number => size + 2 * wall;
+  const round = (size: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 1, powers: { size: 1 } },
+          { factor: 2, powers: { wall: 1 } },
+        ],
+      },
+      { size, wall },
+    );
   // A fitted piece lies round the trunk; a catalogue one is as large as its record.
   const width: number = measure === undefined ? breadth : round(breadth);
   const depth: number = measure === undefined ? girth : round(girth);
-  const panel: number = (1 - shoulder) * height;
+  const panel: number = share(height, 1 - shoulder);
   const strap = {
-    width: ((1 - neck) / 2) * width,
-    height: shoulder * height,
+    width: share(width, (1 - neck) / 2),
+    height: share(height, shoulder),
   };
   const flank = {
-    height: (1 - arm) * height,
-    depth: depth - 2 * wall,
+    height: share(height, 1 - arm),
+    depth: AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 1, powers: { depth: 1 } },
+          { factor: -2, powers: { wall: 1 } },
+        ],
+      },
+      { depth, wall },
+    ),
   };
   const look = mail
     ? ({ color: "#6f757b", surface: "steel" } as const)
     : ARMOUR_PLATE;
   const reach = {
-    x: 0.5 * width,
-    y: -0.5 * height,
-    z: 0.5 * depth,
+    x: AutoMovieCoreModelCompiler.derive(HALF, { a: width }),
+    y: share(height, -0.5),
+    z: AutoMovieCoreModelCompiler.derive(HALF, { a: depth }),
   };
   const faces = [
     { id: "front", z: reach.z, face: "max" },

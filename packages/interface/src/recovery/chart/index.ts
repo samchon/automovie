@@ -1,7 +1,6 @@
 export type * from "./IAutoMovieRecoveryAnnularChart";
 export type * from "./IAutoMovieRecoveryAnnularChartPreparation";
 export type * from "./IAutoMovieRecoveryAtlasCompilation";
-export type * from "./IAutoMovieRecoveryAtlasGeneration";
 export type * from "./IAutoMovieRecoveryAtlasObservation";
 export type * from "./IAutoMovieRecoveryAtlasObservationChart";
 export type * from "./IAutoMovieRecoveryAtlasObservationCreases";

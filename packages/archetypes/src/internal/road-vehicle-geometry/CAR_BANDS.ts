@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
@@ -38,8 +39,16 @@ export const CAR_BANDS: Readonly<
     ...CAR_BANDS_DATA_CAR,
     lockTurns: CAR_BANDS_DATA_TURNS,
     wheelDiameter: AutoMovieArchetypeBand.metres(
-      AutoMovieArchetypeUnits.tyre(185, 60, 15),
-      AutoMovieArchetypeUnits.tyre(215, 50, 17),
+      AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, {
+        width: 185,
+        aspect: 60,
+        rim: 15,
+      }),
+      AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, {
+        width: 215,
+        aspect: 50,
+        rim: 17,
+      }),
       `${CAR_BANDS_DATA_HATCH}: the span of the grades' tyres' outer diameters, computed from their sizes, borrowed for want of a sedan's read tyre`,
       true,
     ),

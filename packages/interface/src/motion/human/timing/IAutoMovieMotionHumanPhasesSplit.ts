@@ -34,6 +34,12 @@ export interface IAutoMovieMotionHumanPhasesSplit {
    */
   most?: number;
 
+  /**
+   * Refuse a lead longer than its share of the whole, instead of cutting it
+   * there. Use it where the whole is authored to contain the lead.
+   */
+  exact?: true;
+
   /** The side of the cut this phase lasts. */
   take: "lead" | "rest";
 }

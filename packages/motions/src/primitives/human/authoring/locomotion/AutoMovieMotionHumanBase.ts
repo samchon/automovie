@@ -340,7 +340,8 @@ export namespace AutoMovieMotionHumanBase {
    *   the rise, `kneeOff`.
    */
   export function prepareKneelTransition(
-    props: Omit<IAutoMovieMotionHumanKneel.IParams, "balance">,
+    props: Omit<IAutoMovieMotionHumanKneel.IParams, "balance"> &
+      Required<Pick<IAutoMovieMotionHumanKneel.IParams, "knee">>,
   ): IAutoMovieMotionHumanTimedOperation<
     KneelingInstant,
     IAutoMovieMotionHumanPartSupport<KneelingInstant | "start" | "end">

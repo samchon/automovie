@@ -6,7 +6,7 @@ Motion primitive. It declares rising from the floor to standing through ordered 
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It calls declareFloorRise, which builds only literal support contacts and keys from the authored route and lead, reading FLOOR_RISE_BEARINGS, GET_UP_POSES, PUSH and getUpHalfKneelingPose data; no rise pose, timing or contact position is solved there, and the compiler computes the rising motion.
+It calls declareFloorRise, which builds only literal support contacts and keys from the authored route and lead, reading FLOOR_RISE_BEARINGS, GET_UP_POSES, PUSH and getUpHalfKneelingPose data; no rise pose, timing or contact position is solved there, and the compiler computes the rising motion. The lead is required; the floor template passes the performer's dominant foot through AutoMovieMotionHumanDominance.foot when the author names none.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

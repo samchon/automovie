@@ -12,7 +12,7 @@ import type { IEquinePackCargo } from "./IEquinePackCargo";
  * fits its pack mule, 14 3/4 to 15 1/2 hands, so an equid of another height
  * takes its pads scaled by its height over that mule's, and its weight by the
  * cube of that ratio, the isometric similarity the equids' mass law rests on
- * (`AutoMovieArchetypeEquine.mass`); a mule of the manual's middle height
+ * (`AutoMovieArchetypeEquine.MASS`); a mule of the manual's middle height
  * carries the read saddle. The pads drape over the barrel from the spine,
  * centred where a riding saddle sits (`AutoMovieArchetypeEquine.SADDLE`, an
  * estimate the manual's placement, 2 or 3 inches behind the shoulder blade,

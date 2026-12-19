@@ -1,8 +1,10 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import { HALF } from "../model-laws/HALF";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -33,7 +35,9 @@ export function declareEquinePackSaddle(
   const { strap: radius, arc: segments } = EQUINE_HARNESS_ESTIMATES;
   const color = EQUINE_PACK_CANVAS;
   const last: number = segments - 1;
-  const run: number = size.across / 2;
+  const run: number = AutoMovieCoreModelCompiler.derive(HALF, {
+    a: size.across,
+  });
   const chest: number = segments + 2;
   const croup: IAutoMovieModelAnchor = {
     part: "tail",
@@ -54,7 +58,7 @@ export function declareEquinePackSaddle(
         ([side, sign]): IAutoMovieModelElement => ({
           id: `pad-${side}`,
           color,
-          mass: size.rigged / 2,
+          mass: AutoMovieCoreModelCompiler.derive(HALF, { a: size.rigged }),
           shape: {
             type: "drape",
             round: "trunk",
@@ -181,7 +185,10 @@ export function declareEquinePackSaddle(
         symmetry: "round",
         at: placeEquineBack({
           y: radius,
-          z: -size.along / 2,
+          z: AutoMovieCoreModelCompiler.derive(
+            { terms: [{ factor: -0.5, powers: { along: 1 } }] },
+            { along: size.along },
+          ),
         }),
       },
     ],

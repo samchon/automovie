@@ -24,6 +24,6 @@ export interface IAutoMovieMotionHumanFasten {
    */
   duration: number;
 
-  /** The pinching hand; the right when absent. */
+  /** The pinching hand; the dominant hand when absent. */
   hand?: AutoMovieHumanSide;
 }

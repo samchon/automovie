@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
+import { combine } from "../model-laws/combine";
 
 /**
  * A staff on its foot with a square panel hung from a crossbar, or a round one,
@@ -25,11 +26,11 @@ export function declareScenicStandard(
     >;
   const banner: boolean = dimensions.choices.kind === "banner";
   // The head's top lies one shaft radius below the staff's.
-  const radius: number = 0.5 * shaftDiameter;
+  const radius: number = combine([0.5, shaftDiameter]);
   const drop: number = -radius;
-  const half: number = 0.5 * headSpan;
-  const center: number = banner ? drop : (drop - half);
-  const clear: number = (length + drop - headSpan);
+  const half: number = combine([0.5, headSpan]);
+  const center: number = banner ? drop : combine([1, drop], [-1, half]);
+  const clear: number = combine([1, length], [1, drop], [-1, headSpan]);
   const front = { part: "shaft", align: { y: "max", z: "max" } } as const;
   return {
     id,
@@ -102,7 +103,7 @@ export function declareScenicStandard(
         at: {
           part: "shaft",
           align: { y: "min" },
-          offset: { y: 0.5 * clear },
+          offset: { y: combine([0.5, clear]) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",

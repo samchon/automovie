@@ -21,7 +21,7 @@ import type { IAutoMovieMotionHumanStyleInactive } from "./IAutoMovieMotionHuman
  *   `manner` of every action whose `manner` admits them
  *   (`IAutoMovieMotionManner`), each within that member's bounds.
  *
- * `AutoMovieMotionHumanStyle.reaches` in `@automovie/motions` reports which of
+ * `AutoMovieMotionStyleCompiler.reaches` in `@automovie/motions` reports which of
  * those preferences reach an action's parameters. The action still decides
  * which channels have room to vary, such as the arm that is free while the
  * other carries a prop. A style can also give the character a stable seed for

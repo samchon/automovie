@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Composes a posture's yaw, pitch and roll into a world root quaternion through src/internal/body-kinematics/humanPostureHeading.ts#humanPostureHeading, using Core quaternion products on the three input angles only.
+Motion primitive. Returns the world root rotation of a posture's yaw, pitch and roll as src/compiler/AutoMovieMotionPoseCompiler.ts#AutoMovieMotionPoseCompiler compiles the `heading` query; the primitive passes the angles to the compiler and computes nothing.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanPose.heading calls compiler-shared humanPostureHeading, which combines YAW, PITCH and ROLL components and normalizes the result; it depends on no body or scene and performs only the declared parameter composition.
+AutoMovieMotionHumanPose.heading is one call to AutoMovieMotionPoseCompiler.compile({ type: "heading" }). The quaternion composition belongs to the pose compiler; the primitive holds no product.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

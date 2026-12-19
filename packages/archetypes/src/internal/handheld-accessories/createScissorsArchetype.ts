@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeScissors } from "../../models/props/tool/AutoMovieArchetypeScissors";
+import { combine } from "../model-laws/combine";
 import { SCISSORS_SIZE } from "./SCISSORS_SIZE";
 
 /**
@@ -24,6 +25,7 @@ export function createScissorsArchetype(
   const leaf = { type: "box", width: 0.012, height: 0.002, depth: blade } as const;
   const loop = { type: "box", width: ring, height: 0.004, depth: ring } as const;
   const facing = { out: { x: 0, y: 1, z: 0 }, along: "z" } as const;
+  const handle: number = combine([1, blade], [-1, length]);
   return AutoMovieArchetype.compile({
     id: params.id ?? "scissors",
     name: "scissors",
@@ -42,7 +44,7 @@ export function createScissorsArchetype(
         child: { part: "blade-lower", align: { y: "max", z: "min" } },
       },
       {
-        parent: { part: null, offset: { x: 0.012, z: blade - length } },
+        parent: { part: null, offset: { x: 0.012, z: handle } },
         child: { part: "ring-finger", align: { y: "max", z: "min" } },
       },
       {
@@ -50,7 +52,7 @@ export function createScissorsArchetype(
         child: { part: "blade-upper", align: { y: "min", z: "min" } },
       },
       {
-        parent: { part: null, offset: { x: -0.012, z: blade - length } },
+        parent: { part: null, offset: { x: -0.012, z: handle } },
         child: { part: "ring-thumb", align: { y: "min", z: "min" } },
       },
     ],
@@ -82,7 +84,11 @@ export function createScissorsArchetype(
         aperture: ring,
         length: ring,
       },
-      { id: "cut", kind: "socket", at: { part: null, offset: { z: blade / 2 } } },
+      {
+        id: "cut",
+        kind: "socket",
+        at: { part: null, offset: { z: combine([0.5, blade]) } },
+      },
       { id: "tip", kind: "socket", at: { part: null, offset: { z: blade } } },
     ],
     physics: { mass, material: "steel" },

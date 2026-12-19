@@ -9,7 +9,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domes
 import { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { EQUINE_JOINT_ANGLES } from "../equine-body-placement/EQUINE_JOINT_ANGLES";
-import { massEquineArchetype } from "../equine-body-placement/massEquineArchetype";
+import { EQUINE_MASS } from "../equine-body-placement/EQUINE_MASS";
 import { declareQuadrupedBody } from "../quadruped-anatomy/declareQuadrupedBody";
 import { EQUINE_PACK_BANDS } from "./EQUINE_PACK_BANDS";
 import type { IEquidRecipe } from "./IEquidRecipe";
@@ -99,7 +99,9 @@ function declareEquid(
       { withers, share: profile.girth! },
     );
   const mass: number =
-    values.mass ?? profile.mass ?? massEquineArchetype(withers, girth);
+    values.mass ??
+    profile.mass ??
+    AutoMovieCoreModelCompiler.derive(EQUINE_MASS, { withers, girth });
   const derived = { girth, mass };
   const props = {
     d: { ...values, ...derived } as Readonly<Record<Dimension, number>>,

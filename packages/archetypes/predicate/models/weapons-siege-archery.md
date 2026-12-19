@@ -258,25 +258,11 @@ The `AutoMovieArchetypeProjectile.create` only returns `createProjectileArchetyp
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The implementation of `AutoMovieArchetypeProjectile.create` reaches only `createProjectileArchetype`, its declaration and cited flight-data helpers, and genuine model-compiler services; no renamed or moved calculation appears on that path.
+The implementation of `AutoMovieArchetypeProjectile.create` reaches only `createProjectileArchetype`, its declaration helpers and cited flight data, and genuine model-compiler services, whose `derive` computes the drag's cross-section; no renamed or moved calculation appears on that path.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The `AutoMovieArchetypeProjectile.create` builds a thrown or shot projectile gripped around its body. `carriedCases.ts` case "carried-projectile-ball" checks that a ball rests on the floor and spans its diameter, and that its body grip closes on the ball's centre across that diameter.
-
-# src/models/weapons/AutoMovieArchetypeProjectile.ts#AutoMovieArchetypeProjectile.flight
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-The `AutoMovieArchetypeProjectile.flight` returns `projectileFlight(kind, radius)`, which reads cited `PROJECTILE_FLIGHT` values and returns drag coefficient, the circle reference area from the given radius, or soil restitution where the kind reads it; it declares no model.
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-The `AutoMovieArchetypeProjectile.flight` body calls only `projectileFlight` and the cited flight table; its direct circle-area formula is a declared radius-based figure, not a solver, check or moved internal calculation.
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-The `AutoMovieArchetypeProjectile.flight` derives the drag and soil restitution of a launched projectile body from its kind and radius; `AutoMovieArchetypeProjectile.test.ts` checks the musket ball's 0.47 sphere drag over its cross-section without restitution, the arrow's 1.5 drag and absent bolt drag, and the 0.30 soil restitution and 0.47 drag of iron shot, grenade and stone.
 
 # src/models/weapons/AutoMovieArchetypeShield.ts#AutoMovieArchetypeShield.create
 
@@ -594,7 +580,7 @@ The `AutoMovieArchetypeArrow.create` only returns `createArrowArchetype(params, 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The implementation of `AutoMovieArchetypeArrow.create` reaches arrow declaration helpers, the cited flight-data helper and genuine model-compiler services; no renamed or moved calculation appears on that path.
+The implementation of `AutoMovieArchetypeArrow.create` reaches arrow declaration helpers, the cited flight data and genuine model-compiler services, whose `derive` computes the drag's cross-section; no renamed or moved calculation appears on that path.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

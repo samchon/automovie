@@ -6,8 +6,8 @@ The source function `AutoMovieArchetype.placed` composes a world placement with 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Delegates placement composition to `AutoMovieCoreTransform.compose` using the compiler-provided affordance frame.
+Delegates the placed contact frame to the compiled model pose's `placed`, which composes the placement with the compiled affordance frame.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The method only forwards the placement and the stored affordance frame to the core transform service.
+The method only forwards the affordance id and placement to the compiled model pose and wraps its result.

@@ -69,6 +69,57 @@ export namespace IAutoMovieMotionEquine {
         stride: { side: "left" | "right"; width: number } | { length: number };
       };
 
+  /** An act over consecutive spans, each starting where the one before ends. */
+  export interface ISpans extends ISubject {
+    /** Film second the first span starts. */
+    start: number;
+
+    /** The path the body travels; in place when absent. */
+    trajectory?: IAutoMovieMotionTrajectory.IPlan;
+
+    /**
+     * The spans in order.
+     *
+     * @minItems 1
+     */
+    spans: readonly Span[];
+
+    /** Poses at shares of their spans, in time order. */
+    keys: readonly (Omit<IAutoMovieMotionLegged.IPoseKey, "time"> & {
+      /**
+       * Index in `spans`.
+       *
+       * @minimum 0
+       * @multipleOf 1
+       */
+      span: number;
+
+      /**
+       * Share of the span, 0 at its start.
+       *
+       * @minimum 0
+       * @maximum 1
+       */
+      share: number;
+    })[];
+  }
+
+  /** A span of its own seconds, or one ending `wait` seconds after film second `at`. */
+  export type Span =
+    | {
+        type: "length";
+
+        /** @exclusiveMinimum 0 */
+        seconds: number;
+      }
+    | {
+        type: "after";
+        at: number;
+
+        /** @minimum 0 */
+        wait: number;
+      };
+
   /** The horse, its gait table, its body and its ground. */
   export type ISubject = Omit<
     IAutoMovieMotionLegged.IPose,

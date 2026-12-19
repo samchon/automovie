@@ -1,5 +1,7 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
+import { PRODUCT } from "../model-laws/PRODUCT";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { placeEquineFlank } from "./placeEquineFlank";
 
@@ -27,7 +29,9 @@ export function placeEquineBeside(
       toward,
       stop: {
         plane: {
-          ...placeEquineFlank(sign, { x: sign * out }),
+          ...placeEquineFlank(sign, {
+            x: AutoMovieCoreModelCompiler.derive(PRODUCT, { a: sign, b: out }),
+          }),
           facing: { out: toward, along: { x: 0, y: 1, z: 0 } },
         },
       },

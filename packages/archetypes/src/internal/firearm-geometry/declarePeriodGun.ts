@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { combine } from "../model-laws/combine";
 import type { IStagePeriodGunConstructionProfile } from "../stage-prop-geometry/IStagePeriodGunConstructionProfile";
 import type { StagePeriodGunConstructionContact } from "../stage-prop-geometry/StagePeriodGunConstructionContact";
 import type { StagePeriodGunConstructionDimension } from "../stage-prop-geometry/StagePeriodGunConstructionDimension";
@@ -23,8 +24,8 @@ export function declarePeriodGun<Id extends string>(
   const wood: string = "#6b4a2f";
   const steel: string = "#55595f";
   const { overall, barrel, depth, width, radius, pull, mass } = profile;
-  const breech: number = overall - barrel;
-  const wrist: number = pull - 0.12;
+  const breech: number = combine([1, overall], [-1, barrel]);
+  const wrist: number = combine([1, pull], [-1, 0.12]);
   // The barrel's rear end, read in the model's axes.
   const rear = { part: "barrel", align: { y: "min" }, axes: "model" } as const;
   return {
@@ -61,9 +62,9 @@ export function declarePeriodGun<Id extends string>(
         density: 0.6,
         shape: {
           type: "box",
-          width: width * 0.6,
+          width: combine([0.6, width]),
           height: 0.035,
-          depth: barrel - 0.08,
+          depth: combine([1, barrel], [-1, 0.08]),
         },
       },
       {
@@ -135,7 +136,7 @@ export function declarePeriodGun<Id extends string>(
         at: {
           part: "fore-stock",
           align: { z: "min" },
-          offset: { z: barrel * 0.4 },
+          offset: { z: combine([0.4, barrel]) },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",

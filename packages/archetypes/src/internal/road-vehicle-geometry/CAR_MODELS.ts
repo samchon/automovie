@@ -1,5 +1,8 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { combine } from "../model-laws/combine";
 import { CAR_CIVIC_BODY } from "./CAR_CIVIC_BODY";
 import { CAR_HONDA_SOURCE } from "./CAR_HONDA_SOURCE";
 import { CAR_JAZZ_BODY } from "./CAR_JAZZ_BODY";
@@ -27,7 +30,7 @@ import type { ICarModels } from "./ICarModels";
  * bulkhead is the L1's lengthened by the 400 mm the L2's body is longer; a
  * pickup the 2025 Ranger SuperCrew 4x2 or 4x4, which differ in height, curb
  * weight and lift-in height (Ford's specification, p. 3). A tyre's outer
- * diameter is computed from its size (`AutoMovieArchetypeUnits.tyre`). Where one model's source states
+ * diameter is derived from its size (`AutoMovieArchetypeUnits.TYRE`). Where one model's source states
  * a range, as a grade's kerb mass over its options or a saloon's height over
  * its trims, the range is that model's band; nothing is drawn across two
  * models.
@@ -37,12 +40,12 @@ export const CAR_MODELS: Readonly<ICarModels> = {
     hatchback: {
       jazzElegance: {
         ...CAR_JAZZ_BODY,
-        wheelDiameter: AutoMovieArchetypeUnits.tyre(185, 60, 15),
+        wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 185, aspect: 60, rim: 15 }),
         lockTurns: 2.51,
       },
       jazzAdvance: {
         ...CAR_JAZZ_BODY,
-        wheelDiameter: AutoMovieArchetypeUnits.tyre(185, 55, 16),
+        wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 185, aspect: 55, rim: 16 }),
         lockTurns: 2.35,
       },
       jazzCrosstarAdvance: {
@@ -50,28 +53,28 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         width: 1.725,
         height: 1.526,
         wheelbase: 2.52,
-        wheelDiameter: AutoMovieArchetypeUnits.tyre(185, 60, 16),
+        wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 185, aspect: 60, rim: 16 }),
         lockTurns: 2.63,
       },
       jazzAdvanceSport: {
         ...CAR_JAZZ_BODY,
-        wheelDiameter: AutoMovieArchetypeUnits.tyre(185, 55, 16),
+        wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 185, aspect: 55, rim: 16 }),
         lockTurns: 2.35,
       },
       civicElegance: {
         ...CAR_CIVIC_BODY,
-        wheelDiameter: AutoMovieArchetypeUnits.tyre(215, 50, 17),
+        wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 215, aspect: 50, rim: 17 }),
         lockTurns: 2.3,
       },
       civicSport: {
         ...CAR_CIVIC_BODY,
-        wheelDiameter: AutoMovieArchetypeUnits.tyre(235, 40, 18),
+        wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 235, aspect: 40, rim: 18 }),
         lockTurns: 2.2,
         mass: 1503,
       },
       civicAdvance: {
         ...CAR_CIVIC_BODY,
-        wheelDiameter: AutoMovieArchetypeUnits.tyre(235, 40, 18),
+        wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 235, aspect: 40, rim: 18 }),
         lockTurns: 2.2,
       },
     },
@@ -87,9 +90,11 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         width: 2.032,
         height: 1.966,
         wheelbase: 3.5,
-        loadLength:
-          CAR_TRANSIT_L1.loadLength +
-          (CAR_TRANSIT_L2_LENGTH - CAR_TRANSIT_L1.length),
+        loadLength: combine(
+          [1, CAR_TRANSIT_L1.loadLength],
+          [1, CAR_TRANSIT_L2_LENGTH],
+          [-1, CAR_TRANSIT_L1.length],
+        ),
       },
     },
     pickup: {

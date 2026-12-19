@@ -20,8 +20,4 @@ export type * from "./IAutoMovieMotionHumanContactWindowSocketPoint";
 export type * from "./IAutoMovieMotionHumanContactWindowSocketSelection";
 export type * from "./IAutoMovieMotionHumanForce";
 export type * from "./IAutoMovieMotionHumanForceImpulseInput";
-export type * from "./IAutoMovieMotionHumanForceResponse";
 export type * from "./IAutoMovieMotionHumanForceSustainedInput";
-export type * from "./IAutoMovieMotionHumanFreedomChoice";
-export type * from "./IAutoMovieMotionHumanFreedomChoiceFreedomBounded";
-export type * from "./IAutoMovieMotionHumanFreedomChoiceFreedomWrapped";

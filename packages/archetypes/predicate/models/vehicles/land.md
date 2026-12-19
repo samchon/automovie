@@ -16,11 +16,11 @@ The source function `AutoMovieArchetypeBicycle.create` builds the bicycle from i
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The model compiler has already placed the bicycle's axles; this reader takes the finished model's compiled wheel-spin frames and dimensions and reports the motion vehicle law's wheelbase, rear axle offset, caster, lean and wheel ids without building any model geometry.
+Passes the bicycle's vehicle command, `BICYCLE_VEHICLE` with the rider's gears, to the compiled model pose's `vehicle`, which measures the wheelbase, rear axle offset, wheel radius and caster from the compiled wheel spins and the drawn head angle.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The helper only reads compiled affordance frames and declared dimensions with the genuine model compiler result, and shapes the returned sheet; it holds no hidden solver, search, loft, sweep, boolean, mass sum or placement routine.
+The family holds only the command data; every measured value of the sheet is computed by the compiled model pose.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -40,43 +40,15 @@ Its helpers assemble model option tables and declaration rows from the drawn dim
 
 The source function `AutoMovieArchetypeCar.create` draws the selected car class, read model, tyre and drive choices and compiles their body, wheel and cabin contacts; `archetypeFamilies.test.ts` checks its sound default, band extrema and refusals under the shared model laws, and `carCases.ts` plus `roadVehicleModels.test.ts` check the read models, steering, pedals and door openings.
 
-# src/models/vehicles/land/AutoMovieArchetypeCar.ts#AutoMovieArchetypeCar.pedalPlane
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-The SAE J1516 equation is declared as an own-dimension law and evaluated by `AutoMovieCoreModelCompiler.derive`; the model compiler computes the angle from the supplied seat height, and no geometry or fitting runs in the family.
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-The helper holds only the declared law and calls the genuine model compiler `derive` service; it has no solver, search, loft, sweep, boolean, mass sum or hidden calculation moved into another folder.
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-The source function `AutoMovieArchetypeCar.pedalPlane` returns the J1516 pedal-plane angle from seat height and refuses non-finite input; `roadVehicleModels.test.ts` checks that the pedal lies on this plane and `AutoMovieArchetypeCar.test.ts` checks the angle's fall with seat height and non-finite refusal.
-
-# src/models/vehicles/land/AutoMovieArchetypeCar.ts#AutoMovieArchetypeCar.seatAft
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-The SAE J1516 class A reference line is declared as an own-dimension law and evaluated by `AutoMovieCoreModelCompiler.derive`; the model compiler computes the distance from the supplied seat height, and no geometry or fitting runs in the family.
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-The helper holds only the declared law and calls the genuine model compiler `derive` service; it has no solver, search, loft, sweep, boolean, mass sum or hidden calculation moved into another folder.
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-The source function `AutoMovieArchetypeCar.seatAft` returns the distance from the ball of foot to the seating reference at a seat height; `AutoMovieArchetypeCar.test.ts` checks it stays positive and falls as the seat rises and refuses a `NaN` height.
-
 # src/models/vehicles/land/AutoMovieArchetypeCar.ts#AutoMovieArchetypeCar.vehicle
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The model compiler has already placed the car's steering pivots and wheels; this reader reports the finished model's wheelbase, track and wheel ids from its declared dimensions and compiled affordance frames, adding no geometry.
+Passes the car's vehicle command, `CAR_VEHICLE`, to the compiled model pose's `vehicle`, which measures the track between the compiled steering pivots and the wheelbase, rear offset, ratio, lock and wheel radius from the drawn dimensions.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The helper only reads compiled affordance translations and dimensions and returns the vehicle sheet; it has no hidden solver, search, loft, sweep, boolean, mass sum or placement routine.
+The family holds only the command data; every measured value of the sheet is computed by the compiled model pose.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -114,11 +86,11 @@ The source function `AutoMovieArchetypeCart.create` dispatches each wheeled carr
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The model compiler has already placed the cart's coupling, axles and wheels; this reader uses the core compiled-model axle reader to report the finished model's coupling site, axle positions, lock travel and wheel ids, adding no geometry.
+Passes the cart's towed command, `CART_TOWED`, to the compiled model pose's `vehicle`, which reads the coupling, measures each axle on its spins, reads the front axle's lock and refuses missing or skewed contacts.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The helper only reads compiled affordances and calls the genuine `AutoMovieCoreCompiledModel.axle` service; it turns missing or skewed contacts into refusal records and holds no hidden solver, search, loft, sweep, boolean, mass sum or placement routine.
+The family holds only the command data; the axles, radii, lock and refusals are computed by the compiled model pose.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -198,11 +170,11 @@ The source function `AutoMovieArchetypeMotorcycle.create` draws the motorcycle o
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The model compiler has already compiled the machine's dimensions; this reader reports the finished model's declared wheelbase, rear offset, lean and empty articulated wheel list for the vehicle law without building geometry.
+Passes the machine's vehicle command, `MOTORCYCLE_VEHICLE`, to the compiled model pose's `vehicle`, which computes the wheelbase and rear offset from the drawn wheelbase.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The helper only reads the compiled model's declared dimensions and shapes the returned vehicle sheet; it has no hidden solver, search, loft, sweep, boolean, mass sum or placement routine.
+The family holds only the command data; every measured value of the sheet is computed by the compiled model pose.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -394,11 +366,11 @@ The source function `AutoMovieArchetypeWheelchair.ranges` returns the footrest a
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The model compiler has already placed the chair's rear wheel spin frames; this reader reports the finished model's rear axle offset, wheel radius and wheel ids from the compiled affordance and declared dimension, adding no geometry.
+Passes the chair's vehicle command, `WHEELCHAIR_VEHICLE`, to the compiled model pose's `vehicle`, which measures the rear axle offset on the compiled wheel spin and the wheel radius from the drawn diameter.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The helper only reads a compiled affordance translation and declared dimension and shapes the returned vehicle sheet; it holds no hidden solver, search, loft, sweep, boolean, mass sum or placement routine.
+The family holds only the command data; every measured value of the sheet is computed by the compiled model pose.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

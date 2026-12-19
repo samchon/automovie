@@ -6,7 +6,7 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * and depth against the performer's available planted reach.
  */
 export interface IAutoMovieMotionHumanCurtsy {
-  /** Foot that crosses behind the other, right when absent. */
+  /** Foot that crosses behind the other; the dominant foot when absent. */
   side?: AutoMovieHumanSide;
 
   /**

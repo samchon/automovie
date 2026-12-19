@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
+import { HALF } from "../model-laws/HALF";
 import { WEAPON_RACK_BASE } from "./WEAPON_RACK_BASE";
 import { WEAPON_RACK_POST } from "./WEAPON_RACK_POST";
 import { WEAPON_RACK_SLOTS } from "./WEAPON_RACK_SLOTS";
@@ -49,9 +50,12 @@ export function declareWeaponRack(
     },
     { height },
   );
+  const post: number = AutoMovieCoreModelCompiler.derive(HALF, {
+    a: WEAPON_RACK_POST,
+  });
   const posts = [
-    { id: "leftPost", end: "min", inset: WEAPON_RACK_POST / 2 },
-    { id: "rightPost", end: "max", inset: -WEAPON_RACK_POST / 2 },
+    { id: "leftPost", end: "min", inset: post },
+    { id: "rightPost", end: "max", inset: -post },
   ] as const;
   return {
     id,
@@ -74,7 +78,7 @@ export function declareWeaponRack(
           color: "#5a3e2b",
           shape: {
             type: "cylinder",
-            radius: WEAPON_RACK_POST / 2,
+            radius: post,
             height: stem,
           },
         }),

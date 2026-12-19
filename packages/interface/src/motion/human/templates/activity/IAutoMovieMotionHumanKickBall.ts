@@ -33,7 +33,7 @@ export namespace IAutoMovieMotionHumanKickBall {
     /** The ball's prop subject; its first collider is its sphere. */
     ball: string;
 
-    /** The kicking foot; `right` when absent. */
+    /** The kicking foot; the dominant foot when absent. */
     foot?: AutoMovieHumanSide;
 
     /** Where the ball is kicked toward; along the heading when absent. */

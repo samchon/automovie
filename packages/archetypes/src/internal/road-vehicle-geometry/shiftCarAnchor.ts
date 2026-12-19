@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { combine } from "../model-laws/combine";
 
 /** The anchor moved on by more metres along each axis, after its own offset. */
 export function shiftCarAnchor(
@@ -13,9 +14,9 @@ export function shiftCarAnchor(
   return {
     ...anchor,
     offset: {
-      x: (x + (offset.x ?? 0)),
-      y: (y + (offset.y ?? 0)),
-      z: (z + (offset.z ?? 0)),
+      x: combine([1, x], [1, offset.x ?? 0]),
+      y: combine([1, y], [1, offset.y ?? 0]),
+      z: combine([1, z], [1, offset.z ?? 0]),
     },
   };
 }

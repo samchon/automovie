@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
+import { HALF } from "../model-laws/HALF";
 import { HANDHOLD_ESTIMATES } from "./HANDHOLD_ESTIMATES";
 import { HANDHOLD_LOOP } from "./HANDHOLD_LOOP";
 import type { IHandholdChoices } from "./IHandholdChoices";
@@ -79,8 +80,23 @@ export function declareHandhold(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { x: -run / 2, y: height } },
-          to: { part: null, offset: { x: run / 2, y: height } },
+          from: {
+            part: null,
+            offset: {
+              x: AutoMovieCoreModelCompiler.derive(
+                { terms: [{ factor: -0.5, powers: { run: 1 } }] },
+                { run },
+              ),
+              y: height,
+            },
+          },
+          to: {
+            part: null,
+            offset: {
+              x: AutoMovieCoreModelCompiler.derive(HALF, { a: run }),
+              y: height,
+            },
+          },
         },
       },
       {
@@ -130,7 +146,12 @@ export function declareHandhold(
         at: {
           part: "strap",
           align: { y: "min" },
-          offset: { y: -HANDHOLD_LOOP / 2 },
+          offset: {
+            y: AutoMovieCoreModelCompiler.derive(
+              { terms: [{ factor: -0.5, powers: { loop: 1 } }] },
+              { loop: HANDHOLD_LOOP },
+            ),
+          },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "hook",

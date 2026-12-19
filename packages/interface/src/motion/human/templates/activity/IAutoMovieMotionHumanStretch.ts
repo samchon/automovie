@@ -67,7 +67,8 @@ export namespace IAutoMovieMotionHumanStretch {
 
     /**
      * The side stretched or lifted, or the front leg's side of a yoga pose on a
-     * split stance; `right` when absent.
+     * split stance; when absent, the dominant hand's side for a stretch on both
+     * feet and the dominant foot's for one that moves a leg.
      */
     side?: "left" | "right";
 

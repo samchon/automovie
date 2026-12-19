@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import { describe, test } from "vitest";
 
 import { inspectArchetypeModel } from "../../../executable/cases/internal/inspectArchetypeModel";
@@ -9,12 +10,15 @@ import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 describe("AutoMovieArchetypeEquine", (): void => {
   test("anchors mass on the measured warmbloods and scales with the barrel law", (): void => {
     const mean = AutoMovieArchetypeEquine.JENSEN;
-    const mass = AutoMovieArchetypeEquine.mass(mean.withers, mean.girth);
+    const mass = AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeEquine.MASS, {
+      withers: mean.withers,
+      girth: mean.girth,
+    });
     assert.ok(Math.abs(mass - mean.mass) <= 1e-9, `${mass}`);
-    const doubled = AutoMovieArchetypeEquine.mass(
-      mean.withers * 2,
-      mean.girth * 2,
-    );
+    const doubled = AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeEquine.MASS, {
+      withers: mean.withers * 2,
+      girth: mean.girth * 2,
+    });
     assert.ok(Math.abs(doubled - mean.mass * 8) <= 1e-9, `${doubled}`);
   });
 

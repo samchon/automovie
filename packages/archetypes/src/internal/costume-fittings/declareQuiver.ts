@@ -1,9 +1,11 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageQuiver } from "../../models/weapons/AutoMovieArchetypeStageQuiver";
+import { HALF } from "../model-laws/HALF";
 import { FACING_WEARER } from "./FACING_WEARER";
 
 /**
@@ -23,7 +25,9 @@ export function declareQuiver(
   const { length, diameter, slots, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeStageQuiver.Dimension, number>
   >;
-  const radius: number = 0.5 * diameter;
+  const radius: number = AutoMovieCoreModelCompiler.derive(HALF, {
+    a: diameter,
+  });
   return {
     id,
     name: "quiver",

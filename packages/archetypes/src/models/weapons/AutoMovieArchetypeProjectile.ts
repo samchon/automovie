@@ -9,7 +9,6 @@ import { PROJECTILE_FUZE } from "../../internal/stage-prop-geometry/PROJECTILE_F
 import { PROJECTILE_MODELS } from "../../internal/stage-prop-geometry/PROJECTILE_MODELS";
 import { PROJECTILE_STEEL_OVER_ASH } from "../../internal/stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
 import { PROJECTILE_UNITS } from "../../internal/stage-prop-geometry/PROJECTILE_UNITS";
-import { projectileFlight } from "../../internal/stage-prop-geometry/projectileFlight";
 import { AutoMovieArchetypeStageBallProp } from "./AutoMovieArchetypeStageBallProp";
 import { AutoMovieArchetypeStageCartridgeProp } from "./AutoMovieArchetypeStageCartridgeProp";
 import { AutoMovieArchetypeStageGrenadeProp } from "./AutoMovieArchetypeStageGrenadeProp";
@@ -42,8 +41,9 @@ export namespace AutoMovieArchetypeProjectile {
    * body's friction is that material's on concrete; a ball's lead has no
    * measured pair, so its body carries no friction. A projectile is an ordinary
    * archetype: it moves only by a grip or a flight, never by itself, and its
-   * flight data is its model body's (`flight`): its drag and its restitution on
-   * soil, each only where a source read it, with how it is held in flight
+   * flight data is its model body's: its drag, on the cross-section
+   * `AutoMovieCoreModelCompiler.derive` computes, and its restitution on soil,
+   * each only where a source read it (`FLIGHT`), with how it is held in flight
    * (`ATTITUDE`), for a flight law to run. A cartridge, the paper tube of a
    * musket's ball and powder, stands along `+Y` from its ball end at the origin
    * to its powder end: `grip` is its paper pinched between the thumb and two
@@ -238,38 +238,6 @@ export namespace AutoMovieArchetypeProjectile {
    * practice fuzes).
    */
   export const FLIGHT: Readonly<IFlight> = PROJECTILE_FLIGHT;
-
-  /** A launched kind's flight data for its body, from its radius in metres. */
-  export function flight(
-    kind: Exclude<Kind, "cartridge">,
-    radius: number,
-  ): IFlightResult {
-    return projectileFlight(kind, radius);
-  }
-
-  /**
-   * A launched body's flight data, each part present only where `FLIGHT` reads
-   * it for the kind.
-   */
-  export interface IFlightResult {
-    /** Its air drag; absent for a bolt. */
-    drag?: IFlightDrag;
-
-    /** Its restitution on soil; absent for a ball, an arrow and a bolt. */
-    restitution?: number;
-  }
-
-  /** A launched body's air drag. */
-  export interface IFlightDrag {
-    /** The dimensionless drag coefficient. */
-    coefficient: number;
-
-    /**
-     * The reference area, square metres: the cross-section of the sphere or
-     * the shaft.
-     */
-    area: number;
-  }
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind

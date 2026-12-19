@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import type { AutoMovieArchetypeHobble } from "../../models/animals/equine/AutoMovieArchetypeHobble";
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { TWICE } from "../model-laws/TWICE";
 import { EQUINE_HOBBLE_CUFF } from "./EQUINE_HOBBLE_CUFF";
 import { declareHobble } from "./declareHobble";
 import { fitEquineTack } from "./fitEquineTack";
@@ -23,7 +24,9 @@ export function createHobble(
       constraints: [
         {
           terms: { strap: 1, cannon: -2 },
-          minimum: 2 * EQUINE_HOBBLE_CUFF.thickness,
+          minimum: AutoMovieCoreModelCompiler.derive(TWICE, {
+            a: EQUINE_HOBBLE_CUFF.thickness,
+          }),
           reason: "the cuffs stand clear of each other",
         },
       ],

@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
+import { combine } from "../model-laws/combine";
 import { FOOD_BANDS } from "./FOOD_BANDS";
 import { FOOD_KNUCKLE } from "./FOOD_KNUCKLE";
 import { FOOD_MODELS } from "./FOOD_MODELS";
@@ -104,7 +105,7 @@ function declareBread({ length, width, height }: Values): Form {
     out: { x: 0, y: 1, z: 0 },
     along: { x: 0, y: 0, z: 1 },
   } as const;
-  const half: number = 0.5 * length;
+  const half: number = combine([0.5, length]);
   return {
     parts: ["half", "torn"].map(
       (id): IAutoMovieModelElement => ({
@@ -162,9 +163,9 @@ function declareBread({ length, width, height }: Values): Form {
 
 /** The meat toward `-X` on the floor, the bare knuckle on its axis beyond. */
 function declareDrumstick({ length, diameter }: Values): Form {
-  const radius: number = 0.5 * diameter;
-  const tail: number = -0.5 * length;
-  const shoulder: number = (0.5 * length - FOOD_KNUCKLE.length);
+  const radius: number = combine([0.5, diameter]);
+  const tail: number = combine([-0.5, length]);
+  const shoulder: number = combine([0.5, length], [-1, FOOD_KNUCKLE.length]);
   const end = { part: "meat", align: { y: "max" } } as const;
   return {
     parts: [
@@ -185,7 +186,7 @@ function declareDrumstick({ length, diameter }: Values): Form {
         id: "knuckle",
         shape: {
           type: "strut",
-          radius: FOOD_KNUCKLE.diameter / 2,
+          radius: combine([0.5, FOOD_KNUCKLE.diameter]),
           from: end,
           to: { ...end, offset: { y: FOOD_KNUCKLE.length } },
         },
@@ -218,7 +219,7 @@ function declareApple({ diameter }: Values): Form {
     parts: [
       {
         id: "flesh",
-        shape: { type: "sphere", radius: 0.5 * diameter },
+        shape: { type: "sphere", radius: combine([0.5, diameter]) },
         color: "#b8322a",
       },
       {

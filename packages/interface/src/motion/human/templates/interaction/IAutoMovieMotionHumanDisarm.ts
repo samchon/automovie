@@ -29,7 +29,10 @@ export namespace IAutoMovieMotionHumanDisarm {
     /** The technique's weapon kind. */
     kind: Kind;
 
-    /** The partner's hand that holds the weapon; the right when absent. */
+    /**
+     * The partner's hand that holds the weapon; the partner's hand that holds
+     * it as the disarm is entered when absent.
+     */
     armed?: AutoMovieHumanSide;
 
     /**
@@ -63,7 +66,7 @@ export namespace IAutoMovieMotionHumanDisarm {
     /** The weapon's scene subject id, held by this performer. */
     prop: string;
 
-    /** The hand that holds the weapon; the right when absent. */
+    /** The hand that holds the weapon; whichever hand holds it when absent. */
     armed?: AutoMovieHumanSide;
   }
 }

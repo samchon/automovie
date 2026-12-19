@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
+import { combine } from "../model-laws/combine";
 import { RAKE_BANDS } from "./RAKE_BANDS";
 import { RAKE_UNITS } from "./RAKE_UNITS";
 
@@ -92,7 +93,7 @@ export function createRakeArchetype(
         direction: "normal",
         at: {
           part: null,
-          offset: { y: 0.005, z: tines + head / 2 },
+          offset: { y: 0.005, z: combine([1, tines], [0.5, head]) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         width,
@@ -106,7 +107,7 @@ export function createRakeArchetype(
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "two-hand",
-        aperture: 2 * radius,
+        aperture: combine([2, radius]),
         // The hands' bar is the handle above the head.
         length: {
           between: [

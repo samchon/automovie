@@ -90,7 +90,7 @@ export namespace IAutoMovieMotionHumanGrapple {
 
   /** Clock and screen direction shared across the scene. */
   export interface IClock {
-    /** Lead side of the staged scene, right when absent. */
+    /** Lead side of the staged scene; the initiator's dominant hand when absent. */
     side?: AutoMovieHumanSide;
 
     /**

@@ -33,7 +33,7 @@ export namespace IAutoMovieMotionHumanAthletics {
   export interface IParams {
     /**
      * The front foot. The placed front plate chooses the side when `on` is set
-     * and this is absent. Otherwise defaults to `left`.
+     * and this is absent; otherwise the foot that leads the entered stance.
      */
     front?: "left" | "right";
 

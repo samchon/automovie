@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanCoatPartner,
   IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanDressPartner,
-  IAutoMovieMotionHumanPartCustodyPlace,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPresentHand,
@@ -59,12 +59,13 @@ export namespace AutoMovieMotionHumanWardrobe {
    * Add the result to a composition that seats the jacket among other
    * movements. The chest wears the jacket from `worn`.
    *
-   * @param props The held jacket, its carrying hand and the three instants.
+   * @param props The held jacket, its carrying hand (the one that holds the
+   *   jacket when absent) and the three instants.
    * @returns The placement to declare as a part.
    */
   export function prepareJacketSeat<Instant extends string>(
     props: IJacketSeat<Instant>,
-  ): IAutoMovieMotionHumanPartCustodyPlace<Instant> {
+  ): IAutoMovieMotionHumanOperand<Instant> {
     return declareJacketSeat(props);
   }
 

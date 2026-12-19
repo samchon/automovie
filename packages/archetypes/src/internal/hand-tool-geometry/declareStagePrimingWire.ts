@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStagePrimingWire } from "../../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
+import { combine } from "../model-laws/combine";
 import { PRIMING_WIRE } from "./PRIMING_WIRE";
 
 /** A thin disc for the ring at the foot and the stem up to its point. */
@@ -39,16 +40,22 @@ export function declareStagePrimingWire(
         surface: "steel",
         shape: {
           type: "strut",
-          radius: ring / 2,
-          from: { part: null, offset: { x: -wire / 2, y: ring / 2 } },
-          to: { part: null, offset: { x: wire / 2, y: ring / 2 } },
+          radius: combine([0.5, ring]),
+          from: {
+            part: null,
+            offset: { x: combine([-0.5, wire]), y: combine([0.5, ring]) },
+          },
+          to: {
+            part: null,
+            offset: { x: combine([0.5, wire]), y: combine([0.5, ring]) },
+          },
         },
       },
       {
         id: "stem",
         color: "#4a4d52",
         surface: "steel",
-        shape: { type: "cylinder", radius: wire / 2, height: stem },
+        shape: { type: "cylinder", radius: combine([0.5, wire]), height: stem },
       },
     ],
     connections: [

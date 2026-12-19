@@ -147,7 +147,7 @@ export namespace IAutoMovieMotionHumanScene {
      */
     change: number;
 
-    /** The reaching hand; the right when absent. */
+    /** The reaching hand; the dominant hand when absent. */
     hand?: AutoMovieHumanSide;
   }
 
@@ -375,7 +375,7 @@ export namespace IAutoMovieMotionHumanScene {
     /** The text to type. */
     text: string;
 
-    /** The hand that opens the lid; the right when absent. */
+    /** The hand that opens the lid; the dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /** Seconds the sit holds before the lid is reached; 0.3 when absent. */
@@ -390,7 +390,7 @@ export namespace IAutoMovieMotionHumanScene {
     /** The mug's grip affordance. */
     handle: string;
 
-    /** The carrying hand; the right when absent. */
+    /** The carrying hand; the dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /** Where the actor walks with the mug, when it is not already in reach. */
@@ -419,7 +419,7 @@ export namespace IAutoMovieMotionHumanScene {
     /** Circles; the wipe's default when absent. */
     count?: number;
 
-    /** The wiping hand; the right when absent. */
+    /** The wiping hand; the dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /** Where the item rests afterward. */
@@ -437,7 +437,7 @@ export namespace IAutoMovieMotionHumanScene {
     /** The contact site on the dog the partner approaches. */
     site: string;
 
-    /** The touching hand; the right when absent. */
+    /** The touching hand; the hand that reaches the site with less strain when absent. */
     hand?: AutoMovieHumanSide;
 
     /** Whether the partner touches the dog or only approaches. */

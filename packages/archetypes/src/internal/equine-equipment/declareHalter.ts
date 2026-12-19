@@ -34,10 +34,16 @@ export function declareHalter(
       {
         terms: [
           { factor: 2, powers: { radius: 1 } },
-          { factor: layers * thickness },
+          { factor: layers, powers: { thickness: 1 } },
         ],
       },
-      values,
+      { radius, thickness },
+    );
+  /** The head's radius out to one side. */
+  const out = (sign: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 1, powers: { sign: 1, radius: 1 } }] },
+      { sign, radius },
     );
   const color: string = "#5a3a22";
   /** The strap's inner face meets the head's radius on its side. */
@@ -47,7 +53,7 @@ export function declareHalter(
     y: number,
   ): Pick<IBoxRow, "on" | "by"> => {
     const side = sign > 0 ? "min" : "max";
-    const reach: number = sign * radius;
+    const reach: number = out(sign);
     return axis === "x"
       ? { on: { part: null, offset: { x: reach, y } }, by: { x: side } }
       : { on: { part: null, offset: { y, z: reach } }, by: { z: side } };
@@ -81,7 +87,7 @@ export function declareHalter(
         id: `cheek-${sign > 0 ? "left" : "right"}`,
         color,
         size: [thickness, nose, width],
-        on: { part: null, offset: { x: sign * radius } },
+        on: { part: null, offset: { x: out(sign) } },
         by: { x: sign > 0 ? "min" : "max", y: "min" },
       }),
     ),

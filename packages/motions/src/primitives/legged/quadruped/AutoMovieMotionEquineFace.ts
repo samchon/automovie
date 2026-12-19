@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { EQUINE_EARS } from "../../../internal/equine-posture/EQUINE_EARS";
 import { declareEquineAct } from "../../../internal/equine-posture/declareEquineAct";
 
@@ -46,26 +47,26 @@ export namespace AutoMovieMotionEquineFace {
       turns: { jaw: [open, 0, 0] },
       stop: true,
     };
-    return {
-      ...declareEquineAct(props, [
+    return AutoMovieMotionCompiler.leggedPose(props, {
+      type: "keyed",
+      keys: [
         { ...key, share: 0 },
         { ...key, share: 1 },
-      ]),
+      ],
       ...(props.action === "chew"
         ? {
             shakes: [
               {
+                window: "hold",
                 links: ["jaw"],
                 axis: "x",
-                start: props.start + props.entry,
-                end: props.start + props.entry + props.hold,
                 rate: 47.1 / 60,
                 amplitude: 3,
               },
             ],
           }
         : {}),
-    };
+    });
   }
 
   /**

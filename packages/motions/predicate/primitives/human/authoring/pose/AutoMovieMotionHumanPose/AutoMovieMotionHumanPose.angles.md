@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Converts a root rotation to yaw, pitch and roll through src/internal/body-kinematics/humanPostureHeadingAngles.ts#humanPostureHeadingAngles, a fixed-axis decomposition of the supplied quaternion alone.
+Motion primitive. Returns a root rotation's yaw, pitch and roll as src/compiler/AutoMovieMotionPoseCompiler.ts#AutoMovieMotionPoseCompiler compiles the `angles` query; the primitive passes the rotation to the compiler and computes nothing.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanPose.angles calls compiler-shared humanPostureHeadingAngles, which rotates the three basis axes with AutoMovieCoreQuaternion and applies the documented atan2/asin formulas and gimbal branch; it reads no body, scene or neighbour and performs only input-parameter conversion.
+AutoMovieMotionHumanPose.angles is one call to AutoMovieMotionPoseCompiler.compile({ type: "angles" }). The decomposition belongs to the pose compiler; the primitive holds no formula.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

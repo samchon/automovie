@@ -21,7 +21,7 @@ export interface IAutoMovieMotionHumanDrawFromCarrier {
   /** The gripped object's scene subject id. */
   prop: string;
 
-  /** The gripping hand. Defaults to the right hand. */
+  /** The gripping hand; whichever hand holds the object when absent. */
   hand?: AutoMovieHumanSide;
 
   /** The carrier and both of its affordance ids. */

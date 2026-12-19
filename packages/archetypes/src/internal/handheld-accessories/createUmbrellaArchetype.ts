@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
+import { combine } from "../model-laws/combine";
 import { UMBRELLA_BANDS } from "./UMBRELLA_BANDS";
 import { UMBRELLA_CANOPY } from "./UMBRELLA_CANOPY";
 import { UMBRELLA_HANDLE } from "./UMBRELLA_HANDLE";
@@ -75,7 +76,7 @@ export function createUmbrellaArchetype(
         id: "handle",
         shape: {
           type: "cylinder",
-          radius: 0.5 * gripDiameter,
+          radius: combine([0.5, gripDiameter]),
           height: UMBRELLA_HANDLE,
         },
         color: "#3a2a1e",
@@ -85,7 +86,7 @@ export function createUmbrellaArchetype(
         shape: {
           type: "cylinder",
           radius: UMBRELLA_SHAFT,
-          height: (length - UMBRELLA_HANDLE),
+          height: combine([1, length], [-1, UMBRELLA_HANDLE]),
         },
         color: METAL,
       },
@@ -131,7 +132,7 @@ function declareCanopy(diameter: number): Form {
         id: "canopy",
         shape: {
           type: "cylinder",
-          radius: 0.5 * diameter,
+          radius: combine([0.5, diameter]),
           height: UMBRELLA_CANOPY,
         },
         color: CLOTH,
@@ -156,11 +157,19 @@ function declareCanopy(diameter: number): Form {
 
 /** The ribs hanging along the shaft, and the runner that raises them. */
 function declareFurled(canopy: number): Form {
-  // A rib is as long as makes the ribs opened to `OPEN` span the canopy.
-  const rib: number = (0.5 / Math.sin((UMBRELLA_RUNNER_OPEN * Math.PI) / 180)) * canopy;
-  const crank: number = UMBRELLA_RUNNER_STRETCHER_AT * rib;
-  const rod: number = UMBRELLA_RUNNER_STRETCHER * rib;
-  const drop: number = (-crank - rod);
+  // A rib is as long as makes the ribs opened to `OPEN` span the canopy: half
+  // the canopy over the cosine of the opened rib's droop below level.
+  const rib: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 0.5, powers: { canopy: 1 }, cosines: { droop: -1 } },
+      ],
+    },
+    { canopy, droop: combine([90, 1], [-1, UMBRELLA_RUNNER_OPEN]) },
+  );
+  const crank: number = combine([UMBRELLA_RUNNER_STRETCHER_AT, rib]);
+  const rod: number = combine([UMBRELLA_RUNNER_STRETCHER, rib]);
+  const drop: number = combine([-1, crank], [-1, rod]);
   return {
     parts: [
       {

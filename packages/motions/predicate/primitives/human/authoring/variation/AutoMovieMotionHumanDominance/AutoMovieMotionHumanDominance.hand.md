@@ -11,4 +11,4 @@ AutoMovieMotionHumanDominance.hand calls only AutoMovieMotionHumanDominance.of a
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
 
-AutoMovieMotionHumanDominance.hand declares which hand is dominant for a context unless an explicit side is named. The public SDK tests "defaults an unnamed limb to the right on a context built outside a performance" and "reads a left-hander's hand, foot and stance, and keeps a named side" in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanDominance.test.ts check the default, left-hander and explicit-side outcomes.
+AutoMovieMotionHumanDominance.hand declares which hand is dominant for a context unless an explicit side is named. The public SDK tests "reads a left-hander's hand and foot, and keeps a named side" and "reads a partner's dominance through the partner's reader" in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanDominance.test.ts check the left-hander, partner and explicit-side outcomes.

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -5,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
+import { HALF } from "../model-laws/HALF";
 import { HATCH_DATA_HATCH } from "./HATCH_DATA_HATCH";
 
 /**
@@ -22,7 +24,24 @@ export function declareHatch(
   AutoMovieArchetypeHatch.Dimension
 > {
   const { width, length, curb, wall, cover, swing } = HATCH_DATA_HATCH;
-  const outer: number = length + 2 * wall;
+  /** A side of the opening with a wall at each end. */
+  const walled = (side: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 1, powers: { side: 1 } },
+          { factor: 2, powers: { wall: 1 } },
+        ],
+      },
+      { side, wall },
+    );
+  const outer: number = walled(length);
+  const halfWidth: number = AutoMovieCoreModelCompiler.derive(HALF, {
+    a: width,
+  });
+  const halfLength: number = AutoMovieCoreModelCompiler.derive(HALF, {
+    a: length,
+  });
   const plate = (
     name: string,
     x: number,
@@ -42,23 +61,23 @@ export function declareHatch(
       plate("curb-hinge", outer, curb, wall),
       plate("curb-left", wall, curb, width),
       plate("curb-right", wall, curb, width),
-      plate("cover", outer, cover, width + 2 * wall),
+      plate("cover", outer, cover, walled(width)),
     ],
     connections: [
       {
-        parent: { part: null, offset: { z: width / 2 } },
+        parent: { part: null, offset: { z: halfWidth } },
         child: { part: "curb-ladder", align: { y: "min", z: "min" } },
       },
       {
-        parent: { part: null, offset: { z: -width / 2 } },
+        parent: { part: null, offset: { z: -halfWidth } },
         child: { part: "curb-hinge", align: { y: "min", z: "max" } },
       },
       {
-        parent: { part: null, offset: { x: length / 2 } },
+        parent: { part: null, offset: { x: halfLength } },
         child: { part: "curb-left", align: { x: "min", y: "min" } },
       },
       {
-        parent: { part: null, offset: { x: -length / 2 } },
+        parent: { part: null, offset: { x: -halfLength } },
         child: { part: "curb-right", align: { x: "max", y: "min" } },
       },
       {

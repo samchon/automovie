@@ -47,7 +47,7 @@ export namespace IAutoMovieMotionHumanWorkoutLoad {
     /** The held prop's subject id. */
     prop: string;
 
-    /** The hand that holds it; `right` when absent. */
+    /** The hand that holds it; the one holding it as the act starts when absent. */
     hand?: AutoMovieHumanSide;
 
     /**

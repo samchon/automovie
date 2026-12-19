@@ -3,6 +3,7 @@ export type * from "./IAutoMovieIntegrateAirborneRotation";
 export type * from "./IAutoMovieKeyframe";
 export type * from "./IAutoMovieMotionFrameSample";
 export type * from "./IAutoMovieMotionFrameTarget";
+export type * from "./IAutoMovieMotionFrameTargetAgainst";
 export type * from "./IAutoMovieMotionFrameTargetAimed";
 export type * from "./IAutoMovieMotionFrameTargetBetween";
 export type * from "./IAutoMovieMotionFrameTargetCentre";

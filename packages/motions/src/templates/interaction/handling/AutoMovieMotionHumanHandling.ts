@@ -22,6 +22,7 @@ import type {
 
 import { prepareHumanCarrierDraw } from "../../../internal/carrier-draw/prepareHumanCarrierDraw";
 import { prepareHumanPlay } from "../../../internal/instrument-performance/prepareHumanPlay";
+import { bindBySide } from "../../../internal/layered-action/bindBySide";
 import { CARRIER_PICKUP_CUTS } from "../../../internal/pickup/CARRIER_PICKUP_CUTS";
 import { PICKUP_CUTS } from "../../../internal/pickup/PICKUP_CUTS";
 import { prepareHumanPickUp } from "../../../internal/pickup/prepareHumanPickUp";
@@ -55,7 +56,7 @@ export namespace AutoMovieMotionHumanHandling {
     const {
       source,
       target,
-      hand = "right",
+      hand,
       tilt,
       gap,
       timing,
@@ -85,40 +86,45 @@ export namespace AutoMovieMotionHumanHandling {
       freedom: { type: "fixed" },
       track: "frozen",
     };
-    return POUR(context, {
-      timing: {
-        phases: [
-          { name: "approachStart", length: timing.approach },
-          { name: "tipStart", length: timing.tip },
-          { name: "flowStart", length: timing.flow },
-          { name: "flowEnd", length: timing.right },
-          { name: "retreatStart", length: timing.retreat },
-        ],
-      },
-      operands: [
-        {
-          type: "reachArm",
-          props: {
-            side: hand,
-            stages: [
-              { type: "goal", goal: upright, start: "tipStart" },
-              {
-                type: "goal",
-                goal: { ...upright, target: { ...above, pitch: tilt } },
-                start: "flowStart",
-                end: "flowEnd",
+    return POUR(
+      context,
+      bindBySide(hand ?? { type: "holder", prop: source }, (side: AutoMovieHumanSide) => ({
+        timing: {
+          phases: [
+            { name: "approachStart", length: timing.approach },
+            { name: "tipStart", length: timing.tip },
+            { name: "flowStart", length: timing.flow },
+            { name: "flowEnd", length: timing.right },
+            { name: "retreatStart", length: timing.retreat },
+          ],
+        },
+        groups: [
+          [
+            {
+              type: "reachArm",
+              props: {
+                side,
+                stages: [
+                  { type: "goal", goal: upright, start: "tipStart" },
+                  {
+                    type: "goal",
+                    goal: { ...upright, target: { ...above, pitch: tilt } },
+                    start: "flowStart",
+                    end: "flowEnd",
+                  },
+                  { type: "goal", goal: upright, start: "retreatStart" },
+                ],
+                back: "end",
               },
-              { type: "goal", goal: upright, start: "retreatStart" },
-            ],
-            back: "end",
-          },
-        },
-        {
-          type: "custodyCarry",
-          props: { prop: source, sides: [hand], start: "start", end: "end" },
-        },
-      ],
-    });
+            },
+            {
+              type: "custodyCarry",
+              props: { prop: source, sides: [side], start: "start", end: "end" },
+            },
+          ],
+        ],
+      })),
+    );
   }
 
   /**

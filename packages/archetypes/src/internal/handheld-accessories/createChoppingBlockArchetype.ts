@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeChoppingBlock } from "../../models/props/equipment/AutoMovieArchetypeChoppingBlock";
+import { combine } from "../model-laws/combine";
 import { CHOPPING_BLOCK_BANDS } from "./CHOPPING_BLOCK_BANDS";
 import { CHOPPING_BLOCK_UNITS } from "./CHOPPING_BLOCK_UNITS";
 
@@ -25,7 +26,7 @@ export function createChoppingBlockArchetype(
   const { radius, height, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeChoppingBlock.Dimension, number>
   >;
-  const across: number = 2 * radius;
+  const across: number = combine([2, radius]);
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "a chopping block",

@@ -1,3 +1,5 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
@@ -72,7 +74,10 @@ export function declareEquineSites({
               },
             },
             grip: "power",
-            aperture: 2 * body.bones.pastern * d.withersHeight,
+            aperture: AutoMovieCoreModelCompiler.derive(
+              { terms: [{ factor: 2, powers: { pastern: 1, withersHeight: 1 } }] },
+              { pastern: body.bones.pastern, withersHeight: d.withersHeight },
+            ),
           }) as const,
       ),
       {

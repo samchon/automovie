@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -253,6 +254,12 @@ export namespace AutoMovieMotionHumanWorkout {
     /** Tempo of the moving phases and scale of the holds. */
     manner?: IAutoMovieMotionManner;
 
+    /**
+     * The working leg of a row that works one leg (arabesque, leg swings,
+     * thigh trap); the dominant foot when absent.
+     */
+    side?: AutoMovieHumanSide;
+
     /** Unloaded entry. Choose a load-capable row to name a held prop. */
     load?: never;
   }
@@ -451,7 +458,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * - `squat`: lowers over both planted feet to the depth's thighs, 60, 45 or
    *   0 degrees above the horizontal, the shanks leaning 15, 25 or 35 degrees
    *   and the trunk pitching 15, 25 or 40, the arms rising ahead.
-   * - `lunge`: the `side` foot (right when absent) swings a thigh and a shank
+   * - `lunge`: the `side` foot (the dominant one when absent) swings a thigh and a shank
    *   ahead and lands at `plant<n>`; from `lower<n>` the hips come down until
    *   the lead thigh is level and the trailing knee hangs under its hip on
    *   the trailing foot's ball; the hips rise to `push<n>` and from
@@ -519,7 +526,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * The closed hold is a solo ballroom pose. The chest and thigh traps
    * stage the body around a contact cue; a header is
    * `AutoMovieMotionHumanSport.header`, which heads a live ball. Arabesque, leg swings and thigh trap bear
-   * on the left foot. Calf raises bear through the balls of the feet. Other
+   * on the foot opposite `side`, the dominant foot working when it is absent. Calf raises bear through the balls of the feet. Other
    * rows keep both feet planted. Power clean keys show an unloaded lift
    * with separate extension, catch and standing rack cues; snatch keys show
    * an unloaded wide-grip lift with separate extension, overhead-squat
@@ -551,14 +558,19 @@ export namespace AutoMovieMotionHumanWorkout {
   > {
     const { params } = context;
     if (params.kind === "wallSit") return wallSit({ ...context, params });
-    const { kind, ...options }: IStanding | ILoaded = params;
+    const { kind, side, ...options }: IStanding | ILoaded = params;
     const { steps, ...row }: (typeof STANDING_WORKOUT_ROWS)[Standing] =
       STANDING_WORKOUT_ROWS[kind];
     const [first, ...rest]: typeof steps = steps;
     return repeatStance(
       context,
       { ...row, steps: [varied(first), ...rest.map(varied)] },
-      options,
+      {
+        ...options,
+        ...(row.working === undefined
+          ? {}
+          : { side: side ?? { type: "dominant", limb: row.working } }),
+      },
     );
 
     /** Let each repetition take its own trial of the leg's seconds. */

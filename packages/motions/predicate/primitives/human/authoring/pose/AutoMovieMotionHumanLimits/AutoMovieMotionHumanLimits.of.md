@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Reads the body's joint ranges into an IAutoMovieMotionHumanLimits record through src/internal/reach-range/readHumanLimits.ts#readHumanLimits, which inspects the registered skeleton's declared constraints for each bone.
+Motion primitive. Returns the body's joint ranges as src/compiler/AutoMovieMotionPoseCompiler.ts#AutoMovieMotionPoseCompiler compiles the `limits` query for the occurrence's context; the primitive computes nothing.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanLimits.of calls compiler-shared readHumanLimits, which uses humanRangeConstraintOf and humanRangeConstraintAxes to transcribe the skeleton's constraint records into limits data; it performs no solve and the same reader is used by the compiler's joint-limit service.
+AutoMovieMotionHumanLimits.of is one call to AutoMovieMotionPoseCompiler.compile({ type: "limits" }). Reading the skeleton's constraints belongs to the pose compiler, the same reader its joint-limit service uses; the primitive holds no reader.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

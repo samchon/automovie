@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import { TWICE } from "../model-laws/TWICE";
 import { CREATE_DOOR_MEASURES_BREAKING } from "./CREATE_DOOR_MEASURES_BREAKING";
 import { CREATE_DOOR_MEASURES_PLATE as PLATE } from "./CREATE_DOOR_MEASURES_PLATE";
 import { CREATE_DOOR_MEASURES_PLATE_HEIGHT } from "./CREATE_DOOR_MEASURES_PLATE_HEIGHT";
@@ -216,7 +217,10 @@ export function declareDoor(
               : { out: outward, along: UP },
         },
         ...(hardware === "lever"
-          ? { aperture: 2 * BAR, length: grip }
+          ? {
+              aperture: AutoMovieCoreModelCompiler.derive(TWICE, { a: BAR }),
+              length: grip,
+            }
           : { aperture: grip }),
       });
     } else if (face === "push" && !sliding) {
@@ -246,7 +250,15 @@ export function declareDoor(
         depth: PLATE.height,
       });
     } else {
-      const off: number = out * (PULL.clearance + BAR);
+      const off: number = AutoMovieCoreModelCompiler.derive(
+        {
+          terms: [
+            { factor: 1, powers: { out: 1, clearance: 1 } },
+            { factor: 1, powers: { out: 1, bar: 1 } },
+          ],
+        },
+        { out, clearance: PULL.clearance, bar: BAR },
+      );
       fixed.push(`${face}-bar`);
       parts.push({
         id: `${face}-bar`,
@@ -280,7 +292,7 @@ export function declareDoor(
           axes: "model",
           facing: { out: outward, along: UP },
         },
-        aperture: 2 * BAR,
+        aperture: AutoMovieCoreModelCompiler.derive(TWICE, { a: BAR }),
         length: PULL.length,
       });
     }

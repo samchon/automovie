@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLipstick } from "../../models/props/equipment/AutoMovieArchetypeLipstick";
+import { combine } from "../model-laws/combine";
 import { GROOMING_PROP_DRAW_BULLET } from "./GROOMING_PROP_DRAW_BULLET";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
@@ -49,7 +50,7 @@ export function createLipstickArchetype(
         id: "case",
         shape: {
           type: "strut",
-          radius: 0.5 * width,
+          radius: combine([0.5, width]),
           from: { part: null },
           to: { part: null, offset: { z: casing } },
         },

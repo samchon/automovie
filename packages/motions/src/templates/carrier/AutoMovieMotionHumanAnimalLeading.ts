@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { CARRIED_HANDS } from "../../internal/carrier/CARRIED_HANDS";
+import { CARRIED_HOLD } from "../../internal/carrier/CARRIED_HOLD";
 import { handleGrip } from "../../internal/carrier/handleGrip";
 
 /** Handler motions that read an independently planned digital animal. */
@@ -36,19 +37,13 @@ export namespace AutoMovieMotionHumanAnimalLeading {
       hand,
       on,
       point = "lead",
-      duration,
       transition,
     }: IAutoMovieMotionHumanLeadAnimal = context.params;
     return CARRIED_HANDS(context, {
       timing: {
         phases: [
           { name: "approach", length: transition, fixed: true, event: false },
-          {
-            name: "hold",
-            length: duration - 2 * transition,
-            fixed: true,
-            event: false,
-          },
+          { name: "hold", length: CARRIED_HOLD, fixed: true, event: false },
           { name: "letGo", length: transition, fixed: true, event: false },
         ],
       },

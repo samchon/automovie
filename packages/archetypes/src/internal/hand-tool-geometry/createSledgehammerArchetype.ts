@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
+import { combine } from "../model-laws/combine";
 import { SLEDGEHAMMER_BANDS } from "./SLEDGEHAMMER_BANDS";
 import { SLEDGEHAMMER_HANDLE_RADIUS } from "./SLEDGEHAMMER_HANDLE_RADIUS";
 import { SLEDGEHAMMER_HANDLE_WEIGHT } from "./SLEDGEHAMMER_HANDLE_WEIGHT";
@@ -38,7 +39,7 @@ export function createSledgehammerArchetype(
     constraints: [
       {
         terms: { mass: 1, headMass: -1, length: -SLEDGEHAMMER_HANDLE_WEIGHT },
-        minimum: -SLEDGEHAMMER_HANDLE_WEIGHT * eye,
+        minimum: combine([-SLEDGEHAMMER_HANDLE_WEIGHT, eye]),
         reason: "the whole weighs at least its head and its hickory handle",
       },
     ],
@@ -100,7 +101,7 @@ export function createSledgehammerArchetype(
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "two-hand",
-        aperture: 2 * SLEDGEHAMMER_HANDLE_RADIUS,
+        aperture: combine([2, SLEDGEHAMMER_HANDLE_RADIUS]),
         // The handle the hands hold, above the head.
         length: {
           between: [

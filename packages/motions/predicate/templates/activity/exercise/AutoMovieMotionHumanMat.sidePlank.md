@@ -6,7 +6,7 @@ Holds a side plank through planned using the front family, the side stance list 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-sidePlank only defaults the bearing side to right and passes the generated matStances side list to planned, which expands enter and leave stances and calls Terrain.support; the compiler resolves the turn onto one arm, stacked feet and return to the front support.
+sidePlank declares the matStances side list, enter and leave stances for each side and the bearing side, or the dominant hand rule when it is absent, through planned and Terrain.support; the compiler picks the side as the action is entered and resolves the turn onto one arm, stacked feet and return to the front support.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

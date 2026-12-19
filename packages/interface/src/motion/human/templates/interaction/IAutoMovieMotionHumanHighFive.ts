@@ -17,7 +17,7 @@ export namespace IAutoMovieMotionHumanHighFive {
     /** The variant; `high` when absent. */
     kind?: IAutoMovieMotionHumanHighFive.Kind;
 
-    /** The hand; `right` when absent. */
+    /** The hand, the same for both partners; the initiator's dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /**

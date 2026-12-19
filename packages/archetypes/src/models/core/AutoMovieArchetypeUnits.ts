@@ -1,4 +1,4 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelLaw } from "@automovie/interface";
 
 /**
  * Converts catalogue measurements to metres, kilograms and radians.
@@ -26,27 +26,25 @@ export namespace AutoMovieArchetypeUnits {
   export const DEGREE: number = Math.PI / 180;
 
   /**
-   * Compute the outer diameter from a metric tyre size.
+   * A metric tyre's outer diameter in metres, both sidewalls included, for
+   * `AutoMovieCoreModelCompiler.derive`: `width` is the section width in
+   * millimetres, `aspect` the sidewall height as a percentage of it and `rim`
+   * the rim diameter in inches.
    *
-   * @param width Section width in millimetres.
-   * @param aspect Sidewall height as a percentage of section width.
-   * @param rim Rim diameter in inches.
-   * @returns Outer diameter in metres, including both sidewalls.
    * @example
-   * AutoMovieArchetypeUnits.tyre(185, 60, 15); // 0.603 metres
+   * AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, {
+   *   width: 185,
+   *   aspect: 60,
+   *   rim: 15,
+   * }); // 0.603 metres
    */
-  export function tyre(width: number, aspect: number, rim: number): number {
-    return AutoMovieCoreModelCompiler.derive(
+  export const TYRE: IAutoMovieModelLaw<"width" | "aspect" | "rim"> = {
+    terms: [
+      { factor: INCH, powers: { rim: 1 } },
       {
-        terms: [
-          { factor: INCH, powers: { rim: 1 } },
-          {
-            factor: 2 * MILLIMETRE,
-            powers: { width: 1, aspect: { power: 1, per: 100 } },
-          },
-        ],
+        factor: 2 * MILLIMETRE,
+        powers: { width: 1, aspect: { power: 1, per: 100 } },
       },
-      { width, aspect, rim },
-    );
-  }
+    ],
+  };
 }

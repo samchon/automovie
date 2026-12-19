@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { combine } from "../model-laws/combine";
 import { LONG_GUN_FORE_END } from "../stage-mechanisms/LONG_GUN_FORE_END";
 import { LONG_GUN_NAMES } from "../stage-mechanisms/LONG_GUN_NAMES";
 import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
@@ -41,16 +42,18 @@ export function declareLongGun(
     Record<AutoMovieArchetypeLongGun.Dimension, number>
   >;
   const steel: string = "#2c2f33";
-  const breech: number = length - barrel;
+  const breech: number = combine([1, length], [-1, barrel]);
   // The stock ends behind the grip by the room a hand takes.
-  const neck: number = pull - 0.175;
+  const neck: number = combine([1, pull], [-1, 0.175]);
   const root: number =
-    kind === "carbine" ? neck - travel - 0.012 : neck - 0.02;
-  const wristEnd: number = pull - 0.08;
-  const receiver: number = breech - pull + 0.1;
-  const foreBack: number = hold - 0.1;
-  const foreFront: number = hold + 0.1;
-  const trigger: number = pull - 0.055;
+    kind === "carbine"
+      ? combine([1, neck], [-1, travel], [-1, 0.012])
+      : combine([1, neck], [-1, 0.02]);
+  const wristEnd: number = combine([1, pull], [-1, 0.08]);
+  const receiver: number = combine([1, breech], [-1, pull], [1, 0.1]);
+  const foreBack: number = combine([1, hold], [-1, 0.1]);
+  const foreFront: number = combine([1, hold], [1, 0.1]);
+  const trigger: number = combine([1, pull], [-1, 0.055]);
   const comb: number = -0.035;
   const rear = { part: "barrel", align: { y: "min" }, axes: "model" } as const;
   const muzzle = {
@@ -107,7 +110,7 @@ export function declareLongGun(
         density: 0.3,
         shape: {
           type: "strut",
-          radius: LONG_GUN_FORE_END / 2,
+          radius: combine([0.5, LONG_GUN_FORE_END]),
           from: { part: null, offset: { z: foreBack } },
           to: { part: null, offset: { z: foreFront } },
         },

@@ -63,8 +63,8 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
         seed: `gesture-wave-count-${count}`,
         performers: [{ subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } }],
         composition: playHumanOperand.compose({
-          phases: AutoMovieMotionHumanGesture.prepareStroke({ kind: "wave", count }).clock,
-          declare: () => AutoMovieMotionHumanGesture.prepareStroke({ kind: "wave", count }).operations,
+          phases: AutoMovieMotionHumanGesture.prepareStroke({ kind: "wave", hand: "right", count }).clock,
+          declare: () => AutoMovieMotionHumanGesture.prepareStroke({ kind: "wave", hand: "right", count }).operations,
         }),
       });
       if (!film.success) {
@@ -136,8 +136,8 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
       seed: "gesture-point",
       performers: [{ subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } }],
       composition: playHumanOperand.compose({
-        phases: AutoMovieMotionHumanGesture.prepareStroke(params).clock,
-        declare: () => AutoMovieMotionHumanGesture.prepareStroke(params).operations,
+        phases: AutoMovieMotionHumanGesture.prepareStroke({ hand: "right", ...params }).clock,
+        declare: () => AutoMovieMotionHumanGesture.prepareStroke({ hand: "right", ...params }).operations,
         playing: { anchor: "point" },
       }),
     });
@@ -191,8 +191,8 @@ function stroked(
     seed,
     performers: [{ subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } }],
     composition: playHumanOperand.compose({
-      phases: AutoMovieMotionHumanGesture.prepareStroke(params).clock,
-      declare: () => AutoMovieMotionHumanGesture.prepareStroke(params).operations,
+      phases: AutoMovieMotionHumanGesture.prepareStroke({ hand: "right", ...params }).clock,
+      declare: () => AutoMovieMotionHumanGesture.prepareStroke({ hand: "right", ...params }).operations,
     }),
   });
   if (!film.success) return film.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n");
@@ -238,8 +238,8 @@ function played(
   return {
     name,
     performers: [{ subject: "a", body }],
-    phases: AutoMovieMotionHumanGesture.prepareStroke(params).clock,
-    declare: () => AutoMovieMotionHumanGesture.prepareStroke(params).operations,
+    phases: AutoMovieMotionHumanGesture.prepareStroke({ hand: "right", ...params }).clock,
+    declare: () => AutoMovieMotionHumanGesture.prepareStroke({ hand: "right", ...params }).operations,
     promises: [{ type: "order", instants: ["prepare", "strokeStart", "strokeEnd", "retract"] }, ...promises],
   };
 }

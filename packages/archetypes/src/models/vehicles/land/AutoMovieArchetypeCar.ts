@@ -1,6 +1,7 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
+  IAutoMovieModelLaw,
   IAutoMovieVehicleAckermann,
 } from "@automovie/interface";
 
@@ -30,9 +31,10 @@ import { CAR_RECIPE_WINDOW } from "../../../internal/road-vehicle-geometry/CAR_R
 import type { CarAffordance } from "../../../internal/road-vehicle-geometry/CarAffordance";
 import type { CarDimension } from "../../../internal/road-vehicle-geometry/CarDimension";
 import { createCarArchetype } from "../../../internal/road-vehicle-geometry/createCarArchetype";
-import { pedalPlaneCarRecipe } from "../../../internal/road-vehicle-geometry/pedalPlaneCarRecipe";
-import { seatAftCarRecipe } from "../../../internal/road-vehicle-geometry/seatAftCarRecipe";
-import { vehicleCarArchetype } from "../../../internal/road-vehicle-geometry/vehicleCarArchetype";
+import { CAR_PEDAL_PLANE } from "../../../internal/road-vehicle-geometry/CAR_PEDAL_PLANE";
+import { CAR_SEAT_AFT } from "../../../internal/road-vehicle-geometry/CAR_SEAT_AFT";
+import { CAR_VEHICLE } from "../../../internal/road-vehicle-geometry/CAR_VEHICLE";
+import { readArchetypeOperation } from "../../../internal/seeded-parameters/readArchetypeOperation";
 
 /** The canonical producer and authoring contract for cars. */
 export namespace AutoMovieArchetypeCar {
@@ -229,29 +231,19 @@ export namespace AutoMovieArchetypeCar {
   export const WHEEL_HEIGHT: number = CAR_RECIPE_WHEEL_HEIGHT;
 
   /**
-   * The pedal plane's angle from the floor at a seat height: SAE J1516's
-   * equation 2.
-   *
-   * @param seatHeight The seating reference point above the accelerator heel
-   *   point, SAE J1100's H30, metres.
-   * @returns The angle, degrees, rising forward from the heel.
-   * @throws {Error} If the equation has no finite value at the height.
+   * The pedal plane's angle from the floor, degrees rising forward from the
+   * heel, for `AutoMovieCoreModelCompiler.derive` at `seatHeight`, the seating
+   * reference point above the accelerator heel point, SAE J1100's H30, metres:
+   * SAE J1516's equation 2.
    */
-  export function pedalPlane(seatHeight: number): number {
-    return pedalPlaneCarRecipe(seatHeight);
-  }
+  export const PEDAL_PLANE: IAutoMovieModelLaw<"seatHeight"> = CAR_PEDAL_PLANE;
 
   /**
-   * How far the seating reference point lies aft of the ball of foot at a seat
-   * height: SAE J1516's class A tool reference line.
-   *
-   * @param seatHeight SAE J1100's H30, metres.
-   * @returns The distance aft, metres.
-   * @throws {Error} If the line has no finite value at the height.
+   * How far the seating reference point lies aft of the ball of foot, metres,
+   * for `AutoMovieCoreModelCompiler.derive` at `seatHeight`, SAE J1100's H30,
+   * metres: SAE J1516's class A tool reference line.
    */
-  export function seatAft(seatHeight: number): number {
-    return seatAftCarRecipe(seatHeight);
-  }
+  export const SEAT_AFT: IAutoMovieModelLaw<"seatHeight"> = CAR_SEAT_AFT;
   /**
    * A pickup's tailgate opening, degrees: it drops to level, held by its stays,
    * a quarter turn from shut by the geometry of a gate hinged at its foot.
@@ -272,7 +264,10 @@ export namespace AutoMovieArchetypeCar {
   export function vehicle(
     car: AutoMovieArchetype<Affordance, Dimension>,
   ): IAutoMovieVehicleAckermann<Affordance> {
-    return vehicleCarArchetype(car);
+    // The command's type decides the sheet's.
+    return readArchetypeOperation(
+      car.vehicle(CAR_VEHICLE),
+    ) as IAutoMovieVehicleAckermann<Affordance>;
   }
 
   /**

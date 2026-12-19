@@ -30,7 +30,7 @@ export namespace IAutoMovieMotionHumanWipe {
     /** The middle of the patch wiped, on the surface's top. */
     on: IAutoMovieMotionTarget;
 
-    /** The hand; `right` when absent. */
+    /** The hand; the dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /**

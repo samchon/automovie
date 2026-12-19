@@ -64,13 +64,17 @@ export namespace AutoMovieMotionHumanTerrain {
    *
    * Each stance names the parts that bear and may set its duration and its
    * event. Parts that reach a new place land before the old ones leave.
+   * Stances stated for each side play the side their rule picks.
    *
    * @param context The stances and the surface they bear on.
    * @returns The prepared sequence, which publishes each stance's event.
    * @mechanics delegated
    */
   export function support(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBase.ISupportStances>,
+    context: IAutoMovieMotionHumanActionContext<
+      | IAutoMovieMotionHumanBase.ISupportStances
+      | IAutoMovieMotionHumanSupport.ISided<IAutoMovieMotionHumanBase.ISupportStances>
+    >,
   ): IAutoMovieResult<
     IAutoMovieMotionHumanPrepared,
     IAutoMovieMotionError,

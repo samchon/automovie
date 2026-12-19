@@ -51,7 +51,10 @@ export namespace IAutoMovieMotionHumanSword {
     /** The held blade's prop subject id; the bare hand when absent. */
     blade?: string;
 
-    /** The hand that holds it; `right` when absent. */
+    /**
+     * The hand that holds it; when absent, the hand holding the blade as the act
+     * starts, else the dominant hand.
+     */
     hand?: AutoMovieHumanSide;
 
     /**

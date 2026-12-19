@@ -28,7 +28,7 @@ export namespace IAutoMovieMotionHumanPartSeatKeys {
   /** A posture at one instant. */
   export interface IKey {
     /** The instant. */
-    readonly time: ICue | IBetween;
+    readonly time: ICue | IBetween | IAround;
 
     /** The change of posture; none when absent. */
     readonly offset?: IAutoMovieMotionHumanSeatOffset;
@@ -64,5 +64,24 @@ export namespace IAutoMovieMotionHumanPartSeatKeys {
      * @maximum 1
      */
     readonly share: number;
+  }
+
+  /** An edge of a window centred on the one instant a cue track has. */
+  export interface IAround {
+    /** Discriminator. */
+    readonly type: "around";
+
+    /** The cue track. */
+    readonly cue: string;
+
+    /**
+     * The window's length, seconds, half of it on each side of the instant.
+     *
+     * @minimum 0
+     */
+    readonly span: number;
+
+    /** The edge the key sits on. */
+    readonly edge: "start" | "end";
   }
 }

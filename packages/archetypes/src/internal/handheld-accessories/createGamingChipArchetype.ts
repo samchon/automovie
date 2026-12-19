@@ -1,5 +1,6 @@
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeGamingChip } from "../../models/props/equipment/AutoMovieArchetypeGamingChip";
+import { combine } from "../model-laws/combine";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { GAMING_CHIP } from "./GAMING_CHIP";
 import { declareTabletopSites } from "./declareTabletopSites";
@@ -27,7 +28,11 @@ export function createGamingChipArchetype(
       parts: [
         {
           id: "chip",
-          shape: { type: "cylinder", radius: diameter / 2, height: thickness },
+          shape: {
+            type: "cylinder",
+            radius: combine([0.5, diameter]),
+            height: thickness,
+          },
           color: "#2a6db2",
         },
       ],
