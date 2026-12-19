@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanImpulse,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
@@ -113,13 +114,41 @@ describe("prepareAnswerForce", () => {
     refused(answer({ push: { speed: 30 } }), "props.outcome");
   });
 
+  test("answers the film's impulses that land at its start as their sum", () => {
+    const stated = requireMotionValue(
+      answer({ impulse: { x: 80, y: 0, z: 0 }, outcome: "step" }),
+    );
+    const hit = (time: number, x: number): IAutoMovieMotionHumanImpulse => ({
+      kind: "impulse",
+      subject: "a",
+      at: { type: "region", region: "sternum" },
+      time,
+      impulse: { x, y: 0, z: 0 },
+    });
+    const film = (
+      impulses: readonly IAutoMovieMotionHumanImpulse[],
+    ): IAutoMovieMotionHumanActionContext => ({
+      ...context,
+      forces: (start: number, end: number) =>
+        impulses.filter(({ time }) => start <= time && time < end),
+    });
+    const landed = requireMotionValue(
+      answer({ outcome: "step" }, film([hit(0, 30), hit(0, 50), hit(1, -500)])),
+    );
+    assert.deepEqual(landed.events, stated.events);
+    assert.deepEqual(posture(landed)(END), posture(stated)(END));
+    // An impulse that lands after the start is not this answer's push.
+    refused(answer({ outcome: "step" }, film([hit(0.5, 80)])), "props.impulse");
+  });
+
   function answer(
     props: Partial<IAutoMovieMotionHumanForce.IRespond<"start" | "end">>,
+    from: IAutoMovieMotionHumanActionContext = context,
   ): ReturnType<typeof prepareAnswerForce> {
     return prepareAnswerForce(
-      context,
+      from,
       requireMotionValue(
-        prepareAuthoredHumanPhaseSequenceResult(context, {
+        prepareAuthoredHumanPhaseSequenceResult(from, {
           phases: [{ name: "answer", length: END, fixed: true, event: false }],
         }),
       ),
