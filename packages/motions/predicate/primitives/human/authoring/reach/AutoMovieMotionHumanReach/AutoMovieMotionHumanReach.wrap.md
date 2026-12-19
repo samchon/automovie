@@ -16,4 +16,4 @@ AutoMovieMotionHumanReach.wrap takes one arm around a partner from behind and la
 - the hand is back within 1 cm of where it started by the film's end;
 - the play keeps the bounds every motion keeps, including clearance from the partner.
 
-The case fails until #5404 is resolved, because the partner's chest lies 110 mm inside the wrapping forearm.
+The case fails until #5404 is resolved: the compiler refuses the wrap on `groups[1][0].props.region` because the partner's chest lies 109.8 mm inside the wrapping forearm.

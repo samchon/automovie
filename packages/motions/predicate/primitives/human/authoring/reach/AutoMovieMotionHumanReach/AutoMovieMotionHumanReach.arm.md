@@ -30,11 +30,13 @@ Refused cases, each on the full operand address of the case's composition:
 - stages that open away from the previous end, turn otherwise at a shared point, share an instant, overlap, are empty or are out of clock order, on `groups[1][0].props.stages`;
 - a prop held by the other hand, on `groups[1][0].props.goal.effector.prop`.
 
-The harness also judges the bounds every motion keeps: contact, slip, clearance, joint range, continuity and balance. Six cases that recruit the body still fail on those bounds until #5404 is resolved:
+Cases that recruit the body:
 
-- `reach-arm-leans-to-a-far-point`;
-- `reach-arm-low-point-keeps-the-soles`;
-- `reach-arm-two-equal-contacts`;
-- `reach-arm-two-depths`;
-- `reach-arm-fixed-contact-from-a-translating-trunk`;
-- `reach-arm-between-stroke-beyond-the-arm`.
+- `reach-arm-leans-to-a-far-point` lays the palm within 1 cm of a point past the arm. The shoulder comes at least `AutoMovieCoreFilmTolerance.SITE` toward it, and the hand is back within 1 cm by the end.
+- `reach-arm-low-point-keeps-the-soles` lays the palm within 1 cm of a knee-height point. The hips move at least `AutoMovieCoreFilmTolerance.SITE`, and both soles stay within `AutoMovieCoreFilmTolerance.REFINEMENT` of where they stood.
+- `reach-arm-two-equal-contacts` meets one low point twice from the same crouch.
+- `reach-arm-two-depths` meets a shallower and then a lower point.
+- `reach-arm-fixed-contact-from-a-translating-trunk` keeps a fixed contact while the trunk moves at least 1 cm away from the crouch.
+- `reach-arm-between-stroke-beyond-the-arm` leans the shoulder toward a stroke's far end.
+
+Every case also keeps the bounds every motion keeps: contact, slip, clearance, joint range, continuity and balance.

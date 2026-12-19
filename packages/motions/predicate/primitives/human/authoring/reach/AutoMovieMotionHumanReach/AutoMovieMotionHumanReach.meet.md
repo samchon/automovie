@@ -16,4 +16,4 @@ AutoMovieMotionHumanReach.meet brings both hands to one site with the chosen sur
 - the right palm lies within 1 cm of the site before the chest;
 - the play keeps the bounds every motion keeps.
 
-The case fails until #5404 is resolved, because the right forearm passes through the hips during the play.
+The case fails until #5404 is resolved: the right forearm passes 47.7 mm into the hips at 0.54 s.

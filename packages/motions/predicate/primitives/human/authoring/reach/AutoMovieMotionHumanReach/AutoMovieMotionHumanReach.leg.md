@@ -16,4 +16,4 @@ AutoMovieMotionHumanReach.leg moves a leg through its stages while the other leg
 - the right foot ends within 1 cm of where it started;
 - the play keeps the bounds every motion keeps.
 
-The case fails until #5404 is resolved. The sole misses the step by 114 mm, the support foot skates, and the body jumps.
+The case fails until #5404 is resolved. The sole misses the step by 114 mm, and the stepping foot jumps, skates and turns 89 degrees.
