@@ -20,6 +20,7 @@ import {
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanGroup,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanVariation,
 } from "../../../../index";
 
 let body: Awaited<ReturnType<typeof humanFixtureBody>>;
@@ -456,5 +457,22 @@ describe("AutoMovieMotionHumanGroup", () => {
     assert.ok(bearing.success, bearing.success ? "" : JSON.stringify(bearing.errors));
     assert.ok(bearing.value !== null);
     assert.ok(bearing.value!.end > 0);
+  });
+
+  test("reactToCue waits each performer's own simple reaction time to the seen cue before the reaction, so one group staggers", () => {
+    const seen = AutoMovieMotionHumanVariation.mechanisms().reaction.seen;
+    const reacted = (seed: string) =>
+      requireMotionValue(AutoMovieMotionHumanGroup.reactToCue(motionActionContext(body, {
+        target: { kind: "point", at: { x: 0, y: 1.6, z: 4 }, frame: "world" },
+        reaction: "startle",
+      }, { seed })));
+    const first = reacted("first");
+    // The wait is the measured reaction band, reported with the plan, and
+    // no default stands in for it.
+    assert.ok(first.variations.some(({ key }) => key === seen.key), JSON.stringify(first.variations.map(({ key }) => key)));
+    assert.ok(!first.variations.some(({ key }) => key === "groupReaction.delay"));
+    const at = (motion: typeof first): number => motion.events.find(({ name }) => name === "reaction")!.time;
+    assert.equal(at(reacted("first")), at(first), "the same performer reacts at the same instant");
+    assert.notEqual(at(reacted("second")), at(first), "another performer reacts at an instant of their own");
   });
 });
