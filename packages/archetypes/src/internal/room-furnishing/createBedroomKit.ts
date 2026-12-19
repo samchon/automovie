@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createPlatformBedArchetype } from "../bed-geometry/createPlatformBedArchetype";
+import { declareModelSource } from "../environment-declaration/declareModelSource";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUnitArchetype";
@@ -13,7 +14,6 @@ import { BEDROOM_CHEST_GAP } from "./BEDROOM_CHEST_GAP";
 import type { FurnishingResult } from "./FurnishingResult";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { declareFurnishing } from "./declareFurnishing";
-import { furnishingSource } from "./furnishingSource";
 import { refuseFurnishingGap } from "./refuseFurnishingGap";
 
 /**
@@ -60,7 +60,7 @@ export function createBedroomKit(
     [
       {
         id: "bed",
-        model: furnishingSource(bed),
+        model: declareModelSource(bed),
         relation: { type: "wall", wall: "-z" },
         // Left is that of a person who faces the bed from its foot.
         clear: (
@@ -79,13 +79,13 @@ export function createBedroomKit(
       },
       {
         id: "wardrobe",
-        model: furnishingSource(wardrobe),
+        model: declareModelSource(wardrobe),
         relation: { type: "wall", wall: "+z", along: { align: "start" } },
         clear: [front],
       },
       {
         id: "chest",
-        model: furnishingSource(chest),
+        model: declareModelSource(chest),
         relation: { type: "next", piece: "wardrobe", gap },
         clear: [front],
       },

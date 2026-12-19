@@ -9,11 +9,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { declareModelSource } from "../environment-declaration/declareModelSource";
 import type { FurnishingResult } from "./FurnishingResult";
 import { declareFurnishing } from "./declareFurnishing";
 import { furnishingAisle } from "./furnishingAisle";
 import { furnishingOrigin } from "./furnishingOrigin";
-import { furnishingSource } from "./furnishingSource";
 
 /**
  * Furnish a room by relations: pieces against walls, after one another along a
@@ -30,6 +30,7 @@ export function createFurnishedRoom(
   params: AutoMovieArchetypeEnvironmentFurnishing.IFurnishedRoomParams,
 ): FurnishingResult {
   const roles: readonly string[] = Object.keys(params.pieces);
+  const aisle: number = furnishingAisle(params);
   const refusals = AutoMovieCoreEnvironmentCompiler.checkRelations(
     params.pieces,
     params.overrides ?? {},
@@ -40,11 +41,10 @@ export function createFurnishedRoom(
         params.pieces[role]!;
       return {
         id: role,
-        model: furnishingSource(model),
+        model: declareModelSource(model),
         relation: relate(place),
         clear: (clear ?? []).map(
-          (space): IAutoMovieEnvironmentFreeSpace =>
-            reserve(space, furnishingAisle(params)),
+          (space): IAutoMovieEnvironmentFreeSpace => reserve(space, aisle),
         ),
       };
     },

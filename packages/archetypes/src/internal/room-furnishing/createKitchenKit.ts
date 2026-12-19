@@ -6,13 +6,13 @@ import type {
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createRangeArchetype } from "../cabinet-and-appliance/createRangeArchetype";
 import { createRefrigeratorArchetype } from "../cabinet-and-appliance/createRefrigeratorArchetype";
+import { declareModelSource } from "../environment-declaration/declareModelSource";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import type { FurnishingResult } from "./FurnishingResult";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { declareFurnishing } from "./declareFurnishing";
-import { furnishingSource } from "./furnishingSource";
 
 /**
  * Furnish a kitchen: one run along the `-z` wall of a refrigerator, a counter,
@@ -63,14 +63,14 @@ export function createKitchenKit(
     after: string,
   ): IAutoMovieEnvironmentPiece => ({
     id,
-    model: furnishingSource(model),
+    model: declareModelSource(model),
     relation: { type: "next", piece: after },
     clear: [{ name: "work aisle", side: "front", depth: aisle }],
   });
   return declareFurnishing("kitchenKit", params, [
     {
       id: "refrigerator",
-      model: furnishingSource(refrigerator),
+      model: declareModelSource(refrigerator),
       relation: { type: "wall", wall: "-z", along: { align: "start" } },
     },
     work("counter-1", counter, "refrigerator"),

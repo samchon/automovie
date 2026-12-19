@@ -1,6 +1,7 @@
 import type { IAutoMovieModel } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { declareModelSource } from "../environment-declaration/declareModelSource";
 import { createSeat } from "../seat-geometry/createSeat";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
@@ -8,7 +9,6 @@ import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import type { FurnishingResult } from "./FurnishingResult";
 import { declareFurnishing } from "./declareFurnishing";
 import { furnishingAisle } from "./furnishingAisle";
-import { furnishingSource } from "./furnishingSource";
 
 /**
  * Furnish a room with a service counter and dining groups of one table and two
@@ -46,7 +46,7 @@ export function createCafeKit(
     [
       {
         id: "counter",
-        model: furnishingSource(counter),
+        model: declareModelSource(counter),
         relation: { type: "wall", wall: "-z" },
         clear: [
           {
@@ -67,12 +67,12 @@ export function createCafeKit(
         pieces: [
           {
             id: "table",
-            model: furnishingSource(table),
+            model: declareModelSource(table),
             relation: { type: "at", at: { x: 0, z: 0 } },
           },
           {
             id: "chair-near",
-            model: furnishingSource(chair),
+            model: declareModelSource(chair),
             relation: {
               type: "beside",
               piece: "table",
@@ -82,7 +82,7 @@ export function createCafeKit(
           },
           {
             id: "chair-far",
-            model: furnishingSource(chair),
+            model: declareModelSource(chair),
             relation: {
               type: "beside",
               piece: "table",
