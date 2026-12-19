@@ -8,28 +8,25 @@ import { declareEnvironmentRide } from "./declareEnvironmentRide";
 
 describe("declareEnvironmentRide", (): void => {
   test("compiles the coaster car on a track with its stops, rails and platforms", (): void => {
+    const declared = requireArchetypeFixture(
+      declareEnvironmentRide({
+        path: {
+          points: [
+            { x: 0, y: 0, z: 0 },
+            { x: 0, y: 0, z: 30 },
+          ],
+          join: "straight",
+        },
+        car: coasterCarEnvironmentRideArchetype(undefined),
+        boarding: "boarding",
+        rest: 5,
+        stops: { entry: 5, exit: 25 },
+      }),
+    );
+    assert.equal(declared.rail.finish.material, "steel");
     const result = AutoMovieCoreEnvironmentCompiler.compile({
       id: "park",
-      entries: [
-        {
-          id: "ride",
-          content: requireArchetypeFixture(
-            declareEnvironmentRide({
-              path: {
-                points: [
-                  { x: 0, y: 0, z: 0 },
-                  { x: 0, y: 0, z: 30 },
-                ],
-                join: "straight",
-              },
-              car: coasterCarEnvironmentRideArchetype(undefined),
-              boarding: "boarding",
-              rest: 5,
-              stops: { entry: 5, exit: 25 },
-            }),
-          ),
-        },
-      ],
+      entries: [{ id: "ride", content: declared }],
     });
     const anchors: string[] = Object.keys(
       requireArchetypeFixture(result).anchors,

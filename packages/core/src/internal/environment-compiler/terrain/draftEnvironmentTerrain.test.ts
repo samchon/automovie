@@ -409,6 +409,70 @@ describe("draftEnvironmentTerrain", (): void => {
     });
   });
 
+  it("keeps default spacing at the widest trunk with scale, width, trunk variation and lean", (): void => {
+    const gap = (planting: IAutoMovieEnvironmentPlanting): number => {
+      const place = compile([
+        { id: "land", content: terrain({ plantings: [planting] }) },
+      ]);
+      const [set] = place.runtime.world.instanceSets;
+      assert.ok(set!.layout.kind === "explicit");
+      const points = set!.layout.transforms.map(
+        ({ translation }) => translation,
+      );
+      let least: number = Number.POSITIVE_INFINITY;
+      points.forEach(({ x, z }, i): void => {
+        for (const { x: otherX, z: otherZ } of points.slice(i + 1))
+          least = Math.min(least, Math.hypot(otherX - x, otherZ - z));
+      });
+      return least;
+    };
+    const area = {
+      type: "disk" as const,
+      center: { x: 20, z: 15 },
+      radius: 8,
+    };
+    assert.ok(
+      gap({
+        id: "woods",
+        area,
+        variation: 0.5,
+        lean: { toward: 0, most: 60 },
+        species: [
+          {
+            id: "oak",
+            model: MODEL,
+            trunk: 0.5,
+            scale: 2,
+            width: { least: 1, most: 1.5 },
+          },
+          {
+            id: "fir",
+            model: MODEL,
+            trunk: 0.4,
+            trunks: { least: 0.2, most: 1.2 },
+          },
+        ],
+      }) >=
+        (0.5 * 2 * 1.5) / Math.cos((60 * Math.PI) / 180) - 1e-9,
+    );
+    assert.ok(
+      gap({
+        id: "grove",
+        area,
+        variation: 0.5,
+        species: [
+          {
+            id: "fir",
+            model: MODEL,
+            trunk: 0.4,
+            trunks: { least: 0.2, most: 1.2 },
+          },
+        ],
+      }) >=
+        0.4 * (1 + 0.5 * (1.2 / 0.4 - 1)) - 1e-9,
+    );
+  });
+
   it("turns, sizes, tints and leans each plant without moving one", (): void => {
     const woods = (
       vary: Partial<IAutoMovieEnvironmentPlanting>,

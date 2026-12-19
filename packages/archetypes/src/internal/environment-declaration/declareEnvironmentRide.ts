@@ -54,7 +54,7 @@ export function declareEnvironmentRide({
         width: 0.1,
         height: 0.12,
         segments: 32,
-        finish: { color: "#696f7d", roughness: 0.52 },
+        finish: { color: "#696f7d", roughness: 0.52, material: "steel" },
       },
       cars: [
         {

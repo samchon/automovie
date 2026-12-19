@@ -13,11 +13,15 @@ import { shiftFurnishPlaced } from "./shiftFurnishPlaced";
  * The clear origin nearest the stated one for a piece at its heading.
  *
  * Ported from `nearestClearFurnishingRect` of automovie `aae68a6b2c`
- * (`room-furnishing`), which answers a refused place with one that fits, as
+ * (`room-furnishing`), which answers a refused place with one that fits.
  * `floorItemFit` of pascalorg/editor `d1a23f1`
- * (`packages/core/src/building/floor-item-fit.ts`, MIT) does. The origins that
- * keep a rectangle inside a rectangular room and off other rectangles are bounded
- * by lines along the axes. The nearest of them is the stated origin, its
+ * (`packages/core/src/building/floor-item-fit.ts`, MIT) asks `findValidPlacement`
+ * (`packages/core/src/agent-operations/layout-clearance.ts`) for a clear spot
+ * when a floor item blocks a door, and `place_items`
+ * (`packages/core/src/agent-operations/place-items.ts`) refuses such a misfit.
+ * The origins that keep a rectangle inside a rectangular room and off other
+ * rectangles are bounded by lines along the axes. The nearest of them is the
+ * stated origin, its
  * projection on one such line or a crossing of two, so those are all that is
  * tried, nearest first. Here the floor that the piece keeps free takes part too.
  *

@@ -287,13 +287,49 @@ export function admitTerrain(
 
   function planting(source: IAutoMovieEnvironmentPlanting): ITerrainPlanting {
     const path: string = `plantings.${source.id}`;
-    // Absent, the widest trunk at its scale: no two trunks overlap at that
-    // distance, as each radius is at most half of it. No source gives a spacing.
+    const variation: number = source.variation ?? 1;
+    const lean: number =
+      source.lean !== undefined &&
+      Number.isFinite(source.lean.most) &&
+      source.lean.most >= 0 &&
+      source.lean.most < 90
+        ? source.lean.most
+        : 0;
+    const widestShare = (one: IAutoMovieEnvironmentSpecies): number => {
+      if (one.trunks !== undefined) {
+        if (
+          one.width !== undefined ||
+          !Number.isFinite(variation) ||
+          variation < 0 ||
+          variation > 1 ||
+          !Number.isFinite(one.trunk) ||
+          !(one.trunk > 0) ||
+          !Number.isFinite(one.trunks.least) ||
+          !Number.isFinite(one.trunks.most) ||
+          !(one.trunks.least > 0) ||
+          one.trunks.most < one.trunks.least
+        )
+          return 1;
+        return 1 + variation * (one.trunks.most / one.trunk - 1);
+      }
+      return one.width !== undefined &&
+        Number.isFinite(one.width.most) &&
+        one.width.most > 0
+        ? one.width.most
+        : 1;
+    };
+    // Absent, the widest trunk at its scale, width and lean: no two trunks
+    // overlap at that distance, as each radius is at most half of it. No source
+    // gives a spacing.
     const spacing: number =
       source.spacing ??
       Math.max(
         0,
-        ...source.species.map(({ trunk, scale = 1 }): number => trunk * scale),
+        ...source.species.map(
+          (one): number =>
+            (one.trunk * (one.scale ?? 1) * widestShare(one)) /
+            Math.cos((lean * Math.PI) / 180),
+        ),
       );
     const comparable: boolean = source.species.every(
       ({ trunk, scale = 1 }): boolean =>
@@ -304,7 +340,6 @@ export function admitTerrain(
     );
     if (source.spacing !== undefined || (source.species.length !== 0 && comparable))
       number(`${path}.spacing`, spacing, SIZE);
-    const variation: number = source.variation ?? 1;
     number(`${path}.variation`, variation, { minimum: 0, maximum: 1, unit: "" });
     if (source.count !== undefined)
       number(`${path}.count`, source.count, {

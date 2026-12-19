@@ -43,6 +43,59 @@ describe("joinBuildingWalls", (): void => {
     );
   });
 
+  it("sorts equal-angle walls by key when pairing their mitres", (): void => {
+    const plan: IBuildingStoreyPlan = {
+      points: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 2, y: 0 },
+        { x: 0, y: 4 },
+      ],
+      walls: [
+        {
+          key: "0,0:4,0",
+          from: 0,
+          to: 1,
+          left: null,
+          right: "long",
+          thickness: 0.4,
+          finish: { color: "#808080" },
+        },
+        {
+          key: "0,0:2,0",
+          from: 0,
+          to: 2,
+          left: null,
+          right: "short",
+          thickness: 0.1,
+          finish: { color: "#808080" },
+        },
+        {
+          key: "0,0:0,4",
+          from: 0,
+          to: 3,
+          left: null,
+          right: "up",
+          thickness: 0.2,
+          finish: { color: "#808080" },
+        },
+      ],
+      rooms: [],
+    };
+    const findings: IEnvironmentFinding[] = [];
+    const faces = joinBuildingWalls(plan, "ground", (finding) =>
+      findings.push(finding),
+    );
+    assert.deepEqual(findings, []);
+    assert.ok(faces !== null);
+    // The short wall precedes the long one, so the long one meets the upward
+    // wall with its own thickness and the short one meets it with its own.
+    assert.ok(nclose(faces[0]!.left.from.x, 0.1));
+    assert.ok(nclose(faces[0]!.left.from.y, 0.2));
+    assert.ok(nclose(faces[1]!.right.from.x, -0.1));
+    assert.ok(nclose(faces[1]!.right.from.y, -0.05));
+  });
+
   it("tiles an oblique corner", (): void => {
     tile({
       a: {

@@ -59,6 +59,35 @@ export function planRidePlatform(
     ),
   );
   const threshold: IAutoMovieTransform = compose(held, boarding.frame);
+  const lateral: IAutoMovieVector3 = rotateVector(threshold.rotation, {
+    x: 1,
+    y: 0,
+    z: 0,
+  });
+  const forward: IAutoMovieVector3 = rotateVector(threshold.rotation, {
+    x: 0,
+    y: 0,
+    z: 1,
+  });
+  const carSide: IAutoMovieVector3 = rotateVector(held.rotation, {
+    x: 1,
+    y: 0,
+    z: 0,
+  });
+  const alignment: number =
+    lateral.x * carSide.x + lateral.y * carSide.y + lateral.z * carSide.z;
+  const crossY: number = lateral.z * forward.x - lateral.x * forward.z;
+  let accepted: boolean = true;
+  if (Math.abs(alignment) < 1 - ENVIRONMENT_TOUCH || crossY >= 0) {
+    accepted = false;
+    report({
+      kind: "parameter",
+      axis: path,
+      value: alignment,
+      reason: `the car's boarding site "${boarding.id}" must be level, upward and side-aligned with the car`,
+      fix: "turn the site so that its +Y is the car's and its +X lies along the car's side",
+    });
+  }
   // `bakeMotionPath` spreads the turn that a climbing loop makes about its own
   // tangent over its length, as Godot's `Curve3D::_bake` does, so a track may
   // lean where its author states no tilt.
@@ -69,7 +98,6 @@ export function planRidePlatform(
         Math.min(1, rotateVector(held.rotation, { x: 1, y: 0, z: 0 }).y),
       ),
     ) * RAD2DEG;
-  let level: boolean = true;
   for (const [what, rise, fix] of [
     [
       "the track under it",
@@ -83,7 +111,7 @@ export function planRidePlatform(
     ],
   ] as const) {
     if (rise <= ENVIRONMENT_TOUCH) continue;
-    level = false;
+    accepted = false;
     report({
       kind: "parameter",
       axis: path,
@@ -92,7 +120,7 @@ export function planRidePlatform(
       fix,
     });
   }
-  return level
+  return accepted
     ? {
         station: length === station.length ? station : { ...station, length },
         frame,

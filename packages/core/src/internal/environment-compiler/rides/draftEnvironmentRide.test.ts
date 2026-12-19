@@ -356,6 +356,53 @@ describe("draftEnvironmentRide", (): void => {
     assert.match(errors[0]!.reason, /no measured part/);
   });
 
+  it("refuses a boarding site that faces across the car or turns its back on the car's up", (): void => {
+    const rotated = (rotation: {
+      x: number;
+      y: number;
+      z: number;
+      w: number;
+    }): IAutoMovieModel => ({
+      ...CAR,
+      affordances: CAR.affordances!.map((site) =>
+        site.id === "board"
+          ? { ...site, frame: { ...site.frame, rotation } }
+          : site,
+      ),
+    });
+    const yaw = (degrees: number): { x: number; y: number; z: number; w: number } => {
+      const half: number = (degrees * Math.PI) / 360;
+      return { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) };
+    };
+    const entries = (model: IAutoMovieModel): IAutoMovieEnvironmentEntry[] => [
+      {
+        id: "coaster",
+        content: ride({
+          cars: [
+            { ...FRONT, model: { type: "compiled", model } },
+            REAR,
+          ],
+        }),
+      },
+    ];
+    compile(entries(rotated(yaw(180))));
+    for (const rotation of [
+      yaw(90),
+      yaw(270),
+      { x: 1, y: 0, z: 0, w: 0 },
+    ]) {
+      const errors = refuse(entries(rotated(rotation)));
+      assert.deepEqual(
+        errors.map(({ path }) => path),
+        ["entries.coaster.content.stations.gate"],
+      );
+      assert.match(
+        errors[0]!.reason,
+        /boarding site "board".*level, upward and side-aligned/,
+      );
+    }
+  });
+
   it("refuses a boarding site that names no side or has no positive size", (): void => {
     const withBoard = (
       change: (site: NonNullable<IAutoMovieModel["affordances"]>[number]) => NonNullable<
