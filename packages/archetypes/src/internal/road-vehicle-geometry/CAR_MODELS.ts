@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { combine } from "../model-laws/combine";
 import { CAR_CIVIC_BODY } from "./CAR_CIVIC_BODY";
 import { CAR_HONDA_SOURCE } from "./CAR_HONDA_SOURCE";
 import { CAR_JAZZ_BODY } from "./CAR_JAZZ_BODY";
@@ -89,9 +90,11 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         width: 2.032,
         height: 1.966,
         wheelbase: 3.5,
-        loadLength:
-          CAR_TRANSIT_L1.loadLength +
-          (CAR_TRANSIT_L2_LENGTH - CAR_TRANSIT_L1.length),
+        loadLength: combine(
+          [1, CAR_TRANSIT_L1.loadLength],
+          [1, CAR_TRANSIT_L2_LENGTH],
+          [-1, CAR_TRANSIT_L1.length],
+        ),
       },
     },
     pickup: {

@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import { combine } from "../model-laws/combine";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CAR_LOOKS } from "./CAR_LOOKS";
@@ -86,7 +87,9 @@ function doors(l: ICarLayout): IDoor[] {
         : at.back,
     ...(l.kind === "pickup"
       ? {}
-      : { span: CAR_RECIPE_REAR_DOOR - CAR_RECIPE_DOOR_SPAN }),
+      : {
+          span: combine([1, CAR_RECIPE_REAR_DOOR], [-1, CAR_RECIPE_DOOR_SPAN]),
+        }),
   };
   const leaf = (sign: -1 | 1): string =>
     sign === l.side ? "door-driver" : "door-passenger";
@@ -124,27 +127,29 @@ function hinged(
   { role, name, sign, hinge, end, span, behind }: IDoor,
 ): ICarGroup {
   const { half, floor, belt, top } = l;
-  const x: number = sign * half;
+  const x: number = combine([sign, half]);
+  // The handle and the pillar stand 0.03 m in from the body's side.
+  const inside: number = combine([sign, combine([1, half], [-1, 0.03])]);
   const out = { x: sign, y: 0, z: 0 };
   const across = { x: 0, y: 0, z: sign };
   const leaf: string = `door-${name}`;
   const handle: string = `door-handle-${name}`;
   const glass: string = `window-${name}`;
   // The leaf's height above the floor, and the middle of it.
-  const height: number = (belt - floor);
+  const height: number = combine([1, belt], [-1, floor]);
   // A leaf the stations span is a bar from its rear edge to its hinge, whose
   // section stands upright; a leaf of a given depth is a box on its neighbour.
   const bar: boolean = span === undefined;
-  const reach: number = CAR_RECIPE_HANDLE.length / 2;
+  const reach: number = combine([0.5, CAR_RECIPE_HANDLE.length]);
   const grip = {
-    x: (x + sign * 0.03),
-    y: (belt - CAR_RECIPE_HANDLE.drop - floor),
+    x: combine([1, x], [sign, 0.03]),
+    y: combine([1, belt], [-1, CAR_RECIPE_HANDLE.drop], [-1, floor]),
     z: CAR_RECIPE_HANDLE.aft,
   };
   const pane = {
-    y: (height + CAR_RECIPE_WINDOW / 2),
+    y: combine([1, height], [0.5, CAR_RECIPE_WINDOW]),
   };
-  const halfway: number = 0.5 * height;
+  const halfway: number = combine([0.5, height]);
   const { parts, connections } = declareBoxes(
     span === undefined
       ? []
@@ -164,7 +169,7 @@ function hinged(
             size: [
               0.01,
               CAR_RECIPE_WINDOW,
-              (span - 2 * INSET),
+              combine([1, span], [-2, INSET]),
             ],
             on: {
               part: leaf,
@@ -218,11 +223,11 @@ function hinged(
           radius: 0.01,
           from: shiftCarAnchor(end, {
             ...grip,
-            z: (grip.z + reach),
+            z: combine([1, grip.z], [1, reach]),
           }),
           to: shiftCarAnchor(end, {
             ...grip,
-            z: (grip.z - reach),
+            z: combine([1, grip.z], [-1, reach]),
           }),
           ...CAR_LOOKS.metal,
         },
@@ -232,12 +237,12 @@ function hinged(
                 id: `pillar-mid-${name}`,
                 radius: 0.03,
                 from: shiftCarAnchor(end, {
-                  x: (sign * half - sign * 0.03),
+                  x: inside,
                   y: height,
                 }),
                 to: shiftCarAnchor(end, {
-                  x: (sign * half - sign * 0.03),
-                  y: (top - 0.04 - floor),
+                  x: inside,
+                  y: combine([1, top], [-1, 0.04], [-1, floor]),
                 }),
                 ...CAR_LOOKS.body,
               },
@@ -290,7 +295,7 @@ function hinged(
         kind: "aperture",
         at: { ...foot, ...lie },
         width: { between: [end, hinge] },
-        height: (height + CAR_RECIPE_WINDOW),
+        height: combine([1, height], [1, CAR_RECIPE_WINDOW]),
       },
       ...(role === "rearLeft" || role === "rearRight"
         ? [
@@ -298,7 +303,11 @@ function hinged(
               id: `${role}Sill`,
               kind: "surface",
               materialPart: "floor",
-              at: { ...foot, offset: { x: (-sign * PANEL) / 2 }, ...lie },
+              at: {
+                ...foot,
+                offset: { x: combine([-sign, combine([0.5, PANEL])]) },
+                ...lie,
+              },
               width: { between: [end, hinge] },
               depth: PANEL,
             } as const,
@@ -334,12 +343,13 @@ function sliding(l: ICarLayout): ICarGroup {
   const height: number = l.d.sideDoorHeight;
   // Thin returns reach the leaf's inner plane, 10 mm clear of the rear hub.
   const trim: number = 0.01;
-  const depth: number = CAR_RECIPE_HUB_PROJECTION + 0.01;
+  const depth: number = combine([1, CAR_RECIPE_HUB_PROJECTION], [1, 0.01]);
+  const side: number = combine([kerb, half]);
   // A return at the opening's front edge, or at its rear edge `width` behind.
   const jamb = (id: string, edge: "min" | "max", z: number) => ({
     id,
     size: [depth, height, trim] as const,
-    on: shiftCarAnchor(at.pillar, { x: kerb * half, z }),
+    on: shiftCarAnchor(at.pillar, { x: side, z }),
     by: { x: inner, y: "min", z: edge } as const,
     ...CAR_LOOKS.door,
   });
@@ -350,20 +360,24 @@ function sliding(l: ICarLayout): ICarGroup {
       {
         id: "sliding-sill",
         size: [depth, PANEL, width],
-        on: shiftCarAnchor(at.pillar, { x: kerb * half }),
+        on: shiftCarAnchor(at.pillar, { x: side }),
         by: { x: inner, y: "max", z: "max" },
         ...CAR_LOOKS.door,
       },
       {
         id: "sliding-header",
-        size: [CAR_RECIPE_VAN_WALL, top - l.floor - height, width],
-        on: shiftCarAnchor(at.pillar, { x: kerb * half, y: height }),
+        size: [
+          CAR_RECIPE_VAN_WALL,
+          combine([1, top], [-1, l.floor], [-1, height]),
+          width,
+        ],
+        on: shiftCarAnchor(at.pillar, { x: side, y: height }),
         by: { x: outer, y: "min", z: "max" },
         ...CAR_LOOKS.door,
       },
       {
         id: "sliding-track",
-        size: [depth + PANEL, PANEL, 2 * width],
+        size: [combine([1, depth], [1, PANEL]), PANEL, combine([2, width])],
         on: { part: "sliding-header", align: { x: outer, y: "min", z: "max" } },
         by: { x: inner, y: "min", z: "max" },
         ...CAR_LOOKS.door,
@@ -396,8 +410,8 @@ function sliding(l: ICarLayout): ICarGroup {
         kind: "aperture",
         at: {
           ...shiftCarAnchor(at.pillar, {
-            x: kerb * half,
-            z: -0.5 * width,
+            x: side,
+            z: combine([-0.5, width]),
           }),
           facing: { out: UP, along: { x: 0, y: 0, z: -kerb } },
         },

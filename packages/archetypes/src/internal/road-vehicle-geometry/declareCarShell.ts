@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelPoint,
 } from "@automovie/interface";
 
+import { combine } from "../model-laws/combine";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -37,12 +38,17 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
   const body = CAR_LOOKS.body;
   // The bonnet's leading edge lies as far below the belt as a sedan's does,
   // and the bonnet rises from it to the belt at the windscreen's foot.
-  const lead: number = (belt - (CAR_RECIPE_ROCKER + CAR_RECIPE_BELT - CAR_BODY_LEADING));
-  const bonnetFoot: number = (lead - floor);
-  const bonnetHead: number = (belt - floor);
-  const lidFoot: number = (bonnetFoot + LID);
-  const lidHead: number = (bonnetHead + LID);
-  const roofHeight: number = (top - ROOF - floor);
+  const lead: number = combine(
+    [1, belt],
+    [-1, CAR_RECIPE_ROCKER],
+    [-1, CAR_RECIPE_BELT],
+    [1, CAR_BODY_LEADING],
+  );
+  const bonnetFoot: number = combine([1, lead], [-1, floor]);
+  const bonnetHead: number = combine([1, belt], [-1, floor]);
+  const lidFoot: number = combine([1, bonnetFoot], [1, LID]);
+  const lidHead: number = combine([1, bonnetHead], [1, LID]);
+  const roofHeight: number = combine([1, top], [-1, ROOF], [-1, floor]);
   const nose: IAutoMovieModelAnchor = {
     part: "floor",
     align: { y: "max", z: "max" },
@@ -59,7 +65,7 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
       id: "bumper",
       size: [
         l.d.width,
-        (CAR_BODY_BUMPER - floor),
+        combine([1, CAR_BODY_BUMPER], [-1, floor]),
         BUMPER,
       ],
       on: nose,
@@ -102,7 +108,7 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
         id: "bonnet-lid",
         shape: {
           type: "convex",
-          points: across((half - 0.02), [
+          points: across(combine([1, half], [-1, 0.02]), [
             shiftCarAnchor(nose, { y: bonnetFoot }),
             shiftCarAnchor(nose, { y: lidFoot }),
             shiftCarAnchor(at.firewall, { y: bonnetHead }),
@@ -137,7 +143,7 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
         at: {
           part: "bonnet-lid",
           align: { x: "center", y: "min", z: "max" },
-          offset: { y: LID / 2 },
+          offset: { y: combine([0.5, LID]) },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         grip: "hook",
@@ -169,24 +175,27 @@ function pillars(l: ICarLayout): IBarRow[] {
     ["front", l.at.firewall, -SCREEN],
     ["rear", l.at.back, 0],
   ] as const;
+  const inside: number = combine([1, l.half], [-1, 0.03]);
+  const foot: number = combine([1, l.belt], [-1, l.floor]);
+  const head: number = combine([1, l.top], [-1, ROOF], [-1, l.floor]);
   return ends
     .slice(0, l.kind === "van" || l.kind === "pickup" ? 1 : 2)
-    .flatMap(([end, foot, lean]) =>
+    .flatMap(([end, base, lean]) =>
       (
         [
-          ["left", (l.half - 0.03)],
-          ["right", (0.03 - l.half)],
+          ["left", inside],
+          ["right", -inside],
         ] as const
       ).map(([side, x]) => ({
         id: `pillar-${end}-${side}`,
         radius: 0.03,
-        from: shiftCarAnchor(foot, {
+        from: shiftCarAnchor(base, {
           x,
-          y: (l.belt - l.floor),
+          y: foot,
         }),
-        to: shiftCarAnchor(foot, {
+        to: shiftCarAnchor(base, {
           x,
-          y: (l.top - ROOF - l.floor),
+          y: head,
           z: lean,
         }),
         ...CAR_LOOKS.body,

@@ -1,6 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
+import { combine } from "../model-laws/combine";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { CAR_LOOKS } from "./CAR_LOOKS";
 import { CAR_SEAT_AFT } from "./CAR_SEAT_AFT";
@@ -20,7 +21,7 @@ import { shiftCarAnchor } from "./shiftCarAnchor";
 export function declareCarControls(l: ICarLayout): ICarGroup {
   const { steeringDiameter, steeringAngle, lockTurns, pedalTravel } = l.d;
   const rim = { part: "steering-rim" };
-  const radius: number = 0.5 * steeringDiameter;
+  const radius: number = combine([0.5, steeringDiameter]);
   const spoke: number = -radius;
   const lean: number = -l.pedal;
   // SAE J1516: the ball of foot lies its tool reference distance ahead of the
@@ -79,16 +80,16 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
           ...shiftCarAnchor(l.at.seat, {
             x: l.driver,
             y: CAR_RECIPE_WHEEL_HEIGHT,
-            z: (ball - CAR_RECIPE_WHEEL_AFT),
+            z: combine([1, ball], [-1, CAR_RECIPE_WHEEL_AFT]),
           }),
-          turn: { x: (steeringAngle - 90) },
+          turn: { x: combine([1, steeringAngle], [-1, 90]) },
         },
         child: rim,
       },
       {
         // Up the pedal plane from the heel point to the ball of foot.
         parent: {
-          ...sole((l.driver - CAR_RECIPE_FOOT)),
+          ...sole(combine([1, l.driver], [-1, CAR_RECIPE_FOOT])),
           turn: { x: lean },
           reach: { z: CAR_RECIPE_BALL },
         },
@@ -105,7 +106,7 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         grip: "power",
         aperture: 0.03,
         radius,
-        travel: 180 * lockTurns,
+        travel: combine([180, lockTurns]),
       },
       {
         id: "accelerator",
@@ -135,15 +136,15 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         [
           [
             "driverLeftRest",
-            (l.driver + CAR_RECIPE_FOOT),
+            combine([1, l.driver], [1, CAR_RECIPE_FOOT]),
           ],
           [
             "passengerLeftRest",
-            (CAR_RECIPE_FOOT - l.driver),
+            combine([1, CAR_RECIPE_FOOT], [-1, l.driver]),
           ],
           [
             "passengerRightRest",
-            (-l.driver - CAR_RECIPE_FOOT),
+            combine([-1, l.driver], [-1, CAR_RECIPE_FOOT]),
           ],
         ] as const
       ).map(

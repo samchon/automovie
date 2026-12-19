@@ -1,9 +1,11 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { combine } from "../model-laws/combine";
 import { TRANSIT_BUS_FLOOR } from "./TRANSIT_BUS_FLOOR";
 
 const { INCH }: typeof AutoMovieArchetypeUnits = AutoMovieArchetypeUnits;
 const TYRE = 0.305;
-const RADIUS: number = 11.25 * INCH + TYRE * 0.7;
+// The 22.5 in rim's radius and the 70-series sidewall over the tyre's width.
+const RADIUS: number = combine([11.25, INCH], [0.7, TYRE]);
 
 /**
  * The bus's measures, metres. The envelope, floor, headroom and wheelbase are
@@ -34,15 +36,15 @@ export const TRANSIT_BUS = {
   end: 241 * INCH,
   bumper: 5 * INCH,
   floor: TRANSIT_BUS_FLOOR,
-  ceiling: TRANSIT_BUS_FLOOR + 95 * INCH,
+  ceiling: combine([1, TRANSIT_BUS_FLOOR], [95, INCH]),
   roof: 126 * INCH,
   front: 3.5,
-  rear: 3.5 - 283.75 * INCH,
+  rear: combine([1, 3.5], [-283.75, INCH]),
   tyre: TYRE,
   radius: RADIUS,
-  arch: RADIUS + 0.055,
-  archTop: 2 * RADIUS + 0.055,
-  well: TYRE + 0.2,
+  arch: combine([1, RADIUS], [1, 0.055]),
+  archTop: combine([2, RADIUS], [1, 0.055]),
+  well: combine([1, TYRE], [1, 0.2]),
   wall: 0.075,
   skirt: 0.18,
   deck: 0.16,

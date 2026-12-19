@@ -8,6 +8,7 @@ import type {
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
+import { combine } from "../model-laws/combine";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -33,22 +34,25 @@ const STEEL = { color: "#bfc8ce", surface: "steel" } as const;
 const ENDS = [-1, 1] as const;
 const UP = { x: 0, y: 1, z: 0 };
 
-const HALF: number = RAIL_CARRIAGE_REFERENCE.width / 2;
+const HALF: number = combine([0.5, RAIL_CARRIAGE_REFERENCE.width]);
 const FLOOR: number = RAIL_CARRIAGE_REFERENCE.floor;
 const FLOOR_THICKNESS: number = 0.18;
 const CEILING_HEIGHT: number = 86 * INCH;
-const CEILING: number = FLOOR + CEILING_HEIGHT;
-const ROOF_HEIGHT: number = 130 * INCH - CEILING;
+const CEILING: number = combine([1, FLOOR], [1, CEILING_HEIGHT]);
+const ROOF_HEIGHT: number = combine([130, INCH], [-1, CEILING]);
 const LENGTH: number = 75 * FOOT;
-const END: number = LENGTH / 2 - coupler;
-const BODY_LENGTH: number = 2 * END;
+const END: number = combine([0.5, LENGTH], [-1, coupler]);
+const BODY_LENGTH: number = combine([2, END]);
 const SILL_HEIGHT: number = 0.96;
 const LINTEL_HEIGHT: number = 0.12;
 const DOOR_LOWER_HEIGHT: number = 1.04;
 const DOOR_CAP_HEIGHT: number = 0.15;
-const DOOR_GLASS_HEIGHT: number =
-  doorHeight - DOOR_LOWER_HEIGHT - DOOR_CAP_HEIGHT;
-const HEADER_HEIGHT: number = CEILING_HEIGHT - doorHeight;
+const DOOR_GLASS_HEIGHT: number = combine(
+  [1, doorHeight],
+  [-1, DOOR_LOWER_HEIGHT],
+  [-1, DOOR_CAP_HEIGHT],
+);
+const HEADER_HEIGHT: number = combine([1, CEILING_HEIGHT], [-1, doorHeight]);
 
 /** Between the middles of two neighbouring doorways. */
 const PITCH: number = 25 * FOOT;
@@ -58,7 +62,10 @@ const LEAF: number = 27 * INCH;
 const SEAT_WIDTH: number = 22 * INCH;
 
 /** Half the aisle between the seats and the gangway at each end. */
-const AISLE: number = HALF - wall - 2 * SEAT_WIDTH;
+const AISLE: number = combine([1, HALF], [-1, wall], [-2, SEAT_WIDTH]);
+
+/** A doorway's width, two leaves. */
+const DOORWAY: number = combine([2, LEAF]);
 
 /** The grab pole in Access Board §1192.57(c)'s range of rail diameters. */
 const POLE: number = 1.375 * INCH;
@@ -156,7 +163,7 @@ function declareRailCarriage(
         at: {
           part: "seat-pad-front-0--1",
           align: { x: "max", y: "max", z: "max" },
-          offset: { x: -SEAT_WIDTH / 2 },
+          offset: { x: combine([-0.5, SEAT_WIDTH]) },
         },
         width: SEAT_WIDTH,
         depth: seatDepth,
@@ -173,14 +180,14 @@ function declareRailCarriage(
         },
         grip: "power",
         aperture: POLE,
-        length: CEILING - FLOOR,
+        length: CEILING_HEIGHT,
       },
       {
         id: "threshold",
         kind: "surface",
         at: { part: "floor-edge-platform", align: { y: "max" } },
         width: threshold,
-        depth: 2 * LEAF,
+        depth: DOORWAY,
       },
       {
         id: "doorway",
@@ -190,15 +197,15 @@ function declareRailCarriage(
           align: { x: "max", y: "max" },
           facing: { out: UP, along: { x: 0, y: 0, z: -1 } },
         },
-        width: 2 * LEAF,
+        width: DOORWAY,
         height: doorHeight,
       },
       {
         id: "aisle",
         kind: "surface",
         at: { part: "cabin-floor", align: { y: "max" } },
-        width: 2 * AISLE,
-        depth: 2 * (END - 0.06),
+        width: combine([2, AISLE]),
+        depth: combine([2, END], [-2, 0.06]),
       },
     ],
     physics: {
@@ -213,7 +220,11 @@ function shell(): IBoxRow[] {
   return [
     {
       id: "cabin-floor",
-      size: [RAIL_CARRIAGE_REFERENCE.width - 2 * threshold, FLOOR_THICKNESS, BODY_LENGTH],
+      size: [
+        combine([1, RAIL_CARRIAGE_REFERENCE.width], [-2, threshold]),
+        FLOOR_THICKNESS,
+        BODY_LENGTH,
+      ],
       on: { part: null, offset: { y: FLOOR } },
       by: { y: "max" },
       ...DARK,
@@ -233,11 +244,11 @@ function shell(): IBoxRow[] {
       ENDS.map(
         (side): IBoxRow => ({
           id: `end-wall-${end}-${side}`,
-          size: [HALF - AISLE, CEILING_HEIGHT, 0.06],
+          size: [combine([1, HALF], [-1, AISLE]), CEILING_HEIGHT, 0.06],
           on: {
             part: "cabin-floor",
             align: { y: "max", z: end > 0 ? "max" : "min" },
-            offset: { x: side * HALF },
+            offset: { x: combine([side, HALF]) },
           },
           by: {
             x: side > 0 ? "max" : "min",
@@ -253,21 +264,23 @@ function shell(): IBoxRow[] {
 
 /** The stretches of a side's wall between its doorways. */
 const RUNS = [
-  [-END, -PITCH - LEAF],
-  [-PITCH + LEAF, -LEAF],
-  [LEAF, PITCH - LEAF],
-  [PITCH + LEAF, END],
+  [-END, combine([-1, PITCH], [-1, LEAF])],
+  [combine([-1, PITCH], [1, LEAF]), -LEAF],
+  [LEAF, combine([1, PITCH], [-1, LEAF])],
+  [combine([1, PITCH], [1, LEAF]), END],
 ] as const;
 
 /** The window bays of every stretch of the walls, in steps of at most 1.5 m. */
 function bays(): IBaysRow[] {
-  const top: number = FLOOR + doorHeight;
+  const inner: number = combine([1, HALF], [-1, wall]);
+  const bottom: number = combine([1, FLOOR], [1, 0.96]);
+  const top: number = combine([1, FLOOR], [1, doorHeight], [-1, 0.12]);
   return SIDES.flatMap(({ side, sign }) =>
     RUNS.map(
       ([start, stop], run: number): IBaysRow => ({
         id: `window-${side}-${run}`,
-        x: mirrored(sign, HALF - wall, HALF),
-        y: [FLOOR + 0.96, top - 0.12],
+        x: mirrored(sign, inner, HALF),
+        y: [bottom, top],
         z: [start, stop],
         most: 1.5,
         post: 0.1,
@@ -303,7 +316,7 @@ function flank(
     },
     ...RUNS.flatMap(([start, stop], run: number): IBoxRow[] => {
       const bay: string = `${side}-${run}`;
-      const span: number = stop - start;
+      const span: number = combine([1, stop], [-1, start]);
       return [
         {
           id: `sill-${bay}`,
@@ -331,11 +344,15 @@ function flank(
     }),
     // The leaves slide between the skin and a liner inside it.
     ...doors.flatMap(([leader, follower], index: number) => {
-      const station: number = (index - 1) * PITCH;
+      const station: number = combine([index - 1, PITCH]);
       return (
         [
-          [leader, station, station + LEAF],
-          [follower, station - LEAF, station - 2 * LEAF],
+          [leader, station, combine([1, station], [1, LEAF])],
+          [
+            follower,
+            combine([1, station], [-1, LEAF]),
+            combine([1, station], [-2, LEAF]),
+          ],
         ] as const
       ).flatMap(([leaf, aft, pocket]): IBoxRow[] => [
         {
@@ -344,7 +361,7 @@ function flank(
           on: {
             part: `floor-edge-${side}`,
             align: { x: outer, y: "max" },
-            offset: { x: -sign * 0.06, z: aft },
+            offset: { x: combine([-0.06, sign]), z: aft },
           },
           by: { x: outer, y: "min", z: "min" },
           ...STEEL,
@@ -369,7 +386,7 @@ function flank(
           on: {
             part: `floor-edge-${side}`,
             align: { x: outer, y: "max" },
-            offset: { x: -sign * 0.1125, z: pocket },
+            offset: { x: combine([-0.1125, sign]), z: pocket },
           },
           by: { x: outer, y: "min", z: "min" },
           ...STEEL,
@@ -381,15 +398,19 @@ function flank(
 
 const GAUGE: number = 56.5 * INCH;
 
+/** A truck's station from the middle and its axles' half wheelbase. */
+const BOGIE: number = 26 * FOOT;
+const AXLE: number = 45 * INCH;
+
 /** The coupler, truck frame and bolster at each end. */
 function running(): IBoxRow[] {
   return ENDS.flatMap((end): IBoxRow[] => {
-    const bogie: number = end * 26 * FOOT;
+    const bogie: number = combine([end, BOGIE]);
     return [
       {
         id: `coupler-${end}`,
         size: [0.36, 0.18, coupler],
-        on: { part: null, offset: { y: 0.64, z: end * END } },
+        on: { part: null, offset: { y: 0.64, z: combine([end, END]) } },
         by: { y: "min", z: end > 0 ? "min" : "max" },
         ...DARK,
       },
@@ -402,7 +423,11 @@ function running(): IBoxRow[] {
       },
       {
         id: `bolster-${end}`,
-        size: [GAUGE, FLOOR - FLOOR_THICKNESS - 0.695, 0.44],
+        size: [
+          GAUGE,
+          combine([1, FLOOR], [-1, FLOOR_THICKNESS], [-1, 0.695]),
+          0.44,
+        ],
         on: { part: `truck-${end}`, align: { y: "max" } },
         by: { y: "min" },
         ...DARK,
@@ -414,8 +439,10 @@ function running(): IBoxRow[] {
 /** Six rows either side of the aisle in the two bays behind the doors. */
 function seats(height: number): IBoxRow[] {
   const padThickness: number = 0.07;
-  const baseHeight: number = height - padThickness;
-  const width: number = 2 * SEAT_WIDTH;
+  const baseHeight: number = combine([1, height], [-1, padThickness]);
+  const width: number = combine([2, SEAT_WIDTH]);
+  const pitch: number = 32 * INCH;
+  const inset: number = combine([1, DOORWAY], [1, 0.11]);
   return (
     [
       ["rear", -PITCH],
@@ -425,7 +452,7 @@ function seats(height: number): IBoxRow[] {
     [0, 1, 2, 3, 4, 5].flatMap((row: number) =>
       ENDS.flatMap((side): IBoxRow[] => {
         const key: string = `${bay}-${row}-${side}`;
-        const back: number = station + 2 * LEAF + 0.11 + row * 32 * INCH;
+        const back: number = combine([1, station], [1, inset], [row, pitch]);
         const sideName: string = side > 0 ? "platform" : "far";
         const outer = side > 0 ? "max" : "min";
         return [
@@ -435,7 +462,7 @@ function seats(height: number): IBoxRow[] {
             on: {
               part: `floor-edge-${sideName}`,
               align: { x: outer, y: "max" },
-              offset: { x: -side * wall, z: back },
+              offset: { x: combine([-side, wall]), z: back },
             },
             by: { x: outer, y: "min", z: "min" },
             ...DARK,
@@ -467,16 +494,19 @@ function seats(height: number): IBoxRow[] {
 function bars(): IBarRow[] {
   // §II.C.5 permits 30-inch wheels and a 7 ft 6 in truck wheelbase.
   const radius: number = 15 * INCH;
+  const rail: number = combine([0.5, GAUGE]);
+  // A pole stands 0.47 m in from the side, a leaf and 0.16 m past its doorway.
+  const reach: number = combine([1, LEAF], [1, 0.16]);
   return [
     ...ENDS.flatMap((end) =>
       ENDS.flatMap((axle): IBarRow[] => {
-        const z: number = end * 26 * FOOT + axle * 45 * INCH;
+        const z: number = combine([end, BOGIE], [axle, AXLE]);
         return [
           {
             id: `axle-${end}-${axle}`,
             radius: 0.07,
-            from: { part: null, offset: { x: -GAUGE / 2, y: radius, z } },
-            to: { part: null, offset: { x: GAUGE / 2, y: radius, z } },
+            from: { part: null, offset: { x: -rail, y: radius, z } },
+            to: { part: null, offset: { x: rail, y: radius, z } },
             ...DARK,
           },
           ...ENDS.map((side): IBarRow => {
@@ -506,10 +536,13 @@ function bars(): IBarRow[] {
       ENDS.map((side): IBarRow => {
         const sideName: string = side > 0 ? "platform" : "far";
         const outer = side > 0 ? "max" : "min";
-        const at = { x: -side * 0.47, z: door * PITCH + LEAF + 0.16 };
+        const at = {
+          x: combine([-0.47, side]),
+          z: combine([door, PITCH], [1, reach]),
+        };
         return {
           id: `grab-rail-${door + 1}-${side}`,
-          radius: POLE / 2,
+          radius: combine([0.5, POLE]),
           from: {
             part: `floor-edge-${sideName}`,
             align: { x: outer, y: "max" },
