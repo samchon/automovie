@@ -164,7 +164,7 @@ The `AutoMovieArchetypeTap.create` path through `createTapArchetype` reaches onl
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeTap.create` builds the tap with a 90-degree lever and reach and outlet limits; `plumbingCases.ts`'s "plumbing-tap-lever-quarter-turn" checks the quarter-turn lever and "plumbing-tap-reach-past-grohe" refuses a reach past its limit, while `archetypeFamilies.test.ts` checks default, bands and refusals.
+The source function `AutoMovieArchetypeTap.create` builds the tap with a 90-degree lever and reach and outlet limits; `plumbingCases.ts`'s "plumbing-tap-lever-quarter-turn" checks the quarter-turn lever, the body standing to the tap's `height`, the spout reaching its `reach` with its underside at the `outlet` height, and the water leaving at the spout's lower lip one spout radius inside its tip, and "plumbing-tap-reach-past-grohe" refuses a reach past its limit, while `archetypeFamilies.test.ts` checks default, bands and refusals.
 
 # src/models/architecture/interior/AutoMovieArchetypeToilet.ts#AutoMovieArchetypeToilet.create
 

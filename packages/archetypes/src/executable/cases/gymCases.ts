@@ -181,6 +181,38 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "extent", parts: ["head-left"], along: "z" },
         least: { read: { type: "extent", parts: ["handle"], along: "z" } },
       },
+      {
+        name: "each head carries half the mass the handle leaves",
+        read: { type: "mass", parts: ["head-left"] },
+        equals: {
+          read: { type: "mass" },
+          times: 0.5,
+          plus: { read: { type: "mass", parts: ["handle"] }, times: -0.5 },
+        },
+        within: 1e-9,
+      },
+      {
+        name: "the left head starts at the handle's +X end",
+        read: {
+          type: "distance",
+          from: { parts: ["handle"], align: { x: "max" } },
+          to: { parts: ["head-left"], align: { x: "min" } },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the right head starts at the handle's -X end",
+        read: {
+          type: "distance",
+          from: { parts: ["handle"], align: { x: "min" } },
+          to: { parts: ["head-right"], align: { x: "max" } },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
     ],
   },
   "gym-kettlebell": {

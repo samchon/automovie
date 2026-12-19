@@ -75,6 +75,57 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "size", site: "lever", of: "travel" },
         equals: 90,
       },
+      {
+        name: "the body stands from the floor to the tap's height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["body"], align: { y: "max" } },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+      {
+        name: "the spout reaches out its reach from the body's axis",
+        read: { type: "extent", along: "z", parts: ["spout"] },
+        equals: { read: { type: "dimension", id: "reach" } },
+        within: 1e-9,
+      },
+      {
+        name: "the spout's underside lies at the outlet height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["spout"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "outlet" } },
+        within: 1e-9,
+      },
+      {
+        name: "the water leaves at the spout's lower lip",
+        read: { type: "distance", from: { at: {} }, to: { site: "spout" }, along: "y" },
+        equals: { read: { type: "dimension", id: "outlet" } },
+        within: 1e-9,
+      },
+      {
+        name: "the water leaves one spout radius inside the spout's tip",
+        read: { type: "distance", from: { at: {} }, to: { site: "spout" }, along: "z" },
+        equals: {
+          read: {
+            type: "distance",
+            from: { at: {} },
+            to: { parts: ["spout"], align: { z: "max" } },
+            along: "z",
+          },
+          plus: {
+            read: { type: "extent", along: "y", parts: ["spout"] },
+            times: -0.5,
+          },
+        },
+        within: 1e-9,
+      },
     ],
   },
   "plumbing-tap-reach-past-grohe": {

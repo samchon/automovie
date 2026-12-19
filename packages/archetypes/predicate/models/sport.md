@@ -24,7 +24,7 @@ The `AutoMovieArchetypeShuttlecock.create` has no body work beyond `createShuttl
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeShuttlecock.create` builds a badminton shuttlecock struck at its cork nose. `swungCases.ts` case "swung-shuttlecock" checks that the racket meets the nose at the origin and that the hand closes on the cork one radius up.
+The `AutoMovieArchetypeShuttlecock.create` builds a badminton shuttlecock struck at its cork nose. `swungCases.ts` case "swung-shuttlecock" checks that the racket meets the nose at the origin and that the hand closes on the cork one radius up. `AutoMovieArchetypeShuttlecock.test.ts` checks at seeds 1 to 3 in "sets sixteen feathers on a cork base standing on the origin at its drawn diameter" the feather count and the cork, in "lays each feather its drawn length from the base's top to its tip, the tips on the skirt's circle" each feather's length above the cork and its tip on the skirt's circle, and in "points the grip and the strike face down through the cork, which leads in flight" both sites' downward axis and the grip round the cork.
 
 # src/models/sport/court/AutoMovieArchetypeBasketballHoop.ts#AutoMovieArchetypeBasketballHoop.create
 

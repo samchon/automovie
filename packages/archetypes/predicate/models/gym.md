@@ -94,7 +94,7 @@ Around `AutoMovieArchetypeDumbbell.create`, the path through `createDumbbellArch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeDumbbell.create` builds a dumbbell with a head on each end of its handle. `gymCases.ts` case "gym-dumbbell-light" checks that a 1 kg dumbbell with a 14 cm, 34 mm handle keeps each head at least as thick as the handle.
+The `AutoMovieArchetypeDumbbell.create` builds a dumbbell with a head on each end of its handle. `gymCases.ts` case "gym-dumbbell-light" checks that a 1 kg dumbbell with a 14 cm, 34 mm handle keeps each head at least as thick as the handle, that each head carries half the mass the handle leaves, and that the left and right heads start at the handle's +X and -X ends.
 
 # src/models/gym/AutoMovieArchetypeExerciseBike.ts#AutoMovieArchetypeExerciseBike.create
 
