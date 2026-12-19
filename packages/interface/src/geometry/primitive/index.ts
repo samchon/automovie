@@ -65,7 +65,6 @@ export type * from "./IAutoMovieResolveContactEventsNoEntry";
 export type * from "./IAutoMovieResolveContactEventsPolynomialPath";
 export type * from "./IAutoMovieResolveContactEventsRigidPath";
 export type * from "./IAutoMovieRigidTransform";
-export type * from "./IAutoMovieShotEffect";
 export type * from "./IAutoMovieSpatialQueryEntry";
 export type * from "./IAutoMovieSplitContourLeaf64";
 export type * from "./IAutoMovieTransform";
