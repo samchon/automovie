@@ -42,7 +42,21 @@ export function playHandshake(
       { name: "responder", subject: responder, side },
     ],
   });
-  let pump: IAutoMovieMotionHumanOperand<Instant> | undefined;
+  // The joined hands go up and down about the clasp.
+  const pumps: IAutoMovieMotionHumanOperand<Instant> = actWithSide<Instant>(
+    side,
+    (acting) => ({
+      type: "of",
+      props: {
+        stroke: { type: "meeting", meeting, amplitude: meeting.amplitude! },
+        effector: { type: "hand", side: acting, surface: "palm" },
+        count,
+        cycleSeconds: HANDSHAKE_CYCLE_SECONDS,
+        start: "ready",
+        end: "shakeEnd",
+      },
+    }),
+  );
 
   return performMutual<Instant>(context, {
     family: "handshake",
@@ -83,7 +97,7 @@ export function playHandshake(
           ],
     effects: shakes
       ? [
-          pumps(),
+          pumps,
           actWithSide<Instant>(side, (acting) => ({
             type: "handClose",
             props: {
@@ -120,7 +134,7 @@ export function playHandshake(
           }));
     const shaken: IAutoMovieMotionHumanPhases.Length = {
       type: "operation",
-      operation: pumps(),
+      operation: pumps,
     };
     return {
       action: "handshake",
@@ -147,20 +161,5 @@ export function playHandshake(
         names: shakes ? { ready: "clasp", relax: "release" } : {},
       },
     };
-  }
-
-  /** The joined hands go up and down about the clasp. */
-  function pumps(): IAutoMovieMotionHumanOperand<Instant> {
-    return (pump ??= actWithSide<Instant>(side, (acting) => ({
-      type: "of",
-      props: {
-        stroke: { type: "meeting", meeting, amplitude: meeting.amplitude! },
-        effector: { type: "hand", side: acting, surface: "palm" },
-        count,
-        cycleSeconds: HANDSHAKE_CYCLE_SECONDS,
-        start: "ready",
-        end: "shakeEnd",
-      },
-    })));
   }
 }
