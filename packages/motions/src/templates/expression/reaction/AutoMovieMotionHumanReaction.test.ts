@@ -509,8 +509,10 @@ describe("AutoMovieMotionHumanReaction rows", () => {
  * 1. A 0.8 m/s push from the partner's hand ahead is caught inside the action:
  *    `caught` lies after `tipped` and before the end, and a foot's plant breaks
  *    for a step.
- * 2. A 6 m/s push is refused on its speed, the refusal naming the fastest push
- *    the body catches, and a push at that speed is caught.
+ * 2. A 6 m/s push is refused `parameter` on the declared step outcome of the
+ *    answer's timing operation, with the range of push speeds in m/s that
+ *    steps catch; its maximum, the fastest caught push, lies between the two
+ *    pushes, and a push at that speed is caught.
  */
 describe("AutoMovieMotionHumanReaction.stagger", () => {
   test("Catch a stated push with recovery steps, and refuse one no steps catch", async () => {
@@ -536,8 +538,12 @@ describe("AutoMovieMotionHumanReaction.stagger", () => {
         params: { ...pushed.params, speed: 6 },
       }),
     );
-    if (refusal?.axis !== "speed" || refusal.feasible?.kind !== "range")
-      throw new Error("a 6 m/s push is refused on its speed with a feasible range");
+    assert.deepStrictEqual(
+      [refusal?.kind, refusal?.axis, refusal?.feasible?.kind, refusal?.feasible?.kind === "range" ? refusal.feasible.unit : undefined],
+      ["parameter", "phases[0].length.operation.props.outcome", "range", "m/s"],
+      "a 6 m/s push no steps catch is refused on the declared step with the push speeds they catch",
+    );
+    assert.ok(refusal?.feasible?.kind === "range");
     const fastest: number = refusal.feasible.maximum!;
     assert.ok(fastest > 0.8 && fastest < 6, `the fastest caught push ${fastest} m/s lies between the caught and the refused one`);
     assert.ok(
