@@ -6,7 +6,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBag.create` builds a suitcase, tote or other bag that carries a load within its limit. `householdCases.ts` case "household-suitcase-cabin" checks a Lufthansa cabin case 55 by 40 by 23 cm with an 11.5 cm top handle leaving a hand 5 cm clear. Case "household-suitcase-drawn-out" checks the drawn-out pull bar at its pull height. Cases "household-suitcase-overloaded-refused" and "household-tote-overloaded-refused" check that a load over the bag's limit, such as 16.1 kg in a tote, is refused.
+The `AutoMovieArchetypeBag.create` builds a suitcase, tote or other bag that carries a load within its limit. `householdCases.ts` case "household-suitcase-cabin" checks a Lufthansa cabin case 55 by 40 by 23 cm with an 11.5 cm top handle leaving a hand 5 cm clear. Case "household-suitcase-drawn-out" checks the drawn-out pull bar at its pull height. Cases "household-suitcase-overloaded-refused" and "household-tote-overloaded-refused" check that a load over the bag's limit, such as 16.1 kg in a tote, is refused. `AutoMovieArchetypeBag.test.ts` checks that seeded briefcases, toolboxes, handbags and duffels keep and span their makers' published body sizes, handbag drop and weights, that every handle bar keeps NIOSH 94-110's 19 to 38 mm grip, that a cased bag's 11.5 cm handle stands 5 cm over the body framed at the bar, and that a handbag's handle tops at its drawn drop.
 
 # src/models/props/container/AutoMovieArchetypeBowl.ts#AutoMovieArchetypeBowl.create
 
@@ -26,7 +26,7 @@ The `AutoMovieArchetypeBowl.create` builds a catalogue bowl open at its rim. `co
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBox.create` builds a carton lifted by two hand grips. `containerCases.ts` case "container-box-two-hand-grips" builds it with a 10 kg load and checks that the box stands on the floor with its stacking site on top, that the left and right grips sit on opposite side walls a box width apart, and that the front surface is as wide as the box. Cases "container-box-over-lifting-limit" and "container-box-negative-load" check that loads of 25.5 kg and -1 kg are refused.
+The `AutoMovieArchetypeBox.create` builds a carton lifted by two hand grips. `containerCases.ts` case "container-box-two-hand-grips" builds it with a 10 kg load and checks that the box stands on the floor with its stacking site on top, that the left and right grips sit on opposite side walls a box width apart, and that the front surface is as wide as the box. Cases "container-box-over-lifting-limit" and "container-box-negative-load" check that loads of 25.5 kg and -1 kg are refused. `AutoMovieArchetypeBox.test.ts` checks that a 25 kg load adds exactly to the carton's weight and that loads of 25.5 and -1 kg are refused under `load`, that a plain carton's two-hand grips stand halfway up and along each side wall facing out and span its depth with no handle parts, that asked-for side handles are held at their bars' middles clear of the walls, close round the bar and span the bar between mounts standing on the walls, and that the stacking top covers the whole lid and the front surface stands on the front face as tall as the box.
 
 # src/models/props/container/AutoMovieArchetypeCargoPod.ts#AutoMovieArchetypeCargoPod.create
 
@@ -66,7 +66,7 @@ The `AutoMovieArchetypeDrinkware.create` builds a bottle, cup or mug filled to a
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFeedingBottle.create` builds a baby's feeding bottle topped by its teat. `smallGoodsCases.ts` case "goods-feeding-bottle" checks that the bottle rests at height zero, that the teat's tip is at the bottle's height, and that a hand closes round a 6 cm barrel.
+The `AutoMovieArchetypeFeedingBottle.create` builds a baby's feeding bottle topped by its teat. `smallGoodsCases.ts` case "goods-feeding-bottle" checks that the bottle rests at height zero, that the teat's tip is at the bottle's height, and that a hand closes round a 6 cm barrel. `AutoMovieArchetypeFeedingBottle.test.ts` checks over three seeds that the teat stands on the barrel, that the grip sits at the barrel's middle along its whole length and round its diameter, and that the teat site is at the teat's tip.
 
 # src/models/props/container/AutoMovieArchetypeLiddedCase.ts#AutoMovieArchetypeLiddedCase.create
 
@@ -106,7 +106,7 @@ The `AutoMovieArchetypePlankCoffer.create` builds a plank coffer. `carrierCases.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePourVessel.create` builds a cup or pitcher that pours from its mouth and is held by a looped handle. `containerCases.ts` cases "container-cup" and "container-pitcher" check that each inside is open from the mouth down to the floor and that a finger passes the handle's loop.
+The `AutoMovieArchetypePourVessel.create` builds a cup or pitcher that pours from its mouth and is held by a looped handle. `containerCases.ts` cases "container-cup" and "container-pitcher" check that each inside is open from the mouth down to the floor and that a finger passes the handle's loop. `AutoMovieArchetypePourVessel.test.ts` checks that the floor stands on the ground with the wall closed on it and the mouth at the rim, that a pitcher pours over its spout's outer tip at the rim's height, and that each handle is held at mid-height on its bar behind the wall, closes round the bar, spans the clear loop between its stubs, and that each stub meets the bar's axis and reaches into the wall.
 
 # src/models/props/container/AutoMovieArchetypeScenicBasket.ts#AutoMovieArchetypeScenicBasket.create
 
