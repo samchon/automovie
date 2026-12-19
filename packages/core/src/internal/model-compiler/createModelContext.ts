@@ -7,8 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IModelContext } from "./IModelContext";
-import type { IModelForm } from "./IModelForm";
 import type { IModelMember } from "./IModelMember";
+import type { ModelFormCache } from "./ModelFormCache";
+import { ModelTable } from "./ModelTable";
 import { attemptModel } from "./attemptModel";
 import type { IModelBend } from "./bends/IModelBend";
 import { hingeModelBend } from "./bends/hingeModelBend";
@@ -30,7 +31,7 @@ import { repeatModelParts } from "./repeats/repeatModelParts";
  */
 export function createModelContext(
   declaration: IAutoMovieModelDeclaration,
-  forms: Map<string, IModelForm>,
+  forms: ModelFormCache,
 ): IModelContext {
   const errors: IAutoMovieArchetypeError[] = [];
   const members: Map<string, IModelMember> = new Map();
@@ -119,7 +120,7 @@ export function createModelContext(
     bends,
     forms,
     surfaces: new Map(),
-    rises: new Map(),
+    rises: new ModelTable(),
     scales: new Map(),
     errors,
   };

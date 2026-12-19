@@ -12,6 +12,7 @@ import { axisAngle } from "../rotation/quaternion/axisAngle";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { subtract } from "../vectors/vector3/subtract";
 import type { IModelContext } from "./IModelContext";
+import { ModelFormCache } from "./ModelFormCache";
 import { createModelContext } from "./createModelContext";
 import { placeModelAnchor } from "./placeModelAnchor";
 import { placeModelMembers } from "./placeModelMembers";
@@ -62,7 +63,7 @@ function find(anchor: IAutoMovieModelAnchor): IAutoMovieRigidTransform {
       parts: [BLOCK, POST, BALL, BLADE],
       physics: null,
     },
-    new Map(),
+    new ModelFormCache(),
   );
   placeModelMembers(context);
   assert.deepEqual(context.errors, []);

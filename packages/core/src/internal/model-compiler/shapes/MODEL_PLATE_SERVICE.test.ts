@@ -10,6 +10,7 @@ import { prepareCompose } from "../../rigid-transforms/rigidTransform/prepareCom
 import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
 import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
+import { ModelFormCache } from "../ModelFormCache";
 import { createModelContext } from "../createModelContext";
 import { MODEL_PLATE_SERVICE } from "./MODEL_PLATE_SERVICE";
 
@@ -38,7 +39,7 @@ function lay(
         connections: [],
         physics: null,
       },
-      new Map(),
+      new ModelFormCache(),
     ),
     undefined as unknown as IModelMember,
     {

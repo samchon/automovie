@@ -8,6 +8,7 @@ import { describe, it } from "vitest";
 import type { IModelContext } from "../IModelContext";
 import type { IModelForm } from "../IModelForm";
 import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
+import { ModelFormCache } from "../ModelFormCache";
 import { createModelContext } from "../createModelContext";
 import { formModelShape } from "../formModelShape";
 import { fragmentModel } from "./fragmentModel";
@@ -52,7 +53,7 @@ function declare(
       fragments,
       physics: null,
     } as Parameters<typeof createModelContext>[0],
-    new Map(),
+    new ModelFormCache(),
   );
   for (const member of context.members.values()) {
     member.form = formModelShape(member.id === "foot" ? foot : body);

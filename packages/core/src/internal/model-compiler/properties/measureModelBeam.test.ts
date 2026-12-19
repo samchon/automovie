@@ -45,7 +45,7 @@ function compile(
     ],
     physics: null,
   };
-  return compileModelDeclaration(declaration, new Map());
+  return compileModelDeclaration(declaration);
 }
 
 function refused(result: ReturnType<typeof compileModelDeclaration>): string {

@@ -10,7 +10,6 @@ import type {
 import type { IModelCompilation } from "./IModelCompilation";
 import type { IModelContacts } from "./IModelContacts";
 import type { IModelContext } from "./IModelContext";
-import type { IModelForm } from "./IModelForm";
 import type { IModelMatter } from "./IModelMatter";
 import type { IModelPublication } from "./IModelPublication";
 import type { IModelWeight } from "./IModelWeight";
@@ -35,12 +34,12 @@ import { ModelFormCache } from "./ModelFormCache";
  * returned alone and those after it together.
  *
  * @param forms The forms already computed, shared with nested models. A caller
- *   that compiles again after an edit passes the map it holds; otherwise the
+ *   that compiles again after an edit passes the cache it holds; otherwise the
  *   compilation starts its own.
  */
 export function compileModelDeclaration(
   declaration: IAutoMovieModelDeclaration,
-  forms: Map<string, IModelForm> = new ModelFormCache(),
+  forms: ModelFormCache = new ModelFormCache(),
 ): IAutoMovieResult<IModelCompilation, IAutoMovieArchetypeError, null> {
   const context: IModelContext = createModelContext(declaration, forms);
   const { errors } = context;

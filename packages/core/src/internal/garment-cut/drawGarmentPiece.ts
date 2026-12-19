@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { sameModelValue } from "../model-compiler/sameModelValue";
 import type { IGarmentDrawing } from "./IGarmentDrawing";
 import { bendGarmentCurve } from "./bendGarmentCurve";
 import { constructGarmentPoint } from "./constructGarmentPoint";
@@ -19,7 +20,7 @@ export function drawGarmentPiece(
   type Point = IAutoMovieGarmentDeclaration.Point;
   type Curve = IAutoMovieGarmentDeclaration.ICurve;
   const points: Map<string, IAutoMovieVector2> = new Map();
-  const crossings: Map<string, { curve: string; t: number }> = new Map();
+  const crossings: Map<string, { curve: Curve; t: number }> = new Map();
   const point = (p: Point): IAutoMovieVector2 =>
     typeof p === "string"
       ? points.get(p) ?? { x: NaN, y: NaN }
@@ -43,14 +44,16 @@ export function drawGarmentPiece(
           ? crossGarmentCurve(row, "x", read(construction.x))
           : crossGarmentCurve(row, "y", read(construction.y!));
     points.set(construction.id, bendGarmentCurve(row, t));
-    crossings.set(construction.id, { curve: JSON.stringify(construction.curve), t });
+    crossings.set(construction.id, { curve: construction.curve, t });
   }
   /** Where an end of a run lies on the curve it follows. */
   function place(curve: Curve, end: Point): number {
-    if (JSON.stringify(end) === JSON.stringify(curve.from)) return 0;
-    if (JSON.stringify(end) === JSON.stringify(curve.to)) return 1;
+    if (sameModelValue(end, curve.from)) return 0;
+    if (sameModelValue(end, curve.to)) return 1;
     const crossing = typeof end === "string" ? crossings.get(end) : undefined;
-    return crossing?.curve === JSON.stringify(curve) ? crossing.t : NaN;
+    return crossing !== undefined && sameModelValue(crossing.curve, curve)
+      ? crossing.t
+      : NaN;
   }
   return {
     lost: Array.from(points).flatMap(([id, { x, y }]) =>

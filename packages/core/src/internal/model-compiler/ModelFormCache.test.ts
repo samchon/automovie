@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IModelForm } from "./IModelForm";
-import { keyModelShape } from "./keyModelShape";
 import { measureModelFormCost } from "./measureModelFormCost";
 import { ModelFormCache } from "./ModelFormCache";
 
@@ -106,10 +105,9 @@ describe("modelFormCache", () => {
     assert.equal(measureModelFormCost(plain), cost);
     original.flagged = true;
     assert.equal(measureModelFormCost(plain), cost);
-    assert.notEqual(
-      keyModelShape({ shape: "strut", flagged: false }),
-      keyModelShape({ shape: "strut", flagged: true }),
-    );
+    const cache = new ModelFormCache(10_000);
+    cache.set({ shape: "strut", flagged: false }, plain);
+    assert.equal(cache.has({ shape: "strut", flagged: true }), false);
   });
 
   test("refuses a variable-width bigint instead of miscounting it", () => {
@@ -119,10 +117,43 @@ describe("modelFormCache", () => {
   });
 
   test("behavior-affecting booleans remain part of the content key", () => {
-    assert.notEqual(
-      keyModelShape({ shape: "strut", round: false }),
-      keyModelShape({ shape: "strut", round: true }),
+    const cache = new ModelFormCache(10_000);
+    cache.set({ shape: "strut", round: false }, form(1));
+    assert.equal(cache.has({ shape: "strut", round: true }), false);
+    assert.equal(cache.has({ shape: "strut", round: false }), true);
+  });
+
+  test("keys by structure, whatever order a record lists its fields in", () => {
+    const cache = new ModelFormCache(10_000);
+    const held: IModelForm = form(1);
+    cache.set({ type: "box", width: 0.2, depth: 0.4 }, held);
+    assert.equal(cache.get({ depth: 0.4, width: 0.2, type: "box" }), held);
+    assert.equal(
+      cache.get({ type: "box", width: 0.2, depth: 0.4, height: undefined }),
+      held,
     );
+    assert.equal(cache.has({ type: "box", width: 0.2 }), false);
+    assert.equal(cache.has([{ type: "box", width: 0.2, depth: 0.4 }]), false);
+    cache.set({ width: 0.2, depth: 0.4, type: "box" }, form(2));
+    assert.equal(cache.size, 1);
+    assert.equal(cache.get({ type: "box", width: 0.2, depth: 0.4 }), held);
+  });
+
+  test("reuse computes once per equal key and stores no refused form", () => {
+    const cache = new ModelFormCache(10_000);
+    let computed: number = 0;
+    const make = (): IModelForm => {
+      ++computed;
+      return form(1);
+    };
+    const first: IModelForm = cache.reuse({ shape: "box", size: [1, 2] }, make);
+    assert.equal(cache.reuse({ size: [1, 2], shape: "box" }, make), first);
+    assert.equal(computed, 1);
+    assert.notEqual(cache.reuse({ shape: "box", size: [2, 1] }, make), first);
+    assert.equal(computed, 2);
+    assert.equal(cache.reuse({ shape: "nested" }, () => null), null);
+    assert.equal(cache.has({ shape: "nested" }), false);
+    assert.equal(cache.size, 2);
   });
 
   test("admits only a nonnegative safe-integer capacity and leaves state unchanged on refusal", () => {
@@ -359,12 +390,20 @@ describe("modelFormCache", () => {
   });
 
   test("distinguishes signed zero, non-finite values and boolean content keys", () => {
-    const key = (value: unknown): string => keyModelShape({ value });
-    assert.notEqual(key(0), key(-0));
-    assert.notEqual(key(NaN), key(Number.POSITIVE_INFINITY));
-    assert.notEqual(key(Number.POSITIVE_INFINITY), key(Number.NEGATIVE_INFINITY));
-    assert.notEqual(key(null), key("null"));
-    assert.notEqual(key(false), key(true));
+    const pairs: Array<[unknown, unknown]> = [
+      [0, -0],
+      [NaN, Number.POSITIVE_INFINITY],
+      [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY],
+      [null, "null"],
+      [false, true],
+      [1, "1"],
+    ];
+    for (const [left, right] of pairs) {
+      const cache = new ModelFormCache(10_000);
+      cache.set({ value: left }, form(1));
+      assert.equal(cache.has({ value: left }), true, String(left));
+      assert.equal(cache.has({ value: right }), false, String(right));
+    }
   });
 });
 

@@ -14,6 +14,7 @@ import type { IModelBody } from "../IModelBody";
 import type { IModelCompilation } from "../IModelCompilation";
 import type { IModelContext } from "../IModelContext";
 import type { IModelWeight } from "../IModelWeight";
+import { ModelFormCache } from "../ModelFormCache";
 import { createModelContext } from "../createModelContext";
 import type { ModelOwnShape } from "../ModelOwnShape";
 import { formModelShape } from "../formModelShape";
@@ -54,7 +55,7 @@ function place(
       parts: parts.map(([element]) => element),
       physics: physics === null ? null : { material: "steel", ...physics },
     },
-    new Map(),
+    new ModelFormCache(),
   );
   for (const [element, position, rotation] of parts) {
     const member = context.members.get(element.id)!;

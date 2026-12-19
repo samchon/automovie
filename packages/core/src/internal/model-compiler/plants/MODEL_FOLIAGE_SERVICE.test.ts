@@ -52,7 +52,6 @@ function compile(
       physics: null,
       ...more,
     },
-    new Map(),
   );
 }
 

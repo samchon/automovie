@@ -21,8 +21,6 @@ import { createModelError } from "./createModelError";
 import { findModelMember } from "./findModelMember";
 import type { ModelOwnShape } from "./ModelOwnShape";
 import { formModelShape } from "./formModelShape";
-import { keyModelRise } from "./keyModelRise";
-import { keyModelShape } from "./keyModelShape";
 import type { IModelLaying } from "./IModelLaying";
 import { laidModelService } from "./laidModelService";
 import type { IModelLocation } from "./IModelLocation";
@@ -189,7 +187,7 @@ export function placeModelMembers(
     ].find(
       (anchor: IAutoMovieModelAnchor): boolean =>
         anchor.stands !== undefined &&
-        !context.rises.has(keyModelRise(anchor.stands)),
+        !context.rises.has(anchor.stands),
     )?.stands;
     if (stands !== undefined) {
       const hanging: IModelMember[] = openOf([stands.part]);
@@ -376,15 +374,14 @@ function formOf(
   const { drawn = false } = member.element!;
   const turns: number =
     shape.type === "torus" ? windModelTorus(context, shape) : 1;
-  const key: string = keyModelShape(
+  return context.forms.reuse(
     turns === 1 && !drawn ? shape : { shape, turns, drawn },
-  );
-  const known: IModelForm | undefined = context.forms.get(key);
-  if (known !== undefined) return known;
-  let form: IModelForm;
-  if (shape.type === "assembly") {
-    const nested = compileModelDeclaration(shape.model, context.forms);
-    if (!nested.success) {
+    (): IModelForm | null => {
+      if (shape.type !== "assembly")
+        return formModelShape(shape as ModelOwnShape, turns, drawn);
+      const nested = compileModelDeclaration(shape.model, context.forms);
+      if (nested.success)
+        return { solids: [], drawn: null, surface: null, nested: nested.value };
       for (const error of nested.errors)
         context.errors.push({
           ...error,
@@ -392,9 +389,6 @@ function formOf(
           path: `${member.id}/${error.path}`,
         });
       return null;
-    }
-    form = { solids: [], drawn: null, surface: null, nested: nested.value };
-  } else form = formModelShape(shape as ModelOwnShape, turns, drawn);
-  context.forms.set(key, form);
-  return form;
+    },
+  );
 }

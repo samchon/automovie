@@ -12,6 +12,7 @@ import { describe, it } from "vitest";
 
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import type { IModelContext } from "./IModelContext";
+import { ModelFormCache } from "./ModelFormCache";
 import { createModelContext } from "./createModelContext";
 import { placeModelMembers } from "./placeModelMembers";
 
@@ -50,7 +51,7 @@ function place(
 ): IModelContext {
   const context: IModelContext = createModelContext(
     declare(parts, connections),
-    new Map(),
+    new ModelFormCache(),
   );
   placeModelMembers(context);
   return context;
@@ -450,7 +451,7 @@ describe("placeModelMembers", () => {
         ),
         stands: true,
       },
-      new Map(),
+      new ModelFormCache(),
     );
     placeModelMembers(context);
     assert.ok(nclose(read(context, "leg", { y: -0.35 }).y, 0));
