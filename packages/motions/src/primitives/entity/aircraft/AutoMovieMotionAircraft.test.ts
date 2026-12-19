@@ -7,6 +7,7 @@ import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";

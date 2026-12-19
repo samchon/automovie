@@ -10,4 +10,4 @@ It calls no helper; it splits `side` from the props and writes the literal `{ ty
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanIntercept.take` keeps its promise: Motion primitive. It declares a one-handed catch of a prop in flight with `caught` and `secured` events; the Motion compiler solves the hand contact and momentum transfer. The intercept promise supports the catches and releases checked by `src/executable/cases/feature/catchFeatures.ts` (`catch-one-hand`, `catch-two-palms`) and `releaseFeatures.ts` (`release-held-ball`); no dedicated intercept case exists yet.
+AutoMovieMotionHumanIntercept.take: Motion primitive. It declares a one-handed catch of a prop in flight with `caught` and `secured` events; the Motion compiler solves the hand contact and momentum transfer. The public SDK test `packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanIntercept.test.ts` ("intercept take keeps the prop and a hand grip receiver") exercises `AutoMovieMotionHumanIntercept.take` directly and asserts that intercept take keeps the prop and a hand grip receiver.

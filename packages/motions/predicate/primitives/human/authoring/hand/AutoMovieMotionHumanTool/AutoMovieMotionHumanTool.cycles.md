@@ -10,4 +10,4 @@ It calls `src/internal/tool-use/declareHumanToolClock.ts#declareHumanToolClock` 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanTool.cycles` keeps its promise: Motion primitive. It returns a timed `reachArm` operation whose clock opens the tool's work and return; the Motion compiler plans the repeated stroke and reports each cycle contact. The tool promise is exercised through the held-tool SDK cases `tool-hammer`, `tool-saw`, `tool-stir` and `tool-screwdriver` in `src/executable/cases/feature/toolFeatures.ts`.
+AutoMovieMotionHumanTool.cycles: Motion primitive. It returns a timed `reachArm` operation whose clock opens the tool's work and return; the Motion compiler plans the repeated stroke and reports each cycle contact. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts` ("tool cycles declares the approach, contact count and recovery") exercises `AutoMovieMotionHumanTool.cycles` directly and asserts that tool cycles declares the approach, contact count and recovery.

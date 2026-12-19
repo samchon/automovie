@@ -10,4 +10,4 @@ Passes a literal slider request with default lanyard point and the cited frictio
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCannon.pullLanyard` keeps its promise: Composes the draw of the lanyard slider toggle through the affordance operation; the compiler solves the grip and pull stroke. The SDK case `cannon-pull-lanyard` in `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` exercises the firing hand gripping the lanyard toggle from `ready` to `strokeEnd`, the draw and recovery order and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanCannon.pullLanyard: Composes the draw of the lanyard slider toggle through the affordance operation; the compiler solves the grip and pull stroke. The public SDK test `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` ("cannon-pull-lanyard") exercises `AutoMovieMotionHumanCannon.pullLanyard` through the compiled cannon feature case.

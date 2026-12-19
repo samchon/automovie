@@ -10,4 +10,4 @@ It calls no helper and, after separating `sides`, emits the literal `{ type: "su
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanIntercept.give` keeps its promise: Motion primitive. It declares an open-handed stop that gives with a flying prop without catching it; the Motion compiler solves the contact surfaces and rebound. The intercept promise supports the catches and releases checked by `src/executable/cases/feature/catchFeatures.ts` (`catch-one-hand`, `catch-two-palms`) and `releaseFeatures.ts` (`release-held-ball`); no dedicated intercept case exists yet.
+AutoMovieMotionHumanIntercept.give: Motion primitive. It declares an open-handed stop that gives with a flying prop without catching it; the Motion compiler solves the contact surfaces and rebound. The public SDK test `packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanIntercept.test.ts` ("intercept give keeps the prop and an open surface receiver") exercises `AutoMovieMotionHumanIntercept.give` directly and asserts that intercept give keeps the prop and an open surface receiver.

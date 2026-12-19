@@ -10,4 +10,4 @@ It calls the compiler's `prepareTraceStart` service, which lays out the path thr
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanTrace.start` keeps its promise: Motion primitive. It names the first point of a path as an offset frame target for an approach goal, returning the Motion compiler's result from `src/internal/motion-compiler/path/prepareTraceStart.ts#prepareTraceStart`. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanTrace.start: Motion primitive. It names the first point of a path as an offset frame target for an approach goal, returning the Motion compiler's result from `src/internal/motion-compiler/path/prepareTraceStart.ts#prepareTraceStart`. The public SDK test `packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.test.ts` ("start reads the polyline") exercises `AutoMovieMotionHumanTrace.start` directly and asserts that start reads the polyline.

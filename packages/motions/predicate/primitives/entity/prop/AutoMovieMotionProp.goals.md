@@ -10,4 +10,4 @@ Appends a literal crossing watch record for the authored ball and goal, performi
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionProp.goals` keeps its promise: Returns the flight movement with an added crossing watch over the named ball and goal mouth; the compiler reports whether it enters. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionProp.goals: Returns the flight movement with an added crossing watch over the named ball and goal mouth; the compiler reports whether it enters. The public SDK test `packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts` ("goals watches the thrown ball through a fixed goal") exercises `AutoMovieMotionProp.goals` directly and asserts that goals watches the thrown ball through a fixed goal.

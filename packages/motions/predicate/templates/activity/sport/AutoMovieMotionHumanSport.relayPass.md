@@ -10,4 +10,4 @@ Delegates to playRelayPass, which writes literal offered or pushed targets from 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanSport.relayPass` keeps its promise: Composes the relay pass run, reach, pass and back phases with an offered or pushed hand goal, optional baton transfer to the partner and zone stay-between condition; the compiler solves the handover timing and reach. The SDK test coverage in `packages/motions/src/executable/cases/feature/relayFeatures.ts` (relayFeatures) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanSport.relayPass: Composes the relay pass run, reach, pass and back phases with an offered or pushed hand goal, optional baton transfer to the partner and zone stay-between condition; the compiler solves the handover timing and reach. The concrete case `sport-relay-pass` in `packages/motions/src/executable/cases/feature/relayFeatures.ts` exercises `AutoMovieMotionHumanSport.relayPass` through the public motion composition.

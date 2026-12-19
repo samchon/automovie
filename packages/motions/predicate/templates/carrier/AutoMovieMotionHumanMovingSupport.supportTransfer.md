@@ -10,4 +10,4 @@ Builds literal phase durations from approach, transfer and settle and forwards a
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanMovingSupport.supportTransfer` keeps its promise: Combines lift, lead, boarded phases with one board operation and transfer cuts through CARRIER_BOARDING; the compiler solves the deck transfer. The moving-support path shares the carrier support laws with `ride-motorcycle-seated` in `src/executable/cases/feature/rideFeatures.ts`; no dedicated SDK case yet drives this template.
+AutoMovieMotionHumanMovingSupport.supportTransfer: Combines lift, lead, boarded phases with one board operation and transfer cuts through CARRIER_BOARDING; the compiler solves the deck transfer. The public SDK test `packages/motions/src/templates/carrier/AutoMovieMotionHumanMovingSupport.test.ts` ("moving support supportTransfer refuses an unstaged destination deck") exercises `AutoMovieMotionHumanMovingSupport.supportTransfer` directly and asserts that moving support supportTransfer refuses an unstaged destination deck.

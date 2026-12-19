@@ -10,4 +10,4 @@ Maps authored furrows to literal work records with site share and the cited two-
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquineRide.plough` keeps its promise: Returns a drawn movement carrying furrow works with the share and right handle rests and coupling; the compiler solves the ploughing travel. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionEquineRide.plough: Returns a drawn movement carrying furrow works with the share and right handle rests and coupling; the compiler solves the ploughing travel. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride plough declares its furrows as drawn work") exercises `AutoMovieMotionEquineRide.plough` directly and asserts that equine ride plough declares its furrows as drawn work.

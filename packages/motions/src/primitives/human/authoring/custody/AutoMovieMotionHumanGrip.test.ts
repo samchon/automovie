@@ -52,3 +52,23 @@ test("grip driveTool keeps the tool angle, clearance and the mating sites", (): 
   assert.equal(operation.props.clearance, 0.01);
   assert.equal(operation.props.contact, "screw");
 });
+
+/** on declares the gripped site, hand, grip kind and closing instant. */
+test("grip on keeps the target site, hand and closing instant", (): void => {
+  const target = { type: "site", entity: "cup", site: "handle" };
+  const props = {
+    phases,
+    target,
+    side: "right",
+    grip: "power",
+    time: "grip",
+  } as unknown as Omit<Params<typeof AutoMovieMotionHumanGrip.on>, "beneath">;
+  const operation = call<{ type: string; props: Record<string, unknown> }>(
+    AutoMovieMotionHumanGrip.on(props),
+  );
+  assert.equal(operation.type, "gripOn");
+  assert.deepEqual(operation.props.target, target);
+  assert.equal(operation.props.side, "right");
+  assert.equal(operation.props.grip, "power");
+  assert.equal(operation.props.time, "grip");
+});

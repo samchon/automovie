@@ -10,4 +10,4 @@ It calls `src/internal/finger-acts/fingerActsCountMoney.ts#fingerActsCountMoney`
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanFingerActs.countMoney` keeps its promise: Motion template. It composes one held banknote or coin's placement on its fixed destination with the decisive `pieceCounted` release, through an approach, landed hold and release phase sequence. The SDK test coverage in `packages/motions/src/executable/cases/feature/fingerFeatures.ts` (finger-count-money) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanFingerActs.countMoney: Motion template. It composes one held banknote or coin's placement on its fixed destination with the decisive `pieceCounted` release, through an approach, landed hold and release phase sequence. The concrete case `finger-count-money` in `packages/motions/src/executable/cases/feature/fingerFeatures.ts` exercises `AutoMovieMotionHumanFingerActs.countMoney` through the public motion composition.

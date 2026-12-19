@@ -10,4 +10,4 @@ Delegates to steady with the authored turn fields intact, adding no wind-angle o
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionSail.turn` keeps its promise: Returns an entity movement declaring a sailing tack or jibe through the wind with an authored turn; the compiler solves the turning hull. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionSail.turn: Returns an entity movement declaring a sailing tack or jibe through the wind with an authored turn; the compiler solves the turning hull. The public SDK test `packages/motions/src/primitives/entity/vehicle/AutoMovieMotionSail.test.ts` ("a sail turn brings the hull around to the authored heading") exercises `AutoMovieMotionSail.turn` directly and asserts that a sail turn brings the hull around to the authored heading.

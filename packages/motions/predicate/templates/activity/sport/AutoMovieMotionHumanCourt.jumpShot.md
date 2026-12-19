@@ -10,4 +10,4 @@ Delegates to playCourtShot and declareCourtShot, which write literal default ape
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCourt.jumpShot` keeps its promise: Composes a two-foot jump shot with gather, takeoff, release, follow, touchdown and stood phases, lifted held ball and release toward target; the compiler solves the jump, arm and ball flight. The SDK test coverage in `packages/motions/src/executable/cases/feature/courtFeatures.ts` (courtFeatures) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanCourt.jumpShot: Composes a two-foot jump shot with gather, takeoff, release, follow, touchdown and stood phases, lifted held ball and release toward target; the compiler solves the jump, arm and ball flight. The concrete case `court-jump-shot` in `packages/motions/src/executable/cases/feature/courtFeatures.ts` exercises `AutoMovieMotionHumanCourt.jumpShot` through the public motion composition.

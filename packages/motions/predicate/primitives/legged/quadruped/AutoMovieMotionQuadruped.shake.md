@@ -10,4 +10,4 @@ Builds literal stand keys at the authored window start and end plus a one-elemen
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionQuadruped.shake` keeps its promise: Returns a legged-pose declaration holding a square stand while selected links roll about their twist axes; the compiler animates the shake. The quadruped posture acts share the legged path checked by `src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts`, which verifies tempo refusal and changes in plan and pose; no dedicated SDK case yet drives this posture act.
+AutoMovieMotionQuadruped.shake: Returns a legged-pose declaration holding a square stand while selected links roll about their twist axes; the compiler animates the shake. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("quadruped act %s compiles its posture keys", row `shake`) exercises `AutoMovieMotionQuadruped.shake` directly and asserts that quadruped act shake compiles its posture keys.

@@ -10,4 +10,4 @@ Flattens the authored trips into literal shut, depart, arrive and open track rec
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionFixture.elevator` keeps its promise: Returns an entity movement placing an elevator and declaring per-trip door and car track profiles with rated limits; the compiler drives the elevator. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionFixture.elevator: Returns an entity movement placing an elevator and declaring per-trip door and car track profiles with rated limits; the compiler drives the elevator. The public SDK test `packages/motions/src/primitives/entity/fixture/AutoMovieMotionFixture.test.ts` ("an elevator rides between its landings and moves the doors at each stop") exercises `AutoMovieMotionFixture.elevator` directly and asserts that an elevator rides between its landings and moves the doors at each stop.

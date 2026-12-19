@@ -10,4 +10,4 @@ Delegates to playPropCue, which writes literal approach, hold and recover phases
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanStageFight.propCue` keeps its promise: Composes an overlay custody move of the held prop to its display pose and back as entered; the compiler solves the arm and prop path. The namespace SDK cases in `packages/motions/src/executable/cases/feature/stageFightFeatures.ts` (stageFightFeatures) exercise the shared template behavior and motion bounds of joint limits, clearance, continuity and determinism; no dedicated case yet drives this function's own options.
+AutoMovieMotionHumanStageFight.propCue: Composes an overlay custody move of the held prop to its display pose and back as entered; the compiler solves the arm and prop path. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStageFight.test.ts` ("propCue prepares the held cup display pose and restore") exercises `AutoMovieMotionHumanStageFight.propCue` directly and asserts that propCue prepares the held cup display pose and restore.

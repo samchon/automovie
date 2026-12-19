@@ -10,4 +10,4 @@ Writes literal sit and stand key records with optional authored seated turns, co
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionQuadruped.stand` keeps its promise: Returns a legged-pose declaration rising from seated haunches to a square stand between authored instants; the compiler solves the rise. The quadruped posture acts share the legged path checked by `src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts`, which verifies tempo refusal and changes in plan and pose; no dedicated SDK case yet drives this posture act.
+AutoMovieMotionQuadruped.stand: Returns a legged-pose declaration rising from seated haunches to a square stand between authored instants; the compiler solves the rise. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("quadruped act %s compiles its posture keys", row `stand`) exercises `AutoMovieMotionQuadruped.stand` directly and asserts that quadruped act stand compiles its posture keys.

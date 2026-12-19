@@ -10,4 +10,4 @@ Builds a literal wings travel record with duty one from the authored mode and wi
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionInvertebrate.insectWings` keeps its promise: Returns an entity movement declaring mirrored wing strokes with the authored mode; the compiler animates flutter, hover or spread wings. The SDK test coverage in `packages/motions/src/primitives/legged/invertebrate/AutoMovieMotionInvertebrate.test.ts` (a hover stroke sweeps the stock bee) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionInvertebrate.insectWings: Returns an entity movement declaring mirrored wing strokes with the authored mode; the compiler animates flutter, hover or spread wings. The public SDK test `packages/motions/src/primitives/legged/invertebrate/AutoMovieMotionInvertebrate.test.ts` ("a hover stroke sweeps the stock bee") exercises `AutoMovieMotionInvertebrate.insectWings` directly and asserts that a hover stroke sweeps the stock bee.

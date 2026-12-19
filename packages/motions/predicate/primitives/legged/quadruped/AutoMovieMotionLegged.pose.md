@@ -10,4 +10,4 @@ Returns type leggedPose with the authored pose props spread untouched, evaluatin
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionLegged.pose` keeps its promise: Returns a literal legged-pose movement declaration carrying keyed postures, reaches and shakes over planted feet; the compiler fits the posed entity. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionLegged.pose: Returns a literal legged-pose movement declaration carrying keyed postures, reaches and shakes over planted feet; the compiler fits the posed entity. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("legged pose compiles authored keys on the horse rig") exercises `AutoMovieMotionLegged.pose` directly and asserts that legged pose compiles authored keys on the horse rig.

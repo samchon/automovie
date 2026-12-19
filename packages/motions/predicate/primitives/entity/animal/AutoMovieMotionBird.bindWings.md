@@ -10,4 +10,4 @@ Attaches the authored wings to a literal widings travel record and forwards the 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionBird.bindWings` keeps its promise: Returns an entity movement combining a supplied course with wing-beat travel data; the compiler animates wings along that course. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionBird.bindWings: Returns an entity movement combining a supplied course with wing-beat travel data; the compiler animates wings along that course. The public SDK test `packages/motions/src/primitives/entity/animal/AutoMovieMotionBird.test.ts` ("bindWings plays the authored wingbeat over a supplied course") exercises `AutoMovieMotionBird.bindWings` directly and asserts that bindWings plays the authored wingbeat over a supplied course.

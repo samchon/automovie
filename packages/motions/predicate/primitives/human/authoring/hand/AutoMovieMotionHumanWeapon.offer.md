@@ -10,4 +10,4 @@ Builds the literal offerLimb object by forwarding props, with no pose read, help
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanWeapon.offer` keeps its promise: Returns only the offerLimb part declaration from its props; the compiler handles where the limb stops on another body. No dedicated valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanWeapon.offer: Returns only the offerLimb part declaration from its props; the compiler handles where the limb stops on another body. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanWeapon.test.ts` ("weapon offer keeps the offered limb and interval") exercises `AutoMovieMotionHumanWeapon.offer` directly and asserts that weapon offer keeps the offered limb and interval.

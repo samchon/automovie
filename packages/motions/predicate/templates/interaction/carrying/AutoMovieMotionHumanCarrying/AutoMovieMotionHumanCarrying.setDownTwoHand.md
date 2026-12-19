@@ -10,4 +10,4 @@ It calls `src/internal/carrying/prepareHumanTabletopMove.ts#prepareHumanTabletop
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCarrying.setDownTwoHand` keeps its promise: Motion template. It composes a straight two-handed lowering to an authored height and releases both hands at `arrive`, using the rigid two-hand carry template with its release flag set. The SDK test coverage in `packages/motions/src/executable/cases/feature/carryingFeatures.ts` (carry-set-down-two-hand) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanCarrying.setDownTwoHand: Motion template. It composes a straight two-handed lowering to an authored height and releases both hands at `arrive`, using the rigid two-hand carry template with its release flag set. The concrete case `carry-set-down-two-hand` in `packages/motions/src/executable/cases/feature/carryingFeatures.ts` exercises `AutoMovieMotionHumanCarrying.setDownTwoHand` through the public motion composition.

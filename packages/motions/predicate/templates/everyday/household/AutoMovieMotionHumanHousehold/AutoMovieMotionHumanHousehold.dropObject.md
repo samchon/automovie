@@ -10,4 +10,4 @@ It calls `src/internal/prop-custody/prepareHumanDroppedObject.ts#prepareHumanDro
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanHousehold.dropObject` keeps its promise: Motion template. It composes a held prop's release into flight with inherited velocity at `dropped` and a relaxing hand shape over the remaining open phase, decisive at `dropped`. The SDK test coverage in `packages/motions/src/executable/cases/feature/releaseFeatures.ts` (release-dropped-cup) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanHousehold.dropObject: Motion template. It composes a held prop's release into flight with inherited velocity at `dropped` and a relaxing hand shape over the remaining open phase, decisive at `dropped`. The concrete case `release-dropped-cup` in `packages/motions/src/executable/cases/feature/releaseFeatures.ts` exercises `AutoMovieMotionHumanHousehold.dropObject` through the public motion composition.

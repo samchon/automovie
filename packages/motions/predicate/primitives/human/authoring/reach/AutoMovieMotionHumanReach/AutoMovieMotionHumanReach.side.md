@@ -10,4 +10,4 @@ It calls no helper and returns the `sided` operation carrying the given rule and
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanReach.side` keeps its promise: Motion primitive. It declares a sided operation with a strain rule and the left and right alternatives; the Motion compiler compares the goals and chooses the hand. The SDK test coverage in `packages/motions/src/executable/cases/feature/reachArmFeatures.ts` (reach-side-nearer-hand) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanReach.side: Motion primitive. It declares a sided operation with a strain rule and the left and right alternatives; the Motion compiler compares the goals and chooses the hand. The concrete case `reach-side-nearer-hand` in `packages/motions/src/executable/cases/feature/reachArmFeatures.ts` exercises `AutoMovieMotionHumanReach.side` through the public motion composition.

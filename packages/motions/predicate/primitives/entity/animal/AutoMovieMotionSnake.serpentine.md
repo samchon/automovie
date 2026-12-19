@@ -10,4 +10,4 @@ Builds the literal wave travel with the X plane and a serpenoid shape from windi
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionSnake.serpentine` keeps its promise: Returns an entity movement declaring a lateral serpenoid body wave in XZ; the compiler evaluates the wave along the snake's links. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionSnake.serpentine: Returns an entity movement declaring a lateral serpenoid body wave in XZ; the compiler evaluates the wave along the snake's links. The public SDK test `packages/motions/src/primitives/entity/animal/AutoMovieMotionSnake.test.ts` ("the serpentine pose undulates the stock snake archetype on its own hinges") exercises `AutoMovieMotionSnake.serpentine` directly and asserts that the serpentine pose undulates the stock snake archetype on its own hinges.

@@ -10,4 +10,4 @@ Adds the literal advance lunge override to the authored params and delegates to 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanStrike.lunge` keeps its promise: Composes a thrust with a leading-foot lunge and recovery through the blade attack declaration; the compiler solves the arm, step and contact. The namespace SDK cases in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` (strike-punch-straight, strike-punch-beyond-reach) exercise the shared template behavior and motion bounds of joint limits, clearance, continuity and determinism; no dedicated case yet drives this function's own options.
+AutoMovieMotionHumanStrike.lunge: Composes a thrust with a leading-foot lunge and recovery through the blade attack declaration; the compiler solves the arm, step and contact. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.blade.test.ts` ("strike blade row %s prepares its authored stroke", row `lunge`) exercises `AutoMovieMotionHumanStrike.lunge` directly and asserts that strike blade row lunge prepares its authored stroke.

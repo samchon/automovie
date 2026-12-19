@@ -10,4 +10,4 @@ Wraps the authored pair, lag, opposition and clock fields in a literal stride tr
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionCrab.metachronal` keeps its promise: Returns an entity movement declaring a metachronal stepping wave over the authored four foot pairs; the compiler orders the footfalls. The invertebrate legged laws are checked by `src/primitives/legged/invertebrate/AutoMovieMotionInvertebrate.test.ts`; no dedicated SDK case yet drives this crab gait.
+AutoMovieMotionCrab.metachronal: Returns an entity movement declaring a metachronal stepping wave over the authored four foot pairs; the compiler orders the footfalls. The public SDK test `packages/motions/src/primitives/legged/invertebrate/AutoMovieMotionCrab.test.ts` ("metachronal times a stepping wave from the hind pair to the front") exercises `AutoMovieMotionCrab.metachronal` directly and asserts that metachronal times a stepping wave from the hind pair to the front.

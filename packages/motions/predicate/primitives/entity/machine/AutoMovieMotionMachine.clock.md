@@ -10,4 +10,4 @@ Maps the authored tick list to literal track records naming tickN finishes, with
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionMachine.clock` keeps its promise: Returns an entity movement placing the machine and declaring each clock tick as a minimum-jerk motor track; the compiler steps the hands. The SDK test coverage in `packages/motions/src/primitives/entity/machine/AutoMovieMotionMachine.test.ts` (a clock steps its motor through each tick) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionMachine.clock: Returns an entity movement placing the machine and declaring each clock tick as a minimum-jerk motor track; the compiler steps the hands. The public SDK test `packages/motions/src/primitives/entity/machine/AutoMovieMotionMachine.test.ts` ("a clock steps its motor through each tick") exercises `AutoMovieMotionMachine.clock` directly and asserts that a clock steps its motor through each tick.

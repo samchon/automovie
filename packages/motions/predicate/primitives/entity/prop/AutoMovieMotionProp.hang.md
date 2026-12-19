@@ -10,4 +10,4 @@ Constructs the literal hip seat record from the body profile reference and autho
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionProp.hang` keeps its promise: Returns a mate movement hanging the carrier at the wearer's hip on the belt line clear of the pelvis; the compiler places the hang from the body. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionProp.hang: Returns a mate movement hanging the carrier at the wearer's hip on the belt line clear of the pelvis; the compiler places the hang from the body. The public SDK test `packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts` ("hang places a carrier at the wearer") exercises `AutoMovieMotionProp.hang` directly and asserts that hang places a carrier at the wearer.

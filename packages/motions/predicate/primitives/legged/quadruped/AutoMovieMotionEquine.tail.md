@@ -10,4 +10,4 @@ Selects literal raised 40 or clamped -15 turns for held carriages, or a keyed de
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquine.tail` keeps its promise: Returns a keyed legged-pose declaration holding the tail raised or clamped, or shaking it once a second at 30 degrees; the compiler fits the tail motion. The equine legged-pose shared laws are exercised by the horse cases in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` and the tempo cases in `AutoMovieMotionLegged.test.ts`; no dedicated SDK case yet drives this halted act through the public performance.
+AutoMovieMotionEquine.tail: Returns a keyed legged-pose declaration holding the tail raised or clamped, or shaking it once a second at 30 degrees; the compiler fits the tail motion. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `tail`) exercises `AutoMovieMotionEquine.tail` directly and asserts that equine act tail compiles over its authored phases.

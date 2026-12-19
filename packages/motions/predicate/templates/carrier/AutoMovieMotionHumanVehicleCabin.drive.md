@@ -10,4 +10,4 @@ Passes the authored wheel, mirror and selector references with literal scan and 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanVehicleCabin.drive` keeps its promise: Composes the seated ride, steering-rim grip, mirror look and selector swing through operateCabin and CARRIED_RIDE; the compiler solves the cabin performance. The vehicle cabin shares the carrier support path checked by `carrier-car-get-in` in `src/executable/cases/feature/carrierFeatures.ts` and `ride-motorcycle-seated` in `rideFeatures.ts`; no dedicated cabin case exists yet.
+AutoMovieMotionHumanVehicleCabin.drive: Composes the seated ride, steering-rim grip, mirror look and selector swing through operateCabin and CARRIED_RIDE; the compiler solves the cabin performance. The public SDK test `packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleCabin.test.ts` ("vehicle cabin drive refuses an unstaged car cabin") exercises `AutoMovieMotionHumanVehicleCabin.drive` directly and asserts that vehicle cabin drive refuses an unstaged car cabin.

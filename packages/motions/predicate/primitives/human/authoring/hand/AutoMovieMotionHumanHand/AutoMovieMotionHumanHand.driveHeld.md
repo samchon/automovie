@@ -10,4 +10,4 @@ It uses no helper and returns the literal `handDriveHeld` operation from its pro
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanHand.driveHeld` keeps its promise: Motion primitive. It declares one finger driving a held prop's hinge or slider between the named instants; the Motion compiler solves the digit and articulation path. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanHand.driveHeld: Motion primitive. It declares one finger driving a held prop's hinge or slider between the named instants; the Motion compiler solves the digit and articulation path. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand driveHeld keeps the held prop, digit joint and interval") exercises `AutoMovieMotionHumanHand.driveHeld` directly and asserts that hand driveHeld keeps the held prop, digit joint and interval.

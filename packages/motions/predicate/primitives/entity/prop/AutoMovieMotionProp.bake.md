@@ -10,4 +10,4 @@ Builds literal profile bodies through local placed and level helpers and sets en
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionProp.bake` keeps its promise: Returns a rigid movement declaring a fixed playing surface, a moving ball and target rigid profiles on a level floor; the compiler simulates the rollout. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionProp.bake: Returns a rigid movement declaring a fixed playing surface, a moving ball and target rigid profiles on a level floor; the compiler simulates the rollout. The public SDK test `packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts` ("articulate moves each named link along its track and holds the end") exercises `AutoMovieMotionProp.bake` directly and asserts that articulate moves each named link along its track and holds the end.

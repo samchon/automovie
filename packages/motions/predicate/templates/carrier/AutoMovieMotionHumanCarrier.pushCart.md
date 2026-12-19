@@ -10,4 +10,4 @@ Selects a literal kept offset or world target from the optional floor mark and a
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCarrier.pushCart` keeps its promise: Combines the forward push walk, carrier custody path and retained or released cuts through CARRIER_WALK; the compiler solves the pushing motion. The carrier support path is exercised by the car-entry SDK case `carrier-car-get-in` in `src/executable/cases/feature/carrierFeatures.ts`; this template has no dedicated case of its own yet.
+AutoMovieMotionHumanCarrier.pushCart: Combines the forward push walk, carrier custody path and retained or released cuts through CARRIER_WALK; the compiler solves the pushing motion. The public SDK test `packages/motions/src/templates/carrier/AutoMovieMotionHumanCarrier.test.ts` ("carrier pushCart refuses an unstaged forward cart") exercises `AutoMovieMotionHumanCarrier.pushCart` directly and asserts that carrier pushCart refuses an unstaged forward cart.

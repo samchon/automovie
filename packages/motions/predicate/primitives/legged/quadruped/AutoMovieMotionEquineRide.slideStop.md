@@ -10,4 +10,4 @@ Builds a literal slide record naming both hind effectors around the authored sli
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquineRide.slideStop` keeps its promise: Returns a legged slide summary sliding both hind hooves under the body to a halt; the compiler solves the stopping slide. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionEquineRide.slideStop: Returns a legged slide summary sliding both hind hooves under the body to a halt; the compiler solves the stopping slide. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride slideStop compiles the hind hoof slide") exercises `AutoMovieMotionEquineRide.slideStop` directly and asserts that equine ride slideStop compiles the hind hoof slide.

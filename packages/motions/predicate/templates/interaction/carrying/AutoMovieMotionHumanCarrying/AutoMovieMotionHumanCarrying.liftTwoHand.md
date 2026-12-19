@@ -10,4 +10,4 @@ It calls `src/internal/carrying/prepareHumanTabletopMove.ts#prepareHumanTabletop
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCarrying.liftTwoHand` keeps its promise: Motion template. It composes a straight two-handed lift by constructing a proportional Y frame target from the authored height and binding it to the rigid two-hand carry template over the given seconds. The SDK test coverage in `packages/motions/src/executable/cases/feature/carryingFeatures.ts` (carry-lift-two-hand) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanCarrying.liftTwoHand: Motion template. It composes a straight two-handed lift by constructing a proportional Y frame target from the authored height and binding it to the rigid two-hand carry template over the given seconds. The concrete case `carry-lift-two-hand` in `packages/motions/src/executable/cases/feature/carryingFeatures.ts` exercises `AutoMovieMotionHumanCarrying.liftTwoHand` through the public motion composition.

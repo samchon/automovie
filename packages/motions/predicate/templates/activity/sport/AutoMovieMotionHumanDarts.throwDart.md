@@ -10,4 +10,4 @@ Writes literal phase durations from the authored seconds, joint key declarations
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanDarts.throwDart` keeps its promise: Composes the authored prepare, deliver, release, follow and recover throw with arm joint keys, dart launch toward the board and opening hand; the compiler solves the arm path, release and dart flight. The SDK test coverage in `packages/motions/src/executable/cases/feature/dartFeatures.ts` (darts-throw-right) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanDarts.throwDart: Composes the authored prepare, deliver, release, follow and recover throw with arm joint keys, dart launch toward the board and opening hand; the compiler solves the arm path, release and dart flight. The concrete case `darts-throw-right` in `packages/motions/src/executable/cases/feature/dartFeatures.ts` exercises `AutoMovieMotionHumanDarts.throwDart` through the public motion composition.

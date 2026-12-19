@@ -10,4 +10,4 @@ It calls no helper beyond cloning the constant table `src/internal/trace-timing/
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanTrace.amplitude` keeps its promise: Motion primitive. It exposes the declared variation range for a traced path's size, with nominal one and the novice and elite scatter; the Motion compiler applies the variation axis when prepared. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanTrace.amplitude: Motion primitive. It exposes the declared variation range for a traced path's size, with nominal one and the novice and elite scatter; the Motion compiler applies the variation axis when prepared. The public SDK test `packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.test.ts` ("amplitude returns a fresh nominal trace range with its path scatter") exercises `AutoMovieMotionHumanTrace.amplitude` directly and asserts that amplitude returns a fresh nominal trace range with its path scatter.

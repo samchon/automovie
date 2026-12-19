@@ -10,4 +10,4 @@ Merges literal edge strike, from forehand and tip strike overrides over the auth
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanMelee.clubSwing` keeps its promise: Composes a level club swing from the club-hand side through Fencing.cut with strike tip and edge; the compiler solves the swing and contact. The SDK test coverage in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` (weapon-guard-low-then-high) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanMelee.clubSwing: Composes a level club swing from the club-hand side through Fencing.cut with strike tip and edge; the compiler solves the swing and contact. The concrete case `weapon-club-swing` in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` exercises `AutoMovieMotionHumanMelee.clubSwing` through the public motion composition.

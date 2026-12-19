@@ -10,4 +10,4 @@ Builds the literal trajectory course from props and attaches declarePropeller's 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionAircraft.along` keeps its promise: Returns an entity movement with an authored trajectory course and optional cruise propeller; the compiler fits the trajectory motion. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionAircraft.along: Returns an entity movement with an authored trajectory course and optional cruise propeller; the compiler fits the trajectory motion. The public SDK test `packages/motions/src/primitives/entity/aircraft/AutoMovieMotionAircraft.test.ts` ("along carries the aircraft along its trajectory at cruise propeller speed") exercises `AutoMovieMotionAircraft.along` directly and asserts that along carries the aircraft along its trajectory at cruise propeller speed.

@@ -10,4 +10,4 @@ Writes the fixed pass descriptors and computes each pass window from the authore
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquine.tie` keeps its promise: Returns a hitch movement declaring the authored halter-hitch rope passes with start and end times; the compiler schedules and solves the rope passes. The equine legged-pose shared laws are exercised by the horse cases in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` and the tempo cases in `AutoMovieMotionLegged.test.ts`; no dedicated SDK case yet drives this halted act through the public performance.
+AutoMovieMotionEquine.tie: Returns a hitch movement declaring the authored halter-hitch rope passes with start and end times; the compiler schedules and solves the rope passes. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act tie declares a locked halter hitch with the authored passes") exercises `AutoMovieMotionEquine.tie` directly and asserts that equine act tie declares a locked halter hitch with the authored passes.

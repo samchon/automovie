@@ -10,4 +10,4 @@ Delegates to playHeader, which writes literal phase durations, a facing vector a
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanSport.header` keeps its promise: Composes trunk hinge and head drive through the ball toward the target with a ball deflection effect; the compiler solves the heading contact and body balance. The SDK test coverage in `packages/motions/src/executable/cases/feature/sportStrikeFeatures.ts` (sport-header) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanSport.header: Composes trunk hinge and head drive through the ball toward the target with a ball deflection effect; the compiler solves the heading contact and body balance. The concrete case `ball-header` in `packages/motions/src/executable/cases/ballStrikeCases.ts` exercises `AutoMovieMotionHumanSport.header` through the public motion composition.

@@ -10,4 +10,4 @@ Forwards the spray props into the literal fluid record, performing no particle o
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionWave.spray` keeps its promise: Returns a fluid movement declaring spray over a placed water patch from an authored cue; the compiler stages the spray. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionWave.spray: Returns a fluid movement declaring spray over a placed water patch from an authored cue; the compiler stages the spray. The public SDK test `packages/motions/src/primitives/entity/aquatic/AutoMovieMotionWave.test.ts` ("spray advances the authored fluid domain with its spray emitter") exercises `AutoMovieMotionWave.spray` directly and asserts that spray advances the authored fluid domain with its spray emitter.

@@ -10,4 +10,4 @@ Writes a literal facing record with the authored window and signed angle selecte
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquineRide.twoTrack` keeps its promise: Returns a legged figure facing summary whose heading leans toward the named side by the authored angle; the compiler animates the sideways forward travel. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionEquineRide.twoTrack: Returns a legged figure facing summary whose heading leans toward the named side by the authored angle; the compiler animates the sideways forward travel. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride twoTrack compiles the angled body through its window") exercises `AutoMovieMotionEquineRide.twoTrack` directly and asserts that equine ride twoTrack compiles the angled body through its window.

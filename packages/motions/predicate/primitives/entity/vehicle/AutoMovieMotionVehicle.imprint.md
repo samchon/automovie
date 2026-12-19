@@ -10,4 +10,4 @@ Wraps the authored imprint settings in a literal displacement record, evaluating
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionVehicle.imprint` keeps its promise: Returns a surface movement declaring tyre tracks pressed from selected wheel contacts; the compiler imprints the road. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionVehicle.imprint: Returns a surface movement declaring tyre tracks pressed from selected wheel contacts; the compiler imprints the road. The public SDK test `packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts` ("imprint declares tyre tracks from the driving source at each contact") exercises `AutoMovieMotionVehicle.imprint` directly and asserts that imprint declares tyre tracks from the driving source at each contact.

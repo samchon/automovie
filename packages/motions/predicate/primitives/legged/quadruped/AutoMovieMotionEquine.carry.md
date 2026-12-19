@@ -10,4 +10,4 @@ Looks up the authored neck and head pair in EQUINE_CARRIAGES and writes literal 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquine.carry` keeps its promise: Returns a keyed stand declaration with authored neck and head carriage turns for a doze, flehmen or yawn; the compiler fits the posture. The equine legged-pose shared laws are exercised by the horse cases in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` and the tempo cases in `AutoMovieMotionLegged.test.ts`; no dedicated SDK case yet drives this halted act through the public performance.
+AutoMovieMotionEquine.carry: Returns a keyed stand declaration with authored neck and head carriage turns for a doze, flehmen or yawn; the compiler fits the posture. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `carry`) exercises `AutoMovieMotionEquine.carry` directly and asserts that equine act carry compiles over its authored phases.

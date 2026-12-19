@@ -10,4 +10,4 @@ Wraps the authored wake settings directly as a literal displacement object, with
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionSail.prepareWake` keeps its promise: Returns a surface movement declaring a hull-relative wake behind a boat at constant speed; the compiler evaluates the wake surface. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionSail.prepareWake: Returns a surface movement declaring a hull-relative wake behind a boat at constant speed; the compiler evaluates the wake surface. The public SDK test `packages/motions/src/primitives/entity/vehicle/AutoMovieMotionSail.test.ts` ("a prepared wake raises the bow crest behind the moving hull") exercises `AutoMovieMotionSail.prepareWake` directly and asserts that a prepared wake raises the bow crest behind the moving hull.

@@ -10,4 +10,4 @@ It calls `src/internal/carrying/prepareHumanLoadedWalk.ts#prepareHumanLoadedWalk
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCarrying.walkWithLoad` keeps its promise: Motion template. It composes a load-carrying walk by declaring a `travel` base, load-dependent custody, arm or push operations and a balance lean-into term over split lift and held phases. The SDK test coverage in `packages/motions/src/executable/cases/feature/carryingFeatures.ts` (carry-set-down-two-hand) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanCarrying.walkWithLoad: Motion template. It composes a load-carrying walk by declaring a `travel` base, load-dependent custody, arm or push operations and a balance lean-into term over split lift and held phases. The concrete case `carry-walk-with-load-mass-omitted` in `packages/motions/src/executable/cases/feature/carryingFeatures.ts` exercises `AutoMovieMotionHumanCarrying.walkWithLoad` through the public motion composition.

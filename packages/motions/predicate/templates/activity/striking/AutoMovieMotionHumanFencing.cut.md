@@ -10,4 +10,4 @@ Defaults the authored from field to above and delegates to playBladeAttack, whic
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanFencing.cut` keeps its promise: Composes the cut phases, blade strike operand and optional support grip in the chosen cut line; the compiler solves the blade path and contact. The SDK cases in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` (weapon-guard-low-then-high) exercise this declaration through the compiled template paths that use it, including the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanFencing.cut: Composes the cut phases, blade strike operand and optional support grip in the chosen cut line; the compiler solves the blade path and contact. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.remaining.test.ts` ("fencing cut refuses an unheld blade before cutting at the target") exercises `AutoMovieMotionHumanFencing.cut` directly and asserts that fencing cut refuses an unheld blade before cutting at the target.

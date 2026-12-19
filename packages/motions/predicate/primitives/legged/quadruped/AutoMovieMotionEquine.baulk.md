@@ -10,4 +10,4 @@ Calls shift with literal back 0.12 m and down 0.02 m values, without computing t
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquine.baulk` keeps its promise: Returns the keyed legged-pose declaration for bracing back and down against forward travel; the compiler fits the braced support. The equine legged-pose shared laws are exercised by the horse cases in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` and the tempo cases in `AutoMovieMotionLegged.test.ts`; no dedicated SDK case yet drives this halted act through the public performance.
+AutoMovieMotionEquine.baulk: Returns the keyed legged-pose declaration for bracing back and down against forward travel; the compiler fits the braced support. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `baulk`) exercises `AutoMovieMotionEquine.baulk` directly and asserts that equine act baulk compiles over its authored phases.

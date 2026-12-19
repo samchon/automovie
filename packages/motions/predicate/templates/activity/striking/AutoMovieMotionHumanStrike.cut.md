@@ -10,4 +10,4 @@ Defaults from to above and delegates to playBladeAttack, which writes literal li
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanStrike.cut` keeps its promise: Composes a downward cut from above with blade strike, optional support grip and recovery phases; the compiler solves the blade path and contact. The namespace SDK cases in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` (strike-punch-straight, strike-punch-beyond-reach) exercise the shared template behavior and motion bounds of joint limits, clearance, continuity and determinism; no dedicated case yet drives this function's own options.
+AutoMovieMotionHumanStrike.cut: Composes a downward cut from above with blade strike, optional support grip and recovery phases; the compiler solves the blade path and contact. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.blade.test.ts` ("strike blade row %s prepares its authored stroke", row `cut`) exercises `AutoMovieMotionHumanStrike.cut` directly and asserts that strike blade row cut prepares its authored stroke.

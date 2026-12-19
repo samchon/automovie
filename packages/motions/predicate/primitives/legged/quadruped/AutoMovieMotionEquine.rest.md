@@ -10,4 +10,4 @@ Builds literal stand keys with a rest-frame reach to z 0.05 and a zero bear shar
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquine.rest` keeps its promise: Returns a keyed stand declaration resting one hind limb on its toe while the other bears the hindquarters; the compiler fits the support. The equine legged-pose shared laws are exercised by the horse cases in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` and the tempo cases in `AutoMovieMotionLegged.test.ts`; no dedicated SDK case yet drives this halted act through the public performance.
+AutoMovieMotionEquine.rest: Returns a keyed stand declaration resting one hind limb on its toe while the other bears the hindquarters; the compiler fits the support. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `rest`) exercises `AutoMovieMotionEquine.rest` directly and asserts that equine act rest compiles over its authored phases.

@@ -10,4 +10,4 @@ Spreads the authored guide fields into a literal trajectory guide alongside the 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionVehicle.drive` keeps its promise: Returns a vehicle movement declaring a trajectory guide for the answered sheet; the compiler drives, wheels, rides or rows the vehicle. The SDK test coverage in `packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts` (AutoMovieMotionVehicle.test) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionVehicle.drive: Returns a vehicle movement declaring a trajectory guide for the answered sheet; the compiler drives, wheels, rides or rows the vehicle. The public SDK test `packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts` ("a driving link the rig lacks is refused and the refusal names it") exercises `AutoMovieMotionVehicle.drive` directly and asserts that a driving link the rig lacks is refused and the refusal names it.

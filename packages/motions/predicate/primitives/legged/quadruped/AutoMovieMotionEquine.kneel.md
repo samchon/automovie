@@ -10,4 +10,4 @@ Calls declareEquineAct with two literal kneel keys marked stop at shares zero an
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquine.kneel` keeps its promise: Returns a keyed legged-pose declaration kneeling on both carpi over planted hind hooves; the compiler fits the kneeling support. The equine legged-pose shared laws are exercised by the horse cases in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` and the tempo cases in `AutoMovieMotionLegged.test.ts`; no dedicated SDK case yet drives this halted act through the public performance.
+AutoMovieMotionEquine.kneel: Returns a keyed legged-pose declaration kneeling on both carpi over planted hind hooves; the compiler fits the kneeling support. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `kneel`) exercises `AutoMovieMotionEquine.kneel` directly and asserts that equine act kneel compiles over its authored phases.

@@ -10,4 +10,4 @@ Constructs a literal round shape with the authored radius, gyration and optional
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionProp.roll` keeps its promise: Returns a rigid movement declaring a round body released over a support plane; the compiler simulates rolling and stopping. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionProp.roll: Returns a rigid movement declaring a round body released over a support plane; the compiler simulates rolling and stopping. The public SDK test `packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts` ("roll moves a round body forward over its support plane") exercises `AutoMovieMotionProp.roll` directly and asserts that roll moves a round body forward over its support plane.

@@ -10,4 +10,4 @@ Creates a literal plate shape with the authored chord, thickness, density and sp
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionProp.flutter` keeps its promise: Returns a rigid movement declaring a thin plate released in air over level ground; the compiler simulates its falling flutter. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionProp.flutter: Returns a rigid movement declaring a thin plate released in air over level ground; the compiler simulates its falling flutter. The public SDK test `packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts` ("flutter drops a thin plate through still air to its landing") exercises `AutoMovieMotionProp.flutter` directly and asserts that flutter drops a thin plate through still air to its landing.

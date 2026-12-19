@@ -10,4 +10,4 @@ Collects the selected landing value and matching door open values into a link ma
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionCondition.docked` keeps its promise: Returns a standing condition tying the elevator car and doors at one landing to authored values over a window; the compiler verifies the stand. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionCondition.docked: Returns a standing condition tying the elevator car and doors at one landing to authored values over a window; the compiler verifies the stand. The public SDK test `packages/motions/src/primitives/entity/fixture/AutoMovieMotionCondition.test.ts` ("docked names the car") exercises `AutoMovieMotionCondition.docked` directly and asserts that docked names the car.

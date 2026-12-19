@@ -10,4 +10,4 @@ It calls no helper and merely tags the props with a literal `{ type: "pocket", t
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanIntercept.takeGloved` keeps its promise: Motion primitive. It declares a catch in a worn glove's pocket with `caught` and `secured` events; the Motion compiler solves the pocket placement and prop capture. The intercept promise supports the catches and releases checked by `src/executable/cases/feature/catchFeatures.ts` (`catch-one-hand`, `catch-two-palms`) and `releaseFeatures.ts` (`release-held-ball`); no dedicated intercept case exists yet.
+AutoMovieMotionHumanIntercept.takeGloved: Motion primitive. It declares a catch in a worn glove's pocket with `caught` and `secured` events; the Motion compiler solves the pocket placement and prop capture. The public SDK test `packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanIntercept.test.ts` ("intercept takeGloved keeps the prop and a worn pocket receiver") exercises `AutoMovieMotionHumanIntercept.takeGloved` directly and asserts that intercept takeGloved keeps the prop and a worn pocket receiver.

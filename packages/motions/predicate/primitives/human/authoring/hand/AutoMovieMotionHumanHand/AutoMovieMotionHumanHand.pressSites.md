@@ -10,4 +10,4 @@ It calls no helper and tags the supplied props directly as `pressSites`, computi
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanHand.pressSites` keeps its promise: Motion primitive. It returns the `pressSites` operation holding contacts, default side and instants for pressing one or more targets; the Motion compiler solves hand placement and contact. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanHand.pressSites: Motion primitive. It returns the `pressSites` operation holding contacts, default side and instants for pressing one or more targets; the Motion compiler solves hand placement and contact. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand pressSites keeps the press contacts and arm mode") exercises `AutoMovieMotionHumanHand.pressSites` directly and asserts that hand pressSites keeps the press contacts and arm mode.

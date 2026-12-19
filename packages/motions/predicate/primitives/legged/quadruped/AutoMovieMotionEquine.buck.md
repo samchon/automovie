@@ -10,4 +10,4 @@ Builds the literal alternating request with pair buck/stand, count default one, 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquine.buck` keeps its promise: Returns an alternating legged-pose program of bucks and stands with the authored count and pitch; the compiler solves the bucking motion. The equine legged-pose shared laws are exercised by the horse cases in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` and the tempo cases in `AutoMovieMotionLegged.test.ts`; no dedicated SDK case yet drives this halted act through the public performance.
+AutoMovieMotionEquine.buck: Returns an alternating legged-pose program of bucks and stands with the authored count and pitch; the compiler solves the bucking motion. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `buck`) exercises `AutoMovieMotionEquine.buck` directly and asserts that equine act buck compiles over its authored phases.

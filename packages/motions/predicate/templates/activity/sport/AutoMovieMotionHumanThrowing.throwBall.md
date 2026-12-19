@@ -10,4 +10,4 @@ Creates a literal world target transform at the authored point with identity rot
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanThrowing.throwBall` keeps its promise: Composes the styled sports-ball throw with release angle and wrist scatter from skill through the throw template; the compiler solves the release and ball flight. The SDK test coverage in `packages/motions/src/executable/cases/feature/throwFeatures.ts` (throw-*) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanThrowing.throwBall: Composes the styled sports-ball throw with release angle and wrist scatter from skill through the throw template; the compiler solves the release and ball flight. The concrete case `throw-overarm` in `packages/motions/src/executable/cases/feature/throwFeatures.ts` exercises `AutoMovieMotionHumanThrowing.throwBall` through the public motion composition.

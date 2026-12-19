@@ -10,4 +10,4 @@ It calls `src/internal/reach/declareHumanReachWrap.ts#declareHumanReachWrap`, wh
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanReach.wrap` keeps its promise: Motion primitive. It declares one arm wrapping a partner from behind, its palm on the same-side chest while the arm keeps clear; the Motion compiler fits the reach and the clearance behind the partner. The SDK test coverage in `packages/motions/src/executable/cases/feature/reachArmFeatures.ts` (reach-wrap-from-behind) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanReach.wrap: Motion primitive. It declares one arm wrapping a partner from behind, its palm on the same-side chest while the arm keeps clear; the Motion compiler fits the reach and the clearance behind the partner. The concrete case `reach-wrap-from-behind` in `packages/motions/src/executable/cases/feature/reachArmFeatures.ts` exercises `AutoMovieMotionHumanReach.wrap` through the public motion composition.

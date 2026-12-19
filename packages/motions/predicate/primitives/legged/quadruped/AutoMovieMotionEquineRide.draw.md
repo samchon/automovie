@@ -10,4 +10,4 @@ Copies the props and attaches the static EQUINE_BEARING record and literal neck/
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquineRide.draw` keeps its promise: Returns legged pull parameters carrying the authored pull settings, cited bearing data and neck/head links; the compiler solves leaning into the collar. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionEquineRide.draw: Returns legged pull parameters carrying the authored pull settings, cited bearing data and neck/head links; the compiler solves leaning into the collar. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride draw compiles a legged movement leaning into its load") exercises `AutoMovieMotionEquineRide.draw` directly and asserts that equine ride draw compiles a legged movement leaning into its load.

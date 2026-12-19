@@ -10,4 +10,4 @@ Selects fractureFall or fractureSeparate based on supplied velocities and assemb
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionSiege.wallBreak` keeps its promise: Returns a rigid movement declaring the wall breaking at the projectile's landing and dropping or separating its pieces; the compiler handles fracture motion. No dedicated valid SDK test in the checkout yet exercises this siege act through the public performance; its trebuchet and wall-break promises remain reported blockers.
+AutoMovieMotionSiege.wallBreak: Returns a rigid movement declaring the wall breaking at the projectile's landing and dropping or separating its pieces; the compiler handles fracture motion. The public SDK test `packages/motions/src/primitives/entity/machine/AutoMovieMotionSiege.test.ts` ("wallBreak breaks the wall where the projectile lands") exercises `AutoMovieMotionSiege.wallBreak` directly and asserts that wallBreak breaks the wall where the projectile lands.

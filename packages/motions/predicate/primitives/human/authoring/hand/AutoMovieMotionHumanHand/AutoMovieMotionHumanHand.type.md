@@ -10,4 +10,4 @@ It calls `src/internal/hand/declareHumanTypedContacts.ts#declareHumanTypedContac
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanHand.type` keeps its promise: Motion primitive. It declares a text's keys as `pressSites` contacts on the keyboard prop; the Motion compiler chooses the hands and digits and solves the presses. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanHand.type: Motion primitive. It declares a text's keys as `pressSites` contacts on the keyboard prop; the Motion compiler chooses the hands and digits and solves the presses. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand type maps every character to its keyboard site and finger") exercises `AutoMovieMotionHumanHand.type` directly and asserts that hand type maps every character to its keyboard site and finger.

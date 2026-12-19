@@ -10,4 +10,4 @@ Forwards the state, epoch and mu fields into the literal orbit entry without con
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionSpacecraft.orbitFromState` keeps its promise: Returns an entity movement declaring an orbit entered from an authored position and velocity state; the compiler derives orbital motion. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionSpacecraft.orbitFromState: Returns an entity movement declaring an orbit entered from an authored position and velocity state; the compiler derives orbital motion. The public SDK test `packages/motions/src/primitives/entity/aircraft/AutoMovieMotionSpacecraft.test.ts` ("orbitFromState derives the coast from the authored entry state") exercises `AutoMovieMotionSpacecraft.orbitFromState` directly and asserts that orbitFromState derives the coast from the authored entry state.

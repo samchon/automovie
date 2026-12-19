@@ -10,4 +10,4 @@ Calls swing with pumps set to zero and increment zero, forwarding the hammock's 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionFixture.hammock` keeps its promise: Returns an unpumped swing movement for a loaded hammock about its fixed anchor line; the compiler integrates the pendulum motion. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionFixture.hammock: Returns an unpumped swing movement for a loaded hammock about its fixed anchor line; the compiler integrates the pendulum motion. The public SDK test `packages/motions/src/primitives/entity/fixture/AutoMovieMotionFixture.test.ts` ("a hammock holds its sway amplitude without pumping") exercises `AutoMovieMotionFixture.hammock` directly and asserts that a hammock holds its sway amplitude without pumping.

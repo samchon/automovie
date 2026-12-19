@@ -10,4 +10,4 @@ Delegates to alternate, which writes duty, lag and opposition values into a lite
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionInvertebrate.insectTripod` keeps its promise: Returns an entity movement declaring an alternating insect tripod stride over three leg pairs; the compiler phases the six feet. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionInvertebrate.insectTripod: Returns an entity movement declaring an alternating insect tripod stride over three leg pairs; the compiler phases the six feet. The public SDK test `packages/motions/src/primitives/legged/invertebrate/AutoMovieMotionInvertebrate.test.ts` ("insectTripod publishes a stride cycle with alternating tripod footfalls") exercises `AutoMovieMotionInvertebrate.insectTripod` directly and asserts that insectTripod publishes a stride cycle with alternating tripod footfalls.

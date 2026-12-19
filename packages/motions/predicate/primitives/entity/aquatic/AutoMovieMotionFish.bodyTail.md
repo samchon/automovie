@@ -10,4 +10,4 @@ Writes a literal wave travel with X plane and transverse amplitudes shape from t
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionFish.bodyTail` keeps its promise: Returns an entity movement declaring a lateral transverse body-tail wave in XZ; the compiler evaluates the wave for the fish. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionFish.bodyTail: Returns an entity movement declaring a lateral transverse body-tail wave in XZ; the compiler evaluates the wave for the fish. The public SDK test `packages/motions/src/primitives/entity/aquatic/AutoMovieMotionFish.test.ts` ("the body-and-tail pose swims the stock fish archetype on its own hinges") exercises `AutoMovieMotionFish.bodyTail` directly and asserts that the body-and-tail pose swims the stock fish archetype on its own hinges.

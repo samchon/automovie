@@ -10,4 +10,4 @@ Calls declareEquineFold with the side's hind link and the cited EQUINE_FOLDS.cow
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquine.cowKick` keeps its promise: Returns a three-hoof stand declaration folding one hind limb forward toward the belly; the compiler fits the cow-kick pose. The equine legged-pose shared laws are exercised by the horse cases in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` and the tempo cases in `AutoMovieMotionLegged.test.ts`; no dedicated SDK case yet drives this halted act through the public performance.
+AutoMovieMotionEquine.cowKick: Returns a three-hoof stand declaration folding one hind limb forward toward the belly; the compiler fits the cow-kick pose. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `cowKick`) exercises `AutoMovieMotionEquine.cowKick` directly and asserts that equine act cowKick compiles over its authored phases.

@@ -10,4 +10,4 @@ Delegates to playCloseStrike, which writes literal punch-range share phases, TUR
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanStrike.closeStrike` keeps its promise: Composes close-range elbow, turning-fist or forehead strikes with guard holds, optional spin and trunk turn; the compiler solves the strike and contact. The SDK cases in `packages/motions/src/executable/cases/feature/stageFightFeatures.ts` (stageFightFeatures) exercise this declaration through the compiled template paths that use it, including the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanStrike.closeStrike: Composes close-range elbow, turning-fist or forehead strikes with guard holds, optional spin and trunk turn; the compiler solves the strike and contact. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.remaining.test.ts` ("strike closeStrike refuses a missing target person") exercises `AutoMovieMotionHumanStrike.closeStrike` directly and asserts that strike closeStrike refuses a missing target person.

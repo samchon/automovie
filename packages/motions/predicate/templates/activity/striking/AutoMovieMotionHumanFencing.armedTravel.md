@@ -10,4 +10,4 @@ Forwards the authored occurrence context to AutoMovieMotionHumanLocomotion.trave
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanFencing.armedTravel` keeps its promise: Composes the locomotion travel with the held prop kept in hand through the travel template; the compiler solves the armed walk. The SDK test coverage in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` (weapon-armed-travel) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanFencing.armedTravel: Composes the locomotion travel with the held prop kept in hand through the travel template; the compiler solves the armed walk. The concrete case `weapon-armed-travel` in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` exercises `AutoMovieMotionHumanFencing.armedTravel` through the public motion composition.

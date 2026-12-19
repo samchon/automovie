@@ -10,4 +10,4 @@ Sets literal reach, held and let-go phases with held duration minus twice transi
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCarrier.holdHandles` keeps its promise: Combines the underlying walk with bilateral grip windows and names the handle-on and handle-off events; the compiler solves both hand contacts over the walk. The carrier support path is exercised by the car-entry SDK case `carrier-car-get-in` in `src/executable/cases/feature/carrierFeatures.ts`; this template has no dedicated case of its own yet.
+AutoMovieMotionHumanCarrier.holdHandles: Combines the underlying walk with bilateral grip windows and names the handle-on and handle-off events; the compiler solves both hand contacts over the walk. The public SDK test `packages/motions/src/templates/carrier/AutoMovieMotionHumanCarrier.test.ts` ("carrier holdHandles refuses an unstaged carrier") exercises `AutoMovieMotionHumanCarrier.holdHandles` directly and asserts that carrier holdHandles refuses an unstaged carrier.

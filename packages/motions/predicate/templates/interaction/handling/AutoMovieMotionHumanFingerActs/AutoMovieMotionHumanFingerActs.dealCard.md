@@ -10,4 +10,4 @@ It calls `src/internal/finger-acts/fingerActsDealCard.ts#fingerActsDealCard`, wh
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanFingerActs.dealCard` keeps its promise: Motion template. It composes a held card's approach to a fixed destination frame, a hold before release and a return, declaring the placement at `cardLanded` and release at the decisive `cardDealt`. The SDK test coverage in `packages/motions/src/executable/cases/feature/fingerFeatures.ts` (finger-deal-card) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanFingerActs.dealCard: Motion template. It composes a held card's approach to a fixed destination frame, a hold before release and a return, declaring the placement at `cardLanded` and release at the decisive `cardDealt`. The concrete case `finger-deal-card` in `packages/motions/src/executable/cases/feature/fingerFeatures.ts` exercises `AutoMovieMotionHumanFingerActs.dealCard` through the public motion composition.

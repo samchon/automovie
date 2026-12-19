@@ -10,4 +10,4 @@ Selects among playImplementAddress, playSplitStep and playCourtStroke using para
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanSport.racket` keeps its promise: Composes a racket or volleyball stroke, an implement address or a split step by dispatching to its court stroke template; the compiler solves the chosen action. The SDK test coverage in `packages/motions/src/executable/cases/feature/golfFeatures.ts` (sport-golf-putt) and `packages/motions/src/executable/cases/feature/sportStrikeFeatures.ts` (sport-racket-*) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanSport.racket: Composes a racket or volleyball stroke, an implement address or a split step by dispatching to its court stroke template; the compiler solves the chosen action. The concrete case `sport-golf-drive` in `packages/motions/src/executable/cases/feature/golfFeatures.ts` exercises `AutoMovieMotionHumanSport.racket` through the public motion composition.

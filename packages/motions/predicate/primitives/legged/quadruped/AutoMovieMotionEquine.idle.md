@@ -10,4 +10,4 @@ Maps EQUINE_STANDING_CHAIN states to chain records with authored feet and enumer
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquine.idle` keeps its promise: Returns a recurring movement declaration whose emergent states follow the supplied feet and habitual acts; the compiler schedules the idle behaviour. The equine legged-pose shared laws are exercised by the horse cases in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` and the tempo cases in `AutoMovieMotionLegged.test.ts`; no dedicated SDK case yet drives this halted act through the public performance.
+AutoMovieMotionEquine.idle: Returns a recurring movement declaration whose emergent states follow the supplied feet and habitual acts; the compiler schedules the idle behaviour. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act idle compiles recurring habits over its window") exercises `AutoMovieMotionEquine.idle` directly and asserts that equine act idle compiles recurring habits over its window.

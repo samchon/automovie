@@ -10,4 +10,4 @@ It calls `src/internal/hand/declareHumanVoicedContacts.ts#declareHumanVoicedCont
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanHand.voice` keeps its promise: Motion primitive. It declares an instrument score as `pressSites` contacts at the notes' seconds; the Motion compiler chooses hands, digits and fingerings and solves the key or string contacts. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanHand.voice: Motion primitive. It declares an instrument score as `pressSites` contacts at the notes' seconds; the Motion compiler chooses hands, digits and fingerings and solves the key or string contacts. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand voice maps each note to its instrument site and hold") exercises `AutoMovieMotionHumanHand.voice` directly and asserts that hand voice maps each note to its instrument site and hold.

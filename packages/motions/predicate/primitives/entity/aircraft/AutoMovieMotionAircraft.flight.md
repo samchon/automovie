@@ -10,4 +10,4 @@ Wraps the props course and calls declarePropeller, which only selects cited PROP
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionAircraft.flight` keeps its promise: Returns an entity movement declaring the flight course and optional propeller rate travel; the compiler plans flight legs and engine transitions. The SDK test coverage in `packages/motions/src/primitives/entity/aircraft/AutoMovieMotionAircraft.test.ts` (the flight takes the stock aircraft archetype off the runway) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionAircraft.flight: Returns an entity movement declaring the flight course and optional propeller rate travel; the compiler plans flight legs and engine transitions. The public SDK test `packages/motions/src/primitives/entity/aircraft/AutoMovieMotionAircraft.test.ts` ("the flight takes the stock aircraft archetype off the runway") exercises `AutoMovieMotionAircraft.flight` directly and asserts that the flight takes the stock aircraft archetype off the runway.

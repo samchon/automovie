@@ -10,4 +10,4 @@ Spreads literal HUMAN_STAGE_TOUCH.poke settings and the dominant-hand default on
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanStageFight.poke` keeps its promise: Composes repeated forefinger pokes to the partner's region through the touch template with the poke preset; the compiler solves the touch and count motion. The SDK test coverage in `packages/motions/src/executable/cases/feature/stageFightFeatures.ts` (stageFightFeatures) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanStageFight.poke: Composes repeated forefinger pokes to the partner's region through the touch template with the poke preset; the compiler solves the touch and count motion. The concrete case `stagefight-poke` in `packages/motions/src/executable/cases/feature/stageFightFeatures.ts` exercises `AutoMovieMotionHumanStageFight.poke` through the public motion composition.

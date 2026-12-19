@@ -10,4 +10,4 @@ Delegates to playStageProp, which looks up cited STAGE_PROP_BEATS data, writes l
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanStageFight.stageProp` keeps its promise: Composes the held prop's path through authored places, its accent at stroke and return through the layered action; the compiler solves the prop beat. The namespace SDK cases in `packages/motions/src/executable/cases/feature/stageFightFeatures.ts` (stageFightFeatures) exercise the shared template behavior and motion bounds of joint limits, clearance, continuity and determinism; no dedicated case yet drives this function's own options.
+AutoMovieMotionHumanStageFight.stageProp: Composes the held prop's path through authored places, its accent at stroke and return through the layered action; the compiler solves the prop beat. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStageFight.test.ts` ("stageProp shows the held cup through the authored beat") exercises `AutoMovieMotionHumanStageFight.stageProp` directly and asserts that stageProp shows the held cup through the authored beat.

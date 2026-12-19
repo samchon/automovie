@@ -10,4 +10,4 @@ Wraps the authored slide into a single slip record with handbrake false and forw
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionVehicle.drift` keeps its promise: Returns a vehicle movement declaring a trajectory guide with one handbrake-off slip; the compiler solves the countersteered slide. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionVehicle.drift: Returns a vehicle movement declaring a trajectory guide with one handbrake-off slip; the compiler solves the countersteered slide. The public SDK test `packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts` ("drift countersteers through its slide while skid keeps the chassis straight") exercises `AutoMovieMotionVehicle.drift` directly and asserts that drift countersteers through its slide while skid keeps the chassis straight.

@@ -10,4 +10,4 @@ Writes a literal swing record naming the two fore effectors, turn -60 and straig
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquineRide.spanishWalk` keeps its promise: Returns a legged swing summary swinging each foreleg forward 60 degrees with straight limbs over the walk; the compiler fits footfalls and swing. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionEquineRide.spanishWalk: Returns a legged swing summary swinging each foreleg forward 60 degrees with straight limbs over the walk; the compiler fits footfalls and swing. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride spanishWalk compiles the straight foreleg swing") exercises `AutoMovieMotionEquineRide.spanishWalk` directly and asserts that equine ride spanishWalk compiles the straight foreleg swing.

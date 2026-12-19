@@ -10,4 +10,4 @@ Writes two fixed phases sharing a literal range constructed from props.delivery 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanWeapon.feint` keeps its promise: Returns the delivery and shown phase sequence declaring a range length from the delivery and share; the compiler evaluates the clock. No dedicated valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanWeapon.feint: Returns the delivery and shown phase sequence declaring a range length from the delivery and share; the compiler evaluates the clock. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanWeapon.test.ts` ("weapon feint declares delivery then shown phases with the authored share") exercises `AutoMovieMotionHumanWeapon.feint` directly and asserts that weapon feint declares delivery then shown phases with the authored share.

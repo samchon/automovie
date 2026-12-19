@@ -10,4 +10,4 @@ Calls broken to assemble the source, time, optional by and geometry literals and
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionProp.fracture` keeps its promise: Returns a rigid movement declaring a convex prop breaking in place at a film cue with its authored geometry partition; the compiler builds the pieces. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionProp.fracture: Returns a rigid movement declaring a convex prop breaking in place at a film cue with its authored geometry partition; the compiler builds the pieces. The public SDK test `packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts` ("fracture splits a convex prop in place at its cue") exercises `AutoMovieMotionProp.fracture` directly and asserts that fracture splits a convex prop in place at its cue.

@@ -10,4 +10,4 @@ Appends a literal toppling watch record to the deck's existing watch list, check
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionProp.toppled` keeps its promise: Returns the deck movement with an added toppling watch over the named pins; the compiler reports which pins fall and when. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionProp.toppled: Returns the deck movement with an added toppling watch over the named pins; the compiler reports which pins fall and when. The public SDK test `packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts` ("toppled reports the named standing pins from the deck") exercises `AutoMovieMotionProp.toppled` directly and asserts that toppled reports the named standing pins from the deck.

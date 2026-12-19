@@ -10,4 +10,4 @@ It calls `src/internal/finger-acts/fingerActsRegrasp.ts#fingerActsRegrasp`, whic
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanFingerActs.regrasp` keeps its promise: Motion template. It composes a `custodyRegrip` operand carrying the chosen in-hand move—twist, shift, roll, stow or pass—over the authored duration, decisive at `regrasped`. The SDK test coverage in `packages/motions/src/executable/cases/feature/fingerFeatures.ts` (finger-regrasp-twist) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanFingerActs.regrasp: Motion template. It composes a `custodyRegrip` operand carrying the chosen in-hand move—twist, shift, roll, stow or pass—over the authored duration, decisive at `regrasped`. The concrete case `finger-regrasp-twist` in `packages/motions/src/executable/cases/feature/fingerFeatures.ts` exercises `AutoMovieMotionHumanFingerActs.regrasp` through the public motion composition.

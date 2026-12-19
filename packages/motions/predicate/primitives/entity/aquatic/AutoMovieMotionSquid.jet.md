@@ -10,4 +10,4 @@ Returns the literal jet course record carrying the authored props unchanged, wit
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionSquid.jet` keeps its promise: Returns an entity movement declaring mantle-pulse jetting with an optional reversal; the compiler solves the jet course. The SDK test coverage in `packages/motions/src/primitives/entity/aquatic/AutoMovieMotionJellyfish.test.ts` (AutoMovieMotionJellyfish.test) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionSquid.jet: Returns an entity movement declaring mantle-pulse jetting with an optional reversal; the compiler solves the jet course. The public SDK test `packages/motions/src/primitives/entity/aquatic/AutoMovieMotionJellyfish.test.ts` ("a ${name}'s pulses drive it along the course and name their phases", name `squid`) exercises `AutoMovieMotionSquid.jet` directly and asserts that a squid's pulses drive it along the course and name their phases.

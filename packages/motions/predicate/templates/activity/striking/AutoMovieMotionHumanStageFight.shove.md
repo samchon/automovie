@@ -10,4 +10,4 @@ Spreads literal HUMAN_STAGE_TOUCH.shove fields and the dominant-hand default ont
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanStageFight.shove` keeps its promise: Composes a palm press or two-palm shove on the partner through the touch template; the compiler solves the palms' placement and contact. The SDK test coverage in `packages/motions/src/executable/cases/feature/stageFightFeatures.ts` (stageFightFeatures) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanStageFight.shove: Composes a palm press or two-palm shove on the partner through the touch template; the compiler solves the palms' placement and contact. The concrete case `stagefight-shove` in `packages/motions/src/executable/cases/feature/stageFightFeatures.ts` exercises `AutoMovieMotionHumanStageFight.shove` through the public motion composition.

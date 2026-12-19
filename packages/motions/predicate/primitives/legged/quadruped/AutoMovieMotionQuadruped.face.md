@@ -10,4 +10,4 @@ Shallow-copies the movement object and assigns the supplied attention list, read
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionQuadruped.face` keeps its promise: Returns the movement with an authored attention list turning neck and head to targets; the compiler solves the head turn over that movement. The quadruped posture acts share the legged path checked by `src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts`, which verifies tempo refusal and changes in plan and pose; no dedicated SDK case yet drives this posture act.
+AutoMovieMotionQuadruped.face: Returns the movement with an authored attention list turning neck and head to targets; the compiler solves the head turn over that movement. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("quadruped act face adds the authored attention to a movement") exercises `AutoMovieMotionQuadruped.face` directly and asserts that quadruped act face adds the authored attention to a movement.

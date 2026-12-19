@@ -10,4 +10,4 @@ It forwards `hold: 3` in the params to `src/internal/clinch/playClinch.ts#playCl
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanGrappling.restrain` keeps its promise: Motion template. It composes the clinch template with a three-second authored hold for restraining a partner; the clinch helper declares the paired grasps, partner contacts and hold phase. The SDK test coverage in `packages/motions/src/executable/cases/feature/grapplingFeatures.ts` (grappling-restrain) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanGrappling.restrain: Motion template. It composes the clinch template with a three-second authored hold for restraining a partner; the clinch helper declares the paired grasps, partner contacts and hold phase. The concrete case `grappling-restrain` in `packages/motions/src/executable/cases/feature/grapplingFeatures.ts` exercises `AutoMovieMotionHumanGrappling.restrain` through the public motion composition.

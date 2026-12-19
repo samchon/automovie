@@ -10,4 +10,4 @@ Writes literal 0.1 press, 0.07 and 0.25 rise phases, pose goal stages from FIREA
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanFirearm.fire` keeps its promise: Composes trigger press, break or launch, muzzle rise and return with sight-line arm stages and optional round release; the compiler solves the shot and recoil motion. The firearm stance, draw and fire promises have no dedicated SDK case yet; the closest checked weapon work is in `src/executable/cases/feature/weaponFeatures.ts` (`weapon-thrust`, `weapon-drop`, `weapon-armed-travel`).
+AutoMovieMotionHumanFirearm.fire: Composes trigger press, break or launch, muzzle rise and return with sight-line arm stages and optional round release; the compiler solves the shot and recoil motion. The public SDK test `packages/motions/src/templates/firearm/AutoMovieMotionHumanFirearm.test.ts` ("firearm fire prepares the shot break and muzzle rise") exercises `AutoMovieMotionHumanFirearm.fire` directly and asserts that firearm fire prepares the shot break and muzzle rise.

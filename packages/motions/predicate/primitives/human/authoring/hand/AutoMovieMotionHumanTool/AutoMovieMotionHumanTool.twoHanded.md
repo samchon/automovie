@@ -10,4 +10,4 @@ It calls `src/internal/tool-use/declareHumanLongTool.ts#declareHumanLongTool`, w
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanTool.twoHanded` keeps its promise: Motion primitive. It returns a timed `reachBoth` operation for a long tool's chop, swing, dig or rake; the Motion compiler solves both arms' paths and the leading hand's slide along the shaft. The tool promise is exercised through the held-tool SDK cases `tool-hammer`, `tool-saw`, `tool-stir` and `tool-screwdriver` in `src/executable/cases/feature/toolFeatures.ts`.
+AutoMovieMotionHumanTool.twoHanded: Motion primitive. It returns a timed `reachBoth` operation for a long tool's chop, swing, dig or rake; the Motion compiler solves both arms' paths and the leading hand's slide along the shaft. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts` ("tool twoHanded declares both arms and the timed strokes") exercises `AutoMovieMotionHumanTool.twoHanded` directly and asserts that tool twoHanded declares both arms and the timed strokes.

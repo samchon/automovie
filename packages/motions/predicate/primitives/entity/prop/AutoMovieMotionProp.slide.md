@@ -10,4 +10,4 @@ Writes a literal upright body with the release fields and attaches the authored 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionProp.slide` keeps its promise: Returns a rigid movement declaring a released prop sliding upright along a support plane; the compiler simulates the sliding motion. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionProp.slide: Returns a rigid movement declaring a released prop sliding upright along a support plane; the compiler simulates the sliding motion. The public SDK test `packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts` ("slide moves an upright prop along its plane and holds its attitude") exercises `AutoMovieMotionProp.slide` directly and asserts that slide moves an upright prop along its plane and holds its attitude.

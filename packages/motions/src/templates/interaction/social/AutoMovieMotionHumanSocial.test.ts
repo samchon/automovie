@@ -99,7 +99,7 @@ test("social supportedWalk prepares the drape and walk between two helpers", asy
   const fixture = await humanTemplateFixture();
   const partners = fixture.partner.partners ?? [];
   const context = fixture.context(
-    { helper: "b", second: "g", duration: 1.5 },
+    { helper: "b", second: "g", duration: 3 },
     {
       partners: [
         ...partners,
@@ -116,7 +116,7 @@ test("social supportingWalk prepares the holds beside the helped person", async 
   const fixture = await humanTemplateFixture();
   const partners = fixture.partner.partners ?? [];
   const context = fixture.context(
-    { of: "b", beside: "g", side: "left" as const, duration: 1.5 },
+    { of: "b", beside: "g", side: "left" as const, duration: 3 },
     {
       partners: [
         ...partners,
@@ -126,4 +126,27 @@ test("social supportingWalk prepares the holds beside the helped person", async 
   );
   const motion = requireMotionValue(AutoMovieMotionHumanSocial.supportingWalk(context));
   assert.ok(motion.end > 0);
+});
+
+/** grappling casts initiator and receiver onto one shared grapple scene and clock. */
+test("social grappling casts both roles with the opposite partner and same scene", (): void => {
+  const record = AutoMovieMotionHumanSocial.grappling();
+  assert.equal(record.name, "grappling");
+  assert.deepEqual(record.roles, ["initiator", "receiver"]);
+  const scene = { lead: "right", result: "sweep", duration: 2 } as never;
+  const initiator = record.act("initiator", scene, {
+    initiator: "ada",
+    receiver: "ben",
+  });
+  const receiver = record.act("receiver", scene, {
+    initiator: "ada",
+    receiver: "ben",
+  });
+  assert.equal(initiator.name, "grapple");
+  assert.equal(receiver.name, "grapple");
+  assert.equal((initiator.params as { partner: string }).partner, "ben");
+  assert.equal((receiver.params as { partner: string }).partner, "ada");
+  assert.equal((initiator.params as { role: string }).role, "initiator");
+  assert.equal((receiver.params as { role: string }).role, "receiver");
+  assert.notEqual(AutoMovieMotionHumanSocial.grappling(), record);
 });

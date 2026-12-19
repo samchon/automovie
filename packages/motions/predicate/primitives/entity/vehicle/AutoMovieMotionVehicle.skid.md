@@ -10,4 +10,4 @@ Builds a literal slip record with angle zero and handbrake true from the authore
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionVehicle.skid` keeps its promise: Returns a vehicle movement declaring a straight skid with zero chassis slip angle and locked rear wheels; the compiler simulates the skid. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionVehicle.skid: Returns a vehicle movement declaring a straight skid with zero chassis slip angle and locked rear wheels; the compiler simulates the skid. The public SDK test `packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts` ("drift countersteers through its slide while skid keeps the chassis straight") exercises `AutoMovieMotionVehicle.skid` directly and asserts that drift countersteers through its slide while skid keeps the chassis straight.

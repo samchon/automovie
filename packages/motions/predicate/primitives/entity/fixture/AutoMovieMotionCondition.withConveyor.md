@@ -10,4 +10,4 @@ Builds a literal link support record from the conveyor entity id and band with t
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionCondition.withConveyor` keeps its promise: Returns a walking-support condition naming the conveyor entity's band link and the walker's windows; the compiler checks the walk against it. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionCondition.withConveyor: Returns a walking-support condition naming the conveyor entity's band link and the walker's windows; the compiler checks the walk against it. The public SDK test `packages/motions/src/primitives/entity/fixture/AutoMovieMotionCondition.test.ts` ("withConveyor binds the walker to the conveyor") exercises `AutoMovieMotionCondition.withConveyor` directly and asserts that withConveyor binds the walker to the conveyor.

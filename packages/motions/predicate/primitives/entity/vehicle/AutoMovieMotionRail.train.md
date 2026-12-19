@@ -10,4 +10,4 @@ Constructs the literal coupled group record from the path, run and member car li
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionRail.train` keeps its promise: Returns a group movement declaring coupled spacing for a train along the authored track path and run; the compiler places each car. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionRail.train: Returns a group movement declaring coupled spacing for a train along the authored track path and run; the compiler places each car. The public SDK test `packages/motions/src/primitives/entity/vehicle/AutoMovieMotionRail.test.ts` ("a train keeps its cars coupled along the track in head-to-tail order") exercises `AutoMovieMotionRail.train` directly and asserts that a train keeps its cars coupled along the track in head-to-tail order.

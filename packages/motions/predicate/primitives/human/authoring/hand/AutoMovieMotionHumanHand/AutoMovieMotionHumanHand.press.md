@@ -10,4 +10,4 @@ It calls `src/internal/hand/declareHumanPress.ts#declareHumanPress` with one key
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanHand.press` keeps its promise: Motion primitive. It declares one fingertip pressing a target with a travel and optional drive; the Motion compiler solves the digit stroke and optional target articulation. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanHand.press: Motion primitive. It declares one fingertip pressing a target with a travel and optional drive; the Motion compiler solves the digit stroke and optional target articulation. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand pressSites keeps the press contacts and arm mode") exercises `AutoMovieMotionHumanHand.press` directly and asserts that hand pressSites keeps the press contacts and arm mode.

@@ -10,4 +10,4 @@ Forwards the authored yoke, instrument and throttle references with literal inst
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanVehicleCabin.pilot` keeps its promise: Composes the seated ride, yoke grip, instrument look and throttle swing through operateCabin and CARRIED_RIDE; the compiler solves the cockpit performance. The vehicle cabin shares the carrier support path checked by `carrier-car-get-in` in `src/executable/cases/feature/carrierFeatures.ts` and `ride-motorcycle-seated` in `rideFeatures.ts`; no dedicated cabin case exists yet.
+AutoMovieMotionHumanVehicleCabin.pilot: Composes the seated ride, yoke grip, instrument look and throttle swing through operateCabin and CARRIED_RIDE; the compiler solves the cockpit performance. The public SDK test `packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleCabin.test.ts` ("vehicle cabin pilot refuses an unstaged aircraft cabin") exercises `AutoMovieMotionHumanVehicleCabin.pilot` directly and asserts that vehicle cabin pilot refuses an unstaged aircraft cabin.

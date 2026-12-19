@@ -10,4 +10,4 @@ Calls bore, which fills the literal insert operation with default sponge tip, mu
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCannon.sponge` keeps its promise: Composes the standing performer's insertion and withdrawal of the held sponge head in the prop muzzle socket; the compiler solves the reach and stroke. The SDK case `cannon-sponge` in `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` exercises the staff in the hand, its sponge head meeting the muzzle at `strokeStart`, the bore stroke and withdrawal order and hold, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanCannon.sponge: Composes the standing performer's insertion and withdrawal of the held sponge head in the prop muzzle socket; the compiler solves the reach and stroke. The public SDK test `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` ("cannon-${kind}", kind `sponge`) exercises `AutoMovieMotionHumanCannon.sponge` through the compiled cannon feature case.

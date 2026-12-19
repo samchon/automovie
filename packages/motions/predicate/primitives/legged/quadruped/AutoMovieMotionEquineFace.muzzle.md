@@ -10,4 +10,4 @@ Builds literal stand keys holding a world-frame muzzle reach to the given point 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquineFace.muzzle` keeps its promise: Returns a keyed stand declaration bringing the muzzle to an authored world point for sniffing or contact; the compiler fits the neck and head. The horse face acts share the equine legged-pose path checked by the SDK suites in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts`; no dedicated SDK case yet drives this face act through the public performance.
+AutoMovieMotionEquineFace.muzzle: Returns a keyed stand declaration bringing the muzzle to an authored world point for sniffing or contact; the compiler fits the neck and head. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine face %s compiles its authored expression", row `muzzle`) exercises `AutoMovieMotionEquineFace.muzzle` directly and asserts that equine face muzzle compiles its authored expression.

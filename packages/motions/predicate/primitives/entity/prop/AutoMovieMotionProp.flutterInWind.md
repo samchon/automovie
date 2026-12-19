@@ -10,4 +10,4 @@ Reuses the flutter declaration and attaches the authored wind record, deriving n
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionProp.flutterInWind` keeps its promise: Returns a rigid movement declaring the same falling plate under an authored world wind; the compiler simulates the wind-driven flutter. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionProp.flutterInWind: Returns a rigid movement declaring the same falling plate under an authored world wind; the compiler simulates the wind-driven flutter. The public SDK test `packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts` ("flutterInWind carries a falling plate downwind") exercises `AutoMovieMotionProp.flutterInWind` directly and asserts that flutterInWind carries a falling plate downwind.

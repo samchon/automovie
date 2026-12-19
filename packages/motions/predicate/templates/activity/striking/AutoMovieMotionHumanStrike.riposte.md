@@ -10,4 +10,4 @@ Forwards the authored context unchanged to playBladeAttack, constructing no ripo
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanStrike.riposte` keeps its promise: Composes a thrust out of a parry with blade strike and support grip phases; the compiler solves the returning point path and target contact. The namespace SDK cases in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` (strike-punch-straight, strike-punch-beyond-reach) exercise the shared template behavior and motion bounds of joint limits, clearance, continuity and determinism; no dedicated case yet drives this function's own options.
+AutoMovieMotionHumanStrike.riposte: Composes a thrust out of a parry with blade strike and support grip phases; the compiler solves the returning point path and target contact. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.blade.test.ts` ("strike blade row %s prepares its authored stroke", row `riposte`) exercises `AutoMovieMotionHumanStrike.riposte` directly and asserts that strike blade row riposte prepares its authored stroke.

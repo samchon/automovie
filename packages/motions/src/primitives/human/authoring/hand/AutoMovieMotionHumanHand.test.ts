@@ -198,3 +198,42 @@ test("hand voice maps each note to its instrument site and hold", (): void => {
   assert.equal(operation.props.contacts[0]!.target.site, "key0");
   assert.equal(operation.props.contacts[0]!.hold, 0.5);
 });
+
+/** fasten declares the pinching hand, fastener, direction and instants. */
+test("hand fasten keeps the hand, fastener, direction and instants", (): void => {
+  const props = {
+    side: "right",
+    fastener: { type: "button", entity: "shirt", button: "top", opening: "hole" },
+    direction: "close",
+    start: "start",
+    time: "pinch",
+    holdEnd: "fastened",
+    end: "end",
+  } as unknown as Params<typeof AutoMovieMotionHumanHand.fasten>;
+  const operation = call<{ type: string; props: Record<string, unknown> }>(
+    AutoMovieMotionHumanHand.fasten(props),
+  );
+  assert.equal(operation.type, "handFasten");
+  assert.equal(operation.props.side, "right");
+  assert.equal(operation.props.direction, "close");
+  assert.equal(operation.props.holdEnd, "fastened");
+});
+
+/** shape declares the hand's finger shape, curl and interval. */
+test("hand shape keeps the hand, shape, curl and window", (): void => {
+  const props = {
+    side: "left",
+    shape: "open",
+    curl: 12,
+    start: "start",
+    end: "end",
+  } as unknown as Params<typeof AutoMovieMotionHumanHand.shape>;
+  const operation = call<{ type: string; props: typeof props }>(
+    AutoMovieMotionHumanHand.shape(props),
+  );
+  assert.equal(operation.type, "handShape");
+  assert.equal(operation.props.side, "left");
+  assert.equal(operation.props.shape, "open");
+  assert.equal(operation.props.curl, 12);
+  assert.equal(operation.props.end, "end");
+});

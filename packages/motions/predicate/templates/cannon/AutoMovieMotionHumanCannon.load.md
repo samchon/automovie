@@ -10,4 +10,4 @@ Packs the authored gun, charge, optional via and hand fields into a literal sock
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCannon.load` keeps its promise: Composes the held charge's placement into the gun's muzzle socket and release through the handling template; the compiler solves the approach, mate and release. The SDK case `cannon-load` in `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` exercises the held charge placing into the muzzle and release order, the hand opening by the film end and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanCannon.load: Composes the held charge's placement into the gun's muzzle socket and release through the handling template; the compiler solves the approach, mate and release. The public SDK test `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` ("cannon-load") exercises `AutoMovieMotionHumanCannon.load` through the compiled cannon feature case.

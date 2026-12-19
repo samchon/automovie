@@ -10,4 +10,4 @@ Chooses the literal lip -45 or jaw 4 turn record from the requested action and p
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquineFace.lip` keeps its promise: Returns a keyed stand declaration curling the upper lip or letting the lower lip hang; the compiler fits the lip posture. The horse face acts share the equine legged-pose path checked by the SDK suites in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts`; no dedicated SDK case yet drives this face act through the public performance.
+AutoMovieMotionEquineFace.lip: Returns a keyed stand declaration curling the upper lip or letting the lower lip hang; the compiler fits the lip posture. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine face %s compiles its authored expression", row `lip`) exercises `AutoMovieMotionEquineFace.lip` directly and asserts that equine face lip compiles its authored expression.

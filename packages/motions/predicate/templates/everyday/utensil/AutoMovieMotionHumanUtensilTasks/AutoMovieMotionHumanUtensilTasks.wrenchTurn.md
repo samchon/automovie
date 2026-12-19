@@ -10,4 +10,4 @@ It calls `src/internal/workshop-actions/prepareHumanWrenchTurn.ts#prepareHumanWr
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanUtensilTasks.wrenchTurn` keeps its promise: Motion template. It composes a held wrench's move through authored via and turned poses in a fixed fastener-axis frame using a two-phase custodyMove path, decisive at `turned`. The namespace SDK cases in `packages/motions/src/executable/cases/feature/utensilFeatures.ts` (utensil-snip) exercise the shared template behavior and motion bounds of joint limits, clearance, continuity and determinism; no dedicated case yet drives this function's own options.
+AutoMovieMotionHumanUtensilTasks.wrenchTurn: Motion template. It composes a held wrench's move through authored via and turned poses in a fixed fastener-axis frame using a two-phase custodyMove path, decisive at `turned`. The concrete case `tool-wrench` in `packages/motions/src/executable/cases/toolUtensilCases.ts` exercises `AutoMovieMotionHumanUtensilTasks.wrenchTurn` through the public motion composition.

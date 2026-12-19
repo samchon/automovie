@@ -10,4 +10,4 @@ Assembles literal stand, lie and optional roll keys from the authored instants a
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionQuadruped.lie` keeps its promise: Returns a legged-pose declaration lying on the chest, optionally rolling to a side or back and rising; the compiler fits the postures and supports. The quadruped posture acts share the legged path checked by `src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts`, which verifies tempo refusal and changes in plan and pose; no dedicated SDK case yet drives this posture act.
+AutoMovieMotionQuadruped.lie: Returns a legged-pose declaration lying on the chest, optionally rolling to a side or back and rising; the compiler fits the postures and supports. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("quadruped act %s compiles its posture keys", row `lie`) exercises `AutoMovieMotionQuadruped.lie` directly and asserts that quadruped act lie compiles its posture keys.

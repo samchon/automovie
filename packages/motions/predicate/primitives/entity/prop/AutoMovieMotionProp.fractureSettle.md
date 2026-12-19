@@ -10,4 +10,4 @@ Delegates directly to fractureFall with the authored omit-friction fields, addin
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionProp.fractureSettle` keeps its promise: Returns a rigid movement declaring the same floor fall as fractureFall without authored friction; the compiler brings each piece to rest on contact. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionProp.fractureSettle: Returns a rigid movement declaring the same floor fall as fractureFall without authored friction; the compiler brings each piece to rest on contact. The public SDK test `packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts` ("fractureSettle brings each piece to rest where it meets the floor") exercises `AutoMovieMotionProp.fractureSettle` directly and asserts that fractureSettle brings each piece to rest where it meets the floor.

@@ -10,4 +10,4 @@ Switches on the authored kind and forwards the param fields with literal kind an
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanSport.ballSport` keeps its promise: Composes the chosen team ball skill by delegating to the court pass, court ball, contest, racket stroke or team skill template; the compiler solves the skill. The SDK test coverage in `packages/motions/src/executable/cases/feature/sportFeatures.ts` (sport-ball-*) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanSport.ballSport: Composes the chosen team ball skill by delegating to the court pass, court ball, contest, racket stroke or team skill template; the compiler solves the skill. The concrete case `team-ball-dribble` in `packages/motions/src/executable/cases/ballSportCases.ts` exercises `AutoMovieMotionHumanSport.ballSport` through the public motion composition.

@@ -10,4 +10,4 @@ Supplies literal entry 0.2, hold 0.8 and exit 0.2 window values to threaten and 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquineFace.respond` keeps its promise: Returns the threat-response declaration holding a threat for 1.2 s after an attack; the compiler fits the response posture and timing. The horse face acts share the equine legged-pose path checked by the SDK suites in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts`; no dedicated SDK case yet drives this face act through the public performance.
+AutoMovieMotionEquineFace.respond: Returns the threat-response declaration holding a threat for 1.2 s after an attack; the compiler fits the response posture and timing. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine face %s compiles its authored expression", row `respond`) exercises `AutoMovieMotionEquineFace.respond` directly and asserts that equine face respond compiles its authored expression.

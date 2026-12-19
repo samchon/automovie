@@ -10,4 +10,4 @@ Delegates to playForehand, which writes literal backswing impact minus SWING, st
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanSport.forehand` keeps its promise: Composes the tennis forehand with backswing, forward swing, contact follow-through and recovery, racket face strike, carry and live ball deflection; the compiler solves the racket and ball motion. The SDK test coverage in `packages/motions/src/executable/cases/feature/sportStrikeFeatures.ts` (sport-forehand) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanSport.forehand: Composes the tennis forehand with backswing, forward swing, contact follow-through and recovery, racket face strike, carry and live ball deflection; the compiler solves the racket and ball motion. The concrete case `ball-forehand` in `packages/motions/src/executable/cases/ballStrikeCases.ts` exercises `AutoMovieMotionHumanSport.forehand` through the public motion composition.

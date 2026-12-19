@@ -10,4 +10,4 @@ Builds literal raise 0.7 and default hold one phases, a look-along goal from FIR
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanFirearm.present` keeps its promise: Composes raise and presented phases with the shooting arm's reach to the sight line at the chosen carriage and a custody keep; the compiler solves the aim. The firearm stance, draw and fire promises have no dedicated SDK case yet; the closest checked weapon work is in `src/executable/cases/feature/weaponFeatures.ts` (`weapon-thrust`, `weapon-drop`, `weapon-armed-travel`).
+AutoMovieMotionHumanFirearm.present: Composes raise and presented phases with the shooting arm's reach to the sight line at the chosen carriage and a custody keep; the compiler solves the aim. The public SDK test `packages/motions/src/templates/firearm/AutoMovieMotionHumanFirearm.test.ts` ("firearm present brings the gun to the %s carriage", row `aim`) exercises `AutoMovieMotionHumanFirearm.present` directly and asserts that firearm present brings the gun to the aim carriage.

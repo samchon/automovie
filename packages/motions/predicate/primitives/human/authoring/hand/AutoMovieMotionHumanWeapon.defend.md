@@ -10,4 +10,4 @@ Assembles fixed phase lengths from the input movement, recovery, outcome and the
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanWeapon.defend` keeps its promise: Returns the waits, read, set, contact and release phase sequence for a defence against a placed strike; the compiler times and solves the response. No dedicated valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanWeapon.defend: Returns the waits, read, set, contact and release phase sequence for a defence against a placed strike; the compiler times and solves the response. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanWeapon.test.ts` ("weapon defend declares the five defence phases in order") exercises `AutoMovieMotionHumanWeapon.defend` directly and asserts that weapon defend declares the five defence phases in order.

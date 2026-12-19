@@ -10,4 +10,4 @@ Wraps the given surface descriptor directly as the literal displacement object, 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionWave.ocean` keeps its promise: Returns a surface movement declaring the authored Gerstner components or wind-sea surface; the compiler evaluates the water surface. The SDK test coverage in `packages/motions/src/primitives/entity/aquatic/AutoMovieMotionWave.test.ts` (an ocean wave moves the water within its amplitude about the level) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionWave.ocean: Returns a surface movement declaring the authored Gerstner components or wind-sea surface; the compiler evaluates the water surface. The public SDK test `packages/motions/src/primitives/entity/aquatic/AutoMovieMotionWave.test.ts` ("an ocean wave moves the water within its amplitude about the level") exercises `AutoMovieMotionWave.ocean` directly and asserts that an ocean wave moves the water within its amplitude about the level.

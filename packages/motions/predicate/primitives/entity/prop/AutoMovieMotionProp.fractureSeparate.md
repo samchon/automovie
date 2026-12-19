@@ -10,4 +10,4 @@ Attaches the velocities list literally to the broken record and builds the level
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionProp.fractureSeparate` keeps its promise: Returns a rigid movement declaring a prop breaking and its pieces flying at authored horizontal rates over a level floor; the compiler simulates the pieces. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionProp.fractureSeparate: Returns a rigid movement declaring a prop breaking and its pieces flying at authored horizontal rates over a level floor; the compiler simulates the pieces. The public SDK test `packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts` ("fractureSeparate sends every piece at its authored horizontal velocity") exercises `AutoMovieMotionProp.fractureSeparate` directly and asserts that fractureSeparate sends every piece at its authored horizontal velocity.

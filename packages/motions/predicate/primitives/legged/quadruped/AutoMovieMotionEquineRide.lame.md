@@ -10,4 +10,4 @@ Selects cited EQUINE_LAMENESS values by degree and whether the limb is fore, set
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquineRide.lame` keeps its promise: Returns legged lameness parameters naming the limb and authored head and pelvis motion with the cited withers counter-motion; the compiler animates the limp. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionEquineRide.lame: Returns legged lameness parameters naming the limb and authored head and pelvis motion with the cited withers counter-motion; the compiler animates the limp. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride lame compiles a lame movement that differs from a sound walk") exercises `AutoMovieMotionEquineRide.lame` directly and asserts that equine ride lame compiles a lame movement that differs from a sound walk.

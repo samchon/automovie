@@ -10,4 +10,4 @@ Spreads literal HUMAN_STAGE_TOUCH.slap values and the dominant-hand default onto
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanStageFight.slap` keeps its promise: Composes an open-palm slap to the partner's region through the touch template with the stage slap preset; the compiler solves the approach, contact and recoil. The SDK test coverage in `packages/motions/src/executable/cases/feature/stageFightFeatures.ts` (stageFightFeatures) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanStageFight.slap: Composes an open-palm slap to the partner's region through the touch template with the stage slap preset; the compiler solves the approach, contact and recoil. The concrete case `stagefight-slap` in `packages/motions/src/executable/cases/feature/stageFightFeatures.ts` exercises `AutoMovieMotionHumanStageFight.slap` through the public motion composition.

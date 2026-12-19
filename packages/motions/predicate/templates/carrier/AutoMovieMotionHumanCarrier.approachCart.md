@@ -10,4 +10,4 @@ Builds literal walk, aimed reach, longest and default-grip phase nodes plus hand
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCarrier.approachCart` keeps its promise: Composes the walk to both cart handles with paired grip closures through CARRIER_WALK; the compiler solves travel, reach and grasp contacts. The carrier support path is exercised by the car-entry SDK case `carrier-car-get-in` in `src/executable/cases/feature/carrierFeatures.ts`; this template has no dedicated case of its own yet.
+AutoMovieMotionHumanCarrier.approachCart: Composes the walk to both cart handles with paired grip closures through CARRIER_WALK; the compiler solves travel, reach and grasp contacts. The public SDK test `packages/motions/src/templates/carrier/AutoMovieMotionHumanCarrier.test.ts` ("carrier approachCart refuses an unstaged cart") exercises `AutoMovieMotionHumanCarrier.approachCart` directly and asserts that carrier approachCart refuses an unstaged cart.

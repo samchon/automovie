@@ -10,4 +10,4 @@ Spreads the authored drawn props into a literal drawn movement record, computing
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionProp.drag` keeps its promise: Returns a drawn movement declaring a wheel-less load dragged behind a moving entity; the compiler solves the dragging motion. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionProp.drag: Returns a drawn movement declaring a wheel-less load dragged behind a moving entity; the compiler solves the dragging motion. The public SDK test `packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts` ("drag trails a ground load behind its moving leader") exercises `AutoMovieMotionProp.drag` directly and asserts that drag trails a ground load behind its moving leader.

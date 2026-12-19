@@ -10,6 +10,7 @@ import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
 import { AutoMovieMotionHumanThrowing } from "./AutoMovieMotionHumanThrowing";
 import { THROW_CASE_BALL } from "../../../executable/cases/THROW_CASE_BALL";
 import { humanTemplateFixture } from "../../../internal/test/motions/humanTemplateFixture";
+import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
 
 const POSTURE = { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} };
@@ -100,7 +101,7 @@ test("sport chestTrap prepares the sternum trap at the authored point", async ()
   const motion = requireMotionValue(
     AutoMovieMotionHumanSport.chestTrap(
       fixture.context(
-        { ball: "ball", point: { x: 0, y: 1.25, z: 0.45 }, impact: 0.4, recovery: 0.4 } as never,
+        { ball: "ball", point: { x: 0, y: 1.25, z: 0.35 }, impact: 0.4, recovery: 0.4 } as never,
         { props: [ball] },
       ),
     ),
@@ -142,14 +143,18 @@ test("throwing pass prepares an implied palm pass at its release frame", async (
   };
   const motion = requireMotionValue(
     AutoMovieMotionHumanThrowing.pass(
-      fixture.context({
-        side: "right",
-        release,
-        velocity: { x: 0, y: 1, z: 5 },
-        deliver: 0.3,
-        recover: 0.3,
-        follow: 0.2,
-      } as never),
+      fixture.context(
+        {
+          side: "right",
+          ball: "ball",
+          release,
+          velocity: { x: 0, y: 1, z: 5 },
+          deliver: 0.3,
+          recover: 0.3,
+          follow: 0.2,
+        } as never,
+        { props: [THROW_CASE_BALL], holds: { right: "ball" } } as never,
+      ),
     ),
   );
   assert.ok(motion.end > 0);
@@ -165,7 +170,10 @@ test("throwing throwObject prepares the authored style's aimed release", async (
   };
   const motion = requireMotionValue(
     AutoMovieMotionHumanThrowing.throwObject(
-      fixture.context({ target, style: "overarm" }),
+      fixture.context(
+        { target, style: "overarm", prop: "ball" },
+        { props: [THROW_CASE_BALL], holds: { right: "ball" } } as never,
+      ),
     ),
   );
   assert.ok(motion.end > 0);
@@ -180,4 +188,57 @@ test("throwing strideThrow prepares the overarm delivery with its stride", async
   );
   const motion = requireMotionValue(AutoMovieMotionHumanThrowing.strideThrow(context));
   assert.ok(motion.end > 0);
+});
+
+/** A court box-out seals low for the authored hold and relaxes to upright. */
+test("court boxOut prepares the low seal and upright recovery", async (): Promise<void> => {
+  const fixture = await humanTemplateFixture();
+  const motion = requireMotionValue(
+    AutoMovieMotionHumanCourt.boxOut(fixture.context({ hold: 0.5, relax: 0.3 })),
+  );
+  assert.ok(motion.end > 0);
+  assert.deepEqual(
+    motion.events.map(({ name }) => name),
+    ["ready", "relax"],
+  );
+});
+
+/** A court ready stance settles into the crouched athletic guard and holds. */
+test("court ready prepares the crouched athletic ready stance", async (): Promise<void> => {
+  const fixture = await humanTemplateFixture();
+  const motion = requireMotionValue(
+    AutoMovieMotionHumanCourt.ready(fixture.context({ hold: 0.6, set: 0.25 })),
+  );
+  assert.ok(motion.end > 0);
+  assert.deepEqual(
+    motion.events.map(({ name }) => name),
+    ["ready", "relax"],
+  );
+});
+
+/** A court guard keeps the requested gap toward the protected point. */
+test("court guard prepares the guarded separation from the attacker", async (): Promise<void> => {
+  const fixture = await humanTemplateFixture();
+  const motion = requireMotionValue(
+    AutoMovieMotionHumanCourt.guard(
+      fixture.context({
+        opponent: "b",
+        protect: { x: 0, y: 1, z: 0.52 },
+        gap: 0.5,
+        seconds: 3,
+      }),
+    ),
+  );
+  assert.ok(motion.end > 0);
+});
+
+/** catchObject refuses a reception whose launch anchor cannot be read. */
+test("throwing catchObject refuses an unresolvable launch anchor", async (): Promise<void> => {
+  const fixture = await humanTemplateFixture();
+  const finding = readMotionFinding(
+    AutoMovieMotionHumanThrowing.catchObject(
+      fixture.context({ partner: "delivery", ball: "ball", intercept: 1 } as never),
+    ),
+  );
+  assert.equal(finding.kind, "parameter");
 });

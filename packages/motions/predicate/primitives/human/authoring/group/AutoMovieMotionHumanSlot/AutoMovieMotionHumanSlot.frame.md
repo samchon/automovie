@@ -10,4 +10,4 @@ It calls no helper; it spreads the props into the literal `{ type: "station", ..
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanSlot.frame` keeps its promise: Motion primitive. It names the station frame where a body stands, sits or kneels to use a site; the Motion compiler resolves the station position from the entity, site and posture. The slot promise supports the staged catch and baseball placement checked by `src/executable/cases/feature/catchFeatures.ts` (`catch-one-hand`) and `sportFeatures.ts` (`sport-baseball-*`); no dedicated slot case exists yet.
+AutoMovieMotionHumanSlot.frame: Motion primitive. It names the station frame where a body stands, sits or kneels to use a site; the Motion compiler resolves the station position from the entity, site and posture. The public SDK test `packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanSlot.test.ts` ("slot frame builds a station target at the authored posture") exercises `AutoMovieMotionHumanSlot.frame` directly and asserts that slot frame builds a station target at the authored posture.

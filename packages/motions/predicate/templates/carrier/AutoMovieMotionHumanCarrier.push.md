@@ -10,4 +10,4 @@ Wraps the authored destination point in a literal identity world frame target an
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCarrier.push` keeps its promise: Combines the level loaded walk, handle custody and reset cuts through CARRIER_WALK; the compiler plans the walk, carrier arrival and grip windows. The carrier support path is exercised by the car-entry SDK case `carrier-car-get-in` in `src/executable/cases/feature/carrierFeatures.ts`; this template has no dedicated case of its own yet.
+AutoMovieMotionHumanCarrier.push: Combines the level loaded walk, handle custody and reset cuts through CARRIER_WALK; the compiler plans the walk, carrier arrival and grip windows. The public SDK test `packages/motions/src/templates/carrier/AutoMovieMotionHumanCarrier.test.ts` ("carrier push refuses an unstaged loaded carrier") exercises `AutoMovieMotionHumanCarrier.push` directly and asserts that carrier push refuses an unstaged loaded carrier.

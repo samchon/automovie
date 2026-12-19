@@ -10,4 +10,4 @@ It calls `src/internal/hand/declareHumanPress.ts#declareHumanPress`, which maps 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanHand.chord` keeps its promise: Motion primitive. It declares several fingertips pressing their targets together or in order as a `pressSites` operation; the Motion compiler fits the chord and digit contacts. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanHand.chord: Motion primitive. It declares several fingertips pressing their targets together or in order as a `pressSites` operation; the Motion compiler fits the chord and digit contacts. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand chord builds one press contact per key") exercises `AutoMovieMotionHumanHand.chord` directly and asserts that hand chord builds one press contact per key.

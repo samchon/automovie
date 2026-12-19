@@ -10,4 +10,4 @@ Spreads the authored props into a literal facing condition record and reads no b
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionCondition.facing` keeps its promise: Returns a finished-film facing condition tie between an actor and target over an interval; the compiler judges whether the body faces it. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionCondition.facing: Returns a finished-film facing condition tie between an actor and target over an interval; the compiler judges whether the body faces it. The public SDK test `packages/motions/src/primitives/entity/fixture/AutoMovieMotionCondition.test.ts` ("facing requires a body to keep its aim within the half angle over the interval") exercises `AutoMovieMotionCondition.facing` directly and asserts that facing requires a body to keep its aim within the half angle over the interval.

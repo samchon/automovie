@@ -10,4 +10,4 @@ Writes literal 0.12, 0.08 and 0.25 phases, pose goal stages from CROSSBOW_POSES 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCrossbow.shoot` keeps its promise: Composes press, break and risen phases with a stock kick and return and optional bolt loose; the compiler solves the firing stance and bolt departure. The SDK test coverage in `packages/motions/src/executable/cases/feature/crossbowFeatures.ts` (crossbow-shoot) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanCrossbow.shoot: Composes press, break and risen phases with a stock kick and return and optional bolt loose; the compiler solves the firing stance and bolt departure. The concrete case `crossbow-shoot` in `packages/motions/src/executable/cases/feature/crossbowFeatures.ts` exercises `AutoMovieMotionHumanCrossbow.shoot` through the public motion composition.

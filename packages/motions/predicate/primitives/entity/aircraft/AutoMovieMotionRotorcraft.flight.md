@@ -10,4 +10,4 @@ Maps the author's waypoint list into the states array unchanged and forwards rot
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionRotorcraft.flight` keeps its promise: Returns an entity movement with an authored waypoint states course and rotor travel; the compiler plans craft attitude, tilt and rotor blades. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionRotorcraft.flight: Returns an entity movement with an authored waypoint states course and rotor travel; the compiler plans craft attitude, tilt and rotor blades. The public SDK test `packages/motions/src/primitives/entity/aircraft/AutoMovieMotionRotorcraft.test.ts` ("flight carries a quadrotor through its waypoints and turns every rotor") exercises `AutoMovieMotionRotorcraft.flight` directly and asserts that flight carries a quadrotor through its waypoints and turns every rotor.

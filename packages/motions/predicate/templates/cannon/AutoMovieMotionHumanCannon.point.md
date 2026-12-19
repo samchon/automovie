@@ -10,4 +10,4 @@ Selects the literal knob or hold operation fields from the authored kind using d
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCannon.point` keeps its promise: Composes either a knob turn of the elevating screw or a held handspike touch to traverse the piece; the compiler solves the reach and operation. The SDK cases `cannon-point-elevate` and `cannon-point-traverse` in `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` exercise the hand's `ready` to `strokeEnd` contact on the elevating screw or trail handspike, the recovery and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanCannon.point: Composes either a knob turn of the elevating screw or a held handspike touch to traverse the piece; the compiler solves the reach and operation. The public SDK test `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` ("cannon-point-${kind}", kind `elevate`) exercises `AutoMovieMotionHumanCannon.point` through the compiled cannon feature case.

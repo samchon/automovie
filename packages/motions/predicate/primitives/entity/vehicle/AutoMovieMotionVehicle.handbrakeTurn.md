@@ -10,4 +10,4 @@ Attaches handbrake true to the authored slide record and forwards it to drive, c
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionVehicle.handbrakeTurn` keeps its promise: Returns a vehicle movement declaring a handbrake-on slip through an authored chassis angle; the compiler solves the skidding yaw. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionVehicle.handbrakeTurn: Returns a vehicle movement declaring a handbrake-on slip through an authored chassis angle; the compiler solves the skidding yaw. The public SDK test `packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts` ("handbrakeTurn yaws the chassis through the authored angle") exercises `AutoMovieMotionVehicle.handbrakeTurn` directly and asserts that handbrakeTurn yaws the chassis through the authored angle.

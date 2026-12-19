@@ -1,5 +1,4 @@
 import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
-import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -173,4 +172,121 @@ test("custody tool keeps the prop, hand and working point", (): void => {
   assert.equal(operation.type, "custodyTool");
   assert.equal(operation.props.prop, "chisel");
   assert.equal(operation.props.point, "edge");
+});
+
+/** prepareCarry declares a prop carried by its holding hands for the interval. */
+test("custody prepareCarry keeps the prop, holding sides and interval", (): void => {
+  const props = {
+    phases,
+    prop: "tray",
+    sides: ["left", "right"],
+    orientation: "upright",
+    start: "start",
+    end: "end",
+  } as unknown as Params<typeof AutoMovieMotionHumanCustody.prepareCarry>;
+  const operation = call<{ type: string; props: Record<string, unknown> }>(
+    AutoMovieMotionHumanCustody.prepareCarry(props),
+  );
+  assert.equal(operation.type, "custodyCarry");
+  assert.equal(operation.props.prop, "tray");
+  assert.deepEqual(operation.props.sides, ["left", "right"]);
+  assert.equal(operation.props.orientation, "upright");
+});
+
+/** transfer hands a prop to another holder at one instant without moving a body. */
+test("custody transfer keeps the prop, new holder and instant", (): void => {
+  const to = { type: "hand", subject: "ben", side: "left" };
+  const props = { prop: "cup", to, time: "handover" } as unknown as Params<
+    typeof AutoMovieMotionHumanCustody.transfer
+  >;
+  const operation = call<{ type: string; props: typeof props }>(
+    AutoMovieMotionHumanCustody.transfer(props),
+  );
+  assert.equal(operation.type, "custodyTransfer");
+  assert.equal(operation.props.prop, "cup");
+  assert.deepEqual(operation.props.to, to);
+  assert.equal(operation.props.time, "handover");
+});
+
+/** move carries a held prop through the authored poses in their frame. */
+test("custody move keeps the prop, pose path, frame and lead hand", (): void => {
+  const frame = {
+    type: "world",
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const path = [
+    { time: "start", pose: { position: { x: 0, y: 1, z: 0.3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    { time: "end", pose: { position: { x: 0, y: 1.2, z: 0.5 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+  ];
+  const props = { phases, prop: "cup", path, frame, lead: "right" } as unknown as Params<
+    typeof AutoMovieMotionHumanCustody.move
+  >;
+  const operation = call<{ type: string; props: typeof props }>(
+    AutoMovieMotionHumanCustody.move(props),
+  );
+  assert.equal(operation.type, "custodyMove");
+  assert.equal(operation.props.prop, "cup");
+  assert.equal(operation.props.path.length, 2);
+  assert.deepEqual(operation.props.frame, frame);
+  assert.equal(operation.props.lead, "right");
+});
+
+/** prepareLaunch releases a held prop into the authored flight. */
+test("custody prepareLaunch keeps the released prop, hands and flight aim", (): void => {
+  const props = {
+    phases,
+    prop: "ball",
+    holding: true,
+    sides: ["right"],
+    aim: { type: "velocity", velocity: { x: 0, y: 2, z: 4 } },
+    start: "start",
+    release: "release",
+    end: "end",
+  } as unknown as Params<typeof AutoMovieMotionHumanCustody.prepareLaunch>;
+  const operation = call<{ type: string; props: Record<string, unknown> }>(
+    AutoMovieMotionHumanCustody.prepareLaunch(props),
+  );
+  assert.equal(operation.type, "custodyLaunch");
+  assert.equal(operation.props.prop, "ball");
+  assert.equal(operation.props.holding, true);
+  assert.deepEqual(operation.props.sides, ["right"]);
+});
+
+/** loose releases a prop along its line at the authored speed. */
+test("custody loose keeps the loosed prop and line speed", (): void => {
+  const props = {
+    prop: "arrow",
+    line: { from: "start", to: "end" },
+    speed: 42,
+    sides: ["right"],
+    time: "release",
+  } as unknown as Params<typeof AutoMovieMotionHumanCustody.loose>;
+  const operation = call<{ type: string; props: typeof props }>(
+    AutoMovieMotionHumanCustody.loose(props),
+  );
+  assert.equal(operation.type, "custodyLoose");
+  assert.equal(operation.props.prop, "arrow");
+  assert.equal(operation.props.speed, 42);
+});
+
+/** juggle declares the siteswap pattern, props, lead hand and throw count. */
+test("custody juggle keeps the pattern, props and leading hand", (): void => {
+  const props = {
+    phases,
+    pattern: "3",
+    height: 0.5,
+    dwell: 0.1,
+    props: ["ball"],
+    lead: "right",
+    count: 3,
+    start: "start",
+  } as unknown as Params<typeof AutoMovieMotionHumanCustody.juggle>;
+  const operation = call<{ type: string; props: Record<string, unknown> }>(
+    AutoMovieMotionHumanCustody.juggle(props),
+  );
+  assert.equal(operation.type, "custodyJuggle");
+  assert.equal(operation.props.pattern, "3");
+  assert.deepEqual(operation.props.props, ["ball"]);
+  assert.equal(operation.props.lead, "right");
+  assert.equal(operation.props.count, 3);
 });

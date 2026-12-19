@@ -10,4 +10,4 @@ Packs the authored beside-trajectory fields, reversal limb list and attention wa
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquineRide.cut` keeps its promise: Returns a legged movement following the cow with authored offset, frame, delay and a haunch-led reversal, plus neck/head attention; the compiler solves the cutting movement. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionEquineRide.cut: Returns a legged movement following the cow with authored offset, frame, delay and a haunch-led reversal, plus neck/head attention; the compiler solves the cutting movement. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride cut follows the cow at the authored offset") exercises `AutoMovieMotionEquineRide.cut` directly and asserts that equine ride cut follows the cow at the authored offset.

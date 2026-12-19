@@ -10,4 +10,4 @@ Merges authored stroke fields over the cited ROWING_SCULLS data record and assem
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionRowing.scull` keeps its promise: Returns a vehicle movement declaring a sculling shell's stroke settings along its trajectory; the compiler drives the hull and synchronized oars. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionRowing.scull: Returns a vehicle movement declaring a sculling shell's stroke settings along its trajectory; the compiler drives the hull and synchronized oars. The public SDK test `packages/motions/src/primitives/entity/vehicle/AutoMovieMotionRowing.test.ts` ("a sculling shell carries its synchronized oars over the authored course") exercises `AutoMovieMotionRowing.scull` directly and asserts that a sculling shell carries its synchronized oars over the authored course.

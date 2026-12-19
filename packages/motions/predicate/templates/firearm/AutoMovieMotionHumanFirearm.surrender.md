@@ -10,4 +10,4 @@ Writes literal raise 0.8 and default hold two phases and two behind-head place g
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanFirearm.surrender` keeps its promise: Composes raise and surrendered phases with both flat palms reaching behind the head and a head yield; the compiler solves both arm reaches and head contact. The firearm stance, draw and fire promises have no dedicated SDK case yet; the closest checked weapon work is in `src/executable/cases/feature/weaponFeatures.ts` (`weapon-thrust`, `weapon-drop`, `weapon-armed-travel`).
+AutoMovieMotionHumanFirearm.surrender: Composes raise and surrendered phases with both flat palms reaching behind the head and a head yield; the compiler solves both arm reaches and head contact. The public SDK test `packages/motions/src/templates/firearm/AutoMovieMotionHumanFirearm.test.ts` ("firearm surrender prepares the hands-up hold") exercises `AutoMovieMotionHumanFirearm.surrender` directly and asserts that firearm surrender prepares the hands-up hold.

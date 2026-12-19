@@ -10,4 +10,4 @@ It calls `src/internal/prop-custody/prepareHumanLetGo.ts#prepareHumanLetGo`, whi
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanPropActs.release` keeps its promise: Motion template. It composes an overlay hand-opening action that releases a held prop with inherited velocity or looses a launched prop along its line at the given speed, emitting the decisive `open` event. The SDK test coverage in `packages/motions/src/executable/cases/feature/releaseFeatures.ts` (release-held-ball) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanPropActs.release: Motion template. It composes an overlay hand-opening action that releases a held prop with inherited velocity or looses a launched prop along its line at the given speed, emitting the decisive `open` event. The concrete case `release-held-ball` in `packages/motions/src/executable/cases/feature/releaseFeatures.ts` exercises `AutoMovieMotionHumanPropActs.release` through the public motion composition.

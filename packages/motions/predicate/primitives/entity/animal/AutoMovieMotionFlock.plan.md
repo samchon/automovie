@@ -10,4 +10,4 @@ Constructs the literal group record with type steered and props spread into spac
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionFlock.plan` keeps its promise: Returns a group movement declaring steered spacing parameters for a flock, school or swarm; the compiler simulates group steering. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionFlock.plan: Returns a group movement declaring steered spacing parameters for a flock, school or swarm; the compiler simulates group steering. The public SDK test `packages/motions/src/primitives/entity/animal/AutoMovieMotionFlock.test.ts` ("plan steers a flock toward its goal course") exercises `AutoMovieMotionFlock.plan` directly and asserts that plan steers a flock toward its goal course.

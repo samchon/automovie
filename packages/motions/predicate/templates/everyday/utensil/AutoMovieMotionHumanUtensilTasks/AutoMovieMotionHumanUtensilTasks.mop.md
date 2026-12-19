@@ -10,4 +10,4 @@ It calls `src/internal/floor-cleaning/prepareHumanMop.ts#prepareHumanMop`, which
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanUtensilTasks.mop` keeps its promise: Motion template. It composes a two-handed mop's shared course with both shaft grips, optional initial reach approach and ready, far and recovered poses over stroke and recover phases, decisive at `pushed`. The namespace SDK cases in `packages/motions/src/executable/cases/feature/utensilFeatures.ts` (utensil-snip) exercise the shared template behavior and motion bounds of joint limits, clearance, continuity and determinism; no dedicated case yet drives this function's own options.
+AutoMovieMotionHumanUtensilTasks.mop: Motion template. It composes a two-handed mop's shared course with both shaft grips, optional initial reach approach and ready, far and recovered poses over stroke and recover phases, decisive at `pushed`. The concrete case `tool-mop` in `packages/motions/src/executable/cases/toolUtensilCases.ts` exercises `AutoMovieMotionHumanUtensilTasks.mop` through the public motion composition.

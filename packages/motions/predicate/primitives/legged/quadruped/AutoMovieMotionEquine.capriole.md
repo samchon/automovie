@@ -10,4 +10,4 @@ Calls declareEquineAct with literal stand and airborne share keys whose leg turn
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquine.capriole` keeps its promise: Returns a keyed legged-pose declaration gathering, kicking out at the top and landing where it took off; the compiler fits the leap. The equine legged-pose shared laws are exercised by the horse cases in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` and the tempo cases in `AutoMovieMotionLegged.test.ts`; no dedicated SDK case yet drives this halted act through the public performance.
+AutoMovieMotionEquine.capriole: Returns a keyed legged-pose declaration gathering, kicking out at the top and landing where it took off; the compiler fits the leap. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `capriole`) exercises `AutoMovieMotionEquine.capriole` directly and asserts that equine act capriole compiles over its authored phases.

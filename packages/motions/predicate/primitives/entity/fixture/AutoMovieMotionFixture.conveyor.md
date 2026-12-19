@@ -10,4 +10,4 @@ Selects the cited CONVEYOR_RATINGS entry for the authored kind and copies the re
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionFixture.conveyor` keeps its promise: Returns an entity movement placing a conveyor and declaring its band travel with rated speeds; the compiler runs the conveyor and handrails. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionFixture.conveyor: Returns an entity movement placing a conveyor and declaring its band travel with rated speeds; the compiler runs the conveyor and handrails. The public SDK test `packages/motions/src/primitives/entity/fixture/AutoMovieMotionFixture.test.ts` ("a conveyor runs its band at the authored speed and direction") exercises `AutoMovieMotionFixture.conveyor` directly and asserts that a conveyor runs its band at the authored speed and direction.

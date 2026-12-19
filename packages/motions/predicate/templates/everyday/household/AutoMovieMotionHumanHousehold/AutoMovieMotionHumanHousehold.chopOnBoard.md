@@ -10,4 +10,4 @@ It calls `src/internal/held-surface-actions/prepareHumanBoardChop.ts#prepareHuma
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanHousehold.chopOnBoard` keeps its promise: Motion template. It composes a held kitchen knife's single downward-and-forward stroke through authored board-frame raised, cut and clear poses as a custodyMove path, decisive at `cut`. The SDK test coverage in `packages/motions/src/executable/cases/feature/householdFeatures.ts` (household-chop-on-board) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanHousehold.chopOnBoard: Motion template. It composes a held kitchen knife's single downward-and-forward stroke through authored board-frame raised, cut and clear poses as a custodyMove path, decisive at `cut`. The concrete case `household-chop-on-board` in `packages/motions/src/executable/cases/feature/householdFeatures.ts` exercises `AutoMovieMotionHumanHousehold.chopOnBoard` through the public motion composition.

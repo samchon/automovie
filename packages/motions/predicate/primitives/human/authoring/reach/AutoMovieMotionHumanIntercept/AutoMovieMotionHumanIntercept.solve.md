@@ -10,4 +10,4 @@ It calls no helper; it returns the literal `{ type: "operation", operation, end:
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanIntercept.solve` keeps its promise: Motion primitive. It declares a phase length ending at the catch's `caught` event; the Motion compiler measures the phase and places the catch. The intercept promise supports the catches and releases checked by `src/executable/cases/feature/catchFeatures.ts` (`catch-one-hand`, `catch-two-palms`) and `releaseFeatures.ts` (`release-held-ball`); no dedicated intercept case exists yet.
+AutoMovieMotionHumanIntercept.solve: Motion primitive. It declares a phase length ending at the catch's `caught` event; the Motion compiler measures the phase and places the catch. The public SDK test `packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanIntercept.test.ts` ("intercept solve declares a caught operation length") exercises `AutoMovieMotionHumanIntercept.solve` directly and asserts that intercept solve declares a caught operation length.

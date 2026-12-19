@@ -10,4 +10,4 @@ It uses no helper and returns only the `reachOpenPalmReturn` declaration built f
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanReach.openPalmReturn` keeps its promise: Motion primitive. It declares an open palm reaching a target, holding and returning by the same way, with an optional partner clasp and pump; the Motion compiler fits the arm, palm and clasp. The SDK test coverage in `packages/motions/src/executable/cases/feature/reachArmFeatures.ts` (reach-open-palm-and-return) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanReach.openPalmReturn: Motion primitive. It declares an open palm reaching a target, holding and returning by the same way, with an optional partner clasp and pump; the Motion compiler fits the arm, palm and clasp. The concrete case `reach-open-palm-and-return` in `packages/motions/src/executable/cases/feature/reachArmFeatures.ts` exercises `AutoMovieMotionHumanReach.openPalmReturn` through the public motion composition.

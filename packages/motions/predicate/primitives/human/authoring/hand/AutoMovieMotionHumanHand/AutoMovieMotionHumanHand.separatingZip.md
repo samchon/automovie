@@ -10,4 +10,4 @@ It calls no helper and returns only the `handSeparatingZip` declaration built fr
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanHand.separatingZip` keeps its promise: Motion primitive. It declares two hands joining or parting a separating zipper by pin and pull; the Motion compiler solves the two-hand timing and slider contacts. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanHand.separatingZip: Motion primitive. It declares two hands joining or parting a separating zipper by pin and pull; the Motion compiler solves the two-hand timing and slider contacts. The public SDK test `packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts` ("hand separatingZip keeps the two sliders and retainer sites") exercises `AutoMovieMotionHumanHand.separatingZip` directly and asserts that hand separatingZip keeps the two sliders and retainer sites.

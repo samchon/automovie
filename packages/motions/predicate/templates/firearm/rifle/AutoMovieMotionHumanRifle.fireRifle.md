@@ -10,4 +10,4 @@ Builds literal discharge, alternative failure action and rate branch from the au
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanRifle.fireRifle` keeps its promise: Composes either the firing press, the failure press or a seeded chance branch choosing between them with the trigger press and recoil posed; the compiler solves the rifle motion and evaluates the chance. The SDK test coverage in `packages/motions/src/executable/cases/feature/rifleFeatures.ts` (rifle-fire) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanRifle.fireRifle: Composes either the firing press, the failure press or a seeded chance branch choosing between them with the trigger press and recoil posed; the compiler solves the rifle motion and evaluates the chance. The concrete case `rifle-fire` in `packages/motions/src/executable/cases/feature/rifleFeatures.ts` exercises `AutoMovieMotionHumanRifle.fireRifle` through the public motion composition.

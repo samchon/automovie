@@ -10,4 +10,4 @@ Delegates to playKickBall, which writes literal foot facing and through vectors,
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanSport.kickBall` keeps its promise: Composes the authored backswing and follow-through with a short forward stroke, instep leg strike through the ball and ball deflection; the compiler solves the kick and ball contact. The SDK test coverage in `packages/motions/src/executable/cases/feature/sportFeatures.ts` (sport-kick-ball) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanSport.kickBall: Composes the authored backswing and follow-through with a short forward stroke, instep leg strike through the ball and ball deflection; the compiler solves the kick and ball contact. The concrete case `ball-kick` in `packages/motions/src/executable/cases/ballStrikeCases.ts` exercises `AutoMovieMotionHumanSport.kickBall` through the public motion composition.

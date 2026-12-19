@@ -10,4 +10,4 @@ Builds literal running or two-foot defaults for push, depth, recover and air sha
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCourt.layup` keeps its promise: Composes the one-foot or two-foot layup shot with gather, takeoff, release and landing, plus a one-footed alternative branch when footing is entered; the compiler solves the chosen jump and finish. The SDK test coverage in `packages/motions/src/executable/cases/feature/courtFeatures.ts` (courtFeatures) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanCourt.layup: Composes the one-foot or two-foot layup shot with gather, takeoff, release and landing, plus a one-footed alternative branch when footing is entered; the compiler solves the chosen jump and finish. The concrete case `court-layup` in `packages/motions/src/executable/cases/feature/courtFeatures.ts` exercises `AutoMovieMotionHumanCourt.layup` through the public motion composition.

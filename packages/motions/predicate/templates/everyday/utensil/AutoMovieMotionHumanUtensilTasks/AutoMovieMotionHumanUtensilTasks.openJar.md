@@ -10,4 +10,4 @@ It calls `src/internal/container-opening/prepareHumanJarOpening.ts#prepareHumanJ
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanUtensilTasks.openJar` keeps its promise: Motion template. It composes one hand steadying a jar with a custody carry while the other turns the separate lid through authored loosened and lifted poses, two phases and an `opened` event, decisive at `opened`. The namespace SDK cases in `packages/motions/src/executable/cases/feature/utensilFeatures.ts` (utensil-snip) exercise the shared template behavior and motion bounds of joint limits, clearance, continuity and determinism; no dedicated case yet drives this function's own options.
+AutoMovieMotionHumanUtensilTasks.openJar: Motion template. It composes one hand steadying a jar with a custody carry while the other turns the separate lid through authored loosened and lifted poses, two phases and an `opened` event, decisive at `opened`. The concrete case `tool-jar` in `packages/motions/src/executable/cases/toolUtensilCases.ts` exercises `AutoMovieMotionHumanUtensilTasks.openJar` through the public motion composition.

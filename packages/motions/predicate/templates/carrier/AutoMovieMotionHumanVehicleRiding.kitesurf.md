@@ -10,4 +10,4 @@ Passes the authored glide params to waterGlide with the literal barHeld cue name
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanVehicleRiding.kitesurf` keeps its promise: Composes a deck glide with both hands taking the kite bar through waterGlide and CARRIED_GLIDE; the compiler solves the pull-response stance and grips. The namespace SDK cases in `packages/motions/src/executable/cases/feature/rideFeatures.ts` (ride-motorcycle-seated) exercise the shared template behavior and motion bounds of joint limits, clearance, continuity and determinism; no dedicated case yet drives this function's own options.
+AutoMovieMotionHumanVehicleRiding.kitesurf: Composes a deck glide with both hands taking the kite bar through waterGlide and CARRIED_GLIDE; the compiler solves the pull-response stance and grips. The public SDK test `packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleRiding.test.ts` ("vehicle riding kitesurf refuses an unstaged kiteboard") exercises `AutoMovieMotionHumanVehicleRiding.kitesurf` directly and asserts that vehicle riding kitesurf refuses an unstaged kiteboard.

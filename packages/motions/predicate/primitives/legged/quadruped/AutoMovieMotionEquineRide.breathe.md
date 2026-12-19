@@ -10,4 +10,4 @@ Returns the literal cited rates 12 and 90, depths 0.004 and 0.012, widen 0.6, ga
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquineRide.breathe` keeps its promise: Returns legged breath parameters naming ribcage and nostrils with rest, gait-coupled and flare rates and depths; the compiler drives breathing. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionEquineRide.breathe: Returns legged breath parameters naming ribcage and nostrils with rest, gait-coupled and flare rates and depths; the compiler drives breathing. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride breathe compiles breathing that changes the horse") exercises `AutoMovieMotionEquineRide.breathe` directly and asserts that equine ride breathe compiles breathing that changes the horse.

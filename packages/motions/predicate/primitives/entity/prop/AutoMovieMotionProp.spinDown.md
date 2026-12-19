@@ -10,4 +10,4 @@ Builds a literal disc shape and identity placement from the authored point, star
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionProp.spinDown` keeps its promise: Returns a rigid movement declaring a disc released leaning on its rim over a support plane; the compiler simulates the spin-down to flat. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionProp.spinDown: Returns a rigid movement declaring a disc released leaning on its rim over a support plane; the compiler simulates the spin-down to flat. The public SDK test `packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts` ("spinDown lays a leaning disc flat on its support") exercises `AutoMovieMotionProp.spinDown` directly and asserts that spinDown lays a leaning disc flat on its support.

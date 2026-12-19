@@ -10,4 +10,4 @@ Maps left and right hind limbs to literal world-frame reaches at the authored po
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquine.kick` keeps its promise: Returns a keyed legged-pose declaration kicking both hind hooves from a bucked hindquarter rise; the compiler fits both hind legs. The equine legged-pose shared laws are exercised by the horse cases in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` and the tempo cases in `AutoMovieMotionLegged.test.ts`; no dedicated SDK case yet drives this halted act through the public performance.
+AutoMovieMotionEquine.kick: Returns a keyed legged-pose declaration kicking both hind hooves from a bucked hindquarter rise; the compiler fits both hind legs. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `kick`) exercises `AutoMovieMotionEquine.kick` directly and asserts that equine act kick compiles over its authored phases.

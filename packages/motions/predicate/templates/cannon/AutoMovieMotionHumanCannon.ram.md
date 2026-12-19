@@ -10,4 +10,4 @@ Calls bore with the literal rammer head choice, which fills default tip, socket 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCannon.ram` keeps its promise: Composes the held rammer head's insertion down the muzzle and withdrawal; the compiler solves the bore stroke and contact. The SDK case `cannon-ram` in `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` exercises the held staff's rammer head meeting the muzzle at `strokeStart`, the bore stroke and return order and hold, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanCannon.ram: Composes the held rammer head's insertion down the muzzle and withdrawal; the compiler solves the bore stroke and contact. The public SDK test `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` ("cannon-${kind}", kind `ram`) exercises `AutoMovieMotionHumanCannon.ram` through the compiled cannon feature case.

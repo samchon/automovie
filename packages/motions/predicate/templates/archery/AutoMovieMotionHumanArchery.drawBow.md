@@ -10,4 +10,4 @@ Builds literal phase durations with default draw one and hold 0.5, plus proporti
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanArchery.drawBow` keeps its promise: Composes the side-on trunk turn, gaze at target, aimed bow reach and string slide grip through the layered action; the compiler solves the raise and draw. The SDK test coverage in `packages/motions/src/executable/cases/feature/archeryFeatures.ts` (archery-draw, archery-loose) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanArchery.drawBow: Composes the side-on trunk turn, gaze at target, aimed bow reach and string slide grip through the layered action; the compiler solves the raise and draw. The concrete case `archery-draw` in `packages/motions/src/executable/cases/feature/archeryFeatures.ts` exercises `AutoMovieMotionHumanArchery.drawBow` through the public motion composition.

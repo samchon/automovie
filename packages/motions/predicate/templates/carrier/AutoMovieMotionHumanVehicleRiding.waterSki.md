@@ -10,4 +10,4 @@ Calls waterGlide with the authored params and literal towHeld cue name, reading 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanVehicleRiding.waterSki` keeps its promise: Composes a deck glide with both hands taking the tow handle through waterGlide and CARRIED_GLIDE; the compiler solves the towed stance and grips. The namespace SDK cases in `packages/motions/src/executable/cases/feature/rideFeatures.ts` (ride-motorcycle-seated) exercise the shared template behavior and motion bounds of joint limits, clearance, continuity and determinism; no dedicated case yet drives this function's own options.
+AutoMovieMotionHumanVehicleRiding.waterSki: Composes a deck glide with both hands taking the tow handle through waterGlide and CARRIED_GLIDE; the compiler solves the towed stance and grips. The public SDK test `packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleRiding.test.ts` ("vehicle riding waterSki refuses unstaged skis") exercises `AutoMovieMotionHumanVehicleRiding.waterSki` directly and asserts that vehicle riding waterSki refuses unstaged skis.

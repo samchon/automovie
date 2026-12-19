@@ -10,4 +10,4 @@ Calls alternate to produce a literal stride travel with half-duty and half-phase
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionInvertebrate.spiderTetrapod` keeps its promise: Returns an entity movement declaring an alternating spider tetrapod stride over four leg pairs; the compiler phases the eight feet. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionInvertebrate.spiderTetrapod: Returns an entity movement declaring an alternating spider tetrapod stride over four leg pairs; the compiler phases the eight feet. The public SDK test `packages/motions/src/primitives/legged/invertebrate/AutoMovieMotionInvertebrate.test.ts` ("spiderTetrapod publishes a stride cycle with alternating tetrapod footfalls") exercises `AutoMovieMotionInvertebrate.spiderTetrapod` directly and asserts that spiderTetrapod publishes a stride cycle with alternating tetrapod footfalls.

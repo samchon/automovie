@@ -10,4 +10,4 @@ Writes literal table limbs, phases at zero and half, follow and hysteresis field
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionBird.walk` keeps its promise: Returns a legged movement with a single walk gait table built from the supplied species rows; the compiler plans footfalls and body fitting. The SDK test coverage in `packages/motions/src/primitives/entity/animal/AutoMovieMotionBird.test.ts` (the bird flight flaps and bounds the stock bird archetype on its own hinges) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionBird.walk: Returns a legged movement with a single walk gait table built from the supplied species rows; the compiler plans footfalls and body fitting. The public SDK test `packages/motions/src/primitives/entity/animal/AutoMovieMotionBird.test.ts` ("the stock pigeon plants each foot with course origin z=%s") exercises `AutoMovieMotionBird.walk` directly and asserts that the stock pigeon plants each foot with course origin z=%s.

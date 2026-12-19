@@ -10,4 +10,4 @@ Delegates to seatedRide, which only assembles literal phases, ride, footPlant, g
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanVehicleRiding.rideSeated` keeps its promise: Composes the seated ride with named foot rests, hand grips, optional seat cycle and equestrian motion through CARRIED_RIDE; the compiler solves the ride. The SDK case `ride-motorcycle-seated` in `packages/motions/src/executable/cases/feature/rideFeatures.ts` exercises the seated rider following the moving bike, both hand grips and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanVehicleRiding.rideSeated: Composes the seated ride with named foot rests, hand grips, optional seat cycle and equestrian motion through CARRIED_RIDE; the compiler solves the ride. The concrete case `ride-motorcycle-seated` in `packages/motions/src/executable/cases/feature/rideFeatures.ts` exercises `AutoMovieMotionHumanVehicleRiding.rideSeated` through the public motion composition.

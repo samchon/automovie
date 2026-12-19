@@ -10,4 +10,4 @@ Delegates to playStageCatch, which builds a literal flight request, chooses the 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanCourt.stageCatch` keeps its promise: Composes a one-hand or paired-palm reception of a launched ball with an approach phase and contact hold over the incoming flight; the compiler solves the intercept, grip and give. The SDK test coverage in `packages/motions/src/executable/cases/feature/catchFeatures.ts` (catchFeatures) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanCourt.stageCatch: Composes a one-hand or paired-palm reception of a launched ball with an approach phase and contact hold over the incoming flight; the compiler solves the intercept, grip and give. The concrete case `catch-two-palms` in `packages/motions/src/executable/cases/feature/catchFeatures.ts` exercises `AutoMovieMotionHumanCourt.stageCatch` through the public motion composition.

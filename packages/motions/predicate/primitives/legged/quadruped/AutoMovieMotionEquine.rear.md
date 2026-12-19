@@ -10,4 +10,4 @@ Calls declareEquineAct with literal start and end share keys and a stand gather 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquine.rear` keeps its promise: Returns the keyed legged-pose declaration for rearing from a square stand with a gathered entry; the compiler fits the hooves and body. The equine legged-pose shared laws are exercised by the horse cases in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` and the tempo cases in `AutoMovieMotionLegged.test.ts`; no dedicated SDK case yet drives this halted act through the public performance.
+AutoMovieMotionEquine.rear: Returns the keyed legged-pose declaration for rearing from a square stand with a gathered entry; the compiler fits the hooves and body. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `rear`) exercises `AutoMovieMotionEquine.rear` directly and asserts that equine act rear compiles over its authored phases.

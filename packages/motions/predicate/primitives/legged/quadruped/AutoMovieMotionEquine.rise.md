@@ -10,4 +10,4 @@ Creates literal shoulder keys with optional lie-side start, midpoint lie time an
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquine.rise` keeps its promise: Returns a legged-pose declaration rising from a side or the chest to a square stand; the compiler solves the rising posture. The equine legged-pose shared laws are exercised by the horse cases in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` and the tempo cases in `AutoMovieMotionLegged.test.ts`; no dedicated SDK case yet drives this halted act through the public performance.
+AutoMovieMotionEquine.rise: Returns a legged-pose declaration rising from a side or the chest to a square stand; the compiler solves the rising posture. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `rise`) exercises `AutoMovieMotionEquine.rise` directly and asserts that equine act rise compiles over its authored phases.

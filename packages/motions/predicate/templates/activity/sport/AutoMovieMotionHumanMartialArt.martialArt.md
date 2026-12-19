@@ -10,4 +10,4 @@ Delegates to playMartialArt, which selects the authored form data and generates 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanMartialArt.martialArt` keeps its promise: Composes the selected martial-art form with its stance, weight shifts, turns and arm places over ordered phases from quiet standing; the compiler solves the pose and movement. The SDK test coverage in `packages/motions/src/executable/cases/feature/martialArtFeatures.ts` (martial-tai-chi-push) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanMartialArt.martialArt: Composes the selected martial-art form with its stance, weight shifts, turns and arm places over ordered phases from quiet standing; the compiler solves the pose and movement. The concrete case `martial-choku-zuki` in `packages/motions/src/executable/cases/feature/martialArtFeatures.ts` exercises `AutoMovieMotionHumanMartialArt.martialArt` through the public motion composition.

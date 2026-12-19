@@ -10,4 +10,4 @@ Builds literal stand keys at start and start plus duration and fills optional tw
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquine.twitch` keeps its promise: Returns a legged-pose declaration holding a stand window and placing one local skin twitch with authored amplitude; the compiler evaluates the twitch. The equine legged-pose shared laws are exercised by the horse cases in `src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` and the tempo cases in `AutoMovieMotionLegged.test.ts`; no dedicated SDK case yet drives this halted act through the public performance.
+AutoMovieMotionEquine.twitch: Returns a legged-pose declaration holding a stand window and placing one local skin twitch with authored amplitude; the compiler evaluates the twitch. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `twitch`) exercises `AutoMovieMotionEquine.twitch` directly and asserts that equine act twitch compiles over its authored phases.

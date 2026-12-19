@@ -10,4 +10,4 @@ Merges literal edge point, tip point and from above overrides onto the authored 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanMelee.stabOverhand` keeps its promise: Composes an overhand knife stab with a point-down reverse grip through Fencing.cut at the point tip; the compiler solves the downward point path. The SDK test coverage in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` (weapon-guard-low-then-high) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanMelee.stabOverhand: Composes an overhand knife stab with a point-down reverse grip through Fencing.cut at the point tip; the compiler solves the downward point path. The concrete case `weapon-knife-stab-overhand` in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` exercises `AutoMovieMotionHumanMelee.stabOverhand` through the public motion composition.

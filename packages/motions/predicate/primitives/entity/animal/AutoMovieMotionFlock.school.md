@@ -10,4 +10,4 @@ Renames bottom and surface to the plan's floor and ceiling fields, leaving all s
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionFlock.school` keeps its promise: Returns a steered group plan confined by authored floor and ceiling depths; the compiler keeps the fish within those bounds. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionFlock.school: Returns a steered group plan confined by authored floor and ceiling depths; the compiler keeps the fish within those bounds. The public SDK test `packages/motions/src/primitives/entity/animal/AutoMovieMotionFlock.test.ts` ("school keeps every fish between its floor and ceiling") exercises `AutoMovieMotionFlock.school` directly and asserts that school keeps every fish between its floor and ceiling.

@@ -10,4 +10,4 @@ Writes literal phase durations from authored deliver and recover, a velocity aim
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanThrowing.pass` keeps its promise: Composes the deliver and release phases with a custody launch swinging through the authored release frame and follow distance, then an open hand; the compiler solves the arm swing and ball release. The namespace SDK cases in `packages/motions/src/executable/cases/feature/throwFeatures.ts` (throw-*) exercise the shared template behavior and motion bounds of joint limits, clearance, continuity and determinism; no dedicated case yet drives this function's own options.
+AutoMovieMotionHumanThrowing.pass: Composes the deliver and release phases with a custody launch swinging through the authored release frame and follow distance, then an open hand; the compiler solves the arm swing and ball release. The public SDK test `packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts` ("reads a launched prop") exercises `AutoMovieMotionHumanThrowing.pass` directly and asserts that reads a launched prop.

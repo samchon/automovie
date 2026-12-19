@@ -10,4 +10,4 @@ Appends the literal crossing watch record listing authored balls and pockets, wi
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionProp.pocketed` keeps its promise: Returns the deck movement with an added crossing watch for credited balls and pocket mouths; the compiler reports pocket crossings. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionProp.pocketed: Returns the deck movement with an added crossing watch for credited balls and pocket mouths; the compiler reports pocket crossings. The public SDK test `packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts` ("pocketed watches the credited balls at the deck pockets") exercises `AutoMovieMotionProp.pocketed` directly and asserts that pocketed watches the credited balls at the deck pockets.

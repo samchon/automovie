@@ -10,4 +10,4 @@ Delegates to playPunch, which writes literal delivered half phase from ranges, b
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanStrike.punch` keeps its promise: Composes the hand strike from the guard with trunk turn, rear-foot pivot, guarding glove and dropped-guard fault; the compiler solves the punch, contact and recovery. The SDK test coverage in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` (strike-punch-straight, strike-punch-beyond-reach) exercises this function's declared outcome, its options and refusals, and the shared motion bounds of joint limits, clearance, continuity and determinism.
+AutoMovieMotionHumanStrike.punch: Composes the hand strike from the guard with trunk turn, rear-foot pivot, guarding glove and dropped-guard fault; the compiler solves the punch, contact and recovery. The concrete case `strike-punch-straight` in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` exercises `AutoMovieMotionHumanStrike.punch` through the public motion composition.

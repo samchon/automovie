@@ -10,4 +10,4 @@ Builds a literal beside trajectory whose offset x is signed from side and whose 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionEquineRide.follow` keeps its promise: Returns a legged movement trajectory following the mare at the authored side offset; the compiler keeps the foal beside the leader. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionEquineRide.follow: Returns a legged movement trajectory following the mare at the authored side offset; the compiler keeps the foal beside the leader. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride follow keeps a foal beside its mare") exercises `AutoMovieMotionEquineRide.follow` directly and asserts that equine ride follow keeps a foal beside its mare.

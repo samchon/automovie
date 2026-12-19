@@ -10,4 +10,4 @@ Flattens approach, carry and retreat phases into literal tracks whose starts com
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionMachine.pickAndPlace` keeps its promise: Returns an entity movement placing the machine, declaring phase-wise joint tracks and a held load with grip and release cues; the compiler solves the handling motion. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionMachine.pickAndPlace: Returns an entity movement placing the machine, declaring phase-wise joint tracks and a held load with grip and release cues; the compiler solves the handling motion. The public SDK test `packages/motions/src/primitives/entity/machine/AutoMovieMotionMachine.test.ts` ("pickAndPlace takes the load at grip, carries it and releases it") exercises `AutoMovieMotionMachine.pickAndPlace` directly and asserts that pickAndPlace takes the load at grip, carries it and releases it.

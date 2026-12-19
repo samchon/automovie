@@ -10,4 +10,4 @@ Spreads the trip's path, run and optional mount into a literal path course for t
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionRail.cableCar` keeps its promise: Returns an entity movement declaring a cable carriage following a guide point along an authored cable path; the compiler moves it along the cable. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionRail.cableCar: Returns an entity movement declaring a cable carriage following a guide point along an authored cable path; the compiler moves it along the cable. The public SDK test `packages/motions/src/primitives/entity/vehicle/AutoMovieMotionRail.test.ts` ("a cable car follows its guide path over the run") exercises `AutoMovieMotionRail.cableCar` directly and asserts that a cable car follows its guide path over the run.

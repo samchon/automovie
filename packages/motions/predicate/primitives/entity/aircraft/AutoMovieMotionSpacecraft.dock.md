@@ -10,4 +10,4 @@ Builds three literal states from the authored port, axis, distances, speeds, tim
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionSpacecraft.dock` keeps its promise: Returns an entity movement declaring orbital pull states at start, corridor entry and contact; the compiler solves rendezvous and closing motion. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionSpacecraft.dock: Returns an entity movement declaring orbital pull states at start, corridor entry and contact; the compiler solves rendezvous and closing motion. The public SDK test `packages/motions/src/primitives/entity/aircraft/AutoMovieMotionSpacecraft.test.ts` ("dock reaches the port at contact along the approach axis") exercises `AutoMovieMotionSpacecraft.dock` directly and asserts that dock reaches the port at contact along the approach axis.
