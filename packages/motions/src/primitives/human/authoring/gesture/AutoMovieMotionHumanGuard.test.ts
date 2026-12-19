@@ -9,6 +9,25 @@ import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanGuard } from "../../../../index";
 
+function byLimbInterval(
+  interval: IAutoMovieMotionHumanPhasesEntered["interval"],
+): IAutoMovieMotionHumanPhasesEntered.IByLimb | undefined {
+  if (interval === undefined || interval === null || typeof interval !== "object")
+    return undefined;
+  const candidate = interval as {
+    limb?: unknown;
+    side?: unknown;
+    same?: unknown;
+    alternating?: unknown;
+  };
+  return (candidate.limb === "hand" || candidate.limb === "foot") &&
+    candidate.side !== undefined &&
+    candidate.same !== undefined &&
+    candidate.alternating !== undefined
+    ? candidate as IAutoMovieMotionHumanPhasesEntered.IByLimb
+    : undefined;
+}
+
 describe("AutoMovieMotionHumanGuard", () => {
   test("stance names the lead or rear foot as a stance side rule", (): void => {
     for (const foot of ["lead", "rear"] as const) {
@@ -88,8 +107,8 @@ describe("AutoMovieMotionHumanGuard", () => {
     assert.equal("share" in whole, false);
     assert.equal(whole.least, 0.18);
     assert.notDeepEqual(whole.otherwise, delivery.otherwise);
-    const wholeInterval = whole.interval as IAutoMovieMotionHumanPhasesEntered.IByLimb | undefined;
-    const deliveryInterval = delivery.interval as IAutoMovieMotionHumanPhasesEntered.IByLimb | undefined;
+    const wholeInterval = byLimbInterval(whole.interval);
+    const deliveryInterval = byLimbInterval(delivery.interval);
     if (wholeInterval === undefined || deliveryInterval === undefined)
       assert.fail("delivery must carry a by-limb interval");
     assert.notDeepEqual(wholeInterval.alternating, deliveryInterval.alternating);

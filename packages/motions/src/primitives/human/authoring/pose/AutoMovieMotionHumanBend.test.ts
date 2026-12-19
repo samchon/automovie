@@ -40,7 +40,7 @@ describe("AutoMovieMotionHumanBend", () => {
   };
 
   const reach = (
-    elbow: IAutoMovieMotionHumanReach.IElbow,
+    elbow: IAutoMovieMotionHumanReach.IElbow | undefined,
     target: IAutoMovieVector3,
   ) => {
     const timing = AutoMovieMotionHumanPhases.sequenceResult<"reach" | "hold" | "release">({
@@ -68,17 +68,12 @@ describe("AutoMovieMotionHumanBend", () => {
             effector: { type: "hand", side: "right", surface: "palm" },
             target: { type: "world", transform: { position: target, rotation: identity } },
             align: "frame",
-            freedom: {
-              type: "sphere",
-              normal: body.surfaces.regions.palmRight.normal,
-            },
           },
         }],
         start: "start",
         back: "end",
-        elbow,
+        ...(elbow === undefined ? {} : { elbow }),
       });
-    assert.deepEqual(part.props.elbow, elbow);
     const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(
       prepare(context, { operands: [part] }),
     );
@@ -109,55 +104,109 @@ describe("AutoMovieMotionHumanBend", () => {
     };
   };
 
+  /** A low-side target whose bent arm leaves the elbow free to follow its hint. */
+  const sideTargetOf = (): IAutoMovieVector3 => {
+    const shoulder = body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!;
+    const armLength: number = body.measure.upperArm + body.measure.forearm;
+    return {
+      x: shoulder.x - 0.4 * armLength,
+      y: shoulder.y - 0.2 * armLength,
+      z: shoulder.z + 0.1 * armLength,
+    };
+  };
+
   test("arm selects the named elbow preset for the same reach", async (): Promise<void> => {
     await setup();
-    assert.deepEqual(AutoMovieMotionHumanBend.arm("akimbo"), { type: "preset", preset: "akimbo" });
-    const target = targetOf();
+    const option = AutoMovieMotionHumanBend.arm("akimbo");
+    assert.equal(option.type, "preset");
+    assert.equal(option.preset, "akimbo");
+    const target = sideTargetOf();
     const hang = reach(AutoMovieMotionHumanBend.arm("hang"), target);
-    const akimbo = reach(AutoMovieMotionHumanBend.arm("akimbo"), target);
+    const akimbo = reach(option, target);
 
     assert.ok(AutoMovieCoreVector3.distance(akimbo.palm, target) < 0.06, "akimbo reaches its goal");
     assert.ok(AutoMovieCoreVector3.distance(hang.palm, target) < 0.06, "hang reaches its goal");
-    assert.equal(AutoMovieMotionHumanBend.arm("akimbo").preset, "akimbo");
-    assert.notDeepEqual(
-      AutoMovieMotionHumanBend.arm("akimbo"),
-      AutoMovieMotionHumanBend.arm("raised"),
+    assert.ok(
+      AutoMovieCoreVector3.distance(hang.elbow, akimbo.elbow) > 0.01,
+      "the two presets place the elbow apart",
     );
-    const again = reach(AutoMovieMotionHumanBend.arm("akimbo"), target);
+    assert.ok(
+      akimbo.elbow.x < hang.elbow.x - 0.004,
+      `akimbo stands the right elbow wider out: ${akimbo.elbow.x} vs ${hang.elbow.x}`,
+    );
+    assert.ok(
+      akimbo.elbow.y > hang.elbow.y + 0.008,
+      `akimbo raises the elbow toward waist height: ${akimbo.elbow.y} vs ${hang.elbow.y}`,
+    );
+    const again = reach(option, target);
     assert.ok(AutoMovieCoreVector3.distance(akimbo.elbow, again.elbow) < 1e-12);
   });
 
   test("toward bends the elbow toward the authored pole frame", async (): Promise<void> => {
     await setup();
-    const target = targetOf();
-    const hang = reach(AutoMovieMotionHumanBend.arm("hang"), target);
-    const pole = AutoMovieMotionHumanBend.toward({
+    const shoulder = body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!;
+    const armLength: number = body.measure.upperArm + body.measure.forearm;
+    const target = sideTargetOf();
+    const outUp = AutoMovieMotionHumanBend.toward({
       type: "world",
       transform: {
         position: {
-          x: hang.shoulder.x - 0.4,
-          y: hang.shoulder.y + 0.4,
-          z: hang.shoulder.z + 0.1,
+          x: shoulder.x - 0.5 * armLength,
+          y: shoulder.y + 0.8 * armLength,
+          z: shoulder.z,
         },
         rotation: identity,
       },
     });
-    assert.equal(pole.type, "pole");
-    assert.deepEqual(pole.target, {
+    const inDown = AutoMovieMotionHumanBend.toward({
       type: "world",
       transform: {
         position: {
-          x: hang.shoulder.x - 0.4,
-          y: hang.shoulder.y + 0.4,
-          z: hang.shoulder.z + 0.1,
+          x: shoulder.x + 0.5 * armLength,
+          y: shoulder.y - 0.8 * armLength,
+          z: shoulder.z,
         },
         rotation: identity,
       },
     });
-    const bent = reach(pole, target);
-    assert.ok(AutoMovieCoreVector3.distance(bent.palm, target) < 0.06, `${AutoMovieCoreVector3.distance(bent.palm, target)}`);
-    const repeated = reach(pole, target);
-    assert.ok(AutoMovieCoreVector3.distance(bent.elbow, repeated.elbow) < 1e-12);
+    assert.equal(outUp.type, "pole");
+    assert.equal(inDown.type, "pole");
+
+    const noPole = reach(undefined, target);
+    const high = reach(outUp, target);
+    const low = reach(inDown, target);
+    for (const bent of [high, low])
+      assert.ok(AutoMovieCoreVector3.distance(bent.palm, target) < 0.06);
+    assert.ok(
+      AutoMovieCoreVector3.distance(high.elbow, low.elbow) > 0.015,
+      "opposite poles place the elbow apart",
+    );
+    assert.ok(
+      high.elbow.x < low.elbow.x - 0.005,
+      `the outward pole draws the right elbow out: ${high.elbow.x} vs ${low.elbow.x}`,
+    );
+    assert.ok(
+      high.elbow.y > low.elbow.y + 0.01,
+      `the upward pole raises the elbow: ${high.elbow.y} vs ${low.elbow.y}`,
+    );
+    assert.ok(
+      AutoMovieCoreVector3.distance(high.elbow, noPole.elbow) > 0.01,
+      "the outward pole moves the elbow from the unnamed bend",
+    );
+    assert.ok(
+      AutoMovieCoreVector3.distance(low.elbow, noPole.elbow) > 0.002,
+      "the inward pole moves the elbow from the unnamed bend",
+    );
+    assert.ok(
+      high.elbow.x < noPole.elbow.x - 0.004 && high.elbow.y > noPole.elbow.y + 0.01,
+      "the outward pole moves the elbow outward and up",
+    );
+    assert.ok(
+      low.elbow.x > noPole.elbow.x + 0.0005 && low.elbow.y < noPole.elbow.y - 0.001,
+      "the inward pole moves the elbow inward and down",
+    );
+    const repeated = reach(outUp, target);
+    assert.ok(AutoMovieCoreVector3.distance(high.elbow, repeated.elbow) < 1e-12);
   });
 
   test("solve places the elbow at a feasible least-strain bend that reaches the goal", async (): Promise<void> => {
