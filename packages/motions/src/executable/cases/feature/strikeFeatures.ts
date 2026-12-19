@@ -27,7 +27,7 @@ export function strikeFeatures(): readonly IMotionFeatureCase[] {
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.9 }, yaw: 180 },
       ],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
+      composition: guarded("a", { kind: "person", subject: "b", region: "sternum" }).play({
         name: "punch",
         template: AutoMovieMotionHumanStrike.punch,
         params: {
@@ -61,7 +61,7 @@ export function strikeFeatures(): readonly IMotionFeatureCase[] {
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 5, y: 0, z: 0 }, yaw: 270 },
       ],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
+      composition: guarded("a").play({
         name: "punch",
         template: AutoMovieMotionHumanStrike.punch,
         params: {
@@ -166,7 +166,7 @@ export function strikeFeatures(): readonly IMotionFeatureCase[] {
       ],
       composition: AutoMovieMotionHumanChain.together([
         {
-          chain: AutoMovieMotionHumanChain.subject("a"),
+          chain: guarded("a", { kind: "person", subject: "b", region: "chin" }),
           playing: {
             name: "jab",
             template: AutoMovieMotionHumanStrike.jab,
@@ -175,7 +175,7 @@ export function strikeFeatures(): readonly IMotionFeatureCase[] {
           },
         },
         {
-          chain: AutoMovieMotionHumanChain.subject("b"),
+          chain: guarded("b", { kind: "person", subject: "a", region: "chin" }),
           playing: {
             name: "defend",
             template: AutoMovieMotionHumanStrike.defend,
@@ -198,7 +198,7 @@ export function strikeFeatures(): readonly IMotionFeatureCase[] {
     {
       name: "strike-defend-unplaced",
       performers: [{ subject: "a", body: "m-average" }],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
+      composition: guarded("a").play({
         name: "defend",
         template: AutoMovieMotionHumanStrike.defend,
         params: { kind: "cover", against: "jab" },
@@ -209,7 +209,7 @@ export function strikeFeatures(): readonly IMotionFeatureCase[] {
     {
       name: "strike-knee-shadow",
       performers: [{ subject: "a", body: "m-average" }],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
+      composition: guarded("a").play({
         name: "knee",
         template: AutoMovieMotionHumanStrike.knee,
         params: { at: { kind: "none" } },
@@ -255,7 +255,7 @@ function row<P extends object>(props: {
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: props.distance }, yaw: 180 },
     ],
-    composition: AutoMovieMotionHumanChain.subject("a").play({
+    composition: guarded("a", target).play({
       name: props.name,
       template: props.template,
       params: props.params(target),
@@ -312,6 +312,24 @@ function row<P extends object>(props: {
   };
 }
 
+/**
+ * A fighter's chain opened with the guard, as the namespace asks a fight to
+ * open, facing the partner's region when there is one.
+ */
+function guarded(
+  subject: string,
+  facing?: IAutoMovieMotionTargetPerson,
+): AutoMovieMotionHumanChain {
+  return AutoMovieMotionHumanChain.subject(subject).play({
+    name: "guard",
+    template: AutoMovieMotionHumanStrike.guard,
+    params: { duration: GUARD, ...(facing === undefined ? {} : { facing }) },
+  });
+}
+
+/** Seconds the opening guard is held before the first strike or step. */
+const GUARD: number = 0.8;
+
 /** An event of one of the performer's actions. */
 function own(action: string, event: string): IMotionFeatureCase.IEvent {
   return { type: "event", subject: "a", event, action };
@@ -354,7 +372,7 @@ function stepping(name: string, steps: number): IMotionFeatureCase {
   return {
     name,
     performers: [{ subject: "a", body: "m-average" }],
-    composition: AutoMovieMotionHumanChain.subject("a").play({
+    composition: guarded("a").play({
       name: "step",
       template: AutoMovieMotionHumanStrike.step,
       params: { direction: "forward", steps, length: STEP },

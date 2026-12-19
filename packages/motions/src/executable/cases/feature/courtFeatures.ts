@@ -18,6 +18,7 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  */
 export function courtFeatures(): readonly IMotionFeatureCase[] {
   return [
+    dribble(),
     shot("court-jump-shot", "jumpShot", AutoMovieMotionHumanCourt.jumpShot),
     shot("court-layup", "layup", AutoMovieMotionHumanCourt.layup),
     {
@@ -190,6 +191,68 @@ function planted(
     }),
   );
 }
+
+/**
+ * Two bounces of the ball held in the right hand: each push rides the ball
+ * down by the stroke before letting it go, the floor returns it to the palm
+ * for the next push, and the hand holds the last rebound.
+ */
+function dribble(): IMotionFeatureCase {
+  const at = (event: string): IMotionFeatureCase.IEvent => ({
+    type: "event",
+    subject: "a",
+    event,
+    action: "dribble",
+  });
+  const held = (event: string): IMotionFeaturePromise => ({
+    type: "contact",
+    part: "rightHand",
+    with: THROW_CASE_BALL.subject,
+    open: true,
+    during: { type: "at", instants: [at(event)] },
+  });
+  const ball = { type: "site", prop: THROW_CASE_BALL.subject, site: "grip" } as const;
+  return {
+    name: "court-dribble",
+    performers: [PERFORMER],
+    props: [THROW_CASE_BALL],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "dribble",
+      template: AutoMovieMotionHumanCourt.dribble,
+      params: {
+        ball: THROW_CASE_BALL.subject,
+        hand: "right",
+        count: 2,
+        period: 0.8,
+        contact: 0.3,
+        palm: { x: -0.25, y: 0.1, z: 0.25 },
+        stroke: STROKE,
+      },
+    }).node,
+    promises: [
+      {
+        type: "order",
+        instants: [at("push1"), at("release1"), at("push2"), at("release2"), at("held")],
+      },
+      held("push1"),
+      held("push2"),
+      held("held"),
+      {
+        type: "travel",
+        point: ball,
+        from: at("push1"),
+        to: at("release1"),
+        measure: "height",
+        minimum: -STROKE - AutoMovieCoreFilmTolerance.SITE,
+        maximum: -STROKE + AutoMovieCoreFilmTolerance.SITE,
+      },
+      ...planted({ type: "film", bound: "start" }, { type: "film", bound: "end" }),
+    ],
+  };
+}
+
+/** The dribble's push, metres the hand rides the ball down. */
+const STROKE: number = 0.2;
 
 /** One shot at the rim from quiet standing with the ball in the right hand. */
 function shot(
