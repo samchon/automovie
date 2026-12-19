@@ -3,6 +3,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { ANGULAR } from "../../model-compiler/shapes/ANGULAR";
 import { inverse } from "../../rigid-transforms/rigidTransform/inverse";
 import { compose } from "../../rigid-transforms/transform/compose";
 import { of } from "../../rigid-transforms/transform/of";
@@ -49,9 +50,12 @@ export function measureLiftStop(
   // The turn from the lift's own facing, or from its opposite at a doorway.
   const lean: number = Math.hypot(rotation.x, rotation.z);
   const turn: number = Math.hypot(lean, rotation.y);
-  const error: number = doorway
-    ? Math.min(turn, Math.hypot(lean, rotation.w))
-    : turn;
+  // A unit quaternion's vector part is the sine of half its turn.
+  const error: number =
+    2 *
+    Math.asin(
+      Math.min(1, doorway ? Math.min(turn, Math.hypot(lean, rotation.w)) : turn),
+    );
   if (off > ENVIRONMENT_TOUCH)
     report({
       kind: "site",
@@ -60,13 +64,13 @@ export function measureLiftStop(
       reason: `the anchor lies ${off} m from the lift's sill, landing edge and front wall, ${x} m along +X and ${along} m along +Z`,
       fix: "move the lift or the anchor by that distance",
     });
-  if (error > ENVIRONMENT_TOUCH)
+  if (error > ANGULAR)
     report({
       kind: "site",
       axis,
       value: rotation,
-      reason: `the anchor is turned by ${2 * Math.asin(Math.min(1, error)) * RAD2DEG} degrees from the lift`,
+      reason: `the anchor is turned by ${error * RAD2DEG} degrees from the lift`,
       fix: "stand both upright with +Z out of the car",
     });
-  return off > ENVIRONMENT_TOUCH || error > ENVIRONMENT_TOUCH ? undefined : y;
+  return off > ENVIRONMENT_TOUCH || error > ANGULAR ? undefined : y;
 }

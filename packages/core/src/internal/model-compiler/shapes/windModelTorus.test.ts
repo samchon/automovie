@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import type { IModelContext } from "../IModelContext";
+import { ModelFormCache } from "../ModelFormCache";
 import { createModelContext } from "../createModelContext";
 import { layModelBar } from "../layModelBar";
 import { windModelTorus } from "./windModelTorus";
@@ -49,7 +50,7 @@ function lariat(): IModelContext {
       connections: [],
       physics: null,
     },
-    new Map(),
+    new ModelFormCache(),
   );
   context.members.get("spoke")!.form = layModelBar(
     { x: 0, y: 0, z: 0 },

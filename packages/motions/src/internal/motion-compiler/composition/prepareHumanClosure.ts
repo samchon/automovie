@@ -7,6 +7,7 @@ import type {
 import { defaultsNumber } from "../../defaults/defaultsNumber";
 import { handClose } from "../../hand/handClose";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { addressOperandFindings } from "./addressOperandFindings";
 
 /** Consume the aperture only after the reaching posture and its support have been admitted. */
 export function prepareHumanClosure<Instant extends string>(
@@ -26,7 +27,7 @@ export function prepareHumanClosure<Instant extends string>(
   const peak: ReturnType<typeof defaultsNumber> | undefined = approach === undefined
     ? undefined
     : defaultsNumber(context, { key: "grip.preshapePeak" });
-  const result: ReturnType<typeof handClose<Instant>> = handClose(
+  const result: ReturnType<typeof handClose<Instant>> = addressOperandFindings(path, handClose(
     context,
     { ...props, phases },
     approach === undefined
@@ -36,7 +37,7 @@ export function prepareHumanClosure<Instant extends string>(
           peakRatio: peak!.value,
           joints: approach.joints,
         },
-  );
+  ));
   if (!result.success) return result;
   const omit: boolean = input.events === "none";
   if (peak === undefined && !omit) return result;

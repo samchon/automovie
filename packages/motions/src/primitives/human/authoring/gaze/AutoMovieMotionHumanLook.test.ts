@@ -1,5 +1,6 @@
 import {
   AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
@@ -16,15 +17,25 @@ import { describe, test } from "vitest";
 import {
   AutoMovieMotionCompiler,
   AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanHand,
   AutoMovieMotionHumanLook,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
 } from "../../../../index";
+import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";
+import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };
+
+/** Whether a dwell looks aside, its directions' shares summing to one. */
+function whole(target: IAutoMovieMotionGazeAlternation.IDwell["target"]): boolean {
+  return target.kind === "aside"
+    && Math.abs(Object.values(target.directions).reduce((sum, value) => sum + value, 0) - 1) < 1e-12;
+}
 
 describe("AutoMovieMotionHumanLook", () => {
   test("glances names the partner as every turn's addressee through groupGlances", () => {
@@ -62,29 +73,62 @@ describe("AutoMovieMotionHumanLook", () => {
     assert.equal(gaze.spans.length, 2);
     const speaker = gaze.spans[0]!;
     const listener = gaze.spans[1]!;
-    assert.deepEqual(speaker.dwells.map(({ target }) => target), [
-      { kind: "person", subject: "b", region: "face" },
-      {
-        kind: "aside",
-        directions: {
-          right: 0.39,
-          left: 0.19,
-          down: 0.2,
-          diagonal: 0.19,
-          up: 0.03,
-        },
-      },
+    // The speaker opens on the addressee, the listener on the speaker, each
+    // then looking aside. The mean looks, seconds, and the directions of the
+    // looks aside are those Acarturk et al. measured for speakers and
+    // listeners (2021, J Eye Mov Res 14(1):1, Tables 3 and 5).
+    assert.deepEqual(speaker.dwells, [
+      { target: { kind: "person", subject: "b", region: "face" }, mean: 1.82 },
+      { target: { kind: "aside", directions: { right: 0.39, left: 0.19, down: 0.2, diagonal: 0.19, up: 0.03 } }, mean: 0.83 },
     ]);
-    assert.deepEqual(listener.dwells.map(({ target }) => target), [
-      { kind: "person", subject: "b", region: "face" },
-      { kind: "aside", directions: { diagonal: 1 } },
+    assert.deepEqual(listener.dwells, [
+      { target: { kind: "person", subject: "b", region: "face" }, mean: 3.89 },
+      { target: { kind: "aside", directions: { diagonal: 1 } }, mean: 0.29 },
     ]);
-    assert.ok(speaker.dwells[0]!.mean > speaker.dwells[1]!.mean);
-    assert.ok(listener.dwells[0]!.mean > listener.dwells[1]!.mean);
-    assert.ok(listener.dwells[0]!.mean > speaker.dwells[0]!.mean);
-    const aside = speaker.dwells[1]!.target;
-    assert.ok(aside.kind === "aside");
-    assert.ok(Math.abs(Object.values(aside.directions).reduce((sum, value) => sum + value, 0) - 1) < 1e-12);
+    assert.ok([speaker, listener].every(({ dwells }) => whole(dwells[1]!.target)));
+  });
+
+  test("glances and groupGlances turn each person's eyes to the face they look at as a turn opens, the speaker's to the addressee and the listener's to the speaker, for any body", (): void => {
+    // `a` talks to `b` from 0.5 s to 2.5 s, and `b` answers from 3 s to 5 s.
+    // `b` stands ahead and to `a`'s left, facing `a`, so no look is straight ahead.
+    const turns = [
+      { speaker: "a", addressee: "b", start: 0.5, end: 2.5 },
+      { speaker: "b", addressee: "a", start: 3, end: 5 },
+    ] as const;
+    const gazes = [
+      AutoMovieMotionHumanLook.glances({ subject: "a", partner: "b", turns: turns.map(({ speaker, start, end }) => ({ speaker, start, end })) }),
+      AutoMovieMotionHumanLook.groupGlances({ subject: "b", turns: [...turns] }),
+    ];
+    // Each look is judged a quarter second into its turn, which it opened.
+    const clock: readonly playHumanOperand.IPhase[] = [
+      { name: "wait", length: 0.75 },
+      { name: "first", length: 2.5, event: true },
+      { name: "second", length: 2, event: true },
+    ];
+    const eyes = (subject: "a" | "b", turn: "first" | "second"): IMotionFeaturePromise => ({
+      type: "aim",
+      subject,
+      bone: "leftEye",
+      at: { type: "region", subject: subject === "a" ? "b" : "a", region: "face" },
+      during: { type: "at", instants: [{ type: "event", subject: "a", event: turn, action: "act" }] },
+      maximum: AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
+    });
+    playHumanOperand.keeps(["m-average", "f-small"].map((body): IMotionFeatureCase => ({
+      name: `look-glances-${body}`,
+      performers: [
+        { subject: "a", body },
+        { subject: "b", body, at: { x: 0.8, y: 0, z: 1.2 }, yaw: 180 + Math.atan2(0.8, 1.2) * 180 / Math.PI },
+      ],
+      // The conversation's gaze, which the performance must play for each
+      // person. No input field takes it yet (#5433), so it rides beside them.
+      ...{ gazes },
+      composition: playHumanOperand.compose({
+        phases: clock,
+        // The hands rest; only the gaze moves the eyes.
+        declare: () => [AutoMovieMotionHumanHand.shape({ side: "left", shape: "relaxed", start: "wait" })],
+      }),
+      promises: [eyes("a", "first"), eyes("b", "first"), eyes("a", "second"), eyes("b", "second")],
+    })));
   });
 
   test("aim points the bone axis at a frozen target and refuses an unrelated root or zero axis", async (): Promise<void> => {

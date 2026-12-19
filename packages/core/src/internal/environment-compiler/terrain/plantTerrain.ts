@@ -67,6 +67,7 @@ export function plantTerrain(
     return null;
   };
   const box: IBox = boundArea(planting);
+  // Cells of side `spacing / Math.SQRT2`, the grid of `samplePoissonDisk`.
   const cells: number =
     (box.width * box.depth * 2) / (spacing * spacing);
   if (cells > TERRAIN_CELL_LIMIT)

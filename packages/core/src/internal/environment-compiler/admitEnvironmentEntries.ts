@@ -95,4 +95,4 @@ const NAME: string =
   'state a name without "/" and without spaces at its ends';
 
 /** How to correct a frame. */
-const FRAME: string = "state finite metres and a unit quaternion";
+const FRAME: string = "state a unit quaternion";

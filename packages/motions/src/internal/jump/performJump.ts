@@ -10,7 +10,6 @@ import type {
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { floorPoint } from "../locomotion/floorPoint";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { JUMP_ABSORB } from "./JUMP_ABSORB";
 import { JUMP_AIRBORNE_ARCH } from "./JUMP_AIRBORNE_ARCH";
 import { JUMP_APEX_BASE } from "./JUMP_APEX_BASE";
@@ -104,9 +103,8 @@ export function performJump(
 }
 
 const prepare: ReturnType<
-  typeof prepareBuiltinMotion<"push" | "flight" | "absorb" | "rise", "settled">
-> = prepareBuiltinMotion(() =>
-  AutoMovieMotionCompiler.human<
+  typeof AutoMovieMotionCompiler.human<"push" | "flight" | "absorb" | "rise", "settled">
+> = AutoMovieMotionCompiler.human<
     "push" | "flight" | "absorb" | "rise",
     "settled"
   >({
@@ -118,5 +116,4 @@ const prepare: ReturnType<
       { type: "input", operation: "flightLand", index: 2, over: [0, 1] },
     ],
     policy: { decisive: "takeoff" },
-  }),
-);
+  });

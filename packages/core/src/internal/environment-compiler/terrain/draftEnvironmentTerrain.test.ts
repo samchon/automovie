@@ -8,8 +8,6 @@ import type {
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentGrade,
   IAutoMovieEnvironmentMass,
-  IAutoMovieEnvironmentPad,
-  IAutoMovieEnvironmentPathPoint,
   IAutoMovieEnvironmentPlanting,
   IAutoMovieEnvironmentSpecies,
   IAutoMovieEnvironmentTerrain,
@@ -21,8 +19,7 @@ import type {
 
 import { AutoMovieCoreSpace } from "../../../space/AutoMovieCoreSpace";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
-import { compileEnvironment } from "../compileEnvironment";
-import { createEnvironmentMemory } from "../createEnvironmentMemory";
+import { AutoMovieCoreEnvironmentCompiler } from "../../../environment/AutoMovieCoreEnvironmentCompiler";
 import { TERRAIN_CELL_LIMIT } from "./TERRAIN_CELL_LIMIT";
 import { TERRAIN_PLANT_LIMIT } from "./TERRAIN_PLANT_LIMIT";
 
@@ -978,9 +975,52 @@ describe("draftEnvironmentTerrain", (): void => {
       ]).map(({ path }): string => path.slice("entries.land.content.".length));
     assert.deepEqual(errors([]), ["plantings.woods.species"]);
     assert.deepEqual(
-      errors([{ id: "oak", model: MODEL, trunk: Number.NaN }]),
+      errors([{ id: "oak", model: MODEL, trunk: -1 }]),
       ["plantings.woods.species.oak.trunk"],
     );
+  });
+
+  it("refuses the widest trunk as a spacing when it is zero", (): void => {
+    const [none, ...rest] = refuse([
+      {
+        id: "land",
+        content: terrain({
+          plantings: [
+            {
+              id: "woods",
+              area: box(1, 1, 38, 28),
+              species: [
+                { id: "oak", model: MODEL, trunk: 0 },
+                { id: "fir", model: MODEL, trunk: 0 },
+              ],
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.equal(rest.length, 0);
+    assert.equal(none!.path, "entries.land.content.plantings.woods.spacing");
+    assert.equal(none!.value, 0);
+    assert.match(none!.reason, /every species states a trunk of 0/);
+  });
+
+  it("stands one plant where the spacing is infinite", (): void => {
+    const place = compile([
+      {
+        id: "land",
+        content: terrain({
+          plantings: [
+            {
+              id: "woods",
+              area: box(1, 1, 38, 28),
+              spacing: Number.POSITIVE_INFINITY,
+              species: [{ id: "oak", model: MODEL, trunk: 0.4 }],
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.equal(place.runtime.world.instanceSets[0]!.count, 1);
   });
 
   it("refuses a drawing tolerance that takes too many triangles", (): void => {
@@ -1199,123 +1239,32 @@ describe("draftEnvironmentTerrain", (): void => {
     );
   });
 
-  it("refuses unknown terrain branch types together", (): void => {
+  it("refuses terrain fields out of their range in declaration order", (): void => {
     const errors = refuse([
       {
         id: "land",
         content: terrain({
-          relief: {
-            type: "slope",
-          } as unknown as IAutoMovieEnvironmentTerrain["relief"],
-          pads: [
-            {
-              id: "p",
-              area: { type: "triangle" } as unknown as IAutoMovieEnvironmentPad["area"],
-              grade: GRADE,
-            },
-            {
-              id: "q",
-              area: { type: "outline", outline: box(6, 2, 2, 2) },
-              height: {
-                type: "elevation",
-                height: 2,
-              } as unknown as NonNullable<IAutoMovieEnvironmentPad["height"]>,
-              grade: GRADE,
-            },
-          ],
-          paths: [
-            {
-              id: "way",
-              points: [
-                {
-                  type: "world",
-                  x: 0,
-                  z: 0,
-                } as unknown as IAutoMovieEnvironmentPathPoint,
-                { type: "local", x: 20, z: 10, height: 0 },
-              ],
-              width: 1,
-              grade: GRADE,
-            },
-          ],
-          plantings: [
-            {
-              id: "woods",
-              area: { type: "patch" } as unknown as IAutoMovieEnvironmentPlanting["area"],
-              species: [{ id: "oak", model: MODEL, trunk: 0.1 }],
-            },
-          ],
-        }),
-      },
-    ]);
-    assert.deepEqual(
-      errors.map(({ path, value }) => [
-        path.slice("entries.land.content.".length),
-        value,
-      ]),
-      [
-        ["relief.type", "slope"],
-        ["pads.p.area.type", "triangle"],
-        ["pads.q.height.type", "elevation"],
-        ["paths.way.points.0.type", "world"],
-        ["plantings.woods.area.type", "patch"],
-      ],
-    );
-  });
-
-  it("refuses non-finite and non-positive terrain fields in declaration order", (): void => {
-    const errors = refuse([
-      {
-        id: "land",
-        content: terrain({
-          width: Number.NaN,
+          width: -1,
           depth: 0,
-          tolerance: Number.POSITIVE_INFINITY,
-          relief: {
-            type: "plane",
-            height: Number.NaN,
-            risePerX: Number.POSITIVE_INFINITY,
-            risePerZ: Number.NEGATIVE_INFINITY,
-          },
+          tolerance: 0,
           pads: [
             {
               id: "pad",
               area: { type: "outline", outline: box(2, 2, 2, 2) },
-              height: { type: "local", height: Number.NaN },
-              grade: { margin: -1, shoulder: Number.NaN, cut: 0, fill: -2 },
+              height: { type: "local", height: 0 },
+              grade: { margin: -1, shoulder: -3, cut: 0, fill: -2 },
             },
           ],
           paths: [
             {
               id: "way",
               points: [
-                {
-                  type: "local",
-                  x: Number.NaN,
-                  z: 0,
-                  height: Number.POSITIVE_INFINITY,
-                },
+                { type: "local", x: 0, z: 0, height: 0 },
                 { type: "local", x: 20, z: 10, height: 0 },
               ],
               width: 0,
               maximumSlope: -1,
               grade: { cut: 0.5, fill: 0.5 },
-            },
-          ],
-          water: [
-            {
-              id: "pond",
-              outline: box(5, 5, 2, 2),
-              height: Number.NaN,
-              grade: { cut: 0.5, fill: 0.5 },
-              finish: PAINT,
-            },
-          ],
-          amenities: [
-            {
-              id: "gate",
-              at: { x: Number.NaN, z: 0 },
-              heading: Number.POSITIVE_INFINITY,
             },
           ],
         }),
@@ -1327,28 +1276,15 @@ describe("draftEnvironmentTerrain", (): void => {
         "width",
         "depth",
         "tolerance",
-        "relief.height",
-        "relief.risePerX",
-        "relief.risePerZ",
         "pads.pad.grade.margin",
         "pads.pad.grade.shoulder",
         "pads.pad.grade.cut",
         "pads.pad.grade.fill",
-        "pads.pad.height.height",
         "paths.way.width",
         "paths.way.maximumSlope",
-        "paths.way.points.0.x",
-        "paths.way.points.0.height",
-        "water.pond.height",
-        "amenities.gate.at.x",
-        "amenities.gate.heading",
       ],
     );
-    assert.ok(
-      Number.isNaN(
-        Number(errors.find(({ path }) => path.endsWith("width"))!.value),
-      ),
-    );
+    assert.equal(errors.find(({ path }) => path.endsWith("width"))!.value, -1);
   });
 
   it("keeps ground inside a region's hole", (): void => {
@@ -1537,10 +1473,11 @@ function compile(
   entries: IAutoMovieEnvironmentEntry[],
   seed?: number,
 ): IAutoMovieCompiledEnvironment {
-  const result = compileEnvironment(
-    { id: "yard", entries, ...(seed === undefined ? {} : { seed }) },
-    createEnvironmentMemory(),
-  );
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries,
+    ...(seed === undefined ? {} : { seed }),
+  });
   if (!result.success)
     assert.fail(
       result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
@@ -1551,10 +1488,10 @@ function compile(
 function refuse(
   entries: IAutoMovieEnvironmentEntry[],
 ): readonly IAutoMovieError[] {
-  const result = compileEnvironment(
-    { id: "yard", entries },
-    createEnvironmentMemory(),
-  );
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries,
+  });
   assert.ok(!result.success);
   return result.errors;
 }

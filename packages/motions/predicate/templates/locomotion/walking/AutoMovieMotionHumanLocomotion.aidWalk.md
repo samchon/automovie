@@ -6,7 +6,7 @@ Runs an aided station-to-station walk through performAidWalk, which builds the s
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-performAidWalk only maps authored stations through declareAidStation into phase and contact declarations, uses floorPoint for the world origin, attaches Grip.on groups and compiles with prepareBuiltinMotion; its share arithmetic and AID_STEP_SHARES values are authored data, not solver work.
+performAidWalk only maps authored stations through declareAidStation into phase and contact declarations, uses floorPoint for the world origin, attaches Grip.on groups and binds them to its module-constant AutoMovieMotionCompiler.human composition; its share arithmetic and AID_STEP_SHARES values are authored data, not solver work.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

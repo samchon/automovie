@@ -1,6 +1,5 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Tilt the head over any support, cut in or out of smoothly at any time. */
 export const EVERYDAY_HEAD_TILT: ReturnType<
@@ -8,11 +7,7 @@ export const EVERYDAY_HEAD_TILT: ReturnType<
     "strokeStart" | "stroke" | "strokeEnd",
     "ready" | "relax"
   >
-> = prepareBuiltinMotion<
-  "strokeStart" | "stroke" | "strokeEnd",
-  "ready" | "relax"
->(() =>
-  AutoMovieMotionCompiler.human<
+> = AutoMovieMotionCompiler.human<
     "strokeStart" | "stroke" | "strokeEnd",
     "ready" | "relax"
   >({
@@ -29,5 +24,4 @@ export const EVERYDAY_HEAD_TILT: ReturnType<
         rows: [{ target: "any", window: "anytime", blend: "smooth" }],
       }),
     },
-  }),
-);
+  });

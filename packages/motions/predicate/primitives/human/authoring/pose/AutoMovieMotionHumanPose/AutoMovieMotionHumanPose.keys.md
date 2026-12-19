@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns an IAutoMovieMotionHumanPartPoseKeys declaration { type: "poseKeys", props } or prepares it through src/internal/motion-compiler/composition/preparePoseKeys.ts#preparePoseKeys; the Motion compiler fits the keyed whole-body postures.
+Motion primitive. Returns the IAutoMovieMotionHumanPartPoseKeys declaration { type: "poseKeys", props }; the Motion compiler's poseKeys operation fits the keyed whole-body postures when AutoMovieMotionCompiler.human compiles the action.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanPose.keys either emits the literal poseKeys declaration or hands the keys to the Motion compiler's preparePoseKeys service; key paths, tangents and range checks are computed only in the compiler.
+AutoMovieMotionHumanPose.keys wraps the caller's keys, frame and channels under the poseKeys tag; key paths, tangents and range checks are computed only in the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPose.keys declares: Prepares key postures over a phase clock and returns tracks that hold authored root and joint values at their instants. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.test.ts ("keys and root hold authored values at their instants and stay deterministic") calls keys with start and end postures, compiles and evaluates the motion, checks root x/y, yaw and head flexion at both ends, checks repeated evaluation is deterministic and continuous between close times, and checks refusals for no keys, duplicate key times, authored limb IK and out-of-range head flexion with parameter findings at keys, keys[1].time, keys[1].posture.limbs and keys[1].posture.
+AutoMovieMotionHumanPose.keys passes the body through key postures. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.test.ts ("keys declares postures the compiled body passes through at their instants, the same on every compile and continuous between") compiles a start key and an end key 0.4 m along X, 0.1 m higher, turned 30 degrees with the head flexed 20 degrees, and asserts the read root, yaw and head flexion equal each key at 0 s and 1 s, a second compile reads the same root and yaw at five instants, the root moves less than 1 mm in 0.1 ms at the middle and rests at the start. "keys is refused through the compiler for keys out of order, a limb goal that moves and a joint past its range" asserts the parameter axes keys[1].time, keys[1].posture.limbs and keys[1].posture.

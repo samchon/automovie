@@ -42,6 +42,9 @@ export function createHoseLineArchetype(
     out: { x: 1, y: 0, z: 0 },
     along: { x: 0, y: 0, z: 1 },
   } as const;
+  // The nozzle's two ends, read in the model's axes.
+  const muzzle = { part: "nozzle", align: { y: "max" }, axes: "model" } as const;
+  const shutoff = { part: "nozzle", align: { y: "min" }, axes: "model" } as const;
   return readArchetypeOperation(
     AutoMovieArchetype.compile({
       id: params.id ?? "hose",
@@ -85,7 +88,7 @@ export function createHoseLineArchetype(
           shape: {
             type: "strut",
             radius: NOZZLE,
-            from: { part: null, offset: { z: start } },
+            from: { part: "lead", align: { y: "max" } },
             to: { part: null, offset: { z: length } },
           },
           color: "#3d3d3d",
@@ -100,8 +103,9 @@ export function createHoseLineArchetype(
         { parent: bend, child: { part: "knuckle" } },
         {
           parent: {
-            part: null,
-            offset: { y: BAIL_HEIGHT, z: length - BAIL_SETBACK },
+            ...muzzle,
+            offset: { y: BAIL_HEIGHT, z: -BAIL_SETBACK },
+            facing: { out: { x: 0, y: 1, z: 0 } },
           },
           child: { part: "bailBar" },
         },
@@ -126,8 +130,8 @@ export function createHoseLineArchetype(
           id: "bail",
           kind: "hinge",
           at: {
-            part: null,
-            offset: { y: NOZZLE, z: length - BAIL_SETBACK },
+            ...muzzle,
+            offset: { y: NOZZLE, z: -BAIL_SETBACK },
             facing: across,
           },
           travel: bail,
@@ -157,7 +161,7 @@ export function createHoseLineArchetype(
           id: "backup",
           kind: "handle",
           symmetry: "round",
-          at: { part: null, offset: { z: start - spacing }, facing: level },
+          at: { ...shutoff, offset: { z: -spacing }, facing: level },
           rides: "flexPitch",
           grip: "power",
           aperture: outer,
@@ -166,11 +170,7 @@ export function createHoseLineArchetype(
         {
           id: "tip",
           kind: "socket",
-          at: {
-            part: null,
-            offset: { z: length },
-            facing: { out: { x: 0, y: 0, z: 1 } },
-          },
+          at: { ...muzzle, facing: { out: { x: 0, y: 0, z: 1 } } },
         },
       ],
       physics: { mass, material: "rubber" },

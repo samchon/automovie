@@ -54,12 +54,8 @@ export function createValve(
     terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
   ): number =>
     AutoMovieCoreModelCompiler.derive({ terms }, { bore, height, wheel });
-  // The pipe's axis, a bore's radius up, and the handwheel's level.
+  // The pipe's axis, a bore's radius up, and the bonnet's top.
   const axis: number = law([{ factor: 0.5, powers: { bore: 1 } }]);
-  const top: number = law([
-    { factor: 0.5, powers: { bore: 1 } },
-    { factor: 1, powers: { height: 1 } },
-  ]);
   const middle: number = law([
     { factor: 0.25, powers: { bore: 1 } },
     { factor: 0.5, powers: { height: 1 } },
@@ -69,10 +65,11 @@ export function createValve(
   const bonnet: number = law([{ factor: 0.5 * BONNET, powers: { bore: 1 } }]);
   const radius: number = law([{ factor: 0.5, powers: { wheel: 1 } }]);
 
+  // The handwheel lies level on the stem's top.
+  const hub = { part: "stem", align: { y: "max" }, axes: "model" } as const;
   /** A corner of the handwheel's rim, at a bearing from the front. */
   const corner = (bearing: number): IAutoMovieModelAnchor => ({
-    part: null,
-    offset: { y: top },
+    ...hub,
     turn: { y: bearing },
     reach: { x: radius },
   });
@@ -100,7 +97,7 @@ export function createValve(
         shape: {
           type: "strut",
           radius: bonnet,
-          from: { part: null, offset: { y: axis } },
+          from: { part: "pipe" },
           to: { part: null, offset: { y: middle } },
         },
         color: IRON,
@@ -110,8 +107,9 @@ export function createValve(
         shape: {
           type: "strut",
           radius: RIM / 2,
-          from: { part: null, offset: { y: middle } },
-          to: { part: null, offset: { y: top } },
+          from: { part: "bonnet", align: { y: "max" } },
+          // The valve's height open above the pipe's axis.
+          to: { part: "pipe", axes: "model", offset: { y: height } },
         },
         color: "#b9bec4",
       },
@@ -139,7 +137,7 @@ export function createValve(
       {
         id: "wheel",
         kind: "wheel",
-        at: { part: null, offset: { y: top } },
+        at: hub,
         carries: [],
         grip: "power",
         radius,

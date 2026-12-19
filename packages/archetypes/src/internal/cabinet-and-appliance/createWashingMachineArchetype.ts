@@ -91,28 +91,12 @@ function declareWashingMachine(
       { terms },
       { height, width, depth, diameter },
     );
-  // The door's centre, `lift` above the middle of the panel's lower edge.
-  const under = (lift: number) =>
-    law([
-      { factor: 1, powers: { height: 1 } },
-      { factor: -0.5, powers: { diameter: 1 } },
-      { factor: lift - PANEL },
-    ]);
   const half = (of: "height" | "width" | "depth", side: number) =>
     law([{ factor: 0.5 * side, powers: { [of]: 1 } }]);
-  const body: number = law([
-    { factor: 1, powers: { depth: 1 } },
-    { factor: -door },
-  ]);
   const radius: number = law([{ factor: 0.5, powers: { diameter: 1 } }]);
-  const centre: number = under(0);
   const free: number = law([
     { factor: 0.5, powers: { diameter: 1 } },
     { factor: -HANDLE.inset },
-  ]);
-  const entry: number = law([
-    { factor: 1, powers: { depth: 1 } },
-    { factor: -door - LIP.depth },
   ]);
   const back: number = law([
     { factor: 1, powers: { depth: 1 } },
@@ -124,14 +108,11 @@ function declareWashingMachine(
     { factor: -0.5, powers: { diameter: 1 } },
     { factor: -PANEL },
   ]);
-  const handleLow: number = under(-HANDLE.length / 2);
-  const handleHigh: number = under(HANDLE.length / 2);
-  const seat: number = under(-DRUM.floor);
-  const handleOut: number = law([
-    { factor: 1, powers: { depth: 1 } },
-    { factor: HANDLE.radius },
-  ]);
-  const hinge: number = law([{ factor: -0.5, powers: { diameter: 1 } }]);
+  // The lip's opening, round the hole's centre, at its front and back faces.
+  const mouth = { part: "lip", align: { z: "max" }, offset: { y: hole } } as const;
+  const entry = { part: "lip", align: { z: "min" }, offset: { y: hole } } as const;
+  // The door's front face, its centre on the opening's axis.
+  const face = { part: "door-ring", align: { y: "max" }, axes: "model" } as const;
   const left: number = half("width", -1);
   const right: number = half("width", 1);
   const front: readonly IAutoMovieModelOutlinePoint[] = [
@@ -197,8 +178,8 @@ function declareWashingMachine(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { y: centre, z: body } },
-          to: { part: null, offset: { y: centre, z: depth } },
+          from: mouth,
+          to: { ...mouth, offset: { y: hole, z: door } },
         },
         color: "#c9ccd1",
       },
@@ -207,8 +188,15 @@ function declareWashingMachine(
         shape: {
           type: "strut",
           radius: HANDLE.radius,
-          from: { part: null, offset: { x: free, y: handleLow, z: handleOut } },
-          to: { part: null, offset: { x: free, y: handleHigh, z: handleOut } },
+          // Upright at the door's free edge, standing proud of its face.
+          from: {
+            ...face,
+            offset: { x: free, y: -HANDLE.length / 2, z: HANDLE.radius },
+          },
+          to: {
+            ...face,
+            offset: { x: free, y: HANDLE.length / 2, z: HANDLE.radius },
+          },
         },
         color: dark,
       },
@@ -249,9 +237,11 @@ function declareWashingMachine(
       {
         id: "door",
         kind: "hinge",
+        // On the door's `-X` edge at its front face, a door's thickness
+        // ahead of the opening.
         at: {
-          part: null,
-          offset: { x: hinge, y: centre, z: depth },
+          ...mouth,
+          offset: { x: -radius, y: hole, z: door },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         carries: ["door-ring", "door-handle"],
@@ -275,28 +265,25 @@ function declareWashingMachine(
       {
         id: "drumAperture",
         kind: "aperture",
-        at: {
-          part: null,
-          offset: { y: centre, z: body },
-          facing: { out: { x: 0, y: 0, z: 1 } },
-        },
+        at: { ...mouth, facing: { out: { x: 0, y: 0, z: 1 } } },
         width: LIP.clear,
         height: LIP.clear,
       },
       {
         id: "loadOpening",
         kind: "socket",
-        at: { part: null, offset: { y: centre, z: body } },
+        at: mouth,
       },
       {
         id: "drumEntry",
         kind: "socket",
-        at: { part: null, offset: { y: centre, z: entry } },
+        at: entry,
       },
       {
         id: "drumSeat",
         kind: "socket",
-        at: { part: null, offset: { y: seat, z: entry } },
+        // On the drum's floor, below the opening's centre.
+        at: { ...entry, offset: { y: hole - DRUM.floor } },
       },
       {
         id: "top",

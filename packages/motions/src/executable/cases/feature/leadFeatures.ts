@@ -70,7 +70,7 @@ export function leadFeatures(): readonly IMotionFeatureCase[] {
       performers: [{ subject: "a", body: "m-average" }],
       props: [dog("right")],
       composition: lead({ on: "dog", hand: "right", point: "absent", duration: 2, transition: 0.5 }),
-      promises: [{ type: "refuse", axis: "affordance", value: "absent" }],
+      promises: [{ type: "refuse", axis: "groups[0][0].props.affordance", value: "absent" }],
     },
   ];
 }

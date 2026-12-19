@@ -3,7 +3,6 @@ import type {
   IAutoMovieComputeModelRestExtent,
   IAutoMovieEnvironmentOpeningFill,
   IAutoMovieEnvironmentOpeningFillModel,
-  IAutoMovieEnvironmentOpeningFillVoid,
   IAutoMovieOperationState,
 } from "@automovie/interface";
 
@@ -40,25 +39,8 @@ export function fillBuildingOpening(
   depth: number,
   context: IEnvironmentDraftContext,
 ): IBuildingFill | null {
-  const type: unknown = fill.type;
-  if (type === "model")
-    return divide(
-      fill as IAutoMovieEnvironmentOpeningFillModel,
-      path,
-      depth,
-      context,
-    );
-  if (type !== "void") {
-    context.report({
-      kind: "parameter",
-      axis: `${path}.type`,
-      value: type,
-      reason: `"${String(type)}" is no opening fill`,
-      fix: 'state a "void" or a "model" fill',
-    });
-    return null;
-  }
-  const { width, height } = fill as IAutoMovieEnvironmentOpeningFillVoid;
+  if (fill.type === "model") return divide(fill, path, depth, context);
+  const { width, height } = fill;
   const admitted: boolean[] = Object.entries({ width, height }).map(
     ([name, value]): boolean =>
       admitEnvironmentNumber(

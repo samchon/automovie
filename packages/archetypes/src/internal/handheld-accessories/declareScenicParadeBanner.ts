@@ -47,7 +47,11 @@ export function declareScenicParadeBanner(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: poleHeight } },
+        // Raised until the poles that hang from it stand on the floor.
+        parent: {
+          part: null,
+          stands: { part: "leftPole", align: { y: "min" } },
+        },
         child: { part: "panel", align: { y: "max" } },
       },
       ...poles.map(

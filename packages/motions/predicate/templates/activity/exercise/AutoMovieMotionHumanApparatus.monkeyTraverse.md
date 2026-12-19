@@ -6,7 +6,7 @@ Crosses a fixed rope with hands and hooked feet through apparatusMonkeyTraverse,
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-apparatusMonkeyTraverse only selects the literal traverse kind and monkey style for prepareRopeTraverse, which builds the climb and clock declarations, and then compiles through prepareBuiltinMotion; the compiler computes the hang, grips and foot hooks.
+apparatusMonkeyTraverse only selects the literal traverse kind and monkey style for prepareRopeTraverse, which builds the climb and clock declarations, and then binds them to its module-constant AutoMovieMotionCompiler.human composition; the compiler computes the hang, grips and foot hooks.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

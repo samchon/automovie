@@ -48,7 +48,7 @@ export function createStandingLampArchetype(
         shape: {
           type: "strut",
           radius: post,
-          from: { part: null, offset: { y: plate } },
+          from: { part: "base", align: { y: "max" } },
           to: { part: null, offset: { y: stem } },
         },
         color: "#b8bbbe",
@@ -82,7 +82,7 @@ export function createStandingLampArchetype(
         id: "light",
         kind: "socket",
         direction: "along",
-        at: { part: null, offset: { y: stem } },
+        at: { part: "stem", align: { y: "max" } },
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },

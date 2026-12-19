@@ -10,4 +10,4 @@ It calls `src/internal/carrying/prepareHumanTabletopMove.ts#prepareHumanTabletop
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanCarrying.liftTwoHand: Motion template. It composes a straight two-handed lift by constructing a proportional Y frame target from the authored height and binding it to the rigid two-hand carry template over the given seconds. The concrete case `carry-lift-two-hand` in `packages/motions/src/executable/cases/feature/carryingFeatures.ts` exercises `AutoMovieMotionHumanCarrying.liftTwoHand` through the public motion composition.
+AutoMovieMotionHumanCarrying.liftTwoHand promises a held load raised straight up until its origin stands at the authored height, with both hands keeping it at `arrive`. The feature case `carry-lift-two-hand` in `packages/motions/src/executable/cases/feature/carryingFeatures.ts` lifts a box staged 1 m high to 1.2 m over 1 s, and requires at `arrive` both hands still gripping it and its left handle risen 0.2 m and moved no farther across the floor than the site tolerance.

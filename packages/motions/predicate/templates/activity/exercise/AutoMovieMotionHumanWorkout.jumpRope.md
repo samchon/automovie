@@ -6,7 +6,7 @@ Skips a staged rope through skipRope, which declares turn, dip, takeoff, ropeUnd
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-skipRope divides the authored period and flight into literal phase lengths, builds drive key angles by multiples of 360 from authored count, uses Grip.on grips and compiles through performLayered with prepareBuiltinMotion; the compiler computes hops, rope clearance and grip motion.
+skipRope divides the authored period and flight into literal phase lengths, builds drive key angles by multiples of 360 from authored count, uses Grip.on grips and binds them through performLayered to one of its module-constant compiled compositions; the compiler computes hops, rope clearance and grip motion.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

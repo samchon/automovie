@@ -75,7 +75,7 @@ export function createTapArchetype(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: height, z: -0.02 } },
+        parent: { part: "body", align: { y: "max" }, offset: { z: -0.02 } },
         child: { part: "lever", align: { y: "min" } },
       },
     ],
@@ -83,15 +83,8 @@ export function createTapArchetype(
       {
         id: "lever",
         kind: "knob",
-        at: {
-          part: null,
-          offset: {
-            y: law([
-              { factor: 1, powers: { height: 1 } },
-              { factor: LEVER.height },
-            ]),
-          },
-        },
+        // On the body's axis, a lever's height above its top.
+        at: { part: "body", align: { y: "max" }, offset: { y: LEVER.height } },
         carries: ["lever"],
         grip: "precision",
         aperture: LEVER.width,
@@ -102,12 +95,12 @@ export function createTapArchetype(
       {
         id: "spout",
         kind: "socket",
+        // Under the spout's end, one radius back from its tip.
         at: {
-          part: null,
-          offset: {
-            y: outlet,
-            z: law([{ factor: 1, powers: { reach: 1 } }, { factor: -radius }]),
-          },
+          part: "spout",
+          align: { y: "max" },
+          axes: "model",
+          offset: { y: -radius, z: -radius },
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },

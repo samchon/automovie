@@ -7,7 +7,7 @@ import type { IEnvironmentFinding } from "./IEnvironmentFinding";
  *
  * @param path Where the content states it.
  * @param value The number.
- * @param range What it must lie in; every finite number when a bound is `null`.
+ * @param range What it must lie in; a `null` bound bounds nothing.
  * @param report Takes the finding.
  */
 export function admitEnvironmentNumber(
@@ -17,18 +17,13 @@ export function admitEnvironmentNumber(
   report: (finding: IEnvironmentFinding) => void,
 ): boolean {
   const { minimum, maximum, open, whole } = range;
-  const above: boolean =
-    minimum === null ||
-    (open === "minimum" || open === "both" ? value > minimum : value >= minimum);
-  const below: boolean =
-    maximum === null ||
-    (open === "maximum" || open === "both" ? value < maximum : value <= maximum);
-  if (
-    Number.isFinite(value) &&
-    above &&
-    below &&
-    (whole !== true || Number.isInteger(value))
-  )
+  const low: boolean =
+    minimum !== null &&
+    (open === "minimum" || open === "both" ? value <= minimum : value < minimum);
+  const high: boolean =
+    maximum !== null &&
+    (open === "maximum" || open === "both" ? value >= maximum : value > maximum);
+  if (!low && !high && (whole !== true || Number.isInteger(value)))
     return true;
   report({
     kind: "parameter",

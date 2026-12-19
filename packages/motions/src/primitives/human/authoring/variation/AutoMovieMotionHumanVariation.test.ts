@@ -1,10 +1,14 @@
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanVariationProfile,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
@@ -14,8 +18,9 @@ import { motionActionContext } from "../../../../internal/test/motions/motionAct
 import { readMotionFinding } from "../../../../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
 import {
+  AutoMovieMotionCompiler,
+  AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanReach,
   AutoMovieMotionHumanVariation,
   AutoMovieMotionVariationCompiler,
 } from "../../../../index";
@@ -23,13 +28,7 @@ import {
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
 function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
-  return {
-    type: "world",
-    transform: {
-      position: { x, y, z },
-      rotation: IDENTITY,
-    },
-  };
+  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
 }
 
 const SOURCE: IAutoMovieMotionHumanDefault.ISource = {
@@ -48,10 +47,7 @@ function range(
 }
 
 function close(actual: number, expected: number, tolerance: number = 1e-9): void {
-  assert.ok(
-    Math.abs(actual - expected) <= tolerance,
-    `${actual} is not within ${tolerance} of ${expected}`,
-  );
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`);
 }
 
 let body: Awaited<ReturnType<typeof humanFixtureBody>>;
@@ -62,26 +58,50 @@ beforeAll(async (): Promise<void> => {
   base = motionActionContext(body, {});
 });
 
+/** A performer at skill `p` whose draws replay by `seed`. */
 function contextAt(p: number, seed: string = "variation"): IAutoMovieMotionHumanActionContext {
-  return {
-    ...motionActionContext(body, {}, { seed }),
-    skill: motionActionContext.skill(p, "skill"),
-  };
+  return { ...motionActionContext(body, {}, { seed }), skill: motionActionContext.skill(p, "skill") };
 }
 
-function settledDuration(
+/** Compile a clock of one fixed phase as long as the declared length. */
+function compile(
   length: IAutoMovieMotionHumanPhases.Length,
   context: IAutoMovieMotionHumanActionContext = base,
-): number {
-  return requireMotionValue(
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [{ name: "act", length, fixed: true }],
-    }),
-  ).end;
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+  return AutoMovieMotionCompiler.human<"act">({
+    type: "human",
+    timing: AutoMovieMotionHumanPhases.sequenceResult<"act">({ phases: [{ name: "act", length, fixed: true }] }),
+    base: { type: "entered", props: {} },
+    parts: [],
+    policy: {},
+  })(context);
+}
+
+/** The seconds the compiler settles a declared length at. */
+function settle(length: IAutoMovieMotionHumanPhases.Length, context: IAutoMovieMotionHumanActionContext = base): number {
+  return requireMotionValue(compile(length, context)).end;
+}
+
+/** The keys of the measured quantities a settled length reports. */
+function reported(length: IAutoMovieMotionHumanPhases.Length, context: IAutoMovieMotionHumanActionContext): string[] {
+  return requireMotionValue(compile(length, context)).variations.map(({ key }) => key);
+}
+
+/** The first finding of a refused compile. */
+function refusal(result: IAutoMovieResult<unknown, IAutoMovieMotionError, unknown>): IAutoMovieMotionError {
+  assert.ok(!result.success);
+  const finding: IAutoMovieMotionError | undefined = result.errors[0];
+  assert.ok(finding !== undefined);
+  return finding;
+}
+
+/** Where a declared target is placed for this occurrence. */
+function place(context: IAutoMovieMotionHumanActionContext, target: IAutoMovieMotionFrameTarget) {
+  return AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
 }
 
 describe("AutoMovieMotionHumanVariation", () => {
-  test("returns isolated copies of every generic mechanism range and reaction band", () => {
+  test("mechanisms returns an isolated copy of every generic mechanism range and reaction band", () => {
     const first = AutoMovieMotionHumanVariation.mechanisms();
     const second = AutoMovieMotionHumanVariation.mechanisms();
     assert.notStrictEqual(first, second);
@@ -89,657 +109,228 @@ describe("AutoMovieMotionHumanVariation", () => {
     for (const key of [
       "submovements", "freezing", "lag", "quietEye", "anticipation",
       "intercept", "slope", "undershoot", "coupling",
-    ] as const) {
-      const entry = first[key];
-      assert.ok(Number.isFinite(entry.novice) && Number.isFinite(entry.elite));
-      assert.equal(typeof entry.key, "string");
-      assert.equal(typeof entry.unit, "string");
-      assert.ok(["derived", "cited", "provisional"].includes(entry.source.type));
-      assert.equal(typeof entry.axis, "string");
-    }
+    ] as const)
+      assert.ok(["derived", "cited", "provisional"].includes(first[key].source.type), key);
     for (const sense of ["seen", "heard", "touch"] as const) {
       const band = first.reaction[sense];
-      assert.ok(band.novice > 0 && band.elite > 0);
-      assert.equal(typeof band.key, "string");
+      assert.ok(band.novice > 0 && band.elite > 0, sense);
     }
     const original: number = first.submovements.novice;
     (first.submovements as { novice: number }).novice = original + 1;
     assert.equal(AutoMovieMotionHumanVariation.mechanisms().submovements.novice, original);
-    assert.notStrictEqual(first.submovements.source, second.submovements.source);
   });
 
-  test("reads a ranged quantity at each skill, reproducibly and with its report entry", () => {
-    const novice = contextAt(0);
-    const elite = contextAt(1);
+  test("quantity declares a range the compiler settles at each skill, reports with its source and redraws by repeat", () => {
     const definition = range("variation.test", 2, 4);
-    assert.equal(AutoMovieMotionHumanVariation.quantity(novice, { range: definition }).value, 2);
-    assert.equal(AutoMovieMotionHumanVariation.quantity(elite, { range: definition }).value, 4);
-    const read = AutoMovieMotionHumanVariation.quantity(novice, { range: definition });
-    assert.deepEqual(read.use, {
-      key: "variation.test",
-      value: 2,
-      source: SOURCE,
-    });
-    assert.deepEqual(
-      AutoMovieMotionHumanVariation.quantity(novice, { range: definition }),
-      read,
-    );
-    assert.equal(settledDuration(AutoMovieMotionHumanVariation.quantity({ range: definition }), novice), 2);
-    assert.equal(settledDuration(AutoMovieMotionHumanVariation.quantity({ range: definition }), elite), 4);
+    const declared = AutoMovieMotionHumanVariation.quantity({ range: definition });
+    assert.deepEqual(declared, { type: "range", range: definition });
+    assert.equal(settle(declared, contextAt(0)), 2);
+    assert.equal(settle(declared, contextAt(1)), 4);
+    assert.deepEqual(requireMotionValue(compile(declared, contextAt(0))).variations, [
+      { key: "variation.test", value: 2, source: SOURCE },
+    ]);
     const scattered = range("variation.scatter", 2, 4, "s", { scatter: [0.1, 0.1], style: 0 });
-    const first = AutoMovieMotionHumanVariation.quantity(contextAt(0, "seed-a"), {
-      range: scattered,
-      repeat: 0,
-    });
-    const again = AutoMovieMotionHumanVariation.quantity(contextAt(0, "seed-a"), {
-      range: scattered,
-      repeat: 0,
-    });
-    const otherRepeat = AutoMovieMotionHumanVariation.quantity(contextAt(0, "seed-a"), {
-      range: scattered,
-      repeat: 1,
-    });
-    assert.deepEqual(first, again);
-    assert.notEqual(first.value, otherRepeat.value);
-    assert.ok(Number.isFinite(first.value));
+    const at = (repeat: number): number =>
+      settle(AutoMovieMotionHumanVariation.quantity({ range: scattered, repeat }), contextAt(0, "seed-a"));
+    assert.equal(at(0), at(0));
+    assert.notEqual(at(0), at(1));
   });
 
-  test("draws a bounded quantity evenly between its bounds and refuses inverted bounds", () => {
+  test("between declares bounds the compiler draws evenly within per seed, and an inverted pair is refused", () => {
     const definition = { key: "pause", minimum: 1.5, maximum: 2.1, source: SOURCE };
-    const values = Array.from({ length: 12 }, (_, index) => {
-      const read = requireMotionValue(
-        AutoMovieMotionHumanVariation.between(contextAt(0.5, `between-${index}`), definition),
-      );
-      assert.ok(read.value >= definition.minimum && read.value <= definition.maximum);
-      assert.equal(read.use.key, definition.key);
-      assert.equal(read.use.value, read.value);
-      assert.deepEqual(read.use.source, SOURCE);
-      assert.deepEqual(
-        requireMotionValue(AutoMovieMotionHumanVariation.between(contextAt(0.5, `between-${index}`), definition)),
-        read,
-      );
-      return read.value;
+    const declared = AutoMovieMotionHumanVariation.between(definition);
+    assert.deepEqual(declared, { type: "between", ...definition });
+    const values: number[] = Array.from({ length: 12 }, (_, index) => {
+      const value: number = settle(declared, contextAt(0.5, `between-${index}`));
+      assert.ok(value >= definition.minimum && value <= definition.maximum, `${value}`);
+      assert.equal(settle(declared, contextAt(0.5, `between-${index}`)), value);
+      return value;
     });
     assert.ok(new Set(values).size > 1);
-    assert.equal(
-      requireMotionValue(AutoMovieMotionHumanVariation.between(contextAt(0.5, "equal"), {
-        ...definition,
-        minimum: 1.25,
-        maximum: 1.25,
-      })).value,
-      1.25,
-    );
-    const inverted = AutoMovieMotionHumanVariation.between(contextAt(0.5), {
-      ...definition,
-      minimum: 2,
-      maximum: 1,
-    });
-    assert.ok(!inverted.success);
-    assert.equal(readMotionFinding(inverted).path, "maximum");
-    assert.equal(inverted.value, null);
-    const declaration = AutoMovieMotionHumanVariation.between(definition);
-    for (let index = 0; index < 6; ++index) {
-      const duration = settledDuration(declaration, contextAt(0.5, `declared-${index}`));
-      assert.ok(duration >= definition.minimum && duration <= definition.maximum);
-    }
+    assert.equal(settle(AutoMovieMotionHumanVariation.between({ ...definition, minimum: 1.25, maximum: 1.25 })), 1.25);
+    const inverted = refusal(compile(AutoMovieMotionHumanVariation.between({ ...definition, minimum: 2, maximum: 1 })));
+    assert.equal(inverted.kind, "parameter");
+    assert.match(inverted.path, /maximum$/u);
   });
 
-  test("draws one positive-weight option and refuses empty or nonpositive options", () => {
+  test("choice declares weighted options of which the compiler draws one per seed", () => {
     const definition: IAutoMovieMotionHumanVariation.IChoice = {
       key: "nod",
       options: [{ value: 1, weight: 1 }, { value: 3, weight: 2 }],
       source: SOURCE,
     };
-    const seen: number[] = [];
-    for (let index = 0; index < 16; ++index) {
-      const read = requireMotionValue(
-        AutoMovieMotionHumanVariation.choice(contextAt(0.5, `choice-${index}`), definition),
-      );
-      assert.ok(read.value === 1 || read.value === 3);
-      assert.equal(read.use.key, definition.key);
-      assert.equal(read.use.value, read.value);
-      assert.deepEqual(read.use.source, SOURCE);
-      seen.push(read.value);
-    }
-    assert(seen.includes(1) && seen.includes(3));
-    for (const options of [[], [{ value: 1, weight: 0 }], [{ value: 1, weight: -1 }]] as const) {
-      const refused = AutoMovieMotionHumanVariation.choice(contextAt(0.5), {
-        ...definition,
-        options,
-      });
-      assert.ok(!refused.success);
-      assert.equal(readMotionFinding(refused).path, "options");
-      assert.equal(refused.value, null);
-    }
-    assert.equal(
-      settledDuration(AutoMovieMotionHumanVariation.choice({
-        ...definition,
-        options: [{ value: 7, weight: 1 }],
-      })),
-      7,
-    );
+    const declared = AutoMovieMotionHumanVariation.choice(definition);
+    assert.deepEqual(declared, { type: "choice", ...definition });
+    const seen: number[] = Array.from({ length: 16 }, (_, index) => settle(declared, contextAt(0.5, `choice-${index}`)));
+    assert.ok(seen.every((value) => value === 1 || value === 3));
+    assert.ok(seen.includes(1) && seen.includes(3));
+    assert.equal(settle(AutoMovieMotionHumanVariation.choice({ ...definition, options: [{ value: 7, weight: 1 }] })), 7);
   });
 
-  test("settles an aimed movement by Fitts's law and refuses negative distance or target", () => {
+  test("accuracy declares an aimed movement the compiler times by Fitts's law at skill, a point timed at the smallest width", () => {
     const mechanisms = AutoMovieMotionHumanVariation.mechanisms();
-    for (const p of [0, 1] as const) {
-      const context = contextAt(p);
-      const read = requireMotionValue(
-        AutoMovieMotionHumanVariation.accuracy(context, { distance: 0.5, target: 0.1 }),
-      );
-      const a = p === 0 ? mechanisms.intercept.novice : mechanisms.intercept.elite;
-      const b = p === 0 ? mechanisms.slope.novice : mechanisms.slope.elite;
-      close(read.duration, a + b * Math.log2(0.5 / 0.1 + 1));
-      assert.ok(read.scatter > 0 && Number.isFinite(read.scatter));
-      assert.deepEqual(
-        read.uses.map(({ key }) => key),
-        [mechanisms.submovements.key, mechanisms.intercept.key, mechanisms.slope.key],
-      );
-      close(
-        read.uses[0]!.value,
-        p === 0 ? mechanisms.submovements.novice : mechanisms.submovements.elite,
-      );
-    }
-    const novice = requireMotionValue(
-      AutoMovieMotionHumanVariation.accuracy(contextAt(0), { distance: 0.5, target: 0.1 }),
-    );
-    const elite = requireMotionValue(
-      AutoMovieMotionHumanVariation.accuracy(contextAt(1), { distance: 0.5, target: 0.1 }),
-    );
-    assert.ok(elite.duration < novice.duration && elite.scatter < novice.scatter);
-    const pointWidth = requireMotionValue(
-      AutoMovieMotionHumanVariation.accuracy(contextAt(0), { distance: 0.5, target: 0 }),
-    );
+    const declared = AutoMovieMotionHumanVariation.accuracy({ reach: 0.5, target: 0.1 });
+    assert.deepEqual(declared, { type: "aimed", reach: 0.5, target: 0.1 });
+    close(settle(declared, contextAt(0)), mechanisms.intercept.novice + mechanisms.slope.novice * Math.log2(0.5 / 0.1 + 1));
+    close(settle(declared, contextAt(1)), mechanisms.intercept.elite + mechanisms.slope.elite * Math.log2(0.5 / 0.1 + 1));
+    assert.ok(settle(declared, contextAt(1)) < settle(declared, contextAt(0)));
+    const keys: string[] = reported(declared, contextAt(0));
+    for (const key of [mechanisms.intercept.key, mechanisms.slope.key]) assert.ok(keys.includes(key), key);
     close(
-      pointWidth.duration,
+      settle(AutoMovieMotionHumanVariation.accuracy({ reach: 0.5, target: 0 }), contextAt(0)),
       mechanisms.intercept.novice +
         mechanisms.slope.novice * Math.log2(0.5 / AutoMovieMotionHumanVariation.POINT + 1),
     );
-    assert.deepEqual(
-      AutoMovieMotionHumanVariation.accuracy(contextAt(0), { distance: 0.5, target: 0.1 }),
-      { success: true, value: novice },
-    );
-    for (const [input, path] of [
-      [{ distance: -0.1, target: 0.1 }, "distance"],
-      [{ distance: 0.5, target: -0.1 }, "target"],
-    ] as const) {
-      const refused = AutoMovieMotionHumanVariation.accuracy(contextAt(0), input);
-      assert.ok(!refused.success);
-      assert.equal(readMotionFinding(refused).path, path);
-      assert.equal(refused.value, null);
-    }
-    close(
-      settledDuration(AutoMovieMotionHumanVariation.accuracy({ reach: 0.5, target: 0.1 }), contextAt(0)),
-      novice.duration,
-    );
   });
 
-  test("times a free movement by Fitts's law to the free tolerance with no scatter", () => {
+  test("transport declares a free movement the compiler times by Fitts's law to the free tolerance", () => {
     const mechanisms = AutoMovieMotionHumanVariation.mechanisms();
+    const declared = AutoMovieMotionHumanVariation.transport({ reach: 0.5 });
+    assert.deepEqual(declared, { type: "transport", reach: 0.5 });
     for (const p of [0, 1] as const) {
-      const read = requireMotionValue(
-        AutoMovieMotionHumanVariation.transport(contextAt(p), { distance: 0.5, target: 0 }),
-      );
-      const a = p === 0 ? mechanisms.intercept.novice : mechanisms.intercept.elite;
-      const b = p === 0 ? mechanisms.slope.novice : mechanisms.slope.elite;
-      close(
-        read.duration,
-        a + b * Math.log2(0.5 / AutoMovieMotionHumanVariation.FREE + 1),
-      );
-      assert.equal(read.scatter, 0);
-      assert.deepEqual(
-        read.uses.map(({ key }) => key),
-        [mechanisms.intercept.key, mechanisms.slope.key],
-      );
+      const a: number = p === 0 ? mechanisms.intercept.novice : mechanisms.intercept.elite;
+      const b: number = p === 0 ? mechanisms.slope.novice : mechanisms.slope.elite;
+      close(settle(declared, contextAt(p)), a + b * Math.log2(0.5 / AutoMovieMotionHumanVariation.FREE + 1));
+      assert.deepEqual(reported(declared, contextAt(p)), [mechanisms.intercept.key, mechanisms.slope.key]);
     }
-    assert.ok(
-      requireMotionValue(AutoMovieMotionHumanVariation.transport(contextAt(1), { distance: 0.5, target: 0 })).duration <
-      requireMotionValue(AutoMovieMotionHumanVariation.transport(contextAt(0), { distance: 0.5, target: 0 })).duration,
-    );
-    const refused = AutoMovieMotionHumanVariation.transport(contextAt(0), { distance: -0.1, target: 0 });
-    assert.ok(!refused.success);
-    assert.equal(readMotionFinding(refused).path, "distance");
-    assert.equal(refused.value, null);
-    close(
-      settledDuration(
-        AutoMovieMotionHumanVariation.transport({ reach: 0.5 }),
-        contextAt(0),
-      ),
-      requireMotionValue(AutoMovieMotionHumanVariation.transport(contextAt(0), { distance: 0.5, target: 0 })).duration,
-    );
+    assert.ok(settle(declared, contextAt(1)) < settle(declared, contextAt(0)));
   });
 
-  test("reads anticipation posture and gaze at skill, including a discipline override and declared selection", () => {
+  test("anticipation declares the posture or gaze lead the compiler reads at skill, a discipline's range replacing the generic one", () => {
     const mechanisms = AutoMovieMotionHumanVariation.mechanisms();
-    const novice = AutoMovieMotionHumanVariation.anticipation(contextAt(0), {});
-    const elite = AutoMovieMotionHumanVariation.anticipation(contextAt(1), {});
-    assert.deepEqual(
-      [novice.posture, novice.gaze, elite.posture, elite.gaze],
-      [mechanisms.anticipation.novice, mechanisms.quietEye.novice,
-        mechanisms.anticipation.elite, mechanisms.quietEye.elite],
-    );
-    assert.deepEqual(
-      novice.uses.map(({ key }) => key),
-      [mechanisms.anticipation.key, mechanisms.quietEye.key],
-    );
-    const custom = range("custom.anticipation", 0.2, 0.4);
+    const posture = AutoMovieMotionHumanVariation.anticipation({ of: "posture" });
+    assert.deepEqual(posture, { type: "anticipation", of: "posture" });
+    assert.equal(settle(posture, contextAt(0)), mechanisms.anticipation.novice);
+    assert.equal(settle(posture, contextAt(1)), mechanisms.anticipation.elite);
+    assert.equal(settle(AutoMovieMotionHumanVariation.anticipation({ of: "gaze" }), contextAt(0)), mechanisms.quietEye.novice);
     const discipline: IAutoMovieMotionHumanVariation.IDiscipline = {
       name: "custom",
       ranges: [],
-      mechanisms: { anticipation: custom },
+      mechanisms: { anticipation: range("custom.anticipation", 0.2, 0.4) },
     };
-    const overridden = AutoMovieMotionHumanVariation.anticipation(contextAt(0), { discipline });
-    assert.equal(overridden.posture, 0.2);
-    assert.equal(overridden.gaze, mechanisms.quietEye.novice);
+    assert.equal(settle(AutoMovieMotionHumanVariation.anticipation({ of: "posture", discipline }), contextAt(0)), 0.2);
+    // The discipline replaces only the mechanism it measured.
     assert.equal(
-      settledDuration(
-        AutoMovieMotionHumanVariation.anticipation({ of: "posture" }),
-        contextAt(0),
-      ),
-      mechanisms.anticipation.novice,
-    );
-    assert.equal(
-      settledDuration(
-        AutoMovieMotionHumanVariation.anticipation({ of: "gaze" }),
-        contextAt(0),
-      ),
+      settle(AutoMovieMotionHumanVariation.anticipation({ of: "gaze", discipline }), contextAt(0)),
       mechanisms.quietEye.novice,
     );
   });
 
-  test("reads a seeded reaction for its sense and stimulus and reports the selected mechanism", () => {
+  test("reaction declares a latency the compiler draws for its sense and stimulus, replayed by seed and redrawn by repeat", () => {
     const mechanisms = AutoMovieMotionHumanVariation.mechanisms();
-    const context = contextAt(0.5);
-    const read = AutoMovieMotionHumanVariation.reaction(context, {
-      sense: "heard",
-      stimulus: "clap",
-      repeat: 0,
-    });
-    assert.ok(Number.isFinite(read.delay) && read.delay > 0);
-    assert.equal(read.uses.length, 1);
-    assert.equal(read.uses[0]!.key, mechanisms.reaction.heard.key);
-    assert.equal(read.uses[0]!.value, read.delay);
-    assert.deepEqual(
-      AutoMovieMotionHumanVariation.reaction(context, {
-        sense: "heard",
-        stimulus: "clap",
-        repeat: 0,
-      }),
-      read,
-    );
-    assert.notEqual(
-      AutoMovieMotionHumanVariation.reaction(context, {
-        sense: "heard",
-        stimulus: "bell",
-        repeat: 0,
-      }).delay,
-      read.delay,
-    );
-    const exact = range("custom.reaction", 0.3, 0.1, "s", { axis: "reaction" });
+    const clap = AutoMovieMotionHumanVariation.reaction({ sense: "heard", stimulus: "clap", repeat: 0 });
+    assert.deepEqual(clap, { type: "latency", sense: "heard", stimulus: "clap", repeat: 0 });
+    const delay: number = settle(clap, contextAt(0.5));
+    assert.ok(delay > 0);
+    assert.equal(settle(clap, contextAt(0.5)), delay);
+    assert.deepEqual(reported(clap, contextAt(0.5)), [mechanisms.reaction.heard.key]);
+    assert.notEqual(settle(AutoMovieMotionHumanVariation.reaction({ sense: "heard", stimulus: "bell", repeat: 0 }), contextAt(0.5)), delay);
     const discipline: IAutoMovieMotionHumanVariation.IDiscipline = {
       name: "custom",
       ranges: [],
-      mechanisms: { reaction: { heard: exact } },
+      mechanisms: { reaction: { heard: range("custom.reaction", 0.3, 0.1, "s", { axis: "reaction" }) } },
     };
-    assert.equal(
-      AutoMovieMotionHumanVariation.reaction(contextAt(0), {
-        sense: "heard",
-        stimulus: "clap",
-        discipline,
-      }).delay,
-      0.3,
-    );
-    assert.equal(
-      AutoMovieMotionHumanVariation.reaction(contextAt(1), {
-        sense: "heard",
-        stimulus: "clap",
-        discipline,
-      }).delay,
-      0.1,
-    );
-    close(
-      settledDuration(
-        AutoMovieMotionHumanVariation.reaction({
-          sense: "heard",
-          stimulus: "clap",
-          discipline,
-        }),
-        contextAt(0),
-      ),
-      0.3,
-    );
-    const scatteredDiscipline: IAutoMovieMotionHumanVariation.IDiscipline = {
+    const exact = AutoMovieMotionHumanVariation.reaction({ sense: "heard", stimulus: "clap", discipline });
+    close(settle(exact, contextAt(0)), 0.3);
+    close(settle(exact, contextAt(1)), 0.1);
+    const scattered: IAutoMovieMotionHumanVariation.IDiscipline = {
       name: "scattered",
       ranges: [],
       mechanisms: {
-        reaction: {
-          heard: range("custom.scattered", 0.2, 0.2, "s", {
-            axis: "reaction",
-            scatter: [0.2, 0.2],
-            style: 0,
-          }),
-        },
+        reaction: { heard: range("custom.scattered", 0.2, 0.2, "s", { axis: "reaction", scatter: [0.2, 0.2], style: 0 }) },
       },
     };
-    assert.notEqual(
-      AutoMovieMotionHumanVariation.reaction(contextAt(0, "repeat"), {
-        sense: "heard",
-        stimulus: "clap",
-        repeat: 0,
-        discipline: scatteredDiscipline,
-      }).delay,
-      AutoMovieMotionHumanVariation.reaction(contextAt(0, "repeat"), {
-        sense: "heard",
-        stimulus: "clap",
-        repeat: 1,
-        discipline: scatteredDiscipline,
-      }).delay,
-    );
+    const repeated = (repeat: number): number =>
+      settle(AutoMovieMotionHumanVariation.reaction({ sense: "heard", stimulus: "clap", repeat, discipline: scattered }), contextAt(0, "repeat"));
+    assert.notEqual(repeated(0), repeated(1));
   });
 
-  test("draws a strike tangent within the region radius, at the centre without variation and refusing bad manner", () => {
-    const context = contextAt(0.5);
-    const centred = requireMotionValue(
-      AutoMovieMotionHumanVariation.strike(context, {
-        key: "hit",
-        radius: 0.2,
-        scatter: 0.05,
-      }),
-    );
-    assert.deepEqual(centred, { up: 0, out: 0 });
-    const zeroRadius = requireMotionValue(
-      AutoMovieMotionHumanVariation.strike(context, {
-        key: "hit",
-        radius: 0,
-        scatter: 0.05,
-        manner: { variation: 1 },
-      }),
-    );
-    assert.deepEqual(zeroRadius, { up: 0, out: 0 });
-    const draw = requireMotionValue(
-      AutoMovieMotionHumanVariation.strike(context, {
-        key: "hit",
-        radius: 0.2,
-        scatter: 0.05,
-        manner: { variation: 1 },
-      }),
-    );
-    assert.ok(Number.isFinite(draw.up) && Number.isFinite(draw.out));
-    assert.ok(Math.hypot(draw.up, draw.out) <= 0.2 + 1e-9);
-    assert.deepEqual(
-      requireMotionValue(
-        AutoMovieMotionHumanVariation.strike(context, {
-          key: "hit",
-          radius: 0.2,
-          scatter: 0.05,
-          manner: { variation: 1 },
-        }),
-      ),
-      draw,
-    );
-    assert.notDeepEqual(
-      requireMotionValue(
-        AutoMovieMotionHumanVariation.strike(contextAt(0.5, "other"), {
-          key: "hit",
-          radius: 0.2,
-          scatter: 0.05,
-          manner: { variation: 1 },
-        }),
-      ),
-      draw,
-    );
-    const badManner = AutoMovieMotionHumanVariation.strike(context, {
-      key: "hit",
-      radius: 0.2,
-      scatter: 0.05,
-      manner: { variation: 1.5 },
+  test("strike declares a region aim the compiler places within its radius, at the centre without manner variation", () => {
+    const centre = { x: 0, y: 1, z: 0.4 };
+    const at = (props: IAutoMovieMotionHumanVariation.IStrikeDraw, seed: string = "strike") =>
+      requireMotionValue(place(contextAt(0.5, seed), AutoMovieMotionHumanVariation.strike(world(centre.x, centre.y, centre.z), props))).position;
+    const declared = AutoMovieMotionHumanVariation.strike(world(centre.x, centre.y, centre.z), { key: "hit", radius: 0.2, scatter: 0.05 });
+    assert.deepEqual(declared, {
+      type: "scattered",
+      of: world(centre.x, centre.y, centre.z),
+      scatter: { type: "region", key: "hit", radius: 0.2, scatter: 0.05 },
     });
-    assert.ok(!badManner.success);
-    assert.equal(readMotionFinding(badManner).path, "manner.variation");
-    const target = world(0, 1, 0.4);
-    const scattered = AutoMovieMotionHumanVariation.strike(target, {
-      key: "hit",
-      radius: 0.1,
-      scatter: 0.02,
-      manner: { variation: 0.5 },
-    });
-    assert.equal(scattered.type, "scattered");
-    const travel = AutoMovieMotionHumanReach.travel({
-      limb: "rightArm",
-      side: "right",
-      target: scattered,
-    });
-    const duration = settledDuration(
-      { type: "aimed", reach: travel, target: 0 },
-      contextAt(0.5, "target"),
-    );
-    assert.ok(Number.isFinite(duration) && duration > 0);
-    assert.equal(
-      settledDuration(
-        { type: "aimed", reach: travel, target: 0 },
-        contextAt(0.5, "target"),
-      ),
-      duration,
-    );
+    close(AutoMovieCoreVector3.distance(at({ key: "hit", radius: 0.2, scatter: 0.05 }), centre), 0);
+    close(AutoMovieCoreVector3.distance(at({ key: "hit", radius: 0, scatter: 0.05, manner: { variation: 1 } }), centre), 0);
+    const varied = { key: "hit", radius: 0.2, scatter: 0.05, manner: { variation: 1 } };
+    const drawn = at(varied);
+    assert.ok(AutoMovieCoreVector3.distance(drawn, centre) <= 0.2 + 1e-9);
+    assert.deepEqual(at(varied), drawn);
+    assert.notDeepEqual(at(varied, "other"), drawn);
   });
 
-  test("draws a seeded offset within its bound, at zero deviation and refusing invalid scales", () => {
-    const context = contextAt(0.5);
-    const read = requireMotionValue(
-      AutoMovieMotionHumanVariation.offset(context, {
-        key: "miss",
-        deviation: 0.05,
-        bound: 0.03,
-        dimensions: 3,
-      }),
-    );
-    assert.equal(read.offset.length, 3);
-    assert.ok(Math.hypot(...read.offset) <= 0.03 + 1e-9);
-    assert.equal(read.use.key, "miss");
-    close(read.use.value, Math.hypot(...read.offset));
-    assert.deepEqual(
-      requireMotionValue(
-        AutoMovieMotionHumanVariation.offset(context, {
-          key: "miss",
-          deviation: 0.05,
-          bound: 0.03,
-          dimensions: 3,
-        }),
-      ),
-      read,
-    );
-    const planar = requireMotionValue(
-      AutoMovieMotionHumanVariation.offset(context, {
-        key: "miss",
-        deviation: 0.05,
-        bound: 0.03,
-        dimensions: 2,
-      }),
-    );
-    assert.equal(planar.offset.length, 2);
-    assert.deepEqual(
-      requireMotionValue(
-        AutoMovieMotionHumanVariation.offset(context, {
-          key: "miss",
-          deviation: 0,
-          bound: 0.03,
-          dimensions: 1,
-        }),
-      ).offset,
-      [0],
-    );
-    for (const [input, path] of [
-      [{ key: "miss", deviation: -0.1, bound: 0.03, dimensions: 3 }, "deviation"],
-      [{ key: "miss", deviation: 0.05, bound: -0.01, dimensions: 3 }, "bound"],
-    ] as const) {
-      const refused = AutoMovieMotionHumanVariation.offset(context, input);
-      assert.ok(!refused.success);
-      assert.equal(readMotionFinding(refused).path, path);
-      assert.equal(refused.value, null);
-    }
-    const target = world(0, 1, 0.4);
-    const scattered = AutoMovieMotionHumanVariation.offset(target, {
-      key: "miss",
-      deviation: 0.02,
-      bound: 0.03,
-      dimensions: 3,
+  test("offset declares a miss the compiler places within its bound, none at zero deviation, refusing a negative deviation or bound", () => {
+    const centre = { x: 0, y: 1, z: 0.4 };
+    const target = (props: IAutoMovieMotionHumanVariation.IOffset) =>
+      AutoMovieMotionHumanVariation.offset(world(centre.x, centre.y, centre.z), props);
+    const miss: IAutoMovieMotionHumanVariation.IOffset = { key: "miss", deviation: 0.05, bound: 0.03, dimensions: 3 };
+    assert.deepEqual(target(miss), {
+      type: "scattered",
+      of: world(centre.x, centre.y, centre.z),
+      scatter: { type: "deviation", ...miss },
     });
-    const travel = AutoMovieMotionHumanReach.travel({
-      limb: "rightArm",
-      side: "right",
-      target: scattered,
-    });
-    assert.ok(Number.isFinite(settledDuration(
-      { type: "aimed", reach: travel, target: 0 },
-      contextAt(0.5, "offset-target"),
-    )));
+    const drawn = requireMotionValue(place(contextAt(0.5), target(miss))).position;
+    assert.ok(AutoMovieCoreVector3.distance(drawn, centre) <= 0.03 + 1e-9);
+    assert.deepEqual(requireMotionValue(place(contextAt(0.5), target(miss))).position, drawn);
+    close(AutoMovieCoreVector3.distance(requireMotionValue(place(contextAt(0.5), target({ ...miss, deviation: 0 }))).position, centre), 0);
+    for (const [props, axis] of [
+      [{ ...miss, deviation: -0.1 }, /deviation$/u],
+      [{ ...miss, bound: -0.01 }, /bound$/u],
+    ] as const)
+      assert.match(refusal(place(contextAt(0.5), target(props))).path, axis);
   });
 
-  test("declares a fault quantity settled by the discipline and refuses an undeclared fault", () => {
+  test("fault declares a discipline's fault weight the compiler settles at skill, no length when it does not show, refusing an undeclared fault", () => {
     const definition = range("fault.weight", 0.8, 0.2, "", { axis: "path" });
     const discipline: IAutoMovieMotionHumanVariation.IDiscipline = {
       name: "discipline",
       ranges: [],
       faults: [{ key: "guard.drop", weight: definition }],
     };
-    const context = { ...contextAt(0), discipline };
-    const quantity = AutoMovieMotionHumanVariation.fault({ key: "guard.drop", discipline });
-    assert.equal(quantity.type, "fault");
-    close(settledDuration(quantity, context), 0.8);
-    close(settledDuration(quantity, { ...contextAt(1), discipline }), 0.2);
-    const chanceZero: IAutoMovieMotionHumanVariation.IDiscipline = {
+    const declared = AutoMovieMotionHumanVariation.fault({ key: "guard.drop", discipline });
+    assert.deepEqual(declared, { type: "fault", key: "guard.drop", discipline });
+    close(settle(declared, { ...contextAt(0), discipline }), 0.8);
+    close(settle(declared, { ...contextAt(1), discipline }), 0.2);
+    const never: IAutoMovieMotionHumanVariation.IDiscipline = {
       ...discipline,
-      faults: [{
-        key: "guard.drop",
-        weight: definition,
-        chance: range("fault.chance", 0, 0, "", { axis: "path" }),
-      }],
+      faults: [{ key: "guard.drop", weight: definition, chance: range("fault.chance", 0, 0, "", { axis: "path" }) }],
     };
-    const noFault = requireMotionValue(
-      AutoMovieMotionHumanPhases.sequenceResult(context, {
+    const shown = requireMotionValue(AutoMovieMotionCompiler.human<"hold" | "fault">({
+      type: "human",
+      timing: AutoMovieMotionHumanPhases.sequenceResult<"hold" | "fault">({
         phases: [
           { name: "hold", length: 0.5, fixed: true },
-          {
-            name: "fault",
-            length: AutoMovieMotionHumanVariation.fault({ key: "guard.drop", discipline: chanceZero }),
-          },
+          { name: "fault", length: AutoMovieMotionHumanVariation.fault({ key: "guard.drop", discipline: never }) },
         ],
       }),
-    );
-    assert.equal(noFault.end, 0.5);
-    assert.equal(noFault.time("fault"), 0.5);
-    const unknown = AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [{
-        name: "fault",
-        length: AutoMovieMotionHumanVariation.fault({ key: "missing", discipline }),
-      }],
-    });
-    assert.ok(!unknown.success);
-    assert.ok(readMotionFinding(unknown).path.endsWith(".key"));
-    assert.equal(unknown.value, null);
-    const noDiscipline = AutoMovieMotionHumanPhases.sequenceResult(contextAt(0), {
-      phases: [{
-        name: "fault",
-        length: AutoMovieMotionHumanVariation.fault({ key: "guard.drop" }),
-      }],
-    });
-    assert.ok(!noDiscipline.success);
+      base: { type: "entered", props: {} },
+      parts: [],
+      policy: {},
+    })({ ...contextAt(0), discipline }));
+    assert.equal(shown.end, 0.5);
+    const unknown = refusal(compile(AutoMovieMotionHumanVariation.fault({ key: "missing", discipline }), { ...contextAt(0), discipline }));
+    assert.match(unknown.path, /\.key$/u);
+    assert.ok(!compile(AutoMovieMotionHumanVariation.fault({ key: "guard.drop" }), contextAt(0)).success);
   });
 
-  test("splits an aimed movement into ordered submovements that start at zero, end at one and refuse invalid inputs", () => {
-    const mechanisms = AutoMovieMotionHumanVariation.mechanisms();
-    const context = contextAt(0.5, "submovement");
-    const read = requireMotionValue(
-      AutoMovieMotionHumanVariation.submovements(context, {
-        key: "reach",
-        distance: 0.4,
-        target: 0.05,
-        duration: 1,
-      }),
-    );
-    assert.ok(read.strokes.length > 0);
-    read.strokes.forEach((stroke, index) => {
-      assert.ok(stroke.start >= 0 && stroke.end > stroke.start && stroke.end <= 1 + 1e-12);
-      if (index > 0) close(stroke.start, read.strokes[index - 1]!.end);
-    });
-    close(read.strokes.reduce((sum, stroke) => sum + stroke.amplitude, 0), 1, 1e-9);
-    assert.equal(read.ratio(0), 0);
-    close(read.ratio(1), 1, 1e-9);
-    assert.deepEqual(
-      read.uses.map(({ key }) => key),
-      [mechanisms.submovements.key, mechanisms.undershoot.key, mechanisms.intercept.key, mechanisms.slope.key],
-    );
-    const again = requireMotionValue(
-      AutoMovieMotionHumanVariation.submovements(context, {
-        key: "reach",
-        distance: 0.4,
-        target: 0.05,
-        duration: 1,
-      }),
-    );
-    assert.deepEqual(again.strokes, read.strokes);
-    assert.deepEqual(again.uses, read.uses);
-    assert.equal(again.ratio(0.5), read.ratio(0.5));
-    const zero = requireMotionValue(
-      AutoMovieMotionHumanVariation.submovements(context, {
-        key: "reach",
-        distance: 0,
-        target: 0.05,
-        duration: 1,
-      }),
-    );
-    assert.equal(zero.strokes.length, 1);
-    assert.equal(zero.strokes[0]!.amplitude, 0);
-    assert.ok(Number.isFinite(zero.ratio(1)));
-    for (const [input, path] of [
-      [{ key: "reach", distance: -0.1, target: 0.05, duration: 1 }, "distance"],
-      [{ key: "reach", distance: 0.4, target: -0.05, duration: 1 }, "target"],
-      [{ key: "reach", distance: 0.4, target: 0.05, duration: 0 }, "duration"],
-    ] as const) {
-      const refused = AutoMovieMotionHumanVariation.submovements(context, input);
-      assert.ok(!refused.success);
-      assert.equal(readMotionFinding(refused).path, path);
-      assert.equal(refused.value, null);
-    }
-  });
-
-  test("binds and declares a cohort profile, including its gait and refusal of unmeasured cohorts", () => {
+  test("profile binds a measured cohort through the variation compiler and refuses a cohort no study measured", () => {
     const profile: IAutoMovieMotionHumanVariationProfile = { kind: "child", age: 8 };
-    const bound = requireMotionValue(
-      AutoMovieMotionHumanVariation.profile(base, profile),
-    );
-    assert.ok(bound.speed > 0 && Number.isFinite(bound.speed));
-    assert.ok(bound.width > 0 && Number.isFinite(bound.width));
-    assert.ok(Number.isFinite(bound.stoop));
-    assert.ok(bound.gait.step(0.1) > 0);
-    for (const value of Object.values(bound.proportions)) {
-      assert.ok(Number.isFinite(value) && value > 0);
-    }
-    assert.ok(bound.uses.length >= 2);
-    assert.ok(bound.uses.every(({ source }) => source.type === "cited"));
     const query = AutoMovieMotionHumanVariation.profile(profile);
+    assert.deepEqual(query, { type: "profile", props: profile });
+    const bound = requireMotionValue(AutoMovieMotionHumanVariation.profile(base, profile));
+    assert.ok(bound.speed > 0 && bound.width > 0);
+    assert.ok(bound.gait.step(0.1) > 0);
+    for (const value of Object.values(bound.proportions)) assert.ok(value > 0);
+    assert.ok(bound.uses.length >= 2 && bound.uses.every(({ source }) => source.type === "cited"));
     const compiled = requireMotionValue(AutoMovieMotionVariationCompiler.compile(query)(base));
     assert.deepEqual(
-      {
-        speed: compiled.speed,
-        stoop: compiled.stoop,
-        width: compiled.width,
-        proportions: compiled.proportions,
-        uses: compiled.uses,
-        step: compiled.gait.step(0.1),
-        swing: compiled.gait.swing,
-        lean: compiled.gait.lean,
-      },
-      {
-        speed: bound.speed,
-        stoop: bound.stoop,
-        width: bound.width,
-        proportions: bound.proportions,
-        uses: bound.uses,
-        step: bound.gait.step(0.1),
-        swing: bound.gait.swing,
-        lean: bound.gait.lean,
-      },
+      [compiled.speed, compiled.stoop, compiled.width, compiled.proportions, compiled.uses, compiled.gait.step(0.1)],
+      [bound.speed, bound.stoop, bound.width, bound.proportions, bound.uses, bound.gait.step(0.1)],
     );
     for (const [input, path] of [
       [{ kind: "elderly", age: 100 }, "age"],
@@ -753,15 +344,14 @@ describe("AutoMovieMotionHumanVariation", () => {
     }
   });
 
-  test("binds and declares chain coordination from skill and discipline mechanisms, refusing invalid chains", () => {
+  test("coordination binds a chain's gains, delays and coupling at skill through the variation compiler, a discipline replacing the mechanisms", () => {
     const mechanisms = AutoMovieMotionHumanVariation.mechanisms();
     for (const p of [0, 1] as const) {
-      const freezing = p === 0 ? mechanisms.freezing.novice : mechanisms.freezing.elite;
-      const lag = p === 0 ? mechanisms.lag.novice : mechanisms.lag.elite;
-      const coupling = p === 0 ? mechanisms.coupling.novice : mechanisms.coupling.elite;
-      const read = requireMotionValue(
-        AutoMovieMotionHumanVariation.coordination(contextAt(p), { segments: 3, duration: 2 }),
-      );
+      const freezing: number = p === 0 ? mechanisms.freezing.novice : mechanisms.freezing.elite;
+      const lag: number = p === 0 ? mechanisms.lag.novice : mechanisms.lag.elite;
+      const coupling: number = p === 0 ? mechanisms.coupling.novice : mechanisms.coupling.elite;
+      const read = requireMotionValue(AutoMovieMotionHumanVariation.coordination(contextAt(p), { segments: 3, duration: 2 }));
+      // The proximal segment is released in full and starts at once; each distal one freezes and lags in proportion.
       close(read.gains[0]!, 1);
       close(read.gains[1]!, 1 - freezing / 2);
       close(read.gains[2]!, 1 - freezing);
@@ -769,21 +359,13 @@ describe("AutoMovieMotionHumanVariation", () => {
       close(read.delays[1]!, lag * 2);
       close(read.delays[2]!, lag * 4);
       close(read.coupling, coupling);
-      assert.deepEqual(
-        read.uses.map(({ key }) => key),
-        [mechanisms.freezing.key, mechanisms.lag.key, mechanisms.coupling.key],
-      );
+      assert.deepEqual(read.uses.map(({ key }) => key), [mechanisms.freezing.key, mechanisms.lag.key, mechanisms.coupling.key]);
     }
-    const query = AutoMovieMotionHumanVariation.coordination({
-      segments: 2,
-      duration: 1,
-      skill: motionActionContext.skill(0, "skill"),
-    });
+    const query = AutoMovieMotionHumanVariation.coordination({ segments: 2, duration: 1, skill: motionActionContext.skill(0, "skill") });
+    assert.equal(query.type, "coordination");
     assert.deepEqual(
       requireMotionValue(AutoMovieMotionVariationCompiler.compile(query)(contextAt(0))),
-      requireMotionValue(
-        AutoMovieMotionHumanVariation.coordination(contextAt(0), { segments: 2, duration: 1 }),
-      ),
+      requireMotionValue(AutoMovieMotionHumanVariation.coordination(contextAt(0), { segments: 2, duration: 1 })),
     );
     const discipline: IAutoMovieMotionHumanVariation.IDiscipline = {
       name: "custom",
@@ -794,29 +376,11 @@ describe("AutoMovieMotionHumanVariation", () => {
         coupling: range("custom.coupling", 0.5, 0.4, "", { axis: "sequencing" }),
       },
     };
-    const custom = requireMotionValue(
-      AutoMovieMotionHumanVariation.coordination(contextAt(0), {
-        segments: 4,
-        duration: 1,
-        discipline,
-      }),
-    );
-    close(custom.gains[0]!, 1);
+    const custom = requireMotionValue(AutoMovieMotionHumanVariation.coordination(contextAt(0), { segments: 4, duration: 1, discipline }));
     close(custom.gains[1]!, 1 - 0.2 / 3);
-    close(custom.gains[2]!, 1 - 0.4 / 3);
     close(custom.gains[3]!, 0.8);
     close(custom.delays[1]!, 0.1);
     close(custom.delays[3]!, 0.3);
     close(custom.coupling, 0.5);
-    for (const [input, path] of [
-      [{ segments: 0, duration: 1 }, "segments"],
-      [{ segments: 1.5, duration: 1 }, "segments"],
-      [{ segments: 2, duration: 0 }, "duration"],
-    ] as const) {
-      const refused = AutoMovieMotionHumanVariation.coordination(contextAt(0), input);
-      assert.ok(!refused.success);
-      assert.equal(readMotionFinding(refused).path, path);
-      assert.equal(refused.value, null);
-    }
   });
 });

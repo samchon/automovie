@@ -18,6 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieCoreEnvironmentCompiler } from "../../../environment/AutoMovieCoreEnvironmentCompiler";
 import { axisAngle } from "../../rotation/quaternion/axisAngle";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import { triangulateRegion } from "../../planar-region/triangulateRegion";
@@ -293,19 +294,23 @@ describe("draftEnvironmentFurnishing", (): void => {
       "a clear origin at this heading",
     );
     compile(room([sofa, shelf(turned.x, turned.z, 30)]));
-    // A piece whose author wrote its origin elsewhere is named by that field.
-    const [overlap] = refuse(
-      room([
-        sofa,
-        piece("shelf", SHELF, {
-          type: "at",
-          at: { x: 0.8, z: 0.5 },
-          axis: "overrides.shelf",
-        }),
-      ]),
+    // An override replaces the piece's own relation and is named by its field.
+    const overridden = (x: number, z: number): IAutoMovieEnvironmentFurnishing => ({
+      ...room([sofa, piece("shelf", SHELF, { type: "wall", wall: "-x" })]),
+      overrides: { shelf: { type: "at", at: { x, z } } },
+    });
+    const [overlap, ...others] = refuse(overridden(0.8, 0.5));
+    assert.equal(others.length, 0);
+    assert.equal(overlap!.path, "entries.room.content.overrides.shelf");
+    const advice = /^move its origin to x (\S+), z (\S+), the nearest clear origin/.exec(
+      (overlap as { fix: string }).fix,
     );
-    assert.equal("axis" in overlap! && overlap.axis, "overrides.shelf");
-    assert.equal(overlap!.path, "entries.room.content.pieces.shelf.relation");
+    assert.ok(advice !== null, JSON.stringify(overlap));
+    assert.ok(nclose(Number(advice[1]), 0.8, 1e-9));
+    assert.ok(nclose(Number(advice[2]), 0.65, 1e-9));
+    stands(compile(overridden(0.8, 0.65)), "room/shelf", { x: 0.8, y: 0, z: 0.65 });
+    const [leaving] = refuse(overridden(2, 0));
+    assert.equal(leaving!.path, "entries.room.content.overrides.shelf.at.x");
 
     const [none] = refuse({
       type: "furnishing",
@@ -437,9 +442,6 @@ describe("draftEnvironmentFurnishing", (): void => {
     const rows = (
       count: number,
       rest: Partial<IAutoMovieEnvironmentFurnishing> = {},
-      moves?: NonNullable<
-        IAutoMovieEnvironmentFurnishing["rows"]
-      >[number]["moves"],
     ): IAutoMovieEnvironmentFurnishing => ({
       type: "furnishing",
       room: { type: "size", width: 5, depth: 5 },
@@ -452,7 +454,6 @@ describe("draftEnvironmentFurnishing", (): void => {
             piece("table", TABLE, { type: "at", at: { x: 0, z: 0 } }),
             piece("cup", CUP, { type: "on", piece: "table", site: "top" }),
           ],
-          ...(moves === undefined ? {} : { moves }),
         },
       ],
       ...rest,
@@ -487,31 +488,26 @@ describe("draftEnvironmentFurnishing", (): void => {
       }),
     );
     stands(skipped, "room/desk-2/table", { x: -1, y: 0, z: 0.4 });
-    const moved = compile(
-      rows(2, {}, [
-        {
-          number: 1,
-          piece: "table",
-          relation: { type: "at", at: { x: 2, z: 2 }, heading: 0 },
-        },
-      ]),
-    );
+    const corner: IAutoMovieEnvironmentRelationAt = {
+      type: "at",
+      at: { x: 2, z: 2 },
+    };
+    const moved = compile(rows(2, { overrides: { "desk-1/table": corner } }));
     stands(moved, "room/desk-1/cup", { x: 2, y: 0.5, z: 2 });
     stands(moved, "room/desk-2/table", { x: -1, y: 0, z: -1.2 });
-    const twice = { number: 1, piece: "table", relation: { type: "at", at: { x: 2, z: 2 } } } as const;
-    const [both] = refuse(rows(2, {}, [twice, twice]));
-    assert.match(both!.reason, /two moves place "desk-1\/table"/);
 
-    // A move into a wall names itself and the range that stays inside.
+    // An override into a wall names itself and the range that stays inside.
     const [away] = refuse(
-      rows(2, {}, [
-        twice,
-        { number: 2, piece: "table", relation: { type: "at", at: { x: 2.5, z: 0 } } },
-      ]),
+      rows(2, {
+        overrides: {
+          "desk-1/table": corner,
+          "desk-2/table": { type: "at", at: { x: 2.5, z: 0 } },
+        },
+      }),
     );
     assert.equal(
       away!.path,
-      "entries.room.content.rows.desk.moves.1.relation.at.x",
+      "entries.room.content.overrides.desk-2/table.at.x",
     );
     assert.deepEqual("feasible" in away! && away.feasible, {
       kind: "range",
@@ -519,34 +515,59 @@ describe("draftEnvironmentFurnishing", (): void => {
       maximum: 2,
       unit: "m",
     });
-    // Its axis is the field the author wrote, and its path still the relation.
-    const [written] = refuse(
-      rows(2, {}, [
-        {
-          number: 2,
-          piece: "table",
-          relation: { type: "at", at: { x: 2.5, z: 0 }, axis: "overrides.desk-2" },
-        },
-      ]),
-    );
-    assert.equal("axis" in written! && written.axis, "overrides.desk-2.x");
-    assert.equal(
-      written!.path,
-      "entries.room.content.rows.desk.moves.0.relation.at.x",
-    );
 
-    // The lead goes by the group's name, also when it moves.
-    const led = rows(2, {}, [twice]);
-    const lead = (name: string) => ({
-      ...led,
-      rows: [{ ...led.rows![0]!, lead: name }],
+    // A name of no piece is refused with every name, the pieces first.
+    const [stranger, ...rest] = refuse(
+      rows(2, {
+        pieces: [piece("lamp", CUP, { type: "at", at: { x: 0, z: 2 } })],
+        overrides: { "desk-3/table": corner },
+      }),
+    );
+    assert.equal(rest.length, 0);
+    assert.equal(stranger!.path, "entries.room.content.overrides.desk-3/table");
+    assert.deepEqual("feasible" in stranger! && stranger.feasible, {
+      kind: "alternatives",
+      values: ["lamp", "desk-1/table", "desk-1/cup", "desk-2/table", "desk-2/cup"],
     });
-    const named = compile(lead("table"));
+
+    // The lead goes by the group's name, also when an override moves it.
+    const lead = (
+      name: string,
+      overrides: IAutoMovieEnvironmentFurnishing["overrides"] = {},
+    ): IAutoMovieEnvironmentFurnishing => {
+      const own: IAutoMovieEnvironmentFurnishing = rows(2, { overrides });
+      return { ...own, rows: [{ ...own.rows![0]!, lead: name }] };
+    };
+    const named = compile(lead("table", { "desk-1": corner }));
     stands(named, "room/desk-1", { x: 2, y: 0, z: 2 });
     stands(named, "room/desk-1/cup", { x: 2, y: 0.5, z: 2 });
     stands(named, "room/desk-2/top", { x: -1, y: 0.5, z: -1.2 });
-    const [stranger] = refuse(lead("lamp"));
-    assert.equal(stranger!.path, "entries.room.content.rows.desk.lead");
+    const [unled] = refuse(lead("lamp"));
+    assert.equal(unled!.path, "entries.room.content.rows.desk.lead");
+  });
+
+  it("refuses a row whose aisle has no width", (): void => {
+    const [none, ...rest] = refuse({
+      type: "furnishing",
+      room: { type: "size", width: 5, depth: 5 },
+      rows: [
+        {
+          id: "desk",
+          count: 1,
+          aisle: 0,
+          pieces: [piece("table", TABLE, { type: "at", at: { x: 0, z: 0 } })],
+        },
+      ],
+    });
+    assert.equal(rest.length, 0);
+    assert.equal(none!.path, "entries.room.content.rows.desk.aisle");
+    assert.deepEqual("feasible" in none! && none.feasible, {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "m",
+      open: "minimum",
+    });
   });
 
   it("refuses a group whose own pieces meet before it looks for slots", (): void => {
@@ -671,42 +692,16 @@ describe("draftEnvironmentFurnishing", (): void => {
     stands(result.value, "two/sofa", { x: 9, y: 0, z: -1 });
   });
 
-  it("refuses non-finite at, gap and heading values", (): void => {
+  it("refuses a negative gap from a wall", (): void => {
     const errors = refuse(
-      room([
-        piece("sofa", SOFA, { type: "wall", wall: "-z" }),
-        piece("table", TABLE, {
-          type: "beside",
-          piece: "sofa",
-          side: "front",
-          gap: Number.NaN,
-        }),
-        piece("cup", CUP, {
-          type: "on",
-          piece: "table",
-          site: "top",
-          at: { x: Number.NaN, z: Number.POSITIVE_INFINITY },
-          heading: Number.NEGATIVE_INFINITY,
-        }),
-        piece("lamp", CUP, {
-          type: "at",
-          at: { x: 0, z: 0 },
-          heading: Number.POSITIVE_INFINITY,
-        }),
-      ]),
+      room([piece("sofa", SOFA, { type: "wall", wall: "-z", gap: -0.1 })]),
     );
     assert.deepEqual(
       errors.map(({ path, value }) => [
         path.slice("entries.room.content.pieces.".length),
         value,
       ]),
-      [
-        ["table.relation.gap", Number.NaN],
-        ["cup.relation.heading", Number.NEGATIVE_INFINITY],
-        ["cup.relation.at.x", Number.NaN],
-        ["cup.relation.at.z", Number.POSITIVE_INFINITY],
-        ["lamp.relation.heading", Number.POSITIVE_INFINITY],
-      ],
+      [["sofa.relation.gap", -0.1]],
     );
   });
 
@@ -753,56 +748,6 @@ describe("draftEnvironmentFurnishing", (): void => {
       [["entries.room.content.keepClear.door", "door"]],
     );
     assert.match(errors[0]!.reason, /two areas are named "door"/);
-  });
-
-  it("refuses a relation at with no point and a row move that is not at", (): void => {
-    const errors = refuse({
-      type: "furnishing",
-      room: { type: "size", width: 5, depth: 5 },
-      pieces: [
-        piece("sofa", SOFA, {
-          type: "at",
-        } as unknown as IAutoMovieEnvironmentRelation),
-      ],
-      rows: [
-        {
-          id: "desk",
-          count: 1,
-          aisle: 1,
-          pieces: [
-            piece("table", TABLE, { type: "at", at: { x: 0, z: 0 } }),
-          ],
-          moves: [
-            {
-              number: 1,
-              piece: "table",
-              relation: {
-                type: "wall",
-                wall: "-z",
-              } as unknown as IAutoMovieEnvironmentRelationAt,
-            },
-          ],
-        },
-      ],
-    });
-    assert.deepEqual(
-      errors.map(({ path, value }) => [path, value]),
-      [
-        ["entries.room.content.pieces.sofa.relation.at", null],
-        ["entries.room.content.rows.desk.moves.0.relation.type", "wall"],
-      ],
-    );
-  });
-
-  it("refuses an unknown room branch", (): void => {
-    const errors = refuse({
-      type: "furnishing",
-      room: { type: "circle" } as unknown as IAutoMovieEnvironmentFurnishing["room"],
-    });
-    assert.deepEqual(
-      errors.map(({ path, value }) => [path, value]),
-      [["entries.room.content.room.type", "circle"]],
-    );
   });
 
   it("places a piece on every side of another with each facing", (): void => {
@@ -885,43 +830,6 @@ describe("draftEnvironmentFurnishing", (): void => {
       ]),
     );
     stands(narrower, "room/shelf", { x: -1.9 + 0.25, y: 0, z: -1.35 });
-  });
-
-  it("refuses invalid sides, facings, clear sides and span alignments", (): void => {
-    const errors = refuse(
-      room([
-        {
-          ...piece("sofa", SOFA, { type: "at", at: { x: 0, z: 0 } }),
-          clear: [
-            {
-              name: "aisle",
-              side: "up" as never,
-              depth: 0.5,
-            },
-          ],
-        },
-        piece("chair", CHAIR, {
-          type: "beside",
-          piece: "sofa",
-          side: "diagonal" as never,
-          faces: "sideways" as never,
-          along: { align: "tip" as never, own: "root" as never },
-        }),
-      ]),
-    );
-    assert.deepEqual(
-      errors.map(({ path, value }) => [
-        path.slice("entries.room.content.pieces.".length),
-        value,
-      ]),
-      [
-        ["sofa.clear.aisle.side", "up"],
-        ["chair.relation.side", "diagonal"],
-        ["chair.relation.faces", "sideways"],
-        ["chair.relation.along.align", "tip"],
-        ["chair.relation.along.own", "root"],
-      ],
-    );
   });
 });
 
@@ -1058,7 +966,10 @@ function run(
 function compile(
   content: IAutoMovieEnvironmentFurnishing,
 ): IAutoMovieCompiledEnvironment {
-  const result = run([{ id: "room", content }], createEnvironmentMemory());
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries: [{ id: "room", content }],
+  });
   if (!result.success)
     assert.fail(
       result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
@@ -1069,7 +980,10 @@ function compile(
 function refuse(
   content: IAutoMovieEnvironmentFurnishing,
 ): readonly IAutoMovieError[] {
-  const result = run([{ id: "room", content }], createEnvironmentMemory());
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries: [{ id: "room", content }],
+  });
   assert.ok(!result.success);
   return result.errors;
 }

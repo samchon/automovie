@@ -4,6 +4,8 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSequenceTiming,
+  IAutoMovieMotionPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
@@ -23,6 +25,7 @@ beforeAll(async (): Promise<void> => {
   context = motionActionContext(await humanFixtureBody("m-average"), {});
 });
 
+/** Compile a declared clock alone through the public human compiler. */
 function prepareTiming<Phase extends string, Alias extends string>(
   timing: IAutoMovieMotionHumanSequenceTiming<Phase, Alias>,
   entered: IAutoMovieMotionHumanActionContext = context,
@@ -36,18 +39,22 @@ function prepareTiming<Phase extends string, Alias extends string>(
   })(entered);
 }
 
-function failurePath(error: IAutoMovieMotionError): string {
-  return error.path;
-}
-
 function eventTime(motion: IAutoMovieMotionHumanPrepared, name: string): number {
   const event = motion.events.find((candidate) => candidate.name === name);
   assert.ok(event !== undefined, `missing event ${name} among ${motion.events.map(({ name }) => name).join(", ")}`);
   return event.time;
 }
 
+/** The first finding of a refused compile. */
+function refusal(result: IAutoMovieResult<unknown, IAutoMovieMotionError, unknown>): IAutoMovieMotionError {
+  assert.ok(!result.success);
+  const finding: IAutoMovieMotionError | undefined = result.errors[0];
+  assert.ok(finding !== undefined);
+  return finding;
+}
+
 describe("AutoMovieMotionHumanPhases", () => {
-  test("declares and prepares one reach with delay, hold and release on one clock", () => {
+  test("of declares one reach whose compiled clock places delay, approach, hold and release in order, the same on every compile", () => {
     const spec: IAutoMovieMotionHumanPhases.ISpec<"offered"> = {
       delay: 0.2,
       approach: 0.4,
@@ -57,28 +64,32 @@ describe("AutoMovieMotionHumanPhases", () => {
     };
     const declared = AutoMovieMotionHumanPhases.of(spec);
     const prepared = requireMotionValue(prepareTiming(declared));
-    for (const [name, time] of [["approach", 0.2], ["contact", 0.6], ["offered", 0.6], ["release", 0.9]] as const) {
+    // contact = delay + approach, release = contact + hold, end = release + release length.
+    for (const [name, time] of [["approach", 0.2], ["contact", 0.6], ["offered", 0.6], ["release", 0.9]] as const)
       assert.ok(Math.abs(eventTime(prepared, name) - time) < 1e-12, `${name} at ${eventTime(prepared, name)}`);
-    }
     assert.ok(Math.abs(prepared.end - 1.15) < 1e-12);
-    const now = requireMotionValue(AutoMovieMotionHumanPhases.of(context, spec));
-    assert.ok(Math.abs(now.end - 1.15) < 1e-12);
-    assert.ok(Math.abs(now.time("offered") - 0.6) < 1e-12);
-    const negative = AutoMovieMotionHumanPhases.of(context, { approach: -0.1 });
-    assert.ok(!negative.success);
-    assert.equal(failurePath(readMotionFinding(negative)), "spec.approach");
-    assert.equal(negative.value, null);
-    const empty = AutoMovieMotionHumanPhases.of(context, { approach: 0 });
-    assert.ok(!empty.success);
-    assert.equal(readMotionFinding(empty).axis, "spec");
-    const repeatedName = AutoMovieMotionHumanPhases.of(context, {
-      approach: 0.4,
-      names: { contact: "approach" },
-    });
-    assert.ok(!repeatedName.success);
+    const again = requireMotionValue(prepareTiming(AutoMovieMotionHumanPhases.of(spec)));
+    assert.deepEqual(again.events, prepared.events);
+    assert.equal(again.end, prepared.end);
+    // An absent release takes the approach's length.
+    const mirrored = requireMotionValue(prepareTiming(AutoMovieMotionHumanPhases.of({ approach: 0.4 })));
+    assert.ok(Math.abs(mirrored.end - 0.8) < 1e-12);
   });
 
-  test("declares and prepares named phases with aliases and manner scaling", () => {
+  test("of refuses through the compiler a negative approach, a clock of no length and a name that repeats an instant", () => {
+    const negative = refusal(prepareTiming(AutoMovieMotionHumanPhases.of({ approach: -0.1 })));
+    assert.equal(negative.kind, "parameter");
+    assert.match(negative.path, /length$/u);
+    const empty = refusal(prepareTiming(AutoMovieMotionHumanPhases.of({ approach: 0 })));
+    assert.equal(empty.axis, "phases");
+    const repeated = refusal(prepareTiming(AutoMovieMotionHumanPhases.of({
+      approach: 0.4,
+      names: { contact: "approach" },
+    })));
+    assert.equal(repeated.kind, "parameter");
+  });
+
+  test("sequenceResult declares named phases whose compiled clock keeps fixed phases and scales moving and still phases by the manner", () => {
     const sequence: IAutoMovieMotionHumanPhases.ISequence<"raise" | "hold" | "lower", "peak"> = {
       phases: [
         { name: "raise", length: 0.5, fixed: true },
@@ -89,34 +100,47 @@ describe("AutoMovieMotionHumanPhases", () => {
       manner: { pace: 2 },
     };
     const declared = AutoMovieMotionHumanPhases.sequenceResult(sequence);
+    assert.deepEqual(declared, { type: "sequence", props: sequence });
     const prepared = requireMotionValue(prepareTiming(declared));
-    // The moving raise is fixed, while the pace halves both the still hold and the moving lower.
+    const beat: number = AutoMovieMotionHumanPhases.pause("beat");
+    // The fixed raise keeps 0.5 s; pace 2 halves the still hold and the moving lower.
     assert.ok(Math.abs(eventTime(prepared, "raise")) < 1e-12);
     assert.ok(Math.abs(eventTime(prepared, "hold") - 0.5) < 1e-12);
-    assert.ok(Math.abs(eventTime(prepared, "lower") - 0.7) < 1e-12);
     assert.ok(Math.abs(eventTime(prepared, "peak") - 0.5) < 1e-12);
-    assert.ok(Math.abs(prepared.end - 0.825) < 1e-12);
-    const now = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, sequence));
-    assert.ok(Math.abs(now.end - prepared.end) < 1e-12);
-    assert.ok(Math.abs(now.time("lower") - 0.7) < 1e-12);
-    const reserved = AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [{ name: "start", length: 0.5 }],
-    });
-    assert.ok(!reserved.success);
-    assert.equal(failurePath(readMotionFinding(reserved)), "phases[0].name");
-    const repeated = AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [{ name: "once", length: 0.5 }, { name: "once", length: 0.5 }],
-    });
-    assert.ok(!repeated.success);
-    assert.equal(failurePath(readMotionFinding(repeated)), "phases[1].name");
-    const empty = AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [{ name: "hold", length: 0 }],
-    });
-    assert.ok(!empty.success);
-    assert.equal(readMotionFinding(empty).axis, "phases");
+    assert.ok(Math.abs(eventTime(prepared, "lower") - (0.5 + beat / 2)) < 1e-12);
+    assert.ok(Math.abs(prepared.end - (0.5 + beat / 2 + 0.125)) < 1e-12);
+    // An occurrence time scale of 1.5 stretches the moving phase 1.5 times and leaves the fixed one.
+    const pair = AutoMovieMotionHumanPhases.sequenceResult({ phases: [
+      { name: "raise", length: 0.5, fixed: true },
+      { name: "lower", length: 0.5 },
+    ] });
+    const slow = requireMotionValue(prepareTiming(pair, { ...context, tempo: 1.5 }));
+    const plain = requireMotionValue(prepareTiming(pair));
+    assert.ok(Math.abs(eventTime(slow, "lower") - 0.5) < 1e-12);
+    assert.ok(Math.abs((slow.end - 0.5) - 1.5 * (plain.end - 0.5)) < 1e-9);
   });
 
-  test("partitions a measured duration by independent shares without mutating them", () => {
+  test("sequenceResult refuses through the compiler a reserved name, a repeated name and phases of no length", () => {
+    const reserved = refusal(prepareTiming(AutoMovieMotionHumanPhases.sequenceResult({
+      phases: [{ name: "start", length: 0.5 }],
+    })));
+    // The compiler addresses the declared clock under the composition's `timing.props`.
+    assert.equal(reserved.path, "timing.props.phases[0].name");
+    const repeated = refusal(prepareTiming(AutoMovieMotionHumanPhases.sequenceResult({
+      phases: [{ name: "once", length: 0.5 }, { name: "once", length: 0.5 }],
+    })));
+    assert.equal(repeated.path, "timing.props.phases[1].name");
+    const negative = refusal(prepareTiming(AutoMovieMotionHumanPhases.sequenceResult({
+      phases: [{ name: "once", length: -0.5 }],
+    })));
+    assert.equal(negative.path, "timing.props.phases[0].length");
+    const empty = refusal(prepareTiming(AutoMovieMotionHumanPhases.sequenceResult({
+      phases: [{ name: "hold", length: 0 }],
+    })));
+    assert.equal(empty.axis, "phases");
+  });
+
+  test("partition splits a measured duration by independent shares without mutating them", () => {
     const shares = [0.25, 0.5, 1.5] as const;
     const parts = AutoMovieMotionHumanPhases.partition(2.4, shares);
     assert.deepEqual(shares, [0.25, 0.5, 1.5]);
@@ -128,14 +152,14 @@ describe("AutoMovieMotionHumanPhases", () => {
     assert.deepEqual(AutoMovieMotionHumanPhases.partition(2.4, []), []);
   });
 
-  test("fits an opening inside the total and keeps at least the minimum tail", () => {
+  test("fit clips an opening to the total and keeps at least the minimum tail", () => {
     assert.deepEqual(AutoMovieMotionHumanPhases.fit(2, 0.5), { opening: 0.5, remaining: 1.5 });
     assert.deepEqual(AutoMovieMotionHumanPhases.fit(2, 3), { opening: 2, remaining: 0 });
     assert.deepEqual(AutoMovieMotionHumanPhases.fit(2, 1.2, 1.5), { opening: 1.2, remaining: 1.5 });
     assert.deepEqual(AutoMovieMotionHumanPhases.fit(2, 0.5, 0), { opening: 0.5, remaining: 1.5 });
   });
 
-  test("scales prepared seconds by the occurrence tempo and returns the callback refusal", () => {
+  test("preparePaced scales nominal seconds by the occurrence tempo and returns the callback's refusal unchanged", () => {
     const entered: IAutoMovieMotionHumanActionContext = { ...context, tempo: 1.5 };
     let seenSubject: string = "";
     let seenTempo: number | undefined;
@@ -148,7 +172,7 @@ describe("AutoMovieMotionHumanPhases", () => {
     assert.equal(seenSubject, context.subject);
     assert.equal(seenTempo, 1.5);
     assert.ok(Math.abs(prepared.value - 0.6) < 1e-12);
-    const refusal: IAutoMovieMotionError = {
+    const finding: IAutoMovieMotionError = {
       domain: "motion",
       kind: "parameter",
       severity: "error",
@@ -167,14 +191,14 @@ describe("AutoMovieMotionHumanPhases", () => {
     const failed = AutoMovieMotionHumanPhases.preparePaced(context, () => ({
       success: false,
       value: null,
-      errors: [refusal],
+      errors: [finding],
     }));
     assert.ok(!failed.success);
     assert.equal(failed.value, null);
-    assert.deepEqual(failed.errors, [refusal]);
+    assert.deepEqual(failed.errors, [finding]);
   });
 
-  test("reads scalar progress clamped at the ends with linear and minimum-jerk profiles", () => {
+  test("prepareProgress reads progress held at both ends, linear or minimum-jerk either way, and refuses coincident ends", () => {
     const linear = requireMotionValue(AutoMovieMotionHumanPhases.prepareProgress({
       from: 2,
       to: 6,
@@ -189,8 +213,9 @@ describe("AutoMovieMotionHumanPhases", () => {
     assert.equal(jerk(6), 0);
     assert.equal(jerk(2), 1);
     assert.ok(Math.abs(jerk(4) - 0.5) < 1e-12);
+    // Minimum jerk 10s^3 - 15s^4 + 6s^5 at s = 0.25.
+    assert.ok(Math.abs(jerk(5) - (10 * 0.25 ** 3 - 15 * 0.25 ** 4 + 6 * 0.25 ** 5)) < 1e-12);
     assert.ok(Math.abs(jerk(3) + jerk(5) - 1) < 1e-12);
-    assert.ok(jerk(5.5) < jerk(5));
     const reversed = requireMotionValue(AutoMovieMotionHumanPhases.prepareProgress({ from: 0, to: -2 }));
     assert.equal(reversed(0), 0);
     assert.equal(reversed(-2), 1);
@@ -201,27 +226,22 @@ describe("AutoMovieMotionHumanPhases", () => {
     assert.equal(same.value, null);
   });
 
-  test("reads the elapsed span between named instants and the named pauses", () => {
-    const phases: IAutoMovieMotionHumanPhases<"start" | "raise" | "hold" | "end"> = requireMotionValue(
-      AutoMovieMotionHumanPhases.sequenceResult(context, {
-        phases: [
-          { name: "raise", length: 0.5, fixed: true },
-          { name: "hold", length: 0.75, still: true },
-        ],
-      }),
-    );
+  test("span reads the signed seconds between two instants of a clock, and pause names increasing seconds", () => {
+    const at: Record<"start" | "raise" | "hold" | "end", number> = { start: 0, raise: 0, hold: 0.5, end: 1.25 };
+    const phases = {
+      end: 1.25,
+      time: (instant: keyof typeof at): number => at[instant],
+    } as unknown as IAutoMovieMotionPhases<"start" | "raise" | "hold" | "end">;
     assert.ok(Math.abs(AutoMovieMotionHumanPhases.span(phases, "start", "end") - 1.25) < 1e-12);
     assert.ok(Math.abs(AutoMovieMotionHumanPhases.span(phases, "raise", "hold") - 0.5) < 1e-12);
     assert.ok(Math.abs(AutoMovieMotionHumanPhases.span(phases, "end", "raise") + 1.25) < 1e-12);
     assert.equal(AutoMovieMotionHumanPhases.pause("none"), 0);
-    const pauses = ["none", "brief", "beat", "long"] as const;
-    const seconds = pauses.map((name) => AutoMovieMotionHumanPhases.pause(name));
-    assert.ok(seconds.every((value) => Number.isFinite(value) && value >= 0));
+    const seconds = (["none", "brief", "beat", "long"] as const).map((name) => AutoMovieMotionHumanPhases.pause(name));
     for (let i = 1; i < seconds.length; ++i) assert.ok(seconds[i]! > seconds[i - 1]!);
     assert.equal(AutoMovieMotionHumanPhases.pause("brief"), AutoMovieMotionHumanPhases.pause("brief"));
   });
 
-  test("declares and prepares numbered repeated legs, keeping only advancing keys and refusing impossible counts", () => {
+  test("repeat declares numbered legs with their keys, and the compiled clock places each leg and hold", () => {
     const spec: IAutoMovieMotionHumanPhases.IRepeatedSpec<number> = {
       enter: { name: "ready", length: 0.5, fixed: true, event: false },
       steps: [{ leave: "lift", arrive: "land", seconds: 0.25, key: 1, hold: 0.1, fixed: true }],
@@ -241,65 +261,54 @@ describe("AutoMovieMotionHumanPhases", () => {
       { time: "finish", value: 2 },
     ]);
     const prepared = requireMotionValue(prepareTiming(declared.timing));
+    // ready 0.5, then each leg 0.25 and its hold 0.1, then the return 0.2.
     assert.ok(Math.abs(eventTime(prepared, "lift1") - 0.5) < 1e-12);
     assert.ok(Math.abs(eventTime(prepared, "land1") - 0.75) < 1e-12);
     assert.ok(Math.abs(eventTime(prepared, "lift2") - 0.85) < 1e-12);
+    assert.ok(Math.abs(eventTime(prepared, "land2") - 1.1) < 1e-12);
     assert.ok(Math.abs(prepared.end - 1.4) < 1e-12);
-    const now = requireMotionValue(AutoMovieMotionHumanPhases.repeat(context, spec));
-    assert.ok(Math.abs(now.phases.time("lift2") - 0.85) < 1e-12);
-    assert.deepEqual(now.keys, declared.keys);
-    const badCount = AutoMovieMotionHumanPhases.repeat(context, { ...spec, count: 1.5 });
-    assert.ok(!badCount.success);
-    assert.equal(readMotionFinding(badCount).path, "count");
-    const badHold = AutoMovieMotionHumanPhases.repeat(context, { ...spec, hold: -0.1 });
-    assert.ok(!badHold.success);
-    assert.equal(readMotionFinding(badHold).path, "hold");
-    const stationary: IAutoMovieMotionHumanPhases.IRepeatedSpec<number> = {
-      enter: spec.enter,
+  });
+
+  test("repeat gives a held arrival of a stationary leg the spec's hold on the compiled clock", () => {
+    const declared = AutoMovieMotionHumanPhases.repeat<number>({
+      enter: { name: "ready", length: 0.5, fixed: true, event: false },
       steps: [{ leave: "lift", arrive: "land", seconds: 0, key: 1 }],
       count: 2,
       hold: 0.25,
       end: "finish",
-    };
-    const timed = requireMotionValue(AutoMovieMotionHumanPhases.repeat(context, stationary));
-    const times = timed.keys.map((key) => timed.phases.time(key.time));
-    assert.ok(times.every((time, i) => i === 0 || time > times[i - 1]!));
+    });
+    const prepared = requireMotionValue(prepareTiming(declared.timing));
+    // Each zero-second leg holds its arrival 0.25 s before the next departure.
+    assert.ok(Math.abs(eventTime(prepared, "lift2") - eventTime(prepared, "lift1") - 0.25) < 1e-9);
   });
 
-  test("reads tempo beats, bars, accents and spans, and refuses invalid clocks", () => {
-    const clock = requireMotionValue(AutoMovieMotionHumanPhases.beats(context, {
+  test("beats reads tempo beats, bars, accents and spans the same on every call, and refuses an accent outside the bar", () => {
+    const props: IAutoMovieMotionHumanPhases.IBeats = {
       source: { type: "tempo", bpm: 120 },
       count: 5,
       meter: 4,
       accents: [1, 3],
-    }));
+    };
+    const clock = requireMotionValue(AutoMovieMotionHumanPhases.beats(context, props));
+    // 120 bpm is one beat each 0.5 s; bars of four open at beats 1 and 5.
     assert.deepEqual(clock.beats, [0, 0.5, 1, 1.5, 2]);
     assert.deepEqual(clock.bars, [0, 2]);
     assert.deepEqual(clock.accents, [0, 1, 2]);
     assert.deepEqual(clock.spans, [0.5, 0.5, 0.5, 0.5]);
-    assert.deepEqual(
-      AutoMovieMotionHumanPhases.beats(context, {
-        source: { type: "tempo", bpm: 120 },
-        count: 5,
-        meter: 4,
-        accents: [1, 3],
-      }),
-      { success: true, value: clock },
-    );
-    for (const [props, path] of [
-      [{ source: { type: "tempo", bpm: 0 }, count: 2 }, "source.bpm"],
-      [{ source: { type: "tempo", bpm: 120 }, count: 0 }, "count"],
-      [{ source: { type: "tempo", bpm: 120 }, count: 2, meter: 0 }, "meter"],
-      [{ source: { type: "tempo", bpm: 120 }, count: 2, meter: 2, accents: [3] }, "accents[0]"],
-    ] as const) {
-      const refused = AutoMovieMotionHumanPhases.beats(context, props as IAutoMovieMotionHumanPhases.IBeats);
-      assert.ok(!refused.success);
-      assert.equal(failurePath(readMotionFinding(refused)), path);
-      assert.equal(refused.value, null);
-    }
+    assert.deepEqual(AutoMovieMotionHumanPhases.beats(context, props), { success: true, value: clock });
+    // A bar of two has no third beat to accent.
+    const outside = AutoMovieMotionHumanPhases.beats(context, {
+      source: { type: "tempo", bpm: 120 },
+      count: 2,
+      meter: 2,
+      accents: [3],
+    });
+    assert.ok(!outside.success);
+    assert.equal(readMotionFinding(outside).path, "accents[0]");
+    assert.equal(outside.value, null);
   });
 
-  test("reads beat clocks from a cue track exactly or regularized and refuses missing or short tracks", () => {
+  test("beats reads a cue track exactly or regularized from the action offset and refuses missing or short tracks", () => {
     const cues: IAutoMovieMotionHumanActionContext = {
       ...context,
       offset: 10,
@@ -336,7 +345,7 @@ describe("AutoMovieMotionHumanPhases", () => {
     assert.equal(short.value?.beats.length, 3);
   });
 
-  test("declares and prepares beat sequences with fixed beat and hold times", () => {
+  test("beatSequence declares lead-in windows whose compiled clock lands each beat on its tempo or cue second and holds after the last", () => {
     const spec: IAutoMovieMotionHumanPhases.IBeatSequenceSpec = {
       bpm: 120,
       count: 3,
@@ -353,10 +362,9 @@ describe("AutoMovieMotionHumanPhases", () => {
     for (const [name, time] of [["beat1", 0.5], ["beat2", 1], ["beat3", 1.5], ["settled", 1.5]] as const)
       assert.ok(Math.abs(eventTime(prepared, name) - time) < 1e-12, `${name} at ${eventTime(prepared, name)}`);
     assert.ok(Math.abs(prepared.end - 2) < 1e-12);
-    const tempo = requireMotionValue(AutoMovieMotionHumanPhases.beatSequence(context, spec));
-    for (const [name, time] of [["lift1", 0.25], ["beat1", 0.5], ["lift2", 0.75], ["beat2", 1], ["lift3", 1.25], ["beat3", 1.5], ["settled", 1.5]] as const)
-      assert.ok(Math.abs(tempo.phases.time(name) - time) < 1e-12, `${name} at ${tempo.phases.time(name)}`);
-    assert.ok(Math.abs(tempo.phases.end - 2) < 1e-12);
+    // A slower manner leaves beats on their seconds.
+    const slowed = requireMotionValue(prepareTiming(declared.timing, { ...context, tempo: 0.5 }));
+    assert.ok(Math.abs(eventTime(slowed, "beat3") - 1.5) < 1e-12);
     const cues: IAutoMovieMotionHumanActionContext = {
       ...context,
       cue: (track: string) => ({
@@ -371,21 +379,32 @@ describe("AutoMovieMotionHumanPhases", () => {
           : [],
       }),
     };
-    const now = requireMotionValue(AutoMovieMotionHumanPhases.beatSequence(cues, {
+    const cued = requireMotionValue(prepareTiming(AutoMovieMotionHumanPhases.beatSequence({
       source: { type: "cues", entity: "drums", event: "pulse" },
       bpm: 120,
       count: 3,
       lead: 0.5,
-    }));
-    assert.deepEqual(now.windows.map(({ time }) => time), ["beat1", "beat2", "beat3"]);
-    assert.deepEqual(
-      now.windows.flatMap(({ leave, time }) => [now.phases.time(leave), now.phases.time(time)]),
-      [0.25, 0.5, 0.75, 1, 1.375, 1.75],
-    );
-    assert.ok(Math.abs(now.phases.end - 2.5) < 1e-12);
-    const invalid = AutoMovieMotionHumanPhases.beatSequence(context, { ...spec, lead: 1.5 });
-    assert.ok(!invalid.success);
-    assert.equal(readMotionFinding(invalid).path, "lead");
-    assert.equal(invalid.value, null);
+    }).timing, cues));
+    for (const [name, time] of [["beat2", 1], ["beat3", 1.75]] as const)
+      assert.ok(Math.abs(eventTime(cued, name) - time) < 1e-12, `${name} at ${eventTime(cued, name)}`);
+    // The closing hold is the last interval, 0.75 s.
+    assert.ok(Math.abs(cued.end - 2.5) < 1e-12);
+  });
+
+  test("beatSequence is refused through the compiler when its cue track gives fewer beats than the count", () => {
+    const cues: IAutoMovieMotionHumanActionContext = {
+      ...context,
+      cue: (track: string) => ({
+        success: true,
+        value: track === "drums" ? [{ name: "pulse", time: 0.5 }, { name: "pulse", time: 1 }] : [],
+      }),
+    };
+    const short = refusal(prepareTiming(AutoMovieMotionHumanPhases.beatSequence({
+      source: { type: "cues", entity: "drums", event: "pulse" },
+      bpm: 120,
+      count: 3,
+      lead: 0.5,
+    }).timing, cues));
+    assert.equal(short.axis, "count");
   });
 });

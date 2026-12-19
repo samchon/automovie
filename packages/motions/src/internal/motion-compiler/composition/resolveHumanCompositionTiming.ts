@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanComposition,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanSummaryTiming,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareAgreedHumanPhases } from "../../authored-motion-timing/prepareAgreedHumanPhases";
@@ -30,11 +32,14 @@ export function resolveHumanCompositionTiming<Phase extends string, Alias extend
       binding?.partners ?? [],
     );
   if (timing.type === "sequence")
-    return prepareAuthoredHumanPhaseSequenceResult(
-      context,
-      override(timing.props, binding?.lengths),
-      undefined,
-      takeoff,
+    return locate(
+      "timing.props",
+      prepareAuthoredHumanPhaseSequenceResult(
+        context,
+        override(timing.props, binding?.lengths),
+        undefined,
+        takeoff,
+      ),
     );
   if (timing.type === "input") {
     const declared: IAutoMovieMotionHumanPhases.ISequence<Phase, Alias> | undefined =
@@ -50,11 +55,14 @@ export function resolveHumanCompositionTiming<Phase extends string, Alias extend
           },
           context.offset,
         )
-      : prepareAuthoredHumanPhaseSequenceResult(
-          context,
-          override(declared, binding?.lengths),
-          undefined,
-          takeoff,
+      : locate(
+          "timing",
+          prepareAuthoredHumanPhaseSequenceResult(
+            context,
+            override(declared, binding?.lengths),
+            undefined,
+            takeoff,
+          ),
         );
   }
   const clock: IAutoMovieMotionHumanPhases<Phase | Alias | "start" | "end"> | undefined =
@@ -71,6 +79,29 @@ export function resolveHumanCompositionTiming<Phase extends string, Alias extend
         context.offset,
       )
     : { success: true, value: clock };
+}
+
+/**
+ * Address a declared clock's findings where the composition or binding holds
+ * it, as `findHumanCompositionIssues` addresses its names. The axis stays the
+ * clock's own.
+ */
+function locate<Value>(
+  at: string,
+  result: IAutoMovieResult<Value, IAutoMovieMotionError, null>,
+): IAutoMovieResult<Value, IAutoMovieMotionError, null> {
+  const moved = (
+    errors: readonly IAutoMovieMotionError[],
+  ): IAutoMovieMotionError[] =>
+    errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+      ...error,
+      path: `${at}.${error.path}`,
+    }));
+  const warnings: Pick<typeof result, "warnings"> =
+    result.warnings === undefined ? {} : { warnings: moved(result.warnings) };
+  return result.success
+    ? { ...result, ...warnings }
+    : { ...result, ...warnings, errors: moved(result.errors) };
 }
 
 function override<Phase extends string, Alias extends string>(

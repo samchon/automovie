@@ -8,7 +8,6 @@ import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler"
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import type { AutoMovieMotionHumanAerial } from "../../templates/locomotion/airborne/AutoMovieMotionHumanAerial";
 import { JUMP_PUSH_DESCENT } from "../jump/JUMP_PUSH_DESCENT";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { aerialCourse } from "./aerialCourse";
 
 /** Pushes off both feet and flies the course the push launches. */
@@ -37,12 +36,11 @@ export function aerialJump(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"push" | "flight", "touchdown">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"push" | "flight", "touchdown">> =
     AutoMovieMotionCompiler.human<"push" | "flight", "touchdown">({
       type: "human",
       timing: { type: "input" },
       base: { type: "input", operation: "flightTakeoff", index: 0 },
       parts: [{ type: "input", operation: "flight", index: 1, over: [0] }],
       policy: { decisive: "takeoff" },
-    }));
+    });

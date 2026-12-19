@@ -6,6 +6,9 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 
 const IN: number = 0.0254;
 
+/** What follows `;` in a name whose bound stands in for a construction estimate. */
+const ESTIMATE: string = "is a construction estimate no source states";
+
 /** A site stands this far from the model's origin along `x` or `z`. */
 function stands(
   name: string,
@@ -42,13 +45,21 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 2.4,
         within: 1e-3,
       },
-      stands("the left hand holds 0.27 m from the middle", "leftGrip", "x", 0.27),
-      stands(
-        "the right hand holds 0.27 m from the middle on the other side",
-        "rightGrip",
-        "x",
-        -0.27,
-      ),
+      {
+        name: `the left hand holds the shaft between the middle and the left tip; how far out ${ESTIMATE}`,
+        read: { type: "distance", from: { at: {} }, to: { site: "leftGrip" }, along: "x" },
+        least: 0,
+        most: { read: { type: "distance", from: { at: {} }, to: { site: "leftTip" }, along: "x" } },
+      },
+      {
+        name: "the right hand holds the mirror place on the other side",
+        read: { type: "distance", from: { at: {} }, to: { site: "rightGrip" }, along: "x" },
+        equals: {
+          read: { type: "distance", from: { at: {} }, to: { site: "leftGrip" }, along: "x" },
+          times: -1,
+        },
+        within: 1e-9,
+      },
     ],
   },
   "canoe-paddle-56-in": {
@@ -66,18 +77,32 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       {
-        name: "the blade tip is 0.66 of its 8.2 in blade wide",
+        name: `the blade tip is narrower than the blade; its share ${ESTIMATE}`,
         read: { type: "size", site: "bladeTip", of: "width" },
-        equals: 0.66 * 8.2 * IN,
+        least: 0,
+        most: { read: { type: "dimension", id: "bladeWidth" } },
+      },
+      {
+        name: `the lower hand holds the shaft above the blade's shoulder; how far ${ESTIMATE}`,
+        read: {
+          type: "distance",
+          from: { parts: ["shaft"], align: { x: "min" } },
+          to: { site: "shaftGrip" },
+          along: "x",
+        },
+        least: 0,
+        most: { read: { type: "extent", parts: ["shaft"], along: "x" } },
+      },
+      {
+        name: "the T-grip crosses the top, its round flush with the paddle's end",
+        read: { type: "distance", from: { at: {} }, to: { site: "topGrip" }, along: "x" },
+        equals: {
+          read: { type: "dimension", id: "length" },
+          times: 0.5,
+          plus: { read: { type: "size", site: "topGrip", of: "aperture" }, times: -0.5 },
+        },
         within: 1e-9,
       },
-      stands(
-        "the lower hand holds 0.24 m above the 19 in blade's shoulder",
-        "shaftGrip",
-        "x",
-        -28 * IN + 19 * IN + 0.24,
-      ),
-      stands("the T-grip crosses the top", "topGrip", "x", 28 * IN - 0.017),
       {
         name: "the T-grip's thumb side lies across the shaft",
         read: {
@@ -89,9 +114,9 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       {
-        name: "the T-grip is 0.11 m across",
+        name: "the T-grip's hold runs the whole bar across the shaft",
         read: { type: "size", site: "topGrip", of: "length" },
-        equals: 0.11,
+        equals: { read: { type: "extent", parts: ["top-grip"], along: "z" } },
         within: 1e-9,
       },
     ],
@@ -99,13 +124,31 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
   "double-scull-fixed-shell": {
     create: () => AutoMovieArchetypeDoubleScull.create({}),
     promises: [
-      stands("the bow seat is 0.83 m ahead of amidships", "bowSlide", "z", 0.83),
-      stands(
-        "the stroke seat is 0.96 m behind amidships",
-        "strokeSlide",
-        "z",
-        -0.96,
+      {
+        name: `the bow seat is ahead of amidships, inside the hull; its station ${ESTIMATE}`,
+        read: { type: "distance", from: { at: {} }, to: { site: "bowSlide" }, along: "z" },
+        least: 0,
+        most: { read: { type: "dimension", id: "length" }, times: 0.5 },
+      },
+      ...(["bow", "stroke"] as const).map(
+        (station): IArchetypePromise => ({
+          name: `the ${station} slide stands at the catch under the middle of the seat it carries`,
+          read: {
+            type: "distance",
+            from: { parts: [`${station}-seat`], align: { z: "center" } },
+            to: { site: `${station}Slide` },
+            along: "z",
+          },
+          equals: 0,
+          within: 1e-9,
+        }),
       ),
+      {
+        name: `the stroke seat is behind amidships, inside the hull; its station ${ESTIMATE}`,
+        read: { type: "distance", from: { at: {} }, to: { site: "strokeSlide" }, along: "z" },
+        least: { read: { type: "dimension", id: "length" }, times: -0.5 },
+        most: 0,
+      },
     ],
   },
 };

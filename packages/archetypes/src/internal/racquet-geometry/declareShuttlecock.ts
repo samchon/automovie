@@ -35,22 +35,16 @@ export function declareShuttlecock(
   // The quills mount 0.68 of the cork's radius from its axis.
   const mount: number = sum({ factor: 0.68 / 2, powers: { corkDiameter: 1 } });
   const tip: number = sum({ factor: 0.5, powers: { skirtDiameter: 1 } });
-  const crest: number = sum(
-    { factor: 1, powers: { corkDiameter: 1 } },
-    { factor: 1, powers: { featherLength: 1 } },
-  );
   const seat: number = sum({ factor: 1.55 / 2, powers: { corkDiameter: 1 } });
   // The base's top, where the feather's length starts.
-  const base: IAutoMovieModelAnchor = {
-    part: null,
-    offset: { x: mount, y: corkDiameter },
-  };
+  const crown = { part: "cork", align: { y: "max" }, axes: "model" } as const;
+  const base: IAutoMovieModelAnchor = { ...crown, offset: { x: mount } };
   // The tip stands at the feather's length from the base's top, straight above
   // the skirt's rim.
   const top: IAutoMovieModelAnchor = {
     part: null,
     cast: {
-      from: { part: null, offset: { x: tip, y: crest } },
+      from: { ...crown, offset: { x: tip, y: featherLength } },
       toward: { x: 0, y: -1, z: 0 },
       stop: { distance: featherLength, from: base },
     },

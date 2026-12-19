@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionSpatialPath,
   IAutoMovieResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieCoreMotionPath } from "../../../motion/trajectory/AutoMovieCoreMotionPath";
@@ -14,26 +13,6 @@ export function admitRidePath(
   path: IAutoMovieMotionSpatialPath,
   report: (finding: IEnvironmentFinding) => void,
 ): IPlacedPath | null {
-  let finite: boolean = true;
-  const admit = (axis: string, value: number | IAutoMovieVector3): void => {
-    const numbers: number[] =
-      typeof value === "number" ? [value] : [value.x, value.y, value.z];
-    if (numbers.every(Number.isFinite)) return;
-    finite = false;
-    report({
-      kind: "parameter",
-      axis,
-      value,
-      reason: "it holds a number that is not finite",
-      fix: "state finite numbers",
-    });
-  };
-  for (const [i, point] of path.points.entries())
-    admit(`path.points.${i}`, point);
-  for (const [i, tilt] of (path.tilt ?? []).entries())
-    admit(`path.tilt.${i}`, tilt);
-  if (path.up !== undefined) admit("path.up", path.up);
-  if (!finite) return null;
   const placed: IAutoMovieResult<
     IPlacedPath,
     AutoMovieCoreMotionPath.IError,

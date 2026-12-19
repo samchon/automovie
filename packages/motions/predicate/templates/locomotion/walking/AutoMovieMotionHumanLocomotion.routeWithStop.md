@@ -6,7 +6,7 @@ Executes a two-leg route with a timed intermediate stop through performRouteWith
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-performRouteWithStop only builds literal phase spans from firstSeconds and secondSeconds and carries the authored stop target and route fields into Base.travel before compiling through prepareBuiltinMotion; no route, stop time or posture is solved here.
+performRouteWithStop only builds literal phase spans from firstSeconds and secondSeconds and carries the authored stop target and route fields into Base.travel before binding them to its module-constant AutoMovieMotionCompiler.human composition; no route, stop time or posture is solved here.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

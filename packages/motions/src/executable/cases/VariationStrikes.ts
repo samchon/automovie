@@ -247,15 +247,13 @@ function aimed(
     },
     { variation: 1, consistency: proficiency },
   );
-  return source.success
-    ? {
-        ...source,
-        value: humanVariationStrike(source.value, "point", {
-          radius: readStrikingRegionRadius(struck, "abdomen"),
-          scatter: 0,
-        }),
-      }
-    : source;
+  return {
+    success: true,
+    value: humanVariationStrike(source, "point", {
+      radius: readStrikingRegionRadius(struck, "abdomen"),
+      scatter: 0,
+    }),
+  };
 }
 
 /*

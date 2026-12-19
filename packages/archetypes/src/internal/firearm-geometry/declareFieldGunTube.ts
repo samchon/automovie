@@ -43,7 +43,8 @@ export function declareFieldGunTube(
           type: "strut",
           radius: (FIELD_GUN_TUBE.breech / 2) * FIELD_GUN_ESTIMATES.cascabel,
           from: { part: null, offset: { z: -end } },
-          to: { part: null, offset: { z: -ring } },
+          // Up to the base ring, where the breech starts.
+          to: { part: "breech", align: { y: "min" } },
         },
       },
       {

@@ -19,7 +19,7 @@ export function pending(
       entity: IAutoMovieMotionHumanPerformance.IEntity,
       i: number,
     ): IAutoMovieMotionHumanPerformanceState.IPlannedEntity => {
-      if (!led[i]!) return { entity, reader: undefined };
+      if (!led[i]!) return { entity, reader: undefined, plan: undefined };
       const refuse: () => never = (): never => {
         throw createHumanMotionAbort({
           kind: "participant",
@@ -31,6 +31,7 @@ export function pending(
       };
       return {
         entity,
+        plan: undefined,
         reader: {
           entity: entity.id,
           root: refuse,

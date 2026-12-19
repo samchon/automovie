@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns an IAutoMovieMotionHumanQuantityAnticipation declaration { type: "anticipation", ...props } or settles the lead through src/internal/motion-compiler/variation/varyAnticipation.ts#varyAnticipation for the occurrence's skill.
+Motion primitive. Returns the IAutoMovieMotionHumanQuantityAnticipation declaration { type: "anticipation", ...props }; the Motion compiler's variation service reads the posture or gaze lead at the performer's skill.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanVariation.anticipation emits the authored declaration or delegates the prepared value to the Motion compiler's varyAnticipation service; the lead is not computed in the primitive.
+AutoMovieMotionHumanVariation.anticipation spreads what prepares and the discipline under the anticipation tag; it reads no skill or mechanism.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.anticipation returns an anticipation quantity declaration or settles its posture lead and gaze dwell at the occurrence's skill. The public SDK test 'reads anticipation posture and gaze at skill, including a discipline override and declared selection' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts verifies the posture and quiet-eye values at each skill plus discipline override selection.
+AutoMovieMotionHumanVariation.anticipation gives how long a performer prepares before a movement. The public SDK test packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts ("anticipation declares the posture or gaze lead the compiler reads at skill, a discipline's range replacing the generic one") compiles it as a phase length and asserts the posture lead is the generic anticipation's novice value at skill 0 and elite value at skill 1, the gaze lead the quiet-eye novice value, a discipline's anticipation range of 0.2 to 0.4 gives 0.2 s at skill 0, and that discipline leaves the gaze lead on the generic quiet eye.

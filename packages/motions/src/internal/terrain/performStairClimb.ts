@@ -7,7 +7,6 @@ import type {
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Climb a flight for as long as its steps take and settle on the last tread. */
 export function performStairClimb(
@@ -45,8 +44,7 @@ export function performStairClimb(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"climb" | "arrived">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"climb" | "arrived">> =
     AutoMovieMotionCompiler.human<"climb" | "arrived">({
       type: "human",
       timing: { type: "input" },
@@ -69,5 +67,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<"climb" | "arrived">> =
           ],
         }),
       },
-    }),
-  );
+    });

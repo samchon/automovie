@@ -17,12 +17,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieCoreEnvironmentCompiler } from "../../../environment/AutoMovieCoreEnvironmentCompiler";
 import { triangulateRegion } from "../../planar-region/triangulateRegion";
 import { planBuiltRoute } from "../../built-route/planBuiltRoute";
 import { modelRestExtent } from "../../model-rest-geometry/modelRestExtent";
 import { buildEnvironmentSolid } from "../buildEnvironmentSolid";
-import { compileEnvironment } from "../compileEnvironment";
-import { createEnvironmentMemory } from "../createEnvironmentMemory";
 import { layEnvironmentPlate } from "../layEnvironmentPlate";
 
 describe("draftEnvironmentBuilding", (): void => {
@@ -500,10 +499,10 @@ function frame(
 }
 
 function run(content: IAutoMovieEnvironmentBuilding) {
-  return compileEnvironment(
-    { id: "yard", entries: [{ id: "house", content }] },
-    createEnvironmentMemory(),
-  );
+  return AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries: [{ id: "house", content }],
+  });
 }
 
 function compile(

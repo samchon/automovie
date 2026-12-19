@@ -22,11 +22,14 @@ interface IKey extends AutoMovieMotionHumanTextile.IStroke {
  * @param context The textile, the points taken and the times around the course.
  * @param course The arrivals in order, at least one.
  * @param decisive The arrival that decides the action.
+ * @param anchored Whether the points taken need the textile fixed elsewhere,
+ *   as a lace tied around itself does.
  */
 export function handleTextile(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTextile.ICourse>,
   course: readonly IKey[],
   decisive: string,
+  anchored: boolean = false,
 ): ReturnType<typeof performLayered> {
   const { prop, grasp, approach, hold, withdraw }: AutoMovieMotionHumanTextile.ICourse =
     context.params;
@@ -48,6 +51,7 @@ export function handleTextile(
         type: "material",
         entity: prop,
         particle: grasp[side].particle,
+        ...(anchored ? { anchored } : {}),
       },
       side,
       time: "grasped",

@@ -56,6 +56,8 @@ export function declareCue(
     { butt, tip },
   );
   const along = { x: 1, y: 0, z: 0 };
+  // The shaft screws into the butt's end; the butt's `+Y` runs along the cue.
+  const joint = { part: "butt", align: { y: "max" } } as const;
   return {
     id,
     name: `pool cue, ${buttSize} butt, ${shaft} shaft`,
@@ -78,8 +80,8 @@ export function declareCue(
         shape: {
           type: "strut",
           radius: back,
-          from: { part: null, offset: { y } },
-          to: { part: null, offset: { x: quarter, y } },
+          from: joint,
+          to: { ...joint, offset: { y: quarter } },
         },
       },
       {
@@ -88,8 +90,8 @@ export function declareCue(
         shape: {
           type: "strut",
           radius: front,
-          from: { part: null, offset: { x: quarter, y } },
-          to: { part: null, offset: { x: half, y } },
+          from: { part: "shaft-back", align: { y: "max" } },
+          to: { ...joint, offset: { y: half } },
         },
       },
     ],

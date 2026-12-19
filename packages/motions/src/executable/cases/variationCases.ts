@@ -444,10 +444,9 @@ function prepareReached(
         },
         { variation },
       );
-    if (!source.success) return source;
-    return { ...source, value: prepareHumanTargetFallback(
+    return { success: true, value: prepareHumanTargetFallback(
       body,
-      prepareVaryHumanVariationPlace(source.value, "reach.place", body, "right")(
+      prepareVaryHumanVariationPlace(source, "reach.place", body, "right")(
         record,
         { distance, duration },
       ),

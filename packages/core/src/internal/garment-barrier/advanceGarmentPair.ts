@@ -1,26 +1,25 @@
 import { classifyGarmentPair } from "./classifyGarmentPair";
-import { garmentEdgeEdgeTime, garmentPointTriangleTime } from "./garmentPairCcd";
 import { measureGarmentPair } from "./measureGarmentPair";
 import { readGarmentPair } from "./readGarmentPair";
 
-/** Part of the current separation kept at the end of a step. */
-const REMAINDER: number = 0.1;
-/** Time below which the source retries with the plain offset and rescales. */
-const SMALL_TIME: number = 1e-6;
+/** Share of the remaining gap that one advance may close. */
+const CONSERVATIVE_RESCALING: number = 0.9;
 
 const pose: Float64Array = new Float64Array(9);
-const start: Float64Array = new Float64Array(12);
-const end: Float64Array = new Float64Array(12);
+const motion: Float64Array = new Float64Array(9);
 
 /**
  * Shorten a step so that one pair stays outside its offset.
  *
- * Codim-IPC 9c6cbe3a (Apache-2.0), `Math/Distance/CCD_OIPC.h`,
- * `Point_Triangle_CCD` and `Edge_Edge_CCD`: find the time at which the pair
- * reaches the offset plus a tenth of its current separation with
- * `CTCD::vertexFaceCTCD` or `CTCD::edgeEdgeCTCD`. A hit below one
- * microsecond retries against the offset itself and takes nine tenths of
- * that time. Return the given step when the pair stays clear over all of it.
+ * IPC Toolkit e1b30134 (MIT), `src/ipc/ccd/additive_ccd.cpp`,
+ * `AdditiveCCD::additive_ccd`, `point_triangle_ccd` and `edge_edge_ccd` in
+ * standalone mode with the default rescaling 0.9 and no iteration limit,
+ * itself the additive CCD of Codim-IPC 9c6cbe3a (Apache-2.0),
+ * `Math/Distance/CCD.h`, that `FEM/IPC.h` calls with `eta` 0.1. A pair that
+ * starts at or inside its offset admits no motion
+ * (`handle_initial_proximity`). The relative coordinates remove the mean
+ * motion from the distance, so it enters only the motion bound. Return the
+ * given step when the pair stays clear over all of it.
  */
 export function advanceGarmentPair(
   edges: boolean,
@@ -30,54 +29,42 @@ export function advanceGarmentPair(
   offset: number,
   limit: number,
 ): number {
+  readGarmentPair(edges, vertices, positions, pose);
+  const least: number = offset * offset;
+  // Outside the offset, so the end points' distance is not needed here.
+  let square: number = measureGarmentPair(edges, classifyGarmentPair(edges, pose), pose);
+  if (square <= least) return 0;
   const bound: number = boundMotion(edges, vertices, steps);
   if (bound === 0) return limit;
-  readGarmentPair(edges, vertices, positions, pose);
-  let square: number = separate(edges);
-  if (edges && square <= offset * offset) square = endpoints();
-  const distance: number = Math.sqrt(square);
-  const free: number = (square - offset * offset) / (distance + offset);
-  // A pair that does not start outside its offset admits no motion.
-  if (!(free > 0)) return 0;
-  // The distance cannot fall faster than the relative motion bound.
-  if ((1 - REMAINDER) * free > bound * limit) return limit;
-  for (let k: number = 0; k < 4; ++k)
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const slot: number = 3 * vertices[k]! + axis;
-      start[3 * k + axis] = positions[slot]!;
-      end[3 * k + axis] = positions[slot]! + steps[slot]!;
-    }
-  const target: number = offset + REMAINDER * free;
-  const earliest: number | null = timeOfImpact(edges, target);
-  if (earliest === null) return limit;
-  let time: number = earliest;
-  if (time < SMALL_TIME) {
-    const raw: number | null = timeOfImpact(edges, offset);
-    if (raw === null) return limit;
-    time = (1 - REMAINDER) * raw;
+  readGarmentPair(edges, vertices, steps, motion);
+  let distance: number = Math.sqrt(square);
+  let free: number = square - least;
+  const gap: number = (1 - CONSERVATIVE_RESCALING) * free / (distance + offset);
+  let time: number = 0;
+  for (;;) {
+    const advance: number = CONSERVATIVE_RESCALING * free / ((distance + offset) * bound);
+    for (let i: number = 0; i < 9; ++i) pose[i]! += advance * motion[i]!;
+    square = separate(edges, least);
+    distance = Math.sqrt(square);
+    free = square - least;
+    if (time > 0 && free / (distance + offset) < gap) return time;
+    time += advance;
+    if (time > limit) return limit;
   }
-  return Math.min(limit, time);
-}
-
-function timeOfImpact(edges: boolean, distance: number): number | null {
-  return edges
-    ? garmentEdgeEdgeTime(start, end, distance)
-    : garmentPointTriangleTime(start, end, distance);
-}
-
-function separate(edges: boolean): number {
-  return measureGarmentPair(edges, classifyGarmentPair(edges, pose), pose);
 }
 
 /**
- * Far, nearly parallel edges can round to an admitted distance, as the
- * source observes. It then takes the closest end points instead.
+ * The squared distance of the pair. Far, nearly parallel edges can round to
+ * an admitted distance, as the source observes; it then takes the closest
+ * end points instead.
  */
-function endpoints(): number {
-  let square: number = Infinity;
+function separate(edges: boolean, least: number): number {
+  const square: number = measureGarmentPair(edges, classifyGarmentPair(edges, pose), pose);
+  if (!edges || square - least > 0) return square;
+  let ends: number = Infinity;
   for (const type of [0, 1, 3, 4])
-    square = Math.min(square, measureGarmentPair(true, type, pose));
-  return square;
+    ends = Math.min(ends, measureGarmentPair(true, type, pose));
+  return ends;
 }
 
 /** Largest relative travel of the two features about their mean motion. */

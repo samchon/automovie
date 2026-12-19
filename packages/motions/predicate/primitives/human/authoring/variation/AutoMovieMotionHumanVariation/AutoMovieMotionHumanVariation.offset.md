@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns a scattered target declaration { type: "scattered", of, scatter: { type: "deviation", ...props } } when given a frame target, or settles the offset through src/internal/motion-compiler/variation/varyOffset.ts#varyOffset for the occurrence.
+Motion primitive. Returns the scattered frame target { type: "scattered", of, scatter: { type: "deviation", ...props } }; the Motion compiler's frame service draws the miss when it places the target.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanVariation.offset branches on whether its first argument carries a target type: it emits the literal deviation scatter declaration or calls the Motion compiler's varyOffset service; deviation bounds and seeded offsets are evaluated only in the compiler.
+AutoMovieMotionHumanVariation.offset wraps the aimed target and the deviation's props; it draws no offset and checks no bound.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.offset returns a scattered deviation target declaration for a frame target or settles a seeded offset for an occurrence. The public SDK test 'draws a seeded offset within its bound, at zero deviation and refusing invalid scales' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts verifies the offset stays within its bound, vanishes at zero deviation, repeats deterministically and refuses invalid scales.
+AutoMovieMotionHumanVariation.offset makes each performance miss its place by a little. The public SDK test packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts ("offset declares a miss the compiler places within its bound, none at zero deviation, refusing a negative deviation or bound") asserts the declaration and places it with AutoMovieMotionHumanFrame.prepareAt: a 0.05 m deviation lands within its 0.03 m bound at the same place for the same seed, a zero deviation lands on the aimed place, and a negative deviation or bound is refused with a path ending in deviation or bound.

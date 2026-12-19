@@ -10,7 +10,6 @@ import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompil
 import { AutoMovieMotionHumanFlight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanAerial } from "../../../templates/locomotion/airborne/AutoMovieMotionHumanAerial";
 import { standingPerformanceState } from "../../test/motions/standingPerformanceState";
-import { prepareBuiltinMotion } from "../prepareBuiltinMotion";
 
 test("a chained group lays each flight over the push before it, as a part over it does", async (): Promise<void> => {
   const { context } = await standingPerformanceState();
@@ -18,14 +17,13 @@ test("a chained group lays each flight over the push before it, as a part over i
   const arc = AutoMovieMotionHumanFlight.arc<"push" | "flight" | "end">({
     start: "flight", end: "end", launch, landing: "feet",
   });
-  const chained = prepareBuiltinMotion<"push" | "flight", "touchdown">(() =>
-    AutoMovieMotionCompiler.human<"push" | "flight", "touchdown">({
-      type: "human",
-      timing: { type: "input" },
-      base: { type: "input", operation: "flightTakeoff", index: 0 },
-      parts: [{ type: "inputs", index: 0, over: [0], chained: true }],
-      policy: { decisive: "takeoff" },
-    }));
+  const chained = AutoMovieMotionCompiler.human<"push" | "flight", "touchdown">({
+    type: "human",
+    timing: { type: "input" },
+    base: { type: "input", operation: "flightTakeoff", index: 0 },
+    parts: [{ type: "inputs", index: 0, over: [0], chained: true }],
+    policy: { decisive: "takeoff" },
+  });
   const grouped = chained(context as IAutoMovieMotionHumanActionContext<never>, {
     timing: {
       phases: [

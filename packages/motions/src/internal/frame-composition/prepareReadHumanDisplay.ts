@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareFindEnteredHumanSegment } from "../action-placement/prepareFindEnteredHumanSegment";
-import { HUMAN_SETTLEMENT_READERS } from "./HUMAN_SETTLEMENT_READERS";
 import type { IHumanFramePerson } from "./IHumanFramePerson";
 import type { IHumanFrameSegment } from "./IHumanFrameSegment";
 
@@ -48,12 +47,12 @@ export function prepareReadHumanDisplay<Sample>(
     );
     const at: IHumanFrameSegment | undefined = (settled ?? placed)(clamped);
     const shown: number = at?.composed.representative(clamped) ?? clamped;
-    // Only the settlement owner can consume a known selection. Other
-    // callbacks may install a selector or change placement during the read.
+    // Only the settlement pass that holds the person can consume a known
+    // selection. Other callbacks may install a selector or change placement
+    // during the read.
     const ready: IHumanFramePerson["ready"] = person.ready;
     if (ready !== undefined) {
-      const owner: ReturnType<typeof HUMAN_SETTLEMENT_READERS.get> =
-        HUMAN_SETTLEMENT_READERS.get(person);
+      const owner: IHumanFramePerson.ISettlement | undefined = person.settlement;
       if (
         owner?.ready === ready && owner.selector === settled &&
         at !== undefined &&

@@ -61,7 +61,23 @@ function tops(part: string, dimension: string): IArchetypePromise {
 export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   "workshop-garden-rake": {
     create: () => AutoMovieArchetypeRake.create(),
-    promises: [RESTING, spans("y", "length"), spans("x", "width", ["head"])],
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      spans("x", "width", ["head"]),
+      {
+        name: "the tines work the ground with their face along +Z",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the working face spans the head's width",
+        read: { type: "size", site: "face", of: "width" },
+        equals: { read: { type: "extent", along: "x", parts: ["head"] } },
+        within: 1e-9,
+      },
+    ],
   },
   "workshop-hoe": {
     create: () => AutoMovieArchetypeRake.create({ kind: "hoe" }),
@@ -91,11 +107,102 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "workshop-screwdriver": {
     create: () => AutoMovieArchetypeScrewdriver.create(),
-    promises: [RESTING, spans("y", "length")],
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      {
+        name: "the shank rises from the handle's top",
+        read: {
+          type: "distance",
+          from: { parts: ["handle"], align: { y: "max" } },
+          to: { parts: ["shank"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the working face sits at the tip, the length up",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "face" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the working face points out of the tip along +Y",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
   },
   "workshop-hand-saw": {
     create: () => AutoMovieArchetypeHandSaw.create(),
-    promises: [tops("blade", "length"), spans("y", "blade", ["blade"])],
+    promises: [
+      tops("blade", "length"),
+      spans("y", "blade", ["blade"]),
+      {
+        name: "the grip sits at the middle of the heel below the blade",
+        read: { type: "distance", from: { at: {} }, to: { site: "grip" }, along: "y" },
+        equals: {
+          read: {
+            type: "distance",
+            from: { at: {} },
+            to: { parts: ["blade"], align: { y: "min" } },
+            along: "y",
+          },
+          times: 0.5,
+        },
+        within: 1e-9,
+      },
+      {
+        name: "the grip closes round the drawn grip diameter",
+        read: { type: "size", site: "grip", of: "aperture" },
+        equals: { read: { type: "dimension", id: "gripDiameter" } },
+        within: 1e-9,
+      },
+      ...(["heelFront", "heelBack"] as const).map(
+        (heel): IArchetypePromise => ({
+          name: `the ${heel} cheek reaches the blade's root`,
+          read: {
+            type: "distance",
+            from: { parts: ["blade"], align: { y: "min" } },
+            to: { parts: [heel], align: { y: "max" } },
+            along: "y",
+          },
+          least: -1e-9,
+        }),
+      ),
+      {
+        name: "the tooth line looks out along +Z",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the tooth line lies on the blade's +Z edge",
+        read: { type: "distance", from: { at: {} }, to: { site: "face" }, along: "z" },
+        equals: {
+          read: {
+            type: "distance",
+            from: { at: {} },
+            to: { parts: ["blade"], align: { z: "max" } },
+            along: "z",
+          },
+        },
+        within: 1e-9,
+      },
+      {
+        name: "the tooth line runs the blade's length",
+        read: { type: "size", site: "face", of: "length" },
+        equals: { read: { type: "dimension", id: "blade" } },
+        within: 1e-9,
+      },
+    ],
   },
   "workshop-hat": {
     create: () => AutoMovieArchetypeHat.create(),
@@ -123,9 +230,9 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the power grip closes across the 22 mm handle",
+        name: "the power grip closes across the handle from below",
         read: { type: "size", site: "grip", of: "aperture" },
-        equals: 0.022,
+        equals: { read: { type: "extent", parts: ["handle"], along: "y" } },
         within: 1e-9,
       },
     ],
@@ -152,15 +259,15 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       spans("z", "length"),
       {
-        name: "the cartridge's working surface spans 40 mm",
+        name: "the cartridge's working surface spans the head across the handle",
         read: { type: "size", site: "face", of: "width" },
-        equals: 0.04,
+        equals: { read: { type: "extent", parts: ["head"], along: "x" } },
         within: 1e-9,
       },
       {
-        name: "the cartridge's working surface spans 15 mm",
+        name: "the cartridge's working surface spans the head along the handle",
         read: { type: "size", site: "face", of: "depth" },
-        equals: 0.015,
+        equals: { read: { type: "extent", parts: ["head"], along: "z" } },
         within: 1e-9,
       },
       {
@@ -188,9 +295,15 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the rod grip closes round the 25 mm handle",
+        name: "the rod grip closes round the butt grip it holds",
         read: { type: "size", site: "grip", of: "aperture" },
-        equals: 0.025,
+        equals: { read: { type: "extent", parts: ["butt-grip"], along: "x" } },
+        within: 1e-9,
+      },
+      {
+        name: "the butt grip runs the grip's length up from the butt",
+        read: { type: "size", site: "grip", of: "length" },
+        equals: { read: { type: "extent", parts: ["butt-grip"], along: "y" } },
         within: 1e-9,
       },
     ],

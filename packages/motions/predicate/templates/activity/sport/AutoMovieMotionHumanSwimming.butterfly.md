@@ -6,7 +6,7 @@ Runs a butterfly bout through aquaticSwim with the authored water and cycles ove
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-butterfly passes the authored water and cycle count with the literal butterfly stroke to aquaticSwim, which declares the surface phase and compiles through prepareBuiltinMotion; the compiler resolves the arm and kick cycles and their cited cadence.
+butterfly passes the authored water and cycle count with the literal butterfly stroke to aquaticSwim, which declares the surface phase and binds it to its module-constant AutoMovieMotionCompiler.human composition; the compiler resolves the arm and kick cycles and their cited cadence.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

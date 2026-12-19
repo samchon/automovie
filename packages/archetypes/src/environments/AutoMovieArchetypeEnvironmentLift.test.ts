@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { nclose } from "@automovie/config";
+import { nclose, qclose, vclose } from "@automovie/config";
 import { AutoMovieCoreEnvironmentCompiler } from "@automovie/core";
 import type {
   IAutoMovieCompiledEnvironment,
@@ -155,14 +155,103 @@ describe("a lift of the stock elevator", (): void => {
     assert.ok(errors.some(({ path }) => path.endsWith(".gap")), JSON.stringify(errors));
   });
 
-  test("refuses two stops closer than a doorway is high", (): void => {
+  test("refuses two stops closer than a doorway is high, naming the upper stop and the one below", (): void => {
     const errors = refuse(
       lift({
         stops: { lobby: 0, roof: 1 },
         rest: { stop: "lobby", doors: "closed" },
       }),
     );
-    assert.ok(errors.length > 0);
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      ["entries.lift.content.stops.roof.at"],
+    );
+    assert.match(errors[0]!.reason, /above "lobby"/);
+  });
+
+  test("reads a tagged height stop as the bare height", (): void => {
+    const bare = compile(lift());
+    const tagged = compile(
+      lift({ stops: { lobby: 0, roof: 8, deck: { type: "height", height: 4 } } }),
+    );
+    assert.deepEqual(Object.keys(tagged.anchors).sort(), Object.keys(bare.anchors).sort());
+    for (const [name, frame] of Object.entries(bare.anchors))
+      assert.ok(
+        vclose(tagged.anchors[name]!.translation, frame.translation, 1e-9) &&
+          qclose(tagged.anchors[name]!.rotation, frame.rotation, 1e-9),
+        name,
+      );
+  });
+
+  test("stops at a named sill on its shaft axis and refuses one off the axis by its distance", (): void => {
+    const deck = compile(lift()).anchors["lift/deck"]!;
+    // A post 3 m to the side carries the sill frame of the deck stop.
+    const place = (shift: number) =>
+      AutoMovieArchetypeEnvironment.create({
+        id: "yard",
+        entries: [
+          {
+            id: "post",
+            place: { offset: { x: -3, y: 0, z: 0 } },
+            content: requireArchetypeFixture(
+              AutoMovieArchetypeEnvironment.model({
+                model: {
+                  type: "declared",
+                  declaration: {
+                    id: "post",
+                    name: "post",
+                    dimensions: {
+                      family: "post",
+                      values: {},
+                      choices: {},
+                      bands: {},
+                      figures: {},
+                      units: {},
+                    },
+                    parts: [
+                      {
+                        id: "body",
+                        shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+                      },
+                    ],
+                    physics: null,
+                  },
+                },
+                anchors: {
+                  sill: {
+                    translation: {
+                      x: deck.translation.x + 3 + shift,
+                      y: deck.translation.y,
+                      z: deck.translation.z,
+                    },
+                    rotation: deck.rotation,
+                    scale: { x: 1, y: 1, z: 1 },
+                  },
+                },
+              }),
+            ),
+          },
+          {
+            id: "lift",
+            content: lift({
+              stops: { lobby: 0, roof: 8, deck: { anchor: "post/sill" } },
+            }),
+          },
+        ],
+      });
+    const aligned = place(0);
+    assert.ok(aligned.success, JSON.stringify(aligned));
+    assert.ok(
+      nclose(aligned.value.anchors["lift/deck"]!.translation.y, 4, 1e-9),
+      `${aligned.value.anchors["lift/deck"]!.translation.y}`,
+    );
+    const off = place(0.2);
+    assert.ok(!off.success, "a sill off the shaft axis was admitted");
+    assert.deepEqual(
+      off.errors.map(({ path }) => path),
+      ["entries.lift.content.stops.deck.at.anchor"],
+    );
+    assert.match(off.errors[0]!.reason, /0\.2\d* m along \+X/);
   });
 
   test("reports independent findings together", (): void => {
@@ -184,9 +273,12 @@ describe("a lift of the stock elevator", (): void => {
       rest: { stop: "roof", doors: "open" },
       gap: 0.05,
       landingDepth: 1.5,
-      car: { door: -1 } as never,
+      car: { door: -1 },
     });
     assert.ok(!result.success);
-    assert.ok(result.errors.length > 0);
+    assert.ok(
+      result.errors.some(({ path, value }) => /door/.test(path) && value === -1),
+      JSON.stringify(result.errors),
+    );
   });
 });

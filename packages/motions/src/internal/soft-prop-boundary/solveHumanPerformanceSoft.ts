@@ -11,6 +11,7 @@ import type {
 
 import { prepareFindEnteredHumanSegment } from "../action-placement/prepareFindEnteredHumanSegment";
 import { HumanPerformanceSoftBudget } from "../human-performance-reading/HumanPerformanceSoftBudget";
+import { compileHumanSoftCord } from "../object-cords/compileHumanSoftCord";
 import { prepareHumanPerformanceCuffHandoff } from "../human-performance-reading/prepareHumanPerformanceCuffHandoff";
 import { prepareHumanPerformanceSoftRims } from "../human-performance-reading/prepareHumanPerformanceSoftRims";
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
@@ -42,9 +43,18 @@ export function solveHumanPerformanceSoft(
   state: IHumanPerformanceState,
   { prop, grips: prepared }: IAutoMovieMotionHumanPerformanceState.IPropState,
 ): IAutoMovieResult<IAutoMovieMotionHumanPerformanceSoft.ISolved, IAutoMovieMotionError, IAutoMovieMotionHumanPerformanceSoft.ISolved | null> {
-  const { subject, soft: domain, softSpan: span }: IAutoMovieMotionHumanProp =
+  const { subject, soft: declared, softSpan: stated }: IAutoMovieMotionHumanProp =
     prop;
-  if (domain === undefined) return refuseRigid(state, subject);
+  if (declared === undefined) return refuseRigid(state, subject);
+  const cord: ReturnType<typeof compileHumanSoftCord> | undefined =
+    !("rest" in declared) && declared.type === "cord"
+      ? compileHumanSoftCord(state, subject, declared)
+      : undefined;
+  if (cord?.success === false) return cord;
+  const domain: IAutoMovieMotionHumanProp.ISoftDomain =
+    cord?.value.domain ?? declared;
+  const span: IAutoMovieMotionHumanProp.ISoftSpan | undefined =
+    cord?.value.span ?? stated;
   if (!("rest" in domain))
     return refuseHumanMotion({
       kind: "affordance",

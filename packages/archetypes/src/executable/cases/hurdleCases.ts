@@ -103,7 +103,7 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the feet run back from the bar, away from the runner",
+        name: "the feet run back from the bar, away from the runner, no more than World Athletics' 0.70 m (Technical Rule 22.3)",
         read: {
           type: "distance",
           from: { at: {} },
@@ -111,6 +111,7 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         least: 0.3,
+        most: 0.7,
         within: 1e-9,
       },
       {

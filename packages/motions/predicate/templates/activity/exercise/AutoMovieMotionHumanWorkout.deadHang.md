@@ -6,7 +6,7 @@ Holds a dead hang through apparatusHold with the bar apparatus, composing the au
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-deadHang forwards the authored hold context and literal bar apparatus name to apparatusHold, which reads cited APPARATUS_SUPPORT data, builds the support declaration and compiles through prepareBuiltinMotion; no grip point, arm shape or hang pose is calculated here.
+deadHang forwards the authored hold context and literal bar apparatus name to apparatusHold, which reads cited APPARATUS_SUPPORT data, builds the support declaration and binds it to its module-constant AutoMovieMotionCompiler.human composition; no grip point, arm shape or hang pose is calculated here.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

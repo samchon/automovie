@@ -6,7 +6,7 @@ Runs an immersed action through swimmingImmersed, declaring a single immersed ph
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-swimmingImmersed maps authored water, speed and stroke into the Water.immersed primitive, builds a fixed duration parameter phase and compiles through prepareBuiltinMotion; the compiler computes buoyancy, glide, stroke and stopping motion.
+swimmingImmersed maps authored water, speed and stroke into the Water.immersed primitive, binds them to its module-constant AutoMovieMotionCompiler.human composition, whose one phase is fixed to the duration parameter; the compiler computes buoyancy, glide, stroke and stopping motion.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

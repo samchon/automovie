@@ -10,4 +10,4 @@ Spreads the literal STRIKE_ROWS.armada.params hook rear spin preset onto the aut
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStrike.armada: Composes the capoeira spinning rear hook through the foot-strike template with its row preset; the compiler solves the turn, heel arc and recovery. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.lexicon.test.ts` ("strike row %s prepares its named blow and reports the hit events", row `armada`) exercises `AutoMovieMotionHumanStrike.armada` directly and asserts that strike row armada prepares its named blow and reports the hit events.
+AutoMovieMotionHumanStrike.armada: Composes the capoeira spinning rear hook through the foot-strike template with its row preset; the compiler solves the turn, heel arc and recovery. The feature case `strike-row-armada` in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` kicks the abdomen of a partner 1 m ahead and requires `launch`, `impact` and `recovered` in that order, the right heel on the abdomen at `impact`, and the right foot off the floor there.

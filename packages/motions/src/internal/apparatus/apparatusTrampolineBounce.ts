@@ -4,7 +4,6 @@ import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler"
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Repeats a push into the bed and a flight back onto it, then lands and stands. */
 export function apparatusTrampolineBounce(
@@ -37,8 +36,7 @@ export function apparatusTrampolineBounce(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"bounce", "relax">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"bounce", "relax">> =
     AutoMovieMotionCompiler.human<"bounce", "relax">({
       type: "human",
       timing: { type: "input" },
@@ -64,4 +62,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<"bounce", "relax">> =
           ],
         }),
       },
-    }));
+    });

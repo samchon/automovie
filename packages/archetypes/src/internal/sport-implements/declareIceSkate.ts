@@ -66,7 +66,17 @@ export function declareIceSkate(
         }),
       ),
       {
-        parent: { part: "runner", align: { y: "max" }, offset: { y: holder } },
+        // On the holders' tops, midway between them.
+        parent: {
+          part: "holder-front",
+          align: { y: "max" },
+          spread: {
+            index: 0,
+            count: 1,
+            to: { part: "holder-rear", align: { y: "max" } },
+            space: "around",
+          },
+        },
         child: { part: "boot", align: { y: "min" } },
       },
       {

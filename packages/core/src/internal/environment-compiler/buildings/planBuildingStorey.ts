@@ -81,7 +81,8 @@ export function planBuildingStorey(
   const walls: Map<string, WallDraft> = new Map();
   const rooms: IBuildingRoomPlan[] = [];
   const order: Map<string, number> = new Map();
-  const pairs: Set<string> = new Set();
+  // Each refused pair of rooms, under the one that sorts first.
+  const pairs: Map<string, Set<string>> = new Map();
   for (const { id, outline, at } of outlines) {
     const { region, edges } = outline;
     const rings: IBuildingWallUse[][] = region.rings.map(
@@ -177,9 +178,12 @@ export function planBuildingStorey(
 
   /** Refuse two rooms once, at the first wall that shows it. */
   function overlap(left: string, right: string, where: string): void {
-    const pair: string = JSON.stringify(left < right ? [left, right] : [right, left]);
-    if (pairs.has(pair)) return;
-    pairs.add(pair);
+    const [first, second]: [string, string] =
+      left < right ? [left, right] : [right, left];
+    const partners: Set<string> = pairs.get(first) ?? new Set();
+    pairs.set(first, partners);
+    if (partners.has(second)) return;
+    partners.add(second);
     refuse({
       kind: "parameter",
       axis: `${path}.rooms.${right}.outline`,

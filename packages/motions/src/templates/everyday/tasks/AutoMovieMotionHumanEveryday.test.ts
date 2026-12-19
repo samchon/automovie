@@ -49,7 +49,7 @@ test("a shoulder glance recruits the trunk beyond the ordinary look field", asyn
     });
   const ordinary: ReturnType<typeof AutoMovieMotionHumanEveryday.look> =
     AutoMovieMotionHumanEveryday.look(context);
-  assert.ok(!ordinary.success && ordinary.errors[0]!.axis === "yaw");
+  assert.ok(!ordinary.success && ordinary.errors[0]!.axis === "operands[0].props.target");
   const glance: IAutoMovieMotionHumanPrepared = requireMotionValue(
     AutoMovieMotionHumanEveryday.overShoulderGlance(context),
   );
@@ -59,7 +59,7 @@ test("a shoulder glance recruits the trunk beyond the ordinary look field", asyn
       ...context,
       params: { target: { kind: "point", frame: "world", at: { x: 0, y: 1.6, z: -2 } } },
     });
-  assert.ok(!behind.success && behind.errors[0]!.axis === "yaw");
+  assert.ok(!behind.success && behind.errors[0]!.axis === "operands[0].props.target");
 });
 
 test("seated hold shares the turn and return cues and refuses a standing entry", async (): Promise<void> => {
@@ -482,7 +482,7 @@ describe("everyday pat surface plan", () => {
     );
     const finding = readMotionFinding(refused);
     assert.equal(finding.kind, "parameter");
-    assert.equal(finding.axis, "stages");
+    assert.equal(finding.axis, "groups[1][0].props.stages");
   });
 });
 

@@ -45,8 +45,8 @@ import type { IAnswerForceSpan } from "./IAnswerForceSpan";
  * and Gear 1966) from where it stood. The leg's reach from its hip is not
  * stated: the span reads it at the hip's height when the foot lands, which
  * the stepping body lowers, and the standing height would leave a nearly
- * straight leg no reach at all. The push is the impulse over the
- * mass, or the stated speed away from what pushes; the vertical part leaves
+ * straight leg no reach at all. The push is the impulse (`readAnswerPush`)
+ * over the mass, or the stated speed away from what pushes; the vertical part leaves
  * the pendulum's height unchanged and is not read. The body stood before it,
  * so the authored capture point is the centre at the push, at rest.
  *
@@ -82,29 +82,13 @@ export function measureAnswerForce(
       },
       context.offset + at,
     );
-  if (props.impulse !== undefined && props.push !== undefined)
-    return refuse(
-      "push",
-      props.push,
-      "an answer takes one push, stated as an impulse or as a speed",
-      "state either the impulse or the push",
-    );
-  if (props.impulse === undefined && props.push === undefined)
+  const { impulse, push } = props;
+  if (impulse === undefined && push === undefined)
     return refuse(
       "impulse",
       undefined,
-      "the compiler answers a stated push here, not the film's sustained forces",
+      "an answer meets an impulse or a push",
       "state the impulse or the push speed",
-    );
-  if (
-    props.push !== undefined &&
-    !(props.push.speed > 0 && Number.isFinite(props.push.speed))
-  )
-    return refuse(
-      "push.speed",
-      props.push.speed,
-      "a push gives the body a positive, finite speed",
-      "give metres per second above zero",
     );
   for (const side of SIDES)
     if (posture.limbs[`${side}Leg`]?.planted !== true)
@@ -139,7 +123,7 @@ export function measureAnswerForce(
     ...soles.right.map((p: IAutoMovieVector3): number => p.y),
   );
   const height: number = center.y - floor;
-  if (!(height > 0))
+  if (height <= 0)
     return refuse(
       "start",
       height,
@@ -156,7 +140,7 @@ export function measureAnswerForce(
 
   // The push's change of the centre's velocity, level.
   let jump: IAutoMovieVector3;
-  if (props.impulse !== undefined) jump = level(props.impulse, 1 / mass);
+  if (impulse !== undefined) jump = level(impulse, 1 / mass);
   else {
     const speed: number = props.push!.speed;
     let away: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
@@ -235,11 +219,18 @@ export function measureAnswerForce(
   const step: IAutoMovieMotionHumanDefault.INumbered = defaultsNumber(context, {
     key: "step.length",
   });
-  const span: AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanResult =
+  // The same span at any level speed along the push, so a refusal can read
+  // where the outcome changes.
+  const speed: number = AutoMovieCoreVector3.length(jump);
+  const along: IAutoMovieVector3 =
+    speed === 0 ? jump : AutoMovieCoreVector3.scale(jump, 1 / speed);
+  const spanAt = (
+    pushed: number,
+  ): AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanResult =>
     AutoMovieCorePhysicalBalance.prepareDisturbanceSpan({
       seconds: at,
       center,
-      velocity: jump,
+      velocity: AutoMovieCoreVector3.scale(along, pushed),
       omega,
       mass,
       gravity,
@@ -253,7 +244,20 @@ export function measureAnswerForce(
     });
   return {
     success: true,
-    value: { span, center, ankles, push: at, defaults: [step.use] },
+    value: {
+      span: spanAt(speed),
+      center,
+      ankles,
+      push: at,
+      omega,
+      speed,
+      spanAt,
+      stated:
+        impulse !== undefined
+          ? { unit: "N s", per: mass }
+          : { unit: "m/s", per: 1 },
+      defaults: [step.use],
+    },
   };
 }
 

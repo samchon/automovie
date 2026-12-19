@@ -1,6 +1,5 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /**
  * Stand, crouch, hold and rise.
@@ -11,8 +10,7 @@ import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
  */
 export const EVERYDAY_CROUCH: ReturnType<
   typeof AutoMovieMotionCompiler.human<"descend" | "lowest" | "ascend">
-> = prepareBuiltinMotion<"descend" | "lowest" | "ascend">(() =>
-  AutoMovieMotionCompiler.human<"descend" | "lowest" | "ascend">({
+> = AutoMovieMotionCompiler.human<"descend" | "lowest" | "ascend">({
     type: "human",
     timing: { type: "input" },
     base: { type: "input", operation: "stand", index: 0 },
@@ -43,5 +41,4 @@ export const EVERYDAY_CROUCH: ReturnType<
       }),
       yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
     },
-  }),
-);
+  });

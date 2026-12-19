@@ -4,17 +4,17 @@ import type {
   IAutoMovieEnvironmentModelSource,
 } from "@automovie/interface";
 
-import type { IModelForm } from "../model-compiler/IModelForm";
-import { sharedModelForms } from "../model-compiler/sharedModelForms";
+import { ModelTable } from "../model-compiler/ModelTable";
 import type { IEnvironmentDraft } from "./IEnvironmentDraft";
 import type { IEnvironmentDrafted } from "./IEnvironmentDrafted";
 import type { IEnvironmentFinding } from "./IEnvironmentFinding";
 import type { IEnvironmentMemory } from "./IEnvironmentMemory";
 import type { IEnvironmentModel } from "./IEnvironmentModel";
+import type { IEnvironmentModelUse } from "./IEnvironmentModelUse";
 import type { IEnvironmentModeled } from "./IEnvironmentModeled";
 import { createEnvironmentError } from "./createEnvironmentError";
 import { draftEnvironmentContent } from "./draftEnvironmentContent";
-import { keyEnvironmentContent } from "./keyEnvironmentContent";
+import { holdSuppliedEnvironmentModel } from "./holdSuppliedEnvironmentModel";
 import { readEnvironmentModel } from "./readEnvironmentModel";
 
 /**
@@ -33,21 +33,27 @@ export function draftEnvironmentEntries(
   memory: IEnvironmentMemory,
   errors: IAutoMovieArchetypeError[],
 ): Map<string, IEnvironmentDrafted> {
-  const drafts: Map<string, IEnvironmentDrafted> = new Map();
-  const models: Map<string, IEnvironmentModeled> = new Map(
-    [...memory.drafts.values()].flatMap(
-      (prior: IEnvironmentDrafted): [string, IEnvironmentModeled][] => [
-        ...prior.models,
-      ],
-    ),
+  const drafts: ModelTable<IEnvironmentDrafted> = new ModelTable(
+    holdSuppliedEnvironmentModel,
   );
-  const forms: Map<string, IModelForm> = sharedModelForms;
+  const models: ModelTable<IEnvironmentModeled> = new ModelTable(
+    holdSuppliedEnvironmentModel,
+  );
+  for (const { value: prior } of memory.drafts.entries())
+    for (const { source, hash, modeled } of prior.models)
+      if (models.find(source, hash) === undefined)
+        models.add(source, hash, modeled);
   const byEntry: Map<string, IEnvironmentDrafted> = new Map();
   for (const entry of entries) {
-    const key: string = keyEnvironmentContent(memory, entry.content);
+    const { content } = entry;
+    const hash: number = drafts.hash(content);
+    const known: IEnvironmentDrafted | undefined = drafts.find(
+      content,
+      hash,
+    )?.value;
     const drafted: IEnvironmentDrafted =
-      drafts.get(key) ?? memory.drafts.get(key) ?? draft(entry);
-    drafts.set(key, drafted);
+      known ?? memory.drafts.find(content, hash)?.value ?? draft(entry);
+    if (known === undefined) drafts.add(content, hash, drafted);
     byEntry.set(entry.id, drafted);
     for (const finding of drafted.findings)
       errors.push(
@@ -59,7 +65,7 @@ export function draftEnvironmentEntries(
 
   function draft(entry: IAutoMovieEnvironmentEntry): IEnvironmentDrafted {
     const findings: IEnvironmentFinding[] = [];
-    const used: Map<string, IEnvironmentModeled> = new Map();
+    const used: IEnvironmentModelUse[] = [];
     const value: IEnvironmentDraft | null = draftEnvironmentContent(
       entry.content,
       {
@@ -67,22 +73,10 @@ export function draftEnvironmentEntries(
           source: IAutoMovieEnvironmentModelSource,
           path: string,
         ): IEnvironmentModel | null => {
-          const type: unknown = source.type;
-          if (type !== "compiled" && type !== "declared") {
-            findings.push({
-              kind: "parameter",
-              axis: `${path}.type`,
-              value: type,
-              reason: `"${String(type)}" is no environment model source`,
-              fix: 'state a "compiled" model or a "declared" declaration',
-            });
-            return null;
-          }
           const modeled: IEnvironmentModeled = readEnvironmentModel(
-            memory,
             models,
             used,
-            forms,
+            memory.forms,
             source,
           );
           for (const error of modeled.errors)

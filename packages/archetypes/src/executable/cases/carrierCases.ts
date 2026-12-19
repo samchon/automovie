@@ -7,6 +7,7 @@ import { AutoMovieArchetypeZipperPouch } from "../../models/props/container/Auto
 import { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { HANDLE_CLEARANCE } from "./HANDLE_CLEARANCE";
 
 /** The model's lowest point is on the surface it is placed on. */
 const RESTING: IArchetypePromise = {
@@ -48,17 +49,20 @@ function reaches(
   };
 }
 
-/** Where the zipper's tab is held, along the pouch. */
-function tabAt(x: number): IArchetypePromise {
+/**
+ * The zipper's tab is held half the zipper's travel to one side of the pouch's
+ * middle: shut at `-1`, run its whole travel at `1`.
+ */
+function tabAt(side: -1 | 1): IArchetypePromise {
   return {
-    name: `the zipper's tab is ${x} m along the pouch`,
+    name: `the zipper's tab is half its travel ${side < 0 ? "behind" : "ahead of"} the pouch's middle; the travel is a construction estimate no source states`,
     read: {
       type: "distance",
       from: { at: {} },
       to: { site: "thumb" },
       along: "x",
     },
-    equals: x,
+    equals: { read: { type: "size", site: "zipper", of: "travel" }, times: 0.5 * side },
     within: 1e-9,
   };
 }
@@ -91,14 +95,21 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "a hand passes between the rim and the carrying bar",
+        name: "a hand passes between the rim and the carrying bar's underside (NIOSH 94-110)",
         read: {
           type: "distance",
           from: { at: {} },
           to: { site: "handle" },
           along: "y",
         },
-        least: { read: { type: "dimension", id: "height" }, plus: 0.05 },
+        least: {
+          read: { type: "dimension", id: "height" },
+          plus: {
+            read: { type: "size", site: "handle", of: "aperture" },
+            times: 0.5,
+            plus: HANDLE_CLEARANCE,
+          },
+        },
         within: 1e-9,
       },
     ],
@@ -142,7 +153,7 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
       success: true,
       value: AutoMovieArchetypeZipperPouch.create(),
     }),
-    promises: [RESTING, tabAt(-0.09)],
+    promises: [RESTING, tabAt(-1)],
   },
   "carrier-zipper-pouch-open": {
     create: () => ({
@@ -150,7 +161,7 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
       value: AutoMovieArchetypeZipperPouch.create(),
     }),
     state: { zipper: 0.18 },
-    promises: [tabAt(0.09)],
+    promises: [tabAt(1)],
   },
   "carrier-squeeze-tube": {
     create: () => AutoMovieArchetypeSqueezeTube.create(),

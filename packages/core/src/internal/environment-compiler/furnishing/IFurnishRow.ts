@@ -1,5 +1,6 @@
 import type { IAutoMovieEnvironmentPieceRow } from "@automovie/interface";
 
+import type { IFurnishMove } from "./IFurnishMove";
 import type { IFurnishPlaced } from "./IFurnishPlaced";
 import type { IFurnishSet } from "./IFurnishSet";
 
@@ -13,4 +14,7 @@ export interface IFurnishRow {
 
   /** Where each stands in the group's frame, in stated order. */
   readonly group: readonly IFurnishPlaced[];
+
+  /** Its pieces that overrides stand elsewhere, in the overrides' order. */
+  readonly moves: readonly IFurnishMove[];
 }

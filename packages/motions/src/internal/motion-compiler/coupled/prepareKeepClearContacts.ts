@@ -161,10 +161,14 @@ function prepareSurfaceContacts(
 function prepareSolidContacts(
   parts: readonly IPart[],
 ): (solids: readonly IHumanClearanceFramed[]) => ReadContacts {
-  // A thing's shapes keep their identity while it moves, so a pair is prepared
-  // once for the whole passage.
-  const prepared: readonly WeakMap<IAutoMoviePhysicalShape, MeasurePair>[] =
-    parts.map((): WeakMap<IAutoMoviePhysicalShape, MeasurePair> => new WeakMap());
+  // A thing's shapes keep their identity while it moves, so each pair finds its
+  // measure once for the whole passage and holds it, as Bullet's overlapping
+  // pair holds the algorithm the dispatcher found for it on first contact
+  // (bulletphysics/bullet3, zlib, `btCollisionDispatcher.cpp`
+  // `defaultNearCallback`: `if (!collisionPair.m_algorithm)
+  // collisionPair.m_algorithm = dispatcher.findAlgorithm(...)`).
+  const prepared: readonly Map<IAutoMoviePhysicalShape, MeasurePair>[] =
+    parts.map((): Map<IAutoMoviePhysicalShape, MeasurePair> => new Map());
   return (solids: readonly IHumanClearanceFramed[]): ReadContacts => {
     const pairs: readonly IPair[] = parts.flatMap(
       (part: IPart, i: number): IPair[] =>

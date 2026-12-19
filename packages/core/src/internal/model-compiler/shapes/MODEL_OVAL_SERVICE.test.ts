@@ -12,6 +12,7 @@ import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
 import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
+import { ModelFormCache } from "../ModelFormCache";
 import { createModelContext } from "../createModelContext";
 import { MODEL_OVAL_SERVICE } from "./MODEL_OVAL_SERVICE";
 import { formModelOval } from "./formModelOval";
@@ -45,7 +46,7 @@ function lay(
         connections: [],
         physics: null,
       },
-      new Map(),
+      new ModelFormCache(),
     ),
     undefined as unknown as IModelMember,
     { type: "oval", ...TRUNK, from: at(from), to: at(to), ...more },

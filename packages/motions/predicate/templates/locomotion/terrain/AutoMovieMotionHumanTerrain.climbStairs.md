@@ -6,7 +6,7 @@ Climbs a flight through performStairClimb, which declares an AutoMovieMotionHuma
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-performStairClimb wraps the authored flight fields into the Step.climb primitive, derives yields from the rail hand and compiles through prepareBuiltinMotion with defineHumanCuts; no stair contact, step height or timing is computed in the template.
+performStairClimb wraps the authored flight fields into the Step.climb primitive, derives yields from the rail hand and binds them to its module-constant AutoMovieMotionCompiler.human composition with defineHumanCuts; no stair contact, step height or timing is computed in the template.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

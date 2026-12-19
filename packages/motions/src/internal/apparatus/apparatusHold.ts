@@ -6,7 +6,6 @@ import type {
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { APPARATUS_SUPPORT } from "./APPARATUS_SUPPORT";
 import type { IApparatusSupport } from "./IApparatusSupport";
 
@@ -44,8 +43,7 @@ export function apparatusHold(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<Phase>> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<Phase>> =
     AutoMovieMotionCompiler.human<Phase>({
       type: "human",
       timing: {
@@ -61,4 +59,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<Phase>> =
       base: { type: "input", operation: "support", index: 0 },
       parts: [],
       policy: { decisive: "supported" },
-    }));
+    });

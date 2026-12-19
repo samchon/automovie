@@ -218,7 +218,7 @@ describe("everyday seated transition outputs plan", () => {
           params: { hold: -0.01 },
         }),
       ).path,
-      "phases[1].length",
+      "timing.phases[1].length",
     );
 
     const heel = motionActionContext(
@@ -318,7 +318,7 @@ describe("everyday sit carried plan", () => {
     );
     assert.deepEqual(
       [distant.kind, distant.path],
-      ["reach", "contacts[2].target"],
+      ["reach", "operands[0].props.contacts[2].target"],
     );
 
     const carrier = {

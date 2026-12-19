@@ -3,12 +3,14 @@ import { test } from "vitest";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanStrike,
 } from "../../../index";
 
@@ -52,6 +54,28 @@ void test("a prepared foot strike leaves its occurrence unread during playback",
       () => assertReplay(mutant, first, last),
       /fixed occurrence read during playback/u,
     );
+});
+
+void test("a prepared brace reads the same posture in any order and leaves its occurrence unread during playback", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const watched = watchOccurrence(
+    motionActionContext<IAutoMovieMotionHumanBrace.IParams>(body, {
+      kind: "push",
+      hold: 1,
+      target: { kind: "point", frame: "world", at: { x: 0, y: 1.2, z: 2 } },
+    }),
+  );
+  const motion: IAutoMovieMotionHumanPrepared =
+    requireMotionValue(AutoMovieMotionHumanEveryday.brace(watched.context));
+  const entry: IAutoMovieMotionHumanPosture = watched.context.entry.posture;
+  const sample: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+    AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+  watched.seal();
+  assertReplay(
+    (seconds: number): IAutoMovieMotionHumanPosture => sample(seconds, [], undefined, entry),
+    motion.end / 4,
+    (motion.end * 3) / 4,
+  );
 });
 
 /** Let preparation consume the occurrence and reject later rereads. */

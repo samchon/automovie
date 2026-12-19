@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareGarmentClosures } from "../internal/motion-compiler/garment/prepareGarmentClosures";
+import { AutoMovieMotionGarmentCompiler } from "../compiler/AutoMovieMotionGarmentCompiler";
 
 /** Declares the buttons or the zipper of a garment worked by hand. */
 export namespace AutoMovieMotionGarmentClosures {
@@ -127,7 +127,7 @@ export namespace AutoMovieMotionGarmentClosures {
     | IAutoMovieMotionMovementClothClosure
     | IAutoMovieResult<IState, IAutoMovieConstraintError, null> {
     if (sites !== undefined && mechanism !== undefined)
-      return prepareGarmentClosures(input as IAutoMovieGarmentTopology, sites, mechanism);
+      return AutoMovieMotionGarmentCompiler.closures(input as IAutoMovieGarmentTopology, sites, mechanism);
     return { type: "clothClosure", ...(input as Omit<IAutoMovieMotionMovementClothClosure, "type">) };
   }
 }

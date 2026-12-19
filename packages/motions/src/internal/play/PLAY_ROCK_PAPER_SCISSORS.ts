@@ -1,13 +1,11 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { SelectedSignPhase } from "./SelectedSignPhase";
 
 /** Pump the fist and show the sign from the entered feet or seat. */
 export const PLAY_ROCK_PAPER_SCISSORS: ReturnType<
   typeof AutoMovieMotionCompiler.human<SelectedSignPhase>
-> = prepareBuiltinMotion<SelectedSignPhase>(() =>
-  AutoMovieMotionCompiler.human<SelectedSignPhase>({
+> = AutoMovieMotionCompiler.human<SelectedSignPhase>({
     type: "human",
     timing: { type: "input" },
     base: {
@@ -21,5 +19,4 @@ export const PLAY_ROCK_PAPER_SCISSORS: ReturnType<
         rows: [{ target: "gesture", window: "fromRelax", blend: "smooth" }],
       }),
     },
-  }),
-);
+  });

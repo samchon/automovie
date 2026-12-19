@@ -6,6 +6,7 @@ import type {
   IAutoMovieTrackedRide,
 } from "@automovie/interface";
 
+import { SPAN_THICKNESS } from "./SPAN_THICKNESS";
 import { declareModelSource } from "./declareModelSource";
 
 /** The coarse rails' gauge unless the author states one, metres. */
@@ -16,12 +17,6 @@ const PLATFORM_WIDTH: number = 1.5;
 
 /** The least length of a platform along the track, metres. */
 const PLATFORM_LENGTH: number = 3;
-
-/**
- * A platform's thickness, metres: that of the floors and spans of
- * `AutoMovieArchetypeEnvironment` unless their author states another.
- */
-const PLATFORM_THICKNESS: number = 0.18;
 
 /**
  * A tracked ride with one car, as a declaration for the environment compiler.
@@ -77,7 +72,7 @@ export function declareEnvironmentRide({
           at,
           length: PLATFORM_LENGTH,
           width: PLATFORM_WIDTH,
-          thickness: PLATFORM_THICKNESS,
+          thickness: SPAN_THICKNESS,
           finish: { color: "#b9b4a9" },
         }),
       ),

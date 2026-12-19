@@ -1,11 +1,9 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { DishWashPhase } from "./DishWashPhase";
 
 /** The sponge scrubs the dish out and back on the entered stance. */
 export const DISH_WASH: ReturnType<typeof AutoMovieMotionCompiler.human<DishWashPhase>> =
-  prepareBuiltinMotion<DishWashPhase>(() =>
     AutoMovieMotionCompiler.human<DishWashPhase>({
       type: "human",
       timing: {
@@ -39,5 +37,4 @@ export const DISH_WASH: ReturnType<typeof AutoMovieMotionCompiler.human<DishWash
       base: { type: "entered", props: {} },
       parts: [{ type: "input", operation: "custodyMove", index: 0 }],
       policy: { decisive: "scrubStart", interrupts: HOUSEHOLD_END_CUT },
-    }),
-  );
+    });

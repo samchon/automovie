@@ -10,16 +10,16 @@ import { humanValidationFailure } from "../../human-refusal-diagnostics/humanVal
 import type { IHumanWalkTiming } from "./IHumanWalkTiming";
 
 /**
- * The step times an entrained walk keeps. Walkers holding hands fall into
- * step (Zivotofsky and Hausdorff 2007, J NeuroEng Rehabil 4:28), so each step
- * lifts at the partner's toe-off and lands at its heel strike of the same
- * index, counted from the partner's first toe-off. The partner must walk:
- * each foot lands before the next one lifts.
+ * The steps an entrained walk takes. Walkers holding hands fall into step
+ * (Zivotofsky and Hausdorff 2007, J NeuroEng Rehabil 4:28), so the walk takes
+ * as many steps as the partner, none while the partner stands, and each lifts
+ * at the partner's toe-off and lands at its heel strike of the same index,
+ * counted from the partner's first toe-off. The partner must walk: each foot
+ * lands before the next one lifts.
  */
 export function entrainedTiming(
   context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "subject">,
   partner: IAutoMovieMotionHumanPreparedPart,
-  steps: number,
 ): IAutoMovieResult<IHumanWalkTiming, IAutoMovieMotionError, null> {
   const lifts: number[] = [];
   const lands: number[] = [];
@@ -31,19 +31,12 @@ export function entrainedTiming(
     );
     if (event !== null) (event[1] === "ToeOff" ? lifts : lands).push(time);
   }
-  if (lifts.length !== steps || lands.length !== steps)
-    return humanValidationFailure(context, [{
-      kind: "parameter",
-      axis: "entrain",
-      value: Math.min(lifts.length, lands.length),
-      feasible: null,
-      reason: `the partner's walk takes ${Math.min(lifts.length, lands.length)} steps and this walk ${steps}`,
-      fix: "give both walks ways and strides that take the same number of steps",
-    }]);
   if (
+    lifts.length !== lands.length ||
     lifts.some(
       (lift: number, i: number): boolean =>
-        !(lift < lands[i]!) || (i + 1 < steps && !(lands[i]! < lifts[i + 1]!)),
+        !(lift < lands[i]!) ||
+        (i + 1 < lifts.length && !(lands[i]! < lifts[i + 1]!)),
     )
   )
     return humanValidationFailure(context, [{
@@ -54,6 +47,7 @@ export function entrainedTiming(
       reason: "the partner's toe-offs and heel strikes do not alternate as a walk's",
       fix: "entrain to a complete walk from rest to rest",
     }]);
+  if (lifts.length === 0) return { success: true, value: { lifts, lands } };
   const opening: number = lifts[0]!;
   return {
     success: true,

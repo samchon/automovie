@@ -1,10 +1,8 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { HeldClosurePhase } from "./HeldClosurePhase";
 
 /** Turn and lift a held closure off the vessel the other hand keeps still. */
 export const HELD_CLOSURE: ReturnType<typeof AutoMovieMotionCompiler.human<HeldClosurePhase>> =
-  prepareBuiltinMotion<HeldClosurePhase>(() =>
     AutoMovieMotionCompiler.human<HeldClosurePhase>({
       type: "human",
       timing: {
@@ -32,5 +30,4 @@ export const HELD_CLOSURE: ReturnType<typeof AutoMovieMotionCompiler.human<HeldC
         { type: "input", operation: "custodyMove", index: 1 },
       ],
       policy: { decisive: "opened" },
-    }),
-  );
+    });

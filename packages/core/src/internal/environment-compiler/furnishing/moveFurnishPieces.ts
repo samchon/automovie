@@ -14,11 +14,11 @@ import { placeFurnishPiece } from "./placeFurnishPiece";
  * @returns The pieces by name.
  */
 export function moveFurnishPieces(
-  { stated, set }: IFurnishRow,
+  { stated, set, moves }: IFurnishRow,
   floor: IFurnishFloor,
 ): Map<string, IFurnishPlaced> {
   const placed: Map<string, IFurnishPlaced> = new Map();
-  for (const { number, piece: id, relation } of stated.moves ?? []) {
+  for (const { number, piece: id, relation } of moves) {
     for (const piece of set.order) {
       const own: IAutoMovieEnvironmentRelation = piece.stated.relation;
       const name: string = nameFurnishMember(stated, number, piece.stated.id);
@@ -27,7 +27,7 @@ export function moveFurnishPieces(
           ? placed.get(nameFurnishMember(stated, number, own.piece))
           : undefined;
       const isMoved: boolean = piece.stated.id === id;
-      const elsewhere: boolean = (stated.moves ?? []).some(
+      const elsewhere: boolean = moves.some(
         (other): boolean =>
           other.number === number && other.piece === piece.stated.id,
       );

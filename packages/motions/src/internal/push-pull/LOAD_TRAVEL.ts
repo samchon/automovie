@@ -1,11 +1,9 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { releasedCuts } from "../carrier/releasedCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { LoadTravelPhase } from "./LoadTravelPhase";
 
 /** A walk and the load both hands move with it. */
 export const LOAD_TRAVEL: ReturnType<typeof AutoMovieMotionCompiler.human<LoadTravelPhase>> =
-  prepareBuiltinMotion<LoadTravelPhase>(() =>
     AutoMovieMotionCompiler.human<LoadTravelPhase>({
       type: "human",
       timing: { type: "input" },
@@ -16,5 +14,4 @@ export const LOAD_TRAVEL: ReturnType<typeof AutoMovieMotionCompiler.human<LoadTr
         family: "pushCarrier",
         interrupts: releasedCuts,
       },
-    }),
-  );
+    });

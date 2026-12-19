@@ -6,7 +6,7 @@ Settles and retains a still-ring hang through apparatusHold with the rings appar
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-hangRings supplies the authored hold context and literal rings apparatus name to apparatusHold, which uses cited APPARATUS_SUPPORT data and compiles the support declaration via prepareBuiltinMotion; the compiler resolves ring grip, arm support and body pose.
+hangRings supplies the authored hold context and literal rings apparatus name to apparatusHold, which uses cited APPARATUS_SUPPORT data and binds the support declaration to its module-constant AutoMovieMotionCompiler.human composition; the compiler resolves ring grip, arm support and body pose.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -28,17 +28,10 @@ export function prepareGroupReaction(
       ...clock,
       phases: [
         {
+          // Each member answers the cue they watch after a simple reaction
+          // time of their own, which staggers one group.
           name: "waiting",
-          length: {
-            type: "between",
-            key: "groupReaction.delay",
-            minimum: 0.06,
-            maximum: 0.28,
-            source: {
-              type: "provisional",
-              missing: "how people of one group stagger their reactions",
-            },
-          },
+          length: { type: "latency", sense: "seen", stimulus: "cue" },
           fixed: true,
           event: false,
         },

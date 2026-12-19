@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Overloaded, it names a performer's grip site or bone attachment as a frame target, or returns the Motion compiler's resolved-bone reader for a prop attachment.
+Motion primitive. Given a grip and a performer, it declares the performer's grip socket or worn bone as a frame target. Given a body and a grip, it hands them to the compiler entry point `AutoMovieMotionObjectCompiler.grip` and returns the reader it prepares. That reader gives the attachment's world frame from resolved bones.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The body overload calls `src/internal/motion-compiler/grip/prepareGripFrame.ts#prepareGripFrame`, which prepares the attachment reader through `src/internal/object-grips/bindHumanGripFrame.ts#bindHumanGripFrame`. The target overload calls no helper and returns a literal `site` (`gripLeft`/`gripRight`) or `link` record from the grip description and performer name; neither branch calculates a transform in the primitive.
+The target overload returns a `site` record (`gripLeft` or `gripRight`) or a `link` record built from the caller's grip and performer. The body overload only forwards its arguments to `AutoMovieMotionObjectCompiler.grip`. Neither computes a transform in the primitive.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanObject.prepareGrip: Motion primitive. Overloaded, it names a performer's grip site or bone attachment as a frame target, or returns the Motion compiler's resolved-bone reader for a prop attachment. The public SDK test `packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanApparatus.test.ts` ("ropeTraverse transfers hand over hand and keeps the final grip through its hold") exercises `AutoMovieMotionHumanObject.prepareGrip` directly and asserts that ropeTraverse transfers hand over hand and keeps the final grip through its hold.
+AutoMovieMotionHumanObject.prepareGrip names a hand's grip socket, or a worn bone in place of it. On a body, it reads a socket on its hand with the hand bone's world turn, and a worn bone at that bone's own world frame. The public SDK test "object prepareGrip names the grip socket or the worn bone, and reads the socket on the hand bone with its turn" in `packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts` checks this. It checks the `gripLeft` site target of performer `b` and the `head` link target. On the bones of a standing performer played through `AutoMovieMotionHumanPerformance`, it checks that each socket carries its own hand's world rotation. Each socket lies away from its hand bone's origin and nearer to that hand than to the other one. The `head` grip reads the head bone's own world frame.

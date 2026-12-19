@@ -39,15 +39,8 @@ export function createRakeArchetype(
   const head: number = 0.03;
   const tines: number = 0.08;
   const radius: number = 0.014;
-  // A hoe's 10 cm blade tops out with the head and stands on the origin, so its
-  // head is raised by what the blade reaches below it.
+  // A hoe's 10 cm blade tops out with the head.
   const blade: number = hoe ? 0.1 : 0.01;
-  const lift: number = hoe ? blade - head : 0;
-  // The hands' bar is the handle above the head.
-  const bare: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -lift - head }] },
-    values,
-  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: hoe ? "a hoe" : "a garden rake",
@@ -79,7 +72,8 @@ export function createRakeArchetype(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: lift } },
+        // Raised until the blade under the head stands on the origin.
+        parent: { part: null, stands: { part: "tines", align: { y: "min" } } },
         child: { part: "head", align: { y: "min" } },
       },
       {
@@ -113,7 +107,13 @@ export function createRakeArchetype(
         },
         grip: "two-hand",
         aperture: 2 * radius,
-        length: bare,
+        // The hands' bar is the handle above the head.
+        length: {
+          between: [
+            { part: "handle", align: { y: "min" } },
+            { part: "handle", align: { y: "max" } },
+          ],
+        },
       },
     ],
     physics: { mass, material: "steel" },

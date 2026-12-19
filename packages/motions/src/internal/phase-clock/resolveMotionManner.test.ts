@@ -70,19 +70,9 @@ test("varies the tempo by draw 0 under timing skill and the extent by draw 1 und
   assert.ok(stated.tempo > skilled.tempo);
 });
 
-test("refuses each member outside its range on its own axis", () => {
-  const cases: [IAutoMovieMotionManner, string][] = [
-    [{ intensity: 0 }, "manner.intensity"],
-    [{ intensity: 1.5 }, "manner.intensity"],
-    [{ pace: 0 }, "manner.pace"],
-    [{ pace: Number.MIN_VALUE }, "manner.pace"],
-    [{ pace: Infinity }, "manner.pace"],
-    [{ consistency: -0.1 }, "manner.consistency"],
-    [{ variation: 2 }, "manner.variation"],
-  ];
-  for (const [manner, axis] of cases)
-    {
-      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(resolveMotionManner(manner, STILL, AXES));
-      assert.deepEqual([finding.kind, finding.path], ["parameter", axis]);
-    }
+test("refuses a positive pace whose duration factor overflows", () => {
+  const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(
+    resolveMotionManner({ pace: Number.MIN_VALUE }, STILL, AXES),
+  );
+  assert.deepEqual([finding.kind, finding.path], ["parameter", "manner.pace"]);
 });

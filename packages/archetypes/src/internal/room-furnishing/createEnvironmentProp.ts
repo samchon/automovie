@@ -5,7 +5,7 @@ import type {
   IAutoMoviePropSpec,
 } from "@automovie/interface";
 
-import { furnishingSource } from "./furnishingSource";
+import { declareModelSource } from "../environment-declaration/declareModelSource";
 
 /**
  * Make a placeable environment prop from a model and its declared affordances.
@@ -29,7 +29,7 @@ export function createEnvironmentProp(
 ): IAutoMovieEnvironmentObject {
   return {
     type: "object",
-    model: furnishingSource(props.model),
+    model: declareModelSource(props.model),
     prop: {
       articulation: props.articulation ?? null,
       ...(props.placement === undefined ? {} : { placement: props.placement }),

@@ -8,13 +8,12 @@ import type {
   IAutoMovieRenderSubject,
   IAutoMovieSemanticMaskEntry,
   IAutoMovieSpace,
-  IAutoMovieTessellation,
 } from "@automovie/interface";
 
 import { AutoMovieCoreIndexBytes } from "../../render/AutoMovieCoreIndexBytes";
 import { AutoMovieCoreNormalBytes } from "../../render/AutoMovieCoreNormalBytes";
 import { AutoMovieCorePositionBytes } from "../../render/AutoMovieCorePositionBytes";
-import { tessellateSurface } from "../primitive-meshing/tessellateSurface";
+import { tessellateSpace } from "../primitive-meshing/tessellateSpace";
 import { measureRenderModel } from "./measureRenderModel";
 import { prepareRenderModelCitations } from "./prepareRenderModelCitations";
 
@@ -94,8 +93,7 @@ export function measureInventoryPopulation(
     let groundTriangles: number = 0;
     let groundVertices: number = 0;
     let groundDraws: number = 0;
-    for (const surface of space.surfaces) {
-      const mesh: IAutoMovieTessellation | null = tessellateSurface(surface);
+    for (const mesh of tessellateSpace(space)) {
       if (mesh === null) continue;
       ++groundDraws;
       groundTriangles += mesh.indices.length / 3;

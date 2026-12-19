@@ -6,7 +6,7 @@ Shimmies along a ledge through ledgeShimmy, which declares old and next grip con
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-ledgeShimmy selects the following side through OTHER_SIDE, lays out literal support contacts and authored phase parameters, and compiles with prepareBuiltinMotion and LEDGE_SHIMMY_CUTS; the compiler solves the hand transfers and body support.
+ledgeShimmy selects the following side through OTHER_SIDE, lays out literal support contacts and authored phase parameters, and binds them to its module-constant AutoMovieMotionCompiler.human composition with LEDGE_SHIMMY_CUTS; the compiler solves the hand transfers and body support.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

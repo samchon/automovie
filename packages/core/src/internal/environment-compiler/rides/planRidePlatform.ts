@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { orientBox } from "../../mesh-separation/orientBox";
+import { ANGULAR } from "../../model-compiler/shapes/ANGULAR";
 import { preparePoint } from "../../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../../rigid-transforms/transform/compose";
 import { of } from "../../rigid-transforms/transform/of";
@@ -78,7 +79,13 @@ export function planRidePlatform(
     lateral.x * carSide.x + lateral.y * carSide.y + lateral.z * carSide.z;
   const crossY: number = lateral.z * forward.x - lateral.x * forward.z;
   let accepted: boolean = true;
-  if (Math.abs(alignment) < 1 - ENVIRONMENT_TOUCH || crossY >= 0) {
+  // The sine between the two unit sides.
+  const askew: number = Math.hypot(
+    lateral.y * carSide.z - lateral.z * carSide.y,
+    lateral.z * carSide.x - lateral.x * carSide.z,
+    lateral.x * carSide.y - lateral.y * carSide.x,
+  );
+  if (askew > ANGULAR || crossY >= 0) {
     accepted = false;
     report({
       kind: "parameter",

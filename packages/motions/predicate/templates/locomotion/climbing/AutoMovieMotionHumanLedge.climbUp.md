@@ -6,7 +6,7 @@ Calls ledgeAscend with the climb-up family and standing ending, composing the au
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-climbUp delegates to ledgeAscend, which only maps the authored frames and poses into literal support contacts and keys, uses OTHER_SIDE for the trailing foot and compiles through prepareBuiltinMotion; the compiler resolves the mantle and stand.
+climbUp delegates to ledgeAscend, which only maps the authored frames and poses into literal support contacts and keys, uses OTHER_SIDE for the trailing foot and binds them to its module-constant AutoMovieMotionCompiler.human composition; the compiler resolves the mantle and stand.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

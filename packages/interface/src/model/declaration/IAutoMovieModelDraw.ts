@@ -3,6 +3,7 @@ import type { IAutoMovieModelBand } from "./IAutoMovieModelBand";
 import type { IAutoMovieModelChoice } from "./IAutoMovieModelChoice";
 import type { IAutoMovieModelConstraint } from "./IAutoMovieModelConstraint";
 import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
+import type { IAutoMovieModelLimit } from "./IAutoMovieModelLimit";
 
 /**
  * The dimensions and discrete choices that decide a variant.
@@ -37,6 +38,12 @@ export interface IAutoMovieModelDraw<
 
   /** Ranges every variant shares. */
   bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
+
+  /**
+   * Ranges of author values that are never drawn. A dimension has a limit or a
+   * band, figure or law, never both.
+   */
+  limits?: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit>>>;
 
   /** The discrete choices by axis, such as `kind` or `size`. */
   choices?: {

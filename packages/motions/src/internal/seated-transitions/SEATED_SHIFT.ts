@@ -1,13 +1,11 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Shift along the seat, open to a rise or another shift once reseated. */
 export const SEATED_SHIFT: ReturnType<
   typeof AutoMovieMotionCompiler.human<"prepare" | "seatOff" | "seatContact">
-> = prepareBuiltinMotion<"prepare" | "seatOff" | "seatContact">(() =>
-  AutoMovieMotionCompiler.human<"prepare" | "seatOff" | "seatContact">({
+> = AutoMovieMotionCompiler.human<"prepare" | "seatOff" | "seatContact">({
     type: "human",
     timing: { type: "input" },
     base: { type: "input", operation: "scoot", index: 0 },
@@ -24,5 +22,4 @@ export const SEATED_SHIFT: ReturnType<
       }),
       yields: UPPER_BODY_YIELDS,
     },
-  }),
-);
+  });

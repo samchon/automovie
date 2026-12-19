@@ -10,4 +10,4 @@ Spreads the literal STRIKE_ROWS.jab.params preset over the authored params and f
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStrike.jab: Composes the lead-hand straight jab through the punch template with the authored row preset; the compiler solves the arm strike and recovery. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.lexicon.test.ts` ("strike row %s prepares its named blow and reports the hit events", row `jab`) exercises `AutoMovieMotionHumanStrike.jab` directly and asserts that strike row jab prepares its named blow and reports the hit events.
+AutoMovieMotionHumanStrike.jab: Composes the lead-hand straight jab through the punch template with the authored row preset; the compiler solves the arm strike and recovery. The feature case `strike-row-jab` in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` throws it at the chin of a partner 0.9 m ahead and requires `launch`, `impact` and `recovered` in that order, the left fist on the chin at `impact`, and the left elbow bent 5 to 25 degrees there, the straight's landing band.

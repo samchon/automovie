@@ -24,12 +24,14 @@ export function declareWindow(
     IWindowChoices
   >,
   id: string | undefined,
-  fractureEnergy: number | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWindow.Affordance,
   AutoMovieArchetypeWindow.Dimension
 > {
   const { kind } = dimensions.choices;
+  // Absent when the author leaves the pane uncalibrated.
+  const fractureEnergy: number | undefined =
+    dimensions.values.fractureEnergy;
   const { width, height, sillHeight, handleHeight, swing, travel, mass } =
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeWindow.Dimension, number>

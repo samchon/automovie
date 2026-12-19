@@ -121,14 +121,14 @@ export function reachFeatures(): readonly IMotionFeatureCase[] {
           recovery: 0.4,
         },
       }).node,
-      promises: [{ type: "refuse", axis: "target" }],
+      promises: [{ type: "refuse", axis: "operands[0].props.target" }],
     },
     {
       name: "reach-beyond-the-arm",
       performers: [{ subject: "a", body: "m-average" }],
       props: [crate(FAR)],
       composition: takeByHandle(),
-      promises: [{ type: "refuse", axis: "leans[0].goal.target" }],
+      promises: [{ type: "refuse", axis: "groups[0][0].props.leans[0].goal.target" }],
     },
   ];
 }

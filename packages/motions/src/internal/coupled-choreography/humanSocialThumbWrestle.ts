@@ -21,7 +21,7 @@ export function humanSocialThumbWrestle(): IAutoMovieMotionHumanMutual<
       cast: Readonly<Record<HumanMutualPairRole, string>>,
     ): IAutoMovieMotionHumanMutual.IAct => ({
       name: "handshake",
-      params: { partner: role === "one" ? cast.other : cast.one, pumps: 5 },
+      params: { partner: role === "one" ? cast.other : cast.one, count: 5 },
     }),
   };
 }

@@ -276,17 +276,19 @@ export function prepareSupportInterval(
     lowest ??= prepareLowestHumanColliders(body);
     return posture.root.y - lowest(floorShapes.posing(display(posture)));
   }
-  const legLowest: WeakMap<
+  // Each held-legs reader's lowest points and seeds by posture, held by this
+  // preparation for as long as it lives, as `pinFloorCache` is.
+  const legLowest: Map<
     IPrepareSupportHeldLegsReader,
     Map<IAutoMovieMotionHumanPosture, number>
-  > = new WeakMap();
-  const legSeeds: WeakMap<
+  > = new Map();
+  const legSeeds: Map<
     IPrepareSupportHeldLegsReader,
     Map<
       IAutoMovieMotionHumanPosture,
       IAutoMovieMotionHumanResolveHumanPosture.INear
     >
-  > = new WeakMap();
+  > = new Map();
   const preparedRepeats: Array<{
     a: IAutoMovieMotionHumanPosture;
     b: IAutoMovieMotionHumanPosture;

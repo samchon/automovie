@@ -1,10 +1,8 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { WheelReseatPhase } from "./WheelReseatPhase";
 
 /** Withdraw and remount the held wheel over the entered support. */
 export const WHEEL_RESEAT: ReturnType<typeof AutoMovieMotionCompiler.human<WheelReseatPhase>> =
-  prepareBuiltinMotion<WheelReseatPhase>(() =>
     AutoMovieMotionCompiler.human<WheelReseatPhase>({
       type: "human",
       timing: {
@@ -44,5 +42,4 @@ export const WHEEL_RESEAT: ReturnType<typeof AutoMovieMotionCompiler.human<Wheel
       base: { type: "entered", props: {} },
       parts: [{ type: "input", operation: "custodyPlace", index: 0 }],
       policy: { decisive: "mounted", family: "reseatWheel" },
-    }),
-  );
+    });

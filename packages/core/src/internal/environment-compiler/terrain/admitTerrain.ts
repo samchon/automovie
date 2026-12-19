@@ -2,11 +2,9 @@ import type {
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentGrade,
   IAutoMovieEnvironmentGroundPoint,
-  IAutoMovieEnvironmentHeight,
   IAutoMovieEnvironmentOutline,
   IAutoMovieEnvironmentPad,
   IAutoMovieEnvironmentPath,
-  IAutoMovieEnvironmentPathPoint,
   IAutoMovieEnvironmentPlanting,
   IAutoMovieEnvironmentRelief,
   IAutoMovieEnvironmentSpecies,
@@ -41,8 +39,10 @@ export function admitTerrain(
   context: IEnvironmentDraftContext,
 ): ITerrainPlan | null {
   let admitted: boolean = true;
+  let findings: number = 0;
   const report = (finding: IEnvironmentFinding): void => {
     admitted = false;
+    findings += 1;
     context.report(finding);
   };
   const number = (
@@ -103,22 +103,8 @@ export function admitTerrain(
       const path: string = `pads.${source.id}`;
       name(path, source.id, padNames);
       grade(`${path}.grade`, source.grade);
-      if (source.height !== undefined) height(`${path}.height`, source.height);
-      const areaType: unknown = source.area.type;
-      if (areaType === "entry") return { source, area: null };
-      if (areaType !== "outline") {
-        report({
-          kind: "parameter",
-          axis: `${path}.area.type`,
-          value: areaType,
-          reason: `"${String(areaType)}" is no pad area`,
-          fix: 'state an "outline" or an "entry"',
-        });
-        return { source, area: null };
-      }
-      const { outline } = source.area as {
-        readonly outline: IAutoMovieEnvironmentOutline;
-      };
+      if (source.area.type === "entry") return { source, area: null };
+      const { outline } = source.area;
       if (outline.type === "polygon" && (outline.holes ?? []).length !== 0)
         report({
           kind: "parameter",
@@ -151,33 +137,12 @@ export function admitTerrain(
         reason: `a path runs between points, and it states ${source.points.length}`,
         fix: "state at least two",
       });
-    source.points.forEach(
-      (point: IAutoMovieEnvironmentPathPoint, i: number): void => {
-        const pointType: unknown = point.type;
-        if (point.type === "anchor") return;
-        if (pointType !== "local") {
-          report({
-            kind: "parameter",
-            axis: `${path}.points.${i}.type`,
-            value: pointType,
-            reason: `"${String(pointType)}" is no path point`,
-            fix: 'state a "local" point or an "anchor"',
-          });
-          return;
-        }
-        number(`${path}.points.${i}.x`, point.x, PLACE);
-        number(`${path}.points.${i}.z`, point.z, PLACE);
-        if (point.height !== undefined)
-          number(`${path}.points.${i}.height`, point.height, PLACE);
-      },
-    );
   }
   const waterNames: Set<string> = new Set();
   const waters: ITerrainPlan["waters"] = (content.water ?? []).flatMap(
     (source): ITerrainPlan["waters"] => {
       const path: string = `water.${source.id}`;
       name(path, source.id, waterNames);
-      number(`${path}.height`, source.height, PLACE);
       grade(`${path}.grade`, source.grade);
       finish(`${path}.finish`, source.finish);
       return plan(path, source);
@@ -185,13 +150,8 @@ export function admitTerrain(
   );
   const amenityNames: Set<string> = new Set();
   (content.amenities ?? []).forEach(
-    ({ id, at, heading }: IAutoMovieEnvironmentGroundPoint): void => {
-      const path: string = `amenities.${id}`;
-      name(path, id, amenityNames);
-      number(`${path}.at.x`, at.x, PLACE);
-      number(`${path}.at.z`, at.z, PLACE);
-      number(`${path}.heading`, heading ?? 0, { ...PLACE, unit: "deg" });
-    },
+    ({ id }: IAutoMovieEnvironmentGroundPoint): void =>
+      name(`amenities.${id}`, id, amenityNames),
   );
   const regionNames: Set<string> = new Set();
   const regions: ITerrainPlan["regions"] = (content.regions ?? []).flatMap(
@@ -211,8 +171,10 @@ export function admitTerrain(
     },
   );
   const plantingNames: Set<string> = new Set();
-  const plantings: readonly ITerrainPlanting[] = (content.plantings ?? []).map(
-    (source: IAutoMovieEnvironmentPlanting): ITerrainPlanting => {
+  const plantings: readonly ITerrainPlanting[] = (
+    content.plantings ?? []
+  ).flatMap(
+    (source: IAutoMovieEnvironmentPlanting): ITerrainPlanting[] => {
       name(
         `plantings.${source.id}`,
         source.id,
@@ -237,38 +199,8 @@ export function admitTerrain(
     return planned === null ? [] : [{ source, area: planned }];
   }
 
-  function height(path: string, value: IAutoMovieEnvironmentHeight): void {
-    const type: unknown = value.type;
-    if (value.type === "local") number(`${path}.height`, value.height, PLACE);
-    else if (type !== "anchor")
-      report({
-        kind: "parameter",
-        axis: `${path}.type`,
-        value: type,
-        reason: `"${String(type)}" is no height source`,
-        fix: 'state a "local" height or an "anchor"',
-      });
-  }
-
   function relief(value: IAutoMovieEnvironmentRelief): void {
-    const type: unknown = value.type;
-    if (type !== "plane" && type !== "noise") {
-      number("relief.height", value.height ?? 0, PLACE);
-      report({
-        kind: "parameter",
-        axis: "relief.type",
-        value: type,
-        reason: `"${String(type)}" is no relief`,
-        fix: 'state a "plane" or "noise" relief',
-      });
-      return;
-    }
-    number("relief.height", value.height ?? 0, PLACE);
-    if (value.type === "plane") {
-      number("relief.risePerX", value.risePerX ?? 0, { ...PLACE, unit: "" });
-      number("relief.risePerZ", value.risePerZ ?? 0, { ...PLACE, unit: "" });
-      return;
-    }
+    if (value.type === "plane") return;
     number("relief.amplitude", value.amplitude, SIZE);
     number("relief.wavelength", value.wavelength, SIZE);
     number("relief.octaves", value.octaves, {
@@ -285,61 +217,12 @@ export function admitTerrain(
     });
   }
 
-  function planting(source: IAutoMovieEnvironmentPlanting): ITerrainPlanting {
+  function planting(source: IAutoMovieEnvironmentPlanting): ITerrainPlanting[] {
     const path: string = `plantings.${source.id}`;
+    const before: number = findings;
     const variation: number = source.variation ?? 1;
-    const lean: number =
-      source.lean !== undefined &&
-      Number.isFinite(source.lean.most) &&
-      source.lean.most >= 0 &&
-      source.lean.most < 90
-        ? source.lean.most
-        : 0;
-    const widestShare = (one: IAutoMovieEnvironmentSpecies): number => {
-      if (one.trunks !== undefined) {
-        if (
-          one.width !== undefined ||
-          !Number.isFinite(variation) ||
-          variation < 0 ||
-          variation > 1 ||
-          !Number.isFinite(one.trunk) ||
-          !(one.trunk > 0) ||
-          !Number.isFinite(one.trunks.least) ||
-          !Number.isFinite(one.trunks.most) ||
-          !(one.trunks.least > 0) ||
-          one.trunks.most < one.trunks.least
-        )
-          return 1;
-        return 1 + variation * (one.trunks.most / one.trunk - 1);
-      }
-      return one.width !== undefined &&
-        Number.isFinite(one.width.most) &&
-        one.width.most > 0
-        ? one.width.most
-        : 1;
-    };
-    // Absent, the widest trunk at its scale, width and lean: no two trunks
-    // overlap at that distance, as each radius is at most half of it. No source
-    // gives a spacing.
-    const spacing: number =
-      source.spacing ??
-      Math.max(
-        0,
-        ...source.species.map(
-          (one): number =>
-            (one.trunk * (one.scale ?? 1) * widestShare(one)) /
-            Math.cos((lean * Math.PI) / 180),
-        ),
-      );
-    const comparable: boolean = source.species.every(
-      ({ trunk, scale = 1 }): boolean =>
-        Number.isFinite(trunk) &&
-        trunk >= 0 &&
-        Number.isFinite(scale) &&
-        scale > 0,
-    );
-    if (source.spacing !== undefined || (source.species.length !== 0 && comparable))
-      number(`${path}.spacing`, spacing, SIZE);
+    if (source.spacing !== undefined)
+      number(`${path}.spacing`, source.spacing, SIZE);
     number(`${path}.variation`, variation, { minimum: 0, maximum: 1, unit: "" });
     if (source.count !== undefined)
       number(`${path}.count`, source.count, {
@@ -455,8 +338,7 @@ export function admitTerrain(
       },
     );
     if (source.lean !== undefined) {
-      const { toward, most, spread = 0 } = source.lean;
-      number(`${path}.lean.toward`, toward, { ...PLACE, unit: "deg" });
+      const { most, spread = 0 } = source.lean;
       number(`${path}.lean.most`, most, {
         minimum: 0,
         maximum: 90,
@@ -469,32 +351,40 @@ export function admitTerrain(
         unit: "deg",
       });
     }
-    const areaType: unknown = source.area.type;
-    if (
-      areaType !== "disk" &&
-      areaType !== "rectangle" &&
-      areaType !== "polygon"
-    ) {
-      report({
-        kind: "parameter",
-        axis: `${path}.area.type`,
-        value: areaType,
-        reason: `"${String(areaType)}" is no planting area`,
-        fix: 'state a "disk" or an outline',
-      });
-      return { source, species, spacing, area: null };
-    }
+    let planned: ITerrainArea | null = null;
     if (source.area.type !== "disk")
-      return {
-        source,
-        species,
-        spacing,
-        area: area(`${path}.area`, source.area),
-      };
-    number(`${path}.area.center.x`, source.area.center.x, PLACE);
-    number(`${path}.area.center.z`, source.area.center.z, PLACE);
-    number(`${path}.area.radius`, source.area.radius, SIZE);
-    return { source, species, spacing, area: null };
+      planned = area(`${path}.area`, source.area);
+    else number(`${path}.area.radius`, source.area.radius, SIZE);
+    if (findings !== before || species.length !== source.species.length)
+      return [];
+    if (source.spacing !== undefined)
+      return [{ source, species, spacing: source.spacing, area: planned }];
+    // The widest trunk at its scale, width and lean: no two trunks overlap at
+    // that distance, as each radius is at most half of it. No source gives a
+    // spacing: infinigen 3a33ea7191 (generate_nature.py, choose_forest_params,
+    // read by add_trees) draws distance_min from uniform(1, 2.5) apart from any
+    // trunk, and neither the Terrain3D ea9067bfce instancer nor ProcThreeTree
+    // 68fe2ed881 places by one.
+    const lean: number = source.lean?.most ?? 0;
+    const spacing: number = Math.max(
+      ...species.map(
+        ({ source: one, width }: ITerrainSpecies): number =>
+          (one.trunk * (one.scale ?? 1) * (width?.most ?? 1)) /
+          Math.cos((lean * Math.PI) / 180),
+      ),
+    );
+    // samplePoissonDisk takes a distance above zero: at zero its cells have no
+    // side and its grid no end. Each trunk may be zero, so the widest may be.
+    if (spacing > 0) return [{ source, species, spacing, area: planned }];
+    report({
+      kind: "parameter",
+      axis: `${path}.spacing`,
+      value: spacing,
+      reason:
+        "the widest trunk, which stands in for an absent spacing, is zero, as every species states a trunk of 0",
+      fix: "state a spacing, or a trunk above zero",
+    });
+    return [];
   }
 }
 
@@ -511,6 +401,3 @@ const RATE: Range = { minimum: 0, maximum: null, unit: "", open: "minimum" };
 
 /** A share above zero. */
 const SHARE: Range = { minimum: 0, maximum: null, unit: "", open: "minimum" };
-
-/** Any finite number. */
-const PLACE: Range = { minimum: null, maximum: null, unit: "m" };

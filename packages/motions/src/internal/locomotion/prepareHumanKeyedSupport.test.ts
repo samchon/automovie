@@ -20,6 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { STOOD_POSTURE } from "../base/STOOD_POSTURE";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
@@ -362,6 +363,52 @@ describe("prepareHumanKeyedSupport", () => {
     assert.ok(!result.success);
     assert.equal(result.errors[0]!.axis, "contacts[0].load.share");
   });
+
+  test.each(["static", "free"] as const)(
+    "leans the upper back onto a wall behind the soles (%s balance)",
+    (balance) => {
+      assert.ok(lean(1.3, balance).success);
+    },
+  );
+
+  test("refuses a wall above the back's reach, at the contact's target", () => {
+    // The target is the point the back's datum bears on, and planted soles
+    // cannot lift that datum above standing: a lean only lowers it.
+    const result = lean(1.45, "free");
+    assert.ok(!result.success);
+    assert.deepEqual(
+      [...new Set(result.errors.map(({ axis }) => axis))],
+      ["contacts[2].target"],
+    );
+  });
+
+  /** Bear the upper back on a wall 0.2 m behind the soles, at a height. */
+  function lean(
+    height: number,
+    balance: "static" | "free",
+  ): ReturnType<typeof support> {
+    // The wall's surface faces the body's back: its +Y turned onto +Z.
+    const wall = {
+      type: "world",
+      transform: {
+        position: { x: 0, y: height, z: -0.2 },
+        rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+      },
+    } as const;
+    const leaned = { ...STOOD_POSTURE, pitch: -8 };
+    return support({
+      contacts: [
+        foot("left"),
+        foot("right"),
+        { effector: { type: "back" }, target: wall, start: "leave", end: "land" },
+      ],
+      keys: [
+        { time: "leave", posture: leaned, stop: true },
+        { time: "land", posture: leaned, stop: true },
+      ],
+      balance,
+    });
+  }
 
   function foot(side: "left" | "right") {
     return { effector: { type: "foot", side } } as const;

@@ -11,16 +11,12 @@ import type {
 
 import { declareHumanBeatSequence } from "../../../../internal/beat-clock/declareHumanBeatSequence";
 import { AutoMovieMotionTimingCompiler } from "../../../../compiler/AutoMovieMotionTimingCompiler";
-import { prepareHumanBeatSequence } from "../../../../internal/beat-clock/prepareHumanBeatSequence";
 import { declareHumanReachPhases } from "../../../../internal/phase-clock/declareHumanReachPhases";
 import { declareRepeatedHumanPhases } from "../../../../internal/phase-clock/declareRepeatedHumanPhases";
 import { fitHumanPhaseDuration } from "../../../../internal/phase-clock/fitHumanPhaseDuration";
 import { partitionHumanPhaseDuration } from "../../../../internal/phase-clock/partitionHumanPhaseDuration";
-import { prepareAuthoredHumanPhase } from "../../../../internal/phase-clock/prepareAuthoredHumanPhase";
-import { prepareAuthoredHumanPhaseSequenceResult } from "../../../../internal/phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { readHumanPhasePause } from "../../../../internal/phase-clock/readHumanPhasePause";
 import { readHumanPhaseSpan } from "../../../../internal/phase-clock/readHumanPhaseSpan";
-import { repeatHumanPhases } from "../../../../internal/phase-clock/repeatHumanPhases";
 
 /**
  * Times a person's action: lays out its phases on one clock, so every part of
@@ -28,12 +24,9 @@ import { repeatHumanPhases } from "../../../../internal/phase-clock/repeatHumanP
  *
  * Declare the timing for a composition with `of(spec)` or
  * `sequenceResult(props)`, and name its instants, never seconds, in every
- * operand. Or prepare the clock now with `of(context, spec)` or
- * `sequenceResult(context, props)` and read it through its members: `time`
- * for an instant's second, `ratio` for minimum-jerk progress between two
- * instants, `influence` for a modifier's weight window, and `shape` for a
- * value keyed at instants. Use `of` for one reach to a contact and back, and
- * `sequenceResult` for any other shape.
+ * operand. The compiler lays the clock out when it prepares the action. Use
+ * `of` for one reach to a contact and back, and `sequenceResult` for any
+ * other shape.
  *
  * A phase's length may be seconds, a movement the performer times (aimed or in
  * free space), a length scaled by the body, a skill range, the time another
@@ -51,18 +44,6 @@ import { repeatHumanPhases } from "../../../../internal/phase-clock/repeatHumanP
  *     approach: { type: "transport", reach: 0.4 },
  *     hold: 0.5,
  *   });
- *
- * @example
- *   const prepared: IAutoMovieResult<
- *     IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanPhases.Instant>,
- *     IAutoMovieMotionError,
- *     null
- *   > = AutoMovieMotionHumanPhases.of(context, {
- *     approach: { type: "transport", reach: 0.4 },
- *     hold: 0.5,
- *   });
- *   if (!prepared.success) return prepared;
- *   const contact: number = prepared.value.time("contact");
  */
 export namespace AutoMovieMotionHumanPhases {
   /**
@@ -81,58 +62,8 @@ export namespace AutoMovieMotionHumanPhases {
   ): IAutoMovieMotionHumanSequenceTiming<
     IAutoMovieMotionHumanPhases.ReachPhase,
     Alias
-  >;
-
-  /**
-   * Lays out one reach to a contact and back on one clock now: an optional
-   * wait, the approach, a hold and the release.
-   *
-   * The release takes the approach's length when absent; the wait and the
-   * hold are none when absent. The instants are `start`, `approach`,
-   * `contact`, `release` and `end`, the clock phrase's `strokeStart`, `stroke`
-   * and `strokeEnd` by their other names; each of `names` is one more name for
-   * its instant and one more event.
-   *
-   * @param context The action's context, whose performer, manner draws and
-   *   tempo time the moving phases.
-   * @param spec The phases.
-   * @returns The phases or the findings for a negative length
-   *   (axis `spec.<phase>`), a scaled `duration` below zero or `reference` at
-   *   or below zero (axis `spec.<phase>.<field>`), when every length is 0
-   *   (axis `spec`), on a name that repeats an instant (axis
-   *   `spec.names.<instant>`), or on a cycle span that does not close after it
-   *   opens (axis `spec.<phase>.end`); `participant` on a cycle span whose
-   *   entity or cycle the context cannot read, or whose cycle stops first.
-   */
-  export function of<Alias extends string = never>(
-    context: IAutoMovieMotionHumanActionContext,
-    spec: IAutoMovieMotionHumanPhases.ISpec<Alias>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanPhases.Instant | Alias>,
-    IAutoMovieMotionError,
-    null
-  >;
-
-  export function of<Alias extends string = never>(
-    ...args:
-      | [spec: IAutoMovieMotionHumanPhases.ISpec<Alias>]
-      | [
-          context: IAutoMovieMotionHumanActionContext,
-          spec: IAutoMovieMotionHumanPhases.ISpec<Alias>,
-        ]
-  ):
-    | IAutoMovieMotionHumanSequenceTiming<
-        IAutoMovieMotionHumanPhases.ReachPhase,
-        Alias
-      >
-    | IAutoMovieResult<
-        IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanPhases.Instant | Alias>,
-        IAutoMovieMotionError,
-        null
-      > {
-    return args.length === 1
-      ? declareHumanReachPhases<Alias>(args[0])
-      : prepareAuthoredHumanPhase<Alias>(args[0], args[1]);
+  > {
+    return declareHumanReachPhases<Alias>(spec);
   }
 
   /**
@@ -151,61 +82,8 @@ export namespace AutoMovieMotionHumanPhases {
     Alias extends string = never,
   >(
     props: IAutoMovieMotionHumanPhases.ISequence<Name, Alias>,
-  ): IAutoMovieMotionHumanSequenceTiming<Name, Alias>;
-
-  /**
-   * Lays out named phases in order on one clock now.
-   *
-   * For a single phase named `hold`, use `start: "hold", end: "end"`. Each
-   * phase name marks its opening; `start` opens the first and `end` closes the
-   * last, so the instants are the running sum of the lengths. The manner
-   * scales the moving phases by its tempo and the `still` phases by its hold
-   * factor; a `fixed` phase keeps its seconds.
-   *
-   * @param context The action's context, whose performer, manner draws and
-   *   tempo time the moving phases.
-   * @param props The phases in order.
-   * @returns The phases, whose instants are the given names, `start`, `end`
-   *   and the added names. Failure carries no clock. A `parameter` finding
-   *   identifies a repeated or reserved name (axis `phases[i].name`), a
-   *   negative length (axis `phases[i].length`), phases of no length at all
-   *   (axis `phases`), a name that repeats an instant (axis
-   *   `names.<instant>`), a cycle span that does not close after it opens, or
-   *   a phase pinned to end before it opens; `participant` on a cycle span
-   *   whose entity or cycle the context cannot read.
-   */
-  export function sequenceResult<
-    Name extends string,
-    Alias extends string = never,
-  >(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanPhases.ISequence<Name, Alias>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPhases<Name | "start" | "end" | Alias>,
-    IAutoMovieMotionError,
-    null
-  >;
-
-  export function sequenceResult<
-    Name extends string,
-    Alias extends string = never,
-  >(
-    ...args:
-      | [props: IAutoMovieMotionHumanPhases.ISequence<Name, Alias>]
-      | [
-          context: IAutoMovieMotionHumanActionContext,
-          props: IAutoMovieMotionHumanPhases.ISequence<Name, Alias>,
-        ]
-  ):
-    | IAutoMovieMotionHumanSequenceTiming<Name, Alias>
-    | IAutoMovieResult<
-        IAutoMovieMotionHumanPhases<Name | "start" | "end" | Alias>,
-        IAutoMovieMotionError,
-        null
-      > {
-    return args.length === 1
-      ? { type: "sequence", props: args[0] }
-      : prepareAuthoredHumanPhaseSequenceResult<Name, Alias>(args[0], args[1]);
+  ): IAutoMovieMotionHumanSequenceTiming<Name, Alias> {
+    return { type: "sequence", props };
   }
 
   /**
@@ -279,46 +157,8 @@ export namespace AutoMovieMotionHumanPhases {
    */
   export function repeat<Value>(
     props: IAutoMovieMotionHumanPhases.IRepeatedSpec<Value>,
-  ): IAutoMovieMotionHumanPhases.IRepeatedTiming<Value>;
-
-  /**
-   * Prepare numbered events and advancing keys for repeated authored legs now.
-   *
-   * Each arrival can hold its value until the next departure. Keys that do
-   * not advance beyond the preceding authored key are excluded after timing.
-   *
-   * @param context The action's context, which times the legs.
-   * @param props The bookends, the legs and their count.
-   * @returns The clock and its keys, or a `parameter` finding on a count that
-   *   is no whole number of at least 1, a negative hold or the sequence's own
-   *   findings.
-   */
-  export function repeat<Value>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanPhases.IRepeatedSpec<Value>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPhases.IRepeated<Value>,
-    IAutoMovieMotionError,
-    null
-  >;
-
-  export function repeat<Value>(
-    ...args:
-      | [props: IAutoMovieMotionHumanPhases.IRepeatedSpec<Value>]
-      | [
-          context: IAutoMovieMotionHumanActionContext,
-          props: IAutoMovieMotionHumanPhases.IRepeatedSpec<Value>,
-        ]
-  ):
-    | IAutoMovieMotionHumanPhases.IRepeatedTiming<Value>
-    | IAutoMovieResult<
-        IAutoMovieMotionHumanPhases.IRepeated<Value>,
-        IAutoMovieMotionError,
-        null
-      > {
-    return args.length === 1
-      ? declareRepeatedHumanPhases<Value>(args[0])
-      : repeatHumanPhases<Value>(args[0], args[1]);
+  ): IAutoMovieMotionHumanPhases.IRepeatedTiming<Value> {
+    return declareRepeatedHumanPhases<Value>(props);
   }
 
   /**
@@ -392,46 +232,7 @@ export namespace AutoMovieMotionHumanPhases {
    */
   export function beatSequence(
     props: IAutoMovieMotionHumanPhases.IBeatSequenceSpec,
-  ): IAutoMovieMotionHumanPhases.IBeatSequenceTiming;
-
-  /**
-   * Place a fixed lead-in before each beat and a hold after the last one now.
-   *
-   * The first beat needs a positive lead from the action start. The last
-   * interval sets the tail length, or the given BPM when there is one beat.
-   * Action tempo and manner leave their seconds fixed.
-   *
-   * @param context The action's film offset and cue-track reader.
-   * @param props The beat source, the count and the share of each lead-in.
-   * @returns The clock and its beat windows, or the clock's findings and a
-   *   `parameter` finding on a first beat at the start or a lead outside
-   *   [0, 1].
-   */
-  export function beatSequence(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanPhases.IBeatSequenceSpec,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPhases.IBeatSequence,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPhases.IBeatSequence | null
-  >;
-
-  export function beatSequence(
-    ...args:
-      | [props: IAutoMovieMotionHumanPhases.IBeatSequenceSpec]
-      | [
-          context: IAutoMovieMotionHumanActionContext,
-          props: IAutoMovieMotionHumanPhases.IBeatSequenceSpec,
-        ]
-  ):
-    | IAutoMovieMotionHumanPhases.IBeatSequenceTiming
-    | IAutoMovieResult<
-        IAutoMovieMotionHumanPhases.IBeatSequence,
-        IAutoMovieMotionError,
-        IAutoMovieMotionHumanPhases.IBeatSequence | null
-      > {
-    return args.length === 1
-      ? declareHumanBeatSequence(args[0])
-      : prepareHumanBeatSequence(args[0], args[1]);
+  ): IAutoMovieMotionHumanPhases.IBeatSequenceTiming {
+    return declareHumanBeatSequence(props);
   }
 }

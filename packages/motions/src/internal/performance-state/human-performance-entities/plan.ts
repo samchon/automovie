@@ -37,8 +37,7 @@ export function plan(
       entities[index]!;
     const entity: IAutoMovieMotionHumanPerformance.IEntity = planned.entity;
     const reads: readonly string[] = entity.reads ?? [];
-    planned.reader = AutoMovieCoreEntity.prepareReader(
-      entity.plan({
+    planned.plan = entity.plan({
         cues: tracks.read(entity.id),
         entity: (id: string): IAutoMovieMotionEntityReader => {
           if (!reads.includes(id))
@@ -55,7 +54,7 @@ export function plan(
           if (read !== undefined) return read;
           return byId.get(id)!.reader!;
         },
-      }),
-    );
+      });
+    planned.reader = AutoMovieCoreEntity.prepareReader(planned.plan);
   }
 }

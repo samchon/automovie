@@ -57,6 +57,7 @@ import { seatCases } from "./seatCases";
 import { spacecraftCases } from "./spacecraftCases";
 import { streetFixtureCases } from "./streetFixtureCases";
 import { strikingCases } from "./strikingCases";
+import { switchCases } from "./switchCases";
 import { tableCases } from "./tableCases";
 import { throwingCases } from "./throwingCases";
 import { transitBusCases } from "./transitBusCases";
@@ -130,6 +131,7 @@ export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
     ...spacecraftCases,
     ...streetFixtureCases,
     ...strikingCases,
+    ...switchCases,
     ...tableCases,
     ...throwingCases,
     ...transitBusCases,

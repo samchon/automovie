@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
@@ -10,14 +11,14 @@ import { EXPRESSIVE_FINGERSPELL } from "./EXPRESSIVE_FINGERSPELL";
 /** Show each letter's handshape at its own cue, then restore the digits. */
 export function expressiveFingerspell(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpressive.IFingerspell>,
-): ReturnType<typeof EXPRESSIVE_FINGERSPELL> {
+): ReturnType<(typeof EXPRESSIVE_FINGERSPELL)[AutoMovieHumanSide]> {
   const {
     side,
     letters,
     approach,
     recover,
   }: AutoMovieMotionHumanExpressive.IFingerspell = context.params;
-  return EXPRESSIVE_FINGERSPELL(context, {
+  return EXPRESSIVE_FINGERSPELL[side](context, {
     timing: {
       phases: [
         { name: "approach", length: approach, fixed: true, event: false },

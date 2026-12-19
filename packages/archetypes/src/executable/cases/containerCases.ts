@@ -8,6 +8,7 @@ import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMo
 import { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { HANDLE_CLEARANCE } from "./HANDLE_CLEARANCE";
 
 /** The eight ribs of an umbrella. */
 const UMBRELLA_RIBS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -150,15 +151,18 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the handle bar is 120 mm over the rim",
+        name: "a hand passes between the rim and the handle bar's underside (NIOSH 94-110)",
         read: {
           type: "distance",
           from: { parts: ["wallFront"], align: { y: "max" } },
           to: { site: "handle" },
           along: "y",
         },
-        equals: 0.12,
-        within: 1e-9,
+        least: {
+          read: { type: "size", site: "handle", of: "aperture" },
+          times: 0.5,
+          plus: HANDLE_CLEARANCE,
+        },
       },
       {
         name: "the handle is midway between the front and back walls",
@@ -484,14 +488,14 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the inside lies on the floor's top, twelve percent of the height up",
+        name: "the inside lies on the floor's top",
         read: {
           type: "distance",
-          from: { at: {} },
+          from: { parts: ["floor"], align: { y: "max" } },
           to: { site: "inside" },
           along: "y",
         },
-        equals: { read: { type: "dimension", id: "height" }, times: 0.12 },
+        equals: 0,
         within: 1e-9,
       },
     ],

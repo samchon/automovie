@@ -20,7 +20,8 @@ import type { IHumanWalkWindow } from "./IHumanWalkWindow";
 /**
  * Places a prepared walk in its locomotion window over the entered pose.
  *
- * Refuses a window that ends before the walk arrives.
+ * Refuses a window that ends before the walk arrives. A walk of no steps holds
+ * the entered pose over its window.
  */
 export function placeWalk<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
@@ -49,6 +50,8 @@ export function placeWalk<Instant extends string>(
       reason: `the walk takes ${plan.end} s from ${start} s, and its window ends at ${end} s`,
       fix: end === start ? PHASE_END_HINT : "end the window later, by the walk's prepared duration",
     }), value: entered };
+  // A walk of no steps, one entrained to a standing partner, stands as entered.
+  if (plan.steps.length === 0) return { success: true, value: entered };
   const placed: ReturnType<typeof prepareHumanWalk> = prepareHumanWalk(
     context,
     plan,

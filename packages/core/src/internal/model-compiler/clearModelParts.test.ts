@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import type { IModelContext } from "./IModelContext";
+import { ModelFormCache } from "./ModelFormCache";
 import { createModelContext } from "./createModelContext";
 import { placeModelMembers } from "./placeModelMembers";
 
@@ -48,7 +49,7 @@ function place(
       ],
       physics: null,
     },
-    new Map(),
+    new ModelFormCache(),
   );
   placeModelMembers(context);
   return context;

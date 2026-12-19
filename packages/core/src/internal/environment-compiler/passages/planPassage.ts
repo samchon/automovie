@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { ANGULAR } from "../../model-compiler/shapes/ANGULAR";
 import { of } from "../../rigid-transforms/transform/of";
 import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import { axisAngle } from "../../rotation/quaternion/axisAngle";
@@ -59,16 +60,18 @@ export function planPassage(
       (side === "from" ? from : to).rotation,
       { x: 0, y: 0, z: 1 },
     );
-    const alignment: number = Math.abs(
-      (x * normal.x + z * normal.z) / (run * Math.hypot(normal.x, normal.z)),
+    // The angle between the deck and the wall's normal, either way along it.
+    const off: number = Math.atan2(
+      Math.abs(x * normal.z - z * normal.x),
+      Math.abs(x * normal.x + z * normal.z),
     );
-    if (alignment >= 1 - ENVIRONMENT_TOUCH) continue;
+    if (off <= ANGULAR) continue;
     refused = true;
     report({
       kind: "site",
       axis: side,
-      value: Math.acos(alignment) / DEG2RAD,
-      reason: `the passage meets the wall of "${passage[side]}" ${Math.acos(alignment) / DEG2RAD} degrees off square`,
+      value: off / DEG2RAD,
+      reason: `the passage meets the wall of "${passage[side]}" ${off / DEG2RAD} degrees off square`,
       fix: "move the other end straight in front of the opening",
     });
   }
@@ -90,7 +93,8 @@ export function planPassage(
       if (
         form.type === "ramp" &&
         form.maximumSlope !== undefined &&
-        Math.abs(rise) / run > form.maximumSlope + ENVIRONMENT_TOUCH
+        Math.atan2(Math.abs(rise), run) >
+          Math.atan(form.maximumSlope) + ANGULAR
       ) {
         refused = true;
         report({
@@ -153,17 +157,6 @@ export function planPassage(
         };
       });
       break;
-    }
-    default: {
-      const type: unknown = (form as { readonly type?: unknown }).type;
-      report({
-        kind: "parameter",
-        axis: "form.type",
-        value: type,
-        reason: `"${String(type)}" is no passage form`,
-        fix: 'state "bridge", "ramp" or "stairs"',
-      });
-      return undefined;
     }
   }
   if (refused) return undefined;

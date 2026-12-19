@@ -14,7 +14,9 @@ The `AutoMovieArchetypeEnvironment.create` path reaches only the genuine `AutoMo
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironment.create` forwards a list of entries to the Environment compiler and returns the admitted environment; `AutoMovieArchetypeEnvironment.building.test.ts`'s "states a valid built environment", `AutoMovieArchetypeEnvironment.passage.test.ts`'s "spans two landings as a deck, a slope or steps", `AutoMovieArchetypeEnvironmentLift.test.ts`'s lift travel and landing tests, and `AutoMovieArchetypeEnvironment.model.test.ts`'s "passes a declared source through and shares its compiled model across entries" exercise the assembled public entry, while `AutoMovieArchetypeEnvironment.test.ts` checks its station views.
+Public SDK tests check the assembled environment's references, refusals and door clearances.
+
+`AutoMovieArchetypeEnvironment.create` promises one compiled environment from a list of placed entries: an entry stands on the anchor it names, even one declared after it, a reference that cannot be met is refused at the entry that makes it, and every staged piece a door leaf meets in its swing is reported with the travel at which the leaf first touches it. `AutoMovieArchetypeEnvironment.create.test.ts` "places an entry on the anchor of one declared after it, and keeps the source order" checks the cup staged at `table/top` ahead of the table, "refuses an anchor no entry has, naming the anchors there are" checks `entries.cup.place.on` offering `table/top`, "refuses entries that stand on each other, naming the circle once" checks a single refusal for two entries placed on each other, "meets a crate in the leaf's swing exactly where the turned leaf first touches it" checks that the leaf turned to each reported exact travel touches its crate and is clear just before, the nearer angle first, and "reports no crate beyond the leaf's reach" checks that a crate past the leaf's width is not reported; `AutoMovieArchetypeEnvironment.model.test.ts` "shares one compiled model across entries of equal declared sources" checks both entries staged with one runtime model.
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.building
 
@@ -32,7 +34,9 @@ The `declareEnvironmentBuilding` path for `AutoMovieArchetypeEnvironment.buildin
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironment.building` declares the levels, rooms, openings, stairs and exterior mass for the compiler; `AutoMovieArchetypeEnvironment.building.test.ts` checks the open and closed leaf sweeps, named leaf panel and quarter-turn open state, window cut from its sill, threshold walking, room and stair connectors, deterministic door naming, refuses impossible openings and turns past the hinge by name, keeps a polygon hole on the declared mass, stands an exterior as one closed mass and admits a turned block, and `AutoMovieArchetypeEnvironment.route.test.ts` plans through the stock building.
+Public SDK tests check the building's doors, windows, masses and routes.
+
+`AutoMovieArchetypeEnvironment.building` promises walled rooms joined by doors and flights, windows cut from their sills, and exterior masses. `AutoMovieArchetypeEnvironment.building.test.ts` "stages the open leaf where the record places it, inside its sweep" checks a door leaf, "cuts a window from its sill with no leaf and no connector" and "stands a window anchor on its wall at the stated offset" check windows, "joins two rooms through the open door, and no room outdoors" checks a passage, "keeps a polygon footprint's hole and stands an exterior as one closed mass" checks a mass, and "refuses a door family option and a turn past the hinge" checks refusals; `AutoMovieArchetypeEnvironment.route.test.ts` "plan through the stock building as a writer would: a door standing open is a passage, and the stair flight is never walked under" checks a route through it.
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.lift
 
@@ -50,7 +54,9 @@ The `declareEnvironmentLift` path for `AutoMovieArchetypeEnvironment.lift` reach
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironment.lift` declares stop, rest, gap, landing, shaft and door data for the elevator car; `AutoMovieArchetypeEnvironmentLift.test.ts` checks one door set per stop, floor and sill surfaces on the cab and each landing, middle landing fractions, only the rest stop's doors held open, sills on the shaft axis with approach along the turned +Z, gaps under the car leaf's depth and stops closer than a doorway, reported together, and an impossible car refused without building.
+Public SDK tests check the lift's stops, doors and refusals.
+
+`AutoMovieArchetypeEnvironment.lift` promises an elevator that stops at numeric, tagged-height or named-sill stops with only the rest stop's doors open. `AutoMovieArchetypeEnvironmentLift.test.ts` checks it in "travels the whole rise, each middle landing at its fraction", "holds only the rest stop's doors open", "reads a tagged height stop as the bare height", "stops at a named sill on its shaft axis and refuses one off the axis by its distance" (a sill 0.2 m off +X refused at `stops.deck.at.anchor`), "refuses two stops closer than a doorway is high, naming the upper stop and the one below" (`stops.roof.at`), "refuses a gap under the car leaf's depth" and "refuses an impossible car and builds nothing" (a negative car `door` refused at its path).
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.passage
 
@@ -68,7 +74,9 @@ The `declareEnvironmentPassage` path for `AutoMovieArchetypeEnvironment.passage`
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironment.passage` declares endpoints, fitted ends, span form, width, headroom and finish; `AutoMovieArchetypeEnvironment.passage.test.ts` checks endpoint names normalized from anchor and opening forms with fitted-end marks, the deck, slope and steps span, 2-to-`AutoMovieArchetypeStairs.STEPS` flight counts and refusal of others with that range, square opening meetings with oblique approach refusal, slope limit admission, plain and opening anchor landing, and refusal of an opening end whose anchor is no opening.
+Public SDK tests check each span form and each refused field.
+
+`AutoMovieArchetypeEnvironment.passage` promises a bridge, ramp or flight between two named landings that meets an opening square. `AutoMovieArchetypeEnvironment.passage.test.ts` "spans two landings as a deck, a slope or steps" checks each form, "takes one flight of 2 to AutoMovieArchetypeStairs.STEPS steps and refuses others with that range" checks the flight count, "refuses a bridge between unlevel landings at its to", "refuses a ramp steeper than its maximum slope at its form.maximumSlope", "refuses stairs between level landings at its to", "refuses stairs of one step at its form.steps.count", "refuses a deck of no width at its width", "refuses a deck of no thickness at its form.thickness" and "refuses a deck of no headroom at its headroom" check each refusal at that one `entries.span.content` field, "fits an opening named as one and lands a plain anchor as it stands" checks both end forms, and "meets an opening square and refuses an oblique approach" refuses an approach degrees off square at `from`.
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.model
 
@@ -86,7 +94,9 @@ The `declareEnvironmentModel` path for `AutoMovieArchetypeEnvironment.model` onl
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironment.model` passes a declared model source or authored anchor data to the compiler; `AutoMovieArchetypeEnvironment.model.test.ts` checks that a shared source compiles once across entries, that a prop, furnished piece and ride car keep their declared source, and that a scaled authored anchor is refused by its path.
+Public SDK tests check the model entry's anchors, space, sharing and refusals.
+
+`AutoMovieArchetypeEnvironment.model` promises a model entry whose authored anchors, standable space and prop facts the compiler publishes where the entry stands, and refuses an anchor that scales. `AutoMovieArchetypeEnvironment.model.test.ts` "publishes an authored anchor under its entry, carried by the placement, and a stated prop as a runtime prop" checks the anchor at the entry offset plus its own and the runtime prop `site/block`, "stands a stated space with its entry, shifted and turned, and refuses one on a leaning frame" checks the walkable surface and its height anchor carried by the entry's staged frame and a space on a tilted entry refused, "shares one compiled model across entries of equal declared sources" checks one runtime model staged for two entries, and "refuses a scaled authored anchor by its path" checks the refusal.
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.terrain
 
@@ -104,7 +114,9 @@ The `declareEnvironmentTerrain` path for `AutoMovieArchetypeEnvironment.terrain`
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironment.terrain` declares extent, relief, pads, paths, water, regions, holes, amenities and planting records; `AutoMovieArchetypeEnvironmentTerrain.test.ts` checks ground and path walking, route width and grounded ends, point sampling and water refusal, conflicting heights and steep ways refused by name, tree placement, species, declaration planting repeat and capacity, every tree's bands, clearing and lean, shared names, and pad grading with the default 1:2 slope and authored shoulder and slope options.
+Public SDK tests check the terrain's ground, grading and planting.
+
+`AutoMovieArchetypeEnvironment.terrain` promises walkable ground shaped by its relief, holes, pads, paths and water, with trees planted inside their outlines. `AutoMovieArchetypeEnvironmentTerrain.test.ts` "stands a plane relief at its height plus its rise along X and Z" checks the ground height against the plane, "supports nothing inside a hole or a cut pad and the ground around both" checks the holes, "grades a pad at its height, with its shoulder and slope options changing the falloff" and "returns the ground one in two past the level half of a one-metre shoulder where the author states neither, and as they state where they do" check the graded heights, "refuses more trees than the disk holds with the number that fits, and that number stands" checks tree capacity, and "refuses a lane and a pond that ask for different heights, naming both" checks a refusal.
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.prop
 
@@ -122,7 +134,9 @@ The `createEnvironmentProp` path for `AutoMovieArchetypeEnvironmentFurnishing.pr
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironmentFurnishing.prop` declares a model source and its prop claims without layout; `AutoMovieArchetypeEnvironment.model.test.ts` checks a declared source kept on a prop and on a furnished piece, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks that a prop publishes each model affordance as an anchor under its occurrence and leaves unstated articulation null.
+Public SDK tests check the prop's anchors, placement claims and support.
+
+`AutoMovieArchetypeEnvironmentFurnishing.prop` promises a placed prop whose model affordances become anchors under its occurrence and whose stated placement the compiler holds other props to. `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` "a prop publishes each model affordance as an anchor under its occurrence and leaves unstated articulation null" checks those anchors and the runtime prop's null articulation, "a prop's stated placement keeps its clearance free of another prop, and without it the same stand is admitted" checks a crate in the `swing` clearance refused by name, the crate further off admitted, and the same stand admitted without the placement, and `AutoMovieArchetypeEnvironment.support.test.ts` "leaves no stock interior or outdoor piece floating or sunk" stands a rock and a bench prop on terrain amenities without floating or sinking, while "hangs a mirror placed by a wall relation on that wall, and floats it 0.1 m off by coordinates" reports a mirror prop placed 0.1 m off the wall as floating.
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.cafeKit
 
@@ -136,11 +150,13 @@ Layout data only in the cafe-kit module declaration.
 
 Only genuine compiler services are reached for the cafe kit.
 
-The `createCafeKit` path for `AutoMovieArchetypeEnvironmentFurnishing.cafeKit` reaches only the model compiler through table and seat declarations plus the Environment compiler for layout and `AutoMovieCoreModelCompiler.fits` admissions in `declareFurnishing`; no helper hides a calculation.
+The `createCafeKit` path for `AutoMovieArchetypeEnvironmentFurnishing.cafeKit` reaches only the model compiler through table and seat declarations; `declareFurnishing` maps the table row, the counter approach and any overrides to declaration data, and the Environment compiler admits the room, the aisle and the override names and lays the row.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironmentFurnishing.cafeKit` declares the room size, counter, tables, chairs and repeated rows for the compiler; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` checks the kit's documented roles, compiler furnishing, refusals of sizeless rooms or gaps, override range and capacity naming the fitting table count, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks the counter on -z, each chair's front against its table, group approach clearance and capacity refusal.
+Public SDK tests check the cafe's counter approach, groups and capacity.
+
+`AutoMovieArchetypeEnvironmentFurnishing.cafeKit` promises a counter with a clear approach and dining groups laid one aisle apart up to the room's capacity. `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` "an office chair's front meets its desk's front edge, and a cafe group keeps an aisle clear of the counter" checks no table or chair in the counter's approach, "a cafe centres its counter on -z, sets each chair's front against its table and keeps groups past the approach" checks the counter and chairs, and "a kit refuses a row of no group by the row's count" checks `rows.table.count`; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` "a cafe asked for a table over its room's capacity names the count that fits, and that count furnishes" and "an override of one chair of a group stands it at the stated origin and leaves the other groups" check capacity and group overrides.
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.officeKit
 
@@ -154,11 +170,13 @@ Layout data only in the office-kit module declaration.
 
 Only genuine compiler services are reached for the office kit.
 
-The `createOfficeKit` path for `AutoMovieArchetypeEnvironmentFurnishing.officeKit` reaches only the model compiler through table, seat and storage declarations plus the Environment compiler for layout and `AutoMovieCoreModelCompiler.fits` admissions in `declareFurnishing`; no helper hides a calculation.
+The `createOfficeKit` path for `AutoMovieArchetypeEnvironmentFurnishing.officeKit` reaches only the model compiler through table, seat and storage declarations; `declareFurnishing` maps the desk row, the filing cabinet's clear floor and any overrides to declaration data, and the Environment compiler admits the room, the aisle and the override names and stands each desk group.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironmentFurnishing.officeKit` declares the room, filing cabinet, bookcase, desks and chairs; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` checks its roles, compiler furnishing and refusals, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks each chair facing its desk, the filing cabinet's clear floor holding no chair, wall placement and refusal of too many desks.
+Public SDK tests check the office's desk groups, walls and capacity.
+
+`AutoMovieArchetypeEnvironmentFurnishing.officeKit` promises desk groups with each chair at its desk's front, a filing cabinet with clear floor on `-x` and a bookcase on `+x`. `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` "an office chair's front meets its desk's front edge, and a cafe group keeps an aisle clear of the counter" checks each chair against its desk edge, "each office chair faces its desk and the filing cabinet's clear floor holds no chair" checks the facing and the clear floor, and "an office stands the filing cabinet and bookcase on their walls and refuses more desks than fit" checks the walls and the capacity refusal; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` "an override moves the coffee table alone, and the cabinet stands its overhang from the corner" checks the cabinet's centre half its 0.76 m clear floor in from the corner.
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.bedroomKit
 
@@ -176,7 +194,9 @@ The `createBedroomKit` path for `AutoMovieArchetypeEnvironmentFurnishing.bedroom
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironmentFurnishing.bedroomKit` declares the bed, wardrobe, chest and their wall relations and clearances; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` checks the roles, furnishing and refusals, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks the bed's head centred on -z, wardrobe then chest on +z with `chestGap`, the bed-width capacity boundary and its refusal.
+Public SDK tests check the bedroom's walls, side clearances and gap.
+
+`AutoMovieArchetypeEnvironmentFurnishing.bedroomKit` promises a bed centred on `-z` with side clearances, and a wardrobe then a chest `chestGap` apart on `+z`. `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` "a bedroom centres the bed's head on the -z wall, sets the wardrobe then the chest on +z, and honours chestGap" checks the layout, and "a bedroom 0.10 m wider than the bed and both side clearances fits, and one 0.10 m narrower is refused" checks the side clearances at the boundary; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` "a kit refuses only its own negative gap, and the compiler refuses a room and an aisle without size together" checks the negative `chestGap` refused at `$input.chestGap`.
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom
 
@@ -190,11 +210,13 @@ Layout data only in the furnished-room module declaration.
 
 Only genuine compiler services are reached for a furnished room.
 
-The `createFurnishedRoom` path for `AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom` reaches the genuine `AutoMovieCoreEnvironmentCompiler.checkRelations` service for active relations and `AutoMovieCoreModelCompiler.fits` for dimension and row admission; `declareFurnishing` only maps relations, clearances, overrides and rows to layout data and hides no check or calculation.
+The `createFurnishedRoom` path for `AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom` reaches the genuine `AutoMovieCoreEnvironmentCompiler.checkRelations` service for active relations; `declareFurnishing` only maps relations, clearances and overrides to layout data, and the Environment compiler admits the room, the aisle and the override names.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom` declares named pieces, relations, clearances, overrides and kept-clear areas; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` checks kept relations and clearances, refused intrusions and out-of-range overrides, a quarter-turned room carrying its furniture, override clearance origins and unknown piece names, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks the room meeting all four walls inward.
+Public SDK tests check the room's relations, clearances and intrusions.
+
+`AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom` promises pieces placed by wall, after, facing or absolute relations, each keeping its named clearances clear of walls, pieces and kept-clear floor. `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` "a furnished room meets the four walls inward" checks each wall piece touching its wall with its front facing in, and "a furnished room hangs a wall piece at its stated elevation and refuses repeated or empty clearances by name" checks a panel at 1.2 m and the `clear.reach` and `clear.none.depth` refusals; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` "a furnished room keeps its relations, clearances and refusals", "a crate stood in a kept-clear swing, beyond a wall or in a floor kept clear is refused" and "a room turned a quarter about the vertical carries its furniture with it" check relations, intrusions and a turned room.
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.gymKit
 
@@ -208,11 +230,13 @@ Layout data only in the gym-kit module declaration.
 
 Only genuine compiler services are reached for the gym kit.
 
-The `createGymKit` path for `AutoMovieArchetypeEnvironmentFurnishing.gymKit` reaches only the model compiler through load-model declarations plus the Environment compiler for layout and `AutoMovieCoreModelCompiler.fits` admissions in `declareFurnishing`; no helper hides a calculation.
+The `createGymKit` path for `AutoMovieArchetypeEnvironmentFurnishing.gymKit` reaches only the model compiler through bench and dumbbell declarations; `declareFurnishing` maps the station row and any overrides to declaration data, and the Environment compiler admits the room, the row's aisle and the override names and lays the stations.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironmentFurnishing.gymKit` declares repeated bench and dumbbell station rows; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` checks the kit's roles, furnishing and refusals, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks a dumbbell on each side of the bench on the floor and refusal of more stations than fit.
+Public SDK tests check the gym's stations, aisles and capacity.
+
+`AutoMovieArchetypeEnvironmentFurnishing.gymKit` promises bench stations with a dumbbell on each side, laid one aisle from the walls and from each other. `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` "repeated groups stand one aisle from the walls and from each other, and a wider aisle widens both" checks two stations at the default 0.915 m and a 1.4 m aisle, and "a gym sets a dumbbell on each side of the bench on the floor and refuses more stations than fit" checks the station and the capacity refusal; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` "a kit refuses only its own negative gap, and the compiler refuses a room and an aisle without size together" checks a sizeless room refused at `room.width` and a zero aisle at `rows.bench.aisle`.
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.kitchenKit
 
@@ -220,17 +244,19 @@ The source function `AutoMovieArchetypeEnvironmentFurnishing.gymKit` declares re
 
 Layout data only in the kitchen-kit module declaration.
 
-`AutoMovieArchetypeEnvironmentFurnishing.kitchenKit` returns the declaration result directly from `createKitchenKit` (room size, refrigerator, counters and range with declared wall/next relations, work-aisle clearances and family model sources), with a local parameter refusal for a cook count outside 1 or 2. It keeps no callback, layout solver, cache or geometric check; the Environment compiler places the run and judges capacity, clearance and support.
+`AutoMovieArchetypeEnvironmentFurnishing.kitchenKit` returns the declaration result directly from `createKitchenKit` (room size, refrigerator, counters and range with declared wall/next relations, work-aisle clearances chosen by the typed one or two cooks, and family model sources), with no local refusal. It keeps no callback, layout solver, cache or geometric check; the Environment compiler places the run and judges capacity, clearance and support.
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
 Only genuine compiler services are reached for the kitchen kit.
 
-The `createKitchenKit` path for `AutoMovieArchetypeEnvironmentFurnishing.kitchenKit` reaches only the model compiler through appliance and table declarations plus the Environment compiler for layout and `AutoMovieCoreModelCompiler.fits` admissions in `declareFurnishing`; no helper hides a calculation.
+The `createKitchenKit` path for `AutoMovieArchetypeEnvironmentFurnishing.kitchenKit` reaches only the model compiler through refrigerator, range and counter declarations; `declareFurnishing` maps the run and any overrides to declaration data, and the Environment compiler admits the room and the override names and judges each work aisle.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironmentFurnishing.kitchenKit` declares the refrigerator, counters, range and work-aisle clearances; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` checks one or two cooks accepted and any other count refused, the roles, furnishing and refusals, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks the range top level with its counters across seeds and the work-aisle cook capacity boundary.
+Public SDK tests check the kitchen's work aisle, range height and overrides.
+
+`AutoMovieArchetypeEnvironmentFurnishing.kitchenKit` promises a `-z` run of refrigerator, counter, range and counter whose work aisle is the NKBA one-cook or wider two-cook depth. `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` "a kitchen leaving 1.10 m before its run serves one cook and refuses two at the work aisle" checks the cook count changing the aisle, and "a kitchen stands the range top level with its counters across seeds" checks the range height; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` "an override names a piece the kit furnishes, and any other name is refused with the roles that may be named" checks an unknown override refused at `overrides.no-such-piece` with the four roles.
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit
 
@@ -248,7 +274,9 @@ The `createLivingRoomKit` path for `AutoMovieArchetypeEnvironmentFurnishing.livi
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit` declares the sofa, coffee table, armchairs and bookcase with wall and beside relations; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` checks the roles, compiler furnishing including both armchairs about the table, refusals and override isolation, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks the bookcase centred on -x, both table gaps, sofa reseeding and armchair spacing.
+Public SDK tests check the living room's gaps, reseeding and overrides.
+
+`AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit` promises a sofa on `-z`, a coffee table `tableGap` out from it, two armchairs `tableGap` beyond the table and a bookcase on `-x`. `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` "a living room centres the bookcase on the -x wall, keeps both table gaps and spaces the armchairs about the sofa" checks the gaps, and "reseeding changes the sofa and the coffee table follows it at tableGap" checks the table following a resized sofa; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` "a kit override that overlaps keepClear names the nearest clear origin, leaves the room with a range, or finds no clear origin" checks override refusals at `overrides.coffee` and `overrides.coffee.at.x`, and "a kit refuses only its own negative gap, and the compiler refuses a room and an aisle without size together" checks `$input.tableGap`.
 
 # src/environments/AutoMovieArchetypeEnvironmentRide.ts#AutoMovieArchetypeEnvironmentRide.coasterCar
 
@@ -266,7 +294,9 @@ The `coasterCarEnvironmentRideArchetype` path for `AutoMovieArchetypeEnvironment
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironmentRide.coasterCar` builds the ride's coaster car model used by a tracked ride; `AutoMovieArchetypeEnvironmentRide.test.ts` reads its boarding surface threshold to anchor a stop at the held car, checks refusal of a missing boarding surface, and check station anchors on a longer track.
+Public SDK tests check the car's rest box, threshold and seat.
+
+`AutoMovieArchetypeEnvironmentRide.coasterCar` promises a car standing above its track-height origin with a level boarding threshold on `+X` and a seat facing `+Z`. `AutoMovieArchetypeEnvironmentRide.test.ts` "stands above its track-height origin with a level threshold on +X and a seat facing +Z" checks the rest box, the threshold and the seat, and "anchors a stop at the boarding threshold of the car held there" checks a tracked ride's stop at that threshold.
 
 # src/environments/AutoMovieArchetypeEnvironmentRide.ts#AutoMovieArchetypeEnvironmentRide.trackedRide
 
@@ -284,4 +314,6 @@ The `declareEnvironmentRide` path for `AutoMovieArchetypeEnvironmentRide.tracked
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironmentRide.trackedRide` declares a path, car model source, rest distance, stops, steel rail finish with metallic 0.55, platforms and station finish; `AutoMovieArchetypeEnvironmentRide.test.ts` checks rest placement along the path, the declared steel rail finish and its compiled metallic and acoustic material, stop anchors at the held car's boarding threshold, one platform per stop, refusal of a missing boarding surface, and carrier, seat and stop anchors on a longer track.
+Public SDK tests check the ride's rest, gauge, platforms and stop range.
+
+`AutoMovieArchetypeEnvironmentRide.trackedRide` promises a car held at its rest distance along a railed path, with a walkable platform at each named stop. `AutoMovieArchetypeEnvironmentRide.test.ts` "stands the car at its rest distance along the path" checks the rest, "spaces the two rails by the stated gauge, the default 1.2 m otherwise" checks the gauge, "walks one platform for the stop" checks the platform, "refuses a stop past the end of the path with the path's range" checks `stations.beyond.at` with the 0 to 10 m range, and "refuses a car that names no boarding surface" checks that refusal.

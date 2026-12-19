@@ -6,6 +6,7 @@ import type { IEnvironmentTaken } from "../IEnvironmentTaken";
 import { measureEnvironmentMargin } from "../measureEnvironmentMargin";
 import { ENVIRONMENT_TOUCH } from "../ENVIRONMENT_TOUCH";
 import type { IFurnishFloor } from "./IFurnishFloor";
+import type { IFurnishMove } from "./IFurnishMove";
 import type { IFurnishPlaced } from "./IFurnishPlaced";
 import type { IFurnishRow } from "./IFurnishRow";
 import type { IFurnishSet } from "./IFurnishSet";
@@ -76,33 +77,28 @@ export function layFurnishing(
     standing.push(placed);
   };
   for (const placed of placeFurnishSet(set, floor.walls, refuse)) {
-    const { relation } = placed.piece.stated;
+    const { piece } = placed;
     stand(placed, {
-      path: (part): string => `${placed.piece.path}.${part}`,
-      origin: relation.type === "at",
-      ...(relation.type === "at" && relation.axis !== undefined
-        ? { axis: relation.axis }
-        : {}),
+      path: (part): string =>
+        part === "relation" ? piece.place : `${piece.path}.${part}`,
+      origin: piece.stated.relation.type === "at",
     });
   }
   const moves: ReadonlyMap<string, IFurnishPlaced>[] = rows.map((row) =>
     moveFurnishPieces(row, floor),
   );
   for (const [at, moved] of moves.entries()) {
-    const { stated }: IFurnishRow = rows[at]!;
-    const path: string = `rows.${stated.id}.moves`;
+    const row: IFurnishRow = rows[at]!;
     for (const placed of moved.values()) {
-      const move: number = (stated.moves ?? []).findIndex(
+      // What lies on a moved piece went with it, under the override of the
+      // piece that carried it.
+      const move: IFurnishMove = row.moves.find(
         ({ number, piece }): boolean =>
-          nameFurnishMember(stated, number, piece) === placed.name,
-      );
-      // What lies on a moved piece went with it, and no move names it.
-      const axis: string | undefined =
-        move === -1 ? undefined : stated.moves![move]!.relation.axis;
+          nameFurnishMember(row.stated, number, piece) === placed.name,
+      ) ?? carrier(row, placed);
       stand(placed, {
-        path: (): string => (move === -1 ? path : `${path}.${move}.relation`),
-        origin: move !== -1,
-        ...(axis === undefined ? {} : { axis }),
+        path: (): string => move.place,
+        origin: move.piece === placed.piece.stated.id,
       });
     }
   }
@@ -123,4 +119,16 @@ export function layFurnishing(
     );
   }
   return refused ? undefined : pieces;
+}
+
+/** The move of the nearest moved piece beneath a piece that went with it. */
+function carrier(row: IFurnishRow, placed: IFurnishPlaced): IFurnishMove {
+  for (const name of placed.rests) {
+    const move: IFurnishMove | undefined = row.moves.find(
+      ({ number, piece }): boolean =>
+        nameFurnishMember(row.stated, number, piece) === name,
+    );
+    if (move !== undefined) return move;
+  }
+  throw new Error(`"${placed.name}" went with no moved piece`);
 }

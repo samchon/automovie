@@ -4,6 +4,7 @@ import type {
   IAutoMovieEnvironmentFreeSpace,
   IAutoMovieEnvironmentPiece,
   IAutoMovieEnvironmentRelation,
+  IAutoMovieEnvironmentRelationAt,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -14,34 +15,47 @@ import type { IEnvironmentModel } from "../IEnvironmentModel";
 import { admitEnvironmentNumber } from "../admitEnvironmentNumber";
 import { admitEnvironmentSpan } from "../admitEnvironmentSpan";
 import { describeEnvironmentId } from "../describeEnvironmentId";
-import { FURNISH_SIDES } from "./FURNISH_SIDES";
 import type { IFurnishPiece } from "./IFurnishPiece";
 import type { IFurnishSet } from "./IFurnishSet";
 import type { IFurnishSite } from "./IFurnishSite";
+import { admitFurnishNumbers } from "./admitFurnishNumbers";
 import { readFurnishSite } from "./readFurnishSite";
 
 /**
  * Read the models of pieces that name each other, and check all that no room
  * changes.
  *
- * @param stated The pieces.
+ * @param written The pieces.
  * @param path Where the content states them, such as `rows.desk.pieces`.
  * @param allowed The relations that place a piece here.
  * @param context Reads the models and takes the findings.
+ * @param overrides Places that replace the relations of pieces by id, each
+ *   stated at `overrides.<id>`.
  * @returns The pieces with an order to place them in, or null when one is
  *   refused.
  */
 export function admitFurnishPieces(
-  stated: readonly IAutoMovieEnvironmentPiece[],
+  written: readonly IAutoMovieEnvironmentPiece[],
   path: string,
   allowed: readonly IAutoMovieEnvironmentRelation["type"][],
   context: IEnvironmentDraftContext,
+  overrides: ReadonlyMap<string, IAutoMovieEnvironmentRelationAt> = new Map(),
 ): IFurnishSet | null {
   let refused: boolean = false;
   const report = (finding: IEnvironmentFinding): void => {
     refused = true;
     context.report(finding);
   };
+  const stated: IAutoMovieEnvironmentPiece[] = written.map(
+    (piece): IAutoMovieEnvironmentPiece => {
+      const relation: IAutoMovieEnvironmentRelationAt | undefined =
+        overrides.get(piece.id);
+      return relation === undefined ? piece : { ...piece, relation };
+    },
+  );
+  const places: string[] = stated.map(({ id }): string =>
+    overrides.has(id) ? `overrides.${id}` : `${path}.${id}.relation`,
+  );
   const models: (IEnvironmentModel | null)[] = stated.map(
     (piece): IEnvironmentModel | null =>
       context.model(piece.model, `${path}.${piece.id}.model`),
@@ -52,6 +66,7 @@ export function admitFurnishPieces(
 
   const needs: number[][] = stated.map((piece, at): number[] => {
     const axis: string = `${path}.${piece.id}`;
+    const place: string = places[at]!;
     const { id, relation } = piece;
     const bad: string | null =
       slots.get(id) === at
@@ -77,7 +92,7 @@ export function admitFurnishPieces(
     if (!allowed.includes(relation.type)) {
       report({
         kind: "parameter",
-        axis: `${axis}.relation`,
+        axis: place,
         value: relation.type,
         reason: `the relation "${relation.type}" places no piece of a group`,
         fix: "relate it to the group or to another piece of it",
@@ -85,13 +100,13 @@ export function admitFurnishPieces(
       });
       return [];
     }
-    admitNumbers(relation, `${axis}.relation`, report);
+    admitFurnishNumbers(relation, place, report);
     if (relation.type === "beside" && relation.across !== undefined) {
       const across: number | undefined = slots.get(relation.across);
       if (across === undefined || across === at)
         report({
           kind: "parameter",
-          axis: `${axis}.relation.across`,
+          axis: `${place}.across`,
           value: relation.across,
           reason: `no other piece is named "${relation.across}"`,
           fix: "name one of the listed pieces",
@@ -112,7 +127,7 @@ export function admitFurnishPieces(
     if (host !== undefined && beside) return [host];
     report({
       kind: "parameter",
-      axis: `${axis}.relation.piece`,
+      axis: `${place}.piece`,
       value: relation.piece,
       reason: beside
         ? `no piece is named "${relation.piece}"`
@@ -142,7 +157,7 @@ export function admitFurnishPieces(
       const circle: string[] = witness.map((at): string => stated[at]!.id);
       report({
         kind: "parameter",
-        axis: `${path}.${circle[0]!}.relation.piece`,
+        axis: `${places[witness[0]!]!}.piece`,
         value: circle,
         reason: `these wait for each other: ${circle.join(" stands by ")}`,
         fix: "place one of them without naming the others",
@@ -161,14 +176,14 @@ export function admitFurnishPieces(
     (piece, at): IFurnishPiece | null => {
       const { relation } = piece;
       const read: IEnvironmentModel | null = models[at]!;
-      const axis: string = `${path}.${piece.id}`;
+      const place: string = places[at]!;
       const host: IEnvironmentModel | null =
         relation.type === "on" && needs[at]!.length !== 0
           ? models[needs[at]![0]!]!
           : null;
       const site: IFurnishSite | null =
         relation.type === "on" && host !== null
-          ? readFurnishSite(host.model, relation, `${axis}.relation`, report)
+          ? readFurnishSite(host.model, relation, place, report)
           : null;
       if (read === null || read.bounds === null) return null;
       const { model, bounds } = read;
@@ -178,7 +193,8 @@ export function admitFurnishPieces(
           : null;
       return {
         stated: piece,
-        path: axis,
+        path: `${path}.${piece.id}`,
+        place,
         model,
         bounds,
         box: {
@@ -199,87 +215,13 @@ export function admitFurnishPieces(
   return { pieces, order: order.value.map((at): IFurnishPiece => pieces[at]!) };
 }
 
-function admitNumbers(
-  relation: IAutoMovieEnvironmentRelation,
-  path: string,
-  report: (finding: IEnvironmentFinding) => void,
-): void {
-  if (relation.type === "beside") {
-    const side: unknown = relation.side;
-    if (typeof side !== "string" || !Object.hasOwn(FURNISH_SIDES, side))
-      report({
-        kind: "parameter",
-        axis: `${path}.side`,
-        value: side,
-        reason: `"${String(side)}" is no side of a piece`,
-        fix: "state one of the sides of the piece",
-        feasible: { kind: "alternatives", values: Object.keys(FURNISH_SIDES) },
-      });
-    if (relation.faces !== undefined) {
-      const faces: unknown = relation.faces;
-      if (
-        typeof faces !== "string" ||
-        !["same", "opposite", "toward", "away"].includes(faces)
-      )
-        report({
-          kind: "parameter",
-          axis: `${path}.faces`,
-          value: faces,
-          reason: `"${String(faces)}" is no facing`,
-          fix: "state how the piece faces the other",
-          feasible: {
-            kind: "alternatives",
-            values: ["same", "opposite", "toward", "away"],
-          },
-        });
-    }
-  }
-  const numbers: Record<string, readonly [number | undefined, number | null]> =
-    {};
-  if ("elevation" in relation) numbers.elevation = [relation.elevation, 0];
-  if ("gap" in relation)
-    numbers.gap = [relation.gap, relation.type === "wall" ? 0 : null];
-  if ("heading" in relation) numbers.heading = [relation.heading, null];
-  if ("along" in relation)
-    admitEnvironmentSpan(`${path}.along`, relation.along, report);
-  if (relation.type === "at") {
-    if (relation.at === undefined)
-      report({
-        kind: "parameter",
-        axis: `${path}.at`,
-        value: null,
-        reason: "the relation states no point",
-        fix: "state its x and z",
-      });
-    else {
-      numbers["at.x"] = [relation.at.x, null];
-      numbers["at.z"] = [relation.at.z, null];
-    }
-  } else if ("at" in relation && relation.at !== undefined) {
-    numbers["at.x"] = [relation.at.x, null];
-    numbers["at.z"] = [relation.at.z, null];
-  }
-  for (const [name, [value, minimum]] of Object.entries(numbers))
-    if (
-      value !== undefined ||
-      name === "at.x" ||
-      name === "at.z"
-    )
-      admitEnvironmentNumber(
-        `${path}.${name}`,
-        value as number,
-        { minimum, maximum: null, unit: name === "heading" ? "deg" : "m" },
-        report,
-      );
-}
-
 function admitFree(
   spaces: readonly IAutoMovieEnvironmentFreeSpace[],
   path: string,
   report: (finding: IEnvironmentFinding) => void,
 ): void {
   const names: Set<string> = new Set();
-  for (const { name, side, depth, width, minimumWidth, along } of spaces) {
+  for (const { name, depth, width, minimumWidth, along } of spaces) {
     const axis: string = `${path}.${name}`;
     const bad: string | null = names.has(name)
       ? `two free spaces are named "${name}"`
@@ -292,16 +234,6 @@ function admitFree(
         value: name,
         reason: bad,
         fix: "give each free space of the piece a name of its own",
-      });
-    const sideValue: unknown = side;
-    if (typeof sideValue !== "string" || !Object.hasOwn(FURNISH_SIDES, sideValue))
-      report({
-        kind: "parameter",
-        axis: `${axis}.side`,
-        value: sideValue,
-        reason: `"${String(sideValue)}" is no side of a piece`,
-        fix: "state one of the sides of the piece",
-        feasible: { kind: "alternatives", values: Object.keys(FURNISH_SIDES) },
       });
     if (width !== undefined && minimumWidth !== undefined)
       report({

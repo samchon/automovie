@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns an IAutoMovieMotionHumanPartPoseKeys root-channel declaration or prepares it through src/internal/motion-compiler/composition/preparePoseRoot.ts#preparePoseRoot; the Motion compiler fits the rigid root and attitude path.
+Motion primitive. Returns an IAutoMovieMotionHumanPartPoseKeys declaration whose channels are only the root; the Motion compiler's poseKeys operation fits the keyed root path when AutoMovieMotionCompiler.human compiles the action.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanPose.root emits only the root-channel poseKeys declaration for composition or delegates the prepared form to the Motion compiler's preparePoseRoot service; no interpolation or velocity check happens here.
+AutoMovieMotionHumanPose.root copies the caller's keys and frame into a poseKeys declaration and sets its channels to the root; it interpolates, places and checks nothing.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPose.root declares: Prepares a root-only keyed trajectory over a phase clock in world or performer frame with optional start velocity. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.test.ts ("keys and root hold authored values at their instants and stay deterministic") calls root with world keys, compiles and evaluates the motion, checks root y and z values at start and end, checks a start velocity shifts the early root forward, and checks missing keys and duplicate key times refuse with parameter findings at keys and keys[1].time.
+AutoMovieMotionHumanPose.root declares keys that move only the root. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.test.ts ("root declares keys that write only the root channel: the compiled body follows them, faster off a key with a velocity") asserts the declaration's channels are exactly the root, compiles world keys through AutoMovieMotionCompiler.human, and asserts the read root sits on the first key at 0 s and on the last at 1 s while the head joint keeps its entered angle; a start velocity carries the root further by 0.01 s; and entry-frame keys compiled for a body entered at x = 2 end at the entered x and 0.5 m ahead of the entered z. The test "root is refused through the compiler for keys out of order" asserts a repeated key instant is refused as a parameter finding on keys[1].time.

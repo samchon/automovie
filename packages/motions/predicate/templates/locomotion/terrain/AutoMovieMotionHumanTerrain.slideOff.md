@@ -6,7 +6,7 @@ Runs the slide-off stance sequence through performStances with HUMAN_SUPPORT_SLI
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-slideOff supplies the cited stance and ending data to performStances, which declares the support operation and compiles through prepareBuiltinMotion; the compiler resolves the edge contact, leg lowering and standing recovery.
+slideOff supplies the cited stance and ending data to performStances, which declares the support operation and binds it to its module-constant AutoMovieMotionCompiler.human composition; the compiler resolves the edge contact, leg lowering and standing recovery.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

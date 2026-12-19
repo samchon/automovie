@@ -6,7 +6,7 @@ Calls performWindowedTravel over an AutoMovieMotionHumanBase.travel declaration 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-crouchWalk only fills the literal bob mean with the authored pelvis value, defaults pace to the slow name and hands the travel declaration and window to performWindowedTravel, which compiles through prepareBuiltinMotion; no crouch pose or route timing is computed here.
+crouchWalk only fills the literal bob mean with the authored pelvis value, defaults pace to the slow name and hands the travel declaration and window to performWindowedTravel, which binds them to one of its module-constant AutoMovieMotionCompiler.human compositions; no crouch pose or route timing is computed here.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

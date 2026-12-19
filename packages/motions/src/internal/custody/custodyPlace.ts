@@ -121,8 +121,11 @@ export function custodyPlace<Instant extends string>(
     setbackRead.value === undefined
       ? defaulted(context, "place.setback")
       : undefined;
+  // A stated seat or offset is the socket's own frame, met frame to frame;
+  // only a bare wear is laid on the region's surface.
   const laid: boolean =
-    props.target.type === "wear" && props.target.offset === undefined;
+    props.target.type === "wear" && props.target.offset === undefined &&
+    props.target.seat === undefined;
   const wearable: IAutoMovieMotionHumanProp | undefined =
     read !== undefined && laid && props.via === "wear" && props.approach === undefined
       ? context.prop(props.prop).prop

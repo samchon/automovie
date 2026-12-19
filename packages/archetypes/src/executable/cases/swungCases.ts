@@ -4,6 +4,7 @@ import { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArche
 import { AutoMovieArchetypeShuttlecock } from "../../models/sport/ball/AutoMovieArchetypeShuttlecock";
 import { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
+import { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -42,9 +43,9 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       ...upright("length"),
       {
-        name: "the head sweeps a 30 cm width",
+        name: "the head is the broom's widest part; its width is a construction estimate no source states",
         read: { type: "extent", along: "x" },
-        equals: 0.3,
+        equals: { read: { type: "extent", along: "x", parts: ["head"] } },
         within: 1e-9,
       },
       {
@@ -58,11 +59,67 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-9,
       },
+      {
+        name: "the face sweeps the head's full width",
+        read: { type: "size", site: "face", of: "width" },
+        equals: { read: { type: "extent", along: "x", parts: ["head"] } },
+        within: 1e-9,
+      },
+      {
+        name: "the hands hold the bare shaft from the head's top to the shaft's end",
+        read: { type: "size", site: "shaft", of: "length" },
+        equals: {
+          read: {
+            type: "distance",
+            from: { parts: ["head"], align: { y: "max" } },
+            to: { parts: ["shaft"], align: { y: "max" } },
+            along: "y",
+          },
+        },
+        within: 1e-9,
+      },
     ],
   },
   "swung-hammer": {
     create: () => AutoMovieArchetypeHammer.create(),
-    promises: upright("length"),
+    promises: [
+      ...upright("length"),
+      {
+        name: "the head sits across the handle's top",
+        read: {
+          type: "distance",
+          from: { parts: ["handle"], align: { y: "max" } },
+          to: { parts: ["head"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the steel head outweighs the larger handle",
+        read: { type: "mass", parts: ["head"] },
+        least: { read: { type: "mass", parts: ["handle"] } },
+      },
+      {
+        name: "the striking face looks out along +Z",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the striking face lies on the head's +Z end",
+        read: { type: "distance", from: { at: {} }, to: { site: "face" }, along: "z" },
+        equals: {
+          read: {
+            type: "distance",
+            from: { at: {} },
+            to: { parts: ["head"], align: { z: "max" } },
+            along: "z",
+          },
+        },
+        within: 1e-9,
+      },
+    ],
   },
   "swung-tennis-racket": {
     create: () => AutoMovieArchetypeRacket.create({ kind: "tennis" }),
@@ -127,15 +184,15 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the sweet spot is 14 cm below the tip",
+        name: "the sweet spot lies the published striking place below the tip, inside the 5 to 6 in (Nathan, Smith and Russell 2026)",
         read: {
           type: "distance",
           from: { site: "strike" },
           to: { parts: null, align: { y: "max" } },
           along: "y",
         },
-        equals: 0.14,
-        within: 1e-3,
+        equals: AutoMovieArchetypeClub.SWEET,
+        within: 1e-9,
       },
     ],
   },

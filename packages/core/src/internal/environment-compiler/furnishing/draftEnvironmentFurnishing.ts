@@ -22,10 +22,12 @@ import type { IEnvironmentTaken } from "../IEnvironmentTaken";
 import { describeEnvironmentId } from "../describeEnvironmentId";
 import { keyEnvironmentResult } from "../keyEnvironmentResult";
 import { planEnvironmentOutline } from "../planEnvironmentOutline";
+import type { IFurnishOverrides } from "./IFurnishOverrides";
 import type { IFurnishPiece } from "./IFurnishPiece";
 import type { IFurnishPlaced } from "./IFurnishPlaced";
 import type { IFurnishRow } from "./IFurnishRow";
 import type { IFurnishSet } from "./IFurnishSet";
+import { admitFurnishOverrides } from "./admitFurnishOverrides";
 import { admitFurnishPieces } from "./admitFurnishPieces";
 import { admitFurnishRow } from "./admitFurnishRow";
 import { describeFurnishBounds } from "./describeFurnishBounds";
@@ -56,28 +58,20 @@ export function draftEnvironmentFurnishing(
   };
   const { report } = watched;
   const { room } = content;
-  const roomType: unknown = room.type;
-  if (roomType !== "size" && roomType !== "room") {
-    watched.report({
-      kind: "parameter",
-      axis: "room.type",
-      value: roomType,
-      reason: `"${String(roomType)}" is no room`,
-      fix: 'state a room "size" or name a building room',
-    });
-    return null;
-  }
   const sized: IEnvironmentRoom | null =
     room.type === "size" ? measureRoom(room, report) : null;
   const kept: IEnvironmentTaken[] = keepFloor(content, sized, report);
+  const overrides: IFurnishOverrides = admitFurnishOverrides(content, report);
   const set: IFurnishSet | null = admitFurnishPieces(
     content.pieces ?? [],
     "pieces",
     ["at", "wall", "next", "beside", "on"],
     watched,
+    overrides.pieces,
   );
   const rows: (IFurnishRow | null)[] = (content.rows ?? []).map(
-    (row): IFurnishRow | null => admitFurnishRow(row, watched),
+    (row): IFurnishRow | null =>
+      admitFurnishRow(row, overrides.moves.get(row.id) ?? [], watched),
   );
   if (refused || set === null || !rows.every((row) => row !== null))
     return null;

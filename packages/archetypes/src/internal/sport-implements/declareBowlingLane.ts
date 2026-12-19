@@ -159,7 +159,17 @@ export function declareBowlingLane(
       {
         id: "approach",
         kind: "surface",
-        at: { part: null, offset: { z: -approach / 2 } },
+        // Midway over the approach and the foul line together.
+        at: {
+          part: "approach",
+          align: { y: "max", z: "min" },
+          spread: {
+            index: 0,
+            count: 1,
+            to: { part: "foulLine", align: { y: "max", z: "max" } },
+            space: "around",
+          },
+        },
         width: across,
         depth: approach,
       },

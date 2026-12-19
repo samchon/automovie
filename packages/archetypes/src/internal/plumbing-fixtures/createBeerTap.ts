@@ -83,8 +83,10 @@ export function createBeerTap(
 
   /** A place on a faucet, up from its shank's centre and out from its face. */
   const shank = (x: number, y: number, out: number): IAutoMovieModelAnchor => ({
-    part: null,
-    offset: { x, y: middle + y, z: TOWER.head / 2 + out },
+    part: "head",
+    align: { z: "max" },
+    axes: "model",
+    offset: { x, y, z: out },
   });
   return AutoMovieArchetype.compile<
     AutoMovieArchetypeBeerTap.Affordance,
@@ -108,8 +110,9 @@ export function createBeerTap(
         shape: {
           type: "strut",
           radius: TOWER.column / 2,
-          from: { part: null, offset: { y: TOWER.plate } },
-          to: { part: null, offset: { y: middle } },
+          // From the base's top up into the head's axis.
+          from: { part: "base", align: { y: "max" } },
+          to: { part: "head" },
         },
         color: CHROME,
       },

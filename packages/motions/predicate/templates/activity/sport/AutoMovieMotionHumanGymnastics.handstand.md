@@ -6,7 +6,7 @@ Kicks into a held handstand and steps down through performLayered, declaring fol
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-handstand only fills literal phase lengths from the authored hold and the cited HALF_ENTRY and FOLD handstand data, writes support contacts and posture keys from FOLDED, INVERTED and STOOD_POSTURE, and compiles via performLayered and prepareBuiltinMotion; the compiler solves the fold, inversion and palm support.
+handstand only fills literal phase lengths from the authored hold and the cited HALF_ENTRY and FOLD handstand data, writes support contacts and posture keys from FOLDED, INVERTED and STOOD_POSTURE, and binds them through performLayered to one of its module-constant compiled compositions; the compiler solves the fold, inversion and palm support.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

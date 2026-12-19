@@ -6,7 +6,7 @@ Traverses named rope holds through apparatusRopeTraverse, declaring an AutoMovie
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-apparatusRopeTraverse wraps the authored holds, body, seconds and hold data in a literal climb route and parameter-free phase declarations and compiles through prepareBuiltinMotion with a grip-keeping cut; the compiler solves each hand transfer.
+apparatusRopeTraverse wraps the authored holds, body, seconds and hold data in a literal climb route and parameter-free phase declarations and binds them to its module-constant AutoMovieMotionCompiler.human composition with a grip-keeping cut; the compiler solves each hand transfer.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

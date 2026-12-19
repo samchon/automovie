@@ -201,9 +201,11 @@ export function createZipperPouchArchetype(
         {
           id: "zipper",
           kind: "slider",
-          at: { part: null, offset: { x: START, y: HEIGHT } },
+          // At the stem's foot on the seam.
+          at: { part: "slider-stem", align: { y: "min" } },
           travel: TRAVEL,
           carries: ["slider-stem", "tab"],
+          rides: null,
         },
       ],
       sites: [

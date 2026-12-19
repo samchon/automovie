@@ -6,7 +6,7 @@ Runs a free fall and canopy descent through aerialCanopyDescent, which declares 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-aerialCanopyDescent only places the authored canopy, free-fall and open-instant props into the Flight.fall operation and references that operation in timing phases, compiling via prepareBuiltinMotion; canopy inflation and descent are resolved by the compiler.
+aerialCanopyDescent only places the authored canopy, free-fall and open-instant props into the Flight.fall operation and references that operation in timing phases, binding them to its module-constant AutoMovieMotionCompiler.human composition; canopy inflation and descent are resolved by the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

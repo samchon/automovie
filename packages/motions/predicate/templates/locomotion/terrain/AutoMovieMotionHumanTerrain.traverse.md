@@ -6,7 +6,7 @@ Runs authored terrain footfalls through performTraverse, which declares step pha
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-performTraverse maps authored step names and times to literal phase and footfall declarations, marks forefoot for alternating non-slide steps, and compiles with prepareBuiltinMotion; the compiler solves contact frames and swing trajectories without any hidden calculation in the helper.
+performTraverse maps authored step names and times to literal phase and footfall declarations, marks forefoot for alternating non-slide steps, and binds them to its module-constant AutoMovieMotionCompiler.human composition; the compiler solves contact frames and swing trajectories without any hidden calculation in the helper.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

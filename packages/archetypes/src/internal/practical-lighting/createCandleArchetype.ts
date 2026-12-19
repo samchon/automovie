@@ -20,7 +20,6 @@ export function createCandleArchetype(
     Record<AutoMovieArchetypeCandle.Dimension, number>
   >;
   const radius: number = 0.5 * diameter;
-  const middle: number = 0.5 * length;
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "candle",
@@ -43,8 +42,7 @@ export function createCandleArchetype(
         kind: "handle",
         symmetry: "round",
         at: {
-          part: null,
-          offset: { y: middle },
+          part: "shaft",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "precision",
@@ -55,7 +53,7 @@ export function createCandleArchetype(
         id: "light",
         kind: "socket",
         direction: "along",
-        at: { part: null, offset: { y: length } },
+        at: { part: "shaft", align: { y: "max" } },
       },
     ],
     physics: { mass, material: "wax", acoustic: "soft" },

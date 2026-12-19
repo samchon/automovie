@@ -7,7 +7,6 @@ import type {
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import type { AutoMovieMotionHumanLadderTreeClimb } from "../../templates/locomotion/climbing/AutoMovieMotionHumanLadderTreeClimb";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 type Phase = "hold" | "release" | "land";
 
@@ -32,8 +31,7 @@ export function hangDrop(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<Phase, "arrive">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<Phase, "arrive">> =
     AutoMovieMotionCompiler.human<Phase, "arrive">({
       type: "human",
       timing: { type: "input" },
@@ -43,4 +41,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<Phase, "arrive">> =
         { type: "input", operation: "flightLand", index: 1, over: [0, 1] },
       ],
       policy: { decisive: "release" },
-    }));
+    });

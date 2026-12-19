@@ -1,4 +1,8 @@
-import { AutoMovieCoreGravity, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionCourse,
   IAutoMovieMotionCourseSail,
@@ -188,6 +192,49 @@ describe("prepareMovementCourse", () => {
     }));
     assert.ok(AutoMovieCoreVector3.length(root.at(15).position) < 1e-6);
     assert.ok(Math.abs(root.rate(15)!.velocity.y + 1) < 1e-6);
+  });
+
+  test("constant translation moves its fixed frame at the stated velocity", () => {
+    const frame = {
+      position: { x: 1, y: 0.5, z: 2 },
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+        30,
+      ),
+    };
+    const velocity: IAutoMovieVector3 = { x: 0.4, y: 0, z: -0.2 };
+    const root: IMovementRoot = value(prepare({
+      type: "translation",
+      frame,
+      velocity,
+    }));
+    assert.equal(root.span, null);
+    assert.deepEqual(root.instants, []);
+    // Positions by hand: the start frame plus 0.4 m/s along X and -0.2 m/s
+    // along Z, the height unchanged.
+    const expected: readonly [number, IAutoMovieVector3][] = [
+      [-1, { x: 0.6, y: 0.5, z: 2.2 }],
+      [0, { x: 1, y: 0.5, z: 2 }],
+      [1, { x: 1.4, y: 0.5, z: 1.8 }],
+      [2, { x: 1.8, y: 0.5, z: 1.6 }],
+    ];
+    for (const [t, position] of expected) {
+      const sample: IAutoMovieMotionFrameSample = root.rate(t)!;
+      assert.ok(AutoMovieCoreVector3.distance(sample.transform.position, position) < 1e-12);
+      assert.ok(
+        Math.abs(AutoMovieCoreQuaternion.dot(sample.transform.rotation, frame.rotation)) >
+          1 - 1e-12,
+        "the rotation stays fixed",
+      );
+      assert.ok(AutoMovieCoreVector3.distance(sample.velocity, velocity) < 1e-12);
+      assert.ok(AutoMovieCoreVector3.length(sample.angularVelocity) < 1e-12);
+      assert.ok(AutoMovieCoreVector3.length(sample.acceleration) < 1e-12);
+    }
+    // The published rate is the displacement over a second.
+    const moved: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      root.at(2).position,
+      root.at(1).position,
+    );
+    assert.ok(AutoMovieCoreVector3.distance(moved, velocity) < 1e-12);
   });
 });
 

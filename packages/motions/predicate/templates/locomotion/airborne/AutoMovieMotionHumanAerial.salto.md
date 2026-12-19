@@ -6,7 +6,7 @@ Runs a somersaulting or twisting jump through aerialSalto, combining aerialCours
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-aerialSalto builds the literal course, turn and phase declarations from the authored apex, spot, turns and shape and compiles via prepareBuiltinMotion; aerialCourse only copies authored data, and the compiler computes the rotated flight.
+aerialSalto builds the literal course, turn and phase declarations from the authored apex, spot, turns and shape and binds them to its module-constant AutoMovieMotionCompiler.human composition; aerialCourse only copies authored data, and the compiler computes the rotated flight.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

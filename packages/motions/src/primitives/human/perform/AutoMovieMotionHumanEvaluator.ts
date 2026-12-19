@@ -6,9 +6,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import type { Sample } from "../../../internal/evaluator/Sample";
-import { evaluatorPrepareRead } from "../../../internal/evaluator/evaluatorPrepareRead";
-import { evaluatorPrepareSample } from "../../../internal/evaluator/evaluatorPrepareSample";
+import { AutoMovieMotionPlaybackCompiler } from "../../../compiler/AutoMovieMotionPlaybackCompiler";
 
 /**
  * Reads prepared motions. It is the one place a motion is evaluated, so no
@@ -68,7 +66,7 @@ export namespace AutoMovieMotionHumanEvaluator {
     channels?: readonly AutoMovieMotionHumanChannel[],
     beneath?: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture {
-    return evaluatorPrepareRead(body, motion);
+    return AutoMovieMotionPlaybackCompiler.prepareRead(body, motion);
   }
 
   /**
@@ -83,7 +81,7 @@ export namespace AutoMovieMotionHumanEvaluator {
     body: IAutoMovieMotionHumanBody,
     motion: IAutoMovieMotionHumanPrepared,
     still: boolean,
-  ): Sample {
-    return evaluatorPrepareSample(body, motion, still);
+  ): ReturnType<typeof AutoMovieMotionPlaybackCompiler.prepareSample> {
+    return AutoMovieMotionPlaybackCompiler.prepareSample(body, motion, still);
   }
 }

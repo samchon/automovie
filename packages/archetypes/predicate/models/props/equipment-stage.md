@@ -10,7 +10,7 @@ The `AutoMovieArchetypeScenicParadeBanner.create` path through `createScenicPara
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeScenicParadeBanner.create` builds the two-pole parade banner with its panel, grips and face contact; `textileCases.ts`'s "textile-parade-banner" checks the resting model, panel extents, pole height, left and right grips on the panel edges closing round the poles, grip apertures and face facing +Z, while `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeScenicParadeBanner.create` builds the two-pole parade banner with its panel, grips and face contact; `textileCases.ts`'s "textile-parade-banner" checks the resting model, panel extents, pole height, left and right grips on the panel edges closing round the poles, grip apertures and face facing +Z; `AutoMovieArchetypeScenicParadeBanner.test.ts` checks that the face lies upright on the panel's outer face at seeds 1 to 3, that each pole stands grounded on its panel edge and tops the panel, and that each grip spans the pole's bare length from the floor to the panel's underside; `archetypeFamilies.test.ts` checks default, band extrema and refusals.
 
 # src/models/props/equipment/AutoMovieArchetypeScenicStandard.ts#AutoMovieArchetypeScenicStandard.create
 
@@ -24,7 +24,7 @@ The `AutoMovieArchetypeScenicStandard.create` path through `createScenicStandard
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeScenicStandard.create` builds banner and roundel standards with a shaft, head panel, face and grip; `textileCases.ts`'s "textile-standard-banner" and "textile-standard-roundel" check grounding, overall length, shaft up to the length, head span square across and tall by faceDepth, head ahead of the shaft, face facing +Z and grip aperture equal to the shaft diameter, while `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeScenicStandard.create` builds banner and roundel standards with a shaft, head panel, face and grip; `textileCases.ts`'s "textile-standard-banner" and "textile-standard-roundel" check grounding, overall length, shaft up to the length, head span square across and tall by faceDepth, head ahead of the shaft, face facing +Z and grip aperture equal to the shaft diameter; `AutoMovieArchetypeScenicStandard.test.ts` checks that each kind's face lies upright on the head's outer face at seeds 1 to 3, that the head's back lies on the shaft's front and that the grip spans the shaft's clear length from the floor to the head's underside; `archetypeFamilies.test.ts` checks default, band extrema and refusals.
 
 # src/models/props/equipment/AutoMovieArchetypeStageAtlatl.ts#AutoMovieArchetypeStageAtlatl.create
 
@@ -38,7 +38,7 @@ The `AutoMovieArchetypeStageAtlatl.create` path through `createStageAtlatlArchet
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeStageAtlatl.create` builds the throwing stick from its length and mass; `stageToolCases.ts`'s "stage-atlatl" checks the extent equals the length and the body mass equals the stated mass, while `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeStageAtlatl.create` builds the throwing stick from its length and mass; `stageToolCases.ts`'s "stage-atlatl" checks the extent equals the length and the body mass equals the stated mass, while `archetypeFamilies.test.ts` checks default, band extrema and refusals. `AutoMovieArchetypeStageAtlatl.test.ts` checks for seeds 0 to 2 that each drawn atlatl spans its `length` at its `mass` under the given scene id.
 
 # src/models/props/equipment/AutoMovieArchetypeStageBladeProp.ts#AutoMovieArchetypeStageBladeProp.create
 
@@ -94,7 +94,7 @@ The `AutoMovieArchetypeStageFootwear.create` path through `createStageFootwearAr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeStageFootwear.create` builds shoe and sock forms with their sole, cavity walls, heel contacts, opening, wear seat and pull loop; `AutoMovieArchetypeStageFootwear.test.ts` checks each kind's grounded sole, cavity wall extents, wear and heel contacts, opening aperture, pull loop behind the heel, hold position and zero-width refusal, `craftCases.ts`'s "craft-stage-shoe" and "craft-stage-sock" check the public cases, and `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeStageFootwear.create` builds shoe and sock forms with their sole, cavity walls, heel contacts, opening, wear seat and pull loop; `AutoMovieArchetypeStageFootwear.test.ts` checks each kind's grounded sole, cavity wall extents, wear and heel contacts, opening aperture, pull loop behind the heel, hold position and zero-width refusal, `craftCases.ts`'s "craft-stage-shoe" and "craft-stage-sock" check that the heel seat lies inside the clear length behind the opening's toe end, on the heel holds' line, and that the two heel holds lie at least the cavity's width apart, and `archetypeFamilies.test.ts` checks default, band extrema and refusals.
 
 # src/models/props/equipment/AutoMovieArchetypeStageJacket.ts#AutoMovieArchetypeStageJacket.create
 
@@ -178,7 +178,7 @@ The `AutoMovieArchetypeStagePrimingWire.create` path through `createStagePriming
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeStagePrimingWire.create` builds the priming wire's ring, stem, face and grip; `stageToolCases.ts`'s "stage-priming-wire" checks the grounded ring, ring diameter, stem top and thickness, face at the tip and grip aperture matching the wire, while `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeStagePrimingWire.create` builds the priming wire's ring, stem, face and grip; `stageToolCases.ts`'s "stage-priming-wire" checks the grounded ring, ring diameter, stem top and thickness, face at the tip and grip aperture matching the wire, while `archetypeFamilies.test.ts` checks default, band extrema and refusals. `AutoMovieArchetypeStagePrimingWire.test.ts` checks that the wire weighs the 1862 Ordnance Manual's 0.08 lb garrison wire scaled by the length of wire in the field wire's ring and 8 in stem, that the 8 in stem runs from the ring's top, that ring and stem are steel of the 0.175 in wire, and that the precision grip pinches the ring at its middle from the side while the face points along the stem out of its 10 in point.
 
 # src/models/props/equipment/AutoMovieArchetypeStageShaftProp.ts#AutoMovieArchetypeStageShaftProp.create
 
@@ -206,7 +206,7 @@ The `AutoMovieArchetypeStageSling.create` path through `createStageSlingArchetyp
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeStageSling.create` builds the sling from its length, pouch width and mass; `stageToolCases.ts`'s "stage-sling" checks the 1.78 m length, 4 cm pouch width and stated mass, while `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeStageSling.create` builds the sling from its length, pouch width and mass; `stageToolCases.ts`'s "stage-sling" checks the 1.78 m length, 4 cm pouch width and stated mass, while `archetypeFamilies.test.ts` checks default, band extrema and refusals. `AutoMovieArchetypeStageSling.test.ts` checks for seeds 0 to 2 that each drawn sling weighs its `mass` under the given scene id.
 
 # src/models/props/equipment/AutoMovieArchetypeStageSpongeRammer.ts#AutoMovieArchetypeStageSpongeRammer.create
 
@@ -220,7 +220,7 @@ The `AutoMovieArchetypeStageSpongeRammer.create` path through `createStageSponge
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeStageSpongeRammer.create` builds the sponge rammer as its drill-book staff and sponge; `stageToolCases.ts`'s "stage-sponge-rammer" checks its 77 in length, 4.5 lb mass and 1.5 in staff, while `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeStageSpongeRammer.create` builds the sponge rammer as its drill-book staff and sponge; `stageToolCases.ts`'s "stage-sponge-rammer" checks its 77 in length, 4.5 lb mass and 1.5 in staff, while `archetypeFamilies.test.ts` checks default, band extrema and refusals. `AutoMovieArchetypeStageSpongeRammer.test.ts` checks that every part weighs a positive share, that the shares sum to the whole, and that the scene id is kept.
 
 # src/models/props/equipment/AutoMovieArchetypeStageTrailHandspike.ts#AutoMovieArchetypeStageTrailHandspike.create
 
@@ -234,7 +234,7 @@ The `AutoMovieArchetypeStageTrailHandspike.create` path through `createStageTrai
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeStageTrailHandspike.create` builds the trail handspike from its length and mass; `stageToolCases.ts`'s "stage-trail-handspike" checks its 53 in length and 7.25 lb mass, while `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeStageTrailHandspike.create` builds the trail handspike from its length and mass; `stageToolCases.ts`'s "stage-trail-handspike" checks its 53 in length and 7.25 lb mass, while `archetypeFamilies.test.ts` checks default, band extrema and refusals. `AutoMovieArchetypeStageTrailHandspike.test.ts` checks that every part weighs a positive share, that the shares sum to the whole, and that the scene id is kept.
 
 # src/models/props/equipment/AutoMovieArchetypeStageTwoHandedSwordProp.ts#AutoMovieArchetypeStageTwoHandedSwordProp.create
 
@@ -276,4 +276,4 @@ The `AutoMovieArchetypeStageWorm.create` path through `createStageWormArchetype`
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeStageWorm.create` builds the worm as its drill-book staff; `stageToolCases.ts`'s "stage-worm" checks its 72 in length, 3.6 lb mass and 1.5 in staff, while `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeStageWorm.create` builds the worm as its drill-book staff; `stageToolCases.ts`'s "stage-worm" checks its 72 in length, 3.6 lb mass and 1.5 in staff, while `archetypeFamilies.test.ts` checks default, band extrema and refusals. `AutoMovieArchetypeStageWorm.test.ts` checks that every part weighs a positive share, that the shares sum to the whole, and that the scene id is kept.

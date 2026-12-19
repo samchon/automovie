@@ -36,6 +36,7 @@ export type * from "./IAutoMovieModelJointLimit";
 export type * from "./IAutoMovieModelJointTravel";
 export type * from "./IAutoMovieModelLaw";
 export type * from "./IAutoMovieModelLengthShare";
+export type * from "./IAutoMovieModelLimit";
 export type * from "./IAutoMovieModelLine";
 export type * from "./IAutoMovieModelOption";
 export type * from "./IAutoMovieModelOutlinePoint";

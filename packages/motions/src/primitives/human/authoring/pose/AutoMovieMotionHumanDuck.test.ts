@@ -1,114 +1,118 @@
 import {
   AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
   AutoMovieCoreHumanoidBoneParents,
   AutoMovieCoreKinematics,
 } from "@automovie/core";
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import {
-  AutoMovieMotionCompiler,
-  AutoMovieMotionHumanDuck,
-  AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanPosture,
-} from "../../../../index";
-import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";
-import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
+import { AutoMovieMotionHumanDuck } from "../../../../index";
+import { FamilyCaseKit } from "../../../../executable/cases/FamilyCaseKit";
+import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
+import { listMotionFeatureTimes } from "../../../../executable/cases/feature/listMotionFeatureTimes";
+import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
+import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
+
+/** The bodies every played case runs on, by their fixture names. */
+const BODIES = ["m-average", "f-small"] as const;
+
+/** The head's regions a duck keeps under the edge. */
+const HEAD = ["crown", "forehead", "headBack"] as const;
 
 describe("AutoMovieMotionHumanDuck", () => {
-  test("bowJoints returns a fresh proximal-to-distal trunk and head bone list", (): void => {
+  test("bowJoints lists a fresh chain from the lower spine up to the head, each joint the parent of the next", (): void => {
     const joints = AutoMovieMotionHumanDuck.bowJoints();
-    assert.equal(joints[0], "spine");
-    assert.equal(joints.at(-1), "head");
-    assert.equal(new Set(joints).size, joints.length);
-    for (let i = 1; i < joints.length; ++i)
-      assert.equal(
-        AutoMovieCoreHumanoidBoneParents[joints[i]!],
-        joints[i - 1],
-        `${joints[i - 1]} before ${joints[i]}`,
-      );
+    assert.deepEqual(
+      { first: joints[0], last: joints.at(-1), chained: joints.slice(1).every((bone, i) => AutoMovieCoreHumanoidBoneParents[bone] === joints[i]) },
+      { first: "spine", last: "head", chained: true },
+    );
     joints.push("hips");
-    assert.equal(AutoMovieMotionHumanDuck.bowJoints().at(-1), "head");
-    assert.equal(AutoMovieMotionHumanDuck.bowJoints().includes("hips"), false);
+    assert.deepEqual(AutoMovieMotionHumanDuck.bowJoints().includes("hips"), false);
   });
 
-  test("under keeps the crown, forehead and headBack the authored margin below an edge and recovers", async (): Promise<void> => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const context = motionActionContext(body, {});
-    const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-    const regions = ["crown", "forehead", "headBack"] as const;
-    const regionY = (bones: IAutoMovieResolvedBones): number[] =>
-      regions.map((region) =>
-        AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-          body.surfaces.regions[region],
-        )(bones[AutoMovieCoreBoneIndex[body.surfaces.regions[region].bone]]!).y);
-    const standing = body.poseResolution.resolveMap(display(context.entry.posture));
-    const before = regionY(standing);
-    const edge = before[0]! - 0.35;
-    const gap = 0.05;
-    const timing = AutoMovieMotionHumanPhases.sequenceResult<"wait" | "pass" | "rise">({
-      phases: [
-        { name: "wait", length: 0.4, fixed: true, event: false },
-        { name: "pass", length: 0.5, fixed: true, event: false },
-        { name: "rise", length: 0.6, fixed: true, event: false },
-      ],
-    });
-    const prepare = AutoMovieMotionCompiler.human<"wait" | "pass" | "rise">({
-      type: "human",
-      timing,
-      base: { type: "entered", props: {} },
-      parts: [{ type: "input", operation: "keepClear", index: 0 }],
-      policy: {},
-    });
-    const under = AutoMovieMotionHumanDuck.under<"wait" | "pass" | "rise">({
-      edge: {
-        type: "world",
-        transform: {
-          position: { x: 0, y: edge, z: 0 },
-          rotation: { x: 1, y: 0, z: 0, w: 0 },
-        },
-      },
-      start: "pass",
-      end: "rise",
-      margin: gap,
-    });
-    assert.equal(under.type, "keepClear");
-    assert.deepEqual(under.props.regions, regions);
-    assert.equal(under.props.gap, gap);
-    assert.equal(under.props.start, "pass");
-    assert.equal(under.props.end, "rise");
-    assert.equal(under.props.obstacle.type, "surface");
-
-    const motion = requireMotionValue(prepare(context, { operands: [under] }));
-    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-    const shown = (time: number): IAutoMovieResolvedBones =>
-      body.poseResolution.resolveMap(display(read(time, [], undefined, context.entry.posture)));
-    for (let time = 0.45; time <= 0.85; time += 0.05) {
-      for (const [index, y] of regionY(shown(time)).entries())
-        assert.ok(y <= edge - gap + 0.02, `${regions[index]} at ${time} s: ${y}`);
-    }
-    regionY(shown(0)).forEach((y, index) => assert.ok(y > edge, `${regions[index]} before`));
-    regionY(shown(motion.end)).forEach((y, index) =>
-      assert.ok(Math.abs(y - before[index]!) < 0.01, `${regions[index]} recovered`));
-    const again = requireMotionValue(prepare(context, { operands: [under] }));
-    const readAgain = AutoMovieMotionHumanEvaluator.prepareRead(body, again);
-    for (const time of [0.25, 0.5, motion.end]) {
-      const a: IAutoMovieVector3 = {
-        x: 0,
-        y: regionY(shown(time))[0]!,
-        z: 0,
-      };
-      const b = regionY(body.poseResolution.resolveMap(
-        display(readAgain(time, [], undefined, context.entry.posture)),
-      ))[0]!;
-      assert.ok(Math.abs(a.y - b) < 1e-12, `${time} s deterministic`);
-    }
+  test("under keeps the whole head the authored margin below the edge while it is under it, and lets the head rise again after, for any body, edge and margin", (): void => {
+    const cases = BODIES.flatMap((body) => [
+      { body, drop: 0.05, margin: 0.05 },
+      { body, drop: 0.15, margin: 0.05 },
+      { body, drop: 0.05, margin: 0.1 },
+    ].map((staged) => ({ ...staged, feature: ducked(staged.body, staged.drop, staged.margin) })));
+    playHumanOperand.keeps(
+      cases.map(({ feature }) => feature),
+      Object.fromEntries(cases.map(({ body, drop, margin, feature }) => [feature.name, [kept(feature, body, drop, margin), { under: true, risen: true }]])),
+    );
   });
 });
+
+/**
+ * A performer standing still under an edge `drop` metres below the head's
+ * joint at rest, the head kept `margin` below it from `pass` to `rise`.
+ */
+function ducked(body: string, drop: number, margin: number): IMotionFeatureCase {
+  const edge: number = headOf(body) - drop;
+  return {
+    name: `duck-under-${body}-${drop}-${margin}`,
+    performers: [{ subject: "a", body }],
+    composition: playHumanOperand.compose({
+      phases: [
+        { name: "wait", length: 0.6 },
+        { name: "pass", length: 0.8, event: true },
+        { name: "rise", length: 1, event: true },
+      ],
+      declare: () => [AutoMovieMotionHumanDuck.under({
+        // The edge's surface faces down, toward the head under it.
+        edge: { type: "world", transform: { position: { x: 0, y: edge, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 } } },
+        start: "pass",
+        end: "rise",
+        margin,
+      })],
+    }),
+    promises: [{ type: "order", instants: [own("pass"), own("rise")] }],
+  };
+}
+
+/**
+ * Whether every head region stays `margin` below the edge from `pass` to
+ * `rise`, and is back at its standing height at the film's end; else where not.
+ */
+function kept(
+  feature: IMotionFeatureCase,
+  name: string,
+  drop: number,
+  margin: number,
+): { under: true | string; risen: true | string } | string {
+  const film = playMotionFeatureCase(feature);
+  if (!film.success) return film.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n");
+  const { body } = FamilyCaseKit.body(name);
+  const edge: number = headOf(name) - drop;
+  const times = listMotionFeatureTimes(film.value, { type: "between", from: own("pass"), to: own("rise") });
+  if (typeof times === "string") return times;
+  const above: string[] = times.flatMap((t) => heads(body, film.value.bones("a")(t))
+    .flatMap((y, i) => y <= edge - margin + AutoMovieCoreFilmTolerance.SITE ? [] : [`${HEAD[i]} ${(y - edge + margin).toFixed(4)} m too high at ${t} s`]));
+  const standing = heads(body, film.value.bones("a")(0));
+  const ended = heads(body, film.value.bones("a")(film.value.end));
+  const low: string[] = ended.flatMap((y, i) => Math.abs(y - standing[i]!) <= AutoMovieCoreFilmTolerance.SITE ? [] : [`${HEAD[i]} ${(y - standing[i]!).toFixed(4)} m from standing`]);
+  return {
+    under: above.length === 0 || above.slice(0, 3).join("; "),
+    risen: low.length === 0 || low.join("; "),
+  };
+}
+
+/** The heights of the head's regions on resolved bones. */
+function heads(body: IAutoMovieMotionHumanBody, bones: IAutoMovieResolvedBones): number[] {
+  return HEAD.map((region) => {
+    const surface = body.surfaces.regions[region];
+    return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface)(bones[AutoMovieCoreBoneIndex[surface.bone]]!).y;
+  });
+}
+
+/** The height of the head's joint on a body standing at rest. */
+function headOf(name: string): number {
+  return FamilyCaseKit.body(name).body.rest[AutoMovieCoreBoneIndex.head]!.y;
+}
+
+/** An event of the performer's played operations. */
+function own(event: string): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", event, action: "act" };
+}

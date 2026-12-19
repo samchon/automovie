@@ -6,7 +6,7 @@ Traverses the ledge ascent through ledgeAscend as a mantle ending crouched, comb
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-ledgeAscend builds only literal support contacts and posture keys from the authored grip and foot frames and pose records, looks up the trailing side through OTHER_SIDE, and compiles with prepareBuiltinMotion; the compiler solves the press, foot plants and balance.
+ledgeAscend builds only literal support contacts and posture keys from the authored grip and foot frames and pose records, looks up the trailing side through OTHER_SIDE, and binds them to its module-constant AutoMovieMotionCompiler.human composition; the compiler solves the press, foot plants and balance.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

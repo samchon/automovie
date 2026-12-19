@@ -10,4 +10,4 @@ Spreads the literal STRIKE_ROWS.backfist.params backfist lead preset over the au
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStrike.backfist: Composes the lead backfist whip through the punch template with its row preset; the compiler solves the hand-back arc and recovery. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.lexicon.test.ts` ("strike row %s prepares its named blow and reports the hit events", row `backfist`) exercises `AutoMovieMotionHumanStrike.backfist` directly and asserts that strike row backfist prepares its named blow and reports the hit events.
+AutoMovieMotionHumanStrike.backfist: Composes the lead backfist whip through the punch template with its row preset; the compiler solves the hand-back arc and recovery. The feature case `strike-row-backfist` in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` throws it at the chin of a partner 0.9 m ahead and requires `launch`, `impact` and `recovered` in that order and the back of the left hand on the chin at `impact`.

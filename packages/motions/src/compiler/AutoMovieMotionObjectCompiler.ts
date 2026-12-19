@@ -1,18 +1,30 @@
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionMovement,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareObstacleBlocking } from "../internal/motion-compiler/certificate/prepareObstacleBlocking";
+import { bindFilmPropJoints } from "../internal/motion-compiler/film/bindFilmPropJoints";
 import { readFilmPropModel } from "../internal/motion-compiler/film/readFilmPropModel";
+import { readObjectArticulateSite } from "../internal/motion-compiler/film/readObjectArticulateSite";
+import { prepareGripFrame } from "../internal/motion-compiler/grip/prepareGripFrame";
+import { prepareObjectHeldFit } from "../internal/motion-compiler/grip/prepareObjectHeldFit";
 
 /** Compile object placement and seat references before binding a model. */
 export namespace AutoMovieMotionObjectCompiler {
-  /** Resolve the placement once and bind each model's own local contacts. */
+  /**
+   * Resolve the placement once and bind each model's own local contacts and
+   * joints: the model posed at stated travels and its one-site reader.
+   */
   export function stage(
     subject: string,
     placement: IAutoMovieMotionHumanObject.IPlacement,
@@ -22,7 +34,7 @@ export namespace AutoMovieMotionObjectCompiler {
     const fixed: boolean | undefined = placement.fixed;
     return (model: IAutoMovieMotionHumanObject.IModel): IAutoMovieMotionHumanProp => {
       const { affordances, shapes } = readFilmPropModel(model);
-      return {
+      return bindFilmPropJoints({
         subject,
         model,
         movement,
@@ -47,7 +59,7 @@ export namespace AutoMovieMotionObjectCompiler {
         shapes,
         body: model.body ?? undefined,
         hasArticulations: model.hasArticulations,
-      };
+      }).prop;
     };
   }
 
@@ -73,6 +85,66 @@ export namespace AutoMovieMotionObjectCompiler {
         handholdPoints: seat?.handholds,
       };
     };
+  }
+
+  /**
+   * Prepare the world frame a grip holds a prop in, from the gripping bones.
+   *
+   * @param body The performer's body.
+   * @param grip The grip.
+   * @returns The reader of the grip's frame from resolved bones.
+   */
+  export function grip(
+    body: IAutoMovieMotionHumanBody,
+    grip: IAutoMovieMotionHumanObject.IGrip,
+  ): (bones: IAutoMovieResolvedBones) => IAutoMovieRigidTransform {
+    return prepareGripFrame(body, grip);
+  }
+
+  /**
+   * Prepare the frame of a prop held in two hands at the given offsets.
+   *
+   * @param offsetA The prop's offset in the first hand.
+   * @param offsetB The prop's offset in the second hand.
+   * @returns The reader of the prop's frame from the two hands' frames.
+   */
+  export function held(
+    offsetA: IAutoMovieRigidTransform,
+    offsetB: IAutoMovieRigidTransform,
+  ): (
+    handA: IAutoMovieRigidTransform,
+    handB: IAutoMovieRigidTransform,
+  ) => IAutoMovieRigidTransform {
+    return prepareObjectHeldFit(offsetA, offsetB);
+  }
+
+  /**
+   * Prepare the test of which obstacle blocks a straight passage.
+   *
+   * @param obstacles The obstacles.
+   * @param need What the passage needs to clear.
+   * @returns The first block between two points, or none.
+   */
+  export function blocking(
+    obstacles: readonly IAutoMovieMotionHumanObstacle[],
+    need: IAutoMovieMotionHumanObstacle.INeed,
+  ): (
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ) => IAutoMovieMotionHumanObstacle.IBlock | null {
+    return prepareObstacleBlocking(obstacles, need);
+  }
+
+  /**
+   * Read a prop's articulated site reader from its bound articulation provider.
+   *
+   * @param prop The prop's articulation provider and site reader.
+   * @returns The site reader, or none.
+   */
+  export function articulateSite(
+    prop: Pick<IAutoMovieMotionHumanProp, "articulate" | "articulateSite">,
+  ): IAutoMovieMotionHumanProp["articulateSite"] {
+    return readObjectArticulateSite(prop);
   }
 }
 /** A placement as the world frame a prop states. */

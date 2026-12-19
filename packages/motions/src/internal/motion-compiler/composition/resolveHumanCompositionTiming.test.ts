@@ -137,6 +137,35 @@ test("two roles may share one declaration of the act's phases", async () => {
   assert.equal(requireMotionValue(prepare(context)).end, 0.75);
 });
 
+test("a declared clock's refusal names where the composition or binding holds it", async () => {
+  const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry(8);
+  const negative = { phases: [{ name: "once", length: -0.5 }] } as const;
+  const sequence = AutoMovieMotionCompiler.human<"once">({
+    type: "human",
+    timing: { type: "sequence", props: negative },
+    base: { type: "entered", props: {} },
+    parts: [],
+    policy: {},
+  })(context);
+  const input = AutoMovieMotionCompiler.human<"once">({
+    type: "human",
+    timing: { type: "input" },
+    base: { type: "entered", props: {} },
+    parts: [],
+    policy: {},
+  })(context, { timing: negative });
+  for (const [result, path] of [
+    [sequence, "timing.props.phases[0].length"],
+    [input, "timing.phases[0].length"],
+  ] as const) {
+    assert.ok(!result.success);
+    assert.deepEqual(
+      result.errors.map(({ axis, path }: IAutoMovieMotionError) => ({ axis, path })),
+      [{ axis: "phases[0].length", path }],
+    );
+  }
+});
+
 test("an act refuses an unknown role, a missing phase and a misplaced gap before timing", async () => {
   const prepare = AutoMovieMotionCompiler.human<string>({
     type: "human",

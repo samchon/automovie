@@ -360,11 +360,11 @@ export function prepareFixedHumanReachLower(
       }
     }
     for (const { depth, pitch } of candidates()) {
-      const fitted = prepareHumanTrunkCrouchCandidate(context, {
-        ...window,
-        depth,
-        pitch,
-      });
+      const fitted = prepareHumanTrunkCrouchCandidate(
+        context,
+        { ...window, depth, pitch },
+        [side],
+      );
       warnings.push(...(fitted.warnings ?? []));
       if (!fitted.success) continue;
       // A fixed external wrist cannot follow the shoulder. The root and

@@ -69,7 +69,8 @@ export function declareLacrosseCrosse(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { y: head } },
+          // From the rim's throat at its top.
+          from: { part: "rim", station: { arc: 0, angle: 90 } },
           to: { part: null, offset: { y: length } },
         },
       },
@@ -118,9 +119,12 @@ export function declareLacrosseCrosse(
         id: "scoop",
         kind: "surface",
         direction: "normal",
+        // On the face of the rim's lowest bar, which rests on the floor.
         at: {
-          part: null,
-          offset: { y: section, z: section },
+          part: "rim",
+          station: { arc: 0, angle: -90 },
+          axes: "model",
+          offset: { z: section },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         width,

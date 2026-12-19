@@ -12,6 +12,7 @@ import type { IModelContext } from "../IModelContext";
 import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
 import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
+import { ModelFormCache } from "../ModelFormCache";
 import { createModelContext } from "../createModelContext";
 import { MODEL_DRAPE_SERVICE } from "./MODEL_DRAPE_SERVICE";
 import { MODEL_STRAP_SERVICE } from "./MODEL_STRAP_SERVICE";
@@ -31,7 +32,7 @@ function trunk(): IModelContext {
       connections: [],
       physics: null,
     },
-    new Map(),
+    new ModelFormCache(),
   );
   const member = context.members.get("trunk")!;
   member.form = {
