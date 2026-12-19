@@ -10,7 +10,6 @@ export type * from "./IAutoMovieCurlChainUntilContact";
 export type * from "./IAutoMovieDisplayRows";
 export type * from "./IAutoMovieFitDigitDescent";
 export type * from "./IAutoMovieFitDigitToTarget";
-export type * from "./IAutoMovieGazeChainJoints";
 export type * from "./IAutoMovieHelperPose";
 export type * from "./IAutoMovieHingedArmArticulation";
 export type * from "./IAutoMovieHingedArmSpan";
