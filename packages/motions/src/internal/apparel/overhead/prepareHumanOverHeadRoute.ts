@@ -154,12 +154,19 @@ function prepareRoute(
       upward,
     );
     if (rise <= 0) return withContactWarnings(blocked, handFrame, crownFrame);
+    // The shell turns to its seated attitude on the way up, in front of the
+    // head, so it crosses over the crown level: a turn during the traverse
+    // tips its rim into the head it is passing over.
     raised = {
       position: AutoMovieCoreVector3.addScaled(entry.position, upward, rise),
-      rotation: entry.rotation,
+      rotation: lifted.rotation,
     };
-    if (certify("raise", entry, raised) || certify("traverse", raised, lifted))
-      return withContactWarnings(blocked, handFrame, crownFrame);
+    // A route that fails is refused where it fails, not where the straight
+    // lift did.
+    const detour: ReturnType<typeof certify> =
+      certify("raise", entry, raised) ?? certify("traverse", raised, lifted);
+    if (detour !== undefined)
+      return withContactWarnings(detour, handFrame, crownFrame);
   }
   const traverse: number = AutoMovieCoreVector3.distance(
     (raised ?? entry).position,
