@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { createStageQuiverArchetype } from "./createStageQuiverArchetype";
-import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeStageQuiver } from "./AutoMovieArchetypeStageQuiver";
 
 test("opens the socket at the mouth and hangs belt and strap from the back at the mouth and halfway down", (): void => {
-  const quiver = requireArchetypeFixture(createStageQuiverArchetype({}, 3));
+  const quiver = requireArchetypeFixture(AutoMovieArchetypeStageQuiver.create({}, 3));
   const { length, diameter } = quiver.dimensions;
   assert.ok(length !== undefined && diameter !== undefined);
   assert.deepEqual(quiver.affordance("socket").frame.translation, { x: 0, y: length, z: 0 });

@@ -10,7 +10,7 @@ The implementation of `AutoMovieArchetypeBroom.create` reaches only `createBroom
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBroom.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `swungCases.ts` case "swung-broom" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLongTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeBroom.create` builds an upright broom whose head sweeps the floor. `swungCases.ts` case "swung-broom" checks that the broom rests at height zero, stands as tall as its `length` dimension, sweeps a 30 cm width, and has its sweeping face at the origin.
 
 # src/models/props/tool/AutoMovieArchetypeCraftTool.ts#AutoMovieArchetypeCraftTool.create
 
@@ -24,7 +24,7 @@ The `AutoMovieArchetypeCraftTool.create` has no body work beyond `createCraftToo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCraftTool.create` builds the family's declared model through the public model compiler; `craftCases.ts` cases "craft-paintbrush", "craft-baton", "craft-needle", "craft-knitting-needle" check its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCraftTool.create` builds a paintbrush, conductor's baton, sewing needle or knitting needle running from its butt to its working tip. `craftCases.ts` cases "craft-paintbrush", "craft-baton", "craft-needle" and "craft-knitting-needle" check that each tool reaches its `length` dimension from butt to tip. They check that its grip sits at the middle of its held run, 12, 4, 1 and 10 cm long, and that the knitting needle's stitch lies 2 cm short of the tip, one radius up.
 
 # src/models/props/tool/AutoMovieArchetypeFishingRod.ts#AutoMovieArchetypeFishingRod.create
 
@@ -38,7 +38,7 @@ Around `AutoMovieArchetypeFishingRod.create`, the path through `createFishingRod
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFishingRod.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `implementCases.ts` case "implement-fishing-rod" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLongTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeFishingRod.create` builds an upright fishing rod held at its butt. `implementCases.ts` case "implement-fishing-rod" checks that the rod spans its `length` dimension upward, that its tip stands that length above the origin, and that its grip is 6 cm up from the butt.
 
 # src/models/props/tool/AutoMovieArchetypeFoldingKnife.ts#AutoMovieArchetypeFoldingKnife.create
 
@@ -52,7 +52,7 @@ For `AutoMovieArchetypeFoldingKnife.create`, the `createFoldingKnifeArchetype(pa
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFoldingKnife.create` builds the family's declared model through the public model compiler; `workshopCases.ts` case "workshop-folding-knife" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeFoldingKnife.create` builds a folding knife whose blade turns out of its handle. `workshopCases.ts` case "workshop-folding-knife" checks that the blade hinge travels its full 180 degrees and that the power grip closes across the 22 mm handle.
 
 # src/models/props/tool/AutoMovieArchetypeForestAxe.ts#AutoMovieArchetypeForestAxe.create
 
@@ -66,7 +66,7 @@ The implementation of `AutoMovieArchetypeForestAxe.create` reaches only `createF
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeForestAxe.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-forest-axe" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLongTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeForestAxe.create` builds an upright forest axe whose head strikes forward. `workshopCases.ts` case "workshop-forest-axe" checks that the axe drawn from seed 2 rests at height zero, spans its `length` dimension upward, and that its striking face looks out along +Z.
 
 # src/models/props/tool/AutoMovieArchetypeHammer.ts#AutoMovieArchetypeHammer.create
 
@@ -80,7 +80,7 @@ The `AutoMovieArchetypeHammer.create` has no body work beyond `createHammerArche
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeHammer.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `swungCases.ts` case "swung-hammer" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeHammer.create` builds an upright hammer with a power grip near its butt. `swungCases.ts` case "swung-hammer" checks that the hammer rests at height zero and stands as tall as its `length` dimension. `AutoMovieArchetypeTool.test.ts` checks that the tool selector's `hammer` kind builds the same body from seeds 1 and 7.
 
 # src/models/props/tool/AutoMovieArchetypeHandSaw.ts#AutoMovieArchetypeHandSaw.create
 
@@ -94,7 +94,7 @@ Around `AutoMovieArchetypeHandSaw.create`, the path through `createHandSawArchet
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeHandSaw.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-hand-saw" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeHandSaw.create` builds an upright hand saw whose blade runs up from its heel grip. `workshopCases.ts` case "workshop-hand-saw" checks that the blade's top is the saw's `length` dimension above the floor and that the blade spans its `blade` dimension upward.
 
 # src/models/props/tool/AutoMovieArchetypeLongTool.ts#AutoMovieArchetypeLongTool.create
 
@@ -108,7 +108,7 @@ For `AutoMovieArchetypeLongTool.create`, the `createLongToolArchetype(params, se
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLongTool.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-long-tool-broom" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLongTool.create` selects a broom, mop, shovel, axe, fishing rod, gun crew's implement or thrower by `kind`. `AutoMovieArchetypeLongTool.test.ts` checks that every kind, at seeds 1 and 7, builds the same measured body as its own family, and that every kind's banded dimension at twice its maximum is refused with a finding naming it. `workshopCases.ts` case "workshop-long-tool-broom" checks that the selected broom rests at height zero and spans its length upward.
 
 # src/models/props/tool/AutoMovieArchetypeMop.ts#AutoMovieArchetypeMop.create
 
@@ -122,7 +122,7 @@ The implementation of `AutoMovieArchetypeMop.create` reaches only `createMopArch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeMop.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-mop" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLongTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeMop.create` builds an upright mop held at two places on its shaft. `workshopCases.ts` case "workshop-mop" checks that the mop rests at height zero, spans its `length` dimension upward, and that its upper hand place is at least 10 cm above its lower.
 
 # src/models/props/tool/AutoMovieArchetypeRake.ts#AutoMovieArchetypeRake.create
 
@@ -136,7 +136,7 @@ The `AutoMovieArchetypeRake.create` has no body work beyond `createRakeArchetype
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeRake.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` cases "workshop-garden-rake", "workshop-hoe" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeRake.create` builds a garden rake or a hoe on a long handle. `workshopCases.ts` case "workshop-garden-rake" checks that the rake rests at height zero, spans its `length` dimension upward, and that its head spans its `width` dimension. Case "workshop-hoe" checks that the hoe's handle reaches its length above the floor and that its tines span its width.
 
 # src/models/props/tool/AutoMovieArchetypeScissors.ts#AutoMovieArchetypeScissors.create
 
@@ -150,7 +150,7 @@ Around `AutoMovieArchetypeScissors.create`, the path through `createScissorsArch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeScissors.create` builds the family's declared model through the public model compiler; `pocketCases.ts` case "pocket-scissors" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeScissors.create` builds a pair of scissors lying along +Z with their blades forward. `pocketCases.ts` case "pocket-scissors" checks that the scissors span their `length` dimension along z and that their tip lies the `blade` dimension forward from the origin.
 
 # src/models/props/tool/AutoMovieArchetypeScrewdriver.ts#AutoMovieArchetypeScrewdriver.create
 
@@ -164,7 +164,7 @@ For `AutoMovieArchetypeScrewdriver.create`, the `createScrewdriverArchetype(para
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeScrewdriver.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-screwdriver" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeScrewdriver.create` builds an upright screwdriver gripped round its handle. `workshopCases.ts` case "workshop-screwdriver" checks that the screwdriver rests at height zero and spans its `length` dimension upward. `AutoMovieArchetypeTool.test.ts` checks that the tool selector's `screwdriver` kind builds the same body from seeds 1 and 7.
 
 # src/models/props/tool/AutoMovieArchetypeShavingRazor.ts#AutoMovieArchetypeShavingRazor.create
 
@@ -178,7 +178,7 @@ The implementation of `AutoMovieArchetypeShavingRazor.create` reaches only `crea
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeShavingRazor.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-shaving-razor" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeCareItem` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeShavingRazor.create` builds a cartridge razor of a read model. `workshopCases.ts` case "workshop-shaving-razor" checks that the Edwin Jagger model spans its `length` dimension along z, and that its cartridge's working surface is 40 by 15 mm and points up. `AutoMovieArchetypeCareItem.test.ts` checks that the care-item selector's `razor` kind builds the same body from seeds 1 and 7.
 
 # src/models/props/tool/AutoMovieArchetypeShovel.ts#AutoMovieArchetypeShovel.create
 
@@ -192,7 +192,7 @@ The `AutoMovieArchetypeShovel.create` has no body work beyond `createShovelArche
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeShovel.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `handheldCases.ts` case "handheld-shovel" checks its feature promises; `handheldCases.ts` case "handheld-shovel-negative-shaft-refused" checks that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLongTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeShovel.create` builds an upright shovel standing on its blade's cutting edge. `handheldCases.ts` case "handheld-shovel" checks that the shovel rests at height zero, has its cutting edge at the origin, and is as long as its `length` dimension. Case "handheld-shovel-negative-shaft-refused" checks that a -0.03 m shaft diameter is refused.
 
 # src/models/props/tool/AutoMovieArchetypeSpinningRod.ts#AutoMovieArchetypeSpinningRod.create
 
@@ -206,7 +206,7 @@ Around `AutoMovieArchetypeSpinningRod.create`, the path through `createSpinningR
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSpinningRod.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-spinning-rod" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSpinningRod.create` builds an upright spinning rod gripped round its handle. `workshopCases.ts` case "workshop-spinning-rod" checks that the rod drawn from seed 2 rests at height zero, spans its `length` dimension upward, has its tip that length above the butt, and that its grip closes round the 25 mm handle.
 
 # src/models/props/tool/AutoMovieArchetypeStageHammerProp.ts#AutoMovieArchetypeStageHammerProp.create
 
@@ -220,7 +220,7 @@ For `AutoMovieArchetypeStageHammerProp.create`, the `createStageHammerPropArchet
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageHammerProp.create` builds the family's declared model through the public model compiler; `workshopCases.ts` case "workshop-stage-hammer-prop" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStageHammerProp.create` builds a padded stage hammer whose block strikes sideways. `workshopCases.ts` case "workshop-stage-hammer-prop" checks that a 1.2 m prop rests at height zero, spans its `height` dimension upward, and that its padded block's face looks out along +X.
 
 # src/models/props/tool/AutoMovieArchetypeTableKnife.ts#AutoMovieArchetypeTableKnife.create
 
@@ -234,7 +234,7 @@ The implementation of `AutoMovieArchetypeTableKnife.create` reaches only `create
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTableKnife.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `textileCases.ts` case "textile-table-knife" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeTableKnife.create` builds an upright table knife held by its handle. `textileCases.ts` case "textile-table-knife" checks that the knife rests at height zero and spans its `length` dimension upward. `AutoMovieArchetypeTool.test.ts` checks that the tool selector's `knife` kind builds the same body from seeds 1 and 7.
 
 # src/models/props/tool/AutoMovieArchetypeTool.ts#AutoMovieArchetypeTool.create
 
@@ -248,4 +248,4 @@ The `AutoMovieArchetypeTool.create` has no body work beyond `createToolArchetype
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTool.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-tool-dispatch-hammer" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeTool.create` selects a hammer, hand saw, screwdriver, spoon, fork, ladle, table knife or priming wire by `kind`. `AutoMovieArchetypeTool.test.ts` checks that every kind, at seeds 1 and 7, builds the same measured body as its own family, and that every kind's banded dimension at twice its maximum is refused with a finding naming it. `workshopCases.ts` case "workshop-tool-dispatch-hammer" checks that the selected hammer rests at height zero and spans its length upward.

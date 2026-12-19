@@ -1,5 +1,6 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
@@ -27,16 +28,14 @@ export function declareHammerThrow(
   const { length, diameter, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeHammerThrow.Dimension, number>
   >;
-  const y: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: HAMMER_THROW_HANDLE / 2 },
-      ],
-    },
-    { length },
-  );
   const x: number = HAMMER_THROW_HANDLE_WIDTH / 2;
+  // The handle lies across the wire's end, its inside on the end.
+  const across = (side: number): IAutoMovieModelAnchor => ({
+    part: "wire",
+    align: { y: "max" },
+    axes: "model",
+    offset: { x: side * x, y: HAMMER_THROW_HANDLE / 2 },
+  });
   const radius: number = AutoMovieCoreModelCompiler.derive(
     { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
     { diameter },
@@ -67,8 +66,8 @@ export function declareHammerThrow(
         shape: {
           type: "strut",
           radius: HAMMER_THROW_HANDLE / 2,
-          from: { part: null, offset: { x: -x, y } },
-          to: { part: null, offset: { x, y } },
+          from: across(-1),
+          to: across(1),
         },
       },
     ],

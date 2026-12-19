@@ -3,12 +3,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
-import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
-import { createCannonArchetype } from "./createCannonArchetype";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeCannon } from "./AutoMovieArchetypeCannon";
 
 type Gun = AutoMovieArchetype<AutoMovieArchetypeCannon.Affordance, AutoMovieArchetypeCannon.Dimension>;
 
@@ -21,7 +20,7 @@ function near(actual: number, expected: number, label: string): void {
 
 test("weighs each mortar as its piece and its bed", (): void => {
   for (const [model, pounds] of [["siege10", 1852 + 1830], ["coehorn24", 164 + 132]] as const)
-    near(requireArchetypeFixture(createCannonArchetype({ kind: "mortar", model })).body.mass, pounds * POUND, model);
+    near(requireArchetypeFixture(AutoMovieArchetypeCannon.create({ kind: "mortar", model })).body.mass, pounds * POUND, model);
 });
 
 describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
@@ -37,7 +36,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
   /** Mordecai's mountain howitzer screw, ten threads to the inch, borrowed. */
   const PITCH: number = INCH / 10;
 
-  const gun = (): Gun => requireArchetypeFixture(createCannonArchetype({ kind: "fieldGun" }));
+  const gun = (): Gun => requireArchetypeFixture(AutoMovieArchetypeCannon.create({ kind: "fieldGun" }));
 
   test("stands the trunnions 43.1 in up and 0.5 in behind the axle on 57 in wheels 60 in apart, weighing piece and carriage", (): void => {
     const trunnions = gun().affordance("elevation").frame.translation;

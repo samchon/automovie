@@ -10,7 +10,7 @@ The implementation of `AutoMovieArchetypePuck.create` reaches only `createPuckAr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePuck.create` builds the family's declared model through the public model compiler; `ballCases.ts` case "ball-puck" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePuck.create` builds an ice hockey puck lying flat. `ballCases.ts` case "ball-puck" checks that the puck is 76 mm across and 25 mm thick and lies flat on the ice. `AutoMovieArchetypeBall.test.ts` checks that the ball selector's `puck` kind builds the same body from seeds 1 and 7.
 
 # src/models/sport/ball/AutoMovieArchetypeShuttlecock.ts#AutoMovieArchetypeShuttlecock.create
 
@@ -24,7 +24,7 @@ The `AutoMovieArchetypeShuttlecock.create` has no body work beyond `createShuttl
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeShuttlecock.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `swungCases.ts` case "swung-shuttlecock" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeShuttlecock.create` builds a badminton shuttlecock struck at its cork nose. `swungCases.ts` case "swung-shuttlecock" checks that the racket meets the nose at the origin and that the hand closes on the cork one radius up.
 
 # src/models/sport/court/AutoMovieArchetypeBasketballHoop.ts#AutoMovieArchetypeBasketballHoop.create
 
@@ -38,7 +38,7 @@ Around `AutoMovieArchetypeBasketballHoop.create`, the path through `createBasket
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBasketballHoop.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-basketball-hoop" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeBasketballHoop.create` builds a basketball hoop whose ring opens upward. `fieldCases.ts` case "field-basketball-hoop" checks that the ring's clear opening faces up. `AutoMovieArchetypeGoal.test.ts` checks that the goal selector's `basketballHoop` kind builds the same body from seeds 1 and 7.
 
 # src/models/sport/court/AutoMovieArchetypeBowlingLane.ts#AutoMovieArchetypeBowlingLane.create
 
@@ -52,7 +52,7 @@ For `AutoMovieArchetypeBowlingLane.create`, the `createBowlingLaneArchetype(para
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBowlingLane.create` builds the family's declared model through the public model compiler; `courtCases.ts` case "court-bowling-lane" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeBowlingLane.create` builds a ten-pin bowling lane from its approach to its pit. `courtCases.ts` case "court-bowling-lane" checks that the lane runs the USBC's 62 ft 10 3/16 in from the foul line to the pit, that the approach runs 15 ft behind the foul line, and that the headpin stands 60 ft out.
 
 # src/models/sport/court/AutoMovieArchetypeCueTable.ts#AutoMovieArchetypeCueTable.create
 
@@ -66,7 +66,7 @@ The implementation of `AutoMovieArchetypeCueTable.create` reaches only `createCu
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCueTable.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `courtCases.ts` case "court-cue-table" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCueTable.create` builds a cue-sports table whose rails border its bed. `courtCases.ts` case "court-cue-table" checks that the cabinet stands on the floor and that the left and head rails lie against the bed.
 
 # src/models/sport/court/AutoMovieArchetypePadelCourt.ts#AutoMovieArchetypePadelCourt.create
 
@@ -80,7 +80,7 @@ The `AutoMovieArchetypePadelCourt.create` has no body work beyond `createPadelCo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePadelCourt.create` builds the family's declared model through the public model compiler; `courtCases.ts` case "court-padel" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePadelCourt.create` builds a walled padel court with its net. `courtCases.ts` case "court-padel" checks that the play area is 20 m between the back walls' inner faces and 10 m between the side walls', and that the net's centre stands 0.88 m high.
 
 # src/models/sport/court/AutoMovieArchetypeSquashCourt.ts#AutoMovieArchetypeSquashCourt.create
 
@@ -94,7 +94,7 @@ Around `AutoMovieArchetypeSquashCourt.create`, the path through `createSquashCou
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSquashCourt.create` builds the family's declared model through the public model compiler; `courtCases.ts` case "court-squash" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSquashCourt.create` builds an enclosed squash court with its front-wall lines. `courtCases.ts` case "court-squash" checks that the floor is 9.75 m between the front and back walls' inner faces and 6.4 m between the side walls'. It also checks that the front wall's out line is 4.57 m high and the tin tops 48 cm above the floor.
 
 # src/models/sport/court/AutoMovieArchetypeTableTennisTable.ts#AutoMovieArchetypeTableTennisTable.create
 
@@ -108,7 +108,7 @@ For `AutoMovieArchetypeTableTennisTable.create`, the `createTableTennisTableArch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTableTennisTable.create` builds the family's declared model through the public model compiler; `courtCases.ts` case "court-table-tennis" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeTableTennisTable.create` builds an ITTF table tennis table with its net. `courtCases.ts` case "court-table-tennis" checks that the playing surface stands 76 cm above the floor, is 2.74 m between its end lines and 1.525 m wide, and that the net tops 15.25 cm above it.
 
 # src/models/sport/court/AutoMovieArchetypeTennisNet.ts#AutoMovieArchetypeTennisNet.create
 
@@ -122,7 +122,7 @@ The implementation of `AutoMovieArchetypeTennisNet.create` reaches only `createT
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTennisNet.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-tennis-net" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeTennisNet.create` builds a tennis net hung between its posts. `fieldCases.ts` case "field-tennis-net" checks that the panels span the posts, 0.914 m outside the 10.97 m doubles court on each side, and that their top is the 0.914 m centre height. `AutoMovieArchetypeGoal.test.ts` checks that the goal selector's `tennisNet` kind builds the same body from seeds 1 and 7.
 
 # src/models/sport/court/AutoMovieArchetypeVaultingTable.ts#AutoMovieArchetypeVaultingTable.create
 
@@ -136,7 +136,7 @@ The `AutoMovieArchetypeVaultingTable.create` has no body work beyond `createVaul
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeVaultingTable.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `vaultingCases.ts` case "vaulting-table-women" checks its feature promises; `vaultingCases.ts` case "vaulting-table-women-at-men-height" checks that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeVaultingTable.create` builds a men's or women's vaulting table on its column. `vaultingCases.ts` case "vaulting-table-women" checks that the women's base stands on the floor and that its column carries the top without a gap. Case "vaulting-table-women-at-men-height" checks that a women's table at 1.35 m is refused.
 
 # src/models/sport/court/AutoMovieArchetypeVolleyballNet.ts#AutoMovieArchetypeVolleyballNet.create
 
@@ -150,7 +150,7 @@ Around `AutoMovieArchetypeVolleyballNet.create`, the path through `createVolleyb
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeVolleyballNet.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `courtCases.ts` case "court-volleyball-net" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeVolleyballNet.create` builds a volleyball net strung between two posts. `courtCases.ts` case "court-volleyball-net" checks that the men's net top stands the FIVB's 2.43 m high, that the net spans 9.50 to 10 m, and that each post grip spans its `post` height. `AutoMovieArchetypeGoal.test.ts` checks that the goal selector's `volleyballNet` kind builds the same body from seeds 1 and 7.
 
 # src/models/sport/equipment/AutoMovieArchetypeBall.ts#AutoMovieArchetypeBall.create
 
@@ -164,7 +164,7 @@ For `AutoMovieArchetypeBall.create`, the `createBallArchetype(params, seed)` rou
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBall.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `ballCases.ts` case "ball-dispatch-basketball" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeBall.create` selects a sport's ball or a puck by `kind`. `AutoMovieArchetypeBall.test.ts` checks that every kind, at seeds 1 and 7, builds the same measured body as the spherical-ball, oval-ball or puck family. It also checks that every kind's banded dimension at twice its maximum is refused with a finding naming it. `ballCases.ts` case "ball-dispatch-basketball" checks that the selected basketball rests on the floor, tops at its diameter, and is gripped at its centre across that diameter.
 
 # src/models/sport/equipment/AutoMovieArchetypeBaseballBat.ts#AutoMovieArchetypeBaseballBat.create
 
@@ -178,7 +178,7 @@ The implementation of `AutoMovieArchetypeBaseballBat.create` reaches only `creat
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBaseballBat.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `swungCases.ts` case "swung-baseball-bat" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeClub` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeBaseballBat.create` builds a baseball bat of a read model. `swungCases.ts` case "swung-baseball-bat" checks that the default s154 bat is 35.2 in long with its sweet spot 14 cm below the tip. `AutoMovieArchetypeClub.test.ts` checks that the club selector's `bat` kind builds the same body from seeds 1 and 7.
 
 # src/models/sport/equipment/AutoMovieArchetypeBowlingPin.ts#AutoMovieArchetypeBowlingPin.create
 
@@ -192,7 +192,7 @@ The `AutoMovieArchetypeBowlingPin.create` has no body work beyond `createBowling
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBowlingPin.create` builds the family's declared model through the public model compiler; `ballCases.ts` case "ball-bowling-pin" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeBowlingPin.create` builds a USBC ten-pin standing on its base. `ballCases.ts` case "ball-bowling-pin" checks that the pin stands 15 in tall, is 4.766 in across its belly, and weighs between the USBC's 3 lb 6 oz and 3 lb 10 oz.
 
 # src/models/sport/equipment/AutoMovieArchetypeCricketBat.ts#AutoMovieArchetypeCricketBat.create
 
@@ -206,7 +206,7 @@ Around `AutoMovieArchetypeCricketBat.create`, the path through `createCricketBat
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCricketBat.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-cricket-bat" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCricketBat.create` builds a cricket bat standing on its toe. `strikingCases.ts` case "sport-cricket-bat" checks that the bat stands the Law's 0.9652 m with the blade's toe on the floor and that the blade is cut at the Law's 0.108 m width. `AutoMovieArchetypeStick.test.ts` checks that the stick selector's `cricketBat` kind builds the same body from seeds 1 and 7.
 
 # src/models/sport/equipment/AutoMovieArchetypeCue.ts#AutoMovieArchetypeCue.create
 
@@ -220,7 +220,7 @@ For `AutoMovieArchetypeCue.create`, the `createCueArchetype(params, seed)` deleg
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCue.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-cue" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCue.create` builds a two-piece cue joined at the origin. `strikingCases.ts` case "sport-cue" checks that the cue is 58 in long and that its butt ends at the joint, the origin.
 
 # src/models/sport/equipment/AutoMovieArchetypeDiscus.ts#AutoMovieArchetypeDiscus.create
 
@@ -234,7 +234,7 @@ The implementation of `AutoMovieArchetypeDiscus.create` reaches only `createDisc
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeDiscus.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `throwingCases.ts` case "throwing-discus-men" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeDiscus.create` builds a men's or women's discus held by its rim. `throwingCases.ts` case "throwing-discus-men" checks that the men's discus weighs the admission 2 kg and that the rim ledge is on the disc's top edge toward +Z.
 
 # src/models/sport/equipment/AutoMovieArchetypeFieldHockeyStick.ts#AutoMovieArchetypeFieldHockeyStick.create
 
@@ -248,7 +248,7 @@ The `AutoMovieArchetypeFieldHockeyStick.create` has no body work beyond `createF
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFieldHockeyStick.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-field-hockey-stick" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeFieldHockeyStick.create` builds a field hockey stick standing on its head. `strikingCases.ts` case "sport-field-hockey-stick" checks that the stick is the rule's 1.05 m long with its head on the floor. `AutoMovieArchetypeStick.test.ts` checks that the stick selector's `fieldHockey` kind builds the same body from seeds 1 and 7.
 
 # src/models/sport/equipment/AutoMovieArchetypeFootballFlag.ts#AutoMovieArchetypeFootballFlag.create
 
@@ -262,7 +262,7 @@ Around `AutoMovieArchetypeFootballFlag.create`, the path through `createFootball
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFootballFlag.create` builds the family's declared model through the public model compiler; `carriedCases.ts` case "carried-football-flag" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeFootballFlag.create` builds a flag-football flag that hangs from a belt socket. `carriedCases.ts` case "carried-football-flag" checks that the strip hangs down from its socket at the origin.
 
 # src/models/sport/equipment/AutoMovieArchetypeGlove.ts#AutoMovieArchetypeGlove.create
 
@@ -276,7 +276,7 @@ For `AutoMovieArchetypeGlove.create`, the `createGloveArchetype(params, seed)` d
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeGlove.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `trainingCases.ts` cases "fielder-glove", "catcher-mitt" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeGlove.create` builds a fielder's glove or a catcher's mitt to the rules' sizes. `trainingCases.ts` case "fielder-glove" checks that the glove is 13 in from tip to heel and 7 3/4 in wide, lies flat with its pocket on top, and takes the hand at its heel 6.5 in behind its middle. Case "catcher-mitt" checks that the mitt is 15 1/2 in from top to bottom.
 
 # src/models/sport/equipment/AutoMovieArchetypeGolfClub.ts#AutoMovieArchetypeGolfClub.create
 
@@ -290,7 +290,7 @@ The implementation of `AutoMovieArchetypeGolfClub.create` reaches only `createGo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeGolfClub.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-golf-club-iron" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeGolfClub.create` builds a driver, iron or putter soled on the ground. `strikingCases.ts` case "sport-golf-club-iron" checks that an iron drawn from seed 2 has its head soled on the ground and its shaft rising from the head's top.
 
 # src/models/sport/equipment/AutoMovieArchetypeGolfTee.ts#AutoMovieArchetypeGolfTee.create
 
@@ -304,7 +304,7 @@ The `AutoMovieArchetypeGolfTee.create` has no body work beyond `createGolfTeeArc
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeGolfTee.create` builds the family's declared model through the public model compiler; `strikingCases.ts` case "sport-golf-tee" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeGolfTee.create` builds a golf tee standing in the turf. `strikingCases.ts` case "sport-golf-tee" checks that a 21.4 mm tee rests on the turf with the ball's seat at that height.
 
 # src/models/sport/equipment/AutoMovieArchetypeHammerThrow.ts#AutoMovieArchetypeHammerThrow.create
 
@@ -318,7 +318,7 @@ Around `AutoMovieArchetypeHammerThrow.create`, the path through `createHammerThr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeHammerThrow.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `throwingCases.ts` cases "throwing-hammer-men", "throwing-hammer-women" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeHammerThrow.create` builds a men's or women's throwing hammer of head, wire and handle. `throwingCases.ts` case "throwing-hammer-men" checks that the rule's 1.215 m runs from the handle's inside to the head's far end, with the wire unbroken from the head's top to the handle. Case "throwing-hammer-women" checks the women's 1.195 m.
 
 # src/models/sport/equipment/AutoMovieArchetypeHighJump.ts#AutoMovieArchetypeHighJump.create
 
@@ -332,7 +332,7 @@ For `AutoMovieArchetypeHighJump.create`, the `createHighJumpArchetype(params, se
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeHighJump.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `highJumpCases.ts` cases "high-jump-2-m", "pole-vault-4-m" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeHighJump.create` builds high jump or pole vault standards with a crossbar at a set height. `highJumpCases.ts` case "high-jump-2-m" checks that a 4 m, 30 mm crossbar tops 2 m up with each end lying on its standard. Case "pole-vault-4-m" checks that a 4.5 m bar lies 0.5 m beyond the zero line on pegs 4.3 m apart, clear of the standards. It also checks that the box socket is sunk 0.2 m with its stop board 0.224 m from the zero line.
 
 # src/models/sport/equipment/AutoMovieArchetypeIceHockeyStick.ts#AutoMovieArchetypeIceHockeyStick.create
 
@@ -346,7 +346,7 @@ The implementation of `AutoMovieArchetypeIceHockeyStick.create` reaches only `cr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeIceHockeyStick.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-ice-hockey-stick" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeIceHockeyStick.create` builds an ice hockey stick with its blade forward of the heel. `strikingCases.ts` case "sport-ice-hockey-stick" checks that the stick is the rule's 1.63 m long and that the blade reaches 0.32 m forward from the heel. `AutoMovieArchetypeStick.test.ts` checks that the stick selector's `iceHockey` kind builds the same body from seeds 1 and 7.
 
 # src/models/sport/equipment/AutoMovieArchetypeIceSkate.ts#AutoMovieArchetypeIceSkate.create
 
@@ -360,7 +360,7 @@ The `AutoMovieArchetypeIceSkate.create` has no body work beyond `createIceSkateA
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeIceSkate.create` builds the family's declared model through the public model compiler; `glidingCases.ts` case "gliding-ice-skate" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeIceSkate.create` builds an ice skate whose boot rides its runner. `glidingCases.ts` case "gliding-ice-skate" checks that the runner is the size guide's 0.263 m and the boot its 0.252 m, and that the runner stands on the ice.
 
 # src/models/sport/equipment/AutoMovieArchetypeJavelin.ts#AutoMovieArchetypeJavelin.create
 
@@ -374,7 +374,7 @@ Around `AutoMovieArchetypeJavelin.create`, the path through `createJavelinArchet
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeJavelin.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `throwingCases.ts` cases "throwing-javelin-men", "throwing-javelin-women" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeJavelin.create` builds a men's or women's javelin gripped at its cord. `throwingCases.ts` case "throwing-javelin-men" checks that the men's javelin weighs the admission 0.8 kg and balances on the cord's middle, where the hand grips. Case "throwing-javelin-women" checks the women's 0.6 kg.
 
 # src/models/sport/equipment/AutoMovieArchetypeKendoArmour.ts#AutoMovieArchetypeKendoArmour.create
 
@@ -388,7 +388,7 @@ For `AutoMovieArchetypeKendoArmour.create`, the `createKendoArmourArchetype(para
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeKendoArmour.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-kendo-armour-men" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeKendoArmour.create` builds a piece of kendo armour of a given `kind`. `strikingCases.ts` case "sport-kendo-armour-men" checks that the men helmet's shell spans its `width`, `height` and `depth`, and that the struck men site stands at the top of the shell.
 
 # src/models/sport/equipment/AutoMovieArchetypeLacrosseCrosse.ts#AutoMovieArchetypeLacrosseCrosse.create
 
@@ -402,7 +402,7 @@ The implementation of `AutoMovieArchetypeLacrosseCrosse.create` reaches only `cr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLacrosseCrosse.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-lacrosse-crosse" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLacrosseCrosse.create` builds a lacrosse crosse standing on its scoop. `carriedCases.ts` case "carried-lacrosse-crosse" checks that the scoop is on the floor and that the shaft's foot stands at the head's 0.254 m. `AutoMovieArchetypeStick.test.ts` checks that the stick selector's `lacrosse` kind builds the same body from seeds 1 and 7.
 
 # src/models/sport/equipment/AutoMovieArchetypeLandingMat.ts#AutoMovieArchetypeLandingMat.create
 
@@ -416,7 +416,7 @@ The `AutoMovieArchetypeLandingMat.create` has no body work beyond `createLanding
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLandingMat.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `vaultingCases.ts` cases "vaulting-landing-mat-high-jump", "vaulting-landing-mat-pole-vault" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLandingMat.create` builds a high jump or pole vault landing mat. `vaultingCases.ts` case "vaulting-landing-mat-high-jump" checks that the high jump bed is the rule's 4 m long and 6 m wide and rests on the floor. Case "vaulting-landing-mat-pole-vault" checks that the pole vault layout with its front pads is 8 m long with a 6 m wide landing surface.
 
 # src/models/sport/equipment/AutoMovieArchetypeLariat.ts#AutoMovieArchetypeLariat.create
 
@@ -430,7 +430,7 @@ Around `AutoMovieArchetypeLariat.create`, the path through `createLariatArchetyp
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLariat.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-lariat" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLariat.create` builds a lariat whose loop runs through its hondo to the swinging hand. `carriedCases.ts` case "carried-lariat" checks that, for a 1.6 m loop and 1.2 m spoke, the hondo knot sits 0.8 m out at the loop's far side. It also checks that the spoke runs from the hondo to the swinging hand 0.8 + 0.06 + 1.2 m away.
 
 # src/models/sport/equipment/AutoMovieArchetypeOvalBall.ts#AutoMovieArchetypeOvalBall.create
 
@@ -444,7 +444,7 @@ For `AutoMovieArchetypeOvalBall.create`, the `createOvalBallArchetype(params, se
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeOvalBall.create` builds the family's declared model through the public model compiler; `ballCases.ts` case "ball-oval" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeOvalBall.create` builds a rugby or American football ball lying on its side. `ballCases.ts` case "ball-oval" checks that a 0.29 by 0.19 m rugby ball lies on the ground centred along X. `AutoMovieArchetypeBall.test.ts` checks that the ball selector's `rugby` and `americanFootball` kinds build the same body from seeds 1 and 7.
 
 # src/models/sport/equipment/AutoMovieArchetypePoloMallet.ts#AutoMovieArchetypePoloMallet.create
 
@@ -458,7 +458,7 @@ The implementation of `AutoMovieArchetypePoloMallet.create` reaches only `create
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePoloMallet.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-polo-mallet" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePoloMallet.create` builds a polo mallet standing on its head. `carriedCases.ts` case "carried-polo-mallet" checks that a 1.3 m mallet has its head on the ground and its grip at the top, 1.3 m up.
 
 # src/models/sport/equipment/AutoMovieArchetypeRacket.ts#AutoMovieArchetypeRacket.create
 
@@ -472,7 +472,7 @@ The `AutoMovieArchetypeRacket.create` has no body work beyond `createRacketArche
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeRacket.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `swungCases.ts` case "swung-tennis-racket" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeRacket.create` builds an upright racket of a given `kind`. `swungCases.ts` case "swung-tennis-racket" checks that a tennis racket rests at height zero, stands as tall as its `length`, and has its sweet spot half a head below the top.
 
 # src/models/sport/equipment/AutoMovieArchetypeRelayBaton.ts#AutoMovieArchetypeRelayBaton.create
 
@@ -486,7 +486,7 @@ Around `AutoMovieArchetypeRelayBaton.create`, the path through `createRelayBaton
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeRelayBaton.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-relay-baton" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeRelayBaton.create` builds a relay baton gripped along its tube. `carriedCases.ts` case "carried-relay-baton" checks that the baton weighs at least the rule's 50 g and that its grip spans the whole tube.
 
 # src/models/sport/equipment/AutoMovieArchetypeRunnerSled.ts#AutoMovieArchetypeRunnerSled.create
 
@@ -500,7 +500,7 @@ For `AutoMovieArchetypeRunnerSled.create`, the `createRunnerSledArchetype(params
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeRunnerSled.create` builds the family's declared model through the public model compiler; `glidingCases.ts` case "gliding-runner-sled-54" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeRunnerSled.create` builds a steerable runner sled of a read model. `glidingCases.ts` case "gliding-runner-sled-54" checks that the Flexible Flyer 54 is 54 in long from deck to steering bar, weighs its 13 lb shipping weight, and has its deck's top 6.5 in above the snow.
 
 # src/models/sport/equipment/AutoMovieArchetypeShot.ts#AutoMovieArchetypeShot.create
 
@@ -514,7 +514,7 @@ The implementation of `AutoMovieArchetypeShot.create` reaches only `createShotAr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeShot.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `throwingCases.ts` cases "throwing-shot-men", "throwing-shot-women" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeShot.create` builds an athletics shot at its division's admission mass. `throwingCases.ts` cases "throwing-shot-men" and "throwing-shot-women" check that the men's shot weighs 7.26 kg and the women's 4 kg. `archetypeFamilies.test.ts` checks that the shot builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/equipment/AutoMovieArchetypeSkateboard.ts#AutoMovieArchetypeSkateboard.create
 
@@ -528,7 +528,7 @@ The `AutoMovieArchetypeSkateboard.create` has no body work beyond `createSkatebo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSkateboard.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `glidingCases.ts` case "gliding-skateboard" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSkateboard.create` builds a skateboard deck raised on two trucks until its wheels stand on the ground. `glidingCases.ts` case "gliding-skateboard" checks that a wheel stands on the ground and that the axles lie the read 15 in wheelbase apart. `archetypeFamilies.test.ts` checks that the board builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/equipment/AutoMovieArchetypeSki.ts#AutoMovieArchetypeSki.create
 
@@ -542,7 +542,7 @@ Around `AutoMovieArchetypeSki.create`, the path through `createSkiArchetype(para
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSki.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `glidingCases.ts` case "gliding-ski-163" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSki.create` builds an alpine ski with its boot stance. `glidingCases.ts` case "gliding-ski-163" checks that the ski is its listed 1.63 m long, that its base lies on the snow and that the boot's stance sits the maker's 20 mm behind centre. `archetypeFamilies.test.ts` checks that the ski builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/equipment/AutoMovieArchetypeSnowboard.ts#AutoMovieArchetypeSnowboard.create
 
@@ -556,7 +556,7 @@ For `AutoMovieArchetypeSnowboard.create`, the `createSnowboardArchetype(params, 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSnowboard.create` builds the family's declared model through the public model compiler; `glidingCases.ts` case "gliding-snowboard" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSnowboard.create` builds a snowboard resting on its base. `glidingCases.ts` case "gliding-snowboard" checks that the board is the read 1.54 m long from tip to tail and that its base rests on the floor, and the case checker holds the built board to a closed surface, its stated mass and its sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeSphericalBall.ts#AutoMovieArchetypeSphericalBall.create
 
@@ -570,7 +570,7 @@ The implementation of `AutoMovieArchetypeSphericalBall.create` reaches only `cre
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSphericalBall.create` builds the family's declared model through the public model compiler; `ballCases.ts` case "ball-spherical" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSphericalBall.create` builds a round sports ball of the chosen kind. `ballCases.ts` case "ball-spherical" checks that the ball rests on the ground, and `AutoMovieArchetypeBall.test.ts` checks that each of the ball selector's 17 round kinds builds the same body as this family from seeds 1 and 7.
 
 # src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.create
 
@@ -584,7 +584,7 @@ The `AutoMovieArchetypeStick.create` has no body work beyond `createStickArchety
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStick.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-stick-dispatch-ice-hockey" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStick.create` builds the chosen stick kind through that kind's own family. `AutoMovieArchetypeStick.test.ts` checks that every kind builds the same body as its own family from seeds 1 and 7 and that each kind's banded dimension at twice its maximum is refused by name; `strikingCases.ts` case "sport-stick-dispatch-ice-hockey" checks that the selected ice hockey stick is the rule's 1.63 m long with its blade 0.32 m forward of the heel.
 
 # src/models/sport/equipment/AutoMovieArchetypeSurfboard.ts#AutoMovieArchetypeSurfboard.create
 
@@ -598,7 +598,7 @@ Around `AutoMovieArchetypeSurfboard.create`, the path through `createSurfboardAr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSurfboard.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `glidingCases.ts` case "gliding-surfboard" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSurfboard.create` builds a surfboard carried by its rail. `glidingCases.ts` case "gliding-surfboard" checks that the board lies on its rail with its deck up, spans its length and width, and that the rail handle opens to the board's thickness. `archetypeFamilies.test.ts` checks that the board builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/equipment/AutoMovieArchetypeTransitionRack.ts#AutoMovieArchetypeTransitionRack.create
 
@@ -612,7 +612,7 @@ For `AutoMovieArchetypeTransitionRack.create`, the `createTransitionRackArchetyp
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTransitionRack.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `implementCases.ts` case "implement-transition-rack" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeTransitionRack.create` builds a triathlon transition rack, a saddle bar on splayed legs. `implementCases.ts` case "implement-transition-rack" checks that the frames stand on the floor, that the saddle bar tops the bay at its height and runs the bay's length along X, and that the bar's surface faces up. `archetypeFamilies.test.ts` checks that the rack builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/equipment/AutoMovieArchetypeVaultingPole.ts#AutoMovieArchetypeVaultingPole.create
 
@@ -626,7 +626,7 @@ The implementation of `AutoMovieArchetypeVaultingPole.create` reaches only `crea
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeVaultingPole.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `vaultingCases.ts` case "vaulting-pole-305" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeVaultingPole.create` builds a pole-vault pole standing on its plant end. `vaultingCases.ts` case "vaulting-pole-305" checks that the pole is the series' 10 ft long and that its plant end stands on the floor. `archetypeFamilies.test.ts` checks that the pole builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/equipment/AutoMovieArchetypeWaterPoloBall.ts#AutoMovieArchetypeWaterPoloBall.create
 
@@ -640,7 +640,7 @@ The `AutoMovieArchetypeWaterPoloBall.create` has no body work beyond `createWate
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeWaterPoloBall.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `ballCases.ts` case "ball-water-polo" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeWaterPoloBall.create` builds a water polo ball that floats about its centre. `ballCases.ts` case "ball-water-polo" checks that the ball floats centred on the origin. `archetypeFamilies.test.ts` checks that the ball builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/field/AutoMovieArchetypeCricketWicket.ts#AutoMovieArchetypeCricketWicket.create
 
@@ -654,7 +654,7 @@ Around `AutoMovieArchetypeCricketWicket.create`, the path through `createCricket
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCricketWicket.create` builds the family's declared model through the public model compiler; `strikingCases.ts` case "sport-cricket-wicket" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCricketWicket.create` builds a cricket wicket of three stumps. `strikingCases.ts` case "sport-cricket-wicket" checks that the stumps' outer edges stand 9 in apart and that their tops are 28 in above the ground.
 
 # src/models/sport/field/AutoMovieArchetypeFieldGoal.ts#AutoMovieArchetypeFieldGoal.create
 
@@ -668,7 +668,7 @@ For `AutoMovieArchetypeFieldGoal.create`, the `createFieldGoalArchetype(params, 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFieldGoal.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-football-goal" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeFieldGoal.create` builds a framed goal of the chosen code. `fieldCases.ts` case "field-football-goal" checks that the football mouth is 7.32 m between the posts and 2.44 m from the ground to the bar, and `AutoMovieArchetypeGoal.test.ts` checks that each of the goal selector's five framed kinds builds the same body as this family from seeds 1 and 7.
 
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.create
 
@@ -682,7 +682,7 @@ The implementation of `AutoMovieArchetypeGoal.create` reaches only `createGoalAr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeGoal.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-volleyball-net-men" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeGoal.create` builds the chosen goal or net kind through that kind's own family. `AutoMovieArchetypeGoal.test.ts` checks that every kind builds the same body as its own family from seeds 1 and 7 and that each kind's banded dimension at twice its maximum is refused by name; `fieldCases.ts` case "field-volleyball-net-men" checks that the selected men's net tops 2.43 m above the floor and spans the FIVB's 9.50 to 10 m.
 
 # src/models/sport/field/AutoMovieArchetypeHurdle.ts#AutoMovieArchetypeHurdle.create
 
@@ -696,7 +696,7 @@ The `AutoMovieArchetypeHurdle.create` has no body work beyond `createHurdleArche
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeHurdle.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `hurdleCases.ts` case "hurdle-men-110-m" checks its feature promises; `hurdleCases.ts` case "hurdle-height-off-the-race" checks that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeHurdle.create` builds a track hurdle set to its race's height and refuses a height its race does not set. `hurdleCases.ts` case "hurdle-men-110-m" checks that the top bar's top stands the race's height above the track, centred and as wide as drawn, that each upright meets the bar's end and underside on a grounded foot running back from the runner, and that the bar's grip faces the runner along the bar with the bar's depth as its opening; case "hurdle-height-off-the-race" checks the height refusal.
 
 # src/models/sport/field/AutoMovieArchetypeIcePatch.ts#AutoMovieArchetypeIcePatch.create
 
@@ -710,7 +710,7 @@ Around `AutoMovieArchetypeIcePatch.create`, the path through `createIcePatchArch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeIcePatch.create` builds the family's declared model through the public model compiler; `fieldCases.ts` case "field-ice-patch" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeIcePatch.create` builds a slab of ice with its surface at the floor. `fieldCases.ts` case "field-ice-patch" checks that the ice surface lies at local Y zero, that the slab extends down by its thickness and that the ice spans its width across and its length along Z.
 
 # src/models/sport/field/AutoMovieArchetypeJumpPit.ts#AutoMovieArchetypeJumpPit.create
 
@@ -724,7 +724,7 @@ For `AutoMovieArchetypeJumpPit.create`, the `createJumpPitArchetype(params, seed
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeJumpPit.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `jumpPitCases.ts` case "jump-pit-10-m" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeJumpPit.create` builds a take-off board and sand pit flush with the runway. `jumpPitCases.ts` case "jump-pit-10-m" checks that the board's far edge is on the take-off line, 0.20 m deep and 1.22 m across, that board and sand are flush with the runway, that the sand starts the gap beyond the line, ends at the pit's reach and is 2.8 m wide on the runway's line, and that both surfaces span their parts. `archetypeFamilies.test.ts` checks that the pit builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/field/AutoMovieArchetypePoolEdge.ts#AutoMovieArchetypePoolEdge.create
 
@@ -738,7 +738,7 @@ The implementation of `AutoMovieArchetypePoolEdge.create` reaches only `createPo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePoolEdge.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-pool-edge-deck" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePoolEdge.create` builds a pool's deck edge and wall. `fieldCases.ts` case "field-pool-edge-deck" checks that the water line is 0.3 m below the deck and that the wall drops 1.35 m past the water to the pool's floor. `archetypeFamilies.test.ts` checks that the edge builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/field/AutoMovieArchetypePoolWater.ts#AutoMovieArchetypePoolWater.create
 
@@ -752,7 +752,7 @@ The `AutoMovieArchetypePoolWater.create` has no body work beyond `createPoolWate
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePoolWater.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; the public SDK test `AutoMovieArchetypePoolWater.test.ts` exercises its public behavior; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals.
+The `AutoMovieArchetypePoolWater.create` builds a pool's water sheet. `AutoMovieArchetypePoolWater.test.ts` checks that the one-part sheet lays its water surface at local Y zero with the given width and length, that a seed draws both spans inside their bands and keeps the given id, and that a width of 0 or a length of 100 m is refused; `archetypeFamilies.test.ts` checks the band extremes and the seeded default.
 
 # src/models/sport/field/AutoMovieArchetypePuttingGreen.ts#AutoMovieArchetypePuttingGreen.create
 
@@ -766,7 +766,7 @@ Around `AutoMovieArchetypePuttingGreen.create`, the path through `createPuttingG
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePuttingGreen.create` builds the family's declared model through the public model compiler; `fieldCases.ts` case "field-putting-green" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePuttingGreen.create` builds a putting green with its cup. `fieldCases.ts` case "field-putting-green" checks that the cup bottoms 4 in below the green and that the hole is 4.25 in across.
 
 # src/models/sport/field/AutoMovieArchetypeRaceRail.ts#AutoMovieArchetypeRaceRail.create
 
@@ -780,7 +780,7 @@ For `AutoMovieArchetypeRaceRail.create`, the `createRaceRailArchetype(params, se
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeRaceRail.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `raceRailCases.ts` case "race-rail-150-m-turns" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeRaceRail.create` builds a racecourse rail on posts round a lap. `raceRailCases.ts` case "race-rail-150-m-turns" checks that the rail's line stands its set height above the ground, that the first post's foot starts the lap on the ground under the start, that the two straights stand two turn radii apart and that a post is twice its radius through. `archetypeFamilies.test.ts` checks that the rail builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/field/AutoMovieArchetypeStartingBlock.ts#AutoMovieArchetypeStartingBlock.create
 
@@ -794,7 +794,7 @@ The implementation of `AutoMovieArchetypeStartingBlock.create` reaches only `cre
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStartingBlock.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-starting-block" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStartingBlock.create` builds a sprint starting block, a rail carrying two foot plates. `fieldCases.ts` case "field-starting-block" checks that the rail runs back on the track from its front end at the origin, that the front and rear plates stand against its left and right sides with their feet on its top and the spacing apart, and that both faces lean back by the set angle and stay parallel. `archetypeFamilies.test.ts` checks that the block builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/field/AutoMovieArchetypeStartingGate.ts#AutoMovieArchetypeStartingGate.create
 
@@ -808,7 +808,7 @@ The `AutoMovieArchetypeStartingGate.create` has no body work beyond `createStart
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStartingGate.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `startingGateCases.ts` cases "starting-gate-3-stalls", "starting-gate-doors-open-together" check its feature promises; `startingGateCases.ts` cases "starting-gate-stalls-not-a-count", "starting-gate-too-many-stalls" check that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStartingGate.create` builds a horse-racing starting gate of repeated stalls whose front leaves open together. `startingGateCases.ts` case "starting-gate-3-stalls" checks that three stalls lie a pitch apart about the origin's line, each as deep as the gate and half its depth behind the front, with one stall's mass per stall; case "starting-gate-doors-open-together" checks that every front leaf opens with the first while a rear door stays shut; cases "starting-gate-stalls-not-a-count" and "starting-gate-too-many-stalls" check the stall-count refusals.
 
 # src/models/sport/field/AutoMovieArchetypeThrowingCircle.ts#AutoMovieArchetypeThrowingCircle.create
 
@@ -822,7 +822,7 @@ Around `AutoMovieArchetypeThrowingCircle.create`, the path through `createThrowi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeThrowingCircle.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` cases "field-throwing-circle-shot", "field-throwing-circle-javelin" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeThrowingCircle.create` builds a throwing circle or a javelin arc. `fieldCases.ts` case "field-throwing-circle-shot" checks that the circle stands its line above the floor with its surface spanning the inside diameter, and case "field-throwing-circle-javelin" checks that the runway ends at the origin on the arc's middle with the arc as wide as the runway and as deep as its radius. `archetypeFamilies.test.ts` checks that the circle builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/field/AutoMovieArchetypeWaterPoloGoal.ts#AutoMovieArchetypeWaterPoloGoal.create
 
@@ -836,7 +836,7 @@ For `AutoMovieArchetypeWaterPoloGoal.create`, the `createWaterPoloGoalArchetype(
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeWaterPoloGoal.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-water-polo-goal" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeWaterPoloGoal.create` builds a floating water polo goal with its net. `fieldCases.ts` case "field-water-polo-goal" checks that the mouth is 3 m between the posts and that the bar stands 0.90 m above the water. `archetypeFamilies.test.ts` checks that the goal builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.IProducers.iceHockey
 
@@ -850,7 +850,7 @@ The `AutoMovieArchetypeStick.IProducers.iceHockey` signature has no body, and it
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStick.IProducers.iceHockey` types the `iceHockey` producer selector and resolves at run time to `AutoMovieArchetypeIceHockeyStick.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-ice-hockey-stick" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStick.IProducers.iceHockey` producer resolves to `AutoMovieArchetypeIceHockeyStick.create`. `AutoMovieArchetypeStick.test.ts` checks that the `iceHockey` kind builds the same body as that family from seeds 1 and 7 and refuses its banded dimensions at twice their maxima, and `strikingCases.ts` case "sport-ice-hockey-stick" checks the stick's rule 1.63 m length and its blade reaching 0.32 m forward of the heel.
 
 # src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.IProducers.fieldHockey
 
@@ -864,7 +864,7 @@ The `AutoMovieArchetypeStick.IProducers.fieldHockey` interface member contains n
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStick.IProducers.fieldHockey` types the `fieldHockey` producer selector and resolves at run time to `AutoMovieArchetypeFieldHockeyStick.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-field-hockey-stick" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStick.IProducers.fieldHockey` producer resolves to `AutoMovieArchetypeFieldHockeyStick.create`. `AutoMovieArchetypeStick.test.ts` checks that the `fieldHockey` kind builds the same body as that family from seeds 1 and 7 and refuses its banded dimensions at twice their maxima, and `strikingCases.ts` case "sport-field-hockey-stick" checks the stick's rule 1.05 m length with its head on the floor.
 
 # src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.IProducers.lacrosse
 
@@ -878,7 +878,7 @@ The `AutoMovieArchetypeStick.IProducers.lacrosse` declaration is callable type m
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStick.IProducers.lacrosse` types the `lacrosse` producer selector and resolves at run time to `AutoMovieArchetypeLacrosseCrosse.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-lacrosse-crosse" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStick.IProducers.lacrosse` producer resolves to `AutoMovieArchetypeLacrosseCrosse.create`. `AutoMovieArchetypeStick.test.ts` checks that the `lacrosse` kind builds the same body as that family from seeds 1 and 7 and refuses its banded dimensions at twice their maxima, and `carriedCases.ts` case "carried-lacrosse-crosse" checks that the scoop lies on the floor and the shaft's foot stands at the head's 0.254 m.
 
 # src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.IProducers.cricketBat
 
@@ -892,7 +892,7 @@ The `AutoMovieArchetypeStick.IProducers.cricketBat` member has no function body;
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStick.IProducers.cricketBat` types the `cricketBat` producer selector and resolves at run time to `AutoMovieArchetypeCricketBat.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-cricket-bat" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStick.IProducers.cricketBat` producer resolves to `AutoMovieArchetypeCricketBat.create`. `AutoMovieArchetypeStick.test.ts` checks that the `cricketBat` kind builds the same body as that family from seeds 1 and 7 and refuses its banded dimensions at twice their maxima, and `strikingCases.ts` case "sport-cricket-bat" checks that the bat stands at the Law's length on its blade's toe with the blade cut at the Law's width.
 
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.footballGoal
 
@@ -906,7 +906,7 @@ The `AutoMovieArchetypeGoal.IProducers.footballGoal` signature has no body and i
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeGoal.IProducers.footballGoal` types the `footballGoal` producer selector and resolves at run time to `AutoMovieArchetypeFieldGoal.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-football-goal" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeGoal.IProducers.footballGoal` producer resolves to `AutoMovieArchetypeFieldGoal.create` with the football code. `AutoMovieArchetypeGoal.test.ts` checks that the `footballGoal` kind builds the same body as that family from seeds 1 and 7 and refuses its banded dimensions at twice their maxima, and `fieldCases.ts` case "field-football-goal" checks the 7.32 m by 2.44 m mouth.
 
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.fieldHockeyGoal
 
@@ -920,7 +920,7 @@ The `AutoMovieArchetypeGoal.IProducers.fieldHockeyGoal` member is only an interf
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeGoal.IProducers.fieldHockeyGoal` types the `fieldHockeyGoal` producer selector and resolves at run time to `AutoMovieArchetypeFieldGoal.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-football-goal" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeGoal.IProducers.fieldHockeyGoal` producer resolves to `AutoMovieArchetypeFieldGoal.create` with the field hockey code. `AutoMovieArchetypeGoal.test.ts` checks that the `fieldHockeyGoal` kind builds the same body as `AutoMovieArchetypeFieldGoal.create({ kind: "fieldHockeyGoal" })` from seeds 1 and 7 and refuses its banded dimensions at twice their maxima.
 
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.iceHockeyGoal
 
@@ -934,7 +934,7 @@ The `AutoMovieArchetypeGoal.IProducers.iceHockeyGoal` declaration contains no im
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeGoal.IProducers.iceHockeyGoal` types the `iceHockeyGoal` producer selector and resolves at run time to `AutoMovieArchetypeFieldGoal.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-football-goal" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeGoal.IProducers.iceHockeyGoal` producer resolves to `AutoMovieArchetypeFieldGoal.create` with the ice hockey code. `AutoMovieArchetypeGoal.test.ts` checks that the `iceHockeyGoal` kind builds the same body as `AutoMovieArchetypeFieldGoal.create({ kind: "iceHockeyGoal" })` from seeds 1 and 7 and refuses its banded dimensions at twice their maxima.
 
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.lacrosseGoal
 
@@ -948,7 +948,7 @@ The `AutoMovieArchetypeGoal.IProducers.lacrosseGoal` member has no function body
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeGoal.IProducers.lacrosseGoal` types the `lacrosseGoal` producer selector and resolves at run time to `AutoMovieArchetypeFieldGoal.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-football-goal" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeGoal.IProducers.lacrosseGoal` producer resolves to `AutoMovieArchetypeFieldGoal.create` with the lacrosse code. `AutoMovieArchetypeGoal.test.ts` checks that the `lacrosseGoal` kind builds the same body as `AutoMovieArchetypeFieldGoal.create({ kind: "lacrosseGoal" })` from seeds 1 and 7 and refuses its banded dimensions at twice their maxima.
 
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.handballGoal
 
@@ -962,7 +962,7 @@ The `AutoMovieArchetypeGoal.IProducers.handballGoal` signature is type metadata 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeGoal.IProducers.handballGoal` types the `handballGoal` producer selector and resolves at run time to `AutoMovieArchetypeFieldGoal.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-football-goal" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeGoal.IProducers.handballGoal` producer resolves to `AutoMovieArchetypeFieldGoal.create` with the handball code. `AutoMovieArchetypeGoal.test.ts` checks that the `handballGoal` kind builds the same body as `AutoMovieArchetypeFieldGoal.create({ kind: "handballGoal" })` from seeds 1 and 7 and refuses its banded dimensions at twice their maxima.
 
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.basketballHoop
 
@@ -976,7 +976,7 @@ The `AutoMovieArchetypeGoal.IProducers.basketballHoop` member is only a callable
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeGoal.IProducers.basketballHoop` types the `basketballHoop` producer selector and resolves at run time to `AutoMovieArchetypeBasketballHoop.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-basketball-hoop" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeGoal.IProducers.basketballHoop` producer resolves to `AutoMovieArchetypeBasketballHoop.create`. `AutoMovieArchetypeGoal.test.ts` checks that the `basketballHoop` kind builds the same body as that family from seeds 1 and 7 and refuses its banded dimensions at twice their maxima, and `fieldCases.ts` case "field-basketball-hoop" checks that the ring's clear opening faces up.
 
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.volleyballNet
 
@@ -990,7 +990,7 @@ The `AutoMovieArchetypeGoal.IProducers.volleyballNet` declaration has no body; i
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeGoal.IProducers.volleyballNet` types the `volleyballNet` producer selector and resolves at run time to `AutoMovieArchetypeVolleyballNet.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `courtCases.ts` case "court-volleyball-net" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeGoal.IProducers.volleyballNet` producer resolves to `AutoMovieArchetypeVolleyballNet.create`. `AutoMovieArchetypeGoal.test.ts` checks that the `volleyballNet` kind builds the same body as that family from seeds 1 and 7 and refuses its banded dimensions at twice their maxima, and `courtCases.ts` case "court-volleyball-net" checks the FIVB's 2.43 m men's net top, its 9.50 to 10 m span and each post grip spanning its post's height.
 
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.tennisNet
 
@@ -1004,4 +1004,4 @@ The `AutoMovieArchetypeGoal.IProducers.tennisNet` interface member contains no i
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeGoal.IProducers.tennisNet` types the `tennisNet` producer selector and resolves at run time to `AutoMovieArchetypeTennisNet.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-tennis-net" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeGoal.IProducers.tennisNet` producer resolves to `AutoMovieArchetypeTennisNet.create`. `AutoMovieArchetypeGoal.test.ts` checks that the `tennisNet` kind builds the same body as that family from seeds 1 and 7 and refuses its banded dimensions at twice their maxima, and `fieldCases.ts` case "field-tennis-net" checks that the panels span the posts 0.914 m outside the doubles court and top at the 0.914 m centre height.

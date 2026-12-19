@@ -10,7 +10,7 @@ The `AutoMovieArchetypeArmour.create` route through `createWornArmour<Dimension>
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeArmour.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-armour-cuirass" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeArmour.create` builds a piece of armour of the chosen kind, worn at a socket on the model origin. `personalCases.ts` case "personal-armour-cuirass" builds a cuirass from seed 1 and checks that its wear socket sits at the model origin. `archetypeFamilies.test.ts` checks that each banded armour dimension at its band's extremes builds and outside its band is refused.
 
 # src/models/weapons/AutoMovieArchetypeArmour.ts#AutoMovieArchetypeArmour.bone
 
@@ -38,7 +38,7 @@ The implementation of `AutoMovieArchetypeBow.create` reaches only `createBowArch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBow.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-bow-longbow" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeBow.create` builds a braced bow of the chosen kind. `carriedCases.ts` case "carried-bow-longbow" checks that a longbow stands braced on its lower tip and that its mass is its recorded `mass` dimension.
 
 # src/models/weapons/AutoMovieArchetypeCannon.ts#AutoMovieArchetypeCannon.create
 
@@ -52,7 +52,7 @@ The `AutoMovieArchetypeCannon.create` has no body work beyond `createCannonArche
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCannon.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `implementCases.ts` case "implement-cannon-field-gun" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCannon.create` builds a field gun on its carriage or a mortar on its bed. `AutoMovieArchetypeCannon.test.ts` checks the 6-pdr field gun against the 1862 Ordnance Manual: trunnions 43.1 in up and 0.5 in behind the axle on 57 in wheels 60 in apart, and a vent through the breech's top at 80 degrees. It also checks elevation from 8 degrees down to 12 up and no further (p. 74), the screw's head kept under the base ring, a lanyard drawn 12 ft behind the primer, and each mortar weighing its piece and bed. `implementCases.ts` case "implement-cannon-field-gun" checks the gun standing on wheels and trail with its muzzle forward along +Z at rest.
 
 # src/models/weapons/AutoMovieArchetypeClub.ts#AutoMovieArchetypeClub.create
 
@@ -66,7 +66,7 @@ Around `AutoMovieArchetypeClub.create`, the path through `createClubArchetype(pa
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeClub.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "weapon-club-bat" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeClub.create` selects a baseball bat or a practice baton by `kind`. `AutoMovieArchetypeClub.test.ts` checks that each kind, at seeds 1 and 7, builds the same measured body as its own family, and that each kind's banded dimension at twice its maximum is refused with a finding naming it. `strikingCases.ts` case "weapon-club-bat" checks that the selected bat's sweet spot lies 14 cm below its tip and its strike face points out along +Z.
 
 # src/models/weapons/AutoMovieArchetypeCostumeCuirass.ts#AutoMovieArchetypeCostumeCuirass.create
 
@@ -80,7 +80,7 @@ For `AutoMovieArchetypeCostumeCuirass.create`, the `createCostumeCuirassArchetyp
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCostumeCuirass.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-costume-cuirass" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeArmour` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCostumeCuirass.create` builds a costume cuirass worn at a socket on the model origin. `personalCases.ts` case "personal-costume-cuirass" builds it from seed 1 with no parameters and checks that the cuirass's wear socket sits at the model origin.
 
 # src/models/weapons/AutoMovieArchetypeCostumeGauntlet.ts#AutoMovieArchetypeCostumeGauntlet.create
 
@@ -94,7 +94,7 @@ The implementation of `AutoMovieArchetypeCostumeGauntlet.create` reaches only `c
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCostumeGauntlet.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-costume-gauntlet" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeArmour` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCostumeGauntlet.create` builds a costume gauntlet worn at a socket on the model origin. `personalCases.ts` case "personal-costume-gauntlet" builds it from seed 1 with no parameters and checks that the gauntlet's wear socket sits at the model origin.
 
 # src/models/weapons/AutoMovieArchetypeCostumeGreave.ts#AutoMovieArchetypeCostumeGreave.create
 
@@ -108,7 +108,7 @@ The `AutoMovieArchetypeCostumeGreave.create` has no body work beyond `createCost
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCostumeGreave.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-costume-greave" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeArmour` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCostumeGreave.create` builds a costume greave worn at a socket on the model origin. `personalCases.ts` case "personal-costume-greave" builds it from seed 1 with no parameters and checks that the greave's wear socket sits at the model origin.
 
 # src/models/weapons/AutoMovieArchetypeCostumeHelmet.ts#AutoMovieArchetypeCostumeHelmet.create
 
@@ -122,7 +122,7 @@ Around `AutoMovieArchetypeCostumeHelmet.create`, the path through `createCostume
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCostumeHelmet.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-costume-helmet" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeArmour` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCostumeHelmet.create` builds a costume helmet worn at a socket on the model origin. `personalCases.ts` case "personal-costume-helmet" checks that the helmet's wear socket sits at the model origin.
 
 # src/models/weapons/AutoMovieArchetypeCostumeMail.ts#AutoMovieArchetypeCostumeMail.create
 
@@ -136,7 +136,7 @@ For `AutoMovieArchetypeCostumeMail.create`, the `createCostumeMailArchetype(para
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCostumeMail.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-costume-mail" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeArmour` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCostumeMail.create` builds a costume mail shirt worn at a socket on the model origin. `personalCases.ts` case "personal-costume-mail" builds it from seed 1 with no parameters and checks that the mail's wear socket sits at the model origin.
 
 # src/models/weapons/AutoMovieArchetypeCostumeVambrace.ts#AutoMovieArchetypeCostumeVambrace.create
 
@@ -150,7 +150,7 @@ The implementation of `AutoMovieArchetypeCostumeVambrace.create` reaches only `c
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCostumeVambrace.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-costume-vambrace" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeArmour` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCostumeVambrace.create` builds a costume vambrace worn at a socket on the model origin. `personalCases.ts` case "personal-costume-vambrace" builds it from seed 1 with no parameters and checks that the vambrace's wear socket sits at the model origin.
 
 # src/models/weapons/AutoMovieArchetypeHandgun.ts#AutoMovieArchetypeHandgun.create
 
@@ -164,7 +164,7 @@ The `AutoMovieArchetypeHandgun.create` has no body work beyond `createHandgunArc
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeHandgun.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `implementCases.ts` case "implement-handgun-fullsize" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeHandgun.create` builds a pistol or revolver whose working parts move on their joints. `AutoMovieArchetypeHandgun.test.ts` checks that a loaded G17 weighs its magazine's 237 g more than an empty one, that a pistol's slide and sights draw back while the muzzle stays, and that a revolver brings the next chamber to the last one's place as the hammer reaches full cock. `implementCases.ts` case "implement-handgun-fullsize" checks a full-size pistol spanning its length from backstrap to muzzle, its trigger its reach ahead of the backstrap, and its muzzle facing +Z.
 
 # src/models/weapons/AutoMovieArchetypeHolster.ts#AutoMovieArchetypeHolster.create
 
@@ -178,7 +178,7 @@ Around `AutoMovieArchetypeHolster.create`, the path through `createHolsterArchet
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeHolster.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-holster-low-ride" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeHolster.create` builds a belt holster whose handgun socket rides above the belt line. `carriedCases.ts` case "carried-holster-low-ride" checks that the belt loop hangs at the origin and that the socket stands its ride above the belt line, facing up.
 
 # src/models/weapons/AutoMovieArchetypeLongGun.ts#AutoMovieArchetypeLongGun.create
 
@@ -192,7 +192,7 @@ For `AutoMovieArchetypeLongGun.create`, the `createLongGunArchetype(params, seed
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLongGun.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `implementCases.ts` case "implement-long-gun-carbine" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLongGun.create` builds a rifle, carbine, musket or shotgun lying from its butt to its muzzle. `AutoMovieArchetypeLongGun.test.ts` checks that a Kar 98k takes its printed length and barrel whole, that a musket's ramrod draws out of its front pipe, and that a carbine's butt and a shotgun's fore-end ride their slides. `implementCases.ts` case "implement-long-gun-carbine" checks the butt plate at the origin and the muzzle at the gun's length facing +Z.
 
 # src/models/weapons/AutoMovieArchetypeMagazine.ts#AutoMovieArchetypeMagazine.create
 
@@ -206,7 +206,7 @@ The implementation of `AutoMovieArchetypeMagazine.create` reaches only `createMa
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeMagazine.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-magazine-pistol" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeMagazine.create` builds a magazine of the chosen kind with feed lips at its top. `carriedCases.ts` case "carried-magazine-pistol" checks that a pistol magazine stands on its base plate, is its length tall, and has feed lips topping it at that length and facing up.
 
 # src/models/weapons/AutoMovieArchetypePell.ts#AutoMovieArchetypePell.create
 
@@ -220,7 +220,7 @@ The `AutoMovieArchetypePell.create` has no body work beyond `createPellArchetype
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePell.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "weapon-pell" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePell.create` builds a practice post standing on the ground with a target face toward the striker. `strikingCases.ts` case "weapon-pell" checks that the post stands on the ground at the origin, stands its height tall with its top at that height, and that the target faces the striker along +Z.
 
 # src/models/weapons/AutoMovieArchetypePolearm.ts#AutoMovieArchetypePolearm.create
 
@@ -234,7 +234,7 @@ Around `AutoMovieArchetypePolearm.create`, the path through `createPolearmArchet
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePolearm.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "weapon-polearm-spear" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePolearm.create` builds a staff, spear or lance from its butt to its point. `AutoMovieArchetypePolearm.test.ts` checks that a lance's tip reaches the Pattern 1894's overall 2.76 m whatever head it draws, and that its grip lies behind its centre of mass. It also checks that a staff and a spear stay inside their cited lengths over 200 seeds. `strikingCases.ts` case "weapon-polearm-spear" checks a spear's butt at the origin and its point topping the shaft and head.
 
 # src/models/weapons/AutoMovieArchetypePracticeBaton.ts#AutoMovieArchetypePracticeBaton.create
 
@@ -248,7 +248,7 @@ For `AutoMovieArchetypePracticeBaton.create`, the `createPracticeBatonArchetype(
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePracticeBaton.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "weapon-practice-baton" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeClub` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePracticeBaton.create` builds a practice baton marked where it strikes. `strikingCases.ts` case "weapon-practice-baton" checks that the baton stands on its butt at the origin, stands its length, and has a strike mark facing out along +Z.
 
 # src/models/weapons/AutoMovieArchetypeProjectile.ts#AutoMovieArchetypeProjectile.create
 
@@ -262,7 +262,7 @@ The implementation of `AutoMovieArchetypeProjectile.create` reaches only `create
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeProjectile.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-projectile-ball" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeProjectile.create` builds a thrown or shot projectile gripped around its body. `carriedCases.ts` case "carried-projectile-ball" checks that a ball rests on the floor and spans its diameter, and that its body grip closes on the ball's centre across that diameter.
 
 # src/models/weapons/AutoMovieArchetypeProjectile.ts#AutoMovieArchetypeProjectile.flight
 
@@ -290,7 +290,7 @@ Around `AutoMovieArchetypeShield.create`, the path through `createShieldArchetyp
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeShield.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-shield-round" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeShield.create` builds a buckler or round shield held by a grip behind its board. `AutoMovieArchetypeShield.test.ts` checks that the grip bar sets against the board's back, that the shield slings from behind its backmost grip or strap, and that bucklers and round shields stay inside their cited diameters and weights over 200 seeds. `carriedCases.ts` case "carried-shield-round" checks a face looking out along +Z, as high as the diameter, with the slung socket behind at -Z.
 
 # src/models/weapons/AutoMovieArchetypeSiegeEngine.ts#AutoMovieArchetypeSiegeEngine.create
 
@@ -304,7 +304,7 @@ For `AutoMovieArchetypeSiegeEngine.create`, the `createSiegeEngineArchetype(para
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSiegeEngine.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `implementCases.ts` case "implement-siege-engine-trebuchet" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSiegeEngine.create` builds a siege engine of the chosen kind on its base. `implementCases.ts` case "implement-siege-engine-trebuchet" checks that the engine stands on its base and that the throwing arm hinges at the axle height.
 
 # src/models/weapons/AutoMovieArchetypeStageBallProp.ts#AutoMovieArchetypeStageBallProp.create
 
@@ -318,7 +318,7 @@ The implementation of `AutoMovieArchetypeStageBallProp.create` reaches only the 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageBallProp.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `pocketCases.ts` case "pocket-stage-ball" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeProjectile` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStageBallProp.create` builds a stage ball prop gripped around its body. `pocketCases.ts` case "pocket-stage-ball" builds it from seed 1 and checks that the body grip sits at the ball's centre.
 
 # src/models/weapons/AutoMovieArchetypeStageBayonet.ts#AutoMovieArchetypeStageBayonet.create
 
@@ -332,7 +332,7 @@ The `AutoMovieArchetypeStageBayonet.create` has no body work beyond `createStage
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageBayonet.create` builds the family's declared model through the public model compiler; `implementCases.ts` case "implement-stage-bayonet" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStageBayonet.create` builds a socket bayonet that slides over a musket's barrel. `AutoMovieArchetypeStageBayonet.test.ts` checks that the inner face of each socket slab clears the musket's barrel radius by half a millimetre all round. `implementCases.ts` case "implement-stage-bayonet" checks that the tip stands a blade length above the shoulder at the origin and runs out along +Y.
 
 # src/models/weapons/AutoMovieArchetypeStageBladeCarrier.ts#AutoMovieArchetypeStageBladeCarrier.create
 
@@ -346,7 +346,7 @@ Around `AutoMovieArchetypeStageBladeCarrier.create`, the path through `createSta
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageBladeCarrier.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-stage-blade-carrier" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeHolster` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStageBladeCarrier.create` builds a scabbard that holds a blade from its mouth down to its chape. `carriedCases.ts` case "carried-stage-blade-carrier" checks that the scabbard stands on its chape at the origin and spans its length, and that its mouth opens at that length facing up.
 
 # src/models/weapons/AutoMovieArchetypeStageCartridgeProp.ts#AutoMovieArchetypeStageCartridgeProp.create
 
@@ -360,7 +360,7 @@ For `AutoMovieArchetypeStageCartridgeProp.create`, the projectile producer route
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageCartridgeProp.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `pocketCases.ts` case "pocket-stage-cartridge" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeProjectile` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStageCartridgeProp.create` builds a stage cartridge pinched at its middle. `pocketCases.ts` case "pocket-stage-cartridge" builds it from seed 1 and checks that the grip pinches the cartridge at mid-height and that the powder end stands at the cartridge's length.
 
 # src/models/weapons/AutoMovieArchetypeStageCasing.ts#AutoMovieArchetypeStageCasing.create
 
@@ -374,7 +374,7 @@ The implementation of `AutoMovieArchetypeStageCasing.create` reaches only `creat
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageCasing.create` builds the family's declared model through the public model compiler; `pocketCases.ts` case "pocket-stage-casing" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStageCasing.create` builds a spent cartridge casing open at its mouth. `pocketCases.ts` case "pocket-stage-casing" checks that the mouth opens at the casing's length and faces up.
 
 # src/models/weapons/AutoMovieArchetypeStageGrenadeProp.ts#AutoMovieArchetypeStageGrenadeProp.create
 
@@ -388,7 +388,7 @@ The `AutoMovieArchetypeStageGrenadeProp.create` has no body work beyond its proj
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageGrenadeProp.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `pocketCases.ts` case "pocket-stage-grenade" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeProjectile` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStageGrenadeProp.create` builds a stage grenade gripped on its body. `pocketCases.ts` case "pocket-stage-grenade" builds it from seed 1 and checks that the body grip sits on the body's centre.
 
 # src/models/weapons/AutoMovieArchetypeStageHandBowProp.ts#AutoMovieArchetypeStageHandBowProp.create
 
@@ -402,7 +402,7 @@ Around `AutoMovieArchetypeStageHandBowProp.create`, the path through `createBowA
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageHandBowProp.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-stage-hand-bow" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeBow` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStageHandBowProp.create` builds a display hand bow. `carriedCases.ts` case "carried-stage-hand-bow" checks that the display bow stands on its lower tip and weighs its `mass` dimension.
 
 # src/models/weapons/AutoMovieArchetypeStageHolster.ts#AutoMovieArchetypeStageHolster.create
 
@@ -416,7 +416,7 @@ For `AutoMovieArchetypeStageHolster.create`, the `createStageHolsterArchetype(pa
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageHolster.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-stage-holster" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeHolster` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStageHolster.create` builds a stage holster that holds a pistol's socket at a chosen ride above the belt. `AutoMovieArchetypeStageHolster.test.ts` checks that the socket stands at the ride, that the pouch's top meets the ride and the pouch hangs its `depth` below, and that the socket lies within the pouch across. `carriedCases.ts` case "carried-stage-holster" checks a low-ride model's belt hook at the origin and its socket its ride above the belt, facing up.
 
 # src/models/weapons/AutoMovieArchetypeStageMatchlock.ts#AutoMovieArchetypeStageMatchlock.create
 
@@ -430,7 +430,7 @@ The implementation of `AutoMovieArchetypeStageMatchlock.create` reaches only `cr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageMatchlock.create` builds the family's declared model through the public model compiler; `implementCases.ts` case "implement-stage-matchlock" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStageMatchlock.create` builds a stage matchlock whose burning match hangs over its pan. `AutoMovieArchetypeStageMatchlock.test.ts` checks that the match's burning end lies within the pan's footprint and above its socket. `implementCases.ts` case "implement-stage-matchlock" checks that it runs from its butt at the origin, facing back along -Z, to its muzzle at its length, facing out along +Z.
 
 # src/models/weapons/AutoMovieArchetypeStagePercussionRifle.ts#AutoMovieArchetypeStagePercussionRifle.create
 
@@ -444,7 +444,7 @@ The `AutoMovieArchetypeStagePercussionRifle.create` has no body work beyond `cre
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStagePercussionRifle.create` builds the family's declared model through the public model compiler; `implementCases.ts` case "implement-stage-percussion-rifle" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStagePercussionRifle.create` builds a stage percussion rifle with a cap seated on its nipple. `AutoMovieArchetypeStagePercussionRifle.test.ts` checks that the cap's socket stands on the nipple's top and a centimetre ahead of the breech, at the `length` less the `barrel` plus 0.01 m. `implementCases.ts` case "implement-stage-percussion-rifle" checks that it runs from its butt at the origin to its muzzle at its length, facing out along +Z.
 
 # src/models/weapons/AutoMovieArchetypeStagePouch.ts#AutoMovieArchetypeStagePouch.create
 
@@ -458,7 +458,7 @@ Around `AutoMovieArchetypeStagePouch.create`, the path through `createStagePouch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStagePouch.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `stagePouchCases.ts` cases "stage-pouch-full", "stage-pouch-seven-places" check its feature promises; `stagePouchCases.ts` cases "stage-pouch-no-places", "stage-pouch-too-many-places", "stage-pouch-part-of-a-place" check that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeHolster` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStagePouch.create` builds a cartridge box with a chosen number of places on its top. `stagePouchCases.ts` case "stage-pouch-full" checks that the box stands on the floor with every place on its top and each loop turned toward the wearer. Case "stage-pouch-seven-places" checks that `slot7` lies on the top of a seven-place box. Cases "stage-pouch-no-places", "stage-pouch-too-many-places" and "stage-pouch-part-of-a-place" check that 0, 21 and 2.5 places are refused.
 
 # src/models/weapons/AutoMovieArchetypeStageQuiver.ts#AutoMovieArchetypeStageQuiver.create
 
@@ -472,7 +472,7 @@ For `AutoMovieArchetypeStageQuiver.create`, the `createStageQuiverArchetype(para
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageQuiver.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-stage-quiver" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeHolster` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStageQuiver.create` builds a quiver open at its mouth and hung from its back. `AutoMovieArchetypeStageQuiver.test.ts` checks that the socket opens at the mouth and that belt and strap hang from the back at the mouth and halfway down. `carriedCases.ts` case "carried-stage-quiver" checks that the quiver stands on its bottom, spans its length, and opens its top socket at that length facing up.
 
 # src/models/weapons/AutoMovieArchetypeStageRoundProp.ts#AutoMovieArchetypeStageRoundProp.create
 
@@ -486,7 +486,7 @@ The implementation of `AutoMovieArchetypeStageRoundProp.create` reaches only the
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageRoundProp.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `pocketCases.ts` case "pocket-stage-round" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeProjectile` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStageRoundProp.create` builds a round shot carried in two hands. `pocketCases.ts` case "pocket-stage-round" builds it from seed 1 and checks that the two-hand body grip sits at the shot's centre.
 
 # src/models/weapons/AutoMovieArchetypeStageShaftToken.ts#AutoMovieArchetypeStageShaftToken.create
 
@@ -500,7 +500,7 @@ The `AutoMovieArchetypeStageShaftToken.create` has no body work beyond that proj
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageShaftToken.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-stage-shaft-token" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeProjectile` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStageShaftToken.create` builds a shaft token running from its nock to its tip. `carriedCases.ts` case "carried-stage-shaft-token" checks that the nock sits at the origin and the token stands from it to its tip at its length.
 
 # src/models/weapons/AutoMovieArchetypeStageStockBowProp.ts#AutoMovieArchetypeStageStockBowProp.create
 
@@ -514,7 +514,7 @@ Around `AutoMovieArchetypeStageStockBowProp.create`, the path through `createBow
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageStockBowProp.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-stage-stock-bow" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeBow` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStageStockBowProp.create` builds a display crossbow on its stock. `carriedCases.ts` case "carried-stage-stock-bow" builds it from seed 1 and checks that the stock's butt stands at the origin along the stock and that the crossbow weighs its `mass` dimension.
 
 # src/models/weapons/AutoMovieArchetypeStageStoneProp.ts#AutoMovieArchetypeStageStoneProp.create
 
@@ -528,7 +528,7 @@ For `AutoMovieArchetypeStageStoneProp.create`, the projectile producer route rea
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageStoneProp.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `pocketCases.ts` case "pocket-stage-stone" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeProjectile` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStageStoneProp.create` builds a stone prop held in one hand. `pocketCases.ts` case "pocket-stage-stone" builds it from seed 1 and checks that the one-hand body grip sits at the stone's centre.
 
 # src/models/weapons/AutoMovieArchetypeSword.ts#AutoMovieArchetypeSword.create
 
@@ -542,7 +542,7 @@ The implementation of `AutoMovieArchetypeSword.create` reaches only `createSword
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSword.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "weapon-sword-longsword" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSword.create` builds a straight or curved sword from its guard to its point. `AutoMovieArchetypeSword.test.ts` checks that the point ends a blade length from the guard, curved or straight, that every sword stays inside its cited dimensions over 200 seeds, and that every sword balances at its cited point above the guard. It also checks that a curved blade is edged on the outside of its curve and that a reverse grip turns end for end. `strikingCases.ts` case "weapon-sword-longsword" checks a longsword's true edge facing +Z.
 
 # src/models/weapons/AutoMovieArchetypeWeaponLoop.ts#AutoMovieArchetypeWeaponLoop.create
 
@@ -556,7 +556,7 @@ The `AutoMovieArchetypeWeaponLoop.create` has no body work beyond `createWeaponL
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeWeaponLoop.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-weapon-loop" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeWeaponLoop.create` builds a loop that carries a weapon on the wearer. `carriedCases.ts` case "carried-weapon-loop" checks that a belt loop's opening stands at its top facing up and that its belt faces the wearer on -X.
 
 # src/models/weapons/AutoMovieArchetypeWeaponRack.ts#AutoMovieArchetypeWeaponRack.create
 
@@ -570,7 +570,7 @@ Around `AutoMovieArchetypeWeaponRack.create`, the path through `createWeaponRack
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeWeaponRack.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "weapon-rack" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeWeaponRack.create` builds a floor rack of six slots under a notched rail. `strikingCases.ts` case "weapon-rack" checks that the rack stands on the floor with its rail topping it at its height, that the six slots run in order along +X facing up, that each rail notch faces +Z, and that `rail1` stands over `slot1`.
 
 # src/models/siege/AutoMovieArchetypeTrebuchet.ts#AutoMovieArchetypeTrebuchet.create
 
@@ -584,7 +584,7 @@ For `AutoMovieArchetypeTrebuchet.create`, that producer route passes only declar
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTrebuchet.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `implementCases.ts` case "implement-trebuchet" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeTrebuchet.create` builds a trebuchet whose throwing arm turns on an axle above its base. `implementCases.ts` case "implement-trebuchet" builds it from seed 1 and checks that the trebuchet stands on its base and that the arm hinges at the axle height.
 
 # src/models/archery/AutoMovieArchetypeArrow.ts#AutoMovieArchetypeArrow.create
 
@@ -598,7 +598,7 @@ The implementation of `AutoMovieArchetypeArrow.create` reaches arrow declaration
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeArrow.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-arrow" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeArrow.create` builds an arrow from a catalogue model, from nock to point. `carriedCases.ts` case "carried-arrow" builds the `westminster` model and checks that it stands from its nock at the origin to its point at its length, with the nock socket facing down along -Y and the point up along +Y.
 
 # src/models/weapons/AutoMovieArchetypeClub.ts#AutoMovieArchetypeClub.IProducers.bat
 
@@ -612,7 +612,7 @@ The `AutoMovieArchetypeClub.IProducers.bat` signature contains no function body,
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeClub.IProducers.bat` types the `bat` producer selector and resolves at run time to `AutoMovieArchetypeBaseballBat.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `swungCases.ts` case "swung-baseball-bat" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeClub` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeClub.IProducers.bat` names `AutoMovieArchetypeBaseballBat.create` as the bat's producer. `AutoMovieArchetypeClub.test.ts` checks that `AutoMovieArchetypeClub.create({ kind: "bat" })` builds the same body as that producer from seeds 1 and 7. `swungCases.ts` case "swung-baseball-bat" checks that the producer's default s154 bat is 35.2 in long with its sweet spot 14 cm below the tip.
 
 # src/models/weapons/AutoMovieArchetypeClub.ts#AutoMovieArchetypeClub.IProducers.baton
 
@@ -626,4 +626,4 @@ The `AutoMovieArchetypeClub.IProducers.baton` member has no implementation body;
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeClub.IProducers.baton` types the `baton` producer selector and resolves at run time to `AutoMovieArchetypePracticeBaton.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "weapon-practice-baton" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeClub` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeClub.IProducers.baton` names `AutoMovieArchetypePracticeBaton.create` as the baton's producer. `AutoMovieArchetypeClub.test.ts` checks that `AutoMovieArchetypeClub.create({ kind: "baton" })` builds the same body as that producer from seeds 1 and 7 and refuses each baton band at twice its maximum. `strikingCases.ts` case "weapon-practice-baton" checks the producer's strike mark facing +Z.

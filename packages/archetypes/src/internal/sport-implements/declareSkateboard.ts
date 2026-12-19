@@ -110,7 +110,7 @@ export function declareSkateboard(
     stands: true,
     connections: [
       {
-        parent: { part: null, offset: { y: truck } },
+        parent: { part: null },
         child: { part: "deck", align: { y: "min" } },
       },
       ...trucks.map(

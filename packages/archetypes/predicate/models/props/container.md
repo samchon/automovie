@@ -6,7 +6,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBag.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `householdCases.ts` cases "household-suitcase-cabin", "household-suitcase-drawn-out" check its feature promises; `householdCases.ts` cases "household-suitcase-overloaded-refused", "household-tote-overloaded-refused" check that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeBag.create` builds a suitcase, tote or other bag that carries a load within its limit. `householdCases.ts` case "household-suitcase-cabin" checks a Lufthansa cabin case 55 by 40 by 23 cm with an 11.5 cm top handle leaving a hand 5 cm clear. Case "household-suitcase-drawn-out" checks the drawn-out pull bar at its pull height. Cases "household-suitcase-overloaded-refused" and "household-tote-overloaded-refused" check that a load over the bag's limit, such as 16.1 kg in a tote, is refused.
 
 # src/models/props/container/AutoMovieArchetypeBowl.ts#AutoMovieArchetypeBowl.create
 
@@ -16,7 +16,7 @@ The `AutoMovieArchetypeBag.create` builds the family's declared model through th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBowl.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `containerCases.ts` case "container-bowl" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeVessel` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeBowl.create` builds a catalogue bowl open at its rim. `containerCases.ts` case "container-bowl" checks that the bowl rests on the floor at y zero, stands its `height` dimension tall, is its `diameter` dimension across, and that the rim's face looks up.
 
 # src/models/props/container/AutoMovieArchetypeBox.ts#AutoMovieArchetypeBox.create
 
@@ -26,7 +26,7 @@ The `AutoMovieArchetypeBowl.create` builds the family's declared model through t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBox.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `containerCases.ts` case "container-box-two-hand-grips" checks its feature promises; `containerCases.ts` cases "container-box-over-lifting-limit", "container-box-negative-load" check that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeBox.create` builds a carton lifted by two hand grips. `containerCases.ts` case "container-box-two-hand-grips" builds it with a 10 kg load and checks that the box stands on the floor with its stacking site on top, that the left and right grips sit on opposite side walls a box width apart, and that the front surface is as wide as the box. Cases "container-box-over-lifting-limit" and "container-box-negative-load" check that loads of 25.5 kg and -1 kg are refused.
 
 # src/models/props/container/AutoMovieArchetypeCargoPod.ts#AutoMovieArchetypeCargoPod.create
 
@@ -36,7 +36,7 @@ The `AutoMovieArchetypeBox.create` builds the family's declared model through th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCargoPod.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carrierCases.ts` case "carrier-cargo-pod" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeScenicContainer` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCargoPod.create` builds a faceted fictional pod with a cap on top and a mount socket under its base. `carrierCases.ts` case "carrier-cargo-pod" checks that, with no parameters, the pod rests at height zero and spans its width, height and depth. `AutoMovieArchetypeScenicContainer.test.ts` checks that the pod carries a `mount` socket that the scenic-container selector's saved pod leaves out.
 
 # src/models/props/container/AutoMovieArchetypeCarryBasket.ts#AutoMovieArchetypeCarryBasket.create
 
@@ -46,7 +46,7 @@ The `AutoMovieArchetypeCargoPod.create` builds the family's declared model throu
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCarryBasket.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carrierCases.ts` case "carrier-basket-under-bar" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeTray` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCarryBasket.create` builds a basket carried by a bar over its rim. `carrierCases.ts` case "carrier-basket-under-bar" checks that the basket's walls span its depth and that a hand passes between the rim and the carrying bar.
 
 # src/models/props/container/AutoMovieArchetypeDrinkware.ts#AutoMovieArchetypeDrinkware.create
 
@@ -56,7 +56,7 @@ The `AutoMovieArchetypeCarryBasket.create` builds the family's declared model th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeDrinkware.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `breakageCases.ts` cases "breakage-beer-bottle-empty", "breakage-beer-bottle-full", "breakage-beer-bottle-undeclared-fill", "breakage-mug" check its feature promises; `containerCases.ts` cases "container-cup-fill-above-full", "container-cup-fill-below-empty" check that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeDrinkware.create` builds a bottle, cup or mug filled to a share of its volume. `breakageCases.ts` cases "breakage-beer-bottle-empty" and "breakage-beer-bottle-full" check that an empty bottle holds at 39 J and breaks its body off whole at 40 J, and a full one at 29 and 30 J. Case "breakage-beer-bottle-undeclared-fill" checks that a fill with no calibrated energy never breaks, and case "breakage-mug" that a mug declares no break. `containerCases.ts` cases "container-cup-fill-above-full" and "container-cup-fill-below-empty" check that fills above full, such as 1.5, and below empty are refused.
 
 # src/models/props/container/AutoMovieArchetypeFeedingBottle.ts#AutoMovieArchetypeFeedingBottle.create
 
@@ -66,7 +66,7 @@ The `AutoMovieArchetypeDrinkware.create` builds the family's declared model thro
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFeedingBottle.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `smallGoodsCases.ts` case "goods-feeding-bottle" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeFeedingBottle.create` builds a baby's feeding bottle topped by its teat. `smallGoodsCases.ts` case "goods-feeding-bottle" checks that the bottle rests at height zero, that the teat's tip is at the bottle's height, and that a hand closes round a 6 cm barrel.
 
 # src/models/props/container/AutoMovieArchetypeLiddedCase.ts#AutoMovieArchetypeLiddedCase.create
 
@@ -76,7 +76,7 @@ The `AutoMovieArchetypeFeedingBottle.create` builds the family's declared model 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLiddedCase.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; the public SDK test `AutoMovieArchetype.test.ts` exercises its public behavior; the public SDK test `AutoMovieArchetypeLiddedCase.test.ts` exercises its public behavior; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals.
+The `AutoMovieArchetypeLiddedCase.create` builds a case whose lid opens about its back edge over what it holds. `AutoMovieArchetypeLiddedCase.test.ts` checks that the case leaves the room its maker states between its boards and opens about its back edge with everything the lid bears. It also checks that the case gives up its load only with the lid up, shuts over what fits, and refuses a size outside its maker's.
 
 # src/models/props/container/AutoMovieArchetypeMoldedCrate.ts#AutoMovieArchetypeMoldedCrate.create
 
@@ -86,7 +86,7 @@ The `AutoMovieArchetypeLiddedCase.create` builds the family's declared model thr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeMoldedCrate.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `containerCases.ts` case "container-molded-crate" checks its feature promises; the public SDK test `AutoMovieArchetypeEnvironmentFurnishing.test.ts` exercises its public behavior; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeScenicContainer` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeMoldedCrate.create` builds a moulded crate with a raised inside floor. `containerCases.ts` case "container-molded-crate" checks that the crate's bottom rests at y zero, that it stands its `height` dimension tall, and that its inside lies on the floor's top, twelve percent of the height up.
 
 # src/models/props/container/AutoMovieArchetypePlankCoffer.ts#AutoMovieArchetypePlankCoffer.create
 
@@ -96,7 +96,7 @@ The `AutoMovieArchetypeMoldedCrate.create` builds the family's declared model th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePlankCoffer.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carrierCases.ts` case "carrier-plank-coffer" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeScenicContainer` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePlankCoffer.create` builds a plank coffer. `carrierCases.ts` case "carrier-plank-coffer" checks that, with no parameters, the coffer rests at height zero and spans its width, height and depth along x, y and z.
 
 # src/models/props/container/AutoMovieArchetypePourVessel.ts#AutoMovieArchetypePourVessel.create
 
@@ -106,7 +106,7 @@ The `AutoMovieArchetypePlankCoffer.create` builds the family's declared model th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePourVessel.create` builds the family's declared model through the public model compiler; `containerCases.ts` cases "container-cup", "container-pitcher" check its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePourVessel.create` builds a cup or pitcher that pours from its mouth and is held by a looped handle. `containerCases.ts` cases "container-cup" and "container-pitcher" check that each inside is open from the mouth down to the floor and that a finger passes the handle's loop.
 
 # src/models/props/container/AutoMovieArchetypeScenicBasket.ts#AutoMovieArchetypeScenicBasket.create
 
@@ -116,7 +116,7 @@ The `AutoMovieArchetypePourVessel.create` builds the family's declared model thr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeScenicBasket.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carrierCases.ts` cases "carrier-coil-basket", "carrier-fish-basket" check its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeScenicContainer` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeScenicBasket.create` builds a coil basket or a wooden fish basket. `carrierCases.ts` case "carrier-coil-basket" checks that the coil basket rests at height zero and spans its width, height and depth. Case "carrier-fish-basket" checks that the fish basket rests at height zero and spans its width and height.
 
 # src/models/props/container/AutoMovieArchetypeScenicContainer.ts#AutoMovieArchetypeScenicContainer.create
 
@@ -126,7 +126,7 @@ The `AutoMovieArchetypeScenicBasket.create` builds the family's declared model t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeScenicContainer.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `canopyCases.ts` cases "canopy-container-coil-basket", "canopy-container-fish-basket", "canopy-container-plank-coffer", "canopy-container-molded-crate", "canopy-container-cargo-pod" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeScenicContainer.create` selects a scenic container by `kind`, from ancient baskets to a fictional pod. `AutoMovieArchetypeScenicContainer.test.ts` checks that each basket, the coffer and the crate, at seeds 1 and 7, build the same measured body as their own family. It also checks that the saved cargo pod keeps its own family's parts, body, properties and top but leaves out the `mount` socket, and that every kind's banded dimension at twice its maximum is refused. `canopyCases.ts` cases "canopy-container-coil-basket" through "canopy-container-cargo-pod" check each kind's support site from the selector.
 
 # src/models/props/container/AutoMovieArchetypeScenicContainer.ts#AutoMovieArchetypeScenicContainer.IProducers.coilBasket
 
@@ -136,7 +136,7 @@ The `AutoMovieArchetypeScenicContainer.create` builds the family's declared mode
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeScenicContainer.IProducers.coilBasket` types the `coilBasket` producer selector and resolves at run time to `AutoMovieArchetypeScenicBasket.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carrierCases.ts` cases "carrier-coil-basket", "carrier-fish-basket" check its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeScenicContainer` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeScenicContainer.IProducers.coilBasket` names `AutoMovieArchetypeScenicBasket.create` with `kind: "coilBasket"` as the coil basket's producer. `AutoMovieArchetypeScenicContainer.test.ts` checks that `AutoMovieArchetypeScenicContainer.create({ kind: "coilBasket" })` builds the same body as that producer from seeds 1 and 7. `carrierCases.ts` case "carrier-coil-basket" checks the producer's basket spanning its width, height and depth.
 
 # src/models/props/container/AutoMovieArchetypeScenicContainer.ts#AutoMovieArchetypeScenicContainer.IProducers.woodenFishBasket
 
@@ -146,7 +146,7 @@ The `AutoMovieArchetypeScenicContainer.IProducers.coilBasket` types the `coilBas
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeScenicContainer.IProducers.woodenFishBasket` types the `woodenFishBasket` producer selector and resolves at run time to `AutoMovieArchetypeScenicBasket.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carrierCases.ts` cases "carrier-coil-basket", "carrier-fish-basket" check its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeScenicContainer` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeScenicContainer.IProducers.woodenFishBasket` names `AutoMovieArchetypeScenicBasket.create` with `kind: "woodenFishBasket"` as the fish basket's producer. `AutoMovieArchetypeScenicContainer.test.ts` checks that `AutoMovieArchetypeScenicContainer.create({ kind: "woodenFishBasket" })` builds the same body as that producer from seeds 1 and 7. `carrierCases.ts` case "carrier-fish-basket" checks the producer's basket resting at height zero.
 
 # src/models/props/container/AutoMovieArchetypeScenicContainer.ts#AutoMovieArchetypeScenicContainer.IProducers.plankCoffer
 
@@ -156,7 +156,7 @@ The `AutoMovieArchetypeScenicContainer.IProducers.woodenFishBasket` types the `w
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeScenicContainer.IProducers.plankCoffer` types the `plankCoffer` producer selector and resolves at run time to `AutoMovieArchetypePlankCoffer.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carrierCases.ts` case "carrier-plank-coffer" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeScenicContainer` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeScenicContainer.IProducers.plankCoffer` names `AutoMovieArchetypePlankCoffer.create` as the plank coffer's producer. `AutoMovieArchetypeScenicContainer.test.ts` checks that `AutoMovieArchetypeScenicContainer.create({ kind: "plankCoffer" })` builds the same body as that producer from seeds 1 and 7. `carrierCases.ts` case "carrier-plank-coffer" checks the producer's coffer spanning its width, height and depth.
 
 # src/models/props/container/AutoMovieArchetypeScenicContainer.ts#AutoMovieArchetypeScenicContainer.IProducers.moldedCrate
 
@@ -166,7 +166,7 @@ The `AutoMovieArchetypeScenicContainer.IProducers.plankCoffer` types the `plankC
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeScenicContainer.IProducers.moldedCrate` types the `moldedCrate` producer selector and resolves at run time to `AutoMovieArchetypeMoldedCrate.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `containerCases.ts` case "container-molded-crate" checks its feature promises; the public SDK test `AutoMovieArchetypeEnvironmentFurnishing.test.ts` exercises its public behavior; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeScenicContainer` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeScenicContainer.IProducers.moldedCrate` names `AutoMovieArchetypeMoldedCrate.create` as the moulded crate's producer. `AutoMovieArchetypeScenicContainer.test.ts` checks that `AutoMovieArchetypeScenicContainer.create({ kind: "moldedCrate" })` builds the same body as that producer from seeds 1 and 7. `containerCases.ts` case "container-molded-crate" checks the producer's inside floor twelve percent of the height up.
 
 # src/models/props/container/AutoMovieArchetypeScenicContainer.ts#AutoMovieArchetypeScenicContainer.IProducers.cargoPod
 
@@ -176,7 +176,7 @@ The `AutoMovieArchetypeScenicContainer.IProducers.moldedCrate` types the `molded
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeScenicContainer.IProducers.cargoPod` types the `cargoPod` producer selector and resolves at run time to `AutoMovieArchetypeCargoPod.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carrierCases.ts` case "carrier-cargo-pod" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeScenicContainer` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeScenicContainer.IProducers.cargoPod` names `AutoMovieArchetypeCargoPod.create` as the cargo pod's producer. `AutoMovieArchetypeScenicContainer.test.ts` checks that the selector's `cargoPod` kind, at seeds 1 and 7, keeps that producer's parts, body, properties and top but leaves out its `mount` socket. `carrierCases.ts` case "carrier-cargo-pod" checks the producer's pod spanning its width, height and depth.
 
 # src/models/props/container/AutoMovieArchetypeSqueezeTube.ts#AutoMovieArchetypeSqueezeTube.create
 
@@ -186,7 +186,7 @@ The `AutoMovieArchetypeScenicContainer.IProducers.cargoPod` types the `cargoPod`
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSqueezeTube.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carrierCases.ts` case "carrier-squeeze-tube" checks its feature promises; the public SDK test `AutoMovieArchetypeSqueezeTube.test.ts` exercises its public behavior; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeCareItem` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSqueezeTube.create` builds a squeeze tube with a twist-off cap. `AutoMovieArchetypeSqueezeTube.test.ts` checks that the Alltub diameter's body carries a 15 mm cap that twists off in two turns, and that the body is squeezed in a power grip over its whole length. `carrierCases.ts` case "carrier-squeeze-tube" checks the tube resting at height zero across its width and length.
 
 # src/models/props/container/AutoMovieArchetypeVase.ts#AutoMovieArchetypeVase.create
 
@@ -196,7 +196,7 @@ The `AutoMovieArchetypeSqueezeTube.create` builds the family's declared model th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeVase.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `containerCases.ts` case "container-vase" checks its feature promises; `containerCases.ts` cases "container-vase-height-outside-band", "container-vase-negative-diameter" check that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeVessel` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeVase.create` builds a vase of a given height and diameter. `containerCases.ts` case "container-vase" checks that its bottom rests at y zero, that it stands the given height and is the given diameter across, and that the rim's face looks up. Cases "container-vase-height-outside-band" and "container-vase-negative-diameter" check that a 0.25 m height and a -0.1 m diameter are refused.
 
 # src/models/props/container/AutoMovieArchetypeVessel.ts#AutoMovieArchetypeVessel.create
 
@@ -206,7 +206,7 @@ The `AutoMovieArchetypeVase.create` builds the family's declared model through t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeVessel.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `dishCases.ts` cases "dish-vessel-ashtray", "dish-vessel-bowl" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeVessel.create` selects a bowl, ashtray, saucepan, stockpot or vase by `kind`. `AutoMovieArchetypeVessel.test.ts` checks that every kind, at seeds 1 and 7, builds the same measured body as its own family, and that every kind's banded dimension at twice its maximum is refused with a finding naming it. `dishCases.ts` cases "dish-vessel-ashtray" and "dish-vessel-bowl" check that the saved `harris` ashtray and `sunnyDay18` bowl are the models built, at their catalogue diameters.
 
 # src/models/props/container/AutoMovieArchetypeVessel.ts#AutoMovieArchetypeVessel.IProducers.bowl
 
@@ -216,7 +216,7 @@ The `AutoMovieArchetypeVessel.create` builds the family's declared model through
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeVessel.IProducers.bowl` types the `bowl` producer selector and resolves at run time to `AutoMovieArchetypeBowl.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `containerCases.ts` case "container-bowl" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeVessel` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeVessel.IProducers.bowl` names `AutoMovieArchetypeBowl.create` as the bowl's producer. `AutoMovieArchetypeVessel.test.ts` checks that `AutoMovieArchetypeVessel.create({ kind: "bowl" })` builds the same body as that producer from seeds 1 and 7. `dishCases.ts` case "dish-vessel-bowl" checks the selected `sunnyDay18` bowl at its catalogue diameter.
 
 # src/models/props/container/AutoMovieArchetypeVessel.ts#AutoMovieArchetypeVessel.IProducers.ashtray
 
@@ -226,7 +226,7 @@ The `AutoMovieArchetypeVessel.IProducers.bowl` types the `bowl` producer selecto
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeVessel.IProducers.ashtray` types the `ashtray` producer selector and resolves at run time to `AutoMovieArchetypeAshtray.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `householdCases.ts` case "household-ashtray" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeVessel` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeVessel.IProducers.ashtray` names `AutoMovieArchetypeAshtray.create` as the ashtray's producer. `AutoMovieArchetypeVessel.test.ts` checks that `AutoMovieArchetypeVessel.create({ kind: "ashtray" })` builds the same body as that producer from seeds 1 and 7. `dishCases.ts` case "dish-vessel-ashtray" checks the selected `harris` ashtray at its catalogue diameter.
 
 # src/models/props/container/AutoMovieArchetypeVessel.ts#AutoMovieArchetypeVessel.IProducers.saucepan
 
@@ -236,7 +236,7 @@ The `AutoMovieArchetypeVessel.IProducers.ashtray` types the `ashtray` producer s
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeVessel.IProducers.saucepan` types the `saucepan` producer selector and resolves at run time to `AutoMovieArchetypeCookingPot.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `tablewareCases.ts` cases "tableware-saucepan", "tableware-stockpot" check its feature promises; `tablewareCases.ts` case "tableware-pot-negative-diameter-refused" checks that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeVessel` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeVessel.IProducers.saucepan` names `AutoMovieArchetypeCookingPot.create` with `kind: "saucepan"` as the saucepan's producer. `AutoMovieArchetypeVessel.test.ts` checks that `AutoMovieArchetypeVessel.create({ kind: "saucepan" })` builds the same body as that producer from seeds 1 and 7 and refuses each saucepan band at twice its maximum. `tablewareCases.ts` case "tableware-saucepan" checks the producer's single grip running 18 cm out from the wall.
 
 # src/models/props/container/AutoMovieArchetypeVessel.ts#AutoMovieArchetypeVessel.IProducers.stockpot
 
@@ -246,7 +246,7 @@ The `AutoMovieArchetypeVessel.IProducers.saucepan` types the `saucepan` producer
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeVessel.IProducers.stockpot` types the `stockpot` producer selector and resolves at run time to `AutoMovieArchetypeCookingPot.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `tablewareCases.ts` cases "tableware-saucepan", "tableware-stockpot" check its feature promises; `tablewareCases.ts` case "tableware-pot-negative-diameter-refused" checks that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeVessel` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeVessel.IProducers.stockpot` names `AutoMovieArchetypeCookingPot.create` with `kind: "stockpot"` as the stockpot's producer. `AutoMovieArchetypeVessel.test.ts` checks that `AutoMovieArchetypeVessel.create({ kind: "stockpot" })` builds the same body as that producer from seeds 1 and 7 and refuses each stockpot band at twice its maximum. `tablewareCases.ts` case "tableware-stockpot" checks the producer's two grips mirroring each other across the pot.
 
 # src/models/props/container/AutoMovieArchetypeVessel.ts#AutoMovieArchetypeVessel.IProducers.vase
 
@@ -256,7 +256,7 @@ The `AutoMovieArchetypeVessel.IProducers.stockpot` types the `stockpot` producer
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeVessel.IProducers.vase` types the `vase` producer selector and resolves at run time to `AutoMovieArchetypeVase.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `containerCases.ts` case "container-vase" checks its feature promises; `containerCases.ts` cases "container-vase-height-outside-band", "container-vase-negative-diameter" check that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeVessel` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeVessel.IProducers.vase` names `AutoMovieArchetypeVase.create` as the vase's producer. `AutoMovieArchetypeVessel.test.ts` checks that `AutoMovieArchetypeVessel.create({ kind: "vase" })` builds the same body as that producer from seeds 1 and 7 and refuses each vase band at twice its maximum. `containerCases.ts` case "container-vase" checks the producer's upward rim.
 
 # src/models/props/container/AutoMovieArchetypeZipperPouch.ts#AutoMovieArchetypeZipperPouch.create
 
@@ -266,4 +266,4 @@ The `AutoMovieArchetypeVessel.IProducers.vase` types the `vase` producer selecto
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeZipperPouch.create` builds the family's declared model through the public model compiler; `carrierCases.ts` cases "carrier-zipper-pouch-shut", "carrier-zipper-pouch-open" check its feature promises; the public SDK test `AutoMovieArchetypeZipperPouch.test.ts` exercises its public behavior; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeZipperPouch.create` builds a pouch closed by a zipper whose slider rides a 180 mm track. `AutoMovieArchetypeZipperPouch.test.ts` checks that the slider stops against the end stops at both ends of its travel, and that the top closes between the seam ends with lips that open only once the stem's rear face has passed their far edge. It also checks that the tab is pinched from above and below, off the stem, riding the slider. `carrierCases.ts` cases "carrier-zipper-pouch-shut" and "carrier-zipper-pouch-open" check the pouch resting at height zero with its tab at the shut and drawn places.

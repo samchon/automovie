@@ -10,7 +10,7 @@ The `AutoMovieArchetypeScenicParadeBanner.create` path through `createScenicPara
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeScenicParadeBanner.create` builds the two-pole parade banner with its panel, grips and face contact; `textileCases.ts`'s "textile-parade-banner" checks the resting model, panel extents, pole height, left and right grips on the panel edges closing round the poles, grip apertures and face facing +Z, while `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeScenicParadeBanner.create` builds the two-pole parade banner with its panel, grips and face contact; `textileCases.ts`'s "textile-parade-banner" checks the resting model, panel extents, pole height, left and right grips on the panel edges closing round the poles, grip apertures and face facing +Z; `AutoMovieArchetypeScenicParadeBanner.test.ts` checks that the face lies upright on the panel's outer face at seeds 1 to 3, that each pole stands grounded on its panel edge and tops the panel, and that each grip spans the pole's bare length from the floor to the panel's underside; `archetypeFamilies.test.ts` checks default, band extrema and refusals.
 
 # src/models/props/equipment/AutoMovieArchetypeScenicStandard.ts#AutoMovieArchetypeScenicStandard.create
 
@@ -24,7 +24,7 @@ The `AutoMovieArchetypeScenicStandard.create` path through `createScenicStandard
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeScenicStandard.create` builds banner and roundel standards with a shaft, head panel, face and grip; `textileCases.ts`'s "textile-standard-banner" and "textile-standard-roundel" check grounding, overall length, shaft up to the length, head span square across and tall by faceDepth, head ahead of the shaft, face facing +Z and grip aperture equal to the shaft diameter, while `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeScenicStandard.create` builds banner and roundel standards with a shaft, head panel, face and grip; `textileCases.ts`'s "textile-standard-banner" and "textile-standard-roundel" check grounding, overall length, shaft up to the length, head span square across and tall by faceDepth, head ahead of the shaft, face facing +Z and grip aperture equal to the shaft diameter; `AutoMovieArchetypeScenicStandard.test.ts` checks that each kind's face lies upright on the head's outer face at seeds 1 to 3, that the head's back lies on the shaft's front and that the grip spans the shaft's clear length from the floor to the head's underside; `archetypeFamilies.test.ts` checks default, band extrema and refusals.
 
 # src/models/props/equipment/AutoMovieArchetypeStageAtlatl.ts#AutoMovieArchetypeStageAtlatl.create
 

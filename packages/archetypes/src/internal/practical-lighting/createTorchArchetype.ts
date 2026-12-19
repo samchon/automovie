@@ -42,12 +42,8 @@ export function createTorchArchetype(
     { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -TORCH_HEAD }] },
     { length },
   );
-  // The switch sits 0.02 below the head.
-  const press: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { barrel: 1 } }, { factor: -0.02 }] },
-    { barrel },
-  );
   const radius: number = 0.5 * diameter;
+  const neck = { part: "barrel", align: { y: "max" } } as const;
   return AutoMovieArchetype.compile<
     AutoMovieArchetypeTorch.Affordance,
     AutoMovieArchetypeTorch.Dimension
@@ -71,7 +67,7 @@ export function createTorchArchetype(
         shape: {
           type: "strut",
           radius: TORCH_HEAD_DIAMETER / 2,
-          from: { part: null, offset: { y: barrel } },
+          from: neck,
           to: { part: null, offset: { y: length } },
         },
         color: "#3a3d42",
@@ -81,9 +77,11 @@ export function createTorchArchetype(
       {
         id: "switch",
         kind: "button",
+        // The switch sits 0.02 below the head, on the barrel's front.
         at: {
-          part: null,
-          offset: { y: press, z: radius },
+          part: "barrel",
+          align: { y: "max", z: "max" },
+          offset: { y: -0.02 },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: TORCH_PRESS,
@@ -96,8 +94,7 @@ export function createTorchArchetype(
         kind: "handle",
         symmetry: "round",
         at: {
-          part: null,
-          offset: { y: 0.5 * barrel },
+          part: "barrel",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",
@@ -108,7 +105,7 @@ export function createTorchArchetype(
         id: "lens",
         kind: "surface",
         direction: "along",
-        at: { part: null, offset: { y: length } },
+        at: { part: "head", align: { y: "max" } },
       },
     ],
     physics: { mass, material: "aluminium" },

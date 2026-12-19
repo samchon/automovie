@@ -1,36 +1,32 @@
-import type { IAutoMovieResult } from "@automovie/interface";
-
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
-import { archetypeDrawOnce } from "../test/archetypes/archetypeDrawOnce";
-import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { createShieldArchetype } from "./createShieldArchetype";
-import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
+import { archetypeDrawOnce } from "../../internal/test/archetypes/archetypeDrawOnce";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeShield } from "./AutoMovieArchetypeShield";
 
 const KINDS: readonly AutoMovieArchetypeShield.Kind[] = ["buckler", "round", "strapped"];
 
-type Shield = Extract<ReturnType<typeof createShieldArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
-
 test("sets the grip bar against the board's back", (): void => {
   for (const kind of KINDS) {
-    const shield: Shield = requireArchetypeFixture(createShieldArchetype({ kind }, 1));
+    const shield = requireArchetypeFixture(AutoMovieArchetypeShield.create({ kind }, 1));
     assert.ok(Math.abs(archetypeExtent(shield, "z", ["grip"]).high - archetypeExtent(shield, "z", ["board"]).low) <= 1e-12, kind);
   }
 });
 
 test("slings the shield from behind its backmost grip or strap", (): void => {
   for (const kind of KINDS) {
-    const shield: Shield = requireArchetypeFixture(createShieldArchetype({ kind }, 4));
+    const shield = requireArchetypeFixture(AutoMovieArchetypeShield.create({ kind }, 4));
     assert.ok(shield.affordance("slung").frame.translation.z <= archetypeExtent(shield, "z").low + 1e-12, kind);
   }
 });
 
 test("draws a buckler and a round shield inside their cited diameters and weights over 200 seeds", (): void => {
   const { INCH, OUNCE, POUND } = AutoMovieArchetypeUnits;
-  const shield = archetypeDrawOnce((kind: "buckler" | "round", seed: number) => requireArchetypeFixture(createShieldArchetype({ kind }, seed)));
+  const shield = archetypeDrawOnce((kind: "buckler" | "round", seed: number) => requireArchetypeFixture(AutoMovieArchetypeShield.create({ kind }, seed)));
   const board = (kind: "buckler" | "round") => (seed: number): number => archetypeExtent(shield(kind, seed), "y", ["board"]).size;
   assert.deepEqual(
     archetypeBandSweep([

@@ -38,8 +38,8 @@ export function declareTransitionRack(
     { length },
   );
   const ends = [
-    { name: "left", x: left },
-    { name: "right", x: right },
+    { name: "left", end: "min" },
+    { name: "right", end: "max" },
   ] as const;
   // Each leg runs from the bar's end toward a floor point 0.4 m fore or aft and
   // ends in a round cap whose centre lies one radius up that line.
@@ -62,10 +62,10 @@ export function declareTransitionRack(
           to: { part: null, offset: { x: right, y: axis } },
         },
       },
-      ...ends.flatMap(({ name: end, x }) =>
+      ...ends.flatMap(({ name: side, end }) =>
         legs.map(
           ({ name: leg, z }): IAutoMovieModelElement => ({
-            id: `${end}-${leg}`,
+            id: `${side}-${leg}`,
             color: TRANSITION_RACK_STEEL,
             shape: {
               type: "strut",
@@ -74,12 +74,13 @@ export function declareTransitionRack(
               from: {
                 part: null,
                 cast: {
-                  from: { part: null, offset: { x, y: axis } },
+                  from: { part: "bar", align: { y: end } },
                   toward: { x: 0, y: drop, z },
                   stop: { plane: { part: null, offset: { y: radius } } },
                 },
               },
-              to: { part: null, offset: { x, y: axis } },
+              // The bar runs along X, so its own `y` ends are its two ends.
+              to: { part: "bar", align: { y: end } },
             },
           }),
         ),
@@ -89,7 +90,12 @@ export function declareTransitionRack(
       {
         id: "bar",
         kind: "surface",
-        at: { part: null, offset: { y: height } },
+        at: {
+          part: "bar",
+          axes: "model",
+          offset: { y: radius },
+          facing: { out: { x: 0, y: 1, z: 0 } },
+        },
         width: length,
         depth: TRANSITION_RACK_BAR,
       },

@@ -20,8 +20,7 @@ export function createPendantLampArchetype(
   const { cord, height, shade, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypePendantLamp.Dimension, number>
   >;
-  const mouth: number = -cord - height;
-  const hung: number = -cord;
+  const end = { part: "cord", align: { y: "max" } } as const;
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "pendant",
@@ -33,7 +32,7 @@ export function createPendantLampArchetype(
           type: "strut",
           radius: LIGHT_CORD,
           from: { part: null },
-          to: { part: null, offset: { y: hung } },
+          to: { part: null, offset: { y: -cord } },
         },
         color: "#2c2f33",
         density: 0.2,
@@ -43,8 +42,8 @@ export function createPendantLampArchetype(
         shape: {
           type: "strut",
           radius: 0.5 * shade,
-          from: { part: null, offset: { y: mouth } },
-          to: { part: null, offset: { y: hung } },
+          from: { ...end, axes: "model", offset: { y: -height } },
+          to: end,
         },
         color: "#d9d4c7",
       },
@@ -67,8 +66,9 @@ export function createPendantLampArchetype(
         kind: "socket",
         direction: "along",
         at: {
-          part: null,
-          offset: { y: mouth },
+          part: "shade",
+          align: { y: "min" },
+          axes: "model",
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },

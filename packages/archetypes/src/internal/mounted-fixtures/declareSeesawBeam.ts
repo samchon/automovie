@@ -37,6 +37,7 @@ export function declareSeesawBeam(
       left: "frontLeftHandle",
       right: "frontRightHandle",
       end: 1,
+      tip: "max",
     },
     {
       seat: "rearSeat",
@@ -44,6 +45,7 @@ export function declareSeesawBeam(
       left: "rearLeftHandle",
       right: "rearRightHandle",
       end: -1,
+      tip: "min",
     },
   ] as const;
   return {
@@ -63,20 +65,26 @@ export function declareSeesawBeam(
         color: "#ffb703",
         shape: { type: "box", width: 0.12, height: 0.08, depth: length },
       },
-      ...ends.map(({ bar, end }): IAutoMovieModelElement => {
-        const offset = {
-          y: SEESAW_SEAT + SEESAW_RISE,
-          // Inboard of the seat by the handle's distance.
-          z: law(end * 0.5, -end * (0.15 + SEESAW_HANDLE)),
-        };
+      ...ends.map(({ bar, end, tip }): IAutoMovieModelElement => {
+        // Inboard of the seat by the handle's distance, from the beam's end.
+        const across = (x: number) =>
+          ({
+            part: "beam",
+            align: { z: tip },
+            offset: {
+              x,
+              y: SEESAW_SEAT + SEESAW_RISE,
+              z: -end * (0.15 + SEESAW_HANDLE),
+            },
+          }) as const;
         return {
           id: bar,
           color: "#333333",
           shape: {
             type: "strut",
             radius: 0.015,
-            from: { part: "beam", offset: { ...offset, x: -0.15 } },
-            to: { part: "beam", offset: { ...offset, x: 0.15 } },
+            from: across(-0.15),
+            to: across(0.15),
           },
         };
       }),
@@ -88,13 +96,16 @@ export function declareSeesawBeam(
         left,
         right,
         end,
+        tip,
       }): IAutoMovieModelSite<AutoMovieArchetypeSeesaw.BeamAffordance>[] => [
         {
           id: seat,
           kind: "seat",
+          // The seat's middle lies 0.3 m inboard of the beam's end.
           at: {
             part: "beam",
-            offset: { y: SEESAW_SEAT, z: law(end * 0.5, -end * 0.3) },
+            align: { z: tip },
+            offset: { y: SEESAW_SEAT, z: -end * 0.3 },
             facing: {
               out: { x: 0, y: 1, z: 0 },
               along: { x: -end, y: 0, z: 0 },

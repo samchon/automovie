@@ -26,7 +26,7 @@ export function declareCueTable(
   const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeCueTable.Dimension, number>
   >;
-  const { width, length, height, rail, mass } = values;
+  const { width, length, rail, mass } = values;
   /** A sum of drawn figures and constants, in metres. */
   const sum = (
     ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeCueTable.Dimension>[]
@@ -215,7 +215,7 @@ export function declareCueTable(
         ]): IAutoMovieModelSite<AutoMovieArchetypeCueTable.Affordance> => ({
           id: name,
           kind: "socket",
-          at: { part: null, offset: { x, y: height, z } },
+          at: { part: "bed-center", align: { y: "max" }, offset: { x, z } },
         }),
       ),
       {

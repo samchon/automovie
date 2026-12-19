@@ -6,7 +6,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeAshtray.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `householdCases.ts` case "household-ashtray" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeVessel` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeAshtray.create` builds a catalogue ashtray with a supported inside floor under its rim. `householdCases.ts` case "household-ashtray" builds the `harris` model and checks that it spans its diameter across and stands its height tall, that the rim stands at the rim height, and that the inside floor stands above the base and below the rim. `AutoMovieArchetypeVessel.test.ts` checks that `AutoMovieArchetypeVessel.create({ kind: "ashtray" })` builds the same body from seeds 1 and 7.
 
 # src/models/props/household/AutoMovieArchetypeBook.ts#AutoMovieArchetypeBook.create
 
@@ -16,7 +16,7 @@ The `AutoMovieArchetypeAshtray.create` builds the family's declared model throug
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBook.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `householdCases.ts` case "household-book" checks its feature promises; `householdCases.ts` case "household-book-overopened-refused" checks that it refuses out-of-contract inputs; the public SDK test `AutoMovieArchetypeBook.test.ts` exercises its public behavior; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStationery` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeBook.create` builds a book whose front cover and leaf turn on the spine. `AutoMovieArchetypeBook.test.ts` checks that the covers and one leaf close into the drawn thickness with the leaf between them, and that the front cover and leaf hinge on the -X spine and turn from the +X edge. `householdCases.ts` case "household-book" checks a default closed book 13.3 cm wide, 20.6 cm long and 2.4 cm thick. Case "household-book-overopened-refused" checks that opening the hinge to 181 degrees is refused.
 
 # src/models/props/household/AutoMovieArchetypeCandle.ts#AutoMovieArchetypeCandle.create
 
@@ -26,7 +26,7 @@ The `AutoMovieArchetypeBook.create` builds the family's declared model through t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCandle.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `householdCases.ts` case "household-candle" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLight` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCandle.create` builds a taper candle with its wick at the top. `householdCases.ts` case "household-candle" checks a default candle 25.5 cm tall, its wick socket at the top, and its grip halfway up the taper.
 
 # src/models/props/household/AutoMovieArchetypeChopsticks.ts#AutoMovieArchetypeChopsticks.create
 
@@ -36,7 +36,7 @@ The `AutoMovieArchetypeCandle.create` builds the family's declared model through
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeChopsticks.create` builds the family's declared model through the public model compiler; `pocketCases.ts` case "pocket-chopsticks" checks its feature promises; the public SDK test `AutoMovieArchetypeChopsticks.test.ts` exercises its public behavior; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeChopsticks.create` builds a pair of chopsticks whose upper stick closes on the lower. `AutoMovieArchetypeChopsticks.test.ts` checks that the lower stick lies along +Z and is held a third along its length, and that after its whole travel the upper stick's tip closes onto the lower's beside it at the tips socket. `pocketCases.ts` case "pocket-chopsticks" checks the lower stick spanning the length and the grip a third along it.
 
 # src/models/props/household/AutoMovieArchetypeCleaning.ts#AutoMovieArchetypeCleaning.create
 
@@ -46,7 +46,7 @@ The `AutoMovieArchetypeChopsticks.create` builds the family's declared model thr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCleaning.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `dishCases.ts` cases "dish-cleaning-cloth", "dish-cleaning-sponge" check its feature promises; the public SDK test `AutoMovieArchetypeCleaning.test.ts` exercises its public behavior; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCleaning.create` builds a cleaning cloth or sponge that wipes with its underside. `AutoMovieArchetypeCleaning.test.ts` checks that the face points down over the whole pad, and that a cloth is pinched and a sponge squeezed through its thickness at mid-height. `dishCases.ts` cases "dish-cleaning-cloth" and "dish-cleaning-sponge" check each pad resting at height zero across its width, thickness and length, with its face contact at the floor.
 
 # src/models/props/household/AutoMovieArchetypeCloth.ts#AutoMovieArchetypeCloth.create
 
@@ -56,7 +56,7 @@ The `AutoMovieArchetypeCleaning.create` builds the family's declared model throu
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCloth.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `textileCases.ts` cases "textile-towel", "textile-sheet", "textile-flag" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCloth.create` builds a towel, sheet or flag from its catalogue model. `textileCases.ts` cases "textile-towel" and "textile-sheet" check each cloth lying flat across its width, thickness and length, with its front-left and back-right corners at half the width and length either side. Case "textile-flag" checks that the flag rests at height zero and measures its `staffLength` along y.
 
 # src/models/props/household/AutoMovieArchetypeComb.ts#AutoMovieArchetypeComb.create
 
@@ -66,7 +66,7 @@ The `AutoMovieArchetypeCloth.create` builds the family's declared model through 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeComb.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `smallGoodsCases.ts` case "goods-comb" checks its feature promises; the public SDK test `AutoMovieArchetypeComb.test.ts` exercises its public behavior; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeCareItem` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeComb.create` builds a comb whose teeth hang under its spine. `AutoMovieArchetypeComb.test.ts` checks that the spine is held sideways along its whole length, and that the comb works with its tooth tips: the face points down at y zero, halfway along. `smallGoodsCases.ts` case "goods-comb" checks that the comb measures its length along z, its width along y and its thickness along x.
 
 # src/models/props/household/AutoMovieArchetypeCookingPot.ts#AutoMovieArchetypeCookingPot.create
 
@@ -76,7 +76,7 @@ The `AutoMovieArchetypeComb.create` builds the family's declared model through t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCookingPot.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `tablewareCases.ts` cases "tableware-saucepan", "tableware-stockpot" check its feature promises; `tablewareCases.ts` case "tableware-pot-negative-diameter-refused" checks that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeVessel` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCookingPot.create` builds a saucepan with one long grip or a stockpot with two. `tablewareCases.ts` case "tableware-saucepan" checks that the single grip runs 18 cm out from the wall. Case "tableware-stockpot" checks that the two grips mirror each other across the pot. Case "tableware-pot-negative-diameter-refused" checks that a negative diameter is refused.
 
 # src/models/props/household/AutoMovieArchetypeFood.ts#AutoMovieArchetypeFood.create
 
@@ -86,7 +86,7 @@ The `AutoMovieArchetypeCookingPot.create` builds the family's declared model thr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFood.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `tabletopCases.ts` cases "tabletop-bread", "tabletop-apple", "tabletop-drumstick" check its feature promises; the public SDK test `AutoMovieArchetypeFood.test.ts` exercises its public behavior; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeFood.create` builds a loaf, an apple or a chicken drumstick to bite, tear or grip. `AutoMovieArchetypeFood.test.ts` checks that a loaf splits into two halves at its middle and tears only its +X half away by the tear's travel. It also checks USDA's medium apple, 3 in across with a 15 mm stalk up, and a drumstick gripped on its 30 mm bare +X knuckle. Bites land at the -X end of a loaf or drumstick and on an apple's +Z side, and every kind stays inside its cited dimensions over 200 seeds. `tabletopCases.ts` cases "tabletop-bread", "tabletop-apple" and "tabletop-drumstick" check each resting at height zero.
 
 # src/models/props/household/AutoMovieArchetypeFoodPortion.ts#AutoMovieArchetypeFoodPortion.create
 
@@ -96,7 +96,7 @@ The `AutoMovieArchetypeFood.create` builds the family's declared model through t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFoodPortion.create` builds the family's declared model through the public model compiler; `dishCases.ts` cases "dish-portion-steak", "dish-portion-piece", "dish-portion-morsel" check its feature promises; the public SDK test `AutoMovieArchetypeFoodPortion.test.ts` exercises its public behavior; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeFoodPortion.create` builds a served portion picked from its top face. `AutoMovieArchetypeFoodPortion.test.ts` checks that each portion rests on its base and is picked from the top face's centre, and that a steak is cut 120 by 80 mm and 20 mm thick. `dishCases.ts` cases "dish-portion-steak", "dish-portion-piece" and "dish-portion-morsel" check each portion's width and height, its top and pick contacts at its height, and its base at the floor.
 
 # src/models/props/household/AutoMovieArchetypeFork.ts#AutoMovieArchetypeFork.create
 
@@ -106,7 +106,7 @@ The `AutoMovieArchetypeFoodPortion.create` builds the family's declared model th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFork.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `tablewareCases.ts` case "tableware-fork" checks its feature promises; `tablewareCases.ts` case "tableware-fork-negative-grip-refused" checks that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeFork.create` builds a table fork that touches food with its tines. `tablewareCases.ts` case "tableware-fork" checks that the fork's contact is at its tines' tip. Case "tableware-fork-negative-grip-refused" checks that a grip diameter of -0.01 m is refused.
 
 # src/models/props/household/AutoMovieArchetypeLadle.ts#AutoMovieArchetypeLadle.create
 
@@ -116,7 +116,7 @@ The `AutoMovieArchetypeFork.create` builds the family's declared model through t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLadle.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `tablewareCases.ts` case "tableware-ladle" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLadle.create` builds a ladle with a round bowl on its handle. `tablewareCases.ts` case "tableware-ladle" checks that the bowl is as wide as its diameter.
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.create
 
@@ -126,7 +126,7 @@ The `AutoMovieArchetypeLadle.create` builds the family's declared model through 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLight.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `lightingCases.ts` cases "lighting-table-lamp", "lighting-floor-lamp", "lighting-pendant", "lighting-lantern" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLight.create` selects the light family by `kind`. `AutoMovieArchetypeLight.test.ts` checks that every kind, at seeds 1 and 7, builds the same measured body as its own family, and that every kind's banded dimension at twice its maximum is refused with a finding naming it. `lightingCases.ts` cases "lighting-table-lamp" and "lighting-floor-lamp" check each lamp's height, base, shade and weight as IKEA gives them. Case "lighting-pendant" checks a 15 in shade hanging 4 ft 22 in under the hook (IKEA SKURUP). Case "lighting-lantern" checks a cap topping 12 in, a raised bail 16 in, a 5 1/4 in fount, a 5 1/2 by 2 13/16 in globe and a 2 lb weight.
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.candle
 
@@ -136,7 +136,7 @@ The `AutoMovieArchetypeLight.create` builds the family's declared model through 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLight.IProducers.candle` types the `candle` producer selector and resolves at run time to `AutoMovieArchetypeCandle.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `householdCases.ts` case "household-candle" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLight` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLight.IProducers.candle` names `AutoMovieArchetypeCandle.create` as the candle's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create({ kind: "candle" })` builds the same body as that producer from seeds 1 and 7 and refuses each candle band at twice its maximum. `householdCases.ts` case "household-candle" checks the producer's 25.5 cm default taper.
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.fireTorch
 
@@ -146,7 +146,7 @@ The `AutoMovieArchetypeLight.IProducers.candle` types the `candle` producer sele
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLight.IProducers.fireTorch` types the `fireTorch` producer selector and resolves at run time to `AutoMovieArchetypeFireTorch.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `furnishingCases.ts` case "furnishing-fire-torch" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLight` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLight.IProducers.fireTorch` names `AutoMovieArchetypeFireTorch.create` as the fire torch's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create({ kind: "fireTorch" })` builds the same body as that producer from seeds 1 and 7. `furnishingCases.ts` case "furnishing-fire-torch" checks the producer's torch standing at height zero, spanning its length, with a head as wide as its `headDiameter`.
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.pendant
 
@@ -156,7 +156,7 @@ The `AutoMovieArchetypeLight.IProducers.fireTorch` types the `fireTorch` produce
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLight.IProducers.pendant` types the `pendant` producer selector and resolves at run time to `AutoMovieArchetypePendantLamp.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `furnishingCases.ts` case "furnishing-pendant-lamp" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLight` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLight.IProducers.pendant` names `AutoMovieArchetypePendantLamp.create` as the pendant lamp's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create({ kind: "pendant" })` builds the same body as that producer from seeds 1 and 7. `lightingCases.ts` case "lighting-pendant" checks the selected pendant's 15 in shade 4 ft 22 in under the hook (IKEA SKURUP).
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.tableLamp
 
@@ -166,7 +166,7 @@ The `AutoMovieArchetypeLight.IProducers.pendant` types the `pendant` producer se
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLight.IProducers.tableLamp` types the `tableLamp` producer selector and resolves at run time to `AutoMovieArchetypeStandingLamp.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `householdCases.ts` cases "household-table-lamp", "household-floor-lamp" check its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLight` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLight.IProducers.tableLamp` names `AutoMovieArchetypeStandingLamp.create` with `kind: "tableLamp"` as the table lamp's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create({ kind: "tableLamp" })` builds the same body as that producer from seeds 1 and 7. `lightingCases.ts` case "lighting-table-lamp" checks the selected lamp's height, base, shade and weight as IKEA gives them.
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.floorLamp
 
@@ -176,7 +176,7 @@ The `AutoMovieArchetypeLight.IProducers.tableLamp` types the `tableLamp` produce
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLight.IProducers.floorLamp` types the `floorLamp` producer selector and resolves at run time to `AutoMovieArchetypeStandingLamp.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `householdCases.ts` cases "household-table-lamp", "household-floor-lamp" check its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLight` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLight.IProducers.floorLamp` names `AutoMovieArchetypeStandingLamp.create` with `kind: "floorLamp"` as the floor lamp's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create({ kind: "floorLamp" })` builds the same body as that producer from seeds 1 and 7. `lightingCases.ts` case "lighting-floor-lamp" checks the selected lamp's height, base, shade and weight as IKEA gives them.
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.IProducers.lantern
 
@@ -186,7 +186,7 @@ The `AutoMovieArchetypeLight.IProducers.floorLamp` types the `floorLamp` produce
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLight.IProducers.lantern` types the `lantern` producer selector and resolves at run time to `AutoMovieArchetypeLantern.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `furnishingCases.ts` case "furnishing-hurricane-lantern" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLight` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLight.IProducers.lantern` names `AutoMovieArchetypeLantern.create` as the hurricane lantern's producer. `AutoMovieArchetypeLight.test.ts` checks that `AutoMovieArchetypeLight.create({ kind: "lantern" })` builds the same body as that producer from seeds 1 and 7. `lightingCases.ts` case "lighting-lantern" checks the selected lantern's 12 in cap, 16 in raised bail and 2 lb weight.
 
 # src/models/props/household/AutoMovieArchetypeLighter.ts#AutoMovieArchetypeLighter.create
 
@@ -196,7 +196,7 @@ The `AutoMovieArchetypeLight.IProducers.lantern` types the `lantern` producer se
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLighter.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `pocketCases.ts` case "pocket-lighter" checks its feature promises; the public SDK test `AutoMovieArchetypeLighter.test.ts` exercises its public behavior; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeSmoking` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLighter.create` builds a flint lighter thumbed at its wheel. `AutoMovieArchetypeLighter.test.ts` checks that BIC's lighter stands to its read height with the wheel on top of the body, and that the body is gripped over its height while the thumb turns the wheel a quarter turn. `pocketCases.ts` case "pocket-lighter" checks the lighter resting at height zero, spanning its length, with a body as wide as its width and diameter.
 
 # src/models/props/household/AutoMovieArchetypePendantLamp.ts#AutoMovieArchetypePendantLamp.create
 
@@ -206,7 +206,7 @@ The `AutoMovieArchetypeLighter.create` builds the family's declared model throug
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePendantLamp.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `furnishingCases.ts` case "furnishing-pendant-lamp" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLight` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePendantLamp.create` builds a shade hung on a cord from a ceiling hook. `furnishingCases.ts` case "furnishing-pendant-lamp" checks that the lamp's highest point is the hook and that the shade hangs at the cord's end.
 
 # src/models/props/household/AutoMovieArchetypePotteryWheel.ts#AutoMovieArchetypePotteryWheel.create
 
@@ -216,7 +216,7 @@ The `AutoMovieArchetypePendantLamp.create` builds the family's declared model th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePotteryWheel.create` builds the family's declared model through the public model compiler; `workshopCases.ts` case "workshop-pottery-wheel" checks its feature promises; the public SDK test `AutoMovieArchetypePotteryWheel.test.ts` exercises its public behavior; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePotteryWheel.create` builds a potter's wheel turning clay on its head. `AutoMovieArchetypePotteryWheel.test.ts` checks that the 300 mm head turns at 450 mm with the clay centred on it, and a wall raised 100 mm between fingers outside and inside its 8 mm thickness. `workshopCases.ts` case "workshop-pottery-wheel" checks the wheel resting at height zero with its head topping at its height.
 
 # src/models/props/household/AutoMovieArchetypeServingTray.ts#AutoMovieArchetypeServingTray.create
 
@@ -226,7 +226,7 @@ The `AutoMovieArchetypePotteryWheel.create` builds the family's declared model t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeServingTray.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carrierCases.ts` case "carrier-serving-tray" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeTray` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeServingTray.create` builds a flat serving tray. `carrierCases.ts` case "carrier-serving-tray" checks that, with no parameters, the tray rests at height zero and spans its width, height and depth along x, y and z.
 
 # src/models/props/household/AutoMovieArchetypeSpoon.ts#AutoMovieArchetypeSpoon.create
 
@@ -236,7 +236,7 @@ The `AutoMovieArchetypeServingTray.create` builds the family's declared model th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSpoon.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `tablewareCases.ts` case "tableware-spoon" checks its feature promises; `tablewareCases.ts` case "tableware-spoon-overlong-refused" checks that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSpoon.create` builds a table spoon. `tablewareCases.ts` case "tableware-spoon" checks a default spoon 15 cm long. Case "tableware-spoon-overlong-refused" checks that a 1 m spoon is refused.
 
 # src/models/props/household/AutoMovieArchetypeStandingLamp.ts#AutoMovieArchetypeStandingLamp.create
 
@@ -246,7 +246,7 @@ The `AutoMovieArchetypeSpoon.create` builds the family's declared model through 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStandingLamp.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `householdCases.ts` cases "household-table-lamp", "household-floor-lamp" check its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLight` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStandingLamp.create` builds a table or floor lamp with its light at the top of the stem. `householdCases.ts` cases "household-table-lamp" and "household-floor-lamp" check that each lamp is as tall as its overall height and that the light socket is at the top of the stem.
 
 # src/models/props/household/AutoMovieArchetypeTableware.ts#AutoMovieArchetypeTableware.create
 
@@ -256,7 +256,7 @@ The `AutoMovieArchetypeStandingLamp.create` builds the family's declared model t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTableware.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `tabletopCases.ts` cases "tabletop-plate", "tabletop-platter", "tabletop-saucer" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeTableware.create` builds a plate, platter or saucer. `tabletopCases.ts` cases "tabletop-plate" and "tabletop-saucer" check each resting at height zero with its top at its height. Case "tabletop-platter" checks a default platter 27 cm long with its long side along X.
 
 # src/models/props/household/AutoMovieArchetypeTissue.ts#AutoMovieArchetypeTissue.create
 
@@ -266,7 +266,7 @@ The `AutoMovieArchetypeTableware.create` builds the family's declared model thro
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTissue.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `smallGoodsCases.ts` case "goods-tissue" checks its feature promises; the public SDK test `AutoMovieArchetypeTissue.test.ts` exercises its public behavior; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeCareItem` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeTissue.create` builds a facial tissue sheet laid flat. `AutoMovieArchetypeTissue.test.ts` checks that the sheet's face covers its whole upper side with a pinch through its middle, and that it keeps a read sheet size of 198 to 210 mm by 203 to 213 mm. `smallGoodsCases.ts` case "goods-tissue" checks the sheet resting at height zero across its width, thickness and length.
 
 # src/models/props/household/AutoMovieArchetypeTray.ts#AutoMovieArchetypeTray.create
 
@@ -276,7 +276,7 @@ The `AutoMovieArchetypeTissue.create` builds the family's declared model through
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTray.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `containerCases.ts` cases "container-tray-smula", "container-basket-handle" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeTray.create` selects a serving tray or a carry basket by `kind`. `AutoMovieArchetypeTray.test.ts` checks that each kind, at seeds 1 and 7, builds the same measured body as its own family, and that each kind's banded dimension at twice its maximum is refused with a finding naming it. `containerCases.ts` case "container-tray-smula" checks IKEA's SMULA tray at 520 by 350 by 30 mm. Case "container-basket-handle" checks a basket's walls on the floor and its handle bar 120 mm over the rim, midway between the front and back walls.
 
 # src/models/props/household/AutoMovieArchetypeTray.ts#AutoMovieArchetypeTray.IProducers.tray
 
@@ -286,7 +286,7 @@ The `AutoMovieArchetypeTray.create` builds the family's declared model through t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTray.IProducers.tray` types the `tray` producer selector and resolves at run time to `AutoMovieArchetypeServingTray.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carrierCases.ts` case "carrier-serving-tray" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeTray` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeTray.IProducers.tray` names `AutoMovieArchetypeServingTray.create` as the serving tray's producer. `AutoMovieArchetypeTray.test.ts` checks that `AutoMovieArchetypeTray.create({ kind: "tray" })` builds the same body as that producer from seeds 1 and 7. `containerCases.ts` case "container-tray-smula" checks the selected SMULA tray's 520 mm width.
 
 # src/models/props/household/AutoMovieArchetypeTray.ts#AutoMovieArchetypeTray.IProducers.basket
 
@@ -296,7 +296,7 @@ The `AutoMovieArchetypeTray.IProducers.tray` types the `tray` producer selector 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTray.IProducers.basket` types the `basket` producer selector and resolves at run time to `AutoMovieArchetypeCarryBasket.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carrierCases.ts` case "carrier-basket-under-bar" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeTray` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeTray.IProducers.basket` names `AutoMovieArchetypeCarryBasket.create` as the carry basket's producer. `AutoMovieArchetypeTray.test.ts` checks that `AutoMovieArchetypeTray.create({ kind: "basket" })` builds the same body as that producer from seeds 1 and 7. `carrierCases.ts` case "carrier-basket-under-bar" checks the producer's walls spanning its depth and a hand passing between the rim and the carrying bar.
 
 # src/models/props/household/AutoMovieArchetypeUmbrella.ts#AutoMovieArchetypeUmbrella.create
 
@@ -306,4 +306,4 @@ The `AutoMovieArchetypeTray.IProducers.basket` types the `basket` producer selec
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeUmbrella.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `canopyCases.ts` cases "canopy-umbrella-closed", "canopy-umbrella-open" check its feature promises; `containerCases.ts` cases "container-umbrella-ribs-open", "container-umbrella-ribs-furled" check its feature promises; the public SDK test `AutoMovieArchetypeUmbrella.test.ts` exercises its public behavior; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeUmbrella.create` builds a BLUNT umbrella whose ribs open on a runner. `AutoMovieArchetypeUmbrella.test.ts` checks the classic model 840 mm and the exec 955 mm long, a hand closing on the 120 mm handle at the drawn grip diameter, and ribs furled when closed and opening the canopy's full diameter when open. `containerCases.ts` case "container-umbrella-ribs-open" checks each rib opening the maker's 75 degrees at full runner travel, opposite its partner across the shaft. Case "container-umbrella-ribs-furled" checks ribs hanging straight down round the runner below the notch. `canopyCases.ts` case "canopy-umbrella-open" checks rain falling on the canopy at the model's top.

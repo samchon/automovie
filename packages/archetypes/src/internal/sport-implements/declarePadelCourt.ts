@@ -30,10 +30,10 @@ export function declarePadelCourt(
     { name: "farBackWall", z: end, face: "min" },
   ] as const;
   const sides = [
-    { name: "nearLeft", x: -side, z: -end, run: 2, inner: "max", back: "min" },
-    { name: "nearRight", x: side, z: -end, run: 2, inner: "min", back: "min" },
-    { name: "farLeft", x: -side, z: end, run: -2, inner: "max", back: "max" },
-    { name: "farRight", x: side, z: end, run: -2, inner: "min", back: "max" },
+    { name: "nearLeft", x: -side, z: -end, inner: "max", back: "min", front: "max" },
+    { name: "nearRight", x: side, z: -end, inner: "min", back: "min", front: "max" },
+    { name: "farLeft", x: -side, z: end, inner: "max", back: "max", front: "min" },
+    { name: "farRight", x: side, z: end, inner: "min", back: "max", front: "min" },
   ] as const;
   return {
     id,
@@ -94,7 +94,7 @@ export function declarePadelCourt(
         }),
       ),
       ...sides.flatMap(
-        ({ name, x, z, run, inner, back }): IAutoMovieModelConnection[] => [
+        ({ name, x, z, inner, back, front }): IAutoMovieModelConnection[] => [
           {
             parent: { part: null, offset: { x, z } },
             child: {
@@ -103,7 +103,11 @@ export function declarePadelCourt(
             },
           },
           {
-            parent: { part: null, offset: { x, z: z + run } },
+            // The lower panel follows on from the high one's far end.
+            parent: {
+              part: `${name}High`,
+              align: { x: inner, y: "min", z: front },
+            },
             child: {
               part: `${name}Low`,
               align: { x: inner, y: "min", z: back },

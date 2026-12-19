@@ -47,6 +47,9 @@ function declareCanoePaddle(
   const tip: number = -0.5 * d.length;
   const shoulder: number = (tip + d.bladeLength);
   const top: number = (0.5 * d.length - grip.radius);
+  // The shaft's two ends, read in the model's axes.
+  const throat = { part: "shaft", align: { y: "min" }, axes: "model" } as const;
+  const crown = { part: "shaft", align: { y: "max" }, axes: "model" } as const;
   return {
     id,
     name: "canoe paddle",
@@ -67,8 +70,9 @@ function declareCanoePaddle(
         shape: {
           type: "strut",
           radius: grip.radius,
-          from: { part: null, offset: { x: top, z: -grip.length / 2 } },
-          to: { part: null, offset: { x: top, z: grip.length / 2 } },
+          // Across the shaft's top end.
+          from: { ...crown, offset: { z: -grip.length / 2 } },
+          to: { ...crown, offset: { z: grip.length / 2 } },
         },
         color: "#5d3c25",
       },
@@ -87,7 +91,11 @@ function declareCanoePaddle(
         id: "shaftGrip",
         kind: "handle",
         symmetry: "round",
-        at: { part: null, offset: { x: (shoulder + 0.24) } },
+        at: {
+          ...throat,
+          offset: { x: 0.24 },
+          facing: { out: { x: 0, y: 1, z: 0 } },
+        },
         grip: "power",
         aperture: 2 * shaft,
         length: 0.14,
@@ -97,8 +105,7 @@ function declareCanoePaddle(
         kind: "handle",
         symmetry: "round",
         at: {
-          part: null,
-          offset: { x: top },
+          ...crown,
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
