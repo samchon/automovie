@@ -42,6 +42,7 @@ import { playSplitStep } from "../../../internal/racket-stroke/playSplitStep";
 import { playRelayPass } from "../../../internal/relay-pass/playRelayPass";
 import { playSprintStart } from "../../../internal/sprint-start/playSprintStart";
 import { AutoMovieMotionHumanCrossing } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanCrossing";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 
 /**
  * The sport vocabulary's base actions: the acts the sport families' scenes
@@ -219,9 +220,11 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const { clock, operation } = AutoMovieMotionHumanCrossing.prepareVault(
-      context.params,
-    );
+    const { clock, operation } = AutoMovieMotionHumanCrossing.prepareVault({
+      ...context.params,
+      hand: context.params.hand ??
+        AutoMovieMotionHumanDominance.other(AutoMovieMotionHumanDominance.hand(context)),
+    });
     return performLayered<
       | "start"
       | "planting"

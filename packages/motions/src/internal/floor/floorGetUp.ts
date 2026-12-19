@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import type { IRiseStage } from "./IRiseStage";
 import { RISE_ROUTES } from "./RISE_ROUTES";
 import { cutsFrom } from "./cutsFrom";
@@ -44,7 +45,7 @@ export function floorGetUp(
             time: event,
           }),
         ),
-        lead,
+        lead: AutoMovieMotionHumanDominance.foot(context, lead),
       }),
     ],
     decisive: "standing",

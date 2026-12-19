@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGesture } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { declareHumanTargetFrame } from "../reference-frames/declareHumanTargetFrame";
 import { GROUP_REACTION } from "./GROUP_REACTION";
 import { GROUP_REACTION_GESTURES } from "./GROUP_REACTION_GESTURES";
@@ -21,6 +22,7 @@ export function prepareGroupReaction(
   const { clock, operations }: IAutoMovieMotionHumanGesture.IStroke =
     AutoMovieMotionHumanGesture.prepareStroke({
       ...GROUP_REACTION_GESTURES[reaction],
+      hand: AutoMovieMotionHumanDominance.hand(context),
       manner: { variation: 1 },
     });
   return GROUP_REACTION(context, {

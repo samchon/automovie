@@ -6,7 +6,7 @@ Motion primitive. It declares lowering onto one or both knees and optional rise 
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It calls declareKneeling, which assembles literal contacts and keys from authored knees, times, lead, palm and hand data, drawing the kneeling posture from LIE_DOWN_POSES and getUpHalfKneelingPose and the standing key from STOOD_POSTURE; no pose or contact placement is solved there, and the compiler computes the kneel. Without a named lead it states both sides as a `sided` operation under the dominant-foot rule, which the compiler resolves.
+It calls declareKneeling, which assembles literal contacts and keys from authored knees, times, lead, palm and hand data, drawing the kneeling posture from LIE_DOWN_POSES and getUpHalfKneelingPose and the standing key from STOOD_POSTURE; no pose or contact placement is solved there, and the compiler computes the kneel. The lead is required, so no side is defaulted here.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

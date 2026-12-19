@@ -1,9 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPartSided,
   IAutoMovieMotionHumanPartSupport,
-  IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
 import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
@@ -12,33 +10,15 @@ import { PUSH } from "../floor-support/recovery/motion-human-get-up/PUSH";
 import { FLOOR_RISE_BEARINGS } from "./FLOOR_RISE_BEARINGS";
 import type { FloorRiseBearing } from "./FloorRiseBearing";
 
-/** The rule an unnamed lead takes: the performer's dominant foot. */
-const DOMINANT_FOOT: IAutoMovieMotionHumanSideRule = { type: "dominant", limb: "foot" };
-
 /**
  * Declare the supports and postures of a rise through the stances of its route.
  *
  * A part bears from the stance that first names it to the stance that drops it.
- * Without a named lead, each side is stated and the compiler leads with the
- * performer's dominant foot.
  */
 export function declareFloorRise<Instant extends string>(
   props: Omit<IAutoMovieMotionHumanBase.IGetUp<Instant>, "phases">,
-): IAutoMovieMotionHumanPartSupport<Instant> | IAutoMovieMotionHumanPartSided<Instant> {
-  if (props.lead !== undefined) return declareFloorRiseSide(props, props.lead);
-  return {
-    type: "sided",
-    by: DOMINANT_FOOT,
-    left: declareFloorRiseSide(props, "left"),
-    right: declareFloorRiseSide(props, "right"),
-  };
-}
-
-function declareFloorRiseSide<Instant extends string>(
-  props: Omit<IAutoMovieMotionHumanBase.IGetUp<Instant>, "phases">,
-  lead: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanPartSupport<Instant> {
-  const { route }: typeof props = props;
+  const { route, lead }: typeof props = props;
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const effectors: Readonly<
     Record<FloorRiseBearing, IAutoMovieMotionHumanBase.ISupportEffector>

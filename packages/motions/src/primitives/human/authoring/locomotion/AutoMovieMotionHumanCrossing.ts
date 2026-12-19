@@ -19,14 +19,14 @@ export namespace AutoMovieMotionHumanCrossing {
    * top before the hand lets go. This is the step vault of London Parkour's Step
    * Vault 02.
    *
-   * @param props The top ahead and the bearing hand, the one across from the
-   *   performer's dominant hand when absent.
+   * @param props The top ahead and the bearing hand.
    * @returns The crossing on a clock as long as it takes, which reaches
    *   `palmBearing`, `stepBearing` and `throughLanded` and ends standing.
    * @see https://londonparkour.com/tutorials/step-vault-02/
    */
   export function prepareVault(
-    props: IAutoMovieMotionHumanCrossingVault,
+    props: IAutoMovieMotionHumanCrossingVault &
+      Required<Pick<IAutoMovieMotionHumanCrossingVault, "hand">>,
   ): IAutoMovieMotionHumanTimedOperation<
     "planting" | "palmBearing" | "stepBearing" | "throughLanded",
     ReturnType<typeof declareStepVault>

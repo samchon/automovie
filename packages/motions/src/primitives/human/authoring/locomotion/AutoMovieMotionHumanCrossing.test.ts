@@ -159,6 +159,7 @@ describe("AutoMovieMotionHumanCrossing.prepareVault in a composition", () => {
     const timed = AutoMovieMotionHumanCrossing.prepareVault({
       kind: "vault",
       over: { prop: "bench", point: "surface" },
+      hand: "left",
     });
     const refused = compileTimed(motionActionContext(body, {}), timed);
     assert.ok(!refused.success);

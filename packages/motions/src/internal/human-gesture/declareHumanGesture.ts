@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanReachGoalStage,
-  IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
 import { declareHumanReachMeet } from "../reach/declareHumanReachMeet";
@@ -22,56 +21,18 @@ import { declareGestureTouch } from "./declareGestureTouch";
 
 type Instant = IAutoMovieMotionHumanGesture.Instant;
 
-/** The rule an unnamed hand takes: the performer's dominant one. */
-const DOMINANT_HAND: IAutoMovieMotionHumanSideRule = { type: "dominant", limb: "hand" };
-
 /**
  * State a gesture as its four phases and the operations on them.
- *
- * Without a named hand, each side is stated and the compiler performs the
- * performer's dominant one.
- */
-export function declareHumanGesture(
-  props: IAutoMovieMotionHumanGesture.IParams,
-): IAutoMovieMotionHumanGesture.IStroke {
-  if (props.hand !== undefined) return declareHumanGestureSide(props, props.hand);
-  const left: IAutoMovieMotionHumanGesture.IStroke = declareHumanGestureSide(props, "left");
-  const right: IAutoMovieMotionHumanGesture.IStroke = declareHumanGestureSide(props, "right");
-  return {
-    clock: {
-      ...right.clock,
-      phases: right.clock.phases.map((
-        phase: IAutoMovieMotionHumanPhases.IPhase<IAutoMovieMotionHumanGesture.Phase>,
-        index: number,
-      ): IAutoMovieMotionHumanPhases.IPhase<IAutoMovieMotionHumanGesture.Phase> => ({
-        ...phase,
-        length: { type: "sided", by: DOMINANT_HAND, left: left.clock.phases[index]!.length, right: phase.length },
-      })),
-    },
-    operations: right.operations.map((
-      operation: IAutoMovieMotionHumanOperand<Instant>,
-      index: number,
-    ): IAutoMovieMotionHumanOperand<Instant> => ({
-      type: "sided",
-      by: DOMINANT_HAND,
-      left: left.operations[index]!,
-      right: operation,
-    })),
-  };
-}
-
-/**
- * A gesture with a named hand.
  *
  * A hand is timed by how far it travels. A bow goes down 60 degrees in 1.21 s
  * and up in 1.38 s (Kawabata et al. 2009, ISBS 27, Table 2). A head, shoulder
  * or trunk gesture prepares and retracts in the `gesture.travel` default.
  */
-function declareHumanGestureSide(
-  props: IAutoMovieMotionHumanGesture.IParams,
-  hand: AutoMovieHumanSide,
+export function declareHumanGesture(
+  props: IAutoMovieMotionHumanGesture.IParams &
+    Required<Pick<IAutoMovieMotionHumanGesture.IParams, "hand">>,
 ): IAutoMovieMotionHumanGesture.IStroke {
-  const { kind, effort, manner }: IAutoMovieMotionHumanGesture.IParams = props;
+  const { kind, effort, manner, hand }: typeof props = props;
   const stroke: IGestureStroke = GESTURE_STROKES[kind];
   const count: number = props.count ?? stroke.count;
   const arm: IGestureArm | undefined = GESTURE_ARMS[kind];

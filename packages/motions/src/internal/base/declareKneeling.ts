@@ -2,9 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanPartSided,
   IAutoMovieMotionHumanPartSupport,
-  IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
 import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
@@ -17,29 +15,12 @@ import { STOOD_POSTURE } from "./STOOD_POSTURE";
  * Pollard, Porter and Redfern (2011, J Appl Biomech 27:233) give the kneeling
  * postures. On the heels, the knees flex 145 degrees (Acker et al. 2011). A palm
  * rests just above the raised knee, or half a hand below the hip on a kneeling
- * thigh. Without a named lead, each side is stated and the compiler kneels
- * first on the performer's dominant side.
+ * thigh.
  */
 export function declareKneeling<Instant extends string>(
   props: Omit<IAutoMovieMotionHumanBase.IKneelDown<Instant>, "phases">,
-): IAutoMovieMotionHumanPartSupport<Instant> | IAutoMovieMotionHumanPartSided<Instant> {
-  if (props.lead !== undefined) return declareKneelingSide(props, props.lead);
-  return {
-    type: "sided",
-    by: DOMINANT_FOOT,
-    left: declareKneelingSide(props, "left"),
-    right: declareKneelingSide(props, "right"),
-  };
-}
-
-/** The rule an unnamed lead takes: the performer's dominant foot. */
-const DOMINANT_FOOT: IAutoMovieMotionHumanSideRule = { type: "dominant", limb: "foot" };
-
-function declareKneelingSide<Instant extends string>(
-  props: Omit<IAutoMovieMotionHumanBase.IKneelDown<Instant>, "phases">,
-  first: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanPartSupport<Instant> {
-  const { knees, times, palm }: typeof props = props;
+  const { knees, times, palm, lead: first }: typeof props = props;
   const other: AutoMovieHumanSide = first === "left" ? "right" : "left";
   const back: typeof times.back = times.back;
   const both: boolean = knees !== "one";

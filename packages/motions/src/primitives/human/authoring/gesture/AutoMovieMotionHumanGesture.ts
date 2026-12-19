@@ -15,6 +15,7 @@ export namespace AutoMovieMotionHumanGesture {
    *   // Wave three times to whoever the performer faces.
    *   const { clock, operations } = AutoMovieMotionHumanGesture.prepareStroke({
    *     kind: "wave",
+   *     hand: AutoMovieMotionHumanDominance.hand(context),
    *     hold: 0.3,
    *   });
    *
@@ -22,7 +23,8 @@ export namespace AutoMovieMotionHumanGesture {
    * @returns The phases and the operations on them.
    */
   export function prepareStroke(
-    props: IAutoMovieMotionHumanGesture.IParams,
+    props: IAutoMovieMotionHumanGesture.IParams &
+      Required<Pick<IAutoMovieMotionHumanGesture.IParams, "hand">>,
   ): IAutoMovieMotionHumanGesture.IStroke {
     return declareHumanGesture(props);
   }
