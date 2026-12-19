@@ -317,7 +317,7 @@ describe("draftEnvironmentLift", (): void => {
         id: "lift",
         content: lift({
           stops: [
-            { id: "cab", at: { type: "local", height: Number.NaN } },
+            { id: "cab", at: { type: "local", height: 0 } },
             { id: "a/b", at: { type: "local", height: 3 } },
           ],
           rest: { stop: "roof", doors: "open" },
@@ -331,7 +331,6 @@ describe("draftEnvironmentLift", (): void => {
       errors.map(({ path }) => path.replace("entries.lift.content.", "")),
       [
         "stops.cab",
-        "stops.cab.at.height",
         "stops.a/b",
         "rest.stop",
         "landing.depth",

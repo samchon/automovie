@@ -10,13 +10,7 @@ import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoM
 export function describeEnvironmentFrame(
   frame: IAutoMovieTransform,
 ): string | null {
-  const { translation, rotation, scale } = frame;
-  for (const axis of ["x", "y", "z"] as const)
-    if (!Number.isFinite(translation[axis]))
-      return `its position ${axis} of ${translation[axis]} is no finite number`;
-  for (const axis of ["x", "y", "z", "w"] as const)
-    if (!Number.isFinite(rotation[axis]))
-      return `its rotation ${axis} of ${rotation[axis]} is no finite number`;
+  const { scale } = frame;
   const collector: AutoMovieCoreViolationCollector =
     new AutoMovieCoreViolationCollector();
   validateTransformScalars({

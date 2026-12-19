@@ -692,42 +692,16 @@ describe("draftEnvironmentFurnishing", (): void => {
     stands(result.value, "two/sofa", { x: 9, y: 0, z: -1 });
   });
 
-  it("refuses non-finite at, gap and heading values", (): void => {
+  it("refuses a negative gap from a wall", (): void => {
     const errors = refuse(
-      room([
-        piece("sofa", SOFA, { type: "wall", wall: "-z" }),
-        piece("table", TABLE, {
-          type: "beside",
-          piece: "sofa",
-          side: "front",
-          gap: Number.NaN,
-        }),
-        piece("cup", CUP, {
-          type: "on",
-          piece: "table",
-          site: "top",
-          at: { x: Number.NaN, z: Number.POSITIVE_INFINITY },
-          heading: Number.NEGATIVE_INFINITY,
-        }),
-        piece("lamp", CUP, {
-          type: "at",
-          at: { x: 0, z: 0 },
-          heading: Number.POSITIVE_INFINITY,
-        }),
-      ]),
+      room([piece("sofa", SOFA, { type: "wall", wall: "-z", gap: -0.1 })]),
     );
     assert.deepEqual(
       errors.map(({ path, value }) => [
         path.slice("entries.room.content.pieces.".length),
         value,
       ]),
-      [
-        ["table.relation.gap", Number.NaN],
-        ["cup.relation.heading", Number.NEGATIVE_INFINITY],
-        ["cup.relation.at.x", Number.NaN],
-        ["cup.relation.at.z", Number.POSITIVE_INFINITY],
-        ["lamp.relation.heading", Number.POSITIVE_INFINITY],
-      ],
+      [["sofa.relation.gap", -0.1]],
     );
   });
 

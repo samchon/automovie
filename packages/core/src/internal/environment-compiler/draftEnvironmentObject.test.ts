@@ -77,32 +77,10 @@ describe("draftEnvironmentObject", (): void => {
     assert.ok(space.walkable.includes("yard/room/floor/deck"));
   });
 
-  it("refuses an anchor whose frame is not rigid", (): void => {
-    const content: IAutoMovieEnvironmentObject = {
-      type: "object",
-      model: { type: "compiled", model: MODEL },
-      anchors: {
-        seat: {
-          position: { x: Number.NaN, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-        },
-      },
-    };
-    const result = AutoMovieCoreEnvironmentCompiler.compile({
-      id: "yard",
-      entries: [{ id: "room", content }],
-    });
-    assert.ok(!result.success);
-    assert.deepEqual(
-      result.errors.map(({ path }) => path),
-      ["entries.room.content.anchors.seat"],
-    );
-  });
-
-  it("refuses non-unit and non-finite anchor rotations", (): void => {
+  it("refuses non-unit anchor rotations", (): void => {
     for (const rotation of [
       { x: 0, y: 0, z: 0, w: 2 },
-      { x: Number.NaN, y: 0, z: 0, w: 1 },
+      { x: 0, y: 0, z: 0, w: 0.5 },
     ]) {
       const content: IAutoMovieEnvironmentObject = {
         type: "object",
@@ -120,18 +98,18 @@ describe("draftEnvironmentObject", (): void => {
         result.errors.map(({ path }) => path),
         ["entries.room.content.anchors.seat"],
       );
-      assert.match(result.errors[0]!.reason, /rotation|finite/);
+      assert.match(result.errors[0]!.reason, /rotation/);
     }
   });
 
-  it("refuses non-unit and non-finite object place turns", (): void => {
+  it("refuses non-unit object place turns", (): void => {
     const content: IAutoMovieEnvironmentObject = {
       type: "object",
       model: { type: "compiled", model: MODEL },
     };
     for (const turn of [
       { x: 0, y: 0, z: 0, w: 2 },
-      { x: Number.NaN, y: 0, z: 0, w: 1 },
+      { x: 0, y: 0, z: 0, w: 0.5 },
     ]) {
       const result = AutoMovieCoreEnvironmentCompiler.compile({
         id: "yard",

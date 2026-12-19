@@ -360,11 +360,11 @@ describe("draftEnvironmentRide", (): void => {
     );
   });
 
-  it("refuses a non-finite rail width without a second finding for its gauge", (): void => {
+  it("refuses a rail width out of range without a second finding for its gauge", (): void => {
     const errors = refuse([
       {
         id: "coaster",
-        content: ride({ rail: { ...RAIL, width: Number.NaN } }),
+        content: ride({ rail: { ...RAIL, width: 0 } }),
       },
     ]);
     assert.deepEqual(
@@ -373,20 +373,20 @@ describe("draftEnvironmentRide", (): void => {
     );
   });
 
-  it("refuses non-finite and negative ride fields in declaration order", (): void => {
+  it("refuses ride fields out of range in declaration order", (): void => {
     const errors = refuse([
       {
         id: "coaster",
         content: ride({
-          rail: { ...RAIL, height: Number.NaN },
+          rail: { ...RAIL, height: 0 },
           stations: [
             {
               ...GATE,
               length: 0,
-              width: Number.NaN,
+              width: -2,
               thickness: -1,
               gap: -0.1,
-              at: Number.NaN,
+              at: -1,
               finish: { color: "red" },
             },
           ],
@@ -399,37 +399,18 @@ describe("draftEnvironmentRide", (): void => {
         value,
       ]),
       [
-        ["rail.height", Number.NaN],
+        ["rail.height", 0],
         ["stations.gate.length", 0],
-        ["stations.gate.width", Number.NaN],
+        ["stations.gate.width", -2],
         ["stations.gate.thickness", -1],
         ["stations.gate.gap", -0.1],
-        ["stations.gate.at", Number.NaN],
+        ["stations.gate.at", -1],
         ["stations.gate.finish", { color: "red" }],
       ],
     );
   });
 
-  it("refuses a non-finite path and a tilted ride with a platform", (): void => {
-    const badPath = refuse([
-      {
-        id: "coaster",
-        content: ride({
-          path: {
-            points: [
-              { x: Number.NaN, y: 0, z: 0 },
-              { x: 0, y: 0, z: 10 },
-            ],
-            tilt: [Number.POSITIVE_INFINITY, 0],
-            up: { x: Number.NaN, y: 1, z: 0 },
-          },
-        }),
-      },
-    ]);
-    assert.deepEqual(
-      badPath.map(({ path }) => path.slice("entries.coaster.content.".length)),
-      ["path.points.0", "path.tilt.0", "path.up"],
-    );
+  it("refuses a tilted ride with a platform", (): void => {
     const tilted = refuse([
       {
         id: "coaster",

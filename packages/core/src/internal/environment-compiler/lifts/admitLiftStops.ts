@@ -1,10 +1,9 @@
 import type { IAutoMovieEnvironmentLift } from "@automovie/interface";
 
 import type { IEnvironmentFinding } from "../IEnvironmentFinding";
-import { admitEnvironmentNumber } from "../admitEnvironmentNumber";
 import { describeEnvironmentId } from "../describeEnvironmentId";
 
-/** Check the names and stated heights of a lift's stops, and where it rests. */
+/** Check the names of a lift's stops, and where it rests. */
 export function admitLiftStops(
   { stops, rest }: IAutoMovieEnvironmentLift,
   report: (finding: IEnvironmentFinding) => void,
@@ -18,7 +17,7 @@ export function admitLiftStops(
       fix: "state another stop",
     });
   const names: Set<string> = new Set(["cab"]);
-  for (const { id, at } of stops) {
+  for (const { id } of stops) {
     const bad: string | null = names.has(id)
       ? id === "cab"
         ? 'the name "cab" is the car\'s'
@@ -33,13 +32,6 @@ export function admitLiftStops(
         reason: bad,
         fix: "give each stop a name of its own without a slash",
       });
-    if (at.type === "local")
-      admitEnvironmentNumber(
-        `stops.${id}.at.height`,
-        at.height,
-        { minimum: null, maximum: null, unit: "m" },
-        report,
-      );
   }
   if (!stops.some(({ id }): boolean => id === rest.stop))
     report({

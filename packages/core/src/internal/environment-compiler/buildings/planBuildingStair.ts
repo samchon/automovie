@@ -89,33 +89,11 @@ export function planBuildingStair(
   };
   positive("width", width);
   if (headroom !== undefined) positive("headroom", headroom);
-  const finite = (name: string, value: number, unit: string = "m"): boolean =>
-    admitEnvironmentNumber(
-      `${path}.${name}`,
-      value,
-      { minimum: null, maximum: null, unit },
-      report,
-    );
-  const located: boolean[] =
-    run.type === "between"
-      ? [
-          finite("run.from.x", run.from.x),
-          finite("run.from.z", run.from.z),
-          finite("run.to.x", run.to.x),
-          finite("run.to.z", run.to.z),
-        ]
-      : [
-          finite("run.from.x", run.from.x),
-          finite("run.from.z", run.from.z),
-          finite("run.heading", run.heading, "deg"),
-        ];
-  if (located.includes(false)) refused = true;
   const length: number =
     run.type === "between"
       ? Math.hypot(run.to.x - run.from.x, run.to.z - run.from.z)
       : run.going;
-  if (!located.includes(false))
-    positive(run.type === "between" ? "run" : "run.going", length);
+  positive(run.type === "between" ? "run" : "run.going", length);
   if (refused) return null;
 
   const lower: IAutoMovieEnvironmentLevel = levels[index[0]!]!;

@@ -18,7 +18,7 @@ describe("draftEnvironmentBuilding validation", (): void => {
     const errors = refuse({
       ...base,
       wallThickness: 0,
-      slabThickness: Number.NaN,
+      slabThickness: -0.1,
       levels: [
         {
           ...base.levels[0]!,
@@ -134,10 +134,7 @@ describe("draftEnvironmentBuilding validation", (): void => {
           wall: {
             from: "a",
             to: null,
-            edge: {
-              from: { x: Number.NaN, z: 0 },
-              to: { x: 4, z: Number.NaN },
-            },
+            edge: { from: { x: 0, z: 1 }, to: { x: 4, z: 1 } },
           },
           fill: { type: "void", width: 1, height: 2 },
         },
@@ -149,16 +146,13 @@ describe("draftEnvironmentBuilding validation", (): void => {
         "entries.house.content.levels.ground.openings.a",
         "entries.house.content.levels.ground.openings.door",
         "entries.house.content.levels.ground.openings.window.sill",
-        "entries.house.content.levels.ground.openings.edge.wall.edge.from.x",
-        "entries.house.content.levels.ground.openings.edge.wall.edge.to.z",
+        "entries.house.content.levels.ground.openings.edge.wall",
       ],
-      JSON.stringify(errors.map(({ path, reason, value }) => ({ path, reason, value })), null, 2),
     );
     assert.match(errors[0]!.reason, /already has a room or opening "a"/);
     assert.match(errors[1]!.reason, /kind is empty/);
     assert.equal(errors[2]!.value, -1);
-    assert.ok(Number.isNaN(Number(errors[3]!.value)));
-    assert.ok(Number.isNaN(Number(errors[4]!.value)));
+    assert.match(errors[3]!.reason, /no wall stands between "a" and the outdoors/);
   });
 
   it("refuses duplicate wall thickness and finish overrides", (): void => {

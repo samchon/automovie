@@ -307,17 +307,6 @@ export function planLift(
   ): ILiftPlan.ICall | null {
     if (content.call === undefined) return null;
     const { y, press } = content.call;
-    const stated: Record<string, number> =
-      content.call.x === undefined ? { y } : { x: content.call.x, y };
-    const placed: boolean[] = Object.entries(stated).map(
-      ([name, value]): boolean =>
-        admitEnvironmentNumber(
-          `call.${name}`,
-          value,
-          { minimum: null, maximum: null, unit: "m" },
-          report,
-        ),
-    );
     if (content.call.x === undefined && housing === null)
       report({
         kind: "parameter",
@@ -368,7 +357,7 @@ export function planLift(
         reason: `the plate reaches ${-bounds.min.z} m behind its origin, into the wall`,
         fix: "put the model's origin at the middle of the plate's back",
       });
-    if (site === undefined || placed.includes(false)) return null;
+    if (site === undefined) return null;
     // Midway between the doors and the front wall's end, as `landingPanelX =
     // (shaftWidth + doorWidth) / 4` of pascalorg/editor `d1a23f1`
     // (`packages/nodes/src/elevator/renderer.tsx`, MIT, Copyright (c) 2026

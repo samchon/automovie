@@ -69,7 +69,7 @@ function board(
   );
   if (site !== undefined && site.frame.translation.x !== 0) {
     const positive = (value: number | undefined): boolean =>
-      value !== undefined && Number.isFinite(value) && value > 0;
+      value !== undefined && value > 0;
     if (positive(site.width) && positive(site.depth)) return site;
     report({
       kind: "parameter",

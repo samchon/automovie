@@ -16,24 +16,17 @@ export function admitFurnishNumbers(
   path: string,
   report: (finding: IEnvironmentFinding) => void,
 ): void {
-  const numbers: Record<string, readonly [number | undefined, number | null]> =
-    {};
-  if ("elevation" in relation) numbers.elevation = [relation.elevation, 0];
-  if ("gap" in relation)
-    numbers.gap = [relation.gap, relation.type === "wall" ? 0 : null];
-  if ("heading" in relation) numbers.heading = [relation.heading, null];
+  const numbers: Record<string, number | undefined> = {};
+  if ("elevation" in relation) numbers.elevation = relation.elevation;
+  if (relation.type === "wall") numbers.gap = relation.gap;
   if ("along" in relation)
     admitEnvironmentSpan(`${path}.along`, relation.along, report);
-  if ("at" in relation && relation.at !== undefined) {
-    numbers["at.x"] = [relation.at.x, null];
-    numbers["at.z"] = [relation.at.z, null];
-  }
-  for (const [name, [value, minimum]] of Object.entries(numbers))
+  for (const [name, value] of Object.entries(numbers))
     if (value !== undefined)
       admitEnvironmentNumber(
         `${path}.${name}`,
         value,
-        { minimum, maximum: null, unit: name === "heading" ? "deg" : "m" },
+        { minimum: 0, maximum: null, unit: "m" },
         report,
       );
 }

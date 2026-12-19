@@ -18,16 +18,7 @@ export function admitEnvironmentSpan(
   span: IAutoMovieEnvironmentSpan | undefined,
   report: (finding: IEnvironmentFinding) => void,
 ): boolean {
-  if (span === undefined) return true;
-  const offset: boolean =
-    span.offset === undefined ||
-    admitEnvironmentNumber(
-      `${path}.offset`,
-      span.offset,
-      { minimum: null, maximum: null, unit: "m" },
-      report,
-    );
-  if (span.apart === undefined) return offset;
+  if (span === undefined || span.apart === undefined) return true;
   const apart: boolean = admitEnvironmentNumber(
     `${path}.apart`,
     span.apart,
@@ -36,7 +27,7 @@ export function admitEnvironmentSpan(
   );
   const own: IAutoMovieEnvironmentSpan["own"] =
     span.own ?? span.align ?? "center";
-  if (own !== "center") return offset && apart;
+  if (own !== "center") return apart;
   report({
     kind: "parameter",
     axis: `${path}.own`,

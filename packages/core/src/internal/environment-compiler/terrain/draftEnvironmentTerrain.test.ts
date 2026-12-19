@@ -975,38 +975,52 @@ describe("draftEnvironmentTerrain", (): void => {
       ]).map(({ path }): string => path.slice("entries.land.content.".length));
     assert.deepEqual(errors([]), ["plantings.woods.species"]);
     assert.deepEqual(
-      errors([{ id: "oak", model: MODEL, trunk: Number.NaN }]),
+      errors([{ id: "oak", model: MODEL, trunk: -1 }]),
       ["plantings.woods.species.oak.trunk"],
     );
   });
 
-  it("refuses the widest trunk as a spacing when it is zero or beyond binary64", (): void => {
-    const errors = (
-      species: readonly IAutoMovieEnvironmentSpecies[],
-    ): readonly IAutoMovieError[] =>
-      refuse([
-        {
-          id: "land",
-          content: terrain({
-            plantings: [{ id: "woods", area: box(1, 1, 38, 28), species }],
-          }),
-        },
-      ]);
-    const [none, ...rest] = errors([
-      { id: "oak", model: MODEL, trunk: 0 },
-      { id: "fir", model: MODEL, trunk: 0 },
+  it("refuses the widest trunk as a spacing when it is zero", (): void => {
+    const [none, ...rest] = refuse([
+      {
+        id: "land",
+        content: terrain({
+          plantings: [
+            {
+              id: "woods",
+              area: box(1, 1, 38, 28),
+              species: [
+                { id: "oak", model: MODEL, trunk: 0 },
+                { id: "fir", model: MODEL, trunk: 0 },
+              ],
+            },
+          ],
+        }),
+      },
     ]);
     assert.equal(rest.length, 0);
     assert.equal(none!.path, "entries.land.content.plantings.woods.spacing");
     assert.equal(none!.value, 0);
     assert.match(none!.reason, /every species states a trunk of 0/);
-    const [huge, ...more] = errors([
-      { id: "oak", model: MODEL, trunk: 1e300, scale: 1e10 },
+  });
+
+  it("stands one plant where the spacing is infinite", (): void => {
+    const place = compile([
+      {
+        id: "land",
+        content: terrain({
+          plantings: [
+            {
+              id: "woods",
+              area: box(1, 1, 38, 28),
+              spacing: Number.POSITIVE_INFINITY,
+              species: [{ id: "oak", model: MODEL, trunk: 0.4 }],
+            },
+          ],
+        }),
+      },
     ]);
-    assert.equal(more.length, 0);
-    assert.equal(huge!.path, "entries.land.content.plantings.woods.spacing");
-    assert.equal(huge!.value, Number.POSITIVE_INFINITY);
-    assert.match(huge!.reason, /exceeds binary64/);
+    assert.equal(place.runtime.world.instanceSets[0]!.count, 1);
   });
 
   it("refuses a drawing tolerance that takes too many triangles", (): void => {
@@ -1225,59 +1239,32 @@ describe("draftEnvironmentTerrain", (): void => {
     );
   });
 
-  it("refuses non-finite and non-positive terrain fields in declaration order", (): void => {
+  it("refuses terrain fields out of their range in declaration order", (): void => {
     const errors = refuse([
       {
         id: "land",
         content: terrain({
-          width: Number.NaN,
+          width: -1,
           depth: 0,
-          tolerance: Number.POSITIVE_INFINITY,
-          relief: {
-            type: "plane",
-            height: Number.NaN,
-            risePerX: Number.POSITIVE_INFINITY,
-            risePerZ: Number.NEGATIVE_INFINITY,
-          },
+          tolerance: 0,
           pads: [
             {
               id: "pad",
               area: { type: "outline", outline: box(2, 2, 2, 2) },
-              height: { type: "local", height: Number.NaN },
-              grade: { margin: -1, shoulder: Number.NaN, cut: 0, fill: -2 },
+              height: { type: "local", height: 0 },
+              grade: { margin: -1, shoulder: -3, cut: 0, fill: -2 },
             },
           ],
           paths: [
             {
               id: "way",
               points: [
-                {
-                  type: "local",
-                  x: Number.NaN,
-                  z: 0,
-                  height: Number.POSITIVE_INFINITY,
-                },
+                { type: "local", x: 0, z: 0, height: 0 },
                 { type: "local", x: 20, z: 10, height: 0 },
               ],
               width: 0,
               maximumSlope: -1,
               grade: { cut: 0.5, fill: 0.5 },
-            },
-          ],
-          water: [
-            {
-              id: "pond",
-              outline: box(5, 5, 2, 2),
-              height: Number.NaN,
-              grade: { cut: 0.5, fill: 0.5 },
-              finish: PAINT,
-            },
-          ],
-          amenities: [
-            {
-              id: "gate",
-              at: { x: Number.NaN, z: 0 },
-              heading: Number.POSITIVE_INFINITY,
             },
           ],
         }),
@@ -1289,28 +1276,15 @@ describe("draftEnvironmentTerrain", (): void => {
         "width",
         "depth",
         "tolerance",
-        "relief.height",
-        "relief.risePerX",
-        "relief.risePerZ",
         "pads.pad.grade.margin",
         "pads.pad.grade.shoulder",
         "pads.pad.grade.cut",
         "pads.pad.grade.fill",
-        "pads.pad.height.height",
         "paths.way.width",
         "paths.way.maximumSlope",
-        "paths.way.points.0.x",
-        "paths.way.points.0.height",
-        "water.pond.height",
-        "amenities.gate.at.x",
-        "amenities.gate.heading",
       ],
     );
-    assert.ok(
-      Number.isNaN(
-        Number(errors.find(({ path }) => path.endsWith("width"))!.value),
-      ),
-    );
+    assert.equal(errors.find(({ path }) => path.endsWith("width"))!.value, -1);
   });
 
   it("keeps ground inside a region's hole", (): void => {

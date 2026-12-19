@@ -2,11 +2,9 @@ import type {
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentGrade,
   IAutoMovieEnvironmentGroundPoint,
-  IAutoMovieEnvironmentHeight,
   IAutoMovieEnvironmentOutline,
   IAutoMovieEnvironmentPad,
   IAutoMovieEnvironmentPath,
-  IAutoMovieEnvironmentPathPoint,
   IAutoMovieEnvironmentPlanting,
   IAutoMovieEnvironmentRelief,
   IAutoMovieEnvironmentSpecies,
@@ -105,7 +103,6 @@ export function admitTerrain(
       const path: string = `pads.${source.id}`;
       name(path, source.id, padNames);
       grade(`${path}.grade`, source.grade);
-      if (source.height !== undefined) height(`${path}.height`, source.height);
       if (source.area.type === "entry") return { source, area: null };
       const { outline } = source.area;
       if (outline.type === "polygon" && (outline.holes ?? []).length !== 0)
@@ -140,22 +137,12 @@ export function admitTerrain(
         reason: `a path runs between points, and it states ${source.points.length}`,
         fix: "state at least two",
       });
-    source.points.forEach(
-      (point: IAutoMovieEnvironmentPathPoint, i: number): void => {
-        if (point.type === "anchor") return;
-        number(`${path}.points.${i}.x`, point.x, PLACE);
-        number(`${path}.points.${i}.z`, point.z, PLACE);
-        if (point.height !== undefined)
-          number(`${path}.points.${i}.height`, point.height, PLACE);
-      },
-    );
   }
   const waterNames: Set<string> = new Set();
   const waters: ITerrainPlan["waters"] = (content.water ?? []).flatMap(
     (source): ITerrainPlan["waters"] => {
       const path: string = `water.${source.id}`;
       name(path, source.id, waterNames);
-      number(`${path}.height`, source.height, PLACE);
       grade(`${path}.grade`, source.grade);
       finish(`${path}.finish`, source.finish);
       return plan(path, source);
@@ -163,13 +150,8 @@ export function admitTerrain(
   );
   const amenityNames: Set<string> = new Set();
   (content.amenities ?? []).forEach(
-    ({ id, at, heading }: IAutoMovieEnvironmentGroundPoint): void => {
-      const path: string = `amenities.${id}`;
-      name(path, id, amenityNames);
-      number(`${path}.at.x`, at.x, PLACE);
-      number(`${path}.at.z`, at.z, PLACE);
-      number(`${path}.heading`, heading ?? 0, { ...PLACE, unit: "deg" });
-    },
+    ({ id }: IAutoMovieEnvironmentGroundPoint): void =>
+      name(`amenities.${id}`, id, amenityNames),
   );
   const regionNames: Set<string> = new Set();
   const regions: ITerrainPlan["regions"] = (content.regions ?? []).flatMap(
@@ -217,17 +199,8 @@ export function admitTerrain(
     return planned === null ? [] : [{ source, area: planned }];
   }
 
-  function height(path: string, value: IAutoMovieEnvironmentHeight): void {
-    if (value.type === "local") number(`${path}.height`, value.height, PLACE);
-  }
-
   function relief(value: IAutoMovieEnvironmentRelief): void {
-    number("relief.height", value.height ?? 0, PLACE);
-    if (value.type === "plane") {
-      number("relief.risePerX", value.risePerX ?? 0, { ...PLACE, unit: "" });
-      number("relief.risePerZ", value.risePerZ ?? 0, { ...PLACE, unit: "" });
-      return;
-    }
+    if (value.type === "plane") return;
     number("relief.amplitude", value.amplitude, SIZE);
     number("relief.wavelength", value.wavelength, SIZE);
     number("relief.octaves", value.octaves, {
@@ -365,8 +338,7 @@ export function admitTerrain(
       },
     );
     if (source.lean !== undefined) {
-      const { toward, most, spread = 0 } = source.lean;
-      number(`${path}.lean.toward`, toward, { ...PLACE, unit: "deg" });
+      const { most, spread = 0 } = source.lean;
       number(`${path}.lean.most`, most, {
         minimum: 0,
         maximum: 90,
@@ -382,17 +354,17 @@ export function admitTerrain(
     let planned: ITerrainArea | null = null;
     if (source.area.type !== "disk")
       planned = area(`${path}.area`, source.area);
-    else {
-      number(`${path}.area.center.x`, source.area.center.x, PLACE);
-      number(`${path}.area.center.z`, source.area.center.z, PLACE);
-      number(`${path}.area.radius`, source.area.radius, SIZE);
-    }
+    else number(`${path}.area.radius`, source.area.radius, SIZE);
     if (findings !== before || species.length !== source.species.length)
       return [];
     if (source.spacing !== undefined)
       return [{ source, species, spacing: source.spacing, area: planned }];
     // The widest trunk at its scale, width and lean: no two trunks overlap at
-    // that distance, as each radius is at most half of it.
+    // that distance, as each radius is at most half of it. No source gives a
+    // spacing: infinigen 3a33ea7191 (generate_nature.py, choose_forest_params,
+    // read by add_trees) draws distance_min from uniform(1, 2.5) apart from any
+    // trunk, and neither the Terrain3D ea9067bfce instancer nor ProcThreeTree
+    // 68fe2ed881 places by one.
     const lean: number = source.lean?.most ?? 0;
     const spacing: number = Math.max(
       ...species.map(
@@ -401,17 +373,16 @@ export function admitTerrain(
           Math.cos((lean * Math.PI) / 180),
       ),
     );
-    if (spacing > 0 && Number.isFinite(spacing))
-      return [{ source, species, spacing, area: planned }];
+    // samplePoissonDisk takes a distance above zero: at zero its cells have no
+    // side and its grid no end. Each trunk may be zero, so the widest may be.
+    if (spacing > 0) return [{ source, species, spacing, area: planned }];
     report({
       kind: "parameter",
       axis: `${path}.spacing`,
       value: spacing,
       reason:
-        spacing > 0
-          ? "the widest trunk at its scale, width and lean, which stands in for an absent spacing, exceeds binary64"
-          : "the widest trunk, which stands in for an absent spacing, is zero, as every species states a trunk of 0",
-      fix: "state a spacing, or a trunk above zero within binary64",
+        "the widest trunk, which stands in for an absent spacing, is zero, as every species states a trunk of 0",
+      fix: "state a spacing, or a trunk above zero",
     });
     return [];
   }
@@ -430,6 +401,3 @@ const RATE: Range = { minimum: 0, maximum: null, unit: "", open: "minimum" };
 
 /** A share above zero. */
 const SHARE: Range = { minimum: 0, maximum: null, unit: "", open: "minimum" };
-
-/** Any finite number. */
-const PLACE: Range = { minimum: null, maximum: null, unit: "m" };
