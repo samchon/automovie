@@ -23,6 +23,15 @@ export function createWindowArchetype(
     units: WINDOW_UNITS,
     seed,
     fixed: params,
+    limits: {
+      fractureEnergy: {
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "J",
+        source: "a pane breaks only under a positive impact energy",
+      },
+    },
     choices: {
       kind: {
         value: params.kind,
@@ -35,7 +44,5 @@ export function createWindowArchetype(
     },
   });
   if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareWindow(dimensions.value, params.id, params.fractureEnergy),
-  );
+  return AutoMovieArchetype.compile(declareWindow(dimensions.value, params.id));
 }
