@@ -24,7 +24,6 @@ test("keeps what the entry and executables reach and deletes the rest with its t
     "src/orphan.test.ts",
     "src/chained.test.ts",
   ]);
-  assert.deepEqual(result.held, []);
 });
 
 test("never lets a test keep a file alive", () => {
@@ -37,18 +36,18 @@ test("never lets a test keep a file alive", () => {
   assert.deepEqual(result.leaving, ["src/helper.test.ts"]);
 });
 
-test("keeps what a kept fixture imports, so the fixture still compiles", () => {
+test("deletes a fixture that imports dead logic, with the tests that use it", () => {
   const imports = new Map<string, string[]>([
     ["src/index.ts", []],
     ["src/internal/test/stale.ts", ["src/old.ts"]],
+    ["src/internal/test/fresh.ts", []],
     ["src/old.ts", ["src/older.ts"]],
-    ["src/old.test.ts", ["src/old.ts"]],
+    ["src/uses.test.ts", ["src/internal/test/stale.ts", "src/internal/test/fresh.ts"]],
   ]);
   const result: IUnusedFiles = classifyUnusedFiles(
-    ["src/index.ts", "src/internal/test/stale.ts", "src/old.ts", "src/older.ts", "src/old.test.ts", "src/gone.ts"],
+    [...imports.keys(), "src/older.ts"],
     imports,
   );
-  assert.deepEqual(result.deleted, ["src/gone.ts"]);
-  assert.deepEqual(result.leaving, []);
-  assert.deepEqual(result.held, ["src/old.ts", "src/older.ts"]);
+  assert.deepEqual(result.deleted, ["src/old.ts", "src/older.ts"]);
+  assert.deepEqual(result.leaving, ["src/internal/test/stale.ts", "src/uses.test.ts"]);
 });

@@ -1,11 +1,8 @@
-/** The files of one package that no root reaches, by what happens to them. */
+/** The files of one package that no root reaches, by why they leave. */
 export interface IUnusedFiles {
-  /** Unreached non-test files that no kept fixture imports. */
+  /** Unreached non-test files outside `src/internal/test/`. */
   deleted: string[];
 
-  /** Tests that import a deleted file or a leaving test. */
+  /** Tests and fixtures that import a file that leaves. */
   leaving: string[];
-
-  /** Unreached files outside `src/internal/test/` that stay only because a kept fixture imports them. */
-  held: string[];
 }

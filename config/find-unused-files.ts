@@ -46,9 +46,8 @@ function findUnusedFiles(project: Project, root: string, name: string, apply: bo
   const removed: string[] = [...result.deleted, ...result.leaving];
   const bytes: number = removed.reduce((sum: number, file: string): number => sum + fs.statSync(path.join(folder, file)).size, 0);
 
-  console.log(`\n== packages/${name}: delete ${result.deleted.length}, tests leaving ${result.leaving.length}, ${(bytes / 1048576).toFixed(2)} MiB`);
+  console.log(`\n== packages/${name}: delete ${result.deleted.length}, tests and fixtures leaving ${result.leaving.length}, ${(bytes / 1048576).toFixed(2)} MiB`);
   for (const file of removed) console.log(`packages/${name}/${file}`);
-  for (const file of result.held) console.log(`kept for a fixture: packages/${name}/${file}`);
   for (const line of broken) console.log(`broken import: packages/${name}/${line}`);
   if (!apply) return broken.length === 0 ? 0 : 1;
   for (const file of removed) {
