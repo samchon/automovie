@@ -203,6 +203,22 @@ describe("garmentBarrier", () => {
     assert.equal(barrier.energy([{ ...pair, offset: 0.3 }], points), 0);
   });
 
+  it("finds triangle edge and collinear segment contacts, and lets a sliding pair pass", () => {
+    const point: readonly number[] = [0.5, -0.5, 0.1, 0, 0, 0, 1, 0, 0, 0, 1, 0];
+    const cross: readonly number[] = [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const start: number = Math.hypot(0, 0.5, 0.1);
+    const target: number = 0.1 + 0.1 * (start - 0.1);
+    const reach: number = 0.5 - Math.sqrt(target * target - 0.01);
+    assert.ok(nclose(advanceGarmentPair(false, FIRST, point, cross, 0.1, 1), reach, 1e-6));
+    const left: readonly number[] = [0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0];
+    const slide: readonly number[] = [0, 0, 0, 0, 0, 0, -2, 0, 0, -2, 0, 0];
+    const gap: number = 1 - (0.1 + 0.1 * (1 - 0.1));
+    assert.ok(nclose(advanceGarmentPair(true, FIRST, left, slide, 0.1, 1), gap / 2, 1e-6));
+    const near: readonly number[] = [0.2, 0.100000001, 0.2, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    const along: readonly number[] = [0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    assert.equal(advanceGarmentPair(false, FIRST, near, along, 0.1, 1), 1);
+  });
+
   it("stops a moving pair before its offset and admits a clear path", () => {
     // Head-on point: the gap of 0.5 closes to a tenth of the free 0.4.
     const point: readonly number[] = POINTS[0]![1];
