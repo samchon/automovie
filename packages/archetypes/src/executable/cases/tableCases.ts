@@ -41,12 +41,57 @@ function ledges(kind: AutoMovieArchetypeTable.IParams["kind"]): IArchetypeCase {
   };
 }
 
+/** Each support stands on the floor and holds the top from its underside. */
+function holds(
+  kind: AutoMovieArchetypeTable.IParams["kind"],
+  supports: readonly string[],
+): IArchetypeCase {
+  return {
+    create: () => AutoMovieArchetypeTable.create({ kind } as never, 42),
+    promises: supports.flatMap((part): IArchetypePromise[] => [
+      {
+        name: `the ${part} stands on the floor`,
+        read: {
+          type: "distance",
+          from: { at: { y: 0 } },
+          to: { parts: [part], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: `the ${part} reaches the top's underside`,
+        read: {
+          type: "distance",
+          from: { parts: [part], align: { y: "max" } },
+          to: { parts: ["top"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+    ]),
+  };
+}
+
+const LEGS: readonly string[] = [
+  "leg-front-left",
+  "leg-front-right",
+  "leg-back-left",
+  "leg-back-right",
+];
+
 /** The facts that make each kind of table right beyond what every model keeps. */
 export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
   "table-ledges-dining": ledges("dining"),
   "table-ledges-altar": ledges("altar"),
   "table-ledges-counter": ledges("counter"),
   "table-ledges-pupil-desk": ledges("pupilDesk"),
+  "table-supports-dining": holds("dining", LEGS),
+  "table-supports-pupil-desk": holds("pupilDesk", LEGS),
+  "table-supports-altar": holds("altar", ["pedestal-left", "pedestal-right"]),
+  "table-supports-counter": holds("counter", ["base"]),
   "table-service-counter-standard": {
     create: () => AutoMovieArchetypeTable.create({ kind: "serviceCounter" }),
     promises: [

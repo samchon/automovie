@@ -94,7 +94,7 @@ Around `AutoMovieArchetypeMicrophone.create`, the path through `createMicrophone
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeMicrophone.create` builds a microphone of the chosen kind. `swungCases.ts` case "swung-handheld-microphone" builds the `handheld` kind and checks that the singing tip lies one microphone length from the tail. `archetypeFamilies.test.ts` checks that each banded dimension at its band's extremes builds and outside its band is refused.
+The `AutoMovieArchetypeMicrophone.create` builds a microphone of the chosen kind. `swungCases.ts` case "swung-handheld-microphone" builds the `handheld` kind and checks that the singing tip lies one microphone length from the tail. `AutoMovieArchetypeMicrophone.test.ts` checks that the handheld lies on the floor at its head and tail diameters, its handle and grille together one length long, and that the grip sits at the handle's middle, as long as the handle and as wide; that the boom stand stands on three legs on the floor, one straight back from the boom and the front two mirrored, each foot on the spread's circle; and that the height slider raises the upper tube, the boom and the clip from the lowest height to the highest while the lower tube stays, the clip on the boom's end. `archetypeFamilies.test.ts` checks that each banded dimension at its band's extremes builds and outside its band is refused.
 
 # src/models/music/AutoMovieArchetypeSideDrum.ts#AutoMovieArchetypeSideDrum.create
 
