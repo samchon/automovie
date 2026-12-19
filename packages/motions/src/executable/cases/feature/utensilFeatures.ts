@@ -139,13 +139,14 @@ function worked(): IMotionFeatureCase[] {
       name: "utensil-chopsticks",
       performers: [PERFORMER],
       props: [placed("tool", AutoMovieArchetypeChopsticks.create(), RIGHT_BENCH)],
-      composition: taken([["tool", "grip", "right"]]).play({
+      // Taken where they lie, so the pair enters the pinch as it was staged.
+      composition: unlifted([["tool", "grip", "right"]]).play({
         name: "work",
         template: AutoMovieMotionHumanUtensilTasks.pinchChopsticks,
         params: {
           chopsticks: "tool",
           side: "right",
-          indexSite: "pinch",
+          indexSite: "index",
           pinchSeconds: 0.3,
           dwellSeconds: 0.3,
           openSeconds: 0.4,
@@ -153,9 +154,9 @@ function worked(): IMotionFeatureCase[] {
       }).node,
       promises: [
         { type: "order", instants: [at("pinched"), at("opening")] },
-        moved({ type: "site", prop: "tool", site: "pinch" }, at("start"), at("pinched")),
-        stayed({ type: "site", prop: "tool", site: "pinch" }, at("start"), at("end")),
-        gripping("right", "tool", at("end")),
+        moved({ type: "site", prop: "tool", site: "index" }, FILM_START, at("pinched")),
+        stayed({ type: "site", prop: "tool", site: "index" }, FILM_START, FILM_END),
+        gripping("right", "tool", FILM_END),
       ],
     },
     {
@@ -439,6 +440,10 @@ function unlifted(takes: readonly ITake[]): AutoMovieMotionHumanChain {
     });
   return chain;
 }
+
+/** The film's first and last instants. */
+const FILM_START: IMotionFeatureCase.Instant = { type: "film", bound: "start" };
+const FILM_END: IMotionFeatureCase.Instant = { type: "film", bound: "end" };
 
 /** An event of the utensil action. */
 function at(event: string): IMotionFeatureCase.IEvent {

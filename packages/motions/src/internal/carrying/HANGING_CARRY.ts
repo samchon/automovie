@@ -10,6 +10,7 @@ export const HANGING_CARRY: ReturnType<
     parts: [{ type: "inputs", index: 0 }],
     policy: {
       decisive: "settled",
+      overlay: true,
       interrupts: {
         any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
       },
