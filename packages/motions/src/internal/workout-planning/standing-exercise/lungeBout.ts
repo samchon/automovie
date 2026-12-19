@@ -30,13 +30,15 @@ export function lungeBout(props: IExerciseBoutProps): IExerciseBout {
       {
         leave: "eccentricStart",
         arrive: "plant",
-        seconds: tempo.eccentricDuration * SWING,
+        seconds: tempo.eccentricDuration,
+        share: SWING,
         posture: (n) => LUNGE_SHAPES.planted(leads[n - 1]!),
       },
       {
         leave: "lower",
         arrive: "bottom",
-        seconds: tempo.eccentricDuration * (1 - SWING),
+        seconds: tempo.eccentricDuration,
+        share: 1 - SWING,
         hold: tempo.bottomPauseDuration,
         posture: (n) =>
           twisting
@@ -46,13 +48,15 @@ export function lungeBout(props: IExerciseBoutProps): IExerciseBout {
       {
         leave: "concentricStart",
         arrive: "push",
-        seconds: tempo.concentricDuration * (1 - SWING),
+        seconds: tempo.concentricDuration,
+        share: 1 - SWING,
         posture: (n) => LUNGE_SHAPES.planted(leads[n - 1]!),
       },
       {
         leave: "recover",
         arrive: "top",
-        seconds: tempo.concentricDuration * SWING,
+        seconds: tempo.concentricDuration,
+        share: SWING,
         hold: top,
         posture: () => LUNGE_SHAPES.stood,
       },

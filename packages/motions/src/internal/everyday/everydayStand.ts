@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStand,
 } from "@automovie/interface";
@@ -11,7 +10,6 @@ import { EVERYDAY_STAND } from "./EVERYDAY_STAND";
 /** Settle over the entered feet and stand quietly to the end of the hold. */
 export function everydayStand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
-  side: AutoMovieHumanSide,
 ): ReturnType<typeof EVERYDAY_STAND> {
   const {
     hold = STAND_SECONDS,
@@ -34,7 +32,6 @@ export function everydayStand(
       {
         type: "stand",
         props: {
-          side,
           ...(sway === undefined ? {} : { sway }),
           ...(on === undefined ? {} : { on: on.prop }),
         },

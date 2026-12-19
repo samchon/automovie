@@ -7,7 +7,7 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * kissed, then it returns.
  */
 export interface IAutoMovieMotionHumanPresentHand {
-  /** The presented hand; the left when absent. */
+  /** The presented hand; the one that is not the dominant hand when absent. */
   side?: AutoMovieHumanSide;
 
   /**

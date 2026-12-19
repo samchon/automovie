@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
@@ -16,8 +17,16 @@ import { footPlaces } from "./footPlaces";
 export function stepUpBout(props: IExerciseBoutProps): IExerciseBout {
   const { count, on, side, tempo }: IExerciseBoutProps = props;
   const trail: AutoMovieHumanSide = AutoMovieMotionHumanDominance.other(side);
-  const up: number = tempo.concentricDuration / 2;
-  const down: number = tempo.eccentricDuration / 2;
+  const up: IAutoMovieMotionHumanPhases.Length = {
+    type: "part",
+    of: tempo.concentricDuration,
+    share: 0.5,
+  };
+  const down: IAutoMovieMotionHumanPhases.Length = {
+    type: "part",
+    of: tempo.eccentricDuration,
+    share: 0.5,
+  };
   // The lead thigh lifts over a bent knee under a pitched trunk (provisional).
   const climbing: IAutoMovieMotionHumanExerciseKey.IShape = {
     trunk: { pitch: 10 },

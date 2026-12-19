@@ -1,10 +1,12 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanExercise,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { declareEverydayBalance } from "../everyday/declareEverydayBalance";
+import { actWithHand } from "../guard-pose/actWithHand";
 import { performLayered } from "../layered-action/performLayered";
 import type { IExerciseBout } from "./standing-exercise/IExerciseBout";
 import type { IExerciseBoutProps } from "./standing-exercise/IExerciseBoutProps";
@@ -36,18 +38,21 @@ const BOUTS: Record<
 export function standingExercise(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams>,
 ): ReturnType<typeof performLayered> {
-  const { balance, count = 3, depth, kind, manner, on, side = "right", tempo }: IAutoMovieMotionHumanExercise.IParams =
+  const { balance, count = 3, depth, kind, manner, on, side, tempo }: IAutoMovieMotionHumanExercise.IParams =
     context.params;
   const pace: IStandingExerciseTempo = STANDING_EXERCISE_TEMPI[kind];
-  const { phases, ...support }: IExerciseBout = BOUTS[kind]({
-    kind,
-    count,
-    depth,
-    on,
-    side,
-    tempo: tempo ?? pace.tempo,
-    top: pace.top,
-  });
+  const bout = (lead: AutoMovieHumanSide): IExerciseBout =>
+    BOUTS[kind]({
+      kind,
+      count,
+      depth,
+      on,
+      side: lead,
+      tempo: tempo ?? pace.tempo,
+      top: pace.top,
+    });
+  // The clock is the same for either lead.
+  const { phases }: IExerciseBout = bout("right");
   return performLayered<string>(context, {
     timing: {
       phases: phases.some(({ name }) => name === "relax")
@@ -55,7 +60,12 @@ export function standingExercise(
         : [...phases, { name: "relax", length: 0 }],
       manner,
     },
-    body: [AutoMovieMotionHumanBase.support<string>({ ...support, ends: "standing" })],
+    body: [
+      actWithHand(side ?? { type: "dominant", limb: "foot" }, (lead) => {
+        const { phases: _, ...support }: IExerciseBout = bout(lead);
+        return AutoMovieMotionHumanBase.support<string>({ ...support, ends: "standing" });
+      }),
+    ],
     limbs: declareEverydayBalance<string>(balance, {
       by: "hips",
       start: "start",

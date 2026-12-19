@@ -1,10 +1,14 @@
-import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanOperand,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { actWithHand } from "../guard-pose/actWithHand";
 import { performLayered } from "../layered-action/performLayered";
 import { actWithHolder } from "../prop-custody/actWithHolder";
 import type { IStandingWorkoutRow } from "./standing-workout/IStandingWorkoutRow";
@@ -17,7 +21,7 @@ import type { IRepeatStance } from "./IRepeatStance";
 export function repeatStance(
   context: IAutoMovieMotionHumanActionContext,
   row: IStandingWorkoutRow,
-  { count, hold, stay, manner, load, mirrored }: IRepeatStance,
+  { count, hold, stay, manner, load, side }: IRepeatStance,
 ): ReturnType<typeof performLayered> {
   const { timing, keys } = AutoMovieMotionHumanPhases.repeat({
     enter: { name: "enter", length: row.approach },
@@ -34,25 +38,29 @@ export function repeatStance(
       : { last: STANDING_WORKOUT_REST }),
     manner,
   });
+  const support = (mirrored: boolean): IAutoMovieMotionHumanOperand<string> =>
+    AutoMovieMotionHumanBase.support<string>({
+      contacts: (row.feet ?? STANDING_WORKOUT_BOTH_FEET).map((foot) =>
+        AutoMovieMotionHumanFoot.entryContact(
+          mirrored ? AutoMovieMotionHumanDominance.other(foot) : foot,
+          row.point,
+        ),
+      ),
+      keys: keys.map(({ time, value }) => ({
+        time,
+        posture: value,
+        stop: true,
+        ...(mirrored ? { mirrored } : {}),
+      })),
+      balance: "free",
+      ends: "standing",
+    });
   return performLayered<string>(context, {
     timing: timing.props,
     body: [
-      AutoMovieMotionHumanBase.support<string>({
-        contacts: (row.feet ?? STANDING_WORKOUT_BOTH_FEET).map((side) =>
-          AutoMovieMotionHumanFoot.entryContact(
-            mirrored === true ? AutoMovieMotionHumanDominance.other(side) : side,
-            row.point,
-          ),
-        ),
-        keys: keys.map(({ time, value }) => ({
-          time,
-          posture: value,
-          stop: true,
-          ...(mirrored === true ? { mirrored } : {}),
-        })),
-        balance: "free",
-        ends: "standing",
-      }),
+      side === undefined
+        ? support(false)
+        : actWithHand(side, (working) => support(working === "left")),
     ],
     limbs:
       load === undefined

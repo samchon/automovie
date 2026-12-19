@@ -55,6 +55,27 @@ function onto(part: Part): Contact {
   return { part, kind: "bear", target: "on", step: true };
 }
 
+/** The other foot than the one that steps first. */
+function trailing(lead: AutoMovieHumanSide): AutoMovieHumanSide {
+  return lead === "left" ? "right" : "left";
+}
+
+/** The palms bearing, one foot set down anew and the other bearing where it bore. */
+function stepping(foot: AutoMovieHumanSide): Contact[] {
+  return [...HANDS, bear(`${foot}Foot`, true), bear(`${trailing(foot)}Foot`)];
+}
+
+/** The palms bearing, one foot set onto the surface and the other bearing. */
+function lifted(foot: AutoMovieHumanSide): Contact[] {
+  return [...HANDS, onto(`${foot}Foot`), bear(`${trailing(foot)}Foot`)];
+}
+
+/** The step between the crouch and the front support, by the foot set back. */
+const HALF_PLANK: Readonly<Record<AutoMovieHumanSide, IMatPose>> = {
+  left: MAT_OUTCOMES.halfPlankLeft,
+  right: MAT_OUTCOMES.halfPlankRight,
+};
+
 /** Which crouch a family is entered from: palms ahead, or behind. */
 const HUB: Readonly<Record<MatFamily, "ahead" | "behind">> = {
   front: "ahead",
@@ -112,16 +133,18 @@ export namespace matStances {
    * and from standing.
    *
    * @param target The family the exercise works in.
+   * @param lead The foot that steps first.
    * @param standing The way from standing; down through the crouch when absent.
    */
   export function enter(
     target: MatFamily,
-    standing: readonly Stance[] = route(null, target),
+    lead: AutoMovieHumanSide,
+    standing: readonly Stance[] = route(null, target, lead),
   ): IAutoMovieMotionHumanEnteredRoute[] {
     return [
       ...RESTS.map(([family, from]) => ({
         from,
-        stances: route(family, target),
+        stances: route(family, target, lead),
       })),
       { from: [], stances: standing },
     ];
@@ -133,10 +156,14 @@ export namespace matStances {
    * support on the action's surface from standing, standing up first from any
    * other rest; otherwise up to a crouch and down into the family.
    */
-  function route(from: MatFamily | null, target: MatFamily): Stance[] {
+  function route(
+    from: MatFamily | null,
+    target: MatFamily,
+    lead: AutoMovieHumanSide,
+  ): Stance[] {
     if (from === target) return [];
     if (target === "incline" || target === "decline")
-      return [...(from === null ? [] : leave(from)), ...down(target)];
+      return [...(from === null ? [] : leave(from, lead)), ...down(target, lead)];
     const back = (f: MatFamily | null): boolean => f === "supine" ||
       f === "seated";
     if (back(from) && back(target))
@@ -144,7 +171,7 @@ export namespace matStances {
         propped(from === "supine"),
         ...settle(target),
       ];
-    const out: Stance[] = from === null ? [] : up(from);
+    const out: Stance[] = from === null ? [] : up(from, lead);
     const hub: "ahead" | "behind" = from === null ? HUB[target] : HUB[from];
     return [
       ...out,
@@ -153,7 +180,7 @@ export namespace matStances {
         : hub === HUB[target]
           ? []
           : [stance("turned", [...FEET, ...HANDS_DOWN], HUB[target] === "ahead" ? MAT_OUTCOMES.crouch : MAT_OUTCOMES.crouchBack)]),
-      ...down(target),
+      ...down(target, lead),
     ];
   }
 
@@ -164,7 +191,7 @@ export namespace matStances {
    * @param from The family the exercise rests in at its end.
    * @param lead The foot that steps in first under the palms after a plank.
    */
-  export function leave(from: MatFamily, lead?: AutoMovieHumanSide): Stance[] {
+  export function leave(from: MatFamily, lead: AutoMovieHumanSide): Stance[] {
     return [
       ...up(from, lead),
       stance("stood", FEET, posed(MAT_POSES.stood), ["leftHand", "rightHand"]),
@@ -279,16 +306,18 @@ export namespace matStances {
    *
    * @param hold Seconds the downward dog is held, none when zero.
    * @param stay Whether to end in the downward dog.
+   * @param lead The foot that steps back first and in first.
    */
   export function salute(
     hold: number,
     stay: boolean,
+    lead: AutoMovieHumanSide,
   ): Pick<IAutoMovieMotionHumanBase.ISupportStances, "enter" | "stances"> {
     const poses: typeof MAT_SALUTATION_POSES = MAT_SALUTATION_POSES;
-    const enter: IAutoMovieMotionHumanEnteredRoute[] = matStances.enter("front", [
+    const enter: IAutoMovieMotionHumanEnteredRoute[] = matStances.enter("front", lead, [
       stance("raised", FEET, poses.raised),
       stance("palms", [...FEET, ...HANDS], poses.folded),
-      ...down("front"),
+      ...down("front", lead),
     ]);
     const stances: Stance[] = [
       stance("lowered", FRONT, MAT_OUTCOMES.bottom),
@@ -298,7 +327,7 @@ export namespace matStances {
       ...(stay
         ? []
         : [
-            ...up("front").map(
+            ...up("front", lead).map(
               (step: Stance): Stance =>
                 step.event === "crouched" ? { ...step, event: "folded", ...poses.folded } : step,
             ),
@@ -330,7 +359,7 @@ export namespace matStances {
    * second step sets both feet down anew, so they lie where the straight
    * body reaches from the palms.
    */
-  function down(target: MatFamily): Stance[] {
+  function down(target: MatFamily, lead: AutoMovieHumanSide): Stance[] {
     switch (target) {
       case "incline":
         return [
@@ -339,11 +368,7 @@ export namespace matStances {
             [...FEET, onto("leftHand"), onto("rightHand")],
             MAT_OUTCOMES.lean,
           ),
-          stance(
-            "stepBack",
-            [...HANDS, bear("leftFoot", true), FEET[1]!],
-            MAT_OUTCOMES.plank,
-          ),
+          stance("stepBack", stepping(lead), MAT_OUTCOMES.plank),
           stance("plank", [...HANDS, ...FEET_DOWN], MAT_OUTCOMES.plank),
         ];
       case "decline":
@@ -353,28 +378,16 @@ export namespace matStances {
         // tucked one.
         return [
           stance("palms", [...FEET, ...HANDS], MAT_OUTCOMES.crouch),
-          ...down("front").map(
+          ...down("front", lead).map(
             (floor: Stance): Stance =>
               floor.event === "plank" ? { ...floor, event: "floorPlank" } : floor,
           ),
-          stance(
-            "footUp",
-            [...HANDS, onto("leftFoot"), FEET[1]!],
-            MAT_OUTCOMES.plank,
-          ),
-          stance(
-            "plank",
-            [...HANDS, FEET[0]!, onto("rightFoot")],
-            MAT_OUTCOMES.plank,
-          ),
+          stance("footUp", lifted(lead), MAT_OUTCOMES.plank),
+          stance("plank", lifted(trailing(lead)), MAT_OUTCOMES.plank),
         ];
       case "front":
         return [
-          stance(
-            "stepBack",
-            [...HANDS, bear("leftFoot", true), FEET[1]!],
-            MAT_OUTCOMES.halfPlankLeft,
-          ),
+          stance("stepBack", stepping(lead), HALF_PLANK[lead]),
           stance("plank", [...HANDS, ...FEET_DOWN], MAT_OUTCOMES.plank),
         ];
       case "quadruped":
@@ -466,37 +479,19 @@ export namespace matStances {
    * support, the feet stepped in under the palms on the surface (`upright`),
    * or stepped down from the surface behind to the floor by the palms.
    */
-  function up(from: MatFamily, lead: AutoMovieHumanSide = "left"): Stance[] {
+  function up(from: MatFamily, lead: AutoMovieHumanSide): Stance[] {
     switch (from) {
       case "incline":
         return [
-          stance(
-            "stepIn",
-            [...HANDS, bear("leftFoot", true), FEET[1]!],
-            MAT_OUTCOMES.plank,
-          ),
-          stance(
-            "upright",
-            [...HANDS, FEET[0]!, bear("rightFoot", true)],
-            MAT_OUTCOMES.lean,
-          ),
+          stance("stepIn", stepping(lead), MAT_OUTCOMES.plank),
+          stance("upright", stepping(trailing(lead)), MAT_OUTCOMES.lean),
         ];
       case "front":
-      case "decline": {
-        const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+      case "decline":
         return [
-          stance(
-            "stepIn",
-            [...HANDS, bear(`${lead}Foot`, true), bear(`${trail}Foot`)],
-            lead === "left" ? MAT_OUTCOMES.halfPlankRight : MAT_OUTCOMES.halfPlankLeft,
-          ),
-          stance(
-            "crouched",
-            [...HANDS, bear(`${lead}Foot`), bear(`${trail}Foot`, true)],
-            MAT_OUTCOMES.crouch,
-          ),
+          stance("stepIn", stepping(lead), HALF_PLANK[trailing(lead)]),
+          stance("crouched", stepping(trailing(lead)), MAT_OUTCOMES.crouch),
         ];
-      }
       case "quadruped":
         return [
           stance(

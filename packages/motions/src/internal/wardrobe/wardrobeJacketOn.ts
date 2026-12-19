@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
+import { bindBySide } from "../layered-action/bindBySide";
 import { WARDROBE_JACKET_ON } from "./WARDROBE_JACKET_ON";
 import { declareHeldTravel } from "./declareHeldTravel";
 import { declareJacketSeat } from "./declareJacketSeat";
@@ -15,39 +16,28 @@ export function wardrobeJacketOn(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IJacketOn>,
 ): ReturnType<typeof WARDROBE_JACKET_ON> {
   const { prop, hand }: AutoMovieMotionHumanWardrobe.IJacketOn = context.params;
-  const length: IAutoMovieMotionHumanPhases.Length =
-    hand === undefined
-      ? {
-          type: "sided",
-          by: { type: "holder", prop },
-          left: travel("left"),
-          right: travel("right"),
-        }
-      : travel(hand);
-  function travel(side: AutoMovieHumanSide): IAutoMovieMotionHumanPhases.Length {
-    return {
-      type: "transport",
-      reach: declareHeldTravel(side, prop, declareWardrobeCollar(), "wear"),
-    };
-  }
-  return WARDROBE_JACKET_ON(context, {
-    timing: {
-      phases: [
-        { name: "approach", length, event: false },
-        { name: "jacketWorn", length },
-      ],
-      names: { end: "relax" },
-    },
-    groups: [
-      [
-        declareJacketSeat({
-          prop,
-          ...(hand === undefined ? {} : { hand }),
-          start: "start",
-          worn: "jacketWorn",
-          end: "end",
-        }),
-      ],
-    ],
-  });
+  return WARDROBE_JACKET_ON(
+    context,
+    bindBySide<"approach" | "jacketWorn", "relax">(
+      hand ?? { type: "holder", prop },
+      (side: AutoMovieHumanSide) => {
+        const length: IAutoMovieMotionHumanPhases.Length = {
+          type: "transport",
+          reach: declareHeldTravel(side, prop, declareWardrobeCollar(), "wear"),
+        };
+        return {
+          timing: {
+            phases: [
+              { name: "approach", length, event: false },
+              { name: "jacketWorn", length },
+            ],
+            names: { end: "relax" },
+          },
+          groups: [
+            [declareJacketSeat({ prop, hand: side, start: "start", worn: "jacketWorn", end: "end" })],
+          ],
+        };
+      },
+    ),
+  );
 }

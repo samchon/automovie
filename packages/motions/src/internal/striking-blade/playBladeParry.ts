@@ -1,18 +1,16 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordParry,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { actWithHand } from "../guard-pose/actWithHand";
-import { performLayered } from "../layered-action/performLayered";
+import type { performLayered } from "../layered-action/performLayered";
+import { performSided } from "../layered-action/performSided";
 import { bladeHand } from "./bladeHand";
 import { bladePoint } from "./bladePoint";
 import { bladeSupport } from "./bladeSupport";
@@ -41,15 +39,8 @@ export function playBladeParry(
   const theirs: IAutoMovieMotionHumanSword.IAttack | undefined =
     attack?.value.params;
   const line: IAutoMovieMotionHumanSwordParry.Opening = p.line ?? "highOutside";
-  const hand: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule =
-    bladeHand(p);
-  const plans: Readonly<Record<AutoMovieHumanSide, ReturnType<typeof plan>>> =
-    { left: plan("left"), right: plan("right") };
-  /** The parry's place, its arm and its travel for one blade hand. */
-  function plan(side: AutoMovieHumanSide): {
-    travel: IAutoMovieMotionHumanPhases.Length;
-    arm: IAutoMovieMotionHumanOperand<Instant>;
-  } {
+  const holds: boolean = p.hold !== undefined && p.hold > 0;
+  return performSided<Instant>(context, bladeHand(p), (side) => {
     const left: boolean = line.endsWith("Outside") === (side === "left");
     const facing = {
       z: { x: 0, y: line.startsWith("high") ? 1 : -1, z: 0 },
@@ -93,95 +84,80 @@ export function playBladeParry(
       align: "frame",
       track: "live",
     };
-    return {
-      travel: {
-        type: "transport",
-        reach: {
-          type: "effector",
-          limb: `${side}Arm`,
-          side,
-          target: meeting,
-          effector: goal.effector,
-        },
-      },
-      arm: AutoMovieMotionHumanReach.arm<Instant>({
+    const travel: IAutoMovieMotionHumanPhases.Length = {
+      type: "transport",
+      reach: {
+        type: "effector",
+        limb: `${side}Arm`,
         side,
-        stages: [
-          { type: "goal", goal, start: "stroke" },
-          ...(theirs?.taken
-            ? [
-                {
-                  type: "goal" as const,
-                  goal: {
-                    ...goal,
-                    target: {
-                      type: "proportional" as const,
-                      of: { type: "root" as const },
-                      axes: "heading" as const,
-                      x: {
-                        shares: {
-                          shoulderHalfWidth: left ? 1 : -1,
-                          upperArmRadius: left ? 1 : -1,
-                        },
-                      },
-                      y: { from: shoulder, shares: { upperArm: -1 } },
-                      z: { from: shoulder, shares: { forearm: 1 } },
-                      facing,
-                    },
-                  },
-                  start: "relax" as const,
-                },
-              ]
-            : []),
-        ],
-        start: p.against === undefined ? "start" : "strokeStart",
-        back: "end",
-      }),
+        target: meeting,
+        effector: goal.effector,
+      },
     };
-  }
-  const travel: IAutoMovieMotionHumanPhases.Length =
-    typeof hand === "string"
-      ? plans[hand].travel
-      : {
-          type: "sided",
-          by: hand,
-          left: plans.left.travel,
-          right: plans.right.travel,
-        };
-  const holds: boolean = p.hold !== undefined && p.hold > 0;
-  return performLayered<Instant>(context, {
-    family: "swordParry",
-    decisive: "stroke",
-    interrupts: readBladeCuts("stroke"),
-    timing: {
-      ...(p.manner === undefined ? {} : { manner: p.manner }),
-      phases: [
-        ...(p.against === undefined
-          ? []
-          : [
+    const arm: IAutoMovieMotionHumanOperand<Instant> = AutoMovieMotionHumanReach.arm<Instant>({
+      side,
+      stages: [
+        { type: "goal", goal, start: "stroke" },
+        ...(theirs?.taken
+          ? [
               {
-                name: "waits" as const,
-                length: {
-                  type: "until" as const,
-                  against: p.against,
-                  before: travel,
+                type: "goal" as const,
+                goal: {
+                  ...goal,
+                  target: {
+                    type: "proportional" as const,
+                    of: { type: "root" as const },
+                    axes: "heading" as const,
+                    x: {
+                      shares: {
+                        shoulderHalfWidth: left ? 1 : -1,
+                        upperArmRadius: left ? 1 : -1,
+                      },
+                    },
+                    y: { from: shoulder, shares: { upperArm: -1 } },
+                    z: { from: shoulder, shares: { forearm: 1 } },
+                    facing,
+                  },
                 },
-                event: false,
-                fixed: true,
+                start: "relax" as const,
               },
-            ]),
-        { name: "strokeStart", length: travel },
-        ...(holds
-          ? [{ name: "stroke" as const, length: p.hold!, still: true }]
-          : theirs?.taken
-            ? [{ name: "stroke" as const, length: travel }]
-            : []),
-        { name: holds || theirs?.taken ? "relax" : "stroke", length: travel },
+            ]
+          : []),
       ],
-    },
-    limbs: [
-      actWithHand(hand, (side) => plans[side].arm),
-      ...bladeSupport(p, "start", "stroke"),
-    ],
+      start: p.against === undefined ? "start" : "strokeStart",
+      back: "end",
+    });
+    return {
+      family: "swordParry",
+      decisive: "stroke",
+      interrupts: readBladeCuts("stroke"),
+      timing: {
+        ...(p.manner === undefined ? {} : { manner: p.manner }),
+        phases: [
+          ...(p.against === undefined
+            ? []
+            : [
+                {
+                  name: "waits" as const,
+                  length: {
+                    type: "until" as const,
+                    against: p.against,
+                    before: travel,
+                  },
+                  event: false,
+                  fixed: true,
+                },
+              ]),
+          { name: "strokeStart", length: travel },
+          ...(holds
+            ? [{ name: "stroke" as const, length: p.hold!, still: true }]
+            : theirs?.taken
+              ? [{ name: "stroke" as const, length: travel }]
+              : []),
+          { name: holds || theirs?.taken ? "relax" : "stroke", length: travel },
+        ],
+      },
+      limbs: [arm, ...bladeSupport(p, side, "start", "stroke")],
+    };
   });
 }

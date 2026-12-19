@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanExpression } from "../../templates/everyday/tasks/AutoMovieMotionHumanExpression";
 import type { compilePainClutch } from "./compilePainClutch";
-import { actBySide } from "../guard-pose/actBySide";
+import { bindBySide } from "../layered-action/bindBySide";
 import { PAIN_PROGRAMS } from "./PAIN_PROGRAMS";
 import { preparePainContact } from "./preparePainContact";
 
@@ -12,12 +15,14 @@ export function planHumanPainClutch(
 ): ReturnType<ReturnType<typeof compilePainClutch>> {
   const { site, hand, hold }: AutoMovieMotionHumanExpression.IPainClutch =
     context.params;
-  return PAIN_PROGRAMS[site](context, {
-    ...(hold === undefined ? {} : { lengths: { clutch: hold } }),
-    operands: [
-      actBySide({ type: "dominant", limb: "hand" }, (side) =>
-        preparePainContact(site, hand ?? side),
-      ),
-    ],
-  });
+  return PAIN_PROGRAMS[site](
+    context,
+    bindBySide<"prepare" | "clutch" | "unwind">(
+      hand ?? { type: "dominant", limb: "hand" },
+      (side: AutoMovieHumanSide) => ({
+        ...(hold === undefined ? {} : { lengths: { clutch: hold } }),
+        groups: [[preparePainContact(site, side)]],
+      }),
+    ),
+  );
 }

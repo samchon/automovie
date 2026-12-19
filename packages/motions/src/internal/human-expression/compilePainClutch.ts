@@ -44,7 +44,7 @@ export function compilePainClutch(
             angles: row.angles,
           },
         },
-        { type: "input", operation: "sided", index: 0, over: [0, 1] },
+        { type: "inputs", index: 0, over: [0, 1] },
       ],
       policy: {
         family: "painClutch",

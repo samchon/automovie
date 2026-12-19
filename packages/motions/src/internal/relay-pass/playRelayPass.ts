@@ -3,16 +3,14 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRelayPass,
-  IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { actWithHand } from "../guard-pose/actWithHand";
-import { performLayered } from "../layered-action/performLayered";
+import type { performLayered } from "../layered-action/performLayered";
+import { performSided } from "../layered-action/performSided";
 import { floorPoint } from "../locomotion/floorPoint";
 
 /** Put the passing hand back, or bring the baton into it, at the shared second. */
@@ -20,123 +18,116 @@ export function playRelayPass(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelayPass.IParams>,
 ): ReturnType<typeof performLayered> {
   const p: IAutoMovieMotionHumanRelayPass.IParams = context.params;
-  // The incoming runner passes with the hand that carries the baton.
-  const hand: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule =
-    p.hand ??
-    (p.role === "incoming" && p.baton !== undefined
-      ? { type: "holder", prop: p.baton }
-      : "right");
   const overlay: boolean = context.carrier !== undefined;
-  function goal(side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorGoal {
-    return p.role === "outgoing" ? offered(p, side) : pushed(p, side);
-  }
-  function transport(side: AutoMovieHumanSide): IAutoMovieMotionHumanPhases.Length {
-    const { target, effector }: IAutoMovieMotionHumanEffectorGoal = goal(side);
-    return {
-      type: "transport",
-      reach: AutoMovieMotionHumanReach.travel({ limb: `${side}Arm`, side, target, effector }),
-    };
-  }
-  function transfer(
-    baton: string,
-    partnerHand: AutoMovieHumanSide | undefined,
-  ): IAutoMovieMotionHumanOperand<"pass"> {
-    return actWithHand(hand, (side) =>
-      AutoMovieMotionHumanCustody.transfer<"pass">({
-        prop: baton,
-        to: { type: "hand", subject: p.partner, side: partnerHand ?? side },
-        time: "pass",
-      }),
-    );
-  }
-  function bySide(
-    length: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanPhases.Length,
-  ): IAutoMovieMotionHumanPhases.Length {
-    return typeof hand === "string"
-      ? length(hand)
-      : { type: "sided", by: hand, left: length("left"), right: length("right") };
-  }
-  return performLayered<"start" | "run" | "reach" | "pass" | "back" | "end">(
+  return performSided<"start" | "run" | "reach" | "pass" | "back" | "end">(
     context,
-    {
-      overlay,
-      family: "relayPass",
-      decisive: "pass",
-      timing: {
-        phases: [
-          {
-            name: "run",
-            length: bySide((side) => ({ type: "film", time: p.time, before: transport(side) })),
-            event: false,
-          },
-          { name: "reach", length: bySide(transport) },
-          {
-            name: "pass",
-            length: { type: "default", key: "handover.hold" },
-            still: true,
-            fixed: true,
-          },
-          { name: "back", length: bySide(transport) },
-        ],
-      },
-      limbs: [
-        actWithHand(hand, (side) => AutoMovieMotionHumanReach.arm({
+    // The outgoing runner opens the hand on the palm's side; the incoming runner
+    // passes with the hand that carries the baton, or mimes with the dominant one.
+    p.hand ??
+      (p.role === "outgoing"
+        ? { type: "toward", target: offered(p) }
+        : p.baton === undefined
+          ? { type: "dominant", limb: "hand" }
+          : { type: "holder", prop: p.baton }),
+    (side: AutoMovieHumanSide) => {
+      const goal: IAutoMovieMotionHumanEffectorGoal =
+        p.role === "outgoing"
+          ? {
+              effector: { type: "hand", side, surface: "palm" },
+              target: offered(p),
+              align: "frame",
+              track: "live",
+            }
+          : pushed(p, side);
+      const transport: IAutoMovieMotionHumanPhases.Length = {
+        type: "transport",
+        reach: AutoMovieMotionHumanReach.travel({
+          limb: `${side}Arm`,
           side,
-          start: "reach",
-          stages: [
+          target: goal.target,
+          effector: goal.effector,
+        }),
+      };
+      return {
+        overlay,
+        family: "relayPass",
+        decisive: "pass",
+        timing: {
+          phases: [
             {
-              type: "goal",
-              goal: goal(side),
-              start: "pass",
-              end: "back",
-              ...(p.role === "incoming" ? { touch: true as const } : {}),
+              name: "run",
+              length: { type: "film", time: p.time, before: transport },
+              event: false,
             },
+            { name: "reach", length: transport },
+            {
+              name: "pass",
+              length: { type: "default", key: "handover.hold" },
+              still: true,
+              fixed: true,
+            },
+            { name: "back", length: transport },
           ],
-          back: "end",
-          shape: p.role === "outgoing" ? "flat" : "fist",
-          // The run keeps the legs and the trunk.
-          ...(overlay ? { recourse: [] } : {}),
-        })),
-      ],
-      effects: [
-        ...(p.role === "outgoing" || p.baton === undefined
-          ? []
-          : [transfer(p.baton, p.partnerHand)]),
-        ...(p.zone === undefined
-          ? []
-          : [
+        },
+        limbs: [
+          AutoMovieMotionHumanReach.arm({
+            side,
+            start: "reach",
+            stages: [
               {
-                type: "stayBetween",
-                props: {
-                  target: { type: "root" },
-                  from: floorPoint(p.zone.from),
-                  to: floorPoint(p.zone.to),
+                type: "goal",
+                goal,
+                start: "pass",
+                end: "back",
+                ...(p.role === "incoming" ? { touch: true as const } : {}),
+              },
+            ],
+            back: "end",
+            shape: p.role === "outgoing" ? "flat" : "fist",
+            // The run keeps the legs and the trunk.
+            ...(overlay ? { recourse: [] } : {}),
+          }),
+        ],
+        effects: [
+          ...(p.role === "outgoing" || p.baton === undefined
+            ? []
+            : [
+                AutoMovieMotionHumanCustody.transfer<"pass">({
+                  prop: p.baton,
+                  to: { type: "hand", subject: p.partner, side: p.partnerHand ?? side },
                   time: "pass",
-                },
-              } as const,
-            ]),
-      ],
+                }),
+              ]),
+          ...(p.zone === undefined
+            ? []
+            : [
+                {
+                  type: "stayBetween",
+                  props: {
+                    target: { type: "root" },
+                    from: floorPoint(p.zone.from),
+                    to: floorPoint(p.zone.to),
+                    time: "pass",
+                  },
+                } as const,
+              ]),
+        ],
+      };
     },
   );
 }
 
-/** Hold the palm open behind the hip, facing back with the fingers down. */
-function offered(
-  { palm }: IAutoMovieMotionHumanRelayPass.IOutgoing,
-  side: AutoMovieHumanSide,
-): IAutoMovieMotionHumanEffectorGoal {
+/** Where the palm is held open behind the hip, facing back with the fingers down. */
+function offered({
+  palm,
+}: IAutoMovieMotionHumanRelayPass.IOutgoing): IAutoMovieMotionFrameTarget {
   return {
-    effector: { type: "hand", side, surface: "palm" },
-    target: {
-      type: "proportional",
-      of: { type: "root" },
-      x: { metres: palm.x },
-      y: { shares: { hipHeight: 1 }, metres: palm.y },
-      z: { metres: palm.z },
-      facing: { z: { x: 0, y: -1, z: 0 }, y: { x: 0, y: 0, z: -1 } },
-    },
-    align: "frame",
-    track: "live",
+    type: "proportional",
+    of: { type: "root" },
+    x: { metres: palm.x },
+    y: { shares: { hipHeight: 1 }, metres: palm.y },
+    z: { metres: palm.z },
+    facing: { z: { x: 0, y: -1, z: 0 }, y: { x: 0, y: 0, z: -1 } },
   };
 }
 

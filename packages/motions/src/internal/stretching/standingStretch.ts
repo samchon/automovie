@@ -13,19 +13,23 @@ import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { performLayered } from "../layered-action/performLayered";
+import type { ILayeredAction } from "../layered-action/ILayeredAction";
+import type { performLayered } from "../layered-action/performLayered";
+import { performSided } from "../layered-action/performSided";
 import { footPlaces } from "../workout-planning/standing-exercise/footPlaces";
 import { standingWorkoutArms } from "../workout-planning/standing-workout/standingWorkoutArms";
 import type { IStretchPose } from "./IStretchPose";
 import { STRETCH_POSES } from "./STRETCH_POSES";
 
-/** Enter a standing stretch or yoga pose, hold it and release it. */
+/**
+ * Enter a standing stretch or yoga pose, hold it and release it, on the named
+ * side, else the dominant hand's for a stretch on both feet and the dominant
+ * foot's for one that moves a leg.
+ */
 export function standingStretch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>,
 ): ReturnType<typeof performLayered> {
-  const { kind, side = "right", hold, manner }: typeof context.params =
-    context.params;
-  const other: AutoMovieHumanSide = AutoMovieMotionHumanDominance.other(side);
+  const { kind, side, hold, manner }: typeof context.params = context.params;
   const depth: IAutoMovieMotionHumanPhasesDefault = {
     type: "default",
     key: context.params.depth === "mild" ? "stretch.mild" : "stretch.moderate",
@@ -34,26 +38,27 @@ export function standingStretch(
     length: hold ?? { type: "default", key: "stretch.hold" },
     still: true,
   };
-  const pose: IStretchPose = STRETCH_POSES[kind]({ side, other, depth });
+  const pose = (on: AutoMovieHumanSide): IStretchPose =>
+    STRETCH_POSES[kind]({ side: on, other: AutoMovieMotionHumanDominance.other(on), depth });
   switch (kind) {
     case "neckSide":
     case "crossBody":
     case "overheadSide":
-      return planted();
+      return performSided(context, side ?? { type: "dominant", limb: "hand" }, planted);
     case "quadriceps":
     case "tree":
-      return oneLeg();
+      return performSided(context, side ?? { type: "dominant", limb: "foot" }, oneLeg);
     case "calf":
     case "triangle":
     case "warriorOne":
     case "warriorTwo":
     default:
-      return split();
+      return performSided(context, side ?? { type: "dominant", limb: "foot" }, split);
   }
 
   /** Hold the pose on both feet where they stand. */
-  function planted(): ReturnType<typeof performLayered> {
-    return performLayered<string>(context, {
+  function planted(on: AutoMovieHumanSide): ILayeredAction<string> {
+    return {
       timing: {
         phases: [
           { name: "enter", length: entry() },
@@ -64,17 +69,18 @@ export function standingStretch(
       },
       body: [
         support(
+          pose(on),
           [...footPlaces("left", []), ...footPlaces("right", [])],
-          [...reached(), { time: "end", posture: "entered", stop: true }],
+          [...reached(pose(on)), { time: "end", posture: "entered", stop: true }],
         ),
       ],
       interrupts: ANYTIME,
-    });
+    };
   }
 
   /** Shift over the other foot, lift this one into the pose and return it. */
-  function oneLeg(): ReturnType<typeof performLayered> {
-    return performLayered<string>(context, {
+  function oneLeg(on: AutoMovieHumanSide): ILayeredAction<string> {
+    return {
       timing: {
         phases: [
           { name: "enter", length: entry(1 / 3) },
@@ -88,13 +94,14 @@ export function standingStretch(
       },
       body: [
         support(
+          pose(on),
           [
-            ...footPlaces(other, []),
-            ...footPlaces(side, [{ leave: "lift", time: "returned" }]),
+            ...footPlaces(AutoMovieMotionHumanDominance.other(on), []),
+            ...footPlaces(on, [{ leave: "lift", time: "returned" }]),
           ],
           [
             { time: "lift", posture: "entered", stop: true },
-            ...reached(),
+            ...reached(pose(on)),
             { time: "returned", posture: "entered", stop: true },
             { time: "settled", posture: "entered", stop: true },
           ],
@@ -104,23 +111,19 @@ export function standingStretch(
         kind === "quadriceps"
           ? [
               AutoMovieMotionHumanHand.close<string>({
-                side,
-                target: {
-                  type: "site",
-                  site: side === "left" ? "calfLeft" : "calfRight",
-                },
+                side: on,
+                target: { type: "site", site: on === "left" ? "calfLeft" : "calfRight" },
                 start: "reachEnd",
                 end: "release",
               }),
             ]
           : [],
       interrupts: SETTLED,
-    });
+    };
   }
 
   /** Step one foot straight back, take the pose over both and step up again. */
-  function split(): ReturnType<typeof performLayered> {
-    const moving: AutoMovieHumanSide = kind === "calf" ? side : other;
+  function split(on: AutoMovieHumanSide): ILayeredAction<string> {
     const stood: IAutoMovieMotionHumanPose.IBodyShape = {
       pitch: 0,
       roll: 0,
@@ -135,7 +138,9 @@ export function standingStretch(
         rightLowerLeg: { flexion: 0 },
       },
     };
-    return performLayered<string>(context, {
+    const moving: AutoMovieHumanSide =
+      kind === "calf" ? on : AutoMovieMotionHumanDominance.other(on);
+    return {
       timing: {
         phases: [
           { name: "enter", length: entry(1 / 3) },
@@ -151,6 +156,7 @@ export function standingStretch(
       },
       body: [
         support(
+          pose(on),
           [
             ...footPlaces(AutoMovieMotionHumanDominance.other(moving), []),
             ...footPlaces(moving, [{ leave: "lift", time: "returned" }]),
@@ -182,7 +188,7 @@ export function standingStretch(
           [
             { time: "lift", posture: stood, stop: true },
             { time: "landed", posture: astride, stop: true },
-            ...reached(),
+            ...reached(pose(on)),
             { time: "gathered", posture: astride, stop: true },
             { time: "returned", posture: stood, stop: true },
             { time: "settled", posture: stood, stop: true },
@@ -190,26 +196,27 @@ export function standingStretch(
         ),
       ],
       interrupts: SETTLED,
-    });
+    };
   }
 
   /** The pose held from the end of the reach to the release. */
-  function reached(): IAutoMovieMotionHumanBase.ISupportKey<string>[] {
+  function reached(at: IStretchPose): IAutoMovieMotionHumanBase.ISupportKey<string>[] {
     return ["reachEnd", "release"].map((time) => ({
       time,
-      posture: pose.shape,
+      posture: at.shape,
       stop: true,
     }));
   }
 
   /** Pass through the postures over the feet, the own-body contacts held. */
   function support(
+    at: IStretchPose,
     contacts: readonly IAutoMovieMotionHumanBase.ISupportContact<string>[],
     keys: readonly IAutoMovieMotionHumanBase.ISupportKey<string>[],
   ): IAutoMovieMotionHumanOperand<string> {
     return AutoMovieMotionHumanBase.support<string>({
       contacts,
-      selfContacts: pose.own?.map((contact) => ({
+      selfContacts: at.own?.map((contact) => ({
         ...contact,
         start: "reachEnd",
         end: "release",

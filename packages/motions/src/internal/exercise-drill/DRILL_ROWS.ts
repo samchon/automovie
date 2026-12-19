@@ -36,6 +36,7 @@ export const DRILL_ROWS: Readonly<Record<AutoMovieMotionHumanDrill.Kind, IDrillR
       },
     ],
     feet: STANDING_WORKOUT_BOTH_FEET,
+    working: "foot",
   },
   kneeRaise: {
     approach: 0,
@@ -59,6 +60,7 @@ export const DRILL_ROWS: Readonly<Record<AutoMovieMotionHumanDrill.Kind, IDrillR
       },
     ],
     feet: ["left"],
+    working: "foot",
   },
   quadStretch: {
     approach: 1.2,
@@ -86,6 +88,7 @@ export const DRILL_ROWS: Readonly<Record<AutoMovieMotionHumanDrill.Kind, IDrillR
       },
     ],
     feet: ["left"],
+    working: "foot",
   },
   sideStretch: {
     approach: 1.5,
@@ -111,6 +114,7 @@ export const DRILL_ROWS: Readonly<Record<AutoMovieMotionHumanDrill.Kind, IDrillR
       },
     ],
     feet: STANDING_WORKOUT_BOTH_FEET,
+    working: "hand",
   },
   shoulderStretch: {
     approach: 1.2,
@@ -136,6 +140,7 @@ export const DRILL_ROWS: Readonly<Record<AutoMovieMotionHumanDrill.Kind, IDrillR
       },
     ],
     feet: STANDING_WORKOUT_BOTH_FEET,
+    working: "hand",
   },
   neckStretch: {
     approach: 1,
@@ -151,6 +156,7 @@ export const DRILL_ROWS: Readonly<Record<AutoMovieMotionHumanDrill.Kind, IDrillR
       },
     ],
     feet: STANDING_WORKOUT_BOTH_FEET,
+    working: "hand",
   },
   treePose: {
     approach: 1.5,
@@ -176,5 +182,6 @@ export const DRILL_ROWS: Readonly<Record<AutoMovieMotionHumanDrill.Kind, IDrillR
       },
     ],
     feet: ["left"],
+    working: "foot",
   },
 };

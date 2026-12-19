@@ -8,6 +8,6 @@ export interface IAutoMovieMotionHumanTipHat {
   /** The scene id of the hat declared worn on the performer's head. */
   prop: string;
 
-  /** The free hand that takes the brim. Defaults to the right hand. */
+  /** The free hand that takes the brim; the dominant hand when absent. */
   hand?: AutoMovieHumanSide;
 }

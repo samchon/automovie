@@ -1,4 +1,6 @@
 import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionHumanWorkoutLoad,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
@@ -21,8 +23,9 @@ export interface IRepeatStance {
   load?: Pick<IAutoMovieMotionHumanWorkoutLoad.IParams, "prop" | "hand">;
 
   /**
-   * Do a row authored for the right side on the left: every key and every
-   * bearing foot reflected through the body's midplane.
+   * The side that works a row authored for the right, or what decides it; on
+   * the left every key and every bearing foot is reflected through the body's
+   * midplane. The row as authored when absent.
    */
-  mirrored?: boolean;
+  side?: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule;
 }

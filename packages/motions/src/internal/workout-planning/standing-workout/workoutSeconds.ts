@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanPhasesPart,
   IAutoMovieMotionHumanPhasesRanged,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
@@ -17,25 +18,27 @@ const SOURCE: IAutoMovieMotionHumanVariation.IRange["source"] = {
  * A workout's tempo is prescribed rather than learned, so every skill keeps the
  * same nominal pace. A novice's repetitions stray 10 % from it and an elite's
  * 4 %, half of it the performer's own habit (provisional). A leg of zero
- * seconds stays exactly zero.
+ * seconds stays exactly zero. A leg that takes a share of a tempo's seconds
+ * keeps its own trial.
  */
 export function workoutSeconds(
   kind: string,
   leg: string,
   seconds: number,
-): number | IAutoMovieMotionHumanPhasesRanged {
-  return seconds === 0
-    ? seconds
-    : {
-        type: "range",
-        range: {
-          key: `workout.${kind}.${leg}`,
-          novice: seconds,
-          elite: seconds,
-          unit: "s",
-          axis: "timing",
-          scatter: SCATTER,
-          source: SOURCE,
-        },
-      };
+  share?: number,
+): number | IAutoMovieMotionHumanPhasesRanged | IAutoMovieMotionHumanPhasesPart {
+  if (seconds === 0) return seconds;
+  const ranged: IAutoMovieMotionHumanPhasesRanged = {
+    type: "range",
+    range: {
+      key: `workout.${kind}.${leg}`,
+      novice: seconds,
+      elite: seconds,
+      unit: "s",
+      axis: "timing",
+      scatter: SCATTER,
+      source: SOURCE,
+    },
+  };
+  return share === undefined ? ranged : { type: "part", of: ranged, share };
 }

@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { DRILL_ROWS } from "../../../internal/exercise-drill/DRILL_ROWS";
+import type { IDrillRow } from "../../../internal/exercise-drill/IDrillRow";
 import { repeatStance } from "../../../internal/workout-planning/repeatStance";
 
 /** Bodyweight drills, stretches and balance poses on the standing entry. */
@@ -41,7 +42,10 @@ export namespace AutoMovieMotionHumanDrill {
     /** The row. */
     kind: Kind;
 
-    /** The working side; `right` when absent. */
+    /**
+     * The working side; when absent, the dominant foot's for a row that works
+     * a leg and the dominant hand's for one that works an arm or the neck.
+     */
     side?: AutoMovieHumanSide;
 
     /**
@@ -88,9 +92,10 @@ export namespace AutoMovieMotionHumanDrill {
     IAutoMovieMotionHumanPrepared | null
   > {
     const { kind, side, ...options }: IDrill = context.params;
-    return repeatStance(context, DRILL_ROWS[kind], {
+    const row: IDrillRow = DRILL_ROWS[kind];
+    return repeatStance(context, row, {
       ...options,
-      mirrored: side === "left",
+      side: side ?? { type: "dominant", limb: row.working },
     });
   }
 }

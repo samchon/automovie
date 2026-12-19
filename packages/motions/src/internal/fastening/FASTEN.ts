@@ -7,7 +7,7 @@ export const FASTEN: ReturnType<typeof AutoMovieMotionCompiler.human<FastenPhase
       type: "human",
       timing: { type: "input" },
       base: { type: "entered", props: {} },
-      parts: [{ type: "input", operation: "sided", index: 0 }],
+      parts: [{ type: "input", operation: "handFasten", index: 0 }],
       policy: {
         family: "fasten",
         interrupts: {

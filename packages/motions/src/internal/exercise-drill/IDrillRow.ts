@@ -6,4 +6,7 @@ import type { IStandingWorkoutRow } from "../workout-planning/standing-workout/I
 export interface IDrillRow extends IStandingWorkoutRow {
   /** The feet that bear throughout, at their entry soles. */
   feet: readonly AutoMovieHumanSide[];
+
+  /** The limb whose dominant side works the row when no side is stated. */
+  working: "hand" | "foot";
 }

@@ -21,8 +21,8 @@ export function exerciseRepetitions(
     repetitionsOf(count).flatMap((n) => spans.map((span) => ({ ...span, n })));
   return {
     phases: numbered.flatMap(
-      ({ n, leave, arrive, seconds, hold = 0 }): IAutoMovieMotionHumanPhases.IPhase<string>[] => [
-        { name: `${leave}${n}`, length: workoutSeconds(kind, leave, seconds) },
+      ({ n, leave, arrive, seconds, share, hold = 0 }): IAutoMovieMotionHumanPhases.IPhase<string>[] => [
+        { name: `${leave}${n}`, length: workoutSeconds(kind, leave, seconds, share) },
         { name: `${arrive}${n}`, length: hold, still: true },
       ],
     ),

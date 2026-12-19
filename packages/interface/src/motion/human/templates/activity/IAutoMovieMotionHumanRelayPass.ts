@@ -63,8 +63,9 @@ export namespace IAutoMovieMotionHumanRelayPass {
     time: number;
 
     /**
-     * This runner's passing hand. When absent, the hand that carries the
-     * incoming runner's baton, else the right.
+     * This runner's passing hand. When absent, the outgoing runner's hand on
+     * the side of its palm, the hand that carries the incoming runner's baton,
+     * or the dominant hand of a mimed pass.
      */
     hand?: AutoMovieHumanSide;
 

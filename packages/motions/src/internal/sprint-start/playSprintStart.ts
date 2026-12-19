@@ -18,7 +18,7 @@ import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { actBySide } from "../guard-pose/actBySide";
+import { actWithHand } from "../guard-pose/actWithHand";
 import { performLayered } from "../layered-action/performLayered";
 import { ENTERED_ROOT } from "../reference-frames/ENTERED_ROOT";
 import { SIDES } from "../reference-frames/SIDES";
@@ -104,16 +104,19 @@ export function playSprintStart(
     ],
   });
 
-  /** State an operation for the front foot that is named or that the plates choose. */
+  /**
+   * State an operation for the front foot that is named, that the plates
+   * choose, or that leads the entered stance.
+   */
   function byFront(
     act: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanOperand<Instant>,
   ): IAutoMovieMotionHumanOperand<Instant> {
-    if (front !== undefined || on === undefined) return act(front ?? "left");
-    const by: IAutoMovieMotionHumanSideRule = {
-      type: "toward",
-      target: { type: "site", entity: on, site: "front" },
-    };
-    return actBySide(by, act);
+    const by: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule =
+      front ??
+      (on === undefined
+        ? { type: "stance", foot: "lead" }
+        : { type: "toward", target: { type: "site", entity: on, site: "front" } });
+    return actWithHand(by, act);
   }
 }
 

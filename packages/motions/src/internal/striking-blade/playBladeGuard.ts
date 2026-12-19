@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { actWithHand } from "../guard-pose/actWithHand";
-import { performLayered } from "../layered-action/performLayered";
+import type { performLayered } from "../layered-action/performLayered";
+import { performSided } from "../layered-action/performSided";
 import { BLADE_GUARDS } from "./BLADE_GUARDS";
 import { BLADE_RANGES } from "./BLADE_RANGES";
 import { bladeHand } from "./bladeHand";
@@ -32,7 +32,7 @@ export function playBladeGuard(
     p.hands === 2 && (p.guard === undefined || p.guard === "middle" || p.guard === "low" || p.guard === "tail")
       ? TWO_HAND_FORWARD
       : hilt.forward;
-  return performLayered<"prepare" | "stroke" | "start" | "end">(context, {
+  return performSided<"prepare" | "stroke" | "start" | "end">(context, bladeHand(p), (side) => ({
     family: "swordGuard",
     decisive: "stroke",
     interrupts: readBladeCuts(0),
@@ -47,11 +47,8 @@ export function playBladeGuard(
         { name: "stroke", length: { type: "at", time: p.duration ?? 1 } },
       ],
     },
-    limbs: [
-      actWithHand(bladeHand(p), guard),
-      ...bladeSupport(p, "start", "stroke"),
-    ],
-  });
+    limbs: [guard(side), ...bladeSupport(p, side, "start", "stroke")],
+  }));
 
   /** Hold the blade hand at the guard's place on its own side. */
   function guard(

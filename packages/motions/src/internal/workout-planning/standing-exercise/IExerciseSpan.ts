@@ -8,8 +8,11 @@ export interface IExerciseSpan {
   /** The instant the posture is reached. */
   arrive: string;
 
-  /** Seconds of the movement. */
+  /** Seconds of the movement, or of the tempo leg it takes a share of. */
   seconds: number;
+
+  /** The share of `seconds` the movement takes; all of them when absent. */
+  share?: number;
 
   /** Seconds the posture is held; none when absent. */
   hold?: number;

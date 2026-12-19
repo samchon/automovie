@@ -118,7 +118,7 @@ export namespace IAutoMovieMotionHumanExercise {
 
     /**
      * The lead leg of a lunge, a split squat or a step-up, the first lead of a
-     * lunge twist, or the first leg raised; `right` when absent.
+     * lunge twist, or the first leg raised; the dominant foot when absent.
      */
     side?: "left" | "right";
 

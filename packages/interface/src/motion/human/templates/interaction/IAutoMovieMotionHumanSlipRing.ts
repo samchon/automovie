@@ -17,14 +17,18 @@ export interface IAutoMovieMotionHumanSlipRing {
   /** The performer the ring is put on, who presents the hand first. */
   partner: string;
 
-  /** The partner's hand the ring goes on; the left when absent. */
+  /**
+   * The partner's hand the ring goes on; the one that is not the partner's
+   * dominant hand when absent.
+   */
   hand?: AutoMovieHumanSide;
 
   /** The finger; the ring finger when absent. */
   finger?: IAutoMovieMotionHumanSlipRing.Finger;
 
   /**
-   * The dresser's hand that holds the ring; the right when absent. The other
+   * The dresser's hand that holds the ring; the one holding it as the act
+   * starts when absent. The other
    * hand holds the partner's hand.
    */
   side?: AutoMovieHumanSide;
