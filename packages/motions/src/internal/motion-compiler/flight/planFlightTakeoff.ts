@@ -94,7 +94,7 @@ export function planFlightTakeoff(
       fix: "push off the rigid support the feet stand on",
     }, context.offset + start);
   const seconds: number = time - start;
-  const entered = admitFlightTakeoffEntry(context, seconds, start);
+  const entered = admitFlightTakeoffEntry(context, seconds, start, props.support);
   if (!entered.success) return entered;
   const share: number = window.lowest === undefined
     ? props.descent ?? JUMP_PUSH_DESCENT

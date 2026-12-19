@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readKeyboardKeyFrame } from "../device-touch/human-typing-passage/readKeyboardKeyFrame";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanPropFrameReader } from "./IHumanPropFrameReader";
 
@@ -68,20 +69,25 @@ export function prepareHumanPropReferenceReader(
     prepareSite(site: string): CheckedSite {
       if (prop.prepareSite !== undefined) return prop.prepareSite(site);
       const raw: Site | undefined = rawSite(site);
+      if (raw !== undefined)
+        return (film: number): ReturnType<CheckedSite> => ({
+          success: true,
+          value: raw(film),
+        });
+      const keyboard = (t: number): ReturnType<CheckedSite> | undefined =>
+        readKeyboardKeyFrame(prop.prop, prop.frame(t), site, t);
       return (film: number): ReturnType<CheckedSite> =>
-        raw !== undefined
-          ? { success: true, value: raw(film) }
-          : refuseHumanMotion(
-              {
-                performer: context.subject,
-                kind: "affordance",
-                axis: "target.site",
-                value: site,
-                reason: entity + " has no site " + site,
-                fix: "name a declared point or affordance on the prop",
-              },
-              film,
-            );
+        keyboard(film) ?? refuseHumanMotion(
+          {
+            performer: context.subject,
+            kind: "affordance",
+            axis: "target.site",
+            value: site,
+            reason: entity + " has no site " + site,
+            fix: "name a declared point or affordance on the prop",
+          },
+          film,
+        );
     },
     root: (t: number): IAutoMovieRigidTransform => prop.frame(t),
     link: (link: string): never => {

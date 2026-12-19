@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readKeyboardKeyFrame } from "../device-touch/human-typing-passage/readKeyboardKeyFrame";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanPerformancePropSnapshot } from "../material-contact/site/IHumanPerformancePropSnapshot";
 import { IDENTITY } from "../reference-frames/IDENTITY";
@@ -103,13 +104,15 @@ export function prepareHumanPropSite(
       site?.frame.translation ??
       (external === undefined && sampled?.external !== true ? stated : undefined);
     if (translation === undefined) {
-      const alternative: ReturnType<NonNullable<typeof fallback>> = fallback?.(t) ?? refuseHumanMotion({
-        kind: "affordance",
-        axis: "point",
-        value: id,
-        reason: `the prop ${subject} names no point ${id}`,
-        fix: "name one of the prop's own points",
-      }, t, world.position);
+      const alternative: ReturnType<NonNullable<typeof fallback>> = fallback?.(t) ??
+        readKeyboardKeyFrame(prop, world, id, t) ??
+        refuseHumanMotion({
+          kind: "affordance",
+          axis: "point",
+          value: id,
+          reason: `the prop ${subject} names no point ${id}`,
+          fix: "name one of the prop's own points",
+        }, t, world.position);
       if (errors.length === 0 && warnings.length === 0) return alternative;
       warnings.push(...(alternative.warnings ?? []));
       if (!alternative.success) errors.push(...alternative.errors);

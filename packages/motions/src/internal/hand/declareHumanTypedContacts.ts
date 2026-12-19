@@ -30,7 +30,7 @@ export function declareHumanTypedContacts(
         : finger === undefined
           ? {}
           : { side: finger[0], digit: finger[1] }),
-      ...(props.pauseAfter?.key === index + 1
+      ...(props.pauseAfter?.key === index
         ? { after: props.pauseAfter.duration }
         : {}),
     };

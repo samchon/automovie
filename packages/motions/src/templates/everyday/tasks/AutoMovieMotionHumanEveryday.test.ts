@@ -30,6 +30,9 @@ import {
   AutoMovieMotionHumanPosture,
 } from "../../../index";
 import { everydayTypeCaseBoard } from "../../../executable/cases/internal/everydayTypeCaseBoard";
+import { HUMAN_TOUCH_TYPING_COLUMNS } from "../../../internal/hand/HUMAN_TOUCH_TYPING_COLUMNS";
+import { key as typingKey } from "../../../internal/device-touch/human-typing-passage/key";
+import { prepareFrame as prepareHandFrame } from "../../../internal/hand-placement/human-hand/prepareFrame";
 import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -525,6 +528,55 @@ describe("everyday type text plan", () => {
     );
     assert.ok(plan.events.some(({ name }) => name === "relax"));
     assert.ok(plan.decisive !== undefined);
+    const travel = plan.defaults.find(({ key }) => key === "press.travel");
+    assert.ok(travel, "the press reads the default key travel");
+    assert.ok(plan.defaults.some(({ key }) => key === "press.hold"));
+    assert.ok(
+      plan.tracks.some((track) =>
+        track.type === "joint" &&
+        (track.bone === "rightIndexProximal" ||
+          track.bone === "rightMiddleProximal")),
+      "the typing hand's finger joints have tracks",
+    );
+    assert.ok(
+      plan.tracks.some((track) => track.type !== "joint"),
+      "the carrying arm has a limb track",
+    );
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+    const inputs = plan.inputs.map((input) =>
+      AutoMovieMotionHumanFrame.prepareSample(context, input),
+    );
+    const display = AutoMovieMotionHumanPosture.prepareDisplay(
+      body,
+      context.entry.pose,
+    );
+    for (const [index, character] of [..."hi"].entries()) {
+      const event = presses[index]!;
+      const posture = read(
+        event.time,
+        inputs.map((input) => requireMotionValue(input(event.time))),
+        undefined,
+        context.entry.posture,
+      );
+      const bones = body.poseResolution.resolveMap(display(posture));
+      const finger = HUMAN_TOUCH_TYPING_COLUMNS.find((column) =>
+        column[3].includes(character),
+      );
+      assert.ok(finger);
+      const [side, digit] = finger;
+      const tip = prepareHandFrame(body, side, digit, "flat")(bones).point;
+      const placed = requireMotionValue(typingKey(character, event.time));
+      const target: IAutoMovieVector3 = {
+        x: board.frame.position.x + placed.at.x,
+        y: board.frame.position.y - (travel.value as number),
+        z: board.frame.position.z + placed.at.z,
+      };
+      const miss: number = AutoMovieCoreVector3.distance(tip, target);
+      assert.ok(
+        miss <= 0.002,
+        `the ${side} ${digit} presses "${character}" at ${event.time} s within 2 mm: ${miss} m`,
+      );
+    }
 
     const paused: IAutoMovieMotionHumanPrepared = requireMotionValue(
       AutoMovieMotionHumanEveryday.typeText({

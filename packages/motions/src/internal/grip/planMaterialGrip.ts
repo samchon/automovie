@@ -12,6 +12,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { reachArm } from "../reach/reachArm";
 import { readProp } from "./readProp";
+import { softParticleCount } from "./softParticleCount";
 
 /** A hand gripping a particle of a soft prop along its staged arm path. */
 export function planMaterialGrip<Instant extends string>(
@@ -46,21 +47,21 @@ export function planMaterialGrip<Instant extends string>(
       fix: "name a prop with a soft domain",
     }, input.phases.time(input.time));
   if (target.particle !== undefined) {
-    const columns: number | undefined =
-      "columns" in soft && typeof soft.columns === "number" ? soft.columns : undefined;
-    const rows: number | undefined =
-      "rows" in soft && typeof soft.rows === "number" ? soft.rows : undefined;
+    const count: number | undefined = softParticleCount(soft);
     if (
+      count === undefined ||
       !Number.isInteger(target.particle) ||
       target.particle < 0 ||
-      (columns !== undefined && rows !== undefined &&
-        target.particle >= columns * rows)
+      target.particle >= count
     )
       return refuseHumanMotion({
         kind: "parameter",
         axis: "target.particle",
         value: target.particle,
-        reason: "the soft prop has no such particle",
+        reason:
+          count === undefined
+            ? "the soft prop declares no valid particle domain"
+            : "the soft prop has no such particle",
         fix: "name one of the prop's particles",
       }, input.phases.time(input.time));
   }
