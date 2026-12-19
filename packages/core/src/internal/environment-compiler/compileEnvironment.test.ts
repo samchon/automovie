@@ -19,7 +19,6 @@ import { compileEnvironment } from "./compileEnvironment";
 import { createEnvironmentMemory } from "./createEnvironmentMemory";
 import { layEnvironmentPlate } from "./layEnvironmentPlate";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
-import { sharedModelForms } from "../model-compiler/sharedModelForms";
 
 describe("compileEnvironment", (): void => {
   it("places an entry as on * offset * turn * inverse(by)", (): void => {
@@ -106,7 +105,7 @@ describe("compileEnvironment", (): void => {
   });
 
   it("reuses unchanged model forms across environment edits", (): void => {
-    const before: number = sharedModelForms.size;
+    const memory = createEnvironmentMemory();
     const object = (width: number): IAutoMovieEnvironmentObject => ({
       type: "object",
       model: {
@@ -132,10 +131,17 @@ describe("compileEnvironment", (): void => {
         },
       },
     });
-    compile([{ id: "one", content: object(0.37) }]);
-    assert.equal(sharedModelForms.size - before, 2);
-    compile([{ id: "one", content: object(0.41) }]);
-    assert.equal(sharedModelForms.size - before, 3);
+    const edit = (width: number): void => {
+      const result = compileEnvironment(
+        { id: "yard", entries: [{ id: "one", content: object(width) }] },
+        memory,
+      );
+      assert.ok(result.success);
+    };
+    edit(0.37);
+    assert.equal(memory.forms.size, 2);
+    edit(0.41);
+    assert.equal(memory.forms.size, 3);
   });
 
   it("puts a stated frame in the place of the model's own", (): void => {
@@ -311,6 +317,39 @@ describe("compileEnvironment", (): void => {
       second.value.stage.set.map(({ model }) => model),
       ["yard/one/facade", "yard/two/facade"],
     );
+  });
+
+  it("drafts equal contents once whatever order they state their keys in", (): void => {
+    const memory = createEnvironmentMemory();
+    const result = compileEnvironment(
+      {
+        id: "yard",
+        entries: [
+          {
+            id: "one",
+            content: {
+              type: "mass",
+              outline: { type: "rectangle", x: 0, z: 0, width: 2, depth: 2 },
+              height: 2,
+              finish: { color: "#808080" },
+            },
+          },
+          {
+            id: "two",
+            content: {
+              finish: { color: "#808080" },
+              height: 2,
+              outline: { depth: 2, width: 2, z: 0, x: 0, type: "rectangle" },
+              type: "mass",
+            },
+            place: { offset: { x: 4, y: 0, z: 0 } },
+          },
+        ],
+      },
+      memory,
+    );
+    assert.ok(result.success);
+    assert.equal(memory.drafts.size, 1);
   });
 
   it("computes and prepares the public compiler with the same result", (): void => {

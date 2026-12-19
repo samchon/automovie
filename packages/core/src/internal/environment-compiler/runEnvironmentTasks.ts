@@ -5,6 +5,7 @@ import type { IEnvironmentNeed } from "./IEnvironmentNeed";
 import type { IEnvironmentRun } from "./IEnvironmentRun";
 import type { IEnvironmentTask } from "./IEnvironmentTask";
 import { createEnvironmentError } from "./createEnvironmentError";
+import { sameEnvironmentValue } from "./sameEnvironmentValue";
 
 /**
  * Run the steps in order, each unless an earlier compilation ran it with the same
@@ -38,7 +39,7 @@ export function runEnvironmentTasks(
     const last: IEnvironmentRun | undefined = prior.get(step.id);
     const run: IEnvironmentRun =
       last !== undefined &&
-      last.source === source &&
+      sameEnvironmentValue(last.source, source) &&
       equal(last.needs, needs) &&
       equal(last.inputs, inputs)
         ? last

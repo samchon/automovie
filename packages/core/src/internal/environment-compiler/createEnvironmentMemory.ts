@@ -1,13 +1,13 @@
+import { ModelFormCache } from "../model-compiler/ModelFormCache";
 import type { IEnvironmentMemory } from "./IEnvironmentMemory";
+import { createEnvironmentTable } from "./createEnvironmentTable";
 
 /** An empty memory, for a compiler that has computed nothing yet. */
 export function createEnvironmentMemory(): IEnvironmentMemory {
   return {
-    scope: "",
-    drafts: new Map(),
+    scope: null,
+    drafts: createEnvironmentTable(),
     runs: new Map(),
-    supplied: new WeakMap(),
-    numbers: new WeakMap(),
-    count: 0,
+    forms: new ModelFormCache(),
   };
 }

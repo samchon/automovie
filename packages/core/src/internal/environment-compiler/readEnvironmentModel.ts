@@ -9,48 +9,45 @@ import type {
 import type { IModelCompilation } from "../model-compiler/IModelCompilation";
 import type { IModelForm } from "../model-compiler/IModelForm";
 import { compileModelDeclaration } from "../model-compiler/compileModelDeclaration";
-import { keyModelShape } from "../model-compiler/keyModelShape";
 import { publishCompiledModel } from "../model-compiler/publishCompiledModel";
 import { modelRestParts } from "../model-rest-geometry/modelRestParts";
 import { modelRestPartsExtent } from "../model-rest-geometry/modelRestPartsExtent";
-import type { IEnvironmentMemory } from "./IEnvironmentMemory";
+import type { IEnvironmentModelUse } from "./IEnvironmentModelUse";
 import type { IEnvironmentModeled } from "./IEnvironmentModeled";
+import type { IEnvironmentTable } from "./IEnvironmentTable";
+import { hashEnvironmentValue } from "./hashEnvironmentValue";
+import { internEnvironmentValue } from "./internEnvironmentValue";
 
 /**
  * Compile or read one model source, once for equal sources.
  *
- * @param memory Holds the supplied models that were read before.
- * @param models Every declared model compiled so far; takes this one.
- * @param used Takes the declared model under its text, as one this content uses.
+ * @param models Every source read so far; takes this one.
+ * @param used Takes the source, as one this content reads.
  * @param forms Shapes already formed, shared by every model of the place.
  * @param source Where the model comes from.
  */
 export function readEnvironmentModel(
-  memory: IEnvironmentMemory,
-  models: Map<string, IEnvironmentModeled>,
-  used: Map<string, IEnvironmentModeled>,
+  models: IEnvironmentTable<IEnvironmentModeled>,
+  used: IEnvironmentModelUse[],
   forms: Map<string, IModelForm>,
   source: IAutoMovieEnvironmentModelSource,
 ): IEnvironmentModeled {
-  if (source.type === "compiled") {
-    const prior: IEnvironmentModeled | undefined = memory.supplied.get(
-      source.model,
-    );
-    if (prior !== undefined) return prior;
-    const read: IEnvironmentModeled = measure(source.model);
-    memory.supplied.set(source.model, read);
-    return read;
-  }
   // The entry gives the id, so declarations that differ in it alone are equal.
-  const declaration: IAutoMovieModelDeclaration = {
-    ...source.declaration,
-    id: SHARED,
-  };
-  const key: string = keyModelShape(declaration);
-  const modeled: IEnvironmentModeled =
-    models.get(key) ?? compile(source.declaration, forms);
-  models.set(key, modeled);
-  used.set(key, modeled);
+  const key: IAutoMovieEnvironmentModelSource =
+    source.type === "compiled"
+      ? source
+      : { ...source, declaration: { ...source.declaration, id: SHARED } };
+  const hash: number = hashEnvironmentValue(key);
+  const modeled: IEnvironmentModeled = internEnvironmentValue(
+    models,
+    key,
+    hash,
+    (): IEnvironmentModeled =>
+      source.type === "compiled"
+        ? measure(source.model)
+        : compile(source.declaration, forms),
+  );
+  used.push({ source: key, hash, modeled });
   return modeled;
 }
 

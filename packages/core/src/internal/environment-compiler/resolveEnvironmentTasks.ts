@@ -26,8 +26,9 @@ export function resolveEnvironmentTasks(
   const known: Set<string> = new Set(
     tasks.map(({ step }: IEnvironmentTask): string => step.id),
   );
-  // Several results of one entry can read what the author states once.
-  const reported: Set<string> = new Set();
+  // Several results of one entry can read what the author states once: the
+  // targets reported by entry and by the path that states them.
+  const reported: Map<string, Map<string, Set<string>>> = new Map();
   return tasks.map((task: IEnvironmentTask): IEnvironmentTask => {
     const missing: IEnvironmentNeed[] = task.step.needs.filter(
       ({ id }: IEnvironmentNeed): boolean => !known.has(id),
@@ -38,9 +39,14 @@ export function resolveEnvironmentTasks(
       const kind: string = need.id.slice(0, split + 1);
       const target: string = need.id.slice(split + 1);
       const owner: string = target.split("/", 1)[0]!;
-      const statement: string = JSON.stringify([task.entry, need.path, target]);
-      if (entries.get(owner) === false || reported.has(statement)) continue;
-      reported.add(statement);
+      if (entries.get(owner) === false) continue;
+      const paths: Map<string, Set<string>> =
+        reported.get(task.entry) ?? new Map();
+      reported.set(task.entry, paths);
+      const targets: Set<string> = paths.get(need.path) ?? new Set();
+      paths.set(need.path, targets);
+      if (targets.has(target)) continue;
+      targets.add(target);
       const scope: string = entries.has(owner) ? `${kind}${owner}` : kind;
       errors.push(
         createEnvironmentError(environment, task.entry, task.section, {

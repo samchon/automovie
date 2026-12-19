@@ -58,8 +58,8 @@ export namespace AutoMovieCoreEnvironmentCompiler {
    *
    * It keeps what it computed for the last declaration. A later one computes only
    * the entries whose content, place or references changed, and its result equals
-   * what `compile` gives. Supplied models are compared by identity, so replace
-   * one to change it.
+   * what `compile` gives. Contents are compared by what they declare, and
+   * supplied models by identity, so replace one to change it.
    *
    * @returns A function that computes each declaration as `compile` does.
    */

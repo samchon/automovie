@@ -57,9 +57,9 @@ export function compileEnvironment(
     return { success: false, value: null, errors };
 
   const seed: string = String(declaration.seed ?? 0);
-  const scope: string = JSON.stringify([id, seed]);
-  if (memory.scope !== scope) memory.runs = new Map();
-  memory.scope = scope;
+  if (memory.scope?.id !== id || memory.scope.seed !== seed)
+    memory.runs = new Map();
+  memory.scope = { id, seed };
   const root: IAutoMovieTransform =
     declaration.frame === undefined
       ? identity()
