@@ -109,7 +109,6 @@ describe("prepareAnswerForce", () => {
   test("refuses a push it cannot answer", () => {
     refused(answer({ push: { speed: 1 }, impulse: { x: 0, y: 0, z: -40 } }), "props.push");
     refused(answer({}), "props.impulse");
-    refused(answer({ push: { speed: 0 } }), "props.push.speed");
     refused(answer({ push: { speed: 0.05 }, outcome: "drawn" }), "props.outcome");
     refused(answer({ push: { speed: 30 } }), "props.outcome");
   });

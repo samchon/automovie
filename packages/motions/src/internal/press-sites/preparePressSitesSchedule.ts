@@ -68,11 +68,7 @@ export function preparePressSitesSchedule(
       travelDefault ??= note(defaultsNumber(context, { key: "press.travel" }));
       return { success: true, value: travelDefault };
     }
-    return admitHumanNumericRange(
-      `${axis}.contacts[${index}].travel`,
-      contact.travel,
-      { kind: "range", minimum: 0, maximum: null, unit: "m" },
-    );
+    return { success: true, value: contact.travel };
   }
   let speed: number | undefined;
   const peak: number =
@@ -81,38 +77,17 @@ export function preparePressSitesSchedule(
     if (travel === 0) return 0;
     if (speed === undefined)
       speed = note(defaultsNumber(context, { key: "trace.velocity" }));
-    if (!(speed > 0) || !Number.isFinite(speed))
-      throw new Error("trace.velocity default must be a positive finite speed");
     return (peak * travel) / speed;
   }
   for (const [index, contact] of contacts.entries()) {
-    if (contact.after !== undefined) {
-      const admitted = admitHumanNumericRange(
-        `${axis}.contacts[${index}].after`,
-        contact.after,
-        { kind: "range", minimum: 0, maximum: null, unit: "s" },
-      );
-      if (!admitted.success) return admitted;
-      if (explicit)
-        return refuseHumanMotion({
-          kind: "parameter",
-          axis: `${axis}.contacts[${index}].after`,
-          value: contact.after,
-          reason: "a timed contact is placed by its time, not by a wait before it",
-          fix: "remove after or omit the contact's time to pace the row",
-        }, context.offset);
-    }
-    for (const field of ["time", "touch", "hold", "rest"] as const) {
-      const value = contact[field];
-      if (typeof value === "number" && !Number.isFinite(value))
-        return refuseHumanMotion({
-          kind: "parameter",
-          axis: `${axis}.contacts[${index}].${field}`,
-          value,
-          reason: "a press instant must be a finite number of seconds",
-          fix: "give a finite number or a named instant",
-        }, context.offset);
-    }
+    if (contact.after !== undefined && explicit)
+      return refuseHumanMotion({
+        kind: "parameter",
+        axis: `${axis}.contacts[${index}].after`,
+        value: contact.after,
+        reason: "a timed contact is placed by its time, not by a wait before it",
+        fix: "remove after or omit the contact's time to pace the row",
+      }, context.offset);
   }
   if (explicit) {
     const entries: IPressSitesEntry[] = [];

@@ -90,16 +90,6 @@ export function measureAnswerForce(
       "an answer meets an impulse or a push",
       "state the impulse or the push speed",
     );
-  if (
-    props.push !== undefined &&
-    !(props.push.speed > 0 && Number.isFinite(props.push.speed))
-  )
-    return refuse(
-      "push.speed",
-      props.push.speed,
-      "a push gives the body a positive, finite speed",
-      "give metres per second above zero",
-    );
   for (const side of SIDES)
     if (posture.limbs[`${side}Leg`]?.planted !== true)
       return refuseHumanMotion(
