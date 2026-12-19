@@ -136,7 +136,7 @@ The `AutoMovieArchetypeRake.create` has no body work beyond `createRakeArchetype
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeRake.create` builds a garden rake or a hoe on a long handle. `workshopCases.ts` case "workshop-garden-rake" checks that the rake rests at height zero, spans its `length` dimension upward, and that its head spans its `width` dimension. Case "workshop-hoe" checks that the hoe's handle reaches its length above the floor and that its tines span its width.
+The `AutoMovieArchetypeRake.create` builds a garden rake or a hoe on a long handle. `workshopCases.ts` case "workshop-garden-rake" checks that the rake rests at height zero, spans its `length` dimension upward, and that its head spans its `width` dimension, with the tines' working face looking out along +Z across the head's width. Case "workshop-hoe" checks that the hoe's handle reaches its length above the floor and that its tines span its width.
 
 # src/models/props/tool/AutoMovieArchetypeScissors.ts#AutoMovieArchetypeScissors.create
 
@@ -234,7 +234,7 @@ The implementation of `AutoMovieArchetypeTableKnife.create` reaches only `create
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTableKnife.create` builds an upright table knife held by its handle. `textileCases.ts` case "textile-table-knife" checks that the knife rests at height zero and spans its `length` dimension upward. `AutoMovieArchetypeTool.test.ts` checks that the tool selector's `knife` kind builds the same body from seeds 1 and 7.
+The `AutoMovieArchetypeTableKnife.create` builds an upright table knife held by its handle. `textileCases.ts` case "textile-table-knife" checks that the knife rests at height zero and spans its `length` dimension upward, that the blade runs its `blade` length up from the handle's top, and that the cutting edge lies on the blade's +Z edge at its middle, looks out along +Z and runs the `blade` length. `AutoMovieArchetypeTool.test.ts` checks that the tool selector's `knife` kind builds the same body from seeds 1 and 7.
 
 # src/models/props/tool/AutoMovieArchetypeTool.ts#AutoMovieArchetypeTool.create
 

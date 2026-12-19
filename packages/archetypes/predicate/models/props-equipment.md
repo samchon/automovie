@@ -528,7 +528,7 @@ The `AutoMovieArchetypeSledgehammer.create` has no body work beyond `createSledg
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSledgehammer.create` builds a two-handed sledgehammer or pickaxe standing on its head with the handle up. `implementCases.ts` cases "implement-sledgehammer" and "implement-pickaxe" check that each spans its `length` upward with its striking face 4 cm up. They check that a 0.9 m sledgehammer's face lies half its `head` out along z and a pickaxe's face 28 cm out.
+The `AutoMovieArchetypeSledgehammer.create` builds a two-handed sledgehammer or pickaxe standing on its head with the handle up. `implementCases.ts` cases "implement-sledgehammer" and "implement-pickaxe" check that each spans its `length` upward with its striking face 4 cm up. They check that a 0.9 m sledgehammer's face lies half its `head` out along z and a pickaxe's face 28 cm out. Case "implement-sledgehammer-whole-as-light-as-its-head-refused" checks that a sledgehammer whose whole is fixed at its 4.5 kg head's weight is refused, since the whole weighs at least its head and its hickory handle.
 
 # src/models/props/equipment/AutoMovieArchetypeSmoking.ts#AutoMovieArchetypeSmoking.create
 

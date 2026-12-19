@@ -67,6 +67,16 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     { read: { type: "dimension", id: "head" }, times: 0.5 },
   ),
   "implement-pickaxe": sledge({ kind: "pickaxe" }, 0.28),
+  "implement-sledgehammer-whole-as-light-as-its-head-refused": {
+    // The whole weighs at least its head and its hickory handle.
+    create: () =>
+      AutoMovieArchetypeSledgehammer.create({
+        kind: "sledgehammer",
+        headMass: 4.5,
+        mass: 4.5,
+      }),
+    refused: true,
+  },
   "implement-fishing-rod": {
     create: () => AutoMovieArchetypeFishingRod.create(),
     promises: [

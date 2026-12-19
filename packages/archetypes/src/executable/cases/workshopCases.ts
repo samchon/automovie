@@ -61,7 +61,23 @@ function tops(part: string, dimension: string): IArchetypePromise {
 export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   "workshop-garden-rake": {
     create: () => AutoMovieArchetypeRake.create(),
-    promises: [RESTING, spans("y", "length"), spans("x", "width", ["head"])],
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      spans("x", "width", ["head"]),
+      {
+        name: "the tines work the ground with their face along +Z",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the working face spans the head's width",
+        read: { type: "size", site: "face", of: "width" },
+        equals: { read: { type: "extent", along: "x", parts: ["head"] } },
+        within: 1e-9,
+      },
+    ],
   },
   "workshop-hoe": {
     create: () => AutoMovieArchetypeRake.create({ kind: "hoe" }),
