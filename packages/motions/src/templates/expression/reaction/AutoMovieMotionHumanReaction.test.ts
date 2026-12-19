@@ -20,6 +20,7 @@ import type {
 
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanDefaults,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanFencing,
@@ -176,13 +177,13 @@ describe("sport balance recovery plan", () => {
       requireMotionValue(AutoMovieMotionHumanReaction.balanceRecovery(
         motionActionContext(body, stepping),
       ));
-    const disturbed: number =
-      recovered.events.find(({ name }): boolean => name === "disturbed")!.time;
-    const capture: number =
-      recovered.events.find(({ name }): boolean => name === "capture1")!.time;
-    assert.ok(nclose(disturbed, 0.2), "the stepping response keeps the authored cue");
-    assert.ok(capture > disturbed && capture < recovered.end, "the first capture lands after the cue, inside the action");
-    const period: number = capture - disturbed;
+    const period: number = AutoMovieMotionHumanDefaults.value(context, {
+      key: "step.period",
+    }).value as number;
+    assert.ok(nclose(
+        recovered.events.find(({ name }): boolean => name === "capture1")!.time,
+        0.2 + period,
+      ), "the first capture is on the disturbance clock");
     const interrupted = AutoMovieMotionHumanReaction.balanceRecovery(
       motionActionContext(body, { ...stepping, recover: period - 1e-6 }),
     );
