@@ -1,4 +1,8 @@
-import { AutoMovieCoreGravity, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionCourse,
   IAutoMovieMotionCourseSail,
@@ -188,6 +192,34 @@ describe("prepareMovementCourse", () => {
     }));
     assert.ok(AutoMovieCoreVector3.length(root.at(15).position) < 1e-6);
     assert.ok(Math.abs(root.rate(15)!.velocity.y + 1) < 1e-6);
+  });
+
+  test("constant translation moves its fixed frame at the stated velocity", () => {
+    const frame = {
+      position: { x: 1, y: 0.5, z: 2 },
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+        30,
+      ),
+    };
+    const velocity: IAutoMovieVector3 = { x: 0.4, y: 0, z: -0.2 };
+    const root: IMovementRoot = value(prepare({
+      type: "translation",
+      frame,
+      velocity,
+    }));
+    assert.equal(root.span, null);
+    assert.deepEqual(root.instants, []);
+    for (const t of [-1, 0, 1, 2]) {
+      const sample: IAutoMovieMotionFrameSample = root.rate(t)!;
+      assert.deepEqual(
+        sample.transform.position,
+        AutoMovieCoreVector3.addScaled(frame.position, velocity, t),
+      );
+      assert.deepEqual(sample.transform.rotation, frame.rotation);
+      assert.deepEqual(sample.velocity, velocity);
+      assert.deepEqual(sample.angularVelocity, ZERO);
+      assert.deepEqual(sample.acceleration, ZERO);
+    }
   });
 });
 

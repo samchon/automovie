@@ -12,7 +12,6 @@ import type {
 import type { IMovementRoot } from "../IMovementRoot";
 import type { MovementResult } from "../MovementResult";
 import type { PrepareMovement } from "../PrepareMovement";
-import { refuseMovement } from "../refuseMovement";
 import { bindCoursePlan } from "./bindCoursePlan";
 import { prepareHopCourse } from "./prepareHopCourse";
 import { prepareOrbitCourse } from "./prepareOrbitCourse";
@@ -21,6 +20,7 @@ import { preparePlacementCourse } from "./preparePlacementCourse";
 import { preparePlaningCourse } from "./preparePlaningCourse";
 import { prepareSailCourse } from "./prepareSailCourse";
 import { prepareStatesCourse } from "./prepareStatesCourse";
+import { prepareTranslationCourse } from "./prepareTranslationCourse";
 
 /**
  * Prepare what a root follows.
@@ -57,15 +57,7 @@ export function prepareMovementCourse(
         }),
       );
     case "translation":
-      return refuseMovement({
-        kind: "type",
-        path: "$input.course",
-        value: course,
-        expected: "a course the compiler has a service for",
-        reason: "The compiler has no service for constant translation yet.",
-        fix: "Give a planned trajectory.",
-        location,
-      }, null);
+      return prepareTranslationCourse(course);
     case "trajectory":
       return bindCoursePlan(
         AutoMovieCoreMotionFlight.along({
