@@ -2,6 +2,7 @@ import type {
   IAutoMovieComposition,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanOperationLength,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
@@ -67,15 +68,17 @@ export namespace playHumanOperand {
       template: (context: IAutoMovieMotionHumanActionContext<object>) => {
         const operations: readonly unknown[] = props.declare();
         return LAYER(context, {
-          timing: {
-            phases: props.phases.map(({ length, ...phase }) => ({
-              fixed: true,
-              event: false,
-              ...phase,
-              length: typeof length === "function" ? length(operations) : length,
-            })),
-            names: {},
-          },
+          timing: isPhases(props.phases)
+            ? {
+                phases: props.phases.map(({ length, ...phase }) => ({
+                  fixed: true,
+                  event: false,
+                  ...phase,
+                  length: typeof length === "function" ? length(operations) : length,
+                })),
+                names: {},
+              }
+            : props.phases,
           groups: [[...operations]],
         } as never);
       },
@@ -107,8 +110,11 @@ export namespace playHumanOperand {
     /** The case's name, unique in kebab case. */
     name: string;
 
-    /** The phases in order. */
-    phases: readonly IPhase[];
+    /**
+     * The phases in order, or a clock the operations' own declaration states,
+     * such as a gesture's.
+     */
+    phases: readonly IPhase[] | IAutoMovieMotionHumanPhases.ISequence<string, string>;
 
     /** The operations, declared afresh for each play. */
     declare: () => readonly unknown[];
@@ -143,6 +149,13 @@ export namespace playHumanOperand {
     /** The other performers' actions, played alongside; none when absent. */
     alongside?: readonly IAutoMovieComposition.IPart[];
   }
+}
+
+/** Whether the phases are listed by the case rather than a declared clock. */
+function isPhases(
+  phases: playHumanOperand.IProps["phases"],
+): phases is readonly playHumanOperand.IPhase[] {
+  return Array.isArray(phases);
 }
 
 /** One layer of declared operations over the entered body. */
