@@ -12,6 +12,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { reachArm } from "../reach/reachArm";
 import { readProp } from "./readProp";
+import { softAnchorCount } from "./softAnchorCount";
 import { softParticleCount } from "./softParticleCount";
 
 /** A hand gripping a particle of a soft prop along its staged arm path. */
@@ -45,6 +46,14 @@ export function planMaterialGrip<Instant extends string>(
       value: target,
       reason: "a material particle must belong to a soft prop",
       fix: "name a prop with a soft domain",
+    }, input.phases.time(input.time));
+  if (target.anchored === true && softAnchorCount(soft) === 0)
+    return refuseHumanMotion({
+      kind: "affordance",
+      axis: "target.anchored",
+      value: target,
+      reason: "the soft prop holds no anchor for the material to pull against",
+      fix: "anchor the soft prop, as a lace through its eyelets",
     }, input.phases.time(input.time));
   if (target.particle !== undefined) {
     const count: number | undefined = softParticleCount(soft);
