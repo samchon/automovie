@@ -113,24 +113,37 @@ describe("prepareAnswerForce", () => {
     refused(answer({ push: { speed: 30 } }), "props.outcome");
   });
 
-  test("the time law refuses a push the body settles from as it lands, with the least that it does not", () => {
-    // A level speed within IHMC's standing error times omega settles at once.
-    for (const [props, field, push] of [
-      [{ push: { speed: 0.05 } }, "push.speed", (least: number) => ({ push: { speed: least } })],
-      [{ impulse: { x: 0, y: 0, z: 5 } }, "impulse", (least: number) => ({ impulse: { x: 0, y: 0, z: least } })],
-    ] as const) {
-      const time = (extra: Partial<IAutoMovieMotionHumanForce.IRespond>) =>
-        timeAnswerForce(context, { start: "start", end: "end", ...extra }, "answer");
-      const settled = time(props);
-      assert.ok(!settled.success);
-      const finding: IAutoMovieMotionError = settled.errors[0]!;
-      assert.equal(finding.axis, `answer.props.${field}`);
-      assert.ok(finding.feasible?.kind === "range" && finding.feasible.open === "minimum");
-      const least: number = finding.feasible.minimum!;
-      // The bound is the span's own: just above it the answer lasts, just below it does not.
-      assert.ok(requireMotionValue(time(push(least * (1 + 1e-9)))).seconds > 0);
-      assert.ok(!time(push(least * (1 - 1e-9))).success);
+  test("the time law ends an answer the body settles from as the push lands where it lands", () => {
+    // A capture point moved less than IHMC's standing error is done at once
+    // (`TransferToStandingState.isDone`): the answer is absorbed, not refused.
+    const time = (
+      extra: Partial<IAutoMovieMotionHumanForce.IRespond>,
+      from: IAutoMovieMotionHumanActionContext = context,
+    ) => timeAnswerForce(from, { start: "start", end: "end", ...extra }, "answer");
+    for (const props of [{ push: { speed: 0.05 } }, { impulse: { x: 0, y: 0, z: 5 } }]) {
+      const settled = requireMotionValue(time(props));
+      assert.equal(settled.seconds, 0);
+      assert.deepEqual(settled.events, []);
     }
+    // A film impulse that settles as it lands ends the answer at its landing.
+    const later = requireMotionValue(
+      time({}, {
+        ...motionActionContext(body, {}),
+        forces: (start: number, end: number): readonly IAutoMovieMotionHumanImpulse[] =>
+          start <= 0.5 && 0.5 < end
+            ? [{
+                kind: "impulse",
+                subject: "a",
+                at: { type: "region", region: "sternum" },
+                time: 0.5,
+                impulse: { x: 0, y: 0, z: 5 },
+              }]
+            : [],
+      }),
+    );
+    assert.equal(later.seconds, 0.5);
+    // A push that moves it farther lasts until it settles.
+    assert.ok(requireMotionValue(time({ push: { speed: 0.3 } })).seconds > 0);
   });
 
   test("answers the film's first impulse within the answer where it lands, summed on one second", () => {

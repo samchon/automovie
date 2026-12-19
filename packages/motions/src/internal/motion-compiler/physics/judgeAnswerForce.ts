@@ -75,36 +75,40 @@ export function judgeAnswerForce(
       "the push is caught, so the body does not fall",
       "push harder, or answer with step or absorb",
     );
-  const swings: IAnswerForceSwing[] = [];
+  // Each trigger lifts a foot, and the touchdown of that foot after it lands it.
+  const lifted: ILifted[] = [];
   for (const branch of span.branches)
     if (branch.kind === "trigger" && branch.bone !== undefined)
-      swings.push({ bone: branch.bone, lift: branch.time, land: Number.NaN });
+      lifted.push({ bone: branch.bone, lift: branch.time });
     else if (branch.kind === "touchdown" && branch.bone !== undefined) {
-      const swing: IAnswerForceSwing | undefined = swings.find(
-        (s: IAnswerForceSwing): boolean =>
-          s.bone === branch.bone && Number.isNaN(s.land),
+      const swing: ILifted | undefined = lifted.find(
+        (s: ILifted): boolean => s.bone === branch.bone && s.land === undefined,
       );
       if (swing !== undefined) swing.land = branch.time;
     }
-  if (props.outcome === "step" && swings.length === 0)
+  if (props.outcome === "step" && lifted.length === 0)
     return refuse(
       props.outcome,
       "the planted feet absorb the push without a step",
       "push harder, or answer with absorb",
     );
-  if (props.outcome === "absorb" && swings.length !== 0)
+  if (props.outcome === "absorb" && lifted.length !== 0)
     return refuse(
       props.outcome,
       "the push carries the capture point off the planted feet, so the body must step",
       "push more softly, or answer with step",
     );
-  const first: IAnswerForceSwing | undefined = swings[0];
+  const swings: IAnswerForceSwing[] = lifted.flatMap(
+    ({ bone, lift, land }: ILifted): IAnswerForceSwing[] =>
+      land === undefined ? [] : [{ bone, lift, land }],
+  );
+  const first: ILifted | undefined = lifted[0];
   return {
     success: true,
     value: {
-      swings: swings.filter((s: IAnswerForceSwing): boolean => !Number.isNaN(s.land)),
+      swings,
       events:
-        first === undefined || Number.isNaN(first.land)
+        first?.land === undefined
           ? []
           : [
               { name: "tipped", time: (first.lift + first.land) / 2 - push },
@@ -113,4 +117,11 @@ export function judgeAnswerForce(
       seconds: span.end - push,
     },
   };
+}
+
+/** A foot the span lifts, and where it has one, its landing. */
+interface ILifted {
+  bone: string;
+  lift: number;
+  land?: number;
 }

@@ -79,7 +79,7 @@ export function prepareAnswerForce<Instant extends string>(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
-  if (!(0 <= start && start < end && end <= phases.end))
+  if (start < 0 || end <= start || phases.end < end)
     return refuseHumanMotion(
       {
         kind: "parameter",

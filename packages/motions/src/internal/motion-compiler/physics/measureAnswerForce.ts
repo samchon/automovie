@@ -123,7 +123,7 @@ export function measureAnswerForce(
     ...soles.right.map((p: IAutoMovieVector3): number => p.y),
   );
   const height: number = center.y - floor;
-  if (!(height > 0))
+  if (height <= 0)
     return refuse(
       "start",
       height,
