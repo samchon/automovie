@@ -100,7 +100,7 @@ describe("expressive plan", () => {
       }
     }
 
-    checkResultRefusal("coincident letter keys", "parameter", "keys[1].time",
+    checkResultRefusal("coincident letter keys", "parameter", "operands[0].props.keys[1].time",
       AutoMovieMotionHumanExpressive.fingerspell({
         ...context,
         params: {
@@ -109,7 +109,7 @@ describe("expressive plan", () => {
         },
       }),
     );
-    checkResultRefusal("occupied signing hand", "affordance", "side",
+    checkResultRefusal("occupied signing hand", "affordance", "require.free[0]",
       AutoMovieMotionHumanExpressive.fingerspell(
         motionActionContext(body, params, {
           posture: REST,
@@ -271,12 +271,12 @@ describe("expressive plan", () => {
         nclose(pose.joints.leftMiddleProximal?.[0] ?? 0, 4, ANGLE_EPS), `the reveal and retained grip at ${time} s`);
     }
 
-    checkResultRefusal("missing palmed coin", "affordance", "coin",
+    checkResultRefusal("missing palmed coin", "affordance", "operands[0].props.prop",
       AutoMovieMotionHumanExpressive.coinVanishReveal(
         motionActionContext(body, params, { posture, props: [coin] }),
       ),
     );
-    checkResultRefusal("occupied displaying hand", "affordance", "side",
+    checkResultRefusal("occupied displaying hand", "affordance", "operands[0].props.prop",
       AutoMovieMotionHumanExpressive.coinVanishReveal({
         ...context,
         params: { ...params, side: "left" },
