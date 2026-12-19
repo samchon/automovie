@@ -1,0 +1,86 @@
+import fs from "node:fs";
+import path from "node:path";
+import { isStringLiteralLikeNode, type SourceFile } from "typescript/unstable/ast";
+import { API, type Project, type Snapshot } from "typescript/unstable/sync";
+
+import type { IUnusedFiles } from "./src/unused/IUnusedFiles.ts";
+import { classifyUnusedFiles } from "./src/unused/classifyUnusedFiles.ts";
+
+/**
+ * Lists, and with `--apply` deletes, the source files of the named packages
+ * that neither `src/index.ts` nor `src/executable/` reaches.
+ *
+ *   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/find-unused-files.ts <package...> [--apply]
+ *
+ * The rules are those of {@link classifyUnusedFiles}. Exits with 1 when an
+ * import is broken.
+ */
+function findUnusedFiles(project: Project, root: string, name: string, apply: boolean): number {
+  const folder: string = path.join(root, "packages", name);
+  const manifest: { name: string } = JSON.parse(fs.readFileSync(path.join(folder, "package.json"), "utf8"));
+  const sources = new Map<string, SourceFile>();
+  for (const file of project.program.getSourceFileNames()) {
+    const relative: string = path.relative(folder, file).split(path.sep).join("/");
+    if (relative.startsWith("src/")) sources.set(relative, project.program.getSourceFile(file)!);
+  }
+  const lower = new Map<string, string>([...sources.keys()].map((file: string): [string, string] => [file.toLowerCase(), file]));
+  const imports = new Map<string, string[]>();
+  const broken: string[] = [];
+  for (const [file, source] of sources) {
+    const targets: string[] = [];
+    for (const node of source.imports) {
+      if (!isStringLiteralLikeNode(node)) continue;
+      const specifier: string = node.text;
+      if (specifier === manifest.name) targets.push("src/index.ts");
+      if (!specifier.startsWith(".")) continue;
+      const base: string = path.posix.join(path.posix.dirname(file), specifier);
+      const target: string | undefined = [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`, base.replace(/\.js$/u, ".ts")]
+        .map((candidate: string): string | undefined => lower.get(candidate.toLowerCase()))
+        .find((candidate: string | undefined): boolean => candidate !== undefined);
+      if (target !== undefined) targets.push(target);
+      else if (!fs.existsSync(path.join(folder, base))) broken.push(`${file} imports ${specifier}`);
+    }
+    imports.set(file, targets);
+  }
+  const result: IUnusedFiles = classifyUnusedFiles([...sources.keys()].sort(), imports);
+  const removed: string[] = [...result.deleted, ...result.leaving];
+  const bytes: number = removed.reduce((sum: number, file: string): number => sum + fs.statSync(path.join(folder, file)).size, 0);
+
+  console.log(`\n== packages/${name}: delete ${result.deleted.length}, tests leaving ${result.leaving.length}, ${(bytes / 1048576).toFixed(2)} MiB`);
+  for (const file of removed) console.log(`packages/${name}/${file}`);
+  for (const file of result.held) console.log(`kept for a fixture: packages/${name}/${file}`);
+  for (const line of broken) console.log(`broken import: packages/${name}/${line}`);
+  if (!apply) return broken.length === 0 ? 0 : 1;
+  for (const file of removed) {
+    fs.rmSync(path.join(folder, file));
+    // Remove the folders the deletion empties, up to src.
+    for (let directory: string = path.dirname(path.join(folder, file)); directory !== path.join(folder, "src") && fs.readdirSync(directory).length === 0; directory = path.dirname(directory))
+      fs.rmdirSync(directory);
+  }
+  console.log(`deleted ${removed.length} files`);
+  return broken.length === 0 ? 0 : 1;
+}
+
+const root: string = process.cwd();
+const apply: boolean = process.argv.includes("--apply");
+const names: string[] = process.argv.slice(2).filter((arg: string): boolean => !arg.startsWith("--"));
+if (names.length === 0) {
+  console.error("Name at least one package folder below packages/.");
+  process.exit(2);
+}
+const config: string = path.join(root, "config", "tsconfig.sdk.json");
+const api: API = new API({ cwd: root });
+try {
+  const snapshot: Snapshot = api.updateSnapshot({ openProjects: [config] });
+  try {
+    const project: Project | undefined = snapshot.getProject(config);
+    if (project === undefined) throw new Error(`Could not open ${config}`);
+    let code: number = 0;
+    for (const name of names) code = Math.max(code, findUnusedFiles(project, root, name, apply));
+    process.exitCode = code;
+  } finally {
+    snapshot.dispose();
+  }
+} finally {
+  api.close();
+}
