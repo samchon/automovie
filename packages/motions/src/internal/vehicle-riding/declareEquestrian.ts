@@ -70,7 +70,6 @@ export function declareEquestrian(
       : stride.type === "track"
         ? [stride]
         : stride.tracks;
-  const toward: number = lookBack?.side === "right" ? -1 : 1;
   return [
     ...tracks.map(
       ({ cue, gait, lead }): IAutoMovieMotionHumanPartSeatCycle => ({
@@ -79,7 +78,8 @@ export function declareEquestrian(
           cycle: { type: "cue", cue },
           offset: {
             pitch: ROCK[gait].pitch,
-            roll: lead === "right" ? -ROCK[gait].roll : ROCK[gait].roll,
+            roll: ROCK[gait].roll,
+            side: lead,
             counter: COUNTER,
           },
           swings: ROCK[gait].swings,
@@ -125,27 +125,25 @@ export function declareEquestrian(
               keys: [
                 {
                   time: {
-                    type: "cue",
+                    type: "around",
                     cue: lookBack.cue,
-                    after: -lookBack.duration / 2,
+                    span: lookBack.duration,
+                    edge: "start",
                   },
                 },
                 {
                   time: { type: "cue", cue: lookBack.cue },
                   offset: {
-                    twist: {
-                      spine: 0.45 * toward,
-                      chest: 0.45 * toward,
-                      neck: 0.85 * toward,
-                      head: 0.9 * toward,
-                    },
+                    twist: { spine: 0.45, chest: 0.45, neck: 0.85, head: 0.9 },
+                    side: lookBack.side,
                   },
                 },
                 {
                   time: {
-                    type: "cue",
+                    type: "around",
                     cue: lookBack.cue,
-                    after: lookBack.duration / 2,
+                    span: lookBack.duration,
+                    edge: "end",
                   },
                 },
               ],
