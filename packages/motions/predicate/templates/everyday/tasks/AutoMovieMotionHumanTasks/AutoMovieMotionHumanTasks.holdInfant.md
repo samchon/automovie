@@ -10,5 +10,4 @@ AutoMovieMotionHumanTasks.holdInfant delegates to cradleInfant, which declares t
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-
-AutoMovieMotionHumanTasks.holdInfant declares bringing a held infant into the elbow crook and rocking it with the support hand meeting the infant at held; no valid public SDK feature-promise test currently exercises it, so its promise and shared-law checks remain open.
+The public SDK test `cradles the held infant through its approach and hold and keeps the grip` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTasks.test.ts` stages a held infant in the right hand and drives `AutoMovieMotionHumanTasks.holdInfant` with approachSeconds, holdSeconds and sway, checking held and relax cues and total end, the right-hand prop grip persisting through the end, the relaxed any-cut window, a no-sway plan keeping timings while changing tracks, a shorter plan ending earlier, and an unheld infant refused as participant.

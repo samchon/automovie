@@ -10,4 +10,4 @@ AutoMovieMotionHumanWardrobe.dressPartner calls prepareDressPartner, which build
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanWardrobe.dressPartner declares: Returns the prepared accessory-placement action from src/internal/apparel/dressPartner.ts#dressPartner for a held accessory placed on a recipient region, composing reach, grip and wear custody declarations; the Motion compiler solves the fit. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+The public SDK test `dressPartner, bindPartner and coatPartner reach the partner region and transfer on their cue` in `packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts` drives `AutoMovieMotionHumanWardrobe.dressPartner` with a held finger ring reaching a partner hand region, checking stroke before relax, recorded ring wear, the right-hand grip before transfer, and an unheld ring refused as an affordance.

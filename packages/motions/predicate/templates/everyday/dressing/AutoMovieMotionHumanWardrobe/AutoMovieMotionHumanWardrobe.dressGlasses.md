@@ -10,4 +10,4 @@ AutoMovieMotionHumanWardrobe.dressGlasses forwards the glasses occurrence to war
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanWardrobe.dressGlasses declares: Returns the prepared glasses-wearing action from src/internal/wardrobe/wardrobeHeadwear.ts#wardrobeHeadwear with item "glasses", composing the authored approach, stroke, steadying and wear declarations for the Motion compiler. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+The public SDK test `dressHat and dressGlasses transfer a held prop to the head at stroke` in `packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts` drives `AutoMovieMotionHumanWardrobe.dressGlasses` with left-held spectacles staged by the left hand, verifying the dress family and stroke decision, ready/strokeStart/stroke/relax ordering, the left carrying grip ending at stroke, the single noseBridge wear starting at stroke, stand and walk cuts at relax, and an unheld prop refused as participant.

@@ -10,5 +10,4 @@ AutoMovieMotionHumanStandingTransitions.stepOver calls standingStepOver, which e
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-
-AutoMovieMotionHumanStandingTransitions.stepOver declares stepping over a fixed kerb or hurdle and settling both feet beyond it with leadToeOff, leadContact, trailToeOff and trailContact events; no valid public SDK feature-promise test currently exercises it, so its promise and shared-law checks remain open.
+The public SDK test `crosses a fixed kerb one foot at a time and swaps the lead foot` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions.test.ts` stages a fixed kerb ahead and drives `AutoMovieMotionHumanStandingTransitions.stepOver`, verifying leadToeOff/leadContact/trailToeOff/trailContact ordering, the standing end and stand/walk cuts opening at trailContact, left/right lead options choosing which foot swings while the other bears, and a kerb beyond leg reach refused on reach.

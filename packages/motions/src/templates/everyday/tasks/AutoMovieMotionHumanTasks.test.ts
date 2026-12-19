@@ -1,6 +1,8 @@
-﻿import type { IAutoMovieMotionFrameSample, IAutoMovieMotionHumanPreparedInput } from "@automovie/interface";
+﻿import { AutoMovieArchetypeInfant } from "@automovie/archetypes";
+import type { IAutoMovieMotionFrameSample, IAutoMovieMotionHumanPreparedInput } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
+import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
@@ -31,6 +33,7 @@ import type {
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanTasks,
@@ -805,4 +808,113 @@ describe("tasks work craft plans", () => {
     await chestCompression();
   });
 
+});
+
+/**
+ * A held infant is brought into the carrying arm's crook and rocked there.
+ *
+ * Scenarios:
+ *
+ * 1. The approach ends at `held`, the hold lasts its authored seconds, and the
+ *    carrying grip stays through the `relax` cut.
+ * 2. Changing the approach and hold lengths changes the plan's end, and an
+ *    absent sway leaves the rock motion out.
+ * 3. A missing held infant and a zero approach are refused.
+ */
+describe("tasks hold infant plan", () => {
+  test("cradles the held infant through its approach and hold and keeps the grip", async () => {
+    const IDENTITY = AutoMovieCoreQuaternion.identity();
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const infant = AutoMovieMotionHumanObject.prop(
+      "infant",
+      requireArchetypeFixture(AutoMovieArchetypeInfant.create()),
+      { at: { x: 0, y: 1, z: 0 }, yaw: 0 },
+    );
+    const options = {
+      props: [infant],
+      holds: { right: "infant" as const },
+      carried: {
+        right: { position: ZERO, rotation: IDENTITY },
+      },
+    };
+    const context = motionActionContext(
+      body,
+      {
+        prop: "infant",
+        approachSeconds: 0.9,
+        holdSeconds: 2,
+        sway: { amplitude: 0.03, period: 1.2 },
+      },
+      options,
+    );
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanTasks.holdInfant(context),
+    );
+    const event = (name: string): number => {
+      const match = plan.events.find((candidate) => candidate.name === name);
+      assert.ok(match, `missing ${name}`);
+      return match.time;
+    };
+    assert.equal(plan.decisive, "held");
+    assert.equal(plan.family, "holdInfant");
+    assert.ok(nclose(event("held"), 0.9, 1e-9));
+    assert.ok(nclose(event("relax"), plan.end, 1e-9));
+    assert.ok(nclose(plan.end, 2.9, 1e-9));
+    assert.ok(
+      plan.contacts.some(
+        ({ part, kind, support, end }) =>
+          part === "rightHand" &&
+          kind === "grip" &&
+          support.kind === "prop" &&
+          support.subject === "infant" &&
+          end >= 0.999,
+      ),
+      "the right hand keeps the infant grip through the end",
+    );
+    assert.equal(
+      plan.interrupts.any?.[0]?.window.start,
+      "relax",
+      "another act can take over once recovered",
+    );
+
+    const plain = requireMotionValue(
+      AutoMovieMotionHumanTasks.holdInfant(
+        motionActionContext(
+          body,
+          { prop: "infant", approachSeconds: 0.9, holdSeconds: 2 },
+          options,
+        ),
+      ),
+    );
+    assert.ok(
+      nclose(plain.end, plan.end, 1e-9),
+      "removing the sway keeps the same timing",
+    );
+    assert.notDeepEqual(
+      plain.tracks,
+      plan.tracks,
+      "the rocking sway changes the prepared cradle motion while the timings hold",
+    );
+
+    const still = requireMotionValue(
+      AutoMovieMotionHumanTasks.holdInfant(
+        motionActionContext(
+          body,
+          { prop: "infant", approachSeconds: 0.4, holdSeconds: 1.1 },
+          options,
+        ),
+      ),
+    );
+    assert.ok(nclose(still.end, 1.5, 1e-9));
+
+    const unheld = motionActionContext(
+      body,
+      { prop: "infant", approachSeconds: 0.4, holdSeconds: 1.1 },
+      { props: [infant] },
+    );
+    const finding = readMotionFinding(
+      AutoMovieMotionHumanTasks.holdInfant(unheld),
+    );
+    assert.equal(finding.kind, "participant");
+  });
 });

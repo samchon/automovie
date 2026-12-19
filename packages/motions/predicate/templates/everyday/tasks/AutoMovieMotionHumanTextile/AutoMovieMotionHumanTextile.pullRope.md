@@ -10,4 +10,4 @@ AutoMovieMotionHumanTextile.pullRope forwards the authored contacts and stroke t
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanTextile.pullRope declares: Composes the two-handed rope draw through src/internal/textile-actions/handleTextile.ts#handleTextile with the authored grasp, approach, hold, withdraw and the single pulled stroke marked decisive. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+The public SDK test `draws a rope from its two material particles without taking the root` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTextile.test.ts` stages a soft cord with two particles and drives `AutoMovieMotionHumanTextile.pullRope` expecting grasped/pulled/released cues, no rigid hold taken, two hand material grips on the authored particles and a rigid prop refused; the compiler currently stops at `target: a material particle has no named grip site`.

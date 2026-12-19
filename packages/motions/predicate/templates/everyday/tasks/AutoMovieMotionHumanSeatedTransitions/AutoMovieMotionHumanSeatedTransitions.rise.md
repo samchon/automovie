@@ -10,5 +10,4 @@ AutoMovieMotionHumanSeatedTransitions.rise delegates to seatedRise, which compos
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-
-AutoMovieMotionHumanSeatedTransitions.rise declares rising from a stationary seat onto grounded feet with authored seatOff and standing seconds and optional push preference; no valid public SDK feature-promise test currently exercises it, so its promise and shared-law checks remain open.
+The public SDK test `Preserve authored cues and chair support for seated continuations` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions.test.ts` drives `AutoMovieMotionHumanSeatedTransitions.rise` with authored seatOff, standing and seconds, verifying the seat bearing releases at seatOff, standing is reached decisively at its cue, the action ends standing with the stand cut opening at standing, and a standing entry is refused as a base finding.

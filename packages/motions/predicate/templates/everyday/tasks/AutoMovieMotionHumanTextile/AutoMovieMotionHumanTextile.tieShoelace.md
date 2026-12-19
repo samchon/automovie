@@ -10,4 +10,4 @@ AutoMovieMotionHumanTextile.tieShoelace delegates the authored two-hand strokes 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanTextile.tieShoelace declares: Composes the cross, thread and cinch strokes through src/internal/textile-actions/handleTextile.ts#handleTextile with the authored anchored course, named events and decisive cinched. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+The public SDK test `crosses, threads and cinches an anchored lace through two grips` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTextile.test.ts` stages an anchored lace and drives `AutoMovieMotionHumanTextile.tieShoelace` across cross, thread and cinch keys, expecting crossed/threaded/cinched/released cues and two hand grips, with an unanchored lace refused; the compiler currently stops at `target: a material particle has no named grip site`.

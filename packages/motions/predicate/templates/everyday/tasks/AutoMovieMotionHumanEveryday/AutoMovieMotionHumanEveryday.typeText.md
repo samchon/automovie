@@ -10,5 +10,4 @@ AutoMovieMotionHumanEveryday.typeText calls everydayTypeText, which emits the au
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-
-AutoMovieMotionHumanEveryday.typeText declares typing the authored text on a staged keyboard from the entry posture with skill-driven key events and an optional pause; no valid public SDK feature-promise test currently exercises it, so its promise and shared-law checks remain open.
+The public SDK test `presses each text key in order and delays after an authored pause` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.test.ts` drives `AutoMovieMotionHumanEveryday.typeText` on a keyboard fixture with a two-letter word and a pauseAfter key delay, expecting one ordered press event per character, relax and decisive cues, a larger gap after the paused key, and refusal of an unsupported character; the compiler currently stops at `phases[0].length.operation: the compiler has no law that times "pressSites" yet`.

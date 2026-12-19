@@ -10,5 +10,4 @@ AutoMovieMotionHumanEveryday.swipeTouchscreen delegates to everydaySwipeTouchscr
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-
-AutoMovieMotionHumanEveryday.swipeTouchscreen declares reaching a fixed screen and swiping along its local X axis with the entered hand, approach and withdrawal seconds and the touch window; no valid public SDK feature-promise test currently exercises it, so its promise and shared-law checks remain open.
+The public SDK test `stages approach, touch and withdrawal around the screen share` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.test.ts` drives `AutoMovieMotionHumanEveryday.swipeTouchscreen` on a tilted surface prop, verifying touchIn before touchOut before withdrawn on the authored approach/duration/withdraw intervals with touchOut decisive, the standing end, a longer duration lengthening the touch window, and a screen share beyond the surface refused.

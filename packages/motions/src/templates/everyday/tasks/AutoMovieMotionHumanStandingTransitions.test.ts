@@ -5,6 +5,7 @@ import {
   AutoMovieCoreBoneIndex,
   AutoMovieCoreFilmTolerance,
 } from "@automovie/core";
+import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -15,10 +16,13 @@ import type {
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanStandingTransitions,
 } from "../../../index";
 import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
+import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
+import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import {
   motionActionContext,
 } from "../../../internal/test/motions/motionActionContext";
@@ -180,5 +184,104 @@ describe("everyday historical standing brace plan", () => {
       nclose(backward, stagger * (body.measure.thigh + body.measure.shank), tolerance),
       `the rear foot steps back ${backward} m for a stagger of ${stagger} leg lengths`,
     );
+  });
+});
+
+/**
+ * A fixed kerb ahead is crossed one foot at a time and both feet land beyond.
+ *
+ * Scenarios:
+ *
+ * 1. The lead foot leaves, lands over the kerb, then the trail foot leaves and
+ *    lands; the four events are ordered and the cuts open at trailContact.
+ * 2. Naming the lead as left or right swaps which foot is in the air during the
+ *    first swing.
+ * 3. A kerb beyond the leg's reach is refused instead of planning an impossible
+ *    crossing.
+ */
+describe("everyday step over plan", () => {
+  function kerb(height: number, z: number = 0.405) {
+    return AutoMovieMotionHumanObject.prop(
+      "kerb",
+      requireArchetypeFixture(
+        AutoMovieArchetypeKerb.create({ kind: "kerb", height }),
+      ),
+      { at: { x: 0, y: 0, z }, yaw: 180, fixed: true },
+    );
+  }
+
+  test("crosses a fixed kerb one foot at a time and swaps the lead foot", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const obstacle = kerb(0.1);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanStandingTransitions.stepOver(
+        motionActionContext(body, { obstacle: "kerb" }, { props: [obstacle] }),
+      ),
+    );
+    const eventTime = (name: string): number => {
+      const event = plan.events.find((candidate) => candidate.name === name);
+      assert.ok(event, `missing event ${name}`);
+      return event.time;
+    };
+    const leadToeOff = eventTime("leadToeOff");
+    const leadContact = eventTime("leadContact");
+    const trailToeOff = eventTime("trailToeOff");
+    const trailContact = eventTime("trailContact");
+    assert.ok(
+      leadToeOff < leadContact &&
+        leadContact <= trailToeOff &&
+        trailToeOff < trailContact,
+      "lead foot swings, lands, and only then the trail foot swings and lands",
+    );
+    assert.equal(plan.ends?.kind, "standing");
+    for (const family of ["stand", "walk"] as const)
+      assert.equal(
+        plan.interrupts[family]?.[0]?.window.start,
+        "trailContact",
+        `the ${family} cut opens once the trail foot lands`,
+      );
+
+    for (const lead of ["left", "right"] as const) {
+      const chosen: IAutoMovieMotionHumanPrepared = requireMotionValue(
+        AutoMovieMotionHumanStandingTransitions.stepOver(
+          motionActionContext(
+            body,
+            { obstacle: "kerb", lead },
+            { props: [obstacle] },
+          ),
+        ),
+      );
+      const read = (name: string): number =>
+        chosen.events.find((candidate) => candidate.name === name)!.time;
+      const mid: number = (read("leadToeOff") + read("leadContact")) / 2;
+      const u: number = mid / chosen.end;
+      const planted = chosen.contacts
+        .filter(
+          ({ kind, support, start, end }) =>
+            kind === "plant" &&
+            support.kind === "ground" &&
+            start <= u &&
+            u <= end,
+        )
+        .map(({ part }) => part);
+      assert.ok(
+        planted.includes(`${lead === "left" ? "right" : "left"}Foot`),
+        `the non-leading foot bears while the ${lead} foot leads`,
+      );
+      assert.ok(
+        !planted.includes(`${lead}Foot`),
+        `the chosen ${lead} foot is the one swinging over the kerb`,
+      );
+    }
+
+    const refused = AutoMovieMotionHumanStandingTransitions.stepOver(
+      motionActionContext(
+        body,
+        { obstacle: "kerb" },
+        { props: [kerb(0.1, 1.8)] },
+      ),
+    );
+    const finding = readMotionFinding(refused);
+    assert.equal(finding.kind, "reach");
   });
 });

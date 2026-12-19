@@ -10,4 +10,4 @@ AutoMovieMotionHumanConversation.groupGaze calls AutoMovieMotionHumanLook.groupG
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanConversation.groupGaze declares: Returns the group-conversation gaze alternation by composing AutoMovieMotionHumanLook.groupGlances with the authored subject and turns and their addressees for the Motion compiler. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+The public SDK test `groupGaze follows the speaker to the addressee and everyone else to the speaker` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanConversation.test.ts` drives `AutoMovieMotionHumanConversation.groupGaze` with a redirected addressee and an anchor, checking span bounds and anchor, speaker targets b/c/b with listening to b, non-speaker c targeting the current speakers, the longer listener dwell, the addressee option redirecting one span, and deterministic replay.

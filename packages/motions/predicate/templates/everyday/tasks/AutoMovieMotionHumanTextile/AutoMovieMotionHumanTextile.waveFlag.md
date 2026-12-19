@@ -10,4 +10,4 @@ AutoMovieMotionHumanTextile.waveFlag calls waveStaff, which emits the held staff
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanTextile.waveFlag declares: Returns the prepared flag-staff wave from src/internal/textile-actions/waveStaff.ts#waveStaff for the held staff, flag, leading side, frame and outward, inward and settle staff poses. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+The public SDK test `waves a held staff flag through extended, reversed and settled poses` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTextile.test.ts` drives `AutoMovieMotionHumanTextile.waveFlag` with a held staff and attached soft flag through extended/reversed/settled keys, checking decisive reversed, ordered event times, the staff remaining held, longer outward timing shifting all cues, and a moved closing pose changing tracks.

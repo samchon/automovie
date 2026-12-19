@@ -10,4 +10,4 @@ AutoMovieMotionHumanWardrobe.coatPartner delegates to prepareCoatPartner, whose 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanWardrobe.coatPartner declares: Returns the prepared coat-holding and partner-dressing action from src/internal/apparel/coatPartner.ts#coatPartner for the jacket, dressing hand, partner and hold, composing reach, grip and custody declarations; the Motion compiler solves the placement. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+The public SDK test `dressPartner, bindPartner and coatPartner reach the partner region and transfer on their cue` in `packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts` stages a held open-front jacket by its back collar and drives `AutoMovieMotionHumanWardrobe.coatPartner` on a partner, verifying decisive jacketWorn, collarReady/jacketWorn/relax ordering, jacket wear starting at the worn cue, and an unheld jacket refused as an affordance.

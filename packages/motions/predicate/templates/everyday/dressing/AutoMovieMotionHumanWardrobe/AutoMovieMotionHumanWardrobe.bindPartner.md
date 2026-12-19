@@ -10,4 +10,4 @@ AutoMovieMotionHumanWardrobe.bindPartner calls prepareBindPartner, a declaration
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanWardrobe.bindPartner declares: Returns the prepared restraint action from src/internal/apparel/bindPartner.ts#bindPartner for a held restraint tied on another performer, composing reach, tie-stroke and slack-link declarations; the Motion compiler solves both performers. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+The public SDK test `dressPartner, bindPartner and coatPartner reach the partner region and transfer on their cue` in `packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts` drives `AutoMovieMotionHumanWardrobe.bindPartner` with held handcuffs and a partner plan, verifying stroke decisiveness, restraint wear and binding contacts, and refusal of an absent partner.

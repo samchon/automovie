@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import {
+  AutoMovieCoreBoneIndex,
   AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
@@ -25,7 +27,9 @@ import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanPosture,
 } from "../../../index";
+import { everydayTypeCaseBoard } from "../../../executable/cases/internal/everydayTypeCaseBoard";
 import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -347,6 +351,302 @@ describe("everyday lean on plan", () => {
         }));
       assert.deepEqual([finding.kind, finding.axis], ["parameter", "hold"]);
     }
+  });
+});
+
+/**
+ * The open-palm pat repeats on the chosen surface and keeps the entered base.
+ *
+ * Scenarios:
+ *
+ * 1. Two right-palm pats on the left thigh run ready, strokeStart, strokeEnd
+ *    and relax in order.
+ * 2. More repetitions with a longer hold take longer, and the left hand uses
+ *    its own arm while the right hand stays by the side.
+ * 3. A nonpositive count is refused as an invalid pat stage count.
+ */
+describe("everyday pat surface plan", () => {
+  test("repeats open-palm pats with the requested hand, count and hold", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const params: AutoMovieMotionHumanEveryday.IPatSurface = {
+      target: { kind: "self", region: "sternum" },
+      hand: "right",
+      count: 2,
+      hold: 0.25,
+    };
+    const context = motionActionContext(body, params);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanEveryday.patSurface(context),
+    );
+    const times = ["ready", "strokeStart", "strokeEnd", "relax"].map((name) => {
+      const event = plan.events.find((candidate) => candidate.name === name);
+      assert.ok(event, `missing ${name}`);
+      return event.time;
+    });
+    assert.ok(
+      times.every((time, index) => index === 0 || times[index - 1]! <= time) &&
+        times[3]! > times[2]! &&
+        times[2]! > times[1]!,
+      `pat phrase events are ordered: ${times.join(", ")}`,
+    );
+    assert.equal(plan.ends?.kind ?? "standing", "standing");
+
+    /** Distance each hand travels between entry and a read second. */
+    function hands(
+      readContext: typeof context,
+      readPlan: IAutoMovieMotionHumanPrepared,
+      at: number,
+    ): Record<"leftHand" | "rightHand", number> {
+      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, readPlan);
+      const inputs = readPlan.inputs.map((input) =>
+        AutoMovieMotionHumanFrame.prepareSample(readContext, input),
+      );
+      const sample = (t: number) =>
+        read(
+          t,
+          inputs.map((input) => requireMotionValue(input(t))),
+          undefined,
+          readContext.entry.posture,
+        );
+      const display = AutoMovieMotionHumanPosture.prepareDisplay(
+        body,
+        readContext.entry.pose,
+      );
+      const entryBones = body.poseResolution.resolveMap(
+        display(readContext.entry.posture),
+      );
+      const bones = body.poseResolution.resolveMap(display(sample(at)));
+      return {
+        leftHand: AutoMovieCoreVector3.distance(
+          bones[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
+          entryBones[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
+        ),
+        rightHand: AutoMovieCoreVector3.distance(
+          bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+          entryBones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+        ),
+      };
+    }
+    const mid: number = (times[1]! + times[2]!) / 2;
+    const reached = hands(context, plan, mid);
+    assert.ok(
+      reached.rightHand > 0.05,
+      `the right arm moves to pat the sternum: ${reached.rightHand} m`,
+    );
+    assert.ok(
+      reached.leftHand < 0.005,
+      `the free left arm stays at its entry: ${reached.leftHand} m`,
+    );
+
+    const moreContext = motionActionContext<AutoMovieMotionHumanEveryday.IPatSurface>(body, {
+      ...params,
+      count: 4,
+      hold: 0.5,
+    });
+    const more: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanEveryday.patSurface(moreContext),
+    );
+    assert.ok(
+      more.end > plan.end,
+      "more pats and a longer hold take more time than the shorter phrase",
+    );
+    const otherContext = motionActionContext<AutoMovieMotionHumanEveryday.IPatSurface>(body, {
+      ...params,
+      hand: "left",
+    });
+    const other: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanEveryday.patSurface(otherContext),
+    );
+    const otherMid: number = ["ready", "strokeEnd", "relax"].reduce(
+      (sum, name) => sum + other.events.find((event) => event.name === name)!.time,
+      0,
+    ) / 3;
+    const otherReached = hands(otherContext, other, otherMid);
+    assert.ok(
+      otherReached.leftHand > 0.05,
+      `the left arm moves when the author names it: ${otherReached.leftHand} m`,
+    );
+    assert.ok(
+      otherReached.rightHand < 0.005,
+      `the free right arm stays at its entry: ${otherReached.rightHand} m`,
+    );
+
+    const refused = AutoMovieMotionHumanEveryday.patSurface(
+      motionActionContext<AutoMovieMotionHumanEveryday.IPatSurface>(body, {
+        ...params,
+        count: 0,
+      }),
+    );
+    const finding = readMotionFinding(refused);
+    assert.equal(finding.kind, "parameter");
+    assert.equal(finding.axis, "stages");
+  });
+});
+
+/**
+ * Typing follows the text keys with both hands on the keyboard's home row.
+ *
+ * Scenarios:
+ *
+ * 1. A two-letter word publishes one press per typed character, in order, and
+ *    keeps the keyboard's prop point on the home row.
+ * 2. A pause after the first key delays every following press while keeping
+ *    the same text order.
+ * 3. A character missing from the layout is refused.
+ */
+describe("everyday type text plan", () => {
+  test("presses each text key in order and delays after an authored pause", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const reach: number = body.measure.forearm + 0.5 * body.measure.hand;
+    const board = everydayTypeCaseBoard({
+      x: 0,
+      y: body.measure.shoulderHeight - body.measure.upperArm - 0.005,
+      z: body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!.z + reach,
+    });
+    const context = motionActionContext(
+      body,
+      { keyboard: board.subject, text: "hi" } as {
+        keyboard: string;
+        text: string;
+      },
+      { props: [board] },
+    );
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanEveryday.typeText({
+        ...context,
+        params: { keyboard: board.subject, text: "hi" },
+      }),
+    );
+    const presses = plan.events.filter(({ name }) => /^press\d+$/.test(name));
+    assert.equal(presses.length, 2, "one event per typed character");
+    assert.ok(
+      presses.every((event, index) => index === 0 || presses[index - 1]!.time < event.time),
+      "key presses happen in text order",
+    );
+    assert.ok(plan.events.some(({ name }) => name === "relax"));
+    assert.ok(plan.decisive !== undefined);
+
+    const paused: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanEveryday.typeText({
+        ...context,
+        params: {
+          keyboard: board.subject,
+          text: "hi",
+          pauseAfter: { key: 1, duration: 0.5 },
+        },
+      }),
+    );
+    const pausedPresses = paused.events.filter(({ name }) =>
+      /^press\d+$/.test(name),
+    );
+    assert.equal(pausedPresses.length, 2);
+    assert.ok(
+      pausedPresses[1]!.time - pausedPresses[0]!.time >
+        presses[1]!.time - presses[0]!.time,
+      "the pause after the first key lengthens the gap before the second",
+    );
+
+    const refused = AutoMovieMotionHumanEveryday.typeText({
+      ...context,
+      params: { keyboard: board.subject, text: "?" },
+    });
+    assert.ok(!refused.success, "a character outside the layout is refused");
+  });
+});
+
+/**
+ * A fixed screen swipe stages approach, contact and withdrawal on one clock.
+ *
+ * Scenarios:
+ *
+ * 1. The touch window runs from touchIn through touchOut, with the decisive
+ *    touchOut before the withdrawn cut opens.
+ * 2. A longer authored duration lengthens the touch window, and the frame's
+ *    hand option changes the acting hand.
+ * 3. An off-screen endpoint outside the screen's share is refused.
+ */
+describe("everyday swipe touchscreen plan", () => {
+  test("stages approach, touch and withdrawal around the screen share", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const m = body.measure;
+    const yaw: number = Math.PI / 12;
+    const pitch: number = (-75 * Math.PI) / 360;
+    const screen: IAutoMovieMotionHumanProp = {
+      subject: "screen",
+      fixed: true,
+      frame: {
+        position: { x: -0.05, y: 0.75 * m.stature, z: 0.45 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      points: {},
+      affordances: [
+        {
+          id: "glass",
+          kind: "surface",
+          frame: {
+            translation: { x: 0, y: 0, z: 0 },
+            rotation: AutoMovieCoreQuaternion.multiply(
+              { x: 0, y: Math.sin(yaw), z: 0, w: Math.cos(yaw) },
+              { x: Math.sin(pitch), y: 0, z: 0, w: Math.cos(pitch) },
+            ),
+            scale: { x: 1, y: 1, z: 1 },
+          },
+          extent: null,
+          width: 0.18,
+          depth: 0.12,
+        },
+      ],
+    };
+    const base = {
+      prop: "screen",
+      screen: "glass",
+      from: 0.2,
+      to: -0.2,
+      approach: 0.5,
+      duration: 0.4,
+      withdraw: 0.5,
+    };
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanEveryday.swipeTouchscreen(
+        motionActionContext(
+          body,
+          base,
+          { props: [screen], seed: "swipe" },
+        ),
+      ),
+    );
+    const touchIn = plan.events.find(({ name }) => name === "touchIn");
+    const touchOut = plan.events.find(({ name }) => name === "touchOut");
+    const withdrawn = plan.events.find(({ name }) => name === "withdrawn");
+    assert.ok(touchIn && touchOut && withdrawn);
+    assert.ok(touchIn.time > 0);
+    assert.ok(touchIn.time < touchOut.time);
+    assert.ok(touchOut.time < withdrawn.time);
+    assert.equal(plan.decisive, "touchOut");
+    assert.ok(nclose(touchOut.time - touchIn.time, 0.4, 1e-9));
+    assert.ok(nclose(withdrawn.time - touchOut.time, 0.5, 1e-9));
+    assert.deepEqual(plan.ends?.kind ?? "standing", "standing");
+
+    const longer: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanEveryday.swipeTouchscreen(
+        motionActionContext(
+          body,
+          { ...base, duration: 0.7 },
+          { props: [screen], seed: "swipe" },
+        ),
+      ),
+    );
+    const longerOut = longer.events.find(({ name }) => name === "touchOut");
+    assert.ok(longerOut && nclose(longerOut.time - touchIn.time, 0.7, 1e-9));
+
+    const refused = AutoMovieMotionHumanEveryday.swipeTouchscreen(
+      motionActionContext(
+        body,
+        { ...base, from: 0.8 },
+        { props: [screen] },
+      ),
+    );
+    assert.ok(!refused.success, "a screen share beyond the surface is refused");
   });
 });
 

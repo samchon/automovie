@@ -10,4 +10,4 @@ apparatusTrampolineBounce maps authored bed, stiffness, keep, push, apex, count 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanApparatus.trampolineBounce declares: Bounces on a trampoline through apparatusTrampolineBounce, which builds repeated AutoMovieMotionHumanFlight.takeoff and arc operations into the bed and finishes with Flight.land over the authored count and phases to return the prepared result. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+The public SDK test `trampolineBounce publishes ordered flights and keeps both feet on the bed` in `packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanApparatus.test.ts` drives two bounces on a staged bed and expects ordered takeoff, apex and touchdown cues, terminal both-foot bearing on the bed prop, a stanceFoot recovery cut and an end refusal for a truncated seconds; the compiler currently stops at `phases[0].length.operation: the compiler has no law that times "flightTakeoff" yet`.

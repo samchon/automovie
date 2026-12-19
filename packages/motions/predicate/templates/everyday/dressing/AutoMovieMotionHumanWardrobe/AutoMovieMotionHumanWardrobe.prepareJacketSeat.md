@@ -10,4 +10,4 @@ AutoMovieMotionHumanWardrobe.prepareJacketSeat forwards to declareJacketSeat, wh
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanWardrobe.prepareJacketSeat declares: Returns an IAutoMovieMotionHumanPartCustodyPlace declaration from src/internal/wardrobe/declareJacketSeat.ts#declareJacketSeat for the held jacket, carrying hand and start/worn/end instants; the Motion compiler places the wear socket. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+The public SDK test `prepareJacketSeat declares a collar placement on the chosen hand and instants` in `packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts` calls `AutoMovieMotionHumanWardrobe.prepareJacketSeat` and verifies a custodyPlace carrying the prop, chosen hand, start/worn/end instant names, wear via, chest link target and offset collar, plus the right-hand default and an option-changed placement.

@@ -10,5 +10,4 @@ AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee calls seatedAnkleCross,
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-
-AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee declares resting one ankle across the opposite knee and returning it to the floor while the seat and opposite foot keep their supports; no valid public SDK feature-promise test currently exercises it, so its promise and shared-law checks remain open.
+The public SDK test `Preserve authored cues and chair support for seated continuations` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions.test.ts` drives `AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee` from a seated entry, verifying ankleContact/ankleRelease/footDown order and timing, the right ankle lifting toward the left knee and returning to its entry plant, seat and left-foot supports held throughout, the sit acceptance and rise cut at footDown, and a negative hold refused on phases[1].length.

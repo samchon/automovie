@@ -10,5 +10,4 @@ AutoMovieMotionHumanSeatedTransitions.shift delegates to seatedShift, which comp
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-
-AutoMovieMotionHumanSeatedTransitions.shift declares shifting one place along the current stationary seat with optional authored seatOff, seatContact and total seconds; no valid public SDK feature-promise test currently exercises it, so its promise and shared-law checks remain open.
+The public SDK test `Preserve authored cues and chair support for seated continuations` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions.test.ts` drives `AutoMovieMotionHumanSeatedTransitions.shift` with authored and omitted seconds, checking continuous seat support, family and decisive seatContact, authored seatOff and seatContact cue times, seatContact opening the rise cut, a positive measured duration for unstated seconds, and a farther shift taking longer than a shorter measured one.

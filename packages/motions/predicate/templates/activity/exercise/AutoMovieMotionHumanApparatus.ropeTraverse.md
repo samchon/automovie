@@ -10,4 +10,4 @@ apparatusRopeTraverse wraps the authored holds, body, seconds and hold data in a
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanApparatus.ropeTraverse declares: Traverses named rope holds through apparatusRopeTraverse, declaring an AutoMovieMotionHumanBase.climb along a hands route over traverse and settle phases and returning the prepared traverse. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+The public SDK test `ropeTraverse transfers hand over hand and keeps the final grip through its hold` in `packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanApparatus.test.ts` drives a hanging right-hand grip across fixed bar points, verifies release1 and grasp2 and settle at the authored transfer, the new left-hand grip keeping the second point through settle at the hanging end, the hold option lengthening the final hang, and zero seconds refused on end.

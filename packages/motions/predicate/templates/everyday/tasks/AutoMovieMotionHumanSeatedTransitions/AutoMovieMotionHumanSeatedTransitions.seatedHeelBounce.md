@@ -10,5 +10,4 @@ AutoMovieMotionHumanSeatedTransitions.seatedHeelBounce calls seatedHeelBounce, w
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-
-AutoMovieMotionHumanSeatedTransitions.seatedHeelBounce declares raising and returning one heel for a stated beat count while seated and keeping the other foot planted; no valid public SDK feature-promise test currently exercises it, so its promise and shared-law checks remain open.
+The public SDK test `Preserve authored cues and chair support for seated continuations` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions.test.ts` drives `AutoMovieMotionHumanSeatedTransitions.seatedHeelBounce` with three left-foot beats at an authored cadence, verifying heelPeak and heelDown ordering and the beat end, the left ball rolling while seat and right-foot supports hold, the heelDown rise cut, and the entered seated base preserved.

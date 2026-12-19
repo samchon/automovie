@@ -10,4 +10,4 @@ AutoMovieMotionHumanWardrobe.dressHat calls wardrobeHeadwear with the hat kind, 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanWardrobe.dressHat declares: Returns the prepared hat-wearing action from src/internal/wardrobe/wardrobeHeadwear.ts#wardrobeHeadwear with item "hat" for the held hat, hand and manner, composing headwear declarations for the Motion compiler. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+The public SDK test `dressHat and dressGlasses transfer a held prop to the head at stroke` in `packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts` drives `AutoMovieMotionHumanWardrobe.dressHat` with right-held hat geometry including a brim, verifying dress family and stroke decision, ready/strokeStart/stroke/relax ordering, the right grip ending at stroke, one crown wear starting at stroke, stand and walk cuts at relax, and an unheld hat refused as participant.

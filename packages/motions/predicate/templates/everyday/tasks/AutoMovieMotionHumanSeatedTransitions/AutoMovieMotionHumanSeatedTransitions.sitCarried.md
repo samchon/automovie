@@ -10,5 +10,4 @@ AutoMovieMotionHumanSeatedTransitions.sitCarried delegates to everydaySit with t
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-
-AutoMovieMotionHumanSeatedTransitions.sitCarried declares mounting a high or astride seat, including a moving carrier seat, and ending seated; no valid public SDK feature-promise test currently exercises it, so its promise and shared-law checks remain open.
+The public SDK test `mounts a raised carrier seat and refuses a distant seat` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions.test.ts` drives `AutoMovieMotionHumanSeatedTransitions.sitCarried` on an ordinary fixed seat and a raised seat owned by a moving carrier, checking ends seated, decisive seatContact before seated and the action end, seat bearing on the ground for the fixed seat or on the carrier prop from seatContact through the end, both fixed-seat foot plants, and refusal of a distant seat as a reach finding on contacts[2].target.

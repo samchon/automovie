@@ -10,4 +10,4 @@ AutoMovieMotionHumanTextile.foldTowel calls handleTextile with the authored stro
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanTextile.foldTowel declares: Composes the towel grasp, lift and fold strokes through src/internal/textile-actions/handleTextile.ts#handleTextile with the authored course, landmark events lifted and folded, and decisive folded for the Motion compiler. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+The public SDK test `folds a towel with two native material grips through lift and lay` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTextile.test.ts` stages a towel with two named particles and drives `AutoMovieMotionHumanTextile.foldTowel` through lift and fold strokes, expecting grasped/lifted/folded/released cues, both hand material grips spanning the fold and a moved destination changing tracks; the compiler currently stops at `target: a material particle has no named grip site`.
