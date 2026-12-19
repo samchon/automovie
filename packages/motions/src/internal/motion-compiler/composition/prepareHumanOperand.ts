@@ -117,6 +117,7 @@ import { prepareFollow } from "../physics/prepareFollow";
 import { prepareTumble } from "../physics/prepareTumble";
 import { prepareAim } from "../reach/prepareAim";
 import { entersOneFooted } from "./entersOneFooted";
+import { addressOperandFindings } from "./addressOperandFindings";
 import { holdsEntryProp } from "./holdsEntryProp";
 import { humanOperandPath } from "./humanOperandPath";
 import { prepareEnteredStandingBase } from "./prepareEnteredStandingBase";
@@ -145,6 +146,11 @@ export function prepareHumanOperand<Instant extends string>(
     readonly context: IAutoMovieMotionHumanActionContext;
   },
 ): IAutoMovieMotionHumanAuthoring.IPartOutcome {
+  // An operation that reads only its props answers on their fields.
+  const own = <Value, Partial>(
+    result: IAutoMovieResult<Value, IAutoMovieMotionError, Partial>,
+  ): IAutoMovieResult<Value, IAutoMovieMotionError, Partial> =>
+    addressOperandFindings(path, result);
   if (operand === undefined)
     return refuseHumanMotion({
       kind: "parameter",
@@ -214,28 +220,28 @@ export function prepareHumanOperand<Instant extends string>(
       case "warpRoot":
         return prepareWarpRoot(context, phases, operand.props, path);
       case "reachLeg":
-        return reachLeg(context, { ...operand.props, phases });
+        return own(reachLeg(context, { ...operand.props, phases }));
       case "balanceLeanInto":
         return prepareBalanceLeanInto(context, phases, operand.props, path);
       case "answerForce":
         return prepareAnswerForce(context, phases, operand.props, path);
       case "meetingLink":
-        return readHumanMeetingLinkPart(context, { ...operand.props, phases });
+        return own(readHumanMeetingLinkPart(context, { ...operand.props, phases }));
       case "reachBoth": {
         const clock: IAutoMovieMotionHumanPhases<Instant> = operand.clock ??
           phases;
         const props: typeof operand.props = operand.props;
-        return reachBoth(context, {
+        return own(reachBoth(context, {
           left: { ...props.left, phases: clock },
           right: { ...props.right, phases: clock },
-        });
+        }));
       }
       case "handFasten":
-        return prepareHumanHandFasten(context, { ...operand.props, phases });
+        return own(prepareHumanHandFasten(context, { ...operand.props, phases }));
       case "handSeparatingZip":
-        return prepareHumanSeparatingZip(context, { ...operand.props, phases });
+        return own(prepareHumanSeparatingZip(context, { ...operand.props, phases }));
       case "custodyRegrip":
-        return custodyRegrip(context, { ...operand.props, phases });
+        return own(custodyRegrip(context, { ...operand.props, phases }));
       case "custodyBend":
         return prepareCustodyBend(context, phases, operand.props, path);
       case "custodyTool":
@@ -243,48 +249,48 @@ export function prepareHumanOperand<Instant extends string>(
       case "custodyTransfer":
         return prepareCustodyTransfer(context, phases, operand.props, path);
       case "custodyJuggle":
-        return prepareCustodyJuggle(
+        return own(prepareCustodyJuggle(
           context,
           { ...operand.props, phases },
           ballistic,
-        );
+        ));
       case "gripDriveTool":
-        return gripDriveTool(context, { ...operand.props, phases });
+        return own(gripDriveTool(context, { ...operand.props, phases }));
       case "trunkLean":
-        return prepareTrunkLean(context, {
+        return own(prepareTrunkLean(context, {
           ...operand.props,
           phases,
-        });
+        }));
       case "footSlide":
-        return footSlide(context, { ...operand.props, phases });
+        return own(footSlide(context, { ...operand.props, phases }));
       case "custodyPush":
-        return prepareCustodyPush(context, { ...operand.props, phases });
+        return own(prepareCustodyPush(context, { ...operand.props, phases }));
       case "footwork":
-        return baseFootwork(context, { ...operand.props, phases });
+        return own(baseFootwork(context, { ...operand.props, phases }));
       case "balanceKeep":
         return prepareBalanceKeep(context, phases, operand.props, path);
       case "bearingBear":
-        return bearingBear(context, { ...operand.props, phases });
+        return own(bearingBear(context, { ...operand.props, phases }));
       case "trunkTurn":
-        return prepareTrunkTurn(context, {
+        return own(prepareTrunkTurn(context, {
           ...operand.props,
           phases,
-        });
+        }));
       case "stepOver":
-        return prepareStepOver(context, { ...operand.props, phases });
+        return own(prepareStepOver(context, { ...operand.props, phases }));
       case "roll":
-        return baseRoll(context, { ...operand.props, phases });
+        return own(baseRoll(context, { ...operand.props, phases }));
       case "ride":
-        return baseRide(context, { ...operand.props, phases });
+        return own(baseRide(context, { ...operand.props, phases }));
       case "custodyStrike":
-        return custodyStrike(context, { ...operand.props, phases });
+        return own(custodyStrike(context, { ...operand.props, phases }));
       case "trunkHead":
-        return prepareAuthoredHumanHeadPlacement(context, {
+        return own(prepareAuthoredHumanHeadPlacement(context, {
           ...operand.props,
           phases,
-        });
+        }));
       case "footBounce":
-        return footBounce(context, { ...operand.props, phases });
+        return own(footBounce(context, { ...operand.props, phases }));
       case "reachOpenPalmReturn": {
         const { target, setback, ...palm } = operand.props;
         const ready: number = phases.time(palm.time);
@@ -306,47 +312,47 @@ export function prepareHumanOperand<Instant extends string>(
         }), frame, distance);
       }
       case "stand":
-        return baseStand(context, { ...operand.props, phases });
+        return own(baseStand(context, { ...operand.props, phases }));
       case "lieOn":
-        return baseLieOn(context, { ...operand.props, phases });
+        return own(baseLieOn(context, { ...operand.props, phases }));
       case "climb":
-        return prepareBaseClimb(context, { ...operand.props, phases });
+        return own(prepareBaseClimb(context, { ...operand.props, phases }));
       case "stepClimb":
-        return prepareStairClimb(context, { ...operand.props, phases });
+        return own(prepareStairClimb(context, { ...operand.props, phases }));
       case "board":
-        return prepareStepBoard(context, { ...operand.props, phases });
+        return own(prepareStepBoard(context, { ...operand.props, phases }));
       case "crawlDown":
-        return prepareBaseCrawlDescent(context, { ...operand.props, phases });
+        return own(prepareBaseCrawlDescent(context, { ...operand.props, phases }));
       case "fly":
-        return baseFly(context, { ...operand.props, phases });
+        return own(baseFly(context, { ...operand.props, phases }));
       case "custodyCradle":
-        return prepareCustodyCradle(context, { ...operand.props, phases });
+        return own(prepareCustodyCradle(context, { ...operand.props, phases }));
       case "standUp":
-        return baseStandUp(context, { ...operand.props, phases });
+        return own(baseStandUp(context, { ...operand.props, phases }));
       case "stepShuffle":
-        return stepShuffleResult(context, { ...operand.props, phases });
+        return own(stepShuffleResult(context, { ...operand.props, phases }));
       case "reachStrike":
-        return reachStrike(context, { ...operand.props, phases });
+        return own(reachStrike(context, { ...operand.props, phases }));
       case "bearingCompress":
-        return bearingCompress(context, { ...operand.props, phases });
+        return own(bearingCompress(context, { ...operand.props, phases }));
       case "custodyLoose":
-        return custodyLoose(context, { ...operand.props, phases });
+        return own(custodyLoose(context, { ...operand.props, phases }));
       case "scoot":
-        return baseScoot(context, { ...operand.props, phases });
+        return own(baseScoot(context, { ...operand.props, phases }));
       case "swim":
-        return prepareBaseSwim(context, { ...operand.props, phases });
+        return own(prepareBaseSwim(context, { ...operand.props, phases }));
       case "kneel":
-        return baseKneel(context, { ...operand.props, phases });
+        return own(baseKneel(context, { ...operand.props, phases }));
       case "standingEntry":
-        return prepareEnteredStandingBase(context, {
+        return own(prepareEnteredStandingBase(context, {
           ...operand.props,
           phases,
-        });
+        }));
       case "stanceSupport": {
-        const outcome: ReturnType<typeof prepareBaseSupport> = prepareBaseSupport(
+        const outcome: ReturnType<typeof prepareBaseSupport> = own(prepareBaseSupport(
           context,
           operand.props,
-        );
+        ));
         if (!outcome.success) return outcome;
         const defaults: typeof operand.defaults = operand.defaults;
         return defaults === undefined
@@ -360,17 +366,17 @@ export function prepareHumanOperand<Instant extends string>(
             };
       }
       case "brace":
-        return baseBrace(
+        return own(baseBrace(
           context,
           { ...operand.props, phases },
           operand.anticipation,
-        );
+        ));
       case "glide":
-        return baseGlide(context, { ...operand.props, phases });
+        return own(baseGlide(context, { ...operand.props, phases }));
       case "follow":
         return prepareFollow(context, phases, operand.props, path);
       case "walkSchedule": {
-        const walked = bindWalkRoute(operand.props)(context);
+        const walked = own(bindWalkRoute(operand.props)(context));
         if (!walked.success && walked.value === null) return { ...walked, value: null };
         const { phases: clock, base } = walked.value!;
         if (clock.end !== phases.end)
@@ -384,13 +390,13 @@ export function prepareHumanOperand<Instant extends string>(
         return { ...walked, value: base };
       }
       case "flightBounce":
-        return prepareFlightBounce(context, { ...operand.props, phases });
+        return own(prepareFlightBounce(context, { ...operand.props, phases }));
       case "flightImpact":
-        return prepareFlightImpact(context, { ...operand.props, phases });
+        return own(prepareFlightImpact(context, { ...operand.props, phases }));
       case "flightLeap":
-        return prepareFlightLeap(context, { ...operand.props, phases });
+        return own(prepareFlightLeap(context, { ...operand.props, phases }));
       case "flightTether":
-        return prepareFlightTether(context, { ...operand.props, phases });
+        return own(prepareFlightTether(context, { ...operand.props, phases }));
       case "flightLand":
         return prepareFlightLand(context, phases, operand.props, path);
       case "flightFall":
@@ -419,37 +425,37 @@ export function prepareHumanOperand<Instant extends string>(
         );
       }
       case "travel":
-        return prepareBaseTravel(context, { ...operand.props, phases });
+        return own(prepareBaseTravel(context, { ...operand.props, phases }));
       case "stepLocomote":
-        return stepLocomote(context, { ...operand.props, phases });
+        return own(stepLocomote(context, { ...operand.props, phases }));
       case "reachPoint":
-        return reachPoint(context, { ...operand.props, phases });
+        return own(reachPoint(context, { ...operand.props, phases }));
       case "traceSwipe":
-        return prepareTraceSwipe(context, { ...operand.props, phases });
+        return own(prepareTraceSwipe(context, { ...operand.props, phases }));
       case "swing":
-        return prepareBaseHangingSwing(context, { ...operand.props, phases });
+        return own(prepareBaseHangingSwing(context, { ...operand.props, phases }));
       case "hang":
-        return baseHang(context, { ...operand.props, phases });
+        return own(baseHang(context, { ...operand.props, phases }));
       case "handClose":
         return prepareHumanClosure(context, phases, operand, path);
       case "reachOverHead":
-        return prepareHumanReachOverHead(context, { ...operand.props, phases });
+        return own(prepareHumanReachOverHead(context, { ...operand.props, phases }));
       case "reachThread":
-        return prepareHumanReachThread(context, { ...operand.props, phases });
+        return own(prepareHumanReachThread(context, { ...operand.props, phases }));
       case "custodyGive":
-        return custodyGive(context, { ...operand.props, phases });
+        return own(custodyGive(context, { ...operand.props, phases }));
       case "custodyReceive":
-        return custodyReceive(context, { ...operand.props, phases });
+        return own(custodyReceive(context, { ...operand.props, phases }));
       case "custodyLaunch":
-        return custodyLaunch(context, { ...operand.props, phases });
+        return own(custodyLaunch(context, { ...operand.props, phases }));
       case "handShape":
-        return handShape(context, { ...operand.props, phases });
+        return own(handShape(context, { ...operand.props, phases }));
       case "traceAlong":
-        return prepareTraceAlong(context, { ...operand.props, phases });
+        return own(prepareTraceAlong(context, { ...operand.props, phases }));
       case "custodyPlace":
-        return custodyPlace(context, { ...operand.props, phases });
+        return own(custodyPlace(context, { ...operand.props, phases }));
       case "custodyMove":
-        return custodyMove(context, { ...operand.props, phases });
+        return own(custodyMove(context, { ...operand.props, phases }));
       case "moveHeld": {
         const { context: owner, prop, axis, side }: typeof operand.held = operand.held;
         const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(
@@ -462,30 +468,30 @@ export function prepareHumanOperand<Instant extends string>(
         );
         if (!held.success) return held;
         const { support, ...path }: typeof operand.props = operand.props;
-        return custodyMove(context, {
+        return own(custodyMove(context, {
           ...path, phases, prop, lead: held.value,
           ...(support === undefined ? {} : {
             support: { ...support, side: held.value === "left" ? "right" : "left" },
           }),
-        });
+        }));
       }
       case "custodyShare":
-        return prepareCustodyShareResult(context, { ...operand.props, phases });
+        return own(prepareCustodyShareResult(context, { ...operand.props, phases }));
       case "handDriveHeld":
-        return handDriveHeld(context, { ...operand.props, phases });
+        return own(handDriveHeld(context, { ...operand.props, phases }));
       case "lieDown":
-        return baseLieDown(context, { ...operand.props, phases });
+        return own(baseLieDown(context, { ...operand.props, phases }));
       case "support":
-        return prepareBaseSupport(context, { ...operand.props, phases });
+        return own(prepareBaseSupport(context, { ...operand.props, phases }));
       case "poseKeys":
-        return preparePoseKeys(context, { ...operand.props, phases });
+        return own(preparePoseKeys(context, { ...operand.props, phases }));
       case "drive":
         return prepareHumanDriveKeys(context, phases, operand.props, path);
       case "add": {
-        const result: ReturnType<typeof preparePoseAdd> = preparePoseAdd(context, {
+        const result: ReturnType<typeof preparePoseAdd> = own(preparePoseAdd(context, {
           ...operand.props,
           phases,
-        });
+        }));
         if (!result.success) return result;
         const defaults: typeof operand.defaults = operand.defaults;
         return defaults === undefined
@@ -499,21 +505,21 @@ export function prepareHumanOperand<Instant extends string>(
             };
       }
       case "of":
-        return prepareRepeatedStroke(context, {
+        return own(prepareRepeatedStroke(context, {
           ...operand.props,
           phases,
-        });
+        }));
       case "handSequence":
-        return prepareHumanHandSequence(context, { ...operand.props, phases });
+        return own(prepareHumanHandSequence(context, { ...operand.props, phases }));
       case "reachFace":
-        return prepareHumanReachFace(context, { ...operand.props, phases });
+        return own(prepareHumanReachFace(context, { ...operand.props, phases }));
       case "custodyCarry":
-        return prepareCustodyCarry(context, { ...operand.props, phases });
+        return own(prepareCustodyCarry(context, { ...operand.props, phases }));
       case "trunkCrouch":
-        return prepareTrunkCrouch(context, {
+        return own(prepareTrunkCrouch(context, {
           ...operand.props,
           phases,
-        });
+        }));
       case "contact": {
         const props: typeof operand.props = operand.props;
         const { part: region, kind }: typeof props = props;
@@ -543,21 +549,21 @@ export function prepareHumanOperand<Instant extends string>(
         });
       }
       case "reachArm":
-        return reachArm(context, { ...operand.props, phases });
+        return own(reachArm(context, { ...operand.props, phases }));
       case "gripOn":
-        return gripOn(context, { ...operand.props, phases });
+        return own(gripOn(context, { ...operand.props, phases }));
       case "footPlant":
-        return prepareFootPlant(context, { ...operand.props, phases });
+        return own(prepareFootPlant(context, { ...operand.props, phases }));
       case "lookTilt":
-        return prepareHumanLookTilt(context, { ...operand.props, phases });
+        return own(prepareHumanLookTilt(context, { ...operand.props, phases }));
       case "lookAt":
-        return prepareHumanLookAt(context, { ...operand.props, phases });
+        return own(prepareHumanLookAt(context, { ...operand.props, phases }));
       case "gripDrive":
-        return prepareGripDrive(context, { ...operand.props, phases });
+        return own(prepareGripDrive(context, { ...operand.props, phases }));
       case "handBack":
-        return gripHandBack(context, { ...operand.props, phases });
+        return own(gripHandBack(context, { ...operand.props, phases }));
       case "tumble":
-        return prepareTumble(context, { ...operand.props, phases });
+        return own(prepareTumble(context, { ...operand.props, phases }));
       case "immersed":
         return prepareImmersed(context, phases, operand.props);
       case "pressSites":
