@@ -154,12 +154,9 @@ function prepareRoute(
       upward,
     );
     if (rise <= 0) return withContactWarnings(blocked, handFrame, crownFrame);
-    // The shell turns to its seated attitude on the way up, in front of the
-    // head, so it crosses over the crown level: a turn during the traverse
-    // tips its rim into the head it is passing over.
     raised = {
       position: AutoMovieCoreVector3.addScaled(entry.position, upward, rise),
-      rotation: lifted.rotation,
+      rotation: entry.rotation,
     };
     // A route that fails is refused where it fails, not where the straight
     // lift did.
