@@ -1,15 +1,18 @@
 import type { ModelFormCache } from "../model-compiler/ModelFormCache";
+import type { ModelTable } from "../model-compiler/ModelTable";
 import type { IEnvironmentDrafted } from "./IEnvironmentDrafted";
 import type { IEnvironmentRun } from "./IEnvironmentRun";
-import type { IEnvironmentTable } from "./IEnvironmentTable";
 
 /** What one compilation computed, for the next one to take where nothing changed. */
 export interface IEnvironmentMemory {
   /** The environment's id and seed that the runs were made under, if any. */
   scope: IEnvironmentMemory.IScope | null;
 
-  /** The drafts under their contents. */
-  drafts: IEnvironmentTable<IEnvironmentDrafted>;
+  /**
+   * The drafts under their contents, a supplied model compared by identity
+   * ({@link holdSuppliedEnvironmentModel}).
+   */
+  drafts: ModelTable<IEnvironmentDrafted>;
 
   /** Results by their key. */
   runs: Map<string, IEnvironmentRun>;

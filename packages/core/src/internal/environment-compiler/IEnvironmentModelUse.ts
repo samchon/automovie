@@ -7,7 +7,7 @@ export interface IEnvironmentModelUse {
   /** The source, with a declaration's id left out, as the entry gives it. */
   readonly source: IAutoMovieEnvironmentModelSource;
 
-  /** The source's {@link hashEnvironmentValue}. */
+  /** The source's hash, as the memory's tables fold it. */
   readonly hash: number;
 
   /** What the source reads as. */

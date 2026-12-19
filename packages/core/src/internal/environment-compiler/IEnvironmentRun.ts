@@ -2,7 +2,10 @@ import type { IEnvironmentFinding } from "./IEnvironmentFinding";
 
 /** A step once run, with everything its result was computed from. */
 export interface IEnvironmentRun {
-  /** What the step was made from, as {@link sameEnvironmentValue} compares it. */
+  /**
+   * What the step was made from, as `sameModelValue` compares it with a
+   * supplied model by identity.
+   */
   readonly source: unknown;
 
   /** The keys it read. */

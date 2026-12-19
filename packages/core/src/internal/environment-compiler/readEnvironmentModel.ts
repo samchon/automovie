@@ -8,15 +8,13 @@ import type {
 
 import type { IModelCompilation } from "../model-compiler/IModelCompilation";
 import type { ModelFormCache } from "../model-compiler/ModelFormCache";
+import type { ModelTable } from "../model-compiler/ModelTable";
 import { compileModelDeclaration } from "../model-compiler/compileModelDeclaration";
 import { publishCompiledModel } from "../model-compiler/publishCompiledModel";
 import { modelRestParts } from "../model-rest-geometry/modelRestParts";
 import { modelRestPartsExtent } from "../model-rest-geometry/modelRestPartsExtent";
 import type { IEnvironmentModelUse } from "./IEnvironmentModelUse";
 import type { IEnvironmentModeled } from "./IEnvironmentModeled";
-import type { IEnvironmentTable } from "./IEnvironmentTable";
-import { hashEnvironmentValue } from "./hashEnvironmentValue";
-import { internEnvironmentValue } from "./internEnvironmentValue";
 
 /**
  * Compile or read one model source, once for equal sources.
@@ -27,7 +25,7 @@ import { internEnvironmentValue } from "./internEnvironmentValue";
  * @param source Where the model comes from.
  */
 export function readEnvironmentModel(
-  models: IEnvironmentTable<IEnvironmentModeled>,
+  models: ModelTable<IEnvironmentModeled>,
   used: IEnvironmentModelUse[],
   forms: ModelFormCache,
   source: IAutoMovieEnvironmentModelSource,
@@ -37,16 +35,15 @@ export function readEnvironmentModel(
     source.type === "compiled"
       ? source
       : { ...source, declaration: { ...source.declaration, id: SHARED } };
-  const hash: number = hashEnvironmentValue(key);
-  const modeled: IEnvironmentModeled = internEnvironmentValue(
-    models,
-    key,
-    hash,
-    (): IEnvironmentModeled =>
+  const hash: number = models.hash(key);
+  let modeled: IEnvironmentModeled | undefined = models.find(key, hash)?.value;
+  if (modeled === undefined) {
+    modeled =
       source.type === "compiled"
         ? measure(source.model)
-        : compile(source.declaration, forms),
-  );
+        : compile(source.declaration, forms);
+    models.add(key, hash, modeled);
+  }
   used.push({ source: key, hash, modeled });
   return modeled;
 }

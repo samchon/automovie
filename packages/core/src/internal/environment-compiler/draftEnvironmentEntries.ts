@@ -4,6 +4,7 @@ import type {
   IAutoMovieEnvironmentModelSource,
 } from "@automovie/interface";
 
+import { ModelTable } from "../model-compiler/ModelTable";
 import type { IEnvironmentDraft } from "./IEnvironmentDraft";
 import type { IEnvironmentDrafted } from "./IEnvironmentDrafted";
 import type { IEnvironmentFinding } from "./IEnvironmentFinding";
@@ -11,13 +12,9 @@ import type { IEnvironmentMemory } from "./IEnvironmentMemory";
 import type { IEnvironmentModel } from "./IEnvironmentModel";
 import type { IEnvironmentModelUse } from "./IEnvironmentModelUse";
 import type { IEnvironmentModeled } from "./IEnvironmentModeled";
-import type { IEnvironmentTable } from "./IEnvironmentTable";
 import { createEnvironmentError } from "./createEnvironmentError";
-import { createEnvironmentTable } from "./createEnvironmentTable";
 import { draftEnvironmentContent } from "./draftEnvironmentContent";
-import { findEnvironmentValue } from "./findEnvironmentValue";
-import { hashEnvironmentValue } from "./hashEnvironmentValue";
-import { internEnvironmentValue } from "./internEnvironmentValue";
+import { holdSuppliedEnvironmentModel } from "./holdSuppliedEnvironmentModel";
 import { readEnvironmentModel } from "./readEnvironmentModel";
 
 /**
@@ -36,23 +33,27 @@ export function draftEnvironmentEntries(
   memory: IEnvironmentMemory,
   errors: IAutoMovieArchetypeError[],
 ): Map<string, IEnvironmentDrafted> {
-  const drafts: IEnvironmentTable<IEnvironmentDrafted> = createEnvironmentTable();
-  const models: IEnvironmentTable<IEnvironmentModeled> = createEnvironmentTable();
-  for (const bucket of memory.drafts.buckets.values())
-    for (const { value: prior } of bucket)
-      for (const { source, hash, modeled } of prior.models)
-        internEnvironmentValue(models, source, hash, (): IEnvironmentModeled => modeled);
+  const drafts: ModelTable<IEnvironmentDrafted> = new ModelTable(
+    holdSuppliedEnvironmentModel,
+  );
+  const models: ModelTable<IEnvironmentModeled> = new ModelTable(
+    holdSuppliedEnvironmentModel,
+  );
+  for (const { value: prior } of memory.drafts.entries())
+    for (const { source, hash, modeled } of prior.models)
+      if (models.find(source, hash) === undefined)
+        models.add(source, hash, modeled);
   const byEntry: Map<string, IEnvironmentDrafted> = new Map();
   for (const entry of entries) {
     const { content } = entry;
-    const hash: number = hashEnvironmentValue(content);
-    const drafted: IEnvironmentDrafted = internEnvironmentValue(
-      drafts,
+    const hash: number = drafts.hash(content);
+    const known: IEnvironmentDrafted | undefined = drafts.find(
       content,
       hash,
-      (): IEnvironmentDrafted =>
-        findEnvironmentValue(memory.drafts, content, hash) ?? draft(entry),
-    );
+    )?.value;
+    const drafted: IEnvironmentDrafted =
+      known ?? memory.drafts.find(content, hash)?.value ?? draft(entry);
+    if (known === undefined) drafts.add(content, hash, drafted);
     byEntry.set(entry.id, drafted);
     for (const finding of drafted.findings)
       errors.push(
