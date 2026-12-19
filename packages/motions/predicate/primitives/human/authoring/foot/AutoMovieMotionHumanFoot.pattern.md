@@ -10,4 +10,4 @@ It calls declareFootPattern, which only cycles the authored pattern rows by lead
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanFoot.pattern declares: It returns the footfall steps and swing lift of a repeating footprint pattern beside the entered footprints, as footwork data the Motion compiler solves on the actual stance. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanFoot.pattern declares: It returns the footfall steps and swing lift of a repeating footprint pattern beside the entered footprints, as footwork data the Motion compiler solves on the actual stance. The public SDK test packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanFoot.test.ts ("AutoMovieMotionHumanFoot declarations", "pattern lays the lead footfall with its clearance") compiles AutoMovieMotionHumanBase.footwork with AutoMovieMotionHumanFoot.pattern for left and right leads and two clearances, checks the leading swing, planted trail foot, clearance scaling, and shared verdicts and determinism.

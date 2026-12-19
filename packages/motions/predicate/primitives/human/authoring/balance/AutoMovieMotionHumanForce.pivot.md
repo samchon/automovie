@@ -10,4 +10,4 @@ The function only destructures start and end from the authored pivot props and a
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanForce.pivot declares: It declares the drawn body's turn over the thrower's fulcrum as an answerForce operation with outcome drawn, start, end and the authored over fields naming thrower and meeting regions. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanForce.pivot declares: It declares the drawn body's turn over the thrower's fulcrum as an answerForce operation with outcome drawn, start, end and the authored over fields naming thrower and meeting regions. The public SDK test packages/motions/src/primitives/human/authoring/balance/AutoMovieMotionHumanForce.test.ts ("AutoMovieMotionHumanForce declarations", "pivot turns the drawn body over the thrower's fulcrum") compiles AutoMovieMotionHumanForce.pivot with a partner and checks that the drawn turn publishes its kuzushi and release events over the thrower's fulcrum.
