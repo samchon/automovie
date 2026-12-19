@@ -344,64 +344,70 @@ export namespace AutoMovieMotionEquine {
    * Fall from a canter or gallop onto one side, slide to a stop, lie still and
    * rise. Only a trained horse falls, and only onto prepared ground (American
    * Humane, guidelines for filmed media).
+   *
+   * No opened source times the roll onto the chest within the rise, so it is
+   * placed at the middle of the rise.
    */
   export function fall(
     props: IAutoMovieMotionEquine.IFall,
   ): IAutoMovieMotionMovementLeggedPose {
     const side: IAutoMovieMotionLegged.Posture =
       props.side === "left" ? "lieLeft" : "lieRight";
-    const landing = { from: props.trajectory.end, wait: props.still };
-    return {
-      type: "leggedPose",
+    return AutoMovieMotionCompiler.leggedSpans({
       entity: props.entity,
       table: props.table,
       body: props.body,
       ground: props.ground,
       trajectory: props.trajectory,
-      keys: [
-        { time: props.start, posture: "stand" },
-        { time: props.start + props.drop, posture: side, stop: true },
-        { time: landing.from + props.still, posture: side, stop: true },
-        { time: landing.from + landing.wait + props.rise * 0.5, posture: "lie" },
-        { time: landing.from + landing.wait + props.rise, posture: "stand", stop: true },
+      start: props.start,
+      spans: [
+        { type: "length", seconds: props.drop },
+        { type: "after", at: props.trajectory.end, wait: props.still },
+        { type: "length", seconds: props.rise },
       ],
-    };
+      keys: [
+        { span: 0, share: 0, posture: "stand" },
+        { span: 0, share: 1, posture: side, stop: true },
+        { span: 1, share: 1, posture: side, stop: true },
+        { span: 2, share: 0.5, posture: "lie" },
+        { span: 2, share: 1, posture: "stand", stop: true },
+      ],
+    });
   }
 
-  /** Rise from a side or the chest, as a newborn foal does. */
+  /**
+   * Rise from a side or the chest, as a newborn foal does.
+   *
+   * No opened source times the roll from a side onto the chest within the
+   * rise, so it is placed at the middle of the rise.
+   */
   export function rise(
     props: IAutoMovieMotionEquine.IRise,
   ): IAutoMovieMotionMovementLeggedPose {
-    return {
-      type: "leggedPose",
+    return AutoMovieMotionCompiler.leggedSpans({
       entity: props.entity,
       table: props.table,
       body: props.body,
       ground: props.ground,
-      keys: [
-        ...(props.side === undefined
-          ? []
+      start: props.start,
+      spans: [{ type: "after", at: props.end, wait: 0 }],
+      keys:
+        props.side === undefined
+          ? [
+              { span: 0, share: 0, posture: "lie", stop: true },
+              { span: 0, share: 1, posture: "stand", stop: true },
+            ]
           : [
               {
-                time: props.start,
-                posture:
-                  props.side === "left"
-                    ? ("lieLeft" as const)
-                    : ("lieRight" as const),
+                span: 0,
+                share: 0,
+                posture: props.side === "left" ? "lieLeft" : "lieRight",
                 stop: true,
               },
-            ]),
-        {
-          time:
-            props.side === undefined
-              ? props.start
-              : (props.start + props.end) / 2,
-          posture: "lie",
-          stop: props.side === undefined,
-        },
-        { time: props.end, posture: "stand", stop: true },
-      ],
-    };
+              { span: 0, share: 0.5, posture: "lie", stop: false },
+              { span: 0, share: 1, posture: "stand", stop: true },
+            ],
+    });
   }
 
   /** Kneel on both carpi over the planted hind hooves. */
@@ -700,25 +706,20 @@ export namespace AutoMovieMotionEquine {
   export function tie(
     props: IAutoMovieMotionEquine.ITie,
   ): IAutoMovieMotionMovementHitch {
-    const { start, pass = 4.65 / 2, locked, ...rope } = props;
-    const passes: Pick<
-      IAutoMovieMotionMovementHitch.IPass,
-      "carry" | "past" | "way"
-    >[] = [
-      { carry: "end", past: "anchor", way: "through" },
-      { carry: "end", past: "strands", way: "across" },
-      { carry: "end", past: "strands", way: "behind" },
-      { carry: "bight", past: "loop", way: "through" },
-    ];
-    if (locked) passes.push({ carry: "end", past: "bight", way: "through" });
-    return {
-      type: "hitch",
+    const { pass = 4.65 / 2, locked, ...rope } = props;
+    const lock: IAutoMovieMotionMovementHitch.IPaced["passes"] = locked
+      ? [{ carry: "end", past: "bight", way: "through" }]
+      : [];
+    return AutoMovieMotionCompiler.hitch({
       ...rope,
-      passes: passes.map((step, index: number): IAutoMovieMotionMovementHitch.IPass => ({
-        ...step,
-        start: start + index * pass,
-        end: start + (index + 1) * pass,
-      })),
-    };
+      pass,
+      passes: [
+        { carry: "end", past: "anchor", way: "through" },
+        { carry: "end", past: "strands", way: "across" },
+        { carry: "end", past: "strands", way: "behind" },
+        { carry: "bight", past: "loop", way: "through" },
+        ...lock,
+      ],
+    });
   }
 }

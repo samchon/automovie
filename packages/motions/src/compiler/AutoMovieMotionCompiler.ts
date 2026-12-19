@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionEquine,
+  IAutoMovieMotionMovementHitch,
   IAutoMovieMotionMovementLeggedPose,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -15,7 +16,9 @@ import type {
 } from "@automovie/interface";
 
 import { compileMotionProgram } from "../internal/motion-compiler/compileMotionProgram";
+import { compileHitchPasses } from "../internal/motion-compiler/movement/compileHitchPasses";
 import { compileLeggedPoseKeys } from "../internal/motion-compiler/movement/compileLeggedPoseKeys";
+import { compileLeggedSpanKeys } from "../internal/motion-compiler/movement/compileLeggedSpanKeys";
 import { compileHumanComposition } from "../internal/motion-compiler/composition/compileHumanComposition";
 import { compileMotionFilm } from "../internal/motion-compiler/film/compileMotionFilm";
 
@@ -30,6 +33,35 @@ export namespace AutoMovieMotionCompiler {
     program: IAutoMovieMotionEquine.PoseProgram,
   ): IAutoMovieMotionMovementLeggedPose {
     return compileLeggedPoseKeys(phases, program);
+  }
+
+  /**
+   * Expand an act laid out over consecutive spans into film-time keys.
+   *
+   * Each span lasts its seconds or ends a wait after a film second, and each
+   * key sits at its share of its span. This prepares the declaration only. It
+   * does not fit or play the pose.
+   *
+   * @param act The subject, the start, the spans and the keys at their shares.
+   * @returns The keyed postures, with the act's trajectory when it has one.
+   */
+  export function leggedSpans(
+    act: IAutoMovieMotionEquine.ISpans,
+  ): IAutoMovieMotionMovementLeggedPose {
+    return compileLeggedSpanKeys(act);
+  }
+
+  /**
+   * Time a hitch's passes one after another from its start, each taking the
+   * same seconds, in the order given.
+   *
+   * @param paced The rope, its start, the seconds of a pass and the passes.
+   * @returns The hitch with each pass's start and end.
+   */
+  export function hitch(
+    paced: IAutoMovieMotionMovementHitch.IPaced,
+  ): IAutoMovieMotionMovementHitch {
+    return compileHitchPasses(paced);
   }
 
   /**

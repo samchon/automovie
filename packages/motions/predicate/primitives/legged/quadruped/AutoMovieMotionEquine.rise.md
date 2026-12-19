@@ -6,7 +6,7 @@ Returns a legged-pose declaration rising from a side or the chest to a square st
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Creates literal shoulder keys with optional lie-side start, midpoint lie time and end stand from the authored instants and side, without fitting legs.
+Declares one span from the authored start to the authored end with posture keys at its shares: an optional lie-side start, the chest at the middle and the stand at the end; AutoMovieMotionCompiler.leggedSpans lays the key times, so the primitive computes no time and fits no legs.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
