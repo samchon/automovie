@@ -14,6 +14,7 @@ import type {
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
+import { prepareTrunkHeadHangingArms } from "../head-placement/prepareTrunkHeadHangingArms";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
@@ -65,10 +66,15 @@ import { prepareHumanTrunkCrouchRoom } from "./prepareHumanTrunkCrouchRoom";
  *   with `heels: "up"`); on `back` or `legs` given with a knee depth, which
  *   places the hips by the legs' geometry and plants both (fix: omit them, or
  *   give the depth in metres).
+ *
+ * A crouch an act recruits for its arms (`occupied`, the arms the act moves)
+ * keeps every other arm hanging as it did before the crouch, cleared of the
+ * lowered body (`prepareTrunkHeadHangingArms`), as an authored lean does.
  */
 export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrunk.ICrouch<Instant>,
+  occupied?: readonly AutoMovieHumanSide[],
 ): IAutoMovieResult<IHumanTrunkCrouchCandidate, IAutoMovieMotionError, null> {
   const timed: ReturnType<typeof prepareHumanTrunkInfluence> =
     prepareHumanTrunkInfluence(context, props);
@@ -321,6 +327,19 @@ export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
         fix: "crouch less deep, move the hips back with back, or give the depth as a knee flexion",
       }, context.offset + worst.time), timed, bent, initial, keys);
     }
+  }
+  if (occupied !== undefined) {
+    const hang: ReturnType<typeof prepareTrunkHeadHangingArms> =
+      prepareTrunkHeadHangingArms(context, occupied);
+    keys = {
+      ...keys,
+      value: keys.value.map(
+        (key: IHumanChangeKey): IHumanChangeKey => ({
+          ...key,
+          changed: hang(key.beneath, key.changed),
+        }),
+      ),
+    };
   }
   const trunk: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: prepareHumanTrunkChange(keys.value, influence.start, influence.end),

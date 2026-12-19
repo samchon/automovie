@@ -120,11 +120,11 @@ export function prepareReachRetreatedLower(
     // The prepared crouch, read where each goal arrives, keeps it within the
     // arm.
     const fitted: ReturnType<typeof prepareHumanTrunkCrouchCandidate<string>> =
-      prepareHumanTrunkCrouchCandidate(context, {
-        ...window,
-        depth: found,
-        pitch: 0,
-      });
+      prepareHumanTrunkCrouchCandidate(
+        context,
+        { ...window, depth: found, pitch: 0 },
+        [side],
+      );
     if (
       !fitted.success ||
       !reachesLowered(context, check, fitted.value.trunk, misses)
