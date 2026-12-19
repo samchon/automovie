@@ -10,4 +10,4 @@ AutoMovieMotionHumanPhases.span calls compiler-shared readHumanPhaseSpan, which 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPhases.span subtracts two named instants of a prepared phase clock. The public SDK test 'reads the elapsed span between named instants and the named pauses' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts verifies total, forward and reversed spans between named instants of a prepared sequence.
+AutoMovieMotionHumanPhases.span reads the seconds between two instants of a clock. The public SDK test packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts ("span reads the signed seconds between two instants of a clock, and pause names increasing seconds") asserts that on a clock with start and raise at 0 s, hold at 0.5 s and end at 1.25 s, start to end reads 1.25 s, raise to hold 0.5 s and end to raise -1.25 s.

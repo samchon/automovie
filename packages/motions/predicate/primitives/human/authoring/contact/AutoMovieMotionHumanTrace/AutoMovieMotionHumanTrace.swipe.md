@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Without a context it returns the `traceSwipe` declaration of a straight index-pad swipe on a screen; with a context it returns the Motion compiler's prepared part or refusal from `src/internal/motion-compiler/path/prepareTraceSwipe.ts#prepareTraceSwipe`.
+Motion primitive. Returns the traceSwipe declaration of an index-pad stroke over a named screen; the Motion compiler's traceSwipe operation places the pad and its contact when AutoMovieMotionCompiler.human compiles the action.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The immediate branch only wraps props as `traceSwipe`; the context branch delegates to the compiler's `prepareTraceSwipe` service, which converts the declared instants and calls `src/internal/trace-placement/prepareHumanTraceSwipe.ts#prepareHumanTraceSwipe`. The primitive itself calculates no path or time; the compiler service owns that preparation (compiler-service dependency remains with the Motion compiler owner).
+AutoMovieMotionHumanTrace.swipe wraps the caller's props as { type: "traceSwipe", props }; it reads no screen and places no pad.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanTrace.swipe: Motion primitive. Without a context it returns the `traceSwipe` declaration of a straight index-pad swipe on a screen; with a context it returns the Motion compiler's prepared part or refusal from `src/internal/motion-compiler/path/prepareTraceSwipe.ts#prepareTraceSwipe`. The public SDK test `packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.test.ts` ("A swipe puts the index pad on the screen") exercises `AutoMovieMotionHumanTrace.swipe` directly and asserts that A swipe puts the index pad on the screen.
+AutoMovieMotionHumanTrace.swipe slides the index pad across a screen between two shares of its width. The public SDK test packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.test.ts ("swipe declares an index-pad stroke whose compiled pad crosses the screen between its two shares with one bearing contact") compiles a swipe from 0.04/0.18 to -0.04/0.18 on a tablet turned 30 degrees and asserts one right-hand bear contact on the indexPadRight region against the tablet spanning the swipe to release instants, and that the shown index pad sits 40 mm right of the screen centre at the opening and 40 mm left at the closing, within the film site tolerance.

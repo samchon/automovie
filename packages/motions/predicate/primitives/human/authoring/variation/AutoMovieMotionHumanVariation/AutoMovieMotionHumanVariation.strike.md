@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns a scattered target declaration { type: "scattered", of, scatter: { type: "region", ...props } } for a frame target, or settles the strike tangent through src/internal/motion-compiler/variation/varyStrike.ts#varyStrike for the occurrence.
+Motion primitive. Returns the scattered frame target { type: "scattered", of, scatter: { type: "region", ...props } }; the Motion compiler's frame service draws where the strike lands when it places the target.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanVariation.strike emits the literal region scatter declaration when given a target, otherwise delegates to the Motion compiler's varyStrike service; tangent sampling and manner refusal stay in the compiler.
+AutoMovieMotionHumanVariation.strike wraps the region's target and the draw's props; it draws no offset and reads no manner.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.strike returns a scattered strike-region target declaration for a frame target or settles a strike tangent for an occurrence. The public SDK test 'draws a strike tangent within the region radius, at the centre without variation and refusing bad manner' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts verifies tangent placement within the region radius, zero scatter at centre and refusal of invalid manner input.
+AutoMovieMotionHumanVariation.strike lands a strike within a body region. The public SDK test packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts ("strike declares a region aim the compiler places within its radius, at the centre without manner variation") asserts the declaration and places it with AutoMovieMotionHumanFrame.prepareAt: without manner variation, or with a zero radius, it lands on the region's centre; with variation 1 it lands within the 0.2 m radius, at the same place for the same seed and elsewhere for another seed.

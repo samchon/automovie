@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Declares a variation profile query { type: "profile", props } or binds the cohort profile through src/compiler/AutoMovieMotionVariationCompiler.ts#AutoMovieMotionVariationCompiler.compile for the occurrence's body.
+Motion primitive. Declares a cohort profile query { type: "profile", props } or binds it through src/compiler/AutoMovieMotionVariationCompiler.ts#AutoMovieMotionVariationCompiler.compile for the performer's body.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanVariation.profile returns the literal profile query or dispatches it to AutoMovieMotionVariationCompiler, which invokes the Motion compiler's prepareVariationProfile service; body-bound proportions are computed only in the compiler.
+AutoMovieMotionHumanVariation.profile builds the literal query or dispatches it to AutoMovieMotionVariationCompiler; the gait, stoop, width, speed and proportions are computed only there.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.profile declares a variation profile query or binds a cohort profile for an occurrence's body. The public SDK test 'binds and declares a cohort profile, including its gait and refusal of unmeasured cohorts' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts verifies cohort selection, gait and reported mechanism use plus refusal of an unmeasured cohort.
+AutoMovieMotionHumanVariation.profile gives a measured cohort's gait and proportions for the performer. The public SDK test packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts ("profile binds a measured cohort through the variation compiler and refuses a cohort no study measured") asserts the query for an eight-year-old child, that the bound profile has positive speed, width, step length and proportions with at least two cited uses, that the declared query compiled by AutoMovieMotionVariationCompiler gives the same speed, stoop, width, proportions, uses and step, and that an elderly age of 100, a pregnancy week of 20 and an obese BMI of 20 are refused on age, week and bmi.

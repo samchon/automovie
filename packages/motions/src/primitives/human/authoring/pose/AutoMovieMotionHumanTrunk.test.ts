@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanPartTrunkLean,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -22,20 +21,12 @@ import {
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanTrunk,
 } from "../../../../index";
-import { preparedMotion } from "../../../../internal/test/motions/preparedMotion";
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
 import { readMotionFinding } from "../../../../internal/test/motions/readMotionFinding";
 import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";
 import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };
-
-function wrapPart(
-  part: IAutoMovieMotionHumanPreparedPart,
-  end: number,
-): IAutoMovieMotionHumanPrepared {
-  return { ...preparedMotion.part(), tracks: part.tracks, end, interrupts: {} };
-}
 
 function compilePart(
   context: IAutoMovieMotionHumanActionContext,
@@ -142,82 +133,113 @@ describe("AutoMovieMotionHumanTrunk", () => {
 
   test("lean accepts a direction and positive angle, shifts or leans, and refuses malformed input", async (): Promise<void> => {
     await setup();
-    const phases = requireMotionValue(
-      AutoMovieMotionHumanPhases.sequenceResult(context, {
-        phases: [{ name: "lean", length: 1, fixed: true, event: false }],
-      }),
-    );
-    const part = requireMotionValue(AutoMovieMotionHumanTrunk.lean(context, {
-      phases,
+    const declared = AutoMovieMotionHumanTrunk.lean<"start" | "end">({
       start: "start",
       end: "end",
       toward: { type: "heading", azimuth: 0 },
       angle: 15,
       share: "hips",
-    }));
-    const read = shown(body, context, wrapPart(part, phases.end));
+    });
+    assert.equal(declared.type, "trunkLean");
+    const motion = compilePart(context, "trunkLean", declared);
+    const read = shown(body, context, motion);
     const entry = read(0);
     const peak = read(0.5);
     const end = read(1);
-    assert.ok(
-      bone(peak.bones, "head").worldPosition.z - bone(peak.bones, "hips").worldPosition.z >
-        bone(entry.bones, "head").worldPosition.z - bone(entry.bones, "hips").worldPosition.z + 0.03,
-    );
+    const reach = (state: ReturnType<typeof read>): number =>
+      bone(state.bones, "head").worldPosition.z - bone(state.bones, "hips").worldPosition.z;
+    // A 15 degree hinge about the hips carries the head forward by about sin(15) of the trunk.
+    assert.ok(reach(peak) > reach(entry) + 0.03, `${reach(peak)} vs ${reach(entry)}`);
+    for (const side of ["left", "right"] as const)
+      assert.ok(AutoMovieCoreVector3.distance(
+        bone(peak.bones, `${side}Foot`).worldPosition,
+        bone(entry.bones, `${side}Foot`).worldPosition,
+      ) < 1e-3, `${side} foot stays planted`);
     assert.ok(AutoMovieCoreVector3.distance(end.posture.root, entry.posture.root) < 1e-6);
+    // Toward azimuth 90 (the performer's left) the head goes to +X, not forward.
+    const left = shown(body, context, compilePart(context, "trunkLean", AutoMovieMotionHumanTrunk.lean<"start" | "end">({
+      start: "start",
+      end: "end",
+      toward: { type: "heading", azimuth: 90 },
+      angle: 15,
+      share: "hips",
+    })))(0.5);
+    assert.ok(bone(left.bones, "head").worldPosition.x > bone(entry.bones, "head").worldPosition.x + 0.03);
+    assert.ok(Math.abs(reach(left) - reach(entry)) < 0.02);
 
-    const shifted = requireMotionValue(AutoMovieMotionHumanTrunk.lean(context, {
-      phases,
+    const shifted = shown(body, context, compilePart(context, "trunkLean", AutoMovieMotionHumanTrunk.lean<"start" | "end">({
       start: "start",
       end: "end",
       toward: { type: "heading", azimuth: 0 },
       shift: 0.08,
-    }));
-    const shiftedPeak = shown(body, context, wrapPart(shifted, phases.end))(0.5);
+    })))(0.5);
     assert.ok(
-      bone(shiftedPeak.bones, "hips").worldPosition.z >
-        bone(entry.bones, "hips").worldPosition.z + 0.03,
+      bone(shifted.bones, "hips").worldPosition.z > bone(entry.bones, "hips").worldPosition.z + 0.03,
       "a forward shift moves the hips forward",
     );
-    const repeated = requireMotionValue(AutoMovieMotionHumanTrunk.lean(context, {
-      phases,
+    const repeated = compilePart(context, "trunkLean", AutoMovieMotionHumanTrunk.lean<"start" | "end">({
       start: "start",
       end: "end",
       toward: { type: "heading", azimuth: 0 },
       angle: 15,
       share: "hips",
     }));
-    assert.deepEqual(repeated.tracks, part.tracks);
+    assert.deepEqual(shown(body, context, repeated)(0.5).posture, peak.posture);
+  });
 
+  test("lean is refused through the compiler without a direction, without an angle or shift, and for a negative angle", async (): Promise<void> => {
+    await setup();
     for (const [props, axis] of [
-      [{ phases, start: "start" as const, end: "end" as const, angle: 15 }, "toward"],
-      [{ phases, start: "start" as const, end: "end" as const, toward: { type: "heading" as const, azimuth: 0 } }, "angle"],
+      [{ start: "start" as const, end: "end" as const, angle: 15 }, "toward"],
+      [{ start: "start" as const, end: "end" as const, toward: { type: "heading" as const, azimuth: 0 } }, "angle"],
       [{
-        phases,
         start: "start" as const,
         end: "end" as const,
         toward: { type: "heading" as const, azimuth: 0 },
         angle: -5,
       }, "angle"],
     ] as const) {
-      const finding = readMotionFinding(AutoMovieMotionHumanTrunk.lean(context, props));
+      const finding = readMotionFinding(preparePart(context, "trunkLean", AutoMovieMotionHumanTrunk.lean(props)));
       assert.deepEqual([finding.kind, finding.axis], ["parameter", axis]);
     }
   });
 
+  test("lean within leans just enough to keep a hand goal in reach, and is refused for a goal no hinge can serve", async (): Promise<void> => {
+    await setup();
+    const target = {
+      type: "world" as const,
+      transform: { position: { x: -0.2, y: 1.05, z: 0.65 }, rotation: identity },
+    };
+    const motion = compilePart(context, "trunkLean", AutoMovieMotionHumanTrunk.lean<"start" | "end" | "move">({
+      start: "start",
+      end: "end",
+      within: [{ effector: { type: "hand", side: "right", surface: "palm" }, target }],
+    }));
+    const read = shown(body, context, motion);
+    const entry = read(0);
+    const peak = read(0.5);
+    assert.ok(
+      bone(peak.bones, "head").worldPosition.z - bone(peak.bones, "hips").worldPosition.z >
+        bone(entry.bones, "head").worldPosition.z - bone(entry.bones, "hips").worldPosition.z + 0.02,
+    );
+    assert.ok(AutoMovieCoreVector3.distance(read(1).posture.root, entry.posture.root) < 1e-6);
+    const refused = readMotionFinding(preparePart(context, "trunkLean", AutoMovieMotionHumanTrunk.lean<"start" | "end">({
+      start: "start",
+      end: "end",
+      within: [{ effector: { type: "foot", side: "right", point: "sole" }, target }],
+    })));
+    assert.equal(refused.kind, "parameter");
+    assert.match(refused.axis, /effector$/u);
+  });
+
   test("turn twists the spine, keeps the head facing with righting, and refuses an excessive yaw", async (): Promise<void> => {
     await setup();
-    const phases = requireMotionValue(
-      AutoMovieMotionHumanPhases.sequenceResult(context, {
-        phases: [{ name: "turn", length: 1, fixed: true, event: false }],
-      }),
-    );
-    const turned = requireMotionValue(AutoMovieMotionHumanTrunk.turn(context, {
-      phases,
+    const turned = compilePart(context, "trunkTurn", AutoMovieMotionHumanTrunk.turn<"start" | "end">({
       start: "start",
       end: "end",
       by: { type: "yaw", degrees: 30 },
     }));
-    const read = shown(body, context, wrapPart(turned, phases.end));
+    const read = shown(body, context, turned);
     const entry = read(0);
     const peak = read(0.5);
     const headTwist = (state: ReturnType<typeof read>): number =>
@@ -229,44 +251,41 @@ describe("AutoMovieMotionHumanTrunk", () => {
     assert.ok(Math.abs(headTwist(entry)) < 1e-6);
     assert.ok(AutoMovieCoreVector3.distance(read(1).posture.root, entry.posture.root) < 1e-6);
 
-    const righted = requireMotionValue(AutoMovieMotionHumanTrunk.turn(context, {
-      phases,
+    // The opposite yaw twists the other way by the same amount.
+    const opposite = shown(body, context, compilePart(context, "trunkTurn", AutoMovieMotionHumanTrunk.turn<"start" | "end">({
+      start: "start",
+      end: "end",
+      by: { type: "yaw", degrees: -30 },
+    })))(0.5);
+    assert.ok(Math.abs(headTwist(opposite) + 30) < 1, `${headTwist(opposite)}`);
+    const righted = compilePart(context, "trunkTurn", AutoMovieMotionHumanTrunk.turn<"start" | "end">({
       start: "start",
       end: "end",
       by: { type: "yaw", degrees: 30 },
       righting: true,
     }));
-    const rightedPeak = shown(body, context, wrapPart(righted, phases.end))(0.5);
+    const rightedPeak = shown(body, context, righted)(0.5);
     assert.ok(
       Math.abs(headTwist(rightedPeak) - 30) > Math.abs(headTwist(peak) - 30) + 5,
       "righting counters the turn in the neck and head",
     );
-    const refused = readMotionFinding(
-      AutoMovieMotionHumanTrunk.turn(context, {
-        phases,
-        start: "start",
-        end: "end",
-        by: { type: "yaw", degrees: 150 },
-      }),
-    );
+    const refused = readMotionFinding(preparePart(context, "trunkTurn", AutoMovieMotionHumanTrunk.turn<"start" | "end">({
+      start: "start",
+      end: "end",
+      by: { type: "yaw", degrees: 150 },
+    })));
     assert.deepEqual([refused.kind, refused.axis], ["parameter", "by.degrees"]);
   });
 
   test("crouch sinks the hips into bent knees by the authored depth and pitch", async (): Promise<void> => {
     await setup();
-    const phases = requireMotionValue(
-      AutoMovieMotionHumanPhases.sequenceResult(context, {
-        phases: [{ name: "crouch", length: 1, fixed: true, event: false }],
-      }),
-    );
-    const part = requireMotionValue(AutoMovieMotionHumanTrunk.crouch(context, {
-      phases,
+    const part = compilePart(context, "trunkCrouch", AutoMovieMotionHumanTrunk.crouch<"start" | "end">({
       start: "start",
       end: "end",
       depth: { type: "knee", degrees: 70 },
       pitch: 20,
     }));
-    const read = shown(body, context, wrapPart(part, phases.end));
+    const read = shown(body, context, part);
     const entry = read(0);
     const peak = read(0.5);
     const end = read(1);
@@ -284,26 +303,27 @@ describe("AutoMovieMotionHumanTrunk", () => {
     assert.ok(AutoMovieCoreVector3.distance(end.posture.root, entry.posture.root) < 1e-6);
     assert.ok(AutoMovieCoreVector3.distance(peak.posture.root, entry.posture.root) > 0.05);
 
-    const shallower = requireMotionValue(AutoMovieMotionHumanTrunk.crouch(context, {
-      phases,
+    for (const side of ["left", "right"] as const)
+      assert.ok(AutoMovieCoreVector3.distance(
+        bone(peak.bones, `${side}Foot`).worldPosition,
+        bone(entry.bones, `${side}Foot`).worldPosition,
+      ) < 1e-3, `${side} foot stays planted`);
+    const shallower = compilePart(context, "trunkCrouch", AutoMovieMotionHumanTrunk.crouch<"start" | "end">({
       start: "start",
       end: "end",
       depth: { type: "knee", degrees: 35 },
       pitch: 20,
     }));
-    const shallowPeak = shown(body, context, wrapPart(shallower, phases.end))(0.5);
+    const shallowPeak = shown(body, context, shallower)(0.5);
     assert.ok(
       bone(peak.bones, "hips").worldPosition.y < bone(shallowPeak.bones, "hips").worldPosition.y - 0.03,
     );
-    const negative = readMotionFinding(
-      AutoMovieMotionHumanTrunk.crouch(context, {
-        phases,
-        start: "start",
-        end: "end",
-        depth: { type: "knee", degrees: -10 },
-        pitch: 20,
-      }),
-    );
+    const negative = readMotionFinding(preparePart(context, "trunkCrouch", AutoMovieMotionHumanTrunk.crouch<"start" | "end">({
+      start: "start",
+      end: "end",
+      depth: { type: "knee", degrees: -10 },
+      pitch: 20,
+    })));
     assert.equal(negative.kind, "parameter");
     assert.equal(negative.axis, "depth.degrees");
   });
@@ -356,53 +376,5 @@ describe("AutoMovieMotionHumanTrunk", () => {
       },
     }));
     assert.deepEqual([refused.kind, refused.axis], ["parameter", "goal.effector"]);
-  });
-
-  test("within leans just enough to keep a hand goal in reach and refuses an unsupported effector", async (): Promise<void> => {
-    await setup();
-    const target = {
-      type: "world" as const,
-      transform: { position: { x: -0.2, y: 1.05, z: 0.65 }, rotation: identity },
-    };
-    const part = requireMotionValue(AutoMovieMotionHumanTrunk.within(context, {
-      leans: [{
-        goal: { effector: { type: "hand", side: "right", surface: "palm" }, target },
-        start: 0,
-        time: 0.3,
-        holdEnd: 0.6,
-        end: 0.8,
-      }],
-    }));
-    const read = shown(body, context, wrapPart(part, 1));
-    const entry = read(0);
-    const peak = read(0.5);
-    assert.ok(
-      bone(peak.bones, "head").worldPosition.z - bone(peak.bones, "hips").worldPosition.z >
-        bone(entry.bones, "head").worldPosition.z - bone(entry.bones, "hips").worldPosition.z + 0.02,
-    );
-    assert.ok(AutoMovieCoreVector3.distance(read(1).posture.root, entry.posture.root) < 1e-6);
-    const same = requireMotionValue(AutoMovieMotionHumanTrunk.within(context, {
-      leans: [{
-        goal: { effector: { type: "hand", side: "right", surface: "palm" }, target },
-        start: 0,
-        time: 0.3,
-        holdEnd: 0.6,
-        end: 0.8,
-      }],
-    }));
-    assert.deepEqual(same.tracks, part.tracks);
-
-    const refused = readMotionFinding(AutoMovieMotionHumanTrunk.within(context, {
-      leans: [{
-        goal: {
-          effector: { type: "foot", side: "right", point: "sole" },
-          target,
-        },
-        start: 0,
-        time: 0.3,
-        end: 0.8,
-      }],
-    }));
-    assert.deepEqual([refused.kind, refused.axis], ["parameter", "leans[0].goal.effector"]);
   });
 });

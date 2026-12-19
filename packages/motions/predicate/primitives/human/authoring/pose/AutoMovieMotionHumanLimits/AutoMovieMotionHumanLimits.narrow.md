@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns an IAutoMovieMotionHumanPartJointLimits declaration { type: "jointLimits", props } or, with a context, prepares it through src/internal/motion-compiler/coupled/prepareJointLimits.ts#prepareJointLimits after src/internal/motion-compiler/coupled/hatchJointLimits.ts#hatchJointLimits; the Motion compiler validates and applies narrowed ranges.
+Motion primitive. Returns the IAutoMovieMotionHumanPartJointLimits declaration { type: "jointLimits", props }; the Motion compiler's jointLimits operation checks the ranges against the body's own and holds them over the window when AutoMovieMotionCompiler.human compiles the action.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanLimits.narrow calls the Motion compiler's hatchJointLimits and prepareJointLimits services for prepared occurrences, or builds the literal jointLimits declaration for composition; it never compares or clamps joint values itself.
+AutoMovieMotionHumanLimits.narrow wraps the caller's ranges and instants under the jointLimits tag; it compares, times and clamps nothing.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanLimits.narrow declares: Returns an IAutoMovieMotionHumanPartJointLimits declaration { type: "jointLimits", props } for the authored ranges or, with a context, prepares them through src/internal/motion-compiler/coupled/prepareJointLimits.ts#prepareJointLimits. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanLimits.test.ts ("narrow declares the authored ranges or prepares them and refuses an inverted or widened range") checks the declared jointLimits props and ranges, prepares it and checks the resulting limit spans the authored cast-to-free interval, and checks an inverted range and a range wider than the default body both refuse with parameter findings on jointLimits.props.joints.leftLowerArm.flexion.
+AutoMovieMotionHumanLimits.narrow narrows joints over a window, as a cast does. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanLimits.test.ts ("narrow declares ranges the compiled action holds over its window, refusing an inverted or widened range") asserts the declaration, compiles it as a part over a 0.6 s cast phase and a 0.4 s free phase and asserts the motion's limits are exactly the left elbow's narrowed ranges from 0 to 0.6 s, and that an inverted flexion range of 40 to 30 and a flexion widened to 160 are each refused as a parameter finding on operands[0].props.joints.leftLowerArm.flexion.

@@ -1052,39 +1052,29 @@ function measureOfficeControl(
   function stand(
     context: IAutoMovieMotionHumanActionContext,
   ): ReturnType<ReturnType<typeof motions.AutoMovieMotionCompiler.human<"opening" | "middle">>> {
-    const clock: ReturnType<typeof motions.AutoMovieMotionHumanPhases.sequenceResult<"opening" | "middle">> =
-      motions.AutoMovieMotionHumanPhases.sequenceResult(context, {
+    const posture = context.entry.posture;
+    return motions.AutoMovieMotionCompiler.human<"opening" | "middle">({
+      type: "human",
+      timing: motions.AutoMovieMotionHumanPhases.sequenceResult<"opening" | "middle">({
         phases: [
           { name: "opening", length: 0.5, fixed: true, event: false },
           { name: "middle", length: 0.5, fixed: true, event: true },
         ],
-      });
-    if (!clock.success) return clock;
-    const phases: typeof clock.value = clock.value;
-    const { translation: position, rotation } = context.entry.pose.root!;
-    const root = { position, rotation };
-    const base: ReturnType<typeof motions.AutoMovieMotionHumanPose.root> = motions.AutoMovieMotionHumanPose.root(
-      context,
-      {
-        phases,
-        frame: "world",
-        keys: [
-          { time: "start", root },
-          { time: "end", root },
-        ],
-      },
-    );
-    const plan: ReturnType<ReturnType<typeof motions.AutoMovieMotionCompiler.human<"opening" | "middle">>> =
-      motions.AutoMovieMotionCompiler.human<"opening" | "middle">({
-        type: "human",
-        timing: { type: "prepared", index: 0 },
-        base: { type: "prepared", index: 0 },
-        parts: [],
-        policy: {},
-      })(context, { clocks: [phases], parts: [base] });
-    return clock.warnings === undefined
-      ? plan
-      : { ...plan, warnings: [...clock.warnings, ...(plan.warnings ?? [])] };
+      }),
+      base: { type: "input", operation: "poseKeys", index: 0 },
+      parts: [],
+      policy: {},
+    })(context, {
+      operands: [
+        motions.AutoMovieMotionHumanPose.root<"opening" | "middle" | "start" | "end">({
+          frame: "world",
+          keys: [
+            { time: "start", posture },
+            { time: "end", posture },
+          ],
+        }),
+      ],
+    });
   }
   const prepare = () => {
     let chain = motions.AutoMovieMotionHumanChain.subject(subject);
@@ -1580,70 +1570,54 @@ function measurePackedDisplay(
   function slideTemplate(
     context: IAutoMovieMotionHumanActionContext,
   ): ReturnType<ReturnType<typeof motions.AutoMovieMotionCompiler.human<"move">>> {
-    const clock: ReturnType<typeof motions.AutoMovieMotionHumanPhases.sequenceResult<"move">> =
-      motions.AutoMovieMotionHumanPhases.sequenceResult(context, {
+    const posture = context.entry.posture;
+    const ended = {
+      ...posture,
+      root: { x: posture.root.x + 1.2, y: posture.root.y, z: posture.root.z + 0.6 },
+    };
+    return motions.AutoMovieMotionCompiler.human<"move">({
+      type: "human",
+      timing: motions.AutoMovieMotionHumanPhases.sequenceResult<"move">({
         phases: [{ name: "move", length: duration, fixed: true, event: false }],
-      });
-    if (!clock.success) return clock;
-    const phases: typeof clock.value = clock.value;
-    const { translation: startPos, rotation } = context.entry.pose.root!;
-    const endPos = { x: startPos.x + 1.2, y: startPos.y, z: startPos.z + 0.6 };
-    const base: ReturnType<typeof motions.AutoMovieMotionHumanPose.root> = motions.AutoMovieMotionHumanPose.root(
-      context,
-      {
-        phases,
-        frame: "world",
-        keys: [
-          { time: "start", root: { position: startPos, rotation } },
-          { time: "end", root: { position: endPos, rotation } },
-        ],
-      },
-    );
-    const plan: ReturnType<ReturnType<typeof motions.AutoMovieMotionCompiler.human<"move">>> =
-      motions.AutoMovieMotionCompiler.human<"move">({
-        type: "human",
-        timing: { type: "prepared", index: 0 },
-        base: { type: "prepared", index: 0 },
-        parts: [],
-        policy: {},
-      })(context, { clocks: [phases], parts: [base] });
-    return clock.warnings === undefined
-      ? plan
-      : { ...plan, warnings: [...clock.warnings, ...(plan.warnings ?? [])] };
+      }),
+      base: { type: "input", operation: "poseKeys", index: 0 },
+      parts: [],
+      policy: {},
+    })(context, {
+      operands: [
+        motions.AutoMovieMotionHumanPose.root<"move" | "start" | "end">({
+          frame: "world",
+          keys: [
+            { time: "start", posture },
+            { time: "end", posture: ended },
+          ],
+        }),
+      ],
+    });
   }
   function standTemplate(
     context: IAutoMovieMotionHumanActionContext,
   ): ReturnType<ReturnType<typeof motions.AutoMovieMotionCompiler.human<"held">>> {
-    const clock: ReturnType<typeof motions.AutoMovieMotionHumanPhases.sequenceResult<"held">> =
-      motions.AutoMovieMotionHumanPhases.sequenceResult(context, {
+    const posture = context.entry.posture;
+    return motions.AutoMovieMotionCompiler.human<"held">({
+      type: "human",
+      timing: motions.AutoMovieMotionHumanPhases.sequenceResult<"held">({
         phases: [{ name: "held", length: duration, fixed: true, event: false }],
-      });
-    if (!clock.success) return clock;
-    const phases: typeof clock.value = clock.value;
-    const { translation: position, rotation } = context.entry.pose.root!;
-    const root = { position, rotation };
-    const base: ReturnType<typeof motions.AutoMovieMotionHumanPose.root> = motions.AutoMovieMotionHumanPose.root(
-      context,
-      {
-        phases,
-        frame: "world",
-        keys: [
-          { time: "start", root },
-          { time: "end", root },
-        ],
-      },
-    );
-    const plan: ReturnType<ReturnType<typeof motions.AutoMovieMotionCompiler.human<"held">>> =
-      motions.AutoMovieMotionCompiler.human<"held">({
-        type: "human",
-        timing: { type: "prepared", index: 0 },
-        base: { type: "prepared", index: 0 },
-        parts: [],
-        policy: {},
-      })(context, { clocks: [phases], parts: [base] });
-    return clock.warnings === undefined
-      ? plan
-      : { ...plan, warnings: [...clock.warnings, ...(plan.warnings ?? [])] };
+      }),
+      base: { type: "input", operation: "poseKeys", index: 0 },
+      parts: [],
+      policy: {},
+    })(context, {
+      operands: [
+        motions.AutoMovieMotionHumanPose.root<"held" | "start" | "end">({
+          frame: "world",
+          keys: [
+            { time: "start", posture },
+            { time: "end", posture },
+          ],
+        }),
+      ],
+    });
   }
   const performers = Array.from({ length: count }, (_, index) => ({
     subject: `actor-${index}`,

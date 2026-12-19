@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPartDefaults,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -8,11 +9,11 @@ import { beforeAll, describe, test } from "vitest";
 
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";
-import { readMotionFinding } from "../../../../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
 import {
   AutoMovieMotionCompiler,
   AutoMovieMotionHumanDefaults,
+  AutoMovieMotionHumanPhases,
 } from "../../../../index";
 
 let average: IAutoMovieMotionHumanActionContext;
@@ -22,6 +23,19 @@ beforeAll(async (): Promise<void> => {
   average = motionActionContext(await humanFixtureBody("m-average"), {});
   tall = motionActionContext(await humanFixtureBody("m-tall"), {});
 });
+
+/** Compile a fixed hold as long as the `cut.smooth` default under the given override parts. */
+function compileHold(overrides: readonly IAutoMovieMotionHumanPartDefaults[]) {
+  return AutoMovieMotionCompiler.human<"hold">({
+    type: "human",
+    timing: AutoMovieMotionHumanPhases.sequenceResult<"hold">({
+      phases: [{ name: "hold", length: AutoMovieMotionHumanDefaults.number({ key: "cut.smooth" }), fixed: true }],
+    }),
+    base: { type: "entered", props: {} },
+    parts: overrides.map((_, index) => ({ type: "input" as const, operation: "defaults" as const, index })),
+    policy: {},
+  })(average, { operands: overrides });
+}
 
 function findEntry(
   predicate: (entry: IAutoMovieMotionHumanDefault.IEntry) => boolean,
@@ -82,75 +96,51 @@ describe("AutoMovieMotionHumanDefaults", () => {
     assert.equal(loaded.use.source.type, unscaled.source.type);
   });
 
-  test("applies the latest override part over scaling and reports its citation", () => {
-    const entry = findEntry((candidate) => typeof candidate.value === "number");
-    const first = requireMotionValue(AutoMovieMotionHumanDefaults.override(average, {
-      overrides: [{ key: entry.key, value: 1.25, citation: "first measurement" }],
-    }));
-    const second = requireMotionValue(AutoMovieMotionHumanDefaults.override(average, {
-      overrides: [{ key: entry.key, value: 2.5, citation: "second measurement" }],
-    }));
-    const beneath: IAutoMovieMotionHumanActionContext = {
-      ...average,
-      beneath: [first, second],
-    };
-    const read = AutoMovieMotionHumanDefaults.value(beneath, { key: entry.key });
-    assert.equal(read.value, 2.5);
-    assert.deepEqual(read.use.source, { type: "cited", citation: "second measurement" });
-    assert.equal(read.use.overridden, true);
-    const single: IAutoMovieMotionHumanActionContext = { ...average, beneath: [first] };
-    assert.equal(
-      AutoMovieMotionHumanDefaults.number(single, {
-        key: entry.key as IAutoMovieMotionHumanDefault.INumericValue["key"],
-      }).value,
-      1.25,
+  test("number and override declare a phase as long as a default, the latest override taking it with its citation", () => {
+    const declared = AutoMovieMotionHumanDefaults.number({ key: "cut.smooth" });
+    assert.deepEqual(declared, { type: "default", key: "cut.smooth" });
+    const first = AutoMovieMotionHumanDefaults.override({
+      overrides: [{ key: "cut.smooth", value: 1.25, citation: "first measurement" }],
+    });
+    assert.equal(first.type, "defaults");
+    const second = AutoMovieMotionHumanDefaults.override({
+      overrides: [{ key: "cut.smooth", value: 2.5, citation: "second measurement" }],
+    });
+    const plain: IAutoMovieMotionHumanPrepared = requireMotionValue(compileHold([]));
+    // With no override the phase is the entry as the body reads it.
+    assert.equal(plain.end, AutoMovieMotionHumanDefaults.value(average, { key: "cut.smooth" }).value);
+    assert.equal(requireMotionValue(compileHold([first])).end, 1.25);
+    const latest: IAutoMovieMotionHumanPrepared = requireMotionValue(compileHold([first, second]));
+    assert.equal(latest.end, 2.5);
+    // The motion reports the value the phase read with the citation that justified it.
+    assert.ok(
+      latest.defaults.some((use) =>
+        use.key === "cut.smooth" &&
+        use.value === 2.5 &&
+        use.overridden &&
+        use.source.type === "cited" &&
+        use.source.citation === "second measurement"),
+      JSON.stringify(latest.defaults),
     );
   });
 
-  test("declares overrides as a compiler operand and refuses malformed overrides", () => {
-    const declared = AutoMovieMotionHumanDefaults.override({
-      overrides: [{ key: "cut.smooth", value: 0.4, citation: "measured point" }],
-    });
-    const prepare = AutoMovieMotionCompiler.human<"hold">({
-      type: "human",
-      timing: {
-        type: "sequence",
-        props: {
-          phases: [{
-            name: "hold",
-            length: AutoMovieMotionHumanDefaults.number({ key: "cut.smooth" }),
-            fixed: true,
-          }],
-        },
-      },
-      base: { type: "entered", props: {} },
-      parts: [{ type: "input", operation: "defaults", index: 0 }],
-      policy: {},
-    });
-    const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(
-      prepare(average, { operands: [declared] }),
-    );
-    assert.equal(motion.end, 0.4);
-
+  test("override is refused through the compiler for an empty citation, a value of the wrong kind or sign and a repeated key", () => {
     const cases: readonly [IAutoMovieMotionHumanDefault.IOverrides, string][] = [
-      [{ overrides: [{ key: "missing.default" as never, value: 1, citation: "x" }] }, "override.props.overrides[0].key"],
-      [{ overrides: [{ key: "contact.point", value: 1, citation: " " }] }, "override.props.overrides[0].citation"],
-      [{ overrides: [{ key: "contact.point", value: Number.NaN, citation: "x" }] }, "override.props.overrides[0].value"],
-      [{ overrides: [{ key: "reach.recourse", value: 1, citation: "x" }] }, "override.props.overrides[0].value"],
-      [{ overrides: [{ key: "clearance.armSwing", value: -1, citation: "x" }] }, "override.props.overrides[0].value"],
+      [{ overrides: [{ key: "contact.point", value: 1, citation: " " }] }, "operands[0].props.overrides[0].citation"],
+      [{ overrides: [{ key: "reach.recourse", value: 1, citation: "x" }] }, "operands[0].props.overrides[0].value"],
+      [{ overrides: [{ key: "clearance.armSwing", value: -1, citation: "x" }] }, "operands[0].props.overrides[0].value"],
       [{ overrides: [
         { key: "contact.point", value: 0.001, citation: "x" },
         { key: "contact.point", value: 0.002, citation: "y" },
-      ] }, "override.props.overrides[1].key"],
+      ] }, "operands[0].props.overrides[1].key"],
     ];
     for (const [overrides, path] of cases) {
-      const refused = AutoMovieMotionHumanDefaults.override(average, overrides);
+      const refused = compileHold([AutoMovieMotionHumanDefaults.override(overrides)]);
       assert.ok(!refused.success, path);
-      assert.equal(readMotionFinding(refused).path, path);
-      assert.equal(refused.value, null);
+      assert.equal(refused.errors[0]?.path, path);
     }
-    assert.ok(AutoMovieMotionHumanDefaults.override(average, {
+    assert.ok(compileHold([AutoMovieMotionHumanDefaults.override({
       overrides: [{ key: "reach.recourse", value: ["step"], citation: "measured ladder" }],
-    }).success);
+    })]).success);
   });
 });

@@ -1,16 +1,19 @@
 import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
+import type { IAutoMovieMotionHumanLimits } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import {
+  AutoMovieMotionCompiler,
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanLimits,
   AutoMovieMotionHumanPhases,
 } from "../../../../index";
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
-import { readMotionFinding } from "../../../../internal/test/motions/readMotionFinding";
 import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";
 import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
+
+type Instant = "cast" | "free" | "start" | "end";
 
 describe("AutoMovieMotionHumanLimits", () => {
   test("limit reads the signed clinical end and answers null for a locked or zero end", (): void => {
@@ -50,72 +53,39 @@ describe("AutoMovieMotionHumanLimits", () => {
     );
   });
 
-  test("narrow declares the authored ranges or prepares them and refuses an inverted or widened range", async (): Promise<void> => {
+  test("narrow declares ranges the compiled action holds over its window, refusing an inverted or widened range", async (): Promise<void> => {
     const body = await humanFixtureBody("m-average");
     const context = motionActionContext(body, {});
-    const phases = requireMotionValue(
-      AutoMovieMotionHumanPhases.sequenceResult(context, {
-        phases: [
-          { name: "cast", length: 0.6, fixed: true, event: false },
-          { name: "free", length: 0.4, fixed: true },
-        ],
-      }),
-    );
-    const declared = AutoMovieMotionHumanLimits.narrow({
-      start: "cast",
-      end: "free",
-      joints: {
-        leftLowerArm: {
-          flexion: { minimum: 0, maximum: 30 },
-          abduction: { minimum: 0, maximum: 0 },
-          twist: { minimum: -45, maximum: 45 },
-        },
-      },
-    });
-    assert.equal(declared.type, "jointLimits");
-    assert.equal(declared.props.start, "cast");
-    assert.equal(declared.props.joints.leftLowerArm?.flexion.maximum, 30);
-
-    const prepared = requireMotionValue(AutoMovieMotionHumanLimits.narrow(context, {
-      phases,
-      start: "cast",
-      end: "free",
-      joints: {
-        leftLowerArm: {
-          flexion: { minimum: 0, maximum: 30 },
-          abduction: { minimum: 0, maximum: 0 },
-          twist: { minimum: -45, maximum: 45 },
-        },
-      },
-    }));
-    assert.equal(prepared.limits.length, 1);
-    assert.equal(prepared.limits[0]!.joints.leftLowerArm?.flexion.maximum, 30);
-    assert.equal(prepared.limits[0]!.start, 0);
-    assert.equal(prepared.limits[0]!.end, 0.6);
-
-    for (const [joints, path] of [
-      [{
-        leftLowerArm: {
-          flexion: { minimum: 40, maximum: 30 },
-          abduction: { minimum: 0, maximum: 0 },
-          twist: { minimum: -45, maximum: 45 },
-        },
-      }, "jointLimits.props.joints.leftLowerArm.flexion"],
-      [{
-        leftLowerArm: {
-          flexion: { minimum: 0, maximum: 160 },
-          abduction: { minimum: 0, maximum: 0 },
-          twist: { minimum: -45, maximum: 45 },
-        },
-      }, "jointLimits.props.joints.leftLowerArm.flexion"],
-    ] as const) {
-      const finding = readMotionFinding(AutoMovieMotionHumanLimits.narrow(context, {
-        phases,
-        start: "cast",
-        end: "free",
-        joints,
-      }));
-      assert.deepEqual([finding.kind, finding.axis], ["parameter", path]);
+    const compile = (joints: IAutoMovieMotionHumanLimits.INarrow<Instant>["joints"]) =>
+      AutoMovieMotionCompiler.human<"cast" | "free">({
+        type: "human",
+        timing: AutoMovieMotionHumanPhases.sequenceResult<"cast" | "free">({
+          phases: [
+            { name: "cast", length: 0.6, fixed: true, event: false },
+            { name: "free", length: 0.4, fixed: true },
+          ],
+        }),
+        base: { type: "entered", props: {} },
+        parts: [{ type: "input", operation: "jointLimits", index: 0 }],
+        policy: {},
+      })(context, {
+        operands: [AutoMovieMotionHumanLimits.narrow<Instant>({ start: "cast", end: "free", joints })],
+      });
+    const cast: IAutoMovieMotionHumanLimits.IJoint = {
+      flexion: { minimum: 0, maximum: 30 },
+      abduction: { minimum: 0, maximum: 0 },
+      twist: { minimum: -45, maximum: 45 },
+    };
+    const declared = AutoMovieMotionHumanLimits.narrow<Instant>({ start: "cast", end: "free", joints: { leftLowerArm: cast } });
+    assert.deepEqual(declared, { type: "jointLimits", props: { start: "cast", end: "free", joints: { leftLowerArm: cast } } });
+    // The cast phase opens at 0 s and the free instant falls at 0.6 s.
+    const motion = requireMotionValue(compile({ leftLowerArm: cast }));
+    assert.deepEqual(motion.limits, [{ start: 0, end: 0.6, joints: { leftLowerArm: cast } }]);
+    for (const flexion of [{ minimum: 40, maximum: 30 }, { minimum: 0, maximum: 160 }]) {
+      const result = compile({ leftLowerArm: { ...cast, flexion } });
+      assert.ok(!result.success);
+      const finding = result.errors[0]!;
+      assert.deepEqual([finding.kind, finding.axis], ["parameter", "operands[0].props.joints.leftLowerArm.flexion"]);
     }
   });
 });
