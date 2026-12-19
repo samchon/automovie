@@ -230,9 +230,9 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the power grip closes across the 22 mm handle",
+        name: "the power grip closes across the handle from below",
         read: { type: "size", site: "grip", of: "aperture" },
-        equals: 0.022,
+        equals: { read: { type: "extent", parts: ["handle"], along: "y" } },
         within: 1e-9,
       },
     ],
@@ -259,15 +259,15 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       spans("z", "length"),
       {
-        name: "the cartridge's working surface spans 40 mm",
+        name: "the cartridge's working surface spans the head across the handle",
         read: { type: "size", site: "face", of: "width" },
-        equals: 0.04,
+        equals: { read: { type: "extent", parts: ["head"], along: "x" } },
         within: 1e-9,
       },
       {
-        name: "the cartridge's working surface spans 15 mm",
+        name: "the cartridge's working surface spans the head along the handle",
         read: { type: "size", site: "face", of: "depth" },
-        equals: 0.015,
+        equals: { read: { type: "extent", parts: ["head"], along: "z" } },
         within: 1e-9,
       },
       {
@@ -295,9 +295,15 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the rod grip closes round the 25 mm handle",
+        name: "the rod grip closes round the butt grip it holds",
         read: { type: "size", site: "grip", of: "aperture" },
-        equals: 0.025,
+        equals: { read: { type: "extent", parts: ["butt-grip"], along: "x" } },
+        within: 1e-9,
+      },
+      {
+        name: "the butt grip runs the grip's length up from the butt",
+        read: { type: "size", site: "grip", of: "length" },
+        equals: { read: { type: "extent", parts: ["butt-grip"], along: "y" } },
         within: 1e-9,
       },
     ],
