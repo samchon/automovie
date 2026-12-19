@@ -11,7 +11,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 /**
  * A rifleman takes a percussion rifle in the trigger hand. Shouldered, both
  * hands hold it, the trigger hand by its grip and the other by its fore-end,
- * and it stays in both through the shot.
+ * and it stays in both through the shot, or through a press whose cap fails.
  */
 export function rifleFeatures(): readonly IMotionFeatureCase[] {
   return [
@@ -66,6 +66,29 @@ export function rifleFeatures(): readonly IMotionFeatureCase[] {
           instants: [at("presentRifle", "presented"), at("fireRifle", "break")],
         },
         supported("fireRifle", "risen"),
+      ],
+    },
+    {
+      name: "rifle-misfire",
+      performers: [{ subject: "a", body: "m-average" }],
+      props: [rifle()],
+      composition: held()
+        .play({
+          name: "presentRifle",
+          template: AutoMovieMotionHumanRifle.presentRifle,
+          params: { rifle: "rifle" },
+        })
+        .play({
+          name: "misfireRifle",
+          template: AutoMovieMotionHumanRifle.misfireRifle,
+          params: { rifle: "rifle" },
+        }).node,
+      promises: [
+        {
+          type: "order",
+          instants: [at("presentRifle", "presented"), at("misfireRifle", "misfire")],
+        },
+        supported("misfireRifle", "misfire"),
       ],
     },
   ];
