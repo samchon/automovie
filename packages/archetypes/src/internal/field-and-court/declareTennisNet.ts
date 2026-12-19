@@ -10,6 +10,7 @@ import type {
 
 import type { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
+import { HALF } from "../model-laws/HALF";
 import { TENNIS_NET_PITCH } from "../racquet-geometry/TENNIS_NET_PITCH";
 import { TENNIS_NET_TAPE } from "../racquet-geometry/TENNIS_NET_TAPE";
 import { TENNIS_NET_TWINE } from "../racquet-geometry/TENNIS_NET_TWINE";
@@ -49,10 +50,31 @@ export function declareTennisNet(
     { factor: TENNIS_NET_POST_ABOVE },
   );
   // The tape hangs from the cord's top, and the netting ends behind it.
-  const fold: number = (TENNIS_NET_CORD - TENNIS_NET_TAPE) / 2;
-  const hem: number = fold - TENNIS_NET_TAPE / 2 + TENNIS_NET_TWINE;
-  const foot: number = TENNIS_NET_TWINE / 2;
-  const binding: number = TENNIS_NET_CORD + TENNIS_NET_TWINE;
+  /** A measure of the cord, tape and twine, metres. */
+  const netting = (
+    ...terms: IAutoMovieModelLaw.ITerm<"cord" | "tape" | "twine">[]
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { cord: TENNIS_NET_CORD, tape: TENNIS_NET_TAPE, twine: TENNIS_NET_TWINE },
+    );
+  const fold: number = netting(
+    { factor: 0.5, powers: { cord: 1 } },
+    { factor: -0.5, powers: { tape: 1 } },
+  );
+  const hem: number = netting(
+    { factor: 0.5, powers: { cord: 1 } },
+    { factor: -1, powers: { tape: 1 } },
+    { factor: 1, powers: { twine: 1 } },
+  );
+  const foot: number = netting({ factor: 0.5, powers: { twine: 1 } });
+  const binding: number = netting(
+    { factor: 1, powers: { cord: 1 } },
+    { factor: 1, powers: { twine: 1 } },
+  );
+  const bound: number = AutoMovieCoreModelCompiler.derive(HALF, {
+    a: binding,
+  });
   const postHem: number = sum(
     { factor: 1, powers: { post: 1 } },
     { factor: hem },
@@ -80,6 +102,7 @@ export function declareTennisNet(
     to: { x: number; y: number },
     normal: { x: number; y: number; z: number },
   ): IAutoMovieModelElement {
+    const half: number = AutoMovieCoreModelCompiler.derive(HALF, { a: broad });
     return {
       id: part,
       color: "#f7f7f7",
@@ -100,10 +123,10 @@ export function declareTennisNet(
               section: {
                 type: "polygon",
                 points: [
-                  { x: -broad / 2, y: -binding / 2 },
-                  { x: broad / 2, y: -binding / 2 },
-                  { x: broad / 2, y: binding / 2 },
-                  { x: -broad / 2, y: binding / 2 },
+                  { x: -half, y: -bound },
+                  { x: half, y: -bound },
+                  { x: half, y: bound },
+                  { x: -half, y: bound },
                 ],
               },
             },
@@ -128,7 +151,7 @@ export function declareTennisNet(
           color: "#f7f7f7",
           shape: {
             type: "strut",
-            radius: TENNIS_NET_CORD / 2,
+            radius: netting({ factor: 0.5, powers: { cord: 1 } }),
             from: { part: null, offset: { x, y: post } },
             to: { part: null, offset: { y: height } },
           },
@@ -160,7 +183,7 @@ export function declareTennisNet(
             pitch: TENNIS_NET_PITCH,
             width: TENNIS_NET_TWINE,
             depth: TENNIS_NET_TWINE,
-            lap: (2 * TENNIS_NET_TWINE) / 3,
+            lap: netting({ factor: 2 / 3, powers: { twine: 1 } }),
           },
         },
         tape(

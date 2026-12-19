@@ -49,11 +49,21 @@ export function declareBasketballHoop(
     { factor: 1, powers: { height: 1 } },
     { factor: -BASKETBALL_HOOP_BOARD_BELOW_RING },
   );
-  const sector: number = 360 / BASKETBALL_HOOP_RING_RODS;
+  /** The ring's turn, degrees, `rods` rod sectors on from `start`. */
+  const turn = (start: number, rods: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 1, powers: { start: 1 } },
+          { factor: 360, powers: { rods: 1, ring: -1 } },
+        ],
+      },
+      { start, rods, ring: BASKETBALL_HOOP_RING_RODS },
+    );
   const grips = [
     { name: "rim", turn: 0 },
-    { name: "rimLeft", turn: -BASKETBALL_HOOP_ARC_RODS * sector },
-    { name: "rimRight", turn: BASKETBALL_HOOP_ARC_RODS * sector },
+    { name: "rimLeft", turn: turn(0, -BASKETBALL_HOOP_ARC_RODS) },
+    { name: "rimRight", turn: turn(0, BASKETBALL_HOOP_ARC_RODS) },
   ] as const;
   return {
     id,
@@ -84,7 +94,7 @@ export function declareBasketballHoop(
           radius: around,
           tube: rod,
           segments: BASKETBALL_HOOP_RING_RODS,
-          arc: { from: 90 - sector / 2, to: 450 - sector / 2 },
+          arc: { from: turn(90, -0.5), to: turn(450, -0.5) },
           radii: "face",
         },
       },

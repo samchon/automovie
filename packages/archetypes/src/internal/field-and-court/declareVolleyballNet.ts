@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
+import { HALF } from "../model-laws/HALF";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 import { VOLLEYBALL_NET_ANTENNA_ABOVE } from "./VOLLEYBALL_NET_ANTENNA_ABOVE";
 import { VOLLEYBALL_NET_ESTIMATES } from "./VOLLEYBALL_NET_ESTIMATES";
@@ -67,7 +68,9 @@ export function declareVolleyballNet(
           color: "#d0d4d8",
           shape: {
             type: "strut",
-            radius: VOLLEYBALL_NET_ESTIMATES.post / 2,
+            radius: AutoMovieCoreModelCompiler.derive(HALF, {
+              a: VOLLEYBALL_NET_ESTIMATES.post,
+            }),
             from: { part: null, offset: { x } },
             to: { part: null, offset: { x, y: post } },
           },
