@@ -7,3 +7,7 @@ Treads water through aquaticSwim with the authored water and cycles over the fix
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 treadWater forwards the authored params with the literal treadWater stroke to aquaticSwim, which builds the surface phase and compiles the swim declaration via prepareBuiltinMotion; the compiler computes the upright treading motion.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+AutoMovieMotionHumanAquatic.treadWater declares: Treads water through aquaticSwim with the authored water and cycles over the fixed treadWater stroke, returning the prepared bout. The public SDK feature cases in packages/motions/src/executable/cases/feature/swimFeatures.ts ("swim") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
