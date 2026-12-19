@@ -39,41 +39,46 @@ const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 4 };
 const RAISED: IAutoMovieVector3 = { x: 0, y: 1, z: 4 };
 
 describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
-  for (const [name, to, props] of [
-    ["a bridge between unlevel landings", RAISED, { kind: "bridge", ...ENDS }],
+  for (const [name, to, props, field] of [
+    ["a bridge between unlevel landings", RAISED, { kind: "bridge", ...ENDS }, "to"],
     [
       "a ramp steeper than its maximum slope",
       RAISED,
       { kind: "ramp", maximumSlope: 1 / 8, ...ENDS },
+      "form.maximumSlope",
     ],
     [
       "a ramp of no maximum slope",
       RAISED,
       { kind: "ramp", maximumSlope: 0, ...ENDS },
+      "form.maximumSlope",
     ],
-    ["stairs between level landings", AHEAD, { kind: "stairs", steps: 3, ...ENDS }],
-    ["stairs of no step", RAISED, { kind: "stairs", steps: 0, ...ENDS }],
+    ["stairs between level landings", AHEAD, { kind: "stairs", steps: 3, ...ENDS }, "to"],
+    ["stairs of no step", RAISED, { kind: "stairs", steps: 0, ...ENDS }, "form.steps.count"],
     // A flight takes the 2 to 20 risers that the stairs family takes.
-    ["stairs of one step", RAISED, { kind: "stairs", steps: 1, ...ENDS }],
+    ["stairs of one step", RAISED, { kind: "stairs", steps: 1, ...ENDS }, "form.steps.count"],
     [
       "stairs of more steps than a flight takes",
       RAISED,
       { kind: "stairs", steps: AutoMovieArchetypeStairs.STEPS + 1, ...ENDS },
+      "form.steps.count",
     ],
-    ["a deck of no width", AHEAD, { kind: "bridge", ...ENDS, width: 0 }],
-    ["a deck of no thickness", AHEAD, { kind: "bridge", thickness: 0, ...ENDS }],
-    ["a deck of no headroom", AHEAD, { kind: "bridge", clearHeight: 0, ...ENDS }],
+    ["a deck of no width", AHEAD, { kind: "bridge", ...ENDS, width: 0 }, "width"],
+    ["a deck of no thickness", AHEAD, { kind: "bridge", thickness: 0, ...ENDS }, "form.thickness"],
+    ["a deck of no headroom", AHEAD, { kind: "bridge", clearHeight: 0, ...ENDS }, "headroom"],
     [
       "landings at one plan position",
       { x: 0, y: 0.4, z: 0 },
       { kind: "ramp", ...ENDS },
+      "to",
     ],
   ] as const) {
-    test(`refuses ${name}`, (): void => {
+    test(`refuses ${name} at its ${field}`, (): void => {
       const result = span(GROUND, to, props);
       assert.ok(!result.success, "admitted");
-      assert.ok(
-        result.errors.every(({ path }) => path.startsWith("entries.span")),
+      assert.deepEqual(
+        result.errors.map(({ path }) => path),
+        [`entries.span.content.${field}`],
         result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
       );
     });
@@ -142,7 +147,11 @@ describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
     assert.ok(square.success, square.success ? "" : JSON.stringify(square.errors));
     const oblique = bridge(6);
     assert.ok(!oblique.success, "admitted");
-    assert.ok(oblique.errors.every(({ path }) => path.startsWith("entries.span")));
+    assert.deepEqual(
+      oblique.errors.map(({ path }) => path),
+      ["entries.span.content.from"],
+    );
+    assert.match(oblique.errors[0]!.reason, /degrees off square/);
   });
 
   test("admits the same landings at a slope within the maximum", (): void => {

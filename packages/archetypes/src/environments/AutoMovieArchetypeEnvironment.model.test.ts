@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { nclose } from "@automovie/config";
 import type {
   IAutoMovieEnvironmentModelSourceDeclared,
   IAutoMovieModelDeclaration,
@@ -6,8 +7,6 @@ import type {
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
-import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
-import { AutoMovieArchetypeEnvironmentRide } from "./AutoMovieArchetypeEnvironmentRide";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 
 const DECLARATION: IAutoMovieModelDeclaration = {
@@ -37,17 +36,13 @@ function declared(id: string): IAutoMovieEnvironmentModelSourceDeclared {
 }
 
 describe("AutoMovieArchetypeEnvironment.model", (): void => {
-  test("passes a declared source through and shares its compiled model across entries", (): void => {
-    const one = declared("first");
-    const two = declared("second");
+  test("shares one compiled model across entries of equal declared sources", (): void => {
     const first = requireArchetypeFixture(
-      AutoMovieArchetypeEnvironment.model({ model: one }),
+      AutoMovieArchetypeEnvironment.model({ model: declared("first") }),
     );
     const second = requireArchetypeFixture(
-      AutoMovieArchetypeEnvironment.model({ model: two }),
+      AutoMovieArchetypeEnvironment.model({ model: declared("second") }),
     );
-    assert.deepEqual(first.model, one);
-    assert.deepEqual(second.model, two);
     const place = requireArchetypeFixture(
       AutoMovieArchetypeEnvironment.create({
         id: "site",
@@ -67,38 +62,41 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
     );
   });
 
-  test("keeps a declared source on a prop, a furnished piece and a ride car", (): void => {
-    const source = declared("prop");
-    const prop = AutoMovieArchetypeEnvironmentFurnishing.prop({ model: source });
-    assert.deepEqual(prop.model, source);
-    const room = requireArchetypeFixture(
-      AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
-        room: { width: 3, depth: 3 },
-        pieces: {
-          box: {
-            model: source,
-            place: { kind: "at", at: { x: 0, z: 0 } },
+  test("publishes an authored anchor under its entry, carried by the placement, and a stated prop as a runtime prop", (): void => {
+    const content = requireArchetypeFixture(
+      AutoMovieArchetypeEnvironment.model({
+        model: declared("anchored"),
+        anchors: {
+          top: {
+            translation: { x: 0.1, y: 1, z: -0.2 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
           },
         },
+        prop: { articulation: null },
       }),
     );
-    assert.deepEqual(room.pieces?.[0]?.model, source);
-    const ride = requireArchetypeFixture(
-      AutoMovieArchetypeEnvironmentRide.trackedRide({
-        path: {
-          points: [
-            { x: 0, y: 0, z: 0 },
-            { x: 0, y: 0, z: 10 },
-          ],
-          join: "straight",
-        },
-        car: source,
-        boarding: "boarding",
-        rest: 0,
-        stops: {},
+    const place = requireArchetypeFixture(
+      AutoMovieArchetypeEnvironment.create({
+        id: "site",
+        entries: [
+          {
+            id: "block",
+            place: { offset: { x: 3, y: 0, z: 4 } },
+            content,
+          },
+        ],
       }),
     );
-    assert.deepEqual(ride.cars[0]?.model, source);
+    const top = place.anchors["block/top"]!.translation;
+    assert.ok(
+      nclose(top.x, 3.1, 1e-9) && nclose(top.y, 1, 1e-9) && nclose(top.z, 3.8, 1e-9),
+      JSON.stringify(top),
+    );
+    assert.deepEqual(
+      place.runtime.props.map(({ node }) => node),
+      ["site/block"],
+    );
   });
 
   test("refuses a scaled authored anchor by its path", (): void => {

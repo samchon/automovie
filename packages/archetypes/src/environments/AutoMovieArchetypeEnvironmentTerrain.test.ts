@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { nclose } from "@automovie/config";
+import { nclose, qclose, vclose } from "@automovie/config";
 import { AutoMovieCoreEnvironmentCompiler, AutoMovieCoreSpace } from "@automovie/core";
 import type {
   IAutoMovieCompiledEnvironment,
@@ -122,6 +122,86 @@ describe("a terrain parcel declared by the public call", (): void => {
       errors.some(({ path, reason }) => `${path} ${reason}`.includes("dock")),
       JSON.stringify(errors),
     );
+  });
+});
+
+describe("the ground of a terrain parcel", (): void => {
+  test("stands a plane relief at its height plus its rise along X and Z", (): void => {
+    const place = compile({
+      size: { width: 40, depth: 30 },
+      relief: { kind: "plane", height: 1, slope: { risePerX: 0.05, risePerZ: -0.02 } },
+    });
+    const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
+    for (const [x, z] of [
+      [5, 5],
+      [20, 12],
+      [35, 25],
+    ] as const)
+      assert.ok(
+        // A plane is linear, so any triangulation of it interpolates it exactly.
+        nclose(heightAt(x, z)!, 1 + 0.05 * x - 0.02 * z, 1e-9),
+        `${x}, ${z}: ${heightAt(x, z)}`,
+      );
+  });
+
+  test("supports nothing inside a hole or a cut pad and the ground around both", (): void => {
+    const place = compile({
+      size: { width: 40, depth: 30 },
+      relief: { kind: "level" },
+      holes: [box(5, 5, 4, 4)],
+      pads: { slab: { outline: box(25, 10, 6, 6), height: 0, cut: true } },
+    });
+    const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
+    assert.equal(heightAt(7, 7), null, "the hole holds no ground");
+    assert.equal(heightAt(28, 13), null, "the cut pad holds no ground");
+    for (const [x, z] of [
+      [2, 2],
+      [15, 20],
+      [35, 25],
+    ] as const)
+      assert.ok(nclose(heightAt(x, z)!, 0), `${x}, ${z}`);
+  });
+});
+
+describe("a disk of trees on a terrain parcel", (): void => {
+  const disk = (count: number): IAutoMovieTerrainRecipe => ({
+    size: { width: 40, depth: 40 },
+    relief: { kind: "level" },
+    trees: { grove: { center: { x: 20, z: 20 }, radius: 8, count } },
+  });
+  function plants(place: IAutoMovieCompiledEnvironment): readonly IAutoMovieExplicitInstanceTransform[] {
+    const set = place.runtime.world.instanceSets.find(({ id }) => id === "yard/land/trees/grove");
+    assert.ok(set !== undefined && set.layout.kind === "explicit", JSON.stringify(set?.layout.kind));
+    return set.layout.transforms;
+  }
+
+  test("stands the stated count inside the disk, on the ground, alike and unturned", (): void => {
+    const place = compile(disk(6), 2);
+    const trees = plants(place);
+    assert.equal(trees.length, 6);
+    const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
+    for (const { translation: { x, y, z }, rotation, scale } of trees) {
+      assert.ok(Math.hypot(x - 20, z - 20) <= 8 + 1e-9, "inside the disk");
+      assert.ok(nclose(heightAt(x, z)!, y), "on the ground");
+      assert.ok(qclose(rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-9), "unturned");
+      assert.ok(vclose(scale, { x: 1, y: 1, z: 1 }, 1e-9), "unscaled");
+    }
+  });
+
+  test("refuses more trees than the disk holds with the number that fits, and that number stands", (): void => {
+    const errors = refuse(disk(100000));
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      // The declaration plants the recipe's grove under its `trees/` planting.
+      ["entries.land.content.plantings.trees/grove.count"],
+    );
+    const [error] = errors;
+    assert.ok(error !== undefined && "feasible" in error, JSON.stringify(error));
+    const feasible = error.feasible;
+    assert.ok(feasible?.kind === "range", JSON.stringify(feasible));
+    const fits: number = feasible.maximum!;
+    assert.ok(fits >= 1 && fits < 100000, `${fits}`);
+    assert.equal(plants(compile(disk(fits))).length, fits);
   });
 });
 

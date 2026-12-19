@@ -6,9 +6,7 @@ import type {
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createRangeArchetype } from "../cabinet-and-appliance/createRangeArchetype";
 import { createRefrigeratorArchetype } from "../cabinet-and-appliance/createRefrigeratorArchetype";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import type { FurnishingResult } from "./FurnishingResult";
@@ -32,27 +30,16 @@ import { furnishingSource } from "./furnishingSource";
  *
  * @param params The room layout and the number of cooks.
  * @param seed Seeds the models.
- * @returns What stands in the room, or the invalid cook count.
+ * @returns What stands in the room.
  */
 export function createKitchenKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IKitchenKitParams,
   seed?: number,
 ): FurnishingResult {
-  const cooks: number = params.cooks ?? 1;
-  if (cooks !== 1 && cooks !== 2)
-    return refusedArchetypeConstruction([
-      createArchetypeError({
-        kind: "parameter",
-        archetype: "kitchenKit",
-        axis: "cooks",
-        value: cooks,
-        feasible: { kind: "range", minimum: 1, maximum: 2, unit: "" },
-        reason: `kitchenKit cooks must be 1 or 2: ${cooks}`,
-        fix: "Use the aisle for one cook or the shared aisle for two cooks.",
-      }),
-    ]);
   const aisle: number = (
-    cooks === 1 ? ROOM_CLEARANCES.workAisle : ROOM_CLEARANCES.sharedWorkAisle
+    (params.cooks ?? 1) === 1
+      ? ROOM_CLEARANCES.workAisle
+      : ROOM_CLEARANCES.sharedWorkAisle
   ).depth;
   const draw = (role: string): number | undefined =>
     seed === undefined ? undefined : deriveArchetypeSeed(seed, role);

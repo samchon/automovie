@@ -489,6 +489,157 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     assert.ok(!compile(fits + 1).success);
   });
 
+  test("repeated groups stand one aisle from the walls and from each other, and a wider aisle widens both", (): void => {
+    const room = { width: 9, depth: 8 };
+    /** The plan box around every piece of one gym station. */
+    const station = (gym: IAutoMovieEnvironment, index: number): IBox => {
+      const parts: IBox[] = ["", "/dumbbell-left", "/dumbbell-right"].map(
+        (suffix: string): IBox => box(gym, `bench-${index}${suffix}`),
+      );
+      const pick = (axis: "x" | "z", end: "min" | "max"): number =>
+        (end === "min" ? Math.min : Math.max)(...parts.map((part: IBox): number => part[end][axis]));
+      return {
+        min: { x: pick("x", "min"), y: 0, z: pick("z", "min") },
+        max: { x: pick("x", "max"), y: 0, z: pick("z", "max") },
+      };
+    };
+    for (const aisle of [undefined, 1.4]) {
+      const width: number = aisle ?? 0.915;
+      const gym = build(
+        AutoMovieArchetypeEnvironmentFurnishing.gymKit(
+          { room, stations: 2, ...(aisle === undefined ? {} : { aisle }) },
+          1,
+        ),
+      );
+      const [first, second] = [station(gym, 1), station(gym, 2)];
+      for (const group of [first, second]) {
+        const walls: number[] = [
+          group.min.x + room.width / 2,
+          room.width / 2 - group.max.x,
+          group.min.z + room.depth / 2,
+          room.depth / 2 - group.max.z,
+        ];
+        assert.ok(Math.min(...walls) >= width - 1e-9, `aisle ${width}: ${walls}`);
+      }
+      const apart: number = Math.max(
+        second.min.x - first.max.x,
+        first.min.x - second.max.x,
+        second.min.z - first.max.z,
+        first.min.z - second.max.z,
+      );
+      assert.ok(apart >= width - 1e-9, `aisle ${width}: groups ${apart} apart`);
+    }
+  });
+
+  test("a kit refuses a row of no group by the row's count", (): void => {
+    const empty = attempt(
+      AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ room: OFFICE, tables: 0 }, 1),
+    );
+    assert.ok(!empty.success);
+    assert.deepEqual(
+      empty.errors.map(({ path }) => path),
+      ["entries.room.content.rows.table.count"],
+    );
+  });
+
+  test("an office chair's front meets its desk's front edge, and a cafe group keeps an aisle clear of the counter", (): void => {
+    const office = build(
+      AutoMovieArchetypeEnvironmentFurnishing.officeKit({ room: OFFICE, desks: 2 }, 1),
+    );
+    for (const index of [1, 2])
+      assert.ok(
+        nclose(box(office, `desk-${index}/chair`).min.z, box(office, `desk-${index}`).max.z, 1e-9),
+        `chair ${index} meets its desk`,
+      );
+    const cafe = build(
+      AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ room: OFFICE, tables: 2 }, 1),
+    );
+    // The approach: an aisle deep out of the counter's front, as wide as the
+    // counter and at least an aisle wide, about its middle.
+    const counter: IBox = box(cafe, "counter");
+    const middle: number = (counter.min.x + counter.max.x) / 2;
+    const half: number = Math.max(counter.max.x - counter.min.x, 0.915) / 2;
+    const approach = {
+      minX: middle - half,
+      maxX: middle + half,
+      minZ: counter.max.z,
+      maxZ: counter.max.z + 0.915,
+    };
+    for (const index of [1, 2])
+      for (const role of [`table-${index}`, `table-${index}/chair-near`, `table-${index}/chair-far`]) {
+        const piece: IBox = box(cafe, role);
+        const across: number =
+          Math.min(piece.max.x, approach.maxX) - Math.max(piece.min.x, approach.minX);
+        const along: number =
+          Math.min(piece.max.z, approach.maxZ) - Math.max(piece.min.z, approach.minZ);
+        assert.ok(across <= 1e-9 || along <= 1e-9, `${role} enters the counter's approach`);
+      }
+  });
+
+  test("a furnished room hangs a wall piece at its stated elevation and refuses repeated or empty clearances by name", (): void => {
+    const panel: IAutoMovieModel = {
+      id: "panel",
+      name: null,
+      origin: "generated",
+      parts: [
+        {
+          id: "body",
+          name: null,
+          material: null,
+          attachedBone: null,
+          geometry: {
+            type: "primitive",
+            shape: { type: "box", width: 1, height: 0.6, depth: 0.05 },
+          },
+          transform: {
+            translation: { x: 0, y: 0.3, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+        },
+      ],
+      skeleton: null,
+      body: null,
+      materials: [],
+      asset: null,
+    };
+    const hung = build(
+      AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
+        room: { width: 4, depth: 4 },
+        pieces: {
+          board: { model: panel, place: { kind: "wall", wall: "+x", elevation: 1.2 } },
+        },
+      }),
+    );
+    const board: IBox = box(hung, "board");
+    assert.ok(nclose(board.min.y, 1.2, 1e-9), `${board.min.y}`);
+    assert.ok(nclose(board.max.x, 2, 1e-9), "its back meets the +x wall");
+    const refused = attempt(
+      AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
+        room: { width: 4, depth: 4 },
+        pieces: {
+          board: {
+            model: panel,
+            place: { kind: "wall", wall: "-z" },
+            clear: [
+              { name: "reach", depth: 0.5 },
+              { name: "reach", depth: 0.5 },
+              { name: "none", depth: 0 },
+            ],
+          },
+        },
+      }),
+    );
+    assert.ok(!refused.success);
+    assert.deepEqual(
+      refused.errors.map(({ path }) => path),
+      [
+        "entries.room.content.pieces.board.clear.reach",
+        "entries.room.content.pieces.board.clear.none.depth",
+      ],
+    );
+  });
+
   test("a prop publishes each model affordance as an anchor under its occurrence and leaves unstated articulation null", (): void => {
     const table = AutoMovieArchetypeTable.create({ kind: "dining" }, 1);
     assert.ok(table.success);
@@ -631,5 +782,21 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
         west.max.x > -4,
       "every piece extends into the room",
     );
+    // Each piece's front, its local +Z, faces into the room.
+    for (const [role, inward] of [
+      ["north", { x: 0, y: 0, z: -1 }],
+      ["east", { x: -1, y: 0, z: 0 }],
+      ["south", { x: 0, y: 0, z: 1 }],
+      ["west", { x: 1, y: 0, z: 0 }],
+    ] as const) {
+      const front: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        placed.value.anchors[`room/${role}`]!.rotation,
+        { x: 0, y: 0, z: 1 },
+      );
+      assert.ok(
+        nclose(front.x, inward.x, 1e-9) && nclose(front.z, inward.z, 1e-9),
+        `${role} faces ${JSON.stringify(front)}`,
+      );
+    }
   });
 });

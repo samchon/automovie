@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
-import { nclose } from "@automovie/config";
-import { AutoMovieCoreEnvironmentCompiler } from "@automovie/core";
+import { nclose, vclose } from "@automovie/config";
+import {
+  AutoMovieCoreEnvironmentCompiler,
+  AutoMovieCoreFraming,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieCompiledEnvironment,
   IAutoMovieEnvironmentRide,
@@ -133,6 +137,37 @@ describe("a tracked ride with the coaster car", (): void => {
     );
   });
 
+  test("spaces the two rails by the stated gauge, the default 1.2 m otherwise", (): void => {
+    const across = (gauge?: number): number => {
+      const place = compile(declare(gauge === undefined ? {} : { gauge }));
+      const track = place.stage.set.find(({ node }) => node === "park/ride/track")!;
+      const rails = place.runtime.models.find(({ id }) => id === track.model)!;
+      const { min, max } = AutoMovieCoreFraming.computeModelRestExtent(rails)!;
+      return max.x - min.x;
+    };
+    // On a straight +Z path the rails' outer span is the gauge plus one rail
+    // width, so two gauges differ in span by their own difference.
+    assert.ok(nclose(across(), across(1.2), 1e-9), `${across()} against ${across(1.2)}`);
+    assert.ok(nclose(across(1.6) - across(1.2), 0.4, 1e-9), `${across(1.6)}`);
+    assert.ok(across(1.2) > 1.2, "each rail stands on its gauge line");
+  });
+
+  test("refuses a stop past the end of the path with the path's range", (): void => {
+    const errors = refuse(declare({ stops: { platform: 5, beyond: 12 } }));
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      ["entries.ride.content.stations.beyond.at"],
+    );
+    const [error] = errors;
+    assert.ok(error !== undefined && "feasible" in error);
+    const feasible = error.feasible;
+    assert.ok(feasible?.kind === "range", JSON.stringify(feasible));
+    assert.ok(nclose(feasible.minimum!, 0, 1e-9), `${feasible.minimum}`);
+    assert.equal(feasible.unit, "m");
+    // The path's length, summed along its arc.
+    assert.ok(nclose(feasible.maximum!, 10, 1e-9), `${feasible.maximum}`);
+  });
+
   test("anchors the carrier, its seat and each stop along a longer track", (): void => {
     const place = compile(
       declare({
@@ -157,5 +192,36 @@ describe("a tracked ride with the coaster car", (): void => {
         place.anchors[`ride/${id}`] !== undefined,
         `ride/${id} in ${Object.keys(place.anchors).join(", ")}`,
       );
+  });
+});
+
+describe("AutoMovieArchetypeEnvironmentRide.coasterCar", (): void => {
+  test("stands above its track-height origin with a level threshold on +X and a seat facing +Z", (): void => {
+    const car = AutoMovieArchetypeEnvironmentRide.coasterCar();
+    const rest = AutoMovieCoreFraming.computeModelRestExtent(car)!;
+    assert.ok(rest.min.y >= -1e-9, `the body stays above the track: ${rest.min.y}`);
+    const site = (id: AutoMovieArchetypeEnvironmentRide.CarAffordance) =>
+      car.affordances!.find((affordance) => affordance.id === id)!;
+    const boarding = site("boarding");
+    assert.ok(boarding.frame.translation.x > 0, "the threshold lies on +X");
+    assert.ok(
+      vclose(
+        AutoMovieCoreQuaternion.rotateVector(boarding.frame.rotation, { x: 0, y: 1, z: 0 }),
+        { x: 0, y: 1, z: 0 },
+      ),
+      "the threshold is level",
+    );
+    assert.ok(
+      boarding.frame.translation.y > rest.min.y && boarding.frame.translation.y < rest.max.y,
+      "the threshold lies on the car",
+    );
+    const seat = site("seat");
+    assert.ok(
+      vclose(
+        AutoMovieCoreQuaternion.rotateVector(seat.frame.rotation, { x: 0, y: 0, z: 1 }),
+        { x: 0, y: 0, z: 1 },
+      ),
+      "the seat faces +Z",
+    );
   });
 });
