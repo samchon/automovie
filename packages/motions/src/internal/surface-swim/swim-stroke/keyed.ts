@@ -28,7 +28,11 @@ export function keyed(
         [
           key(
             { pitch: 82, neck: -35 },
-            { ankle: -40, shoulder: 95, raise: 70, elbow: 70 },
+            // With the shoulders flexed past overhead (pitch 90), the arm's
+            // distal abduction is outermost (`prepareComposeJointFactors`:
+            // abduction × (flexion × twist)), so a positive raise crosses the
+            // arms inward; a negative raise sweeps them out to the sides.
+            { ankle: -40, shoulder: 95, raise: -70, elbow: 70 },
           ),
           seconds[1]!,
         ],
@@ -41,7 +45,7 @@ export function keyed(
               knee: 115,
               ankle: 15,
               shoulder: 60,
-              raise: 10,
+              raise: -10,
               elbow: 140,
             },
           ),

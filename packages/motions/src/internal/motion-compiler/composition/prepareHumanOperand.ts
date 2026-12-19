@@ -122,6 +122,7 @@ import { humanOperandPath } from "./humanOperandPath";
 import { prepareEnteredStandingBase } from "./prepareEnteredStandingBase";
 import { prepareHumanClosure } from "./prepareHumanClosure";
 import { prepareHumanDriveKeys } from "./prepareHumanDriveKeys";
+import { prepareImmersed } from "./prepareImmersed";
 import { readHumanSide } from "./readHumanSide";
 
 /**
@@ -556,12 +557,13 @@ export function prepareHumanOperand<Instant extends string>(
         return gripHandBack(context, { ...operand.props, phases });
       case "tumble":
         return prepareTumble(context, { ...operand.props, phases });
+      case "immersed":
+        return prepareImmersed(context, phases, operand.props);
       case "bearPerson":
       case "coast":
       case "crawl":
       case "drawAcross":
       case "exertForce":
-      case "immersed":
       case "intercept":
       case "lower":
       case "nestle":
