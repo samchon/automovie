@@ -1,4 +1,9 @@
-import type { IAutoMovieComposition, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type {
+  IAutoMovieComposition,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanOperationLength,
+  IAutoMovieMotionHumanPlaying,
+} from "@automovie/interface";
 
 import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { checkMotionFeatureCase } from "../../../executable/cases/feature/checkMotionFeatureCase";
@@ -54,20 +59,29 @@ export namespace playHumanOperand {
    * @returns The composition.
    */
   export function compose(
-    props: Pick<IProps, "phases" | "declare" | "subject" | "action" | "before">,
+    props: Pick<IProps, "phases" | "declare" | "subject" | "action" | "before" | "playing" | "alongside">,
   ): IAutoMovieComposition {
-    return (props.before ?? ((chain) => chain))(AutoMovieMotionHumanChain.subject(props.subject ?? "a")).play({
+    const chain: AutoMovieMotionHumanChain = (props.before ?? ((chain) => chain))(AutoMovieMotionHumanChain.subject(props.subject ?? "a")).play({
+      ...props.playing,
       name: props.action ?? "act",
-      template: (context: IAutoMovieMotionHumanActionContext<object>) =>
-        LAYER(context, {
+      template: (context: IAutoMovieMotionHumanActionContext<object>) => {
+        const operations: readonly unknown[] = props.declare();
+        return LAYER(context, {
           timing: {
-            phases: props.phases.map((phase) => ({ fixed: true, event: false, ...phase })),
+            phases: props.phases.map(({ length, ...phase }) => ({
+              fixed: true,
+              event: false,
+              ...phase,
+              length: typeof length === "function" ? length(operations) : length,
+            })),
             names: {},
           },
-          groups: [[...props.declare()]],
-        } as never),
+          groups: [[...operations]],
+        } as never);
+      },
       params: {},
-    }).node;
+    });
+    return (props.alongside === undefined ? chain : chain.with(...props.alongside)).node;
   }
 
   /** One phase of the declared clock. */
@@ -75,8 +89,11 @@ export namespace playHumanOperand {
     /** The instant it opens at. */
     name: string;
 
-    /** Seconds. */
-    length: number;
+    /**
+     * Seconds, or the length an operation declares, such as the approach that
+     * ends as the hands meet a prop, given the declared operations.
+     */
+    length: number | ((operations: readonly unknown[]) => IAutoMovieMotionHumanOperationLength);
 
     /** Whether no manner scales it; `true` when absent. */
     fixed?: boolean;
@@ -116,6 +133,15 @@ export namespace playHumanOperand {
      * tool they use; none when absent.
      */
     before?: (chain: AutoMovieMotionHumanChain) => AutoMovieMotionHumanChain;
+
+    /**
+     * What the composition must know of the action before it is prepared,
+     * such as the prop it takes out of flight; nothing when absent.
+     */
+    playing?: Pick<IAutoMovieMotionHumanPlaying, "anchor" | "catching" | "reads">;
+
+    /** The other performers' actions, played alongside; none when absent. */
+    alongside?: readonly IAutoMovieComposition.IPart[];
   }
 }
 
