@@ -47,7 +47,6 @@ export type * from "./IAutoMoviePropRelationTargetSurface";
 export type * from "./IAutoMoviePropSpec";
 export type * from "./IAutoMovieReachAction";
 export type * from "./IAutoMovieReactAction";
-export type * from "./IAutoMovieReviewNote";
 export type * from "./IAutoMovieScenePayload";
 export type * from "./IAutoMovieScript";
 export type * from "./IAutoMovieScriptActNode";
