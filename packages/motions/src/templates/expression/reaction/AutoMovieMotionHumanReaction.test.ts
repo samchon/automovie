@@ -199,16 +199,19 @@ describe("sport balance recovery plan", () => {
  *
  * Scenarios:
  *
- * 1. A push from behind too small to move the body off its stance is refused
- *    with the least impulse the answer can show, as a range.
- * 2. A push of twice that least impulse, landing at the start, is absorbed
- *    over both planted feet, which keep their two plants.
+ * 1. A push from behind that the body settles from as it lands leaves the
+ *    answer no length, so its one phase is refused on `phases`, not on a
+ *    range of the push.
+ * 2. A 20 N s push from behind, landing at the start, is answered over a
+ *    positive length with both planted feet keeping their two plants, and
+ *    asking it for a step refuses `parameter` on the declared `outcome`: the
+ *    feet absorb it.
  * 3. Asking that push for a fall refuses `parameter` on the declared
  *    `outcome` of the answer's timing operation, with the impulse range that
  *    falls.
  */
 describe("reaction perturbation plan", () => {
-  test("A small push is absorbed over the planted feet, and a fall it cannot produce refuses", async () => {
+  test("A push is absorbed over the planted feet, and an outcome it cannot produce refuses", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const pushed = (z: number, params: IAutoMovieMotionHumanPerturb.IParams) => {
       const push: IAutoMovieMotionHumanImpulse = {
@@ -224,19 +227,30 @@ describe("reaction perturbation plan", () => {
           start <= push.time && push.time < end ? [push] : [],
       };
     };
-    const slight = readMotionFinding(AutoMovieMotionHumanReaction.perturb(pushed(0.1, {})));
-    if (slight?.feasible?.kind !== "range" || slight.feasible.minimum === null)
-      throw new Error("Expected the least impulse the answer can show");
-    const least: number = slight.feasible.minimum;
-    const absorbed: IAutoMovieMotionHumanPrepared = requireMotionValue(
-      AutoMovieMotionHumanReaction.perturb(pushed(2 * least, {})),
+    const settled = readMotionFinding(AutoMovieMotionHumanReaction.perturb(pushed(0.1, {})));
+    assert.deepStrictEqual(
+      [settled?.kind, settled?.axis, settled?.feasible ?? null],
+      ["parameter", "phases", null],
+      "a push settled as it lands leaves the answer no length",
     );
+    const absorbed: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanReaction.perturb(pushed(20, {})),
+    );
+    assert.ok(absorbed.end > 0, `the answer lasts ${absorbed.end} s`);
     assert.equal(
       absorbed.contacts.filter(({ kind }): boolean => kind === "plant").length,
       2,
       "both feet keep their plants",
     );
-    const refused = AutoMovieMotionHumanReaction.perturb(pushed(2 * least, { outcome: "fall" }));
+    const stepped = readMotionFinding(
+      AutoMovieMotionHumanReaction.perturb(pushed(20, { outcome: "step" })),
+    );
+    assert.deepStrictEqual(
+      [stepped?.kind, stepped?.axis],
+      ["parameter", "phases[0].length.operation.props.outcome"],
+      "the planted feet absorb the push without a step",
+    );
+    const refused = AutoMovieMotionHumanReaction.perturb(pushed(20, { outcome: "fall" }));
     assert.ok(!refused.success && refused.value === null);
     const refusal = refused.errors[0];
     assert.deepStrictEqual(
@@ -581,7 +595,7 @@ describe("combat guard preservation across reactions", () => {
     }
 
     // 2. Reaction.perturb (absorb) from raised guard keeps displayed arm angles instead of dropping to neutral.
-    // The push is twice the least impulse the answer can show from this guard.
+    // A 20 N s push the guard absorbs over a positive length.
     const perturbCtx = (z: number) => {
       const push: IAutoMovieMotionHumanImpulse = {
         kind: "impulse",
@@ -602,12 +616,10 @@ describe("combat guard preservation across reactions", () => {
           start <= push.time && push.time < end ? [push] : [],
       };
     };
-    const slight = readMotionFinding(AutoMovieMotionHumanReaction.perturb(perturbCtx(0.1)));
-    if (slight?.feasible?.kind !== "range" || slight.feasible.minimum === null)
-      throw new Error("Expected the least impulse the answer can show");
     const absorbed: IAutoMovieMotionHumanPrepared = requireMotionValue(
-      AutoMovieMotionHumanReaction.perturb(perturbCtx(2 * slight.feasible.minimum)),
+      AutoMovieMotionHumanReaction.perturb(perturbCtx(20)),
     );
+    assert.ok(absorbed.end > 0, `the absorb lasts ${absorbed.end} s`);
     const readAbsorb = AutoMovieMotionHumanEvaluator.prepareRead(body, absorbed);
     for (const t of [0, absorbed.end * 0.5, absorbed.end]) {
       const bones = display(readAbsorb(t, [], undefined, guardPosture)).bones;
