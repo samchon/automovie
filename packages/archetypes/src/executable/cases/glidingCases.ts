@@ -3,6 +3,7 @@ import { AutoMovieArchetypeRunnerSled } from "../../models/sport/equipment/AutoM
 import { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
 import { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
 import { AutoMovieArchetypeSnowboard } from "../../models/sport/equipment/AutoMovieArchetypeSnowboard";
+import { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** One inch, metres. */
@@ -126,6 +127,34 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         equals: 0.02,
         within: 1e-12,
+      },
+    ],
+  },
+  "gliding-surfboard": {
+    create: () => AutoMovieArchetypeSurfboard.create({}, 1),
+    promises: [
+      {
+        name: "the board lies on its rail with its deck up",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the board spans its length and width",
+        read: { type: "extent", along: "z" },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the rail handle's aperture is the board's thickness",
+        read: { type: "size", site: "rail", of: "aperture" },
+        equals: { read: { type: "dimension", id: "thickness" } },
+        within: 1e-9,
       },
     ],
   },

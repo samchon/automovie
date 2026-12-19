@@ -3,6 +3,7 @@ import { AutoMovieArchetypeCane } from "../../models/props/equipment/AutoMovieAr
 import { AutoMovieArchetypeCrutch } from "../../models/props/equipment/AutoMovieArchetypeCrutch";
 import { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
 import { AutoMovieArchetypeLongCane } from "../../models/props/equipment/AutoMovieArchetypeLongCane";
+import { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment/AutoMovieArchetypeMobilityAid";
 import { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -87,6 +88,10 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "mobility-cane": {
     create: () => AutoMovieArchetypeCane.create(),
+    promises: [STANDING, measures("y", "height")],
+  },
+  "mobility-dispatch-cane": {
+    create: () => AutoMovieArchetypeMobilityAid.create({ kind: "cane" }, 1),
     promises: [STANDING, measures("y", "height")],
   },
   "mobility-walker": {

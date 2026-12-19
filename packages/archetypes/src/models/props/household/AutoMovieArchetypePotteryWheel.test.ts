@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 
-import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { createPotteryWheelArchetype } from "./createPotteryWheelArchetype";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { AutoMovieArchetypePotteryWheel } from "./AutoMovieArchetypePotteryWheel";
 
-describe("createPotteryWheelArchetype", (): void => {
+describe("AutoMovieArchetypePotteryWheel", (): void => {
   test("turns the 300 mm head at 450 mm, the clay centred on it", (): void => {
-    const wheel = createPotteryWheelArchetype();
+    const wheel = AutoMovieArchetypePotteryWheel.create();
     const head = wheel.affordance("head");
     assert.ok(Math.abs(head.frame.translation.y - 0.45) <= 1e-12);
     assert.deepEqual(head.parts, ["head"]);
@@ -18,7 +18,7 @@ describe("createPotteryWheelArchetype", (): void => {
   });
 
   test("raises the wall 100 mm between the fingers outside and inside its 8 mm thickness", (): void => {
-    const wheel = createPotteryWheelArchetype({ id: "wheel" });
+    const wheel = AutoMovieArchetypePotteryWheel.create({ id: "wheel" });
     assert.equal(wheel.id, "wheel");
     const raise = wheel.affordance("raise");
     assert.equal(raise.travel, 0.1);

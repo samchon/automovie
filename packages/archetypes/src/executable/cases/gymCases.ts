@@ -1,9 +1,81 @@
+import { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
+import { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
 import { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
 import { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
 import { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
+import { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
+import { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
+import { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
+import { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
+import { AutoMovieArchetypeJumpRopeHandle } from "../../models/gym/AutoMovieArchetypeJumpRopeHandle";
 import { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
+import { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
+import { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArchetypePullUpBar";
 import { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
+import { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
+import { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
+import { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovieArchetypeRowingMachine";
+import { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
+import { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
+import { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
+import { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
+import { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
+import { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
+import { AutoMovieArchetypeWoodenDummy } from "../../models/gym/AutoMovieArchetypeWoodenDummy";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+
+const FLOOR: IArchetypePromise = {
+  name: "the model stands on the floor",
+  read: {
+    type: "distance",
+    from: { at: {} },
+    to: { parts: null, align: { y: "min" } },
+    along: "y",
+  },
+  equals: 0,
+  within: 1e-9,
+};
+
+function dimension(id: string): IArchetypePromise.Bound {
+  return { read: { type: "dimension", id } };
+}
+
+function scaled(id: string, times: number): IArchetypePromise.Bound {
+  return { read: { type: "dimension", id }, times };
+}
+
+function spans(
+  along: "x" | "y" | "z",
+  id: string,
+  parts?: readonly string[],
+): IArchetypePromise {
+  return {
+    name: `the model spans its ${id} along ${along}`,
+    read: { type: "extent", along, ...(parts ? { parts } : {}) },
+    equals: dimension(id),
+    within: 1e-9,
+  };
+}
+
+function atHeight(site: string, bound: IArchetypePromise.Bound): IArchetypePromise {
+  return {
+    name: `the ${site} stands at its stated height`,
+    read: { type: "distance", from: { at: {} }, to: { site }, along: "y" },
+    equals: bound,
+    within: 1e-9,
+  };
+}
+
+function faces(site: string, to: "x" | "y" | "z"): IArchetypePromise {
+  return {
+    name: `the ${site} faces along ${to}`,
+    read: { type: "angle", from: { site, axis: "y" }, to },
+    equals: 0,
+    within: 1e-6,
+  };
+}
 
 /** The load-bearing gym equipment's cases. */
 export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -136,6 +208,402 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "height" } },
         within: 1e-12,
       },
+    ],
+  },
+  "gym-balance-beam": {
+    create: () => AutoMovieArchetypeBalanceBeam.create({}, 1),
+    promises: [
+      FLOOR,
+      spans("y", "height"),
+      spans("z", "length"),
+      atHeight("surface", dimension("height")),
+    ],
+  },
+  "gym-balance-pole": {
+    create: () => AutoMovieArchetypeBalancePole.create({}, 1),
+    promises: [
+      spans("x", "length"),
+      {
+        name: "the two grips stand their grip apart about the middle",
+        read: {
+          type: "distance",
+          from: { site: "rightGrip" },
+          to: { site: "leftGrip" },
+          along: "x",
+        },
+        equals: dimension("grip"),
+        within: 1e-9,
+      },
+      {
+        name: "the left grip stands at the pole's +X half",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "leftGrip" },
+          along: "x",
+        },
+        equals: scaled("grip", 0.5),
+        within: 1e-9,
+      },
+    ],
+  },
+  "gym-climbing-rope": {
+    create: () => AutoMovieArchetypeClimbingRope.create({ anchor: 5, length: 4 }, 1),
+    promises: [
+      {
+        name: "the rope hangs from its anchor to its free end below",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "max" } },
+          along: "y",
+        },
+        equals: dimension("anchor"),
+        within: 1e-9,
+      },
+      {
+        name: "the free end hangs its length below the anchor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: {
+          read: { type: "dimension", id: "anchor" },
+          plus: { read: { type: "dimension", id: "length" }, times: -1 },
+        },
+        within: 1e-9,
+      },
+      atHeight("line", {
+        read: { type: "dimension", id: "anchor" },
+        plus: { read: { type: "dimension", id: "length" }, times: -0.5 },
+      }),
+      {
+        name: "the line's +X points up the rope to the anchor",
+        read: { type: "angle", from: { site: "line", axis: "x" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "gym-exercise-bike": {
+    create: () => AutoMovieArchetypeExerciseBike.create({}, 1),
+    promises: [
+      FLOOR,
+      atHeight("saddle", dimension("saddleHeight")),
+      atHeight("leftGrip", dimension("handlebarHeight")),
+      atHeight("rightGrip", dimension("handlebarHeight")),
+    ],
+  },
+  "gym-exercise-mat-yoga": {
+    create: () => AutoMovieArchetypeExerciseMat.create({ kind: "yoga" }, 1),
+    promises: [
+      FLOOR,
+      spans("x", "width"),
+      spans("y", "thickness"),
+      spans("z", "length"),
+      atHeight("surface", dimension("thickness")),
+    ],
+  },
+  "gym-heavy-bag": {
+    create: () => AutoMovieArchetypeHeavyBag.create({}, 1),
+    promises: [
+      {
+        name: "the bag hangs from its hook at the origin",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "hook" },
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      spans("y", "height"),
+      {
+        name: "the bag hangs below its hook",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" }, times: -1 },
+        within: 1e-9,
+      },
+      {
+        name: "the struck target sits at the bag's middle height and faces +Z",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "target" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" }, times: -0.5 },
+        within: 1e-9,
+      },
+      faces("target", "z"),
+    ],
+  },
+  "gym-jump-rope": {
+    create: () => AutoMovieArchetypeJumpRope.create({ cable: "10ft", handle: "SR-1" }, 1),
+    promises: [
+      FLOOR,
+      {
+        name: "the cord and two handles lie along X from end to end",
+        read: { type: "extent", along: "x" },
+        equals: {
+          read: { type: "dimension", id: "length" },
+          plus: { read: { type: "dimension", id: "handleLength" }, times: 2 },
+        },
+        within: 1e-9,
+      },
+      {
+        name: "the left grip lies on the +X side and the right on the -X side",
+        read: {
+          type: "distance",
+          from: { site: "rightGrip" },
+          to: { site: "leftGrip" },
+          along: "x",
+        },
+        least: 0.01,
+      },
+    ],
+  },
+  "gym-jump-rope-handle": {
+    create: () => AutoMovieArchetypeJumpRopeHandle.create({ handle: "SR-1" }, 1),
+    promises: [
+      spans("z", "handleLength"),
+      {
+        name: "the cord socket stands at the positive Z tip",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "cordSocket" },
+          along: "z",
+        },
+        equals: scaled("handleLength", 0.5),
+        within: 1e-9,
+      },
+      faces("cordSocket", "z"),
+    ],
+  },
+  "gym-parallel-bars": {
+    create: () => AutoMovieArchetypeParallelBars.create({ kind: "parallelBars" }, 1),
+    promises: [
+      FLOOR,
+      spans("z", "length"),
+      {
+        name: "the bar axes stand their spacing apart across X",
+        read: {
+          type: "distance",
+          from: { site: "barRight" },
+          to: { site: "barLeft" },
+          along: "x",
+        },
+        equals: dimension("spacing"),
+        within: 1e-9,
+      },
+      atHeight("barLeft", dimension("height")),
+    ],
+  },
+  "gym-pull-up-bar": {
+    create: () => AutoMovieArchetypePullUpBar.create({ kind: "gym" }, 1),
+    promises: [
+      FLOOR,
+      spans("x", "length", ["bar"]),
+      atHeight("bar", dimension("height")),
+    ],
+  },
+  "gym-rhythmic-ball": {
+    create: () => AutoMovieArchetypeRhythmicBall.create({}, 1),
+    promises: [
+      FLOOR,
+      spans("x", "diameter"),
+      spans("y", "diameter"),
+      atHeight("grip", scaled("diameter", 0.5)),
+      {
+        name: "the palm site rests at the lower pole",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "palm" },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "gym-ring": {
+    create: () => AutoMovieArchetypeRing.create({}, 1),
+    promises: [
+      FLOOR,
+      atHeight("canvas", dimension("platform")),
+      {
+        name: "the canvas spans the ring's size square",
+        read: { type: "size", site: "canvas", of: "width" },
+        equals: dimension("size"),
+        within: 1e-9,
+      },
+      {
+        name: "the top ropes ride their height above the canvas",
+        read: {
+          type: "distance",
+          from: { site: "canvas" },
+          to: { site: "northRope" },
+          along: "y",
+        },
+        equals: dimension("topRope"),
+        within: 1e-9,
+      },
+    ],
+  },
+  "gym-rowing-machine": {
+    create: () => AutoMovieArchetypeRowingMachine.create({}, 1),
+    promises: [
+      FLOOR,
+      atHeight("seat", dimension("seatHeight")),
+      spans("z", "length"),
+      {
+        name: "the left foot plate lies on the +X side of the right foot plate",
+        read: {
+          type: "distance",
+          from: { site: "rightFoot" },
+          to: { site: "leftFoot" },
+          along: "x",
+        },
+        least: 0.01,
+      },
+      {
+        name: "the left and right grips stand half a handle apart about its middle",
+        read: {
+          type: "distance",
+          from: { site: "rightGrip" },
+          to: { site: "leftGrip" },
+          along: "x",
+        },
+        equals: scaled("handleWidth", 0.5),
+        within: 1e-9,
+      },
+    ],
+  },
+  "gym-sled": {
+    create: () => AutoMovieArchetypeSled.create({}, 1),
+    promises: [
+      FLOOR,
+      spans("z", "length"),
+      spans("x", "width"),
+      {
+        name: "the pole handles stand their spacing apart",
+        read: {
+          type: "distance",
+          from: { site: "right" },
+          to: { site: "left" },
+          along: "x",
+        },
+        equals: dimension("spacing"),
+        within: 1e-9,
+      },
+      spans("y", "height"),
+    ],
+  },
+  "gym-springboard": {
+    create: () => AutoMovieArchetypeSpringboard.create({}, 1),
+    promises: [
+      FLOOR,
+      spans("x", "width"),
+      spans("z", "length"),
+      atHeight("surface", dimension("height")),
+    ],
+  },
+  "gym-still-rings": {
+    create: () => AutoMovieArchetypeStillRings.create({}, 1),
+    promises: [
+      FLOOR,
+      {
+        name: "the pivots hang on the beam half the spacing from the middle",
+        read: {
+          type: "distance",
+          from: { site: "rightPivot" },
+          to: { site: "leftPivot" },
+          along: "x",
+        },
+        equals: dimension("spacing"),
+        within: 1e-9,
+      },
+      {
+        name: "the pivot's +Y hinge axis lies across along X",
+        read: { type: "angle", from: { site: "leftPivot", axis: "y" }, to: "x" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the left grip closes round the ring's diameter",
+        read: { type: "size", site: "leftGrip", of: "aperture" },
+        equals: dimension("diameter"),
+        within: 1e-9,
+      },
+      {
+        name: "the right grip closes round the ring's diameter",
+        read: { type: "size", site: "rightGrip", of: "aperture" },
+        equals: dimension("diameter"),
+        within: 1e-9,
+      },
+    ],
+  },
+  "gym-stilt": {
+    create: () => AutoMovieArchetypeStilt.create({}, 1),
+    promises: [
+      FLOOR,
+      spans("z", "length"),
+      atHeight("foot", dimension("height")),
+      {
+        name: "the tip meets the floor at the origin",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "tip" },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "gym-tightrope": {
+    create: () => AutoMovieArchetypeTightrope.create({}, 1),
+    promises: [
+      FLOOR,
+      spans("x", "span", ["wire"]),
+      atHeight("bar", dimension("height")),
+    ],
+  },
+  "gym-trampoline": {
+    create: () => AutoMovieArchetypeTrampoline.create({}, 1),
+    promises: [
+      FLOOR,
+      spans("x", "width", ["bed"]),
+      spans("z", "length", ["bed"]),
+      atHeight("bed", dimension("height")),
+    ],
+  },
+  "gym-wooden-dummy": {
+    create: () => AutoMovieArchetypeWoodenDummy.create({}, 1),
+    promises: [
+      FLOOR,
+      spans("y", "height", ["trunk"]),
+      {
+        name: "the upper arms sit at or above the shoulder height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "armLeft" },
+          along: "y",
+        },
+        least: dimension("shoulder"),
+      },
+      faces("trunk", "z"),
     ],
   },
   "gym-rack-squat": {

@@ -1,5 +1,16 @@
+import { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import { AutoMovieArchetypeCostumeCuirass } from "../../models/weapons/AutoMovieArchetypeCostumeCuirass";
+import { AutoMovieArchetypeCostumeGauntlet } from "../../models/weapons/AutoMovieArchetypeCostumeGauntlet";
+import { AutoMovieArchetypeCostumeGreave } from "../../models/weapons/AutoMovieArchetypeCostumeGreave";
+import { AutoMovieArchetypeCostumeHelmet } from "../../models/weapons/AutoMovieArchetypeCostumeHelmet";
+import { AutoMovieArchetypeCostumeMail } from "../../models/weapons/AutoMovieArchetypeCostumeMail";
+import { AutoMovieArchetypeCostumeVambrace } from "../../models/weapons/AutoMovieArchetypeCostumeVambrace";
+import { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import { AutoMovieArchetypeClipboard } from "../../models/props/equipment/AutoMovieArchetypeClipboard";
 import { AutoMovieArchetypeFingerRing } from "../../models/props/equipment/AutoMovieArchetypeFingerRing";
+import { AutoMovieArchetypeHandcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
+import { AutoMovieArchetypeSmoking } from "../../models/props/equipment/AutoMovieArchetypeSmoking";
+import { AutoMovieArchetypeWearable } from "../../models/props/equipment/AutoMovieArchetypeWearable";
 import { AutoMovieArchetypeLipstick } from "../../models/props/equipment/AutoMovieArchetypeLipstick";
 import { AutoMovieArchetypeMedal } from "../../models/props/equipment/AutoMovieArchetypeMedal";
 import { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
@@ -200,5 +211,134 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   "personal-ceremonial-ribbon": {
     create: () => AutoMovieArchetypePalette.create({ kind: "ribbon" }),
     promises: [spans("x", "width"), spans("z", "depth")],
+  },
+  "personal-armour-cuirass": {
+    create: () => AutoMovieArchetypeArmour.create({ kind: "cuirass" }, 1),
+    promises: [
+      spans("x", "width"),
+      spans("y", "height"),
+      spans("z", "depth"),
+      {
+        name: "the wear socket sits at the model origin",
+        read: { type: "distance", from: { at: {} }, to: { site: "wear" } },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "personal-costume-cuirass": {
+    create: () => AutoMovieArchetypeCostumeCuirass.create(undefined, 1),
+    promises: [
+      spans("y", "height"),
+      {
+        name: "the wear socket sits at the model origin",
+        read: { type: "distance", from: { at: {} }, to: { site: "wear" } },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "personal-costume-gauntlet": {
+    create: () => AutoMovieArchetypeCostumeGauntlet.create(undefined, 1),
+    promises: [
+      spans("y", "height"),
+      {
+        name: "the wear socket sits at the model origin",
+        read: { type: "distance", from: { at: {} }, to: { site: "wear" } },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "personal-costume-greave": {
+    create: () => AutoMovieArchetypeCostumeGreave.create(undefined, 1),
+    promises: [
+      spans("y", "height"),
+      {
+        name: "the wear socket sits at the model origin",
+        read: { type: "distance", from: { at: {} }, to: { site: "wear" } },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "personal-costume-helmet": {
+    create: () =>
+      AutoMovieArchetypeCostumeHelmet.create({ kind: "openHelmet" }, 1),
+    promises: [
+      spans("y", "height"),
+      {
+        name: "the wear socket sits at the model origin",
+        read: { type: "distance", from: { at: {} }, to: { site: "wear" } },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "personal-costume-mail": {
+    create: () => AutoMovieArchetypeCostumeMail.create(undefined, 1),
+    promises: [
+      spans("y", "height"),
+      {
+        name: "the wear socket sits at the model origin",
+        read: { type: "distance", from: { at: {} }, to: { site: "wear" } },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "personal-costume-vambrace": {
+    create: () => AutoMovieArchetypeCostumeVambrace.create(undefined, 1),
+    promises: [
+      spans("y", "height"),
+      {
+        name: "the wear socket sits at the model origin",
+        read: { type: "distance", from: { at: {} }, to: { site: "wear" } },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "personal-care-item-comb": {
+    create: () => AutoMovieArchetypeCareItem.create({ kind: "comb" }, 1),
+    promises: [
+      spans("z", "length"),
+      spans("y", "width"),
+      spans("x", "thickness"),
+    ],
+  },
+  "personal-wearable-watch": {
+    create: () => AutoMovieArchetypeWearable.create({ kind: "watch" }, 1),
+    promises: [
+      RESTING,
+      {
+        name: "the watch dial faces up",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "personal-smoking-lighter": {
+    create: () => AutoMovieArchetypeSmoking.create({ kind: "lighter" }, 1),
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      spans("x", "width", ["body"]),
+      spans("z", "diameter", ["body"]),
+    ],
+  },
+  "personal-handcuffs": {
+    create: () => AutoMovieArchetypeHandcuffs.create({ model: "700C" }, 1),
+    promises: [
+      RESTING,
+      spans("x", "length"),
+      {
+        name: "each cuff's single strand opens through its 180 degree swing",
+        read: { type: "size", site: "swing", of: "travel" },
+        equals: 180,
+        within: 1e-9,
+      },
+    ],
   },
 };

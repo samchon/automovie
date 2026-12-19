@@ -1,4 +1,5 @@
 import { AutoMovieArchetypePuck } from "../../models/sport/ball/AutoMovieArchetypePuck";
+import { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
 import { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 import { AutoMovieArchetypeOvalBall } from "../../models/sport/equipment/AutoMovieArchetypeOvalBall";
 import { AutoMovieArchetypeSphericalBall } from "../../models/sport/equipment/AutoMovieArchetypeSphericalBall";
@@ -37,6 +38,39 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the pin weighs at most USBC's 3 lb 10 oz",
         read: { type: "mass" },
         most: 58 * OUNCE,
+      },
+    ],
+  },
+  "ball-dispatch-basketball": {
+    create: () => AutoMovieArchetypeBall.create({ kind: "basketball" }, 1),
+    promises: [
+      {
+        name: "the ball rests on the floor and tops at its diameter",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "top" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "diameter" } },
+        within: 1e-9,
+      },
+      {
+        name: "the hand grips the ball at its centre across its diameter",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "grip" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "diameter" }, times: 0.5 },
+        within: 1e-9,
+      },
+      {
+        name: "the grip closes on the ball's diameter",
+        read: { type: "size", site: "grip", of: "aperture" },
+        equals: { read: { type: "dimension", id: "diameter" } },
+        within: 1e-9,
       },
     ],
   },

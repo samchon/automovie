@@ -8,6 +8,10 @@ The `AutoMovieArchetypeBroom.create` only returns `createBroomArchetype(params, 
 
 The implementation of `AutoMovieArchetypeBroom.create` reaches only `createBroomArchetype` and its declaration/data helpers plus genuine model-compiler services; no renamed or moved calculation appears on that path.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeBroom.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `swungCases.ts` case "swung-broom" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLongTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/props/tool/AutoMovieArchetypeCraftTool.ts#AutoMovieArchetypeCraftTool.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -17,6 +21,10 @@ The body of `AutoMovieArchetypeCraftTool.create` forwards directly to `createCra
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeCraftTool.create` has no body work beyond `createCraftTool(params)`; every helper on its producer route is declaration data or a genuine model-compiler service, never a hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeCraftTool.create` builds the family's declared model through the public model compiler; `craftCases.ts` cases "craft-paintbrush", "craft-baton", "craft-needle", "craft-knitting-needle" check its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/props/tool/AutoMovieArchetypeFishingRod.ts#AutoMovieArchetypeFishingRod.create
 
@@ -28,6 +36,10 @@ The `AutoMovieArchetypeFishingRod.create` delegates to `createFishingRodArchetyp
 
 Around `AutoMovieArchetypeFishingRod.create`, the path through `createFishingRodArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeFishingRod.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `implementCases.ts` case "implement-fishing-rod" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLongTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/props/tool/AutoMovieArchetypeFoldingKnife.ts#AutoMovieArchetypeFoldingKnife.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -37,6 +49,10 @@ Calling `AutoMovieArchetypeFoldingKnife.create` evaluates `createFoldingKnifeArc
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeFoldingKnife.create`, the `createFoldingKnifeArchetype(params)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeFoldingKnife.create` builds the family's declared model through the public model compiler; `workshopCases.ts` case "workshop-folding-knife" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/props/tool/AutoMovieArchetypeForestAxe.ts#AutoMovieArchetypeForestAxe.create
 
@@ -48,6 +64,10 @@ The `AutoMovieArchetypeForestAxe.create` only returns `createForestAxeArchetype(
 
 The implementation of `AutoMovieArchetypeForestAxe.create` reaches only `createForestAxeArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeForestAxe.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-forest-axe" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLongTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/props/tool/AutoMovieArchetypeHammer.ts#AutoMovieArchetypeHammer.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -57,6 +77,10 @@ The body of `AutoMovieArchetypeHammer.create` forwards directly to `createHammer
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeHammer.create` has no body work beyond `createHammerArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeHammer.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `swungCases.ts` case "swung-hammer" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/props/tool/AutoMovieArchetypeHandSaw.ts#AutoMovieArchetypeHandSaw.create
 
@@ -68,6 +92,10 @@ The `AutoMovieArchetypeHandSaw.create` delegates to `createHandSawArchetype(para
 
 Around `AutoMovieArchetypeHandSaw.create`, the path through `createHandSawArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeHandSaw.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-hand-saw" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/props/tool/AutoMovieArchetypeLongTool.ts#AutoMovieArchetypeLongTool.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -77,6 +105,10 @@ Calling `AutoMovieArchetypeLongTool.create` evaluates `createLongToolArchetype(p
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeLongTool.create`, the `createLongToolArchetype(params, seed)` route holds kind dispatch, long-implement declaration data and genuine model-compiler services only; no helper renames or hides an old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeLongTool.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-long-tool-broom" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/props/tool/AutoMovieArchetypeMop.ts#AutoMovieArchetypeMop.create
 
@@ -88,6 +120,10 @@ The `AutoMovieArchetypeMop.create` only returns `createMopArchetype(params, seed
 
 The implementation of `AutoMovieArchetypeMop.create` reaches only `createMopArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeMop.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-mop" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLongTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/props/tool/AutoMovieArchetypeRake.ts#AutoMovieArchetypeRake.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -97,6 +133,10 @@ The body of `AutoMovieArchetypeRake.create` forwards directly to `createRakeArch
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeRake.create` has no body work beyond `createRakeArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeRake.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` cases "workshop-garden-rake", "workshop-hoe" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/props/tool/AutoMovieArchetypeScissors.ts#AutoMovieArchetypeScissors.create
 
@@ -108,6 +148,10 @@ The `AutoMovieArchetypeScissors.create` delegates to `createScissorsArchetype(pa
 
 Around `AutoMovieArchetypeScissors.create`, the path through `createScissorsArchetype(params)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeScissors.create` builds the family's declared model through the public model compiler; `pocketCases.ts` case "pocket-scissors" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/props/tool/AutoMovieArchetypeScrewdriver.ts#AutoMovieArchetypeScrewdriver.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -117,6 +161,10 @@ Calling `AutoMovieArchetypeScrewdriver.create` evaluates `createScrewdriverArche
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeScrewdriver.create`, the `createScrewdriverArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeScrewdriver.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-screwdriver" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/props/tool/AutoMovieArchetypeShavingRazor.ts#AutoMovieArchetypeShavingRazor.create
 
@@ -128,6 +176,10 @@ The `AutoMovieArchetypeShavingRazor.create` only returns `createShavingRazorArch
 
 The implementation of `AutoMovieArchetypeShavingRazor.create` reaches only `createShavingRazorArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeShavingRazor.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-shaving-razor" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeCareItem` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/props/tool/AutoMovieArchetypeShovel.ts#AutoMovieArchetypeShovel.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -137,6 +189,10 @@ The body of `AutoMovieArchetypeShovel.create` forwards directly to `createShovel
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeShovel.create` has no body work beyond `createShovelArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeShovel.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `handheldCases.ts` case "handheld-shovel" checks its feature promises; `handheldCases.ts` case "handheld-shovel-negative-shaft-refused" checks that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLongTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/props/tool/AutoMovieArchetypeSpinningRod.ts#AutoMovieArchetypeSpinningRod.create
 
@@ -148,6 +204,10 @@ The `AutoMovieArchetypeSpinningRod.create` delegates to `createSpinningRodArchet
 
 Around `AutoMovieArchetypeSpinningRod.create`, the path through `createSpinningRodArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeSpinningRod.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-spinning-rod" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/props/tool/AutoMovieArchetypeStageHammerProp.ts#AutoMovieArchetypeStageHammerProp.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -157,6 +217,10 @@ Calling `AutoMovieArchetypeStageHammerProp.create` evaluates `createStageHammerP
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeStageHammerProp.create`, the `createStageHammerPropArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeStageHammerProp.create` builds the family's declared model through the public model compiler; `workshopCases.ts` case "workshop-stage-hammer-prop" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/props/tool/AutoMovieArchetypeTableKnife.ts#AutoMovieArchetypeTableKnife.create
 
@@ -168,6 +232,10 @@ The `AutoMovieArchetypeTableKnife.create` only returns `createTableKnifeArchetyp
 
 The implementation of `AutoMovieArchetypeTableKnife.create` reaches only `createTableKnifeArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeTableKnife.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `textileCases.ts` case "textile-table-knife" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeTool` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/props/tool/AutoMovieArchetypeTool.ts#AutoMovieArchetypeTool.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -177,3 +245,7 @@ The body of `AutoMovieArchetypeTool.create` forwards directly to `createToolArch
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeTool.create` has no body work beyond `createToolArchetype(params, seed)`; the dispatch and tool declaration helpers reach only data and genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeTool.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-tool-dispatch-hammer" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.

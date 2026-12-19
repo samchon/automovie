@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { createFoodPortionArchetype } from "./createFoodPortionArchetype";
-import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-describe("createFoodPortionArchetype", (): void => {
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeFoodPortion } from "./AutoMovieArchetypeFoodPortion";
+
+describe("AutoMovieArchetypeFoodPortion", (): void => {
   test("rests each portion on its base and picks it from the top face's centre", (): void => {
     for (const kind of ["steak", "piece", "morsel"] satisfies ("steak" | "piece" | "morsel")[]) {
-      const portion = requireArchetypeFixture(createFoodPortionArchetype({ kind }));
+      const portion = requireArchetypeFixture(AutoMovieArchetypeFoodPortion.create({ kind }));
       const y = archetypeExtent(portion, "y");
       assert.ok(Math.abs(y.low) <= 1e-12);
       assert.equal(portion.affordance("base").frame.translation.y, 0);
@@ -21,7 +22,7 @@ describe("createFoodPortionArchetype", (): void => {
   });
 
   test("cuts a 120 by 80 mm steak 20 mm thick", (): void => {
-    const steak = requireArchetypeFixture(createFoodPortionArchetype({ kind: "steak" }));
+    const steak = requireArchetypeFixture(AutoMovieArchetypeFoodPortion.create({ kind: "steak" }));
     assert.ok(Math.abs(archetypeExtent(steak, "x").size - 0.12) <= 1e-12);
     assert.ok(Math.abs(archetypeExtent(steak, "z").size - 0.08) <= 1e-12);
     assert.ok(Math.abs(archetypeExtent(steak, "y").size - 0.02) <= 1e-12);

@@ -8,6 +8,10 @@ The `AutoMovieArchetypeBugle.create` only returns `createBugleArchetype(params, 
 
 The implementation of `AutoMovieArchetypeBugle.create` reaches only `createBugleArchetype` and its declaration/data helpers plus genuine model-compiler services; no renamed or moved calculation appears on that path.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeBugle.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `pocketCases.ts` case "pocket-bugle" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/music/AutoMovieArchetypeGuitar.ts#AutoMovieArchetypeGuitar.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -17,6 +21,10 @@ The body of `AutoMovieArchetypeGuitar.create` forwards directly to `createGuitar
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeGuitar.create` has no body work beyond `createGuitarArchetype(params, seed)`; every helper on its producer route is declaration data or a genuine model-compiler service, never a hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeGuitar.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `instrumentCases.ts` case "instrument-guitar" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.create
 
@@ -28,6 +36,10 @@ The `AutoMovieArchetypeInstrument.create` delegates to `createInstrumentArchetyp
 
 Around `AutoMovieArchetypeInstrument.create`, the path through `createInstrumentArchetype(params, seed)` contains only kind dispatch, instrument declaration helpers and model-compiler services; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeInstrument.create` replays the selected instrument kind through its canonical producer and returns the admitted model or independent authored input findings; `instrumentCases.ts` case "instrument-dispatch-violin" checks the violin kind's mass and string spread, `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals, and the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createCymbal
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -37,6 +49,10 @@ Calling `AutoMovieArchetypeInstrument.createCymbal` evaluates `createCymbalImple
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeInstrument.createCymbal`, the `createCymbalImplementation(params)` route reaches only the cymbal declaration data and genuine model-compiler services; no helper renames or hides an old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeInstrument.createCymbal` builds the fixed 16-inch crash cymbal on a straight tripod stand with its scene ID option; `instrumentCases.ts` case "instrument-cymbal" checks the stand rests on the floor, the plate diameter and 0.85 m top height, the upward rim edge and the raised bell, and the common case checker verifies the model's closed surfaces, mass, joint limits and sites.
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createDrumstick
 
@@ -48,6 +64,10 @@ The `AutoMovieArchetypeInstrument.createDrumstick` only returns `createDrumstick
 
 The implementation of `AutoMovieArchetypeInstrument.createDrumstick` reaches only `createDrumstickImplementation(params)` and its declaration data plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeInstrument.createDrumstick` builds the fixed 5A wooden drumstick along +Y from its butt with its scene ID option; `instrumentCases.ts` case "instrument-drumstick" checks its 16-inch length, butt at the origin, grip and bead face, and the common case checker verifies the model's closed surfaces, mass, joint limits and sites.
+
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createViolinBow
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -57,6 +77,10 @@ The body of `AutoMovieArchetypeInstrument.createViolinBow` forwards directly to 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeInstrument.createViolinBow` has no body work beyond `createViolinBowImplementation(params)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeInstrument.createViolinBow` builds the fixed full-size violin bow along +X with its scene ID option and hair bottom contacts; `instrumentCases.ts` case "instrument-violin-bow" checks its 745 mm length, 61 g mass and downward hair contacts, and the common case checker verifies the model's closed surfaces, mass, joint limits and sites.
 
 # src/models/music/AutoMovieArchetypeMicrophone.ts#AutoMovieArchetypeMicrophone.create
 
@@ -68,6 +92,10 @@ The `AutoMovieArchetypeMicrophone.create` delegates to `createMicrophoneArchetyp
 
 Around `AutoMovieArchetypeMicrophone.create`, the path through `createMicrophoneArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeMicrophone.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `swungCases.ts` case "swung-handheld-microphone" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/music/AutoMovieArchetypeSideDrum.ts#AutoMovieArchetypeSideDrum.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -77,6 +105,10 @@ Calling `AutoMovieArchetypeSideDrum.create` evaluates `createSideDrumArchetype(p
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeSideDrum.create`, the `createSideDrumArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeSideDrum.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `instrumentCases.ts` case "instrument-side-drum" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/music/AutoMovieArchetypeUprightPiano.ts#AutoMovieArchetypeUprightPiano.create
 
@@ -88,6 +120,10 @@ The `AutoMovieArchetypeUprightPiano.create` only returns `createUprightPianoArch
 
 The implementation of `AutoMovieArchetypeUprightPiano.create` reaches only `createUprightPianoArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeUprightPiano.create` builds the upright piano with its 88 key sites from bass at -X through treble at +X, placing each white key one seventh of the octave apart and each black key midway between its white neighbours above and nearer the case; `AutoMovieArchetypeUprightPiano.test.ts` checks that spacing, black-key placement and order across both octave and seed options.
+
 # src/models/music/AutoMovieArchetypeViolin.ts#AutoMovieArchetypeViolin.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -97,6 +133,10 @@ The body of `AutoMovieArchetypeViolin.create` forwards directly to `createViolin
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeViolin.create` has no body work beyond `createViolinArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeViolin.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `instrumentCases.ts` case "instrument-violin" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.uprightPiano
 
@@ -108,6 +148,10 @@ The `AutoMovieArchetypeInstrument.IProducers.uprightPiano` is a type-only callab
 
 The `AutoMovieArchetypeInstrument.IProducers.uprightPiano` signature contains no function body, and its runtime binding points directly at `AutoMovieArchetypeUprightPiano.create`; no calculation is hidden in this interface member.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeInstrument.IProducers.uprightPiano` types the `uprightPiano` producer selector and resolves at run time to `AutoMovieArchetypeUprightPiano.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; the public SDK test `AutoMovieArchetypeUprightPiano.test.ts` exercises its public behavior; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals.
+
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.guitar
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -117,6 +161,10 @@ The `AutoMovieArchetypeInstrument.IProducers.guitar` types the guitar producer c
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeInstrument.IProducers.guitar` member has no implementation body; its `PRODUCERS` getter only returns `AutoMovieArchetypeGuitar.create`, so no calculation path exists in the signature.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeInstrument.IProducers.guitar` types the `guitar` producer selector and resolves at run time to `AutoMovieArchetypeGuitar.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `instrumentCases.ts` case "instrument-guitar" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.violin
 
@@ -128,6 +176,10 @@ The `AutoMovieArchetypeInstrument.IProducers.violin` interface member declares t
 
 The `AutoMovieArchetypeInstrument.IProducers.violin` member is callable type metadata only; its runtime value comes from `AutoMovieArchetypeViolin.create`, and no body or hidden calculation belongs to this signature.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeInstrument.IProducers.violin` types the `violin` producer selector and resolves at run time to `AutoMovieArchetypeViolin.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `instrumentCases.ts` case "instrument-violin" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.sideDrum
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -138,6 +190,10 @@ The `AutoMovieArchetypeInstrument.IProducers.sideDrum` states the side-drum prod
 
 The `AutoMovieArchetypeInstrument.IProducers.sideDrum` declaration adds only an interface signature and resolves to `AutoMovieArchetypeSideDrum.create`; it contains no moved or hidden calculation.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeInstrument.IProducers.sideDrum` types the `sideDrum` producer selector and resolves at run time to `AutoMovieArchetypeSideDrum.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `instrumentCases.ts` case "instrument-side-drum" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.bugle
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -147,3 +203,7 @@ The `AutoMovieArchetypeInstrument.IProducers.bugle` is the type of the bugle pro
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeInstrument.IProducers.bugle` member has no body, and its runtime getter returns `AutoMovieArchetypeBugle.create` directly; no calculation or helper body is hidden in its declaration.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeInstrument.IProducers.bugle` types the `bugle` producer selector and resolves at run time to `AutoMovieArchetypeBugle.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `pocketCases.ts` case "pocket-bugle" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.

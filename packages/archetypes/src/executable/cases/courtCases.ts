@@ -2,6 +2,8 @@ import { AutoMovieArchetypeBowlingLane } from "../../models/sport/court/AutoMovi
 import { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
 import { AutoMovieArchetypePadelCourt } from "../../models/sport/court/AutoMovieArchetypePadelCourt";
 import { AutoMovieArchetypeSquashCourt } from "../../models/sport/court/AutoMovieArchetypeSquashCourt";
+import { AutoMovieArchetypeTableTennisTable } from "../../models/sport/court/AutoMovieArchetypeTableTennisTable";
+import { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** One inch, metres. */
@@ -84,6 +86,83 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "court-table-tennis": {
+    create: () => AutoMovieArchetypeTableTennisTable.create({}, 1),
+    promises: [
+      {
+        name: "the playing surface stands the ITTF's 76 cm above the floor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "surface" },
+          along: "y",
+        },
+        equals: 0.76,
+        within: 1e-9,
+      },
+      {
+        name: "the net tops the surface's 15.25 cm",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "net" },
+          along: "y",
+        },
+        equals: 0.76 + 0.1525,
+        within: 1e-9,
+      },
+      {
+        name: "the two end lines stand the ITTF's 2.74 m apart",
+        read: {
+          type: "distance",
+          from: { site: "end" },
+          to: { site: "far" },
+        },
+        equals: 2.74,
+        within: 1e-9,
+      },
+      {
+        name: "the playing surface is the ITTF's 1.525 m wide",
+        read: { type: "size", site: "surface", of: "width" },
+        equals: 1.525,
+        within: 1e-9,
+      },
+    ],
+  },
+  "court-volleyball-net": {
+    create: () => AutoMovieArchetypeVolleyballNet.create({ net: "men" }, 1),
+    promises: [
+      {
+        name: "the men's net top stands the FIVB's 2.43 m above the floor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["net"], align: { y: "max" } },
+          along: "y",
+        },
+        equals: 2.43,
+        within: 1e-9,
+      },
+      {
+        name: "the net spans the FIVB's 9.50 to 10 m",
+        read: { type: "extent", parts: ["net"], along: "x" },
+        least: 9.5,
+        most: 10,
+      },
+      {
+        name: "the left post grip spans its post height",
+        read: { type: "size", site: "leftPost", of: "length" },
+        equals: { read: { type: "dimension", id: "post" } },
+        within: 1e-9,
+      },
+      {
+        name: "the right post grip spans its post height",
+        read: { type: "size", site: "rightPost", of: "length" },
+        equals: { read: { type: "dimension", id: "post" } },
         within: 1e-9,
       },
     ],

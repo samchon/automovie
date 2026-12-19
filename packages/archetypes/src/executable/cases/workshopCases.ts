@@ -1,10 +1,17 @@
 import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
 import { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
 import { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
+import { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
+import { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
 import { AutoMovieArchetypeHandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
+import { AutoMovieArchetypeLongTool } from "../../models/props/tool/AutoMovieArchetypeLongTool";
 import { AutoMovieArchetypeMop } from "../../models/props/tool/AutoMovieArchetypeMop";
 import { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
 import { AutoMovieArchetypeScrewdriver } from "../../models/props/tool/AutoMovieArchetypeScrewdriver";
+import { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
+import { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
+import { AutoMovieArchetypeStageHammerProp } from "../../models/props/tool/AutoMovieArchetypeStageHammerProp";
+import { AutoMovieArchetypeTool } from "../../models/props/tool/AutoMovieArchetypeTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -105,6 +112,105 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       value: AutoMovieArchetypePotteryWheel.create(),
     }),
     promises: [RESTING, tops("head", "height")],
+  },
+  "workshop-folding-knife": {
+    create: () => AutoMovieArchetypeFoldingKnife.create(),
+    promises: [
+      {
+        name: "the blade hinge turns through its full 180 degrees",
+        read: { type: "size", site: "blade", of: "travel" },
+        equals: 180,
+        within: 1e-9,
+      },
+      {
+        name: "the power grip closes across the 22 mm handle",
+        read: { type: "size", site: "grip", of: "aperture" },
+        equals: 0.022,
+        within: 1e-9,
+      },
+    ],
+  },
+  "workshop-forest-axe": {
+    create: () => AutoMovieArchetypeForestAxe.create({}, 2),
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      {
+        name: "the striking face looks out along +Z",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "workshop-long-tool-broom": {
+    create: () => AutoMovieArchetypeLongTool.create({ kind: "broom" }, 1),
+    promises: [RESTING, spans("y", "length")],
+  },
+  "workshop-shaving-razor": {
+    create: () => AutoMovieArchetypeShavingRazor.create({ model: "edwinJagger" }),
+    promises: [
+      spans("z", "length"),
+      {
+        name: "the cartridge's working surface spans 40 mm",
+        read: { type: "size", site: "face", of: "width" },
+        equals: 0.04,
+        within: 1e-9,
+      },
+      {
+        name: "the cartridge's working surface spans 15 mm",
+        read: { type: "size", site: "face", of: "depth" },
+        equals: 0.015,
+        within: 1e-9,
+      },
+      {
+        name: "the cartridge's working surface points up",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "workshop-spinning-rod": {
+    create: () => AutoMovieArchetypeSpinningRod.create({}, 2),
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      {
+        name: "the tip stands the rod's length above the butt",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "tip" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the rod grip closes round the 25 mm handle",
+        read: { type: "size", site: "grip", of: "aperture" },
+        equals: 0.025,
+        within: 1e-9,
+      },
+    ],
+  },
+  "workshop-stage-hammer-prop": {
+    create: () => AutoMovieArchetypeStageHammerProp.create({ height: 1.2 }, 1),
+    promises: [
+      RESTING,
+      spans("y", "height"),
+      {
+        name: "the padded block's face looks out along +X",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "x" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "workshop-tool-dispatch-hammer": {
+    create: () => AutoMovieArchetypeTool.create({ kind: "hammer" }, 1),
+    promises: [RESTING, spans("y", "length")],
   },
   "workshop-swaddled-infant": {
     create: () => AutoMovieArchetypeInfant.create(),

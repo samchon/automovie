@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { createTissueArchetype } from "./createTissueArchetype";
-import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-describe("createTissueArchetype", (): void => {
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeTissue } from "./AutoMovieArchetypeTissue";
+
+describe("AutoMovieArchetypeTissue", (): void => {
   test("lays a sheet flat with its face over the whole upper side and a pinch through its middle", (): void => {
     for (const seed of [0, 1, 2]) {
-      const tissue = requireArchetypeFixture(createTissueArchetype({}, seed));
+      const tissue = requireArchetypeFixture(AutoMovieArchetypeTissue.create({}, seed));
       const y = archetypeExtent(tissue, "y");
       assert.ok(Math.abs(y.low) <= 1e-12);
       const face = tissue.affordance("face");
@@ -22,7 +23,7 @@ describe("createTissueArchetype", (): void => {
 
   test("keeps a read sheet size: 198 to 210 mm by 203 to 213 mm", (): void => {
     for (let seed: number = 0; seed < 10; seed++) {
-      const tissue = requireArchetypeFixture(createTissueArchetype({}, seed));
+      const tissue = requireArchetypeFixture(AutoMovieArchetypeTissue.create({}, seed));
       const width: number = archetypeExtent(tissue, "x").size;
       const length: number = archetypeExtent(tissue, "z").size;
       assert.ok(width >= 0.203 - 1e-12 && width <= 0.213 + 1e-12, `width ${width}`);

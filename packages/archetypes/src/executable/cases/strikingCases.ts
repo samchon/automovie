@@ -5,6 +5,14 @@ import { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equipment
 import { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMovieArchetypeGolfClub";
 import { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/AutoMovieArchetypeGolfTee";
 import { AutoMovieArchetypeIceHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeIceHockeyStick";
+import { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
+import { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
+import { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
+import { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
+import { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
+import { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
+import { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
+import { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** One inch, metres. */
@@ -150,6 +158,259 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         equals: 0.0214,
         within: 1e-12,
+      },
+    ],
+  },
+  "sport-stick-dispatch-ice-hockey": {
+    create: () => AutoMovieArchetypeStick.create({ kind: "iceHockey" }, 3),
+    promises: [
+      {
+        name: "the stick is the rule's 1.63 m long",
+        read: { type: "extent", along: "y" },
+        equals: 1.63,
+        within: 1e-9,
+      },
+      {
+        name: "the blade reaches 0.32 m forward from the heel",
+        read: { type: "extent", parts: ["blade"], along: "x" },
+        equals: 0.32,
+        within: 1e-9,
+      },
+    ],
+  },
+  "weapon-sword-longsword": {
+    create: () => AutoMovieArchetypeSword.create({ kind: "longsword" }, 2),
+    promises: [
+      {
+        name: "the point stands a blade length above the guard at the origin",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "point" },
+        },
+        equals: { read: { type: "dimension", id: "bladeLength" } },
+        within: 1e-9,
+      },
+      {
+        name: "the true edge faces +Z",
+        read: { type: "angle", from: { site: "edge", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "weapon-polearm-spear": {
+    create: () => AutoMovieArchetypePolearm.create({ kind: "spear" }, 1),
+    promises: [
+      {
+        name: "the butt stands at the origin",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "butt" },
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the whole polearm spans its shaft and head",
+        read: { type: "extent", along: "y" },
+        equals: {
+          read: { type: "dimension", id: "length" },
+          plus: { read: { type: "dimension", id: "headLength" } },
+        },
+        within: 1e-9,
+      },
+      {
+        name: "the point tops the polearm at its shaft and head",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "point" },
+          along: "y",
+        },
+        equals: {
+          read: { type: "dimension", id: "length" },
+          plus: { read: { type: "dimension", id: "headLength" } },
+        },
+        within: 1e-9,
+      },
+    ],
+  },
+  "weapon-pell": {
+    create: () => AutoMovieArchetypePell.create({}, 1),
+    promises: [
+      {
+        name: "the post stands on the ground at the origin",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the post stands its height tall",
+        read: { type: "extent", along: "y" },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+      {
+        name: "the top ends the post at its height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "top" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+      {
+        name: "the target faces the striker along +Z",
+        read: { type: "angle", from: { site: "target", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "weapon-practice-baton": {
+    create: () =>
+      AutoMovieArchetypePracticeBaton.create({ model: "mp24" }, 1),
+    promises: [
+      {
+        name: "the baton stands on its butt at the origin",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the baton stands its length",
+        read: { type: "extent", along: "y" },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the strike mark faces out along +Z",
+        read: { type: "angle", from: { site: "strike", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "weapon-club-bat": {
+    create: () => AutoMovieArchetypeClub.create({ kind: "bat" }, 1),
+    promises: [
+      {
+        name: "the bat's sweet spot lies 14 cm below its tip",
+        read: {
+          type: "distance",
+          from: { site: "strike" },
+          to: { parts: null, align: { y: "max" } },
+          along: "y",
+        },
+        equals: 0.14,
+        within: 1e-3,
+      },
+      {
+        name: "the strike face points out along +Z",
+        read: { type: "angle", from: { site: "strike", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "weapon-rack": {
+    create: () => AutoMovieArchetypeWeaponRack.create({}, 1),
+    promises: [
+      {
+        name: "the rack stands on the floor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the rail tops the rack at its height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "max" } },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+      {
+        name: "the six slots run in order along +X",
+        read: {
+          type: "distance",
+          from: { site: "slot1" },
+          to: { site: "slot6" },
+          along: "x",
+        },
+        least: 0.1,
+      },
+      {
+        name: "each slot faces up and each rail notch faces +Z",
+        read: { type: "angle", from: { site: "slot1", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "rail1 stands over slot1",
+        read: {
+          type: "distance",
+          from: { site: "slot1" },
+          to: { site: "rail1" },
+          along: "y",
+        },
+        least: 0.1,
+      },
+    ],
+  },
+  "sport-kendo-armour-men": {
+    create: () => AutoMovieArchetypeKendoArmour.create({ kind: "men" }, 2),
+    promises: [
+      {
+        name: "the men's shell is its width across",
+        read: { type: "extent", parts: ["shell"], along: "x" },
+        equals: { read: { type: "dimension", id: "width" } },
+        within: 1e-9,
+      },
+      {
+        name: "the men spans its own height",
+        read: { type: "extent", along: "y" },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+      {
+        name: "the men spans its own depth",
+        read: { type: "extent", along: "z" },
+        equals: { read: { type: "dimension", id: "depth" } },
+        within: 1e-9,
+      },
+      {
+        name: "the struck men site stands at the top of the shell",
+        read: {
+          type: "distance",
+          from: { site: "men" },
+          to: { parts: ["shell"], align: { y: "max" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
       },
     ],
   },

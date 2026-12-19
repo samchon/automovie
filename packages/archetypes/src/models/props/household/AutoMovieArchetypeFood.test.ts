@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { AutoMovieCoreTransform } from "@automovie/core";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { createFoodArchetype } from "./createFoodArchetype";
-import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeFood } from "./AutoMovieArchetypeFood";
 
 const { INCH, OUNCE, POUND } = AutoMovieArchetypeUnits;
 
@@ -28,15 +28,15 @@ function near(actual: number, expected: number, label: string, tolerance: number
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} is not ${expected}`);
 }
 
-type Samples = Readonly<Record<"apple" | "bread" | "drumstick", NonNullable<ReturnType<typeof createFoodArchetype>["value"]>>>;
+type Samples = Readonly<Record<"apple" | "bread" | "drumstick", NonNullable<ReturnType<typeof AutoMovieArchetypeFood.create>["value"]>>>;
 
 function row(name: string, minimum: number, maximum: number, source: string, measure: (samples: Samples) => number): archetypeBandSweep.IRow<Samples> {
   return { name, minimum, maximum, source, measure };
 }
 
-describe("createFoodArchetype", (): void => {
+describe("AutoMovieArchetypeFood", (): void => {
   test("splits the loaf into two halves meeting at its middle, holds the -X one and tears the +X one away", (): void => {
-    const bread = requireArchetypeFixture(createFoodArchetype({ kind: "bread", length: 0.3, width: 0.11, height: 0.08, mass: 0.6 }));
+    const bread = requireArchetypeFixture(AutoMovieArchetypeFood.create({ kind: "bread", length: 0.3, width: 0.11, height: 0.08, mass: 0.6 }));
     const half = archetypeExtent(bread, "x", ["half"]);
     const torn = archetypeExtent(bread, "x", ["torn"]);
     assert.ok(Math.abs(half.low + 0.15) <= 1e-12 && Math.abs(half.high) <= 1e-12);
@@ -53,7 +53,7 @@ describe("createFoodArchetype", (): void => {
   });
 
   test("lays the drumstick's meat on the floor and grips its 30 mm bare knuckle at the +X end", (): void => {
-    const drumstick = requireArchetypeFixture(createFoodArchetype({ kind: "drumstick" }));
+    const drumstick = requireArchetypeFixture(AutoMovieArchetypeFood.create({ kind: "drumstick" }));
     const x = archetypeExtent(drumstick, "x");
     const knuckle = archetypeExtent(drumstick, "x", ["knuckle"]);
     assert.ok(Math.abs(archetypeExtent(drumstick, "y").low) <= 1e-12);
@@ -66,7 +66,7 @@ describe("createFoodArchetype", (): void => {
   });
 
   test("stands USDA's medium apple, 3 inches across, on its base with the 15 mm stalk up", (): void => {
-    const apple = requireArchetypeFixture(createFoodArchetype({ kind: "apple", model: "medium" }));
+    const apple = requireArchetypeFixture(AutoMovieArchetypeFood.create({ kind: "apple", model: "medium" }));
     const d: number = 3 * 0.0254;
     const flesh = archetypeExtent(apple, "y", ["flesh"]);
     assert.ok(Math.abs(flesh.low) <= 1e-12 && Math.abs(flesh.high - d) <= 1e-12);
@@ -78,7 +78,7 @@ describe("createFoodArchetype", (): void => {
   });
 
   test("keeps apples, loaves and drumsticks inside their cited dimensions over 200 seeds", (): void => {
-    const food = (kind: "apple" | "bread" | "drumstick", seed: number) => requireArchetypeFixture(createFoodArchetype({ kind }, seed));
+    const food = (kind: "apple" | "bread" | "drumstick", seed: number) => requireArchetypeFixture(AutoMovieArchetypeFood.create({ kind }, seed));
     assert.deepEqual(
       archetypeBandSweep.measure([
         row("apple diameter", 2.5 * INCH, 3.25 * INCH, APPLE, (samples: Samples): number => archetypeExtent(samples.apple, "x").size),
@@ -98,7 +98,7 @@ describe("createFoodArchetype", (): void => {
       })),
       [],
     );
-    const bands = requireArchetypeFixture(createFoodArchetype({ kind: "drumstick" }, 0)).provenance.bands;
+    const bands = requireArchetypeFixture(AutoMovieArchetypeFood.create({ kind: "drumstick" }, 0)).provenance.bands;
     assert.equal(bands.length?.provisional, true);
     assert.equal(bands.diameter?.provisional, true);
     assert.notEqual(bands.mass?.provisional, true);
@@ -107,12 +107,12 @@ describe("createFoodArchetype", (): void => {
   test("bites a loaf and a drumstick at their -X end and an apple at its +Z side, +Y out of the food", (): void => {
     for (const seed of SEEDS) {
       for (const kind of ["bread", "drumstick"] as const) {
-        const end = requireArchetypeFixture(createFoodArchetype({ kind }, seed));
+        const end = requireArchetypeFixture(AutoMovieArchetypeFood.create({ kind }, seed));
         const bite = end.affordance("bite");
         near(bite.frame.translation.x, archetypeExtent(end, "x").low, `${kind}@${seed} bite`);
         near(AutoMovieCoreTransform.axis(bite.frame, "y").x, -1, `${kind}@${seed} bite out`, 1e-12);
       }
-      const apple = requireArchetypeFixture(createFoodArchetype({ kind: "apple" }, seed));
+      const apple = requireArchetypeFixture(AutoMovieArchetypeFood.create({ kind: "apple" }, seed));
       const side = apple.affordance("bite");
       near(side.frame.translation.z, archetypeExtent(apple, "z").high, `apple@${seed} bite`);
       near(AutoMovieCoreTransform.axis(side.frame, "y").z, 1, `apple@${seed} bite out`, 1e-12);
@@ -121,7 +121,7 @@ describe("createFoodArchetype", (): void => {
 
   test("grips every drumstick along X on its +X knuckle, as wide as the knuckle", (): void => {
     for (const seed of SEEDS) {
-      const drumstick = requireArchetypeFixture(createFoodArchetype({ kind: "drumstick" }, seed));
+      const drumstick = requireArchetypeFixture(AutoMovieArchetypeFood.create({ kind: "drumstick" }, seed));
       const grip = drumstick.affordance("grip");
       const knuckle = archetypeExtent(drumstick, "x", ["knuckle"]);
       near(knuckle.high, archetypeExtent(drumstick, "x").high, `${seed} knuckle at +X`);
@@ -133,7 +133,7 @@ describe("createFoodArchetype", (): void => {
 
   test("tears only the +X half of every drawn loaf away by the tear's travel", (): void => {
     for (const seed of SEEDS) {
-      const loaf = requireArchetypeFixture(createFoodArchetype({ kind: "bread" }, seed));
+      const loaf = requireArchetypeFixture(AutoMovieArchetypeFood.create({ kind: "bread" }, seed));
       const length: number = archetypeExtent(loaf, "x").size;
       const half = archetypeExtent(loaf, "x", ["half"]);
       const torn = archetypeExtent(loaf, "x", ["torn"]);

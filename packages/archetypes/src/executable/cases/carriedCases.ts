@@ -3,6 +3,19 @@ import { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/A
 import { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
 import { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
 import { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/AutoMovieArchetypeRelayBaton";
+import { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
+import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
+import { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
+import { AutoMovieArchetypeStageBladeCarrier } from "../../models/weapons/AutoMovieArchetypeStageBladeCarrier";
+import { AutoMovieArchetypeStageHandBowProp } from "../../models/weapons/AutoMovieArchetypeStageHandBowProp";
+import { AutoMovieArchetypeStageHolster } from "../../models/weapons/AutoMovieArchetypeStageHolster";
+import { AutoMovieArchetypeStageQuiver } from "../../models/weapons/AutoMovieArchetypeStageQuiver";
+import { AutoMovieArchetypeStageShaftToken } from "../../models/weapons/AutoMovieArchetypeStageShaftToken";
+import { AutoMovieArchetypeStageStockBowProp } from "../../models/weapons/AutoMovieArchetypeStageStockBowProp";
+import { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The rims of the crosse's head, scoop to throat. */
@@ -103,6 +116,384 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         equals: 1.3,
+        within: 1e-9,
+      },
+    ],
+  },
+  "carried-bow-longbow": {
+    create: () => AutoMovieArchetypeBow.create({ kind: "longbow" }, 1),
+    promises: [
+      {
+        name: "the longbow stands braced on its lower tip",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the bow's mass is its recorded mass dimension",
+        read: { type: "mass" },
+        equals: { read: { type: "dimension", id: "mass" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "carried-arrow": {
+    create: () => AutoMovieArchetypeArrow.create({ model: "westminster" }, 1),
+    promises: [
+      {
+        name: "the arrow stands from its nock at the origin to its point at its length",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "point" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the nock socket faces down along -Y",
+        read: { type: "angle", from: { site: "nock", axis: "y" }, to: "y" },
+        equals: 180,
+        within: 1e-6,
+      },
+      {
+        name: "the point faces up along +Y",
+        read: { type: "angle", from: { site: "point", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "carried-shield-round": {
+    create: () => AutoMovieArchetypeShield.create({ kind: "round" }, 1),
+    promises: [
+      {
+        name: "the shield's face looks out along +Z",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the face spans the shield's diameter across and high",
+        read: { type: "size", site: "face", of: "width" },
+        equals: { read: { type: "dimension", id: "diameter" } },
+        within: 1e-9,
+      },
+      {
+        name: "the face is as high as its diameter",
+        read: { type: "size", site: "face", of: "depth" },
+        equals: { read: { type: "dimension", id: "diameter" } },
+        within: 1e-9,
+      },
+      {
+        name: "the slung socket faces the wearer behind the shield at -Z",
+        read: { type: "angle", from: { site: "slung", axis: "y" }, to: "z" },
+        equals: 180,
+        within: 1e-6,
+      },
+    ],
+  },
+  "carried-holster-low-ride": {
+    create: () =>
+      AutoMovieArchetypeHolster.create({ kind: "holster", model: "lowRide" }, 1),
+    promises: [
+      {
+        name: "the belt loop hangs at the origin",
+        read: { type: "distance", from: { at: {} }, to: { site: "belt" } },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the socket stands its ride above the belt line",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "socket" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "ride" } },
+        within: 1e-9,
+      },
+      {
+        name: "the handgun socket faces up",
+        read: { type: "angle", from: { site: "socket", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "carried-magazine-pistol": {
+    create: () => AutoMovieArchetypeMagazine.create({ kind: "pistol" }, 1),
+    promises: [
+      {
+        name: "the magazine stands on its base plate",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the magazine is its length tall",
+        read: { type: "extent", along: "y" },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the feed lips top the magazine at its length",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "feed" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the feed lips face up",
+        read: { type: "angle", from: { site: "feed", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "carried-weapon-loop": {
+    create: () => AutoMovieArchetypeWeaponLoop.create({ kind: "belt" }, 1),
+    promises: [
+      {
+        name: "the opening stands at the top facing up",
+        read: { type: "angle", from: { site: "socket", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the belt faces the wearer on -X",
+        read: { type: "angle", from: { site: "belt", axis: "y" }, to: "x" },
+        equals: 180,
+        within: 1e-6,
+      },
+    ],
+  },
+  "carried-projectile-ball": {
+    create: () => AutoMovieArchetypeProjectile.create({ kind: "ball" }, 1),
+    promises: [
+      {
+        name: "the ball rests on the floor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the ball spans its diameter",
+        read: { type: "extent", along: "x" },
+        equals: { read: { type: "dimension", id: "diameter" } },
+        within: 1e-9,
+      },
+      {
+        name: "the body grip closes on the ball at its centre",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "body" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "diameter" }, times: 0.5 },
+        within: 1e-9,
+      },
+      {
+        name: "the body grip spans the ball's diameter",
+        read: { type: "size", site: "body", of: "aperture" },
+        equals: { read: { type: "dimension", id: "diameter" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "carried-stage-blade-carrier": {
+    create: () =>
+      AutoMovieArchetypeStageBladeCarrier.create({ kind: "scabbard" }, 1),
+    promises: [
+      {
+        name: "the scabbard stands on its chape at the origin",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the scabbard spans its length",
+        read: { type: "extent", along: "y" },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the mouth opens at the scabbard's length",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "mouth" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the mouth faces up",
+        read: { type: "angle", from: { site: "mouth", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "carried-stage-holster": {
+    create: () => AutoMovieArchetypeStageHolster.create({ model: "lowRide" }, 1),
+    promises: [
+      {
+        name: "the belt hook stands at the origin",
+        read: { type: "distance", from: { at: {} }, to: { site: "belt" } },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the socket stands its ride above the belt",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "socket" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "ride" } },
+        within: 1e-9,
+      },
+      {
+        name: "the socket faces up",
+        read: { type: "angle", from: { site: "socket", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "carried-stage-quiver": {
+    create: () => AutoMovieArchetypeStageQuiver.create({}, 3),
+    promises: [
+      {
+        name: "the quiver stands on its bottom",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the quiver spans its length",
+        read: { type: "extent", along: "y" },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the top socket opens at the quiver's length",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "socket" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the socket faces up",
+        read: { type: "angle", from: { site: "socket", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "carried-stage-hand-bow": {
+    create: () =>
+      AutoMovieArchetypeStageHandBowProp.create({ kind: "longbow" }, 1),
+    promises: [
+      {
+        name: "the display bow stands on its lower tip",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the display bow weighs its mass dimension",
+        read: { type: "mass" },
+        equals: { read: { type: "dimension", id: "mass" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "carried-stage-stock-bow": {
+    create: () => AutoMovieArchetypeStageStockBowProp.create({}, 1),
+    promises: [
+      {
+        name: "the crossbow's stock butt stands at the origin along the stock",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "butt" },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the crossbow weighs its mass dimension",
+        read: { type: "mass" },
+        equals: { read: { type: "dimension", id: "mass" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "carried-stage-shaft-token": {
+    create: () =>
+      AutoMovieArchetypeStageShaftToken.create({ kind: "arrow" }, 1),
+    promises: [
+      {
+        name: "the token stands from its nock at the origin to its tip at its length",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "tip" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the nock sits at the origin",
+        read: { type: "distance", from: { at: {} }, to: { site: "nock" } },
+        equals: 0,
         within: 1e-9,
       },
     ],

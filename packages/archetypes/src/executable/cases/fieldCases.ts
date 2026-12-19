@@ -2,9 +2,11 @@ import { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoM
 import { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
+import { AutoMovieArchetypeIcePatch } from "../../models/sport/field/AutoMovieArchetypeIcePatch";
 import { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
 import { AutoMovieArchetypePuttingGreen } from "../../models/sport/field/AutoMovieArchetypePuttingGreen";
 import { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMovieArchetypeStartingBlock";
+import { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
 import { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
@@ -246,6 +248,100 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         equals: 0,
         within: 1e-6,
+      },
+    ],
+  },
+  "field-ice-patch": {
+    create: () => AutoMovieArchetypeIcePatch.create({ width: 2.4, length: 4, thickness: 0.025 }, 1),
+    promises: [
+      {
+        name: "the ice surface lies at local Y zero",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "surface" },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the slab extends down by its thickness",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "thickness" }, times: -1 },
+        within: 1e-9,
+      },
+      {
+        name: "the ice spans its width across and length along",
+        read: { type: "extent", along: "x" },
+        equals: { read: { type: "dimension", id: "width" } },
+        within: 1e-9,
+      },
+      {
+        name: "the ice runs its length along Z",
+        read: { type: "extent", along: "z" },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "field-throwing-circle-shot": {
+    create: () => AutoMovieArchetypeThrowingCircle.create({ event: "shot" }, 1),
+    promises: [
+      {
+        name: "the circle stands its line above the floor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "circle" },
+          along: "y",
+        },
+        least: 0,
+      },
+      {
+        name: "the circle's width is its inside diameter",
+        read: { type: "size", site: "circle", of: "width" },
+        equals: { read: { type: "dimension", id: "diameter" } },
+        within: 1e-9,
+      },
+      {
+        name: "the circle's depth is its inside diameter",
+        read: { type: "size", site: "circle", of: "depth" },
+        equals: { read: { type: "dimension", id: "diameter" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "field-throwing-circle-javelin": {
+    create: () => AutoMovieArchetypeThrowingCircle.create({ event: "javelin" }, 1),
+    promises: [
+      {
+        name: "the javelin runway ends at the origin on the arc's middle",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "arc" },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the arc's width is the runway width",
+        read: { type: "size", site: "arc", of: "width" },
+        equals: { read: { type: "dimension", id: "width" } },
+        within: 1e-9,
+      },
+      {
+        name: "the arc's depth is its radius",
+        read: { type: "size", site: "arc", of: "depth" },
+        equals: { read: { type: "dimension", id: "radius" } },
+        within: 1e-9,
       },
     ],
   },

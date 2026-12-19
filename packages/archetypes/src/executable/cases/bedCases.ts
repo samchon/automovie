@@ -1,4 +1,5 @@
 ﻿import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
 import { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
 import { AutoMovieArchetypeGurney } from "../../models/furniture/AutoMovieArchetypeGurney";
@@ -153,6 +154,24 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   ...crib(28, 52 + 3 / 8),
   ...crib(27.375, 51.75),
   ...crib(28.625, 53),
+  "bed-dispatch-single": {
+    create: () => AutoMovieArchetypeBed.create({ kind: "single" }, 1),
+    promises: [
+      siteOnTop("surface", "mattress"),
+      ...siteSpans("surface", "mattress"),
+      {
+        name: "the single platform bed's base stands on the floor",
+        read: {
+          type: "distance",
+          from: { at: { y: 0 } },
+          to: { parts: ["base"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
   "bed-bunk": {
     create: () => AutoMovieArchetypeBunkBed.create({ thickness: 0.15 }, 4),
     promises: [

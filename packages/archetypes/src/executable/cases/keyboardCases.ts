@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
+import { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
 import { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -111,6 +112,10 @@ const promises: readonly IArchetypePromise[] = [
 
 /** The keyboards' cases. */
 export const keyboardCases: Readonly<Record<string, IArchetypeCase>> = {
+  "keyboard-dispatch-desktop": {
+    create: () => AutoMovieArchetypeKeyboard.create({ kind: "keyboard" }, 3),
+    promises,
+  },
   "keyboard-desktop-keys": {
     create: () => AutoMovieArchetypeDesktopKeyboard.create({}, 3),
     promises,

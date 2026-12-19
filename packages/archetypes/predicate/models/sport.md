@@ -8,6 +8,10 @@ The `AutoMovieArchetypePuck.create` only returns `createPuckArchetype(params, se
 
 The implementation of `AutoMovieArchetypePuck.create` reaches only `createPuckArchetype` and its declaration/data helpers plus genuine model-compiler services; no renamed or moved calculation appears on that path.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypePuck.create` builds the family's declared model through the public model compiler; `ballCases.ts` case "ball-puck" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/ball/AutoMovieArchetypeShuttlecock.ts#AutoMovieArchetypeShuttlecock.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -17,6 +21,10 @@ The body of `AutoMovieArchetypeShuttlecock.create` forwards directly to `createS
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeShuttlecock.create` has no body work beyond `createShuttlecockArchetype(params, seed)`; every helper on its producer route is declaration data or a genuine model-compiler service, never a hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeShuttlecock.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `swungCases.ts` case "swung-shuttlecock" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/court/AutoMovieArchetypeBasketballHoop.ts#AutoMovieArchetypeBasketballHoop.create
 
@@ -28,6 +36,10 @@ The `AutoMovieArchetypeBasketballHoop.create` delegates to `createBasketballHoop
 
 Around `AutoMovieArchetypeBasketballHoop.create`, the path through `createBasketballHoopArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeBasketballHoop.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-basketball-hoop" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/court/AutoMovieArchetypeBowlingLane.ts#AutoMovieArchetypeBowlingLane.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -37,6 +49,10 @@ Calling `AutoMovieArchetypeBowlingLane.create` evaluates `createBowlingLaneArche
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeBowlingLane.create`, the `createBowlingLaneArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeBowlingLane.create` builds the family's declared model through the public model compiler; `courtCases.ts` case "court-bowling-lane" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/court/AutoMovieArchetypeCueTable.ts#AutoMovieArchetypeCueTable.create
 
@@ -48,6 +64,10 @@ The `AutoMovieArchetypeCueTable.create` only returns `createCueTableArchetype(pa
 
 The implementation of `AutoMovieArchetypeCueTable.create` reaches only `createCueTableArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeCueTable.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `courtCases.ts` case "court-cue-table" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/court/AutoMovieArchetypePadelCourt.ts#AutoMovieArchetypePadelCourt.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -57,6 +77,10 @@ The body of `AutoMovieArchetypePadelCourt.create` forwards directly to `createPa
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypePadelCourt.create` has no body work beyond `createPadelCourtArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypePadelCourt.create` builds the family's declared model through the public model compiler; `courtCases.ts` case "court-padel" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/court/AutoMovieArchetypeSquashCourt.ts#AutoMovieArchetypeSquashCourt.create
 
@@ -68,6 +92,10 @@ The `AutoMovieArchetypeSquashCourt.create` delegates to `createSquashCourtArchet
 
 Around `AutoMovieArchetypeSquashCourt.create`, the path through `createSquashCourtArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeSquashCourt.create` builds the family's declared model through the public model compiler; `courtCases.ts` case "court-squash" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/court/AutoMovieArchetypeTableTennisTable.ts#AutoMovieArchetypeTableTennisTable.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -77,6 +105,10 @@ Calling `AutoMovieArchetypeTableTennisTable.create` evaluates `createTableTennis
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeTableTennisTable.create`, the `createTableTennisTableArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeTableTennisTable.create` builds the family's declared model through the public model compiler; `courtCases.ts` case "court-table-tennis" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/court/AutoMovieArchetypeTennisNet.ts#AutoMovieArchetypeTennisNet.create
 
@@ -88,6 +120,10 @@ The `AutoMovieArchetypeTennisNet.create` only returns `createTennisNetArchetype(
 
 The implementation of `AutoMovieArchetypeTennisNet.create` reaches only `createTennisNetArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeTennisNet.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-tennis-net" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/court/AutoMovieArchetypeVaultingTable.ts#AutoMovieArchetypeVaultingTable.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -97,6 +133,10 @@ The body of `AutoMovieArchetypeVaultingTable.create` forwards directly to `creat
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeVaultingTable.create` has no body work beyond `createVaultingTableArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeVaultingTable.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `vaultingCases.ts` case "vaulting-table-women" checks its feature promises; `vaultingCases.ts` case "vaulting-table-women-at-men-height" checks that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/court/AutoMovieArchetypeVolleyballNet.ts#AutoMovieArchetypeVolleyballNet.create
 
@@ -108,6 +148,10 @@ The `AutoMovieArchetypeVolleyballNet.create` delegates to `createVolleyballNetAr
 
 Around `AutoMovieArchetypeVolleyballNet.create`, the path through `createVolleyballNetArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeVolleyballNet.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `courtCases.ts` case "court-volleyball-net" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeBall.ts#AutoMovieArchetypeBall.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -117,6 +161,10 @@ Calling `AutoMovieArchetypeBall.create` evaluates `createBallArchetype(params, s
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeBall.create`, the `createBallArchetype(params, seed)` route holds only ball-kind dispatch, declaration helpers and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeBall.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `ballCases.ts` case "ball-dispatch-basketball" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeBaseballBat.ts#AutoMovieArchetypeBaseballBat.create
 
@@ -128,6 +176,10 @@ The `AutoMovieArchetypeBaseballBat.create` only returns `createBaseballBatArchet
 
 The implementation of `AutoMovieArchetypeBaseballBat.create` reaches only `createBaseballBatArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeBaseballBat.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `swungCases.ts` case "swung-baseball-bat" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeClub` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeBowlingPin.ts#AutoMovieArchetypeBowlingPin.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -137,6 +189,10 @@ The body of `AutoMovieArchetypeBowlingPin.create` forwards directly to `createBo
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeBowlingPin.create` has no body work beyond `createBowlingPin(params, seed)`; the producer path consists of declaration and cited profile data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeBowlingPin.create` builds the family's declared model through the public model compiler; `ballCases.ts` case "ball-bowling-pin" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeCricketBat.ts#AutoMovieArchetypeCricketBat.create
 
@@ -148,6 +204,10 @@ The `AutoMovieArchetypeCricketBat.create` delegates to `createCricketBatArchetyp
 
 Around `AutoMovieArchetypeCricketBat.create`, the path through `createCricketBatArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeCricketBat.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-cricket-bat" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeCue.ts#AutoMovieArchetypeCue.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -157,6 +217,10 @@ Calling `AutoMovieArchetypeCue.create` evaluates `createCueArchetype(params, see
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeCue.create`, the `createCueArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeCue.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-cue" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeDiscus.ts#AutoMovieArchetypeDiscus.create
 
@@ -168,6 +232,10 @@ The `AutoMovieArchetypeDiscus.create` only returns `createDiscusArchetype(params
 
 The implementation of `AutoMovieArchetypeDiscus.create` reaches only `createDiscusArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeDiscus.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `throwingCases.ts` case "throwing-discus-men" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeFieldHockeyStick.ts#AutoMovieArchetypeFieldHockeyStick.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -177,6 +245,10 @@ The body of `AutoMovieArchetypeFieldHockeyStick.create` forwards directly to `cr
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeFieldHockeyStick.create` has no body work beyond `createFieldHockeyStickArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeFieldHockeyStick.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-field-hockey-stick" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeFootballFlag.ts#AutoMovieArchetypeFootballFlag.create
 
@@ -188,6 +260,10 @@ The `AutoMovieArchetypeFootballFlag.create` delegates to `createFootballFlagArch
 
 Around `AutoMovieArchetypeFootballFlag.create`, the path through `createFootballFlagArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeFootballFlag.create` builds the family's declared model through the public model compiler; `carriedCases.ts` case "carried-football-flag" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeGlove.ts#AutoMovieArchetypeGlove.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -197,6 +273,10 @@ Calling `AutoMovieArchetypeGlove.create` evaluates `createGloveArchetype(params,
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeGlove.create`, the `createGloveArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeGlove.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `trainingCases.ts` cases "fielder-glove", "catcher-mitt" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeGolfClub.ts#AutoMovieArchetypeGolfClub.create
 
@@ -208,6 +288,10 @@ The `AutoMovieArchetypeGolfClub.create` only returns `createGolfClubArchetype(pa
 
 The implementation of `AutoMovieArchetypeGolfClub.create` reaches only `createGolfClubArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeGolfClub.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-golf-club-iron" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeGolfTee.ts#AutoMovieArchetypeGolfTee.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -217,6 +301,10 @@ The body of `AutoMovieArchetypeGolfTee.create` forwards directly to `createGolfT
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeGolfTee.create` has no body work beyond `createGolfTeeArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeGolfTee.create` builds the family's declared model through the public model compiler; `strikingCases.ts` case "sport-golf-tee" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeHammerThrow.ts#AutoMovieArchetypeHammerThrow.create
 
@@ -228,6 +316,10 @@ The `AutoMovieArchetypeHammerThrow.create` delegates to `createHammerThrowArchet
 
 Around `AutoMovieArchetypeHammerThrow.create`, the path through `createHammerThrowArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeHammerThrow.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `throwingCases.ts` cases "throwing-hammer-men", "throwing-hammer-women" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeHighJump.ts#AutoMovieArchetypeHighJump.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -237,6 +329,10 @@ Calling `AutoMovieArchetypeHighJump.create` evaluates `createHighJumpArchetype(p
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeHighJump.create`, the `createHighJumpArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeHighJump.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `highJumpCases.ts` cases "high-jump-2-m", "pole-vault-4-m" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeIceHockeyStick.ts#AutoMovieArchetypeIceHockeyStick.create
 
@@ -248,6 +344,10 @@ The `AutoMovieArchetypeIceHockeyStick.create` only returns `createIceHockeyStick
 
 The implementation of `AutoMovieArchetypeIceHockeyStick.create` reaches only `createIceHockeyStickArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeIceHockeyStick.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-ice-hockey-stick" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeIceSkate.ts#AutoMovieArchetypeIceSkate.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -257,6 +357,10 @@ The body of `AutoMovieArchetypeIceSkate.create` forwards directly to `createIceS
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeIceSkate.create` has no body work beyond `createIceSkateArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeIceSkate.create` builds the family's declared model through the public model compiler; `glidingCases.ts` case "gliding-ice-skate" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeJavelin.ts#AutoMovieArchetypeJavelin.create
 
@@ -268,6 +372,10 @@ The `AutoMovieArchetypeJavelin.create` delegates to `createJavelinArchetype(para
 
 Around `AutoMovieArchetypeJavelin.create`, the path through `createJavelinArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeJavelin.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `throwingCases.ts` cases "throwing-javelin-men", "throwing-javelin-women" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeKendoArmour.ts#AutoMovieArchetypeKendoArmour.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -277,6 +385,10 @@ Calling `AutoMovieArchetypeKendoArmour.create` evaluates `createKendoArmourArche
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeKendoArmour.create`, the `createKendoArmourArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeKendoArmour.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-kendo-armour-men" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeLacrosseCrosse.ts#AutoMovieArchetypeLacrosseCrosse.create
 
@@ -288,6 +400,10 @@ The `AutoMovieArchetypeLacrosseCrosse.create` only returns `createLacrosseCrosse
 
 The implementation of `AutoMovieArchetypeLacrosseCrosse.create` reaches only `createLacrosseCrosseArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeLacrosseCrosse.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-lacrosse-crosse" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeLandingMat.ts#AutoMovieArchetypeLandingMat.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -297,6 +413,10 @@ The body of `AutoMovieArchetypeLandingMat.create` forwards directly to `createLa
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeLandingMat.create` has no body work beyond `createLandingMatArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeLandingMat.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `vaultingCases.ts` cases "vaulting-landing-mat-high-jump", "vaulting-landing-mat-pole-vault" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeLariat.ts#AutoMovieArchetypeLariat.create
 
@@ -308,6 +428,10 @@ The `AutoMovieArchetypeLariat.create` delegates to `createLariatArchetype(params
 
 Around `AutoMovieArchetypeLariat.create`, the path through `createLariatArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeLariat.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-lariat" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeOvalBall.ts#AutoMovieArchetypeOvalBall.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -317,6 +441,10 @@ Calling `AutoMovieArchetypeOvalBall.create` evaluates `createOvalBallArchetype(p
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeOvalBall.create`, the `createOvalBallArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeOvalBall.create` builds the family's declared model through the public model compiler; `ballCases.ts` case "ball-oval" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypePoloMallet.ts#AutoMovieArchetypePoloMallet.create
 
@@ -328,6 +456,10 @@ The `AutoMovieArchetypePoloMallet.create` only returns `createPoloMalletArchetyp
 
 The implementation of `AutoMovieArchetypePoloMallet.create` reaches only `createPoloMalletArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypePoloMallet.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-polo-mallet" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeRacket.ts#AutoMovieArchetypeRacket.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -337,6 +469,10 @@ The body of `AutoMovieArchetypeRacket.create` forwards directly to `createRacket
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeRacket.create` has no body work beyond `createRacketArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeRacket.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `swungCases.ts` case "swung-tennis-racket" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeRelayBaton.ts#AutoMovieArchetypeRelayBaton.create
 
@@ -348,6 +484,10 @@ The `AutoMovieArchetypeRelayBaton.create` delegates to `createRelayBatonArchetyp
 
 Around `AutoMovieArchetypeRelayBaton.create`, the path through `createRelayBatonArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeRelayBaton.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-relay-baton" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeRunnerSled.ts#AutoMovieArchetypeRunnerSled.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -357,6 +497,10 @@ Calling `AutoMovieArchetypeRunnerSled.create` evaluates `createRunnerSledArchety
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeRunnerSled.create`, the `createRunnerSledArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeRunnerSled.create` builds the family's declared model through the public model compiler; `glidingCases.ts` case "gliding-runner-sled-54" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeShot.ts#AutoMovieArchetypeShot.create
 
@@ -368,6 +512,10 @@ The `AutoMovieArchetypeShot.create` only returns `createShotArchetype(params, se
 
 The implementation of `AutoMovieArchetypeShot.create` reaches only `createShotArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeShot.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `throwingCases.ts` cases "throwing-shot-men", "throwing-shot-women" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeSkateboard.ts#AutoMovieArchetypeSkateboard.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -377,6 +525,10 @@ The body of `AutoMovieArchetypeSkateboard.create` forwards directly to `createSk
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeSkateboard.create` has no body work beyond `createSkateboardArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeSkateboard.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `glidingCases.ts` case "gliding-skateboard" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeSki.ts#AutoMovieArchetypeSki.create
 
@@ -388,6 +540,10 @@ The `AutoMovieArchetypeSki.create` delegates to `createSkiArchetype(params, seed
 
 Around `AutoMovieArchetypeSki.create`, the path through `createSkiArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeSki.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `glidingCases.ts` case "gliding-ski-163" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeSnowboard.ts#AutoMovieArchetypeSnowboard.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -397,6 +553,10 @@ Calling `AutoMovieArchetypeSnowboard.create` evaluates `createSnowboardArchetype
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeSnowboard.create`, the `createSnowboardArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeSnowboard.create` builds the family's declared model through the public model compiler; `glidingCases.ts` case "gliding-snowboard" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeSphericalBall.ts#AutoMovieArchetypeSphericalBall.create
 
@@ -408,6 +568,10 @@ The `AutoMovieArchetypeSphericalBall.create` only returns `createSphericalBallAr
 
 The implementation of `AutoMovieArchetypeSphericalBall.create` reaches only `createSphericalBallArchetype` and its declaration/data helpers plus genuine model-compiler services such as `draw`, `derive`, `fits` and `compile`; no moved calculation sits there.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeSphericalBall.create` builds the family's declared model through the public model compiler; `ballCases.ts` case "ball-spherical" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -417,6 +581,10 @@ The body of `AutoMovieArchetypeStick.create` forwards directly to `createStickAr
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeStick.create` has no body work beyond `createStickArchetype(params, seed)`; its stick-kind dispatch and declaration helpers reach only cited data and genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeStick.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-stick-dispatch-ice-hockey" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeSurfboard.ts#AutoMovieArchetypeSurfboard.create
 
@@ -428,6 +596,10 @@ The `AutoMovieArchetypeSurfboard.create` delegates to `createSurfboardArchetype(
 
 Around `AutoMovieArchetypeSurfboard.create`, the path through `createSurfboardArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeSurfboard.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `glidingCases.ts` case "gliding-surfboard" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeTransitionRack.ts#AutoMovieArchetypeTransitionRack.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -437,6 +609,10 @@ Calling `AutoMovieArchetypeTransitionRack.create` evaluates `createTransitionRac
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeTransitionRack.create`, the `createTransitionRackArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeTransitionRack.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `implementCases.ts` case "implement-transition-rack" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeVaultingPole.ts#AutoMovieArchetypeVaultingPole.create
 
@@ -448,6 +624,10 @@ The `AutoMovieArchetypeVaultingPole.create` only returns `createVaultingPoleArch
 
 The implementation of `AutoMovieArchetypeVaultingPole.create` reaches only `createVaultingPoleArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeVaultingPole.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `vaultingCases.ts` case "vaulting-pole-305" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeWaterPoloBall.ts#AutoMovieArchetypeWaterPoloBall.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -457,6 +637,10 @@ The body of `AutoMovieArchetypeWaterPoloBall.create` forwards directly to `creat
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeWaterPoloBall.create` has no body work beyond `createWaterPoloBallArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeWaterPoloBall.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `ballCases.ts` case "ball-water-polo" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/field/AutoMovieArchetypeCricketWicket.ts#AutoMovieArchetypeCricketWicket.create
 
@@ -468,6 +652,10 @@ The `AutoMovieArchetypeCricketWicket.create` delegates to `createCricketWicketAr
 
 Around `AutoMovieArchetypeCricketWicket.create`, the path through `createCricketWicketArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeCricketWicket.create` builds the family's declared model through the public model compiler; `strikingCases.ts` case "sport-cricket-wicket" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/field/AutoMovieArchetypeFieldGoal.ts#AutoMovieArchetypeFieldGoal.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -477,6 +665,10 @@ Calling `AutoMovieArchetypeFieldGoal.create` evaluates `createFieldGoalArchetype
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeFieldGoal.create`, the `createFieldGoalArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeFieldGoal.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-football-goal" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.create
 
@@ -488,6 +680,10 @@ The `AutoMovieArchetypeGoal.create` only returns `createGoalArchetype(params, se
 
 The implementation of `AutoMovieArchetypeGoal.create` reaches only `createGoalArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeGoal.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-volleyball-net-men" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/field/AutoMovieArchetypeHurdle.ts#AutoMovieArchetypeHurdle.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -497,6 +693,10 @@ The body of `AutoMovieArchetypeHurdle.create` forwards directly to `createHurdle
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeHurdle.create` has no body work beyond `createHurdleArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeHurdle.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `hurdleCases.ts` case "hurdle-men-110-m" checks its feature promises; `hurdleCases.ts` case "hurdle-height-off-the-race" checks that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/field/AutoMovieArchetypeIcePatch.ts#AutoMovieArchetypeIcePatch.create
 
@@ -508,6 +708,10 @@ The `AutoMovieArchetypeIcePatch.create` delegates to `createIcePatchArchetype(pa
 
 Around `AutoMovieArchetypeIcePatch.create`, the path through `createIcePatchArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeIcePatch.create` builds the family's declared model through the public model compiler; `fieldCases.ts` case "field-ice-patch" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/field/AutoMovieArchetypeJumpPit.ts#AutoMovieArchetypeJumpPit.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -517,6 +721,10 @@ Calling `AutoMovieArchetypeJumpPit.create` evaluates `createJumpPitArchetype(par
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeJumpPit.create`, the `createJumpPitArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeJumpPit.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `jumpPitCases.ts` case "jump-pit-10-m" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/field/AutoMovieArchetypePoolEdge.ts#AutoMovieArchetypePoolEdge.create
 
@@ -528,6 +736,10 @@ The `AutoMovieArchetypePoolEdge.create` only returns `createPoolEdgeArchetype(pa
 
 The implementation of `AutoMovieArchetypePoolEdge.create` reaches only `createPoolEdgeArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypePoolEdge.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-pool-edge-deck" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/field/AutoMovieArchetypePoolWater.ts#AutoMovieArchetypePoolWater.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -537,6 +749,10 @@ The body of `AutoMovieArchetypePoolWater.create` forwards directly to `createPoo
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypePoolWater.create` has no body work beyond `createPoolWaterArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypePoolWater.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; the public SDK test `AutoMovieArchetypePoolWater.test.ts` exercises its public behavior; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals.
 
 # src/models/sport/field/AutoMovieArchetypePuttingGreen.ts#AutoMovieArchetypePuttingGreen.create
 
@@ -548,6 +764,10 @@ The `AutoMovieArchetypePuttingGreen.create` delegates to `createPuttingGreenArch
 
 Around `AutoMovieArchetypePuttingGreen.create`, the path through `createPuttingGreenArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypePuttingGreen.create` builds the family's declared model through the public model compiler; `fieldCases.ts` case "field-putting-green" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/field/AutoMovieArchetypeRaceRail.ts#AutoMovieArchetypeRaceRail.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -557,6 +777,10 @@ Calling `AutoMovieArchetypeRaceRail.create` evaluates `createRaceRailArchetype(p
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeRaceRail.create`, the `createRaceRailArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeRaceRail.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `raceRailCases.ts` case "race-rail-150-m-turns" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/field/AutoMovieArchetypeStartingBlock.ts#AutoMovieArchetypeStartingBlock.create
 
@@ -568,6 +792,10 @@ The `AutoMovieArchetypeStartingBlock.create` only returns `createStartingBlockAr
 
 The implementation of `AutoMovieArchetypeStartingBlock.create` reaches only `createStartingBlockArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeStartingBlock.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-starting-block" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/field/AutoMovieArchetypeStartingGate.ts#AutoMovieArchetypeStartingGate.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -577,6 +805,10 @@ The body of `AutoMovieArchetypeStartingGate.create` forwards directly to `create
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeStartingGate.create` has no body work beyond `createStartingGateArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeStartingGate.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `startingGateCases.ts` cases "starting-gate-3-stalls", "starting-gate-doors-open-together" check its feature promises; `startingGateCases.ts` cases "starting-gate-stalls-not-a-count", "starting-gate-too-many-stalls" check that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/field/AutoMovieArchetypeThrowingCircle.ts#AutoMovieArchetypeThrowingCircle.create
 
@@ -588,6 +820,10 @@ The `AutoMovieArchetypeThrowingCircle.create` delegates to `createThrowingCircle
 
 Around `AutoMovieArchetypeThrowingCircle.create`, the path through `createThrowingCircleArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeThrowingCircle.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` cases "field-throwing-circle-shot", "field-throwing-circle-javelin" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/field/AutoMovieArchetypeWaterPoloGoal.ts#AutoMovieArchetypeWaterPoloGoal.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -597,6 +833,10 @@ Calling `AutoMovieArchetypeWaterPoloGoal.create` evaluates `createWaterPoloGoalA
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 For `AutoMovieArchetypeWaterPoloGoal.create`, the `createWaterPoloGoalArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeWaterPoloGoal.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-water-polo-goal" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.IProducers.iceHockey
 
@@ -608,6 +848,10 @@ The `AutoMovieArchetypeStick.IProducers.iceHockey` is a type-only producer signa
 
 The `AutoMovieArchetypeStick.IProducers.iceHockey` signature has no body, and its runtime binding directly names `AutoMovieArchetypeIceHockeyStick.create`; it hides no calculation.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeStick.IProducers.iceHockey` types the `iceHockey` producer selector and resolves at run time to `AutoMovieArchetypeIceHockeyStick.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-ice-hockey-stick" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.IProducers.fieldHockey
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -617,6 +861,10 @@ The `AutoMovieArchetypeStick.IProducers.fieldHockey` types the field-hockey stic
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeStick.IProducers.fieldHockey` interface member contains no implementation, and its runtime value is simply `AutoMovieArchetypeFieldHockeyStick.create`; no hidden calculation exists here.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeStick.IProducers.fieldHockey` types the `fieldHockey` producer selector and resolves at run time to `AutoMovieArchetypeFieldHockeyStick.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-field-hockey-stick" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.IProducers.lacrosse
 
@@ -628,6 +876,10 @@ The `AutoMovieArchetypeStick.IProducers.lacrosse` describes the lacrosse-stick p
 
 The `AutoMovieArchetypeStick.IProducers.lacrosse` declaration is callable type metadata only and resolves to `AutoMovieArchetypeLacrosseCrosse.create`; it adds no body or hidden calculation.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeStick.IProducers.lacrosse` types the `lacrosse` producer selector and resolves at run time to `AutoMovieArchetypeLacrosseCrosse.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `carriedCases.ts` case "carried-lacrosse-crosse" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.IProducers.cricketBat
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -637,6 +889,10 @@ The `AutoMovieArchetypeStick.IProducers.cricketBat` states the cricket-bat produ
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeStick.IProducers.cricketBat` member has no function body; its runtime getter returns `AutoMovieArchetypeCricketBat.create` directly, so no computation is hidden in the signature.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeStick.IProducers.cricketBat` types the `cricketBat` producer selector and resolves at run time to `AutoMovieArchetypeCricketBat.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `strikingCases.ts` case "sport-cricket-bat" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStick` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.footballGoal
 
@@ -648,6 +904,10 @@ The `AutoMovieArchetypeGoal.IProducers.footballGoal` declares the football-goal 
 
 The `AutoMovieArchetypeGoal.IProducers.footballGoal` signature has no body and its runtime binding is `AutoMovieArchetypeFieldGoal.create`; no calculation is hidden here.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeGoal.IProducers.footballGoal` types the `footballGoal` producer selector and resolves at run time to `AutoMovieArchetypeFieldGoal.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-football-goal" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.fieldHockeyGoal
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -657,6 +917,10 @@ The `AutoMovieArchetypeGoal.IProducers.fieldHockeyGoal` types the field-hockey g
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeGoal.IProducers.fieldHockeyGoal` member is only an interface signature; its runtime value comes from `AutoMovieArchetypeFieldGoal.create`, adding no calculation body.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeGoal.IProducers.fieldHockeyGoal` types the `fieldHockeyGoal` producer selector and resolves at run time to `AutoMovieArchetypeFieldGoal.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-football-goal" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.iceHockeyGoal
 
@@ -668,6 +932,10 @@ The `AutoMovieArchetypeGoal.IProducers.iceHockeyGoal` states the ice-hockey goal
 
 The `AutoMovieArchetypeGoal.IProducers.iceHockeyGoal` declaration contains no implementation body; its runtime getter simply returns `AutoMovieArchetypeFieldGoal.create`, so no hidden calculation belongs to it.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeGoal.IProducers.iceHockeyGoal` types the `iceHockeyGoal` producer selector and resolves at run time to `AutoMovieArchetypeFieldGoal.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-football-goal" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.lacrosseGoal
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -677,6 +945,10 @@ The `AutoMovieArchetypeGoal.IProducers.lacrosseGoal` types the lacrosse-goal pro
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeGoal.IProducers.lacrosseGoal` member has no function body; its runtime getter directly returns `AutoMovieArchetypeFieldGoal.create`, so no moved or hidden calculation is present.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeGoal.IProducers.lacrosseGoal` types the `lacrosseGoal` producer selector and resolves at run time to `AutoMovieArchetypeFieldGoal.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-football-goal" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.handballGoal
 
@@ -688,6 +960,10 @@ The `AutoMovieArchetypeGoal.IProducers.handballGoal` declares the handball-goal 
 
 The `AutoMovieArchetypeGoal.IProducers.handballGoal` signature is type metadata with no body; its runtime binding is the public `AutoMovieArchetypeFieldGoal.create` factory, so it hides no calculation.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeGoal.IProducers.handballGoal` types the `handballGoal` producer selector and resolves at run time to `AutoMovieArchetypeFieldGoal.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-football-goal" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.basketballHoop
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -697,6 +973,10 @@ The `AutoMovieArchetypeGoal.IProducers.basketballHoop` types the basketball-hoop
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeGoal.IProducers.basketballHoop` member is only a callable interface signature, and its runtime value is `AutoMovieArchetypeBasketballHoop.create`; no calculation path is added by it.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeGoal.IProducers.basketballHoop` types the `basketballHoop` producer selector and resolves at run time to `AutoMovieArchetypeBasketballHoop.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-basketball-hoop" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
 
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.volleyballNet
 
@@ -708,6 +988,10 @@ The `AutoMovieArchetypeGoal.IProducers.volleyballNet` declares the volleyball-ne
 
 The `AutoMovieArchetypeGoal.IProducers.volleyballNet` declaration has no body; its runtime binding simply names `AutoMovieArchetypeVolleyballNet.create`, so no hidden calculation belongs to this signature.
 
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeGoal.IProducers.volleyballNet` types the `volleyballNet` producer selector and resolves at run time to `AutoMovieArchetypeVolleyballNet.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `courtCases.ts` case "court-volleyball-net" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+
 # src/models/sport/field/AutoMovieArchetypeGoal.ts#AutoMovieArchetypeGoal.IProducers.tennisNet
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -717,3 +1001,7 @@ The `AutoMovieArchetypeGoal.IProducers.tennisNet` types the tennis-net producer 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The `AutoMovieArchetypeGoal.IProducers.tennisNet` interface member contains no implementation and its runtime getter returns `AutoMovieArchetypeTennisNet.create`; no calculation or helper body is hidden in it.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The `AutoMovieArchetypeGoal.IProducers.tennisNet` types the `tennisNet` producer selector and resolves at run time to `AutoMovieArchetypeTennisNet.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `fieldCases.ts` case "field-tennis-net" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeGoal` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.

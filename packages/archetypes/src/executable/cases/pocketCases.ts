@@ -6,6 +6,12 @@ import { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoM
 import { AutoMovieArchetypeChopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
 import { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
 import { AutoMovieArchetypeScissors } from "../../models/props/tool/AutoMovieArchetypeScissors";
+import { AutoMovieArchetypeStageBallProp } from "../../models/weapons/AutoMovieArchetypeStageBallProp";
+import { AutoMovieArchetypeStageCartridgeProp } from "../../models/weapons/AutoMovieArchetypeStageCartridgeProp";
+import { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
+import { AutoMovieArchetypeStageGrenadeProp } from "../../models/weapons/AutoMovieArchetypeStageGrenadeProp";
+import { AutoMovieArchetypeStageRoundProp } from "../../models/weapons/AutoMovieArchetypeStageRoundProp";
+import { AutoMovieArchetypeStageStoneProp } from "../../models/weapons/AutoMovieArchetypeStageStoneProp";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -114,6 +120,132 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeBugle.create(),
     // It lies on its side on the bell's rim.
     promises: [RESTING, spans("y", "bell")],
+  },
+  "pocket-stage-ball": {
+    create: () => AutoMovieArchetypeStageBallProp.create({}, 1),
+    promises: [
+      RESTING,
+      spans("x", "diameter"),
+      {
+        name: "the body grip sits at the ball's centre",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "body" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "diameter" }, times: 0.5 },
+        within: 1e-9,
+      },
+    ],
+  },
+  "pocket-stage-cartridge": {
+    create: () => AutoMovieArchetypeStageCartridgeProp.create({}, 1),
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      {
+        name: "the grip pinches the cartridge at mid-height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "grip" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "length" }, times: 0.5 },
+        within: 1e-9,
+      },
+      {
+        name: "the powder end stands at the cartridge's length",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "end" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "pocket-stage-casing": {
+    create: () => AutoMovieArchetypeStageCasing.create({}),
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      {
+        name: "the mouth opens at the casing's length",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "mouth" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the mouth faces up",
+        read: { type: "angle", from: { site: "mouth", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "pocket-stage-grenade": {
+    create: () => AutoMovieArchetypeStageGrenadeProp.create({}, 1),
+    promises: [
+      RESTING,
+      spans("x", "diameter"),
+      spans("y", "length"),
+      {
+        name: "the body grip sits on the body's centre",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "body" },
+          along: "y",
+        },
+        least: 0.001,
+        most: { read: { type: "dimension", id: "length" } },
+      },
+    ],
+  },
+  "pocket-stage-round": {
+    create: () => AutoMovieArchetypeStageRoundProp.create({}, 1),
+    promises: [
+      RESTING,
+      spans("x", "diameter"),
+      {
+        name: "the two-hand body grip sits at the shot's centre",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "body" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "diameter" }, times: 0.5 },
+        within: 1e-9,
+      },
+    ],
+  },
+  "pocket-stage-stone": {
+    create: () => AutoMovieArchetypeStageStoneProp.create({}, 1),
+    promises: [
+      RESTING,
+      spans("x", "diameter"),
+      {
+        name: "the one-hand body grip sits at the stone's centre",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "body" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "diameter" }, times: 0.5 },
+        within: 1e-9,
+      },
+    ],
   },
   "pocket-scissors": {
     create: () => AutoMovieArchetypeScissors.create(),

@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
+import { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -6,6 +7,131 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 
 /** The instruments played with the hands. */
 export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
+  "instrument-dispatch-violin": {
+    create: () => AutoMovieArchetypeInstrument.create({ kind: "violin" }, 1),
+    promises: [
+      {
+        name: "the violin weighs its mass dimension",
+        read: { type: "mass" },
+        equals: { read: { type: "dimension", id: "mass" } },
+        within: 1e-9,
+      },
+      {
+        name: "the strings lie across the neck, the first and the fourth apart",
+        read: {
+          type: "distance",
+          from: { site: "string1" },
+          to: { site: "string4" },
+          along: "z",
+        },
+        least: 0.01,
+      },
+    ],
+  },
+  "instrument-cymbal": {
+    create: () => AutoMovieArchetypeInstrument.createCymbal({ id: "cymbal" }),
+    promises: [
+      {
+        name: "the stand rests on the floor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the 16-inch plate spans its diameter",
+        read: { type: "extent", parts: ["plate"], along: "x" },
+        equals: 16 * 0.0254,
+        within: 1e-9,
+      },
+      {
+        name: "the plate tops at the 0.85 m stand height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["plate"], align: { y: "max" } },
+          along: "y",
+        },
+        equals: 0.85,
+        within: 1e-9,
+      },
+      {
+        name: "the rim's edge contact faces up",
+        read: { type: "angle", from: { site: "edge", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the bell sits on the raised centre of the plate",
+        read: {
+          type: "distance",
+          from: { parts: ["plate"], align: { y: "max" } },
+          to: { parts: ["bell"], align: { y: "max" } },
+          along: "y",
+        },
+        least: 0.02,
+      },
+    ],
+  },
+  "instrument-drumstick": {
+    create: () => AutoMovieArchetypeInstrument.createDrumstick({ id: "stick" }),
+    promises: [
+      {
+        name: "the 5A stick runs its 16-inch length along +Y from the butt",
+        read: { type: "extent", along: "y" },
+        equals: 16 * 0.0254,
+        within: 1e-9,
+      },
+      {
+        name: "the stick rests with its butt at the origin",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the bead's face looks out along +Z",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "instrument-violin-bow": {
+    create: () => AutoMovieArchetypeInstrument.createViolinBow({ id: "bow" }),
+    promises: [
+      {
+        name: "the full-size bow is 745 mm long along +X",
+        read: { type: "extent", along: "x" },
+        equals: 0.745,
+        within: 1e-9,
+      },
+      {
+        name: "the bow weighs 61 g",
+        read: { type: "mass" },
+        equals: 0.061,
+        within: 1e-9,
+      },
+      {
+        name: "the hair contacts face down toward the string",
+        read: {
+          type: "angle",
+          from: { site: "hairFrog", axis: "y" },
+          to: "y",
+        },
+        equals: 180,
+        within: 1e-6,
+      },
+    ],
+  },
   "instrument-violin": {
     create: () => AutoMovieArchetypeViolin.create({}, 1),
     promises: [

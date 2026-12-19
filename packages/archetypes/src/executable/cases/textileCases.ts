@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
+import { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
 import { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
 import { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
 import { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
@@ -81,11 +82,38 @@ function line(model: "rope" | "lace"): IArchetypeCase {
 function standard(
   kind: AutoMovieArchetypeScenicStandard.Kind,
 ): IArchetypeCase {
+  const dimension = (id: string): IArchetypePromise.Bound => ({
+    read: { type: "dimension", id },
+  });
   return {
     create: () => AutoMovieArchetypeScenicStandard.create({ kind }),
     promises: [
       RESTING,
       measures("y", "length"),
+      {
+        name: "the shaft rises from the ground to the length",
+        read: { type: "extent", parts: ["shaft"], along: "y" },
+        equals: dimension("length"),
+        within: 1e-9,
+      },
+      {
+        name: "the head is its headSpan square across",
+        read: { type: "extent", parts: ["panel"], along: "x" },
+        equals: dimension("headSpan"),
+        within: 1e-9,
+      },
+      {
+        name: "the head is its headSpan tall",
+        read: { type: "extent", parts: ["panel"], along: "y" },
+        equals: dimension("headSpan"),
+        within: 1e-9,
+      },
+      {
+        name: "the head is its faceDepth deep",
+        read: { type: "extent", parts: ["panel"], along: "z" },
+        equals: dimension("faceDepth"),
+        within: 1e-9,
+      },
       {
         name: "the head faces forward of the staff's axis",
         read: {
@@ -98,6 +126,215 @@ function standard(
           read: { type: "dimension", id: "shaftDiameter" },
           times: 0.5,
         },
+      },
+      {
+        name: "the face looks out along +Z",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the grip closes round the shaft diameter",
+        read: { type: "size", site: "grip", of: "aperture" },
+        equals: dimension("shaftDiameter"),
+        within: 1e-9,
+      },
+      {
+        name: "the grip runs from the ground to the underside of the head",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "grip" },
+          along: "y",
+        },
+        equals: {
+          read: { type: "dimension", id: "length" },
+          times: 0.5,
+          plus: {
+            read: { type: "dimension", id: "headSpan" },
+            times: -0.5,
+            plus: { read: { type: "dimension", id: "shaftDiameter" }, times: -0.25 },
+          },
+        },
+        within: 1e-9,
+      },
+      {
+        name: "the grip is as long as the clear shaft under the head",
+        read: { type: "size", site: "grip", of: "length" },
+        equals: {
+          read: { type: "dimension", id: "length" },
+          plus: {
+            read: { type: "dimension", id: "headSpan" },
+            times: -1,
+            plus: { read: { type: "dimension", id: "shaftDiameter" }, times: -0.5 },
+          },
+        },
+        within: 1e-9,
+      },
+      {
+        name: "the head's underside stands at the top of the grip",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["panel"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: { read: { type: "size", site: "grip", of: "length" } },
+        within: 1e-9,
+      },
+    ],
+  };
+}
+
+/** A parade banner carried by its two poles, its face on the panel front. */
+function paradeBanner(): IArchetypeCase {
+  const dimension = (id: string): IArchetypePromise.Bound => ({
+    read: { type: "dimension", id },
+  });
+  return {
+    create: () =>
+      AutoMovieArchetypeScenicParadeBanner.create(
+        {
+          width: 1.8,
+          panelHeight: 0.5,
+          depth: 0.012,
+          poleHeight: 1.4,
+          poleDiameter: 0.034,
+        },
+        1,
+      ),
+    promises: [
+      RESTING,
+      {
+        name: "the panel spans the banner's width",
+        read: { type: "extent", parts: ["panel"], along: "x" },
+        equals: dimension("width"),
+        within: 1e-9,
+      },
+      {
+        name: "the panel spans its panelHeight",
+        read: { type: "extent", parts: ["panel"], along: "y" },
+        equals: dimension("panelHeight"),
+        within: 1e-9,
+      },
+      {
+        name: "the panel spans its depth",
+        read: { type: "extent", parts: ["panel"], along: "z" },
+        equals: dimension("depth"),
+        within: 1e-9,
+      },
+      {
+        name: "the poles rise from the floor to poleHeight",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["leftPole", "rightPole"], align: { y: "max" } },
+          along: "y",
+        },
+        equals: dimension("poleHeight"),
+        within: 1e-9,
+      },
+      {
+        name: "the left grip stands on the panel's -X edge pole",
+        read: {
+          type: "distance",
+          from: { parts: ["panel"], align: { x: "min" } },
+          to: { site: "leftGrip" },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the right grip stands on the panel's +X edge pole",
+        read: {
+          type: "distance",
+          from: { parts: ["panel"], align: { x: "max" } },
+          to: { site: "rightGrip" },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the left grip closes round its pole",
+        read: { type: "size", site: "leftGrip", of: "aperture" },
+        equals: dimension("poleDiameter"),
+        within: 1e-9,
+      },
+      {
+        name: "the right grip closes round its pole",
+        read: { type: "size", site: "rightGrip", of: "aperture" },
+        equals: dimension("poleDiameter"),
+        within: 1e-9,
+      },
+      {
+        name: "the face looks out along +Z",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the left grip runs from the ground to the underside of the panel",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "leftGrip" },
+          along: "y",
+        },
+        equals: {
+          read: { type: "dimension", id: "poleHeight" },
+          times: 0.5,
+          plus: { read: { type: "dimension", id: "panelHeight" }, times: -0.5 },
+        },
+        within: 1e-9,
+      },
+      {
+        name: "the right grip runs from the ground to the underside of the panel",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "rightGrip" },
+          along: "y",
+        },
+        equals: {
+          read: { type: "dimension", id: "poleHeight" },
+          times: 0.5,
+          plus: { read: { type: "dimension", id: "panelHeight" }, times: -0.5 },
+        },
+        within: 1e-9,
+      },
+      {
+        name: "the left grip is as long as the bare pole below the panel",
+        read: { type: "size", site: "leftGrip", of: "length" },
+        equals: {
+          read: { type: "dimension", id: "poleHeight" },
+          plus: { read: { type: "dimension", id: "panelHeight" }, times: -1 },
+        },
+        within: 1e-9,
+      },
+      {
+        name: "the right grip is as long as the bare pole below the panel",
+        read: { type: "size", site: "rightGrip", of: "length" },
+        equals: {
+          read: { type: "dimension", id: "poleHeight" },
+          plus: { read: { type: "dimension", id: "panelHeight" }, times: -1 },
+        },
+        within: 1e-9,
+      },
+      {
+        name: "the panel hangs from the bare pole height",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["panel"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: {
+          read: { type: "dimension", id: "poleHeight" },
+          plus: { read: { type: "dimension", id: "panelHeight" }, times: -1 },
+        },
+        within: 1e-9,
       },
     ],
   };
@@ -115,6 +352,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
   "textile-lace": line("lace"),
   "textile-standard-banner": standard("banner"),
   "textile-standard-roundel": standard("roundel"),
+  "textile-parade-banner": paradeBanner(),
   "textile-table-knife": {
     create: () => AutoMovieArchetypeTableKnife.create(),
     promises: [RESTING, measures("y", "length")],
