@@ -4,14 +4,12 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanDominance,
   IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionTarget,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { readHumanPerformerBinding } from "../../human-performance-reading/readHumanPerformerBinding";
-import { resolveHumanDominance } from "../../human-performance-reading/resolveHumanDominance";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { reachSide } from "../../reach/reachSide";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
@@ -42,16 +40,11 @@ export function readHumanSide(
     case "dominant": {
       const { of }: IAutoMovieMotionHumanSideRule.IDominant = rule;
       if (of === undefined || of === context.subject)
-        return picked(
-          (context.dominance ?? resolveHumanDominance({}))[rule.limb],
-          rule.other,
-        );
+        return picked(context.dominance[rule.limb], rule.other);
       const other: ReturnType<typeof readHumanPerformerBinding> =
         readHumanPerformerBinding(context, of);
       if (!other.success) return other;
-      const dominance: IAutoMovieMotionHumanDominance =
-        other.value.dominance ?? resolveHumanDominance({});
-      return picked(dominance[rule.limb], rule.other);
+      return picked(other.value.dominance[rule.limb], rule.other);
     }
     case "holder": {
       const { holds }: typeof context.entry = context.entry;
@@ -122,7 +115,7 @@ export function readHumanSide(
           ? "left"
           : x < 0
             ? "right"
-            : (context.dominance ?? resolveHumanDominance({})).hand;
+            : context.dominance.hand;
       return picked(side, rule.other);
     }
   }
@@ -151,6 +144,6 @@ function leading(
     AutoMovieCoreVector3.fromHeading(posture.yaw),
   );
   if (Math.abs(ahead) <= HUMAN_LEVEL_STANCE)
-    return context.dominance?.hand === "left" ? "right" : "left";
+    return context.dominance.hand === "left" ? "right" : "left";
   return ahead > 0 ? "right" : "left";
 }

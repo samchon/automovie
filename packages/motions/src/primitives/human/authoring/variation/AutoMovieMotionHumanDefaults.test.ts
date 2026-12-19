@@ -14,6 +14,7 @@ import {
   AutoMovieMotionCompiler,
   AutoMovieMotionHumanDefaults,
   AutoMovieMotionHumanPhases,
+  AutoMovieMotionVariationCompiler,
 } from "../../../../index";
 
 let average: IAutoMovieMotionHumanActionContext;
@@ -35,6 +36,14 @@ function compileHold(overrides: readonly IAutoMovieMotionHumanPartDefaults[]) {
     parts: overrides.map((_, index) => ({ type: "input" as const, operation: "defaults" as const, index })),
     policy: {},
   })(average, { operands: overrides });
+}
+
+/** A default for an occurrence, as the variation compiler reads it. */
+function value(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanDefault.IValue,
+): IAutoMovieMotionHumanDefault.IValued {
+  return requireMotionValue(AutoMovieMotionVariationCompiler.compile({ type: "default", props })(context));
 }
 
 function findEntry(
@@ -72,8 +81,8 @@ describe("AutoMovieMotionHumanDefaults", () => {
     const bodyScaled = findEntry(
       (entry) => entry.scaling?.type === "body" && typeof entry.value === "number",
     );
-    const first = AutoMovieMotionHumanDefaults.value(average, { key: bodyScaled.key });
-    const second = AutoMovieMotionHumanDefaults.value(tall, { key: bodyScaled.key });
+    const first = value(average, { key: bodyScaled.key });
+    const second = value(tall, { key: bodyScaled.key });
     assert.equal(first.use.overridden, false);
     assert.equal(first.use.source.type, "derived");
     assert.ok(first.use.source.type === "derived" && first.use.source.from.includes(bodyScaled.key));
@@ -85,8 +94,8 @@ describe("AutoMovieMotionHumanDefaults", () => {
     const unscaled = findEntry(
       (candidate) => candidate.scaling === undefined && typeof candidate.value === "number",
     );
-    const plain = AutoMovieMotionHumanDefaults.value(average, { key: unscaled.key });
-    const loaded = AutoMovieMotionHumanDefaults.value(average, {
+    const plain = value(average, { key: unscaled.key });
+    const loaded = value(average, {
       key: unscaled.key,
       load: 50,
     });
@@ -108,7 +117,7 @@ describe("AutoMovieMotionHumanDefaults", () => {
     });
     const plain: IAutoMovieMotionHumanPrepared = requireMotionValue(compileHold([]));
     // With no override the phase is the entry as the body reads it.
-    assert.equal(plain.end, AutoMovieMotionHumanDefaults.value(average, { key: "cut.smooth" }).value);
+    assert.equal(plain.end, value(average, { key: "cut.smooth" }).value);
     assert.equal(requireMotionValue(compileHold([first])).end, 1.25);
     const latest: IAutoMovieMotionHumanPrepared = requireMotionValue(compileHold([first, second]));
     assert.equal(latest.end, 2.5);

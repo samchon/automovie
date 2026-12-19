@@ -3,10 +3,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
-import { prepareHumanFrame as prepareFloorFrame } from "../floor-support/crawl/prepareHumanFrame";
-import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
-import { humanFrameTurn } from "./humanFrameTurn";
+import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
+import { prepareHumanFrame as prepareFloorFrame } from "../../floor-support/crawl/prepareHumanFrame";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
+import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepared";
 
 /** Copy an authored floor origin and prepare its orientation and frame reads. */
 export function prepareHumanReferenceFloor(

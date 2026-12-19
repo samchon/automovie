@@ -15,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
 import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
@@ -43,6 +42,7 @@ import { prepareHumanGoalTracks } from "../../prepared-tracks/prepareHumanGoalTr
 import { refuseHumanPolynomial } from "../../prepared-tracks/refuseHumanPolynomial";
 import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
+import { humanLyingAttitude } from "./humanLyingAttitude";
 
 /**
  * Fit whole-body key postures and return the first inadmissible key or interval.
@@ -123,7 +123,7 @@ export function preparePoseKeys<Instant extends string>(
     x: readonly number[],
   ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
     return lain
-      ? AutoMovieMotionHumanPose.lying({ yaw: x[3]!, turn: x[4]! })
+      ? humanLyingAttitude({ yaw: x[3]!, turn: x[4]! })
       : { yaw: x[3]!, pitch: x[4]!, roll: x[5]! };
   }
   function joints(

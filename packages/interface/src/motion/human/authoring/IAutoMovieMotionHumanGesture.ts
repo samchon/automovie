@@ -71,7 +71,7 @@ export namespace IAutoMovieMotionHumanGesture {
     /** The gesture. */
     kind: IAutoMovieMotionHumanGestureStroke.Kind;
 
-    /** The hand of a one-hand gesture; `right` when absent. */
+    /** The hand of a one-hand gesture; the performer's dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /** What to point at; required by `point`. */

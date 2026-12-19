@@ -9,7 +9,6 @@ import type {
 import type { IClock } from "../../foot-support/step-over-path/IClock";
 import { measure } from "../../foot-support/step-over-path/measure";
 import { measureStart } from "../../foot-support/step-over-path/measureStart";
-import { resolveHumanDominance } from "../../human-performance-reading/resolveHumanDominance";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { readObstacle } from "../../prepared-tracks/prepare-step-over/readObstacle";
 import type { IHumanOperationTiming } from "./IHumanOperationTiming";
@@ -24,8 +23,7 @@ export function timeHumanStepOver(
     props.obstacle,
   );
   if (!obstacle.success) return obstacle;
-  const lead: AutoMovieHumanSide =
-    props.lead ?? (context.dominance ?? resolveHumanDominance({})).foot;
+  const lead: AutoMovieHumanSide = props.lead ?? context.dominance.foot;
   const started: ReturnType<typeof measureStart> = measureStart(
     context,
     obstacle.value,

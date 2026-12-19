@@ -43,8 +43,8 @@ export namespace IAutoMovieMotionHumanGetUp {
     pattern?: IAutoMovieMotionHumanGetUp.Pattern;
 
     /**
-     * The foot set forward in the half kneel of the rotation; `right` when
-     * absent.
+     * The foot set forward in the half kneel of the rotation; the performer's
+     * dominant foot when absent.
      */
     lead?: "left" | "right";
 

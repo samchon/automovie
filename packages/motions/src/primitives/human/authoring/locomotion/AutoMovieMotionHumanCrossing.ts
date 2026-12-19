@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanCrossingVault,
-  IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanTimedOperation,
 } from "@automovie/interface";
 
@@ -20,7 +19,8 @@ export namespace AutoMovieMotionHumanCrossing {
    * top before the hand lets go. This is the step vault of London Parkour's Step
    * Vault 02.
    *
-   * @param props The top ahead and the bearing hand, the left when absent.
+   * @param props The top ahead and the bearing hand, the one across from the
+   *   performer's dominant hand when absent.
    * @returns The crossing on a clock as long as it takes, which reaches
    *   `palmBearing`, `stepBearing` and `throughLanded` and ends standing.
    * @see https://londonparkour.com/tutorials/step-vault-02/
@@ -29,13 +29,9 @@ export namespace AutoMovieMotionHumanCrossing {
     props: IAutoMovieMotionHumanCrossingVault,
   ): IAutoMovieMotionHumanTimedOperation<
     "planting" | "palmBearing" | "stepBearing" | "throughLanded",
-    IAutoMovieMotionHumanPartSupport<
-      "start" | "palmBearing" | "stepBearing" | "throughLanded" | "end"
-    >
+    ReturnType<typeof declareStepVault>
   > {
-    const operation: IAutoMovieMotionHumanPartSupport<
-      "start" | "palmBearing" | "stepBearing" | "throughLanded" | "end"
-    > = declareStepVault(props);
+    const operation: ReturnType<typeof declareStepVault> = declareStepVault(props);
     return {
       clock: {
         phases: [

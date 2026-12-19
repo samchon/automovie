@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesBeats,
   IAutoMovieMotionHumanSequenceTiming,
-  IAutoMovieMotionPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -13,10 +12,7 @@ import { declareHumanBeatSequence } from "../../../../internal/beat-clock/declar
 import { AutoMovieMotionTimingCompiler } from "../../../../compiler/AutoMovieMotionTimingCompiler";
 import { declareHumanReachPhases } from "../../../../internal/phase-clock/declareHumanReachPhases";
 import { declareRepeatedHumanPhases } from "../../../../internal/phase-clock/declareRepeatedHumanPhases";
-import { fitHumanPhaseDuration } from "../../../../internal/phase-clock/fitHumanPhaseDuration";
-import { partitionHumanPhaseDuration } from "../../../../internal/phase-clock/partitionHumanPhaseDuration";
 import { readHumanPhasePause } from "../../../../internal/phase-clock/readHumanPhasePause";
-import { readHumanPhaseSpan } from "../../../../internal/phase-clock/readHumanPhaseSpan";
 
 /**
  * Times a person's action: lays out its phases on one clock, so every part of
@@ -87,35 +83,6 @@ export namespace AutoMovieMotionHumanPhases {
   }
 
   /**
-   * Split a measured duration into authored shares before laying out phases.
-   *
-   * Shares are independent and may overlap or extend beyond the duration.
-   * Each resulting phase still takes its own fixed, moving or holding timing.
-   */
-  export function partition<const Shares extends readonly number[]>(
-    duration: number,
-    shares: Shares,
-  ): { -readonly [Index in keyof Shares]: number } {
-    return partitionHumanPhaseDuration<Shares>(duration, shares);
-  }
-
-  /**
-   * Allocate an opening inside the total and retain at least the minimum tail.
-   *
-   * An opening that exhausts the total is clipped. A positive minimum can
-   * extend the tail beyond the nominal total, such as a mandatory rest. The
-   * clipping follows OpenTimelineIO `TimeRange::clamped` (`363d71e`,
-   * `src/opentime/timeRange.h`).
-   */
-  export function fit(
-    total: number,
-    opening: number,
-    minimum: number | undefined = undefined,
-  ): IAutoMovieMotionHumanPhases.IFittedDuration {
-    return fitHumanPhaseDuration(total, opening, minimum);
-  }
-
-  /**
    * Prepare moving phases at the pace the hands can follow. For a standalone
    * action this uses the same dynamic scaling (Hollerbach 1984) as placement.
    * Placement itself owns the retries when it supplies a handover.
@@ -134,15 +101,6 @@ export namespace AutoMovieMotionHumanPhases {
     ) => IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback>,
   ): IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback | null> {
     return AutoMovieMotionTimingCompiler.paced(prepare)(context);
-  }
-
-  /** Read the elapsed seconds between two named clock instants. */
-  export function span<Instant extends string>(
-    phases: IAutoMovieMotionPhases<Instant>,
-    start: NoInfer<Instant>,
-    end: NoInfer<Instant>,
-  ): number {
-    return readHumanPhaseSpan<Instant>(phases, start, end);
   }
 
   /**

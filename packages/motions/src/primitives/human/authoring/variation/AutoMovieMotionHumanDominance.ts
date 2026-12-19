@@ -4,8 +4,6 @@ import type {
   IAutoMovieMotionHumanDominance,
 } from "@automovie/interface";
 
-import { resolveHumanDominance } from "../../../../internal/human-performance-reading/resolveHumanDominance";
-
 /**
  * The limb an action performs with when its author names none: the
  * performer's dominant hand or foot (`IAutoMovieMotionHumanPerformer.dominance`),
@@ -30,8 +28,7 @@ import { resolveHumanDominance } from "../../../../internal/human-performance-re
  */
 export namespace AutoMovieMotionHumanDominance {
   /**
-   * The performer's resolved dominant hand and foot; right for both on a
-   * context or reader built outside a performance.
+   * The performer's dominant hand and foot, as the performance resolved them.
    *
    * @param context The action's context, or a partner's reader.
    * @returns The dominance.
@@ -39,7 +36,7 @@ export namespace AutoMovieMotionHumanDominance {
   export function of(
     context: Pick<IAutoMovieMotionHumanActionContext, "dominance">,
   ): IAutoMovieMotionHumanDominance {
-    return context.dominance ?? resolveHumanDominance({});
+    return context.dominance;
   }
 
   /**
@@ -69,22 +66,6 @@ export namespace AutoMovieMotionHumanDominance {
     named?: AutoMovieHumanSide,
   ): AutoMovieHumanSide {
     return named ?? of(context).foot;
-  }
-
-  /**
-   * A fighting stance: the named one, else the dominant hand's, the strong
-   * hand held at the rear (`orthodox` for a right-hander, `southpaw` for a
-   * left-hander).
-   *
-   * @param context The action's context, or a partner's reader.
-   * @param named The stance the author named; none when absent.
-   * @returns The stance.
-   */
-  export function stance(
-    context: Pick<IAutoMovieMotionHumanActionContext, "dominance">,
-    named?: "orthodox" | "southpaw",
-  ): "orthodox" | "southpaw" {
-    return named ?? (of(context).hand === "right" ? "orthodox" : "southpaw");
   }
 
   /**

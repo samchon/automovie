@@ -6,7 +6,7 @@ Motion primitive. It returns a step vault over a named fixture on a clock as lon
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It calls declareStepVault, which only lays out literal contact targets, posture keys and operation-length phases using authored shares and provisional constants; no pose, clearance or contact position is computed there, and the compiler resolves the vault.
+It calls declareStepVault, which only lays out literal contact targets, posture keys and operation-length phases using authored shares and provisional constants; no pose, clearance or contact position is computed there, and the compiler resolves the vault. Without a named hand it states both sides as a `sided` operation under the rule of the hand across from the dominant one, which the compiler resolves.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

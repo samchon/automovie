@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPartDefaults,
   IAutoMovieMotionHumanPhasesDefault,
@@ -7,7 +6,6 @@ import type {
 
 import { HUMAN_DEFAULT_ENTRIES } from "../../../../internal/defaults/HUMAN_DEFAULT_ENTRIES";
 import { HUMAN_DEFAULT_REFERENCE_STATURE } from "../../../../internal/defaults/HUMAN_DEFAULT_REFERENCE_STATURE";
-import { defaultsValue } from "../../../../internal/defaults/defaultsValue";
 
 /**
  * Declares the shared numbers a motion uses when the scene states none, such as
@@ -35,23 +33,10 @@ export namespace AutoMovieMotionHumanDefaults {
   }
 
   /**
-   * Read a default for one occurrence: the act's override, else the entry
-   * scaled by the body or the load, else the entry as stated.
-   *
-   * @param context The occurrence's context: its body scales body-scaled
-   *   entries, and it holds the overrides of the occurrence.
-   * @param props The key and, for a load-scaled entry, the load's mass.
-   * @returns The value to use and the use to report in the part's `defaults`.
-   */
-  export function value(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanDefault.IValue,
-  ): IAutoMovieMotionHumanDefault.IValued {
-    return defaultsValue(context, props);
-  }
-
-  /**
    * Declare a default number, with the occurrence's override applied.
+   *
+   * The compiler settles it where it is used. To read its value for an
+   * occurrence, settle it with `AutoMovieMotionVariationCompiler`.
    *
    * @param props The key and, for an entry that a load scales, the load's mass.
    * @returns The quantity, in the entry's unit.

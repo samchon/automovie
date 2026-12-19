@@ -327,7 +327,7 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function kneelDown<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.IKneelDown<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartSupport<Instant> {
+  ): IAutoMovieMotionHumanPartSupport<Instant> | IAutoMovieMotionHumanPartSided<Instant> {
     return declareKneeling(props);
   }
 
@@ -343,7 +343,8 @@ export namespace AutoMovieMotionHumanBase {
     props: Omit<IAutoMovieMotionHumanKneel.IParams, "balance">,
   ): IAutoMovieMotionHumanTimedOperation<
     KneelingInstant,
-    IAutoMovieMotionHumanPartSupport<KneelingInstant | "start" | "end">
+    | IAutoMovieMotionHumanPartSupport<KneelingInstant | "start" | "end">
+    | IAutoMovieMotionHumanPartSided<KneelingInstant | "start" | "end">
   > {
     const one: boolean = (props.kind ?? "one") === "one";
     return {
@@ -737,7 +738,7 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function getUp<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.IGetUp<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartSupport<Instant> {
+  ): IAutoMovieMotionHumanPartSupport<Instant> | IAutoMovieMotionHumanPartSided<Instant> {
     return declareFloorRise(props);
   }
 

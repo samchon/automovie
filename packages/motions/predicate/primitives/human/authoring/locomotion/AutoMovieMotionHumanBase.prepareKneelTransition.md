@@ -6,7 +6,7 @@ Motion primitive. It returns a kneel transition with a rise on one clock by pair
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Its helpers prepareKneelingClock and kneelDown only build literal phase sequences and contact declarations, the clock scaling KNEEL_PHASE_SECONDS from cited reference data and the operation taking authored props; no duration or posture is solved here, and the compiler computes the transition.
+Its helpers prepareKneelingClock and kneelDown only build literal phase sequences and contact declarations, the clock scaling KNEEL_PHASE_SECONDS from cited reference data and the operation taking authored props; no duration or posture is solved here, and the compiler computes the transition. Without a named knee the operation is kneelDown's `sided` declaration under the dominant-foot rule.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

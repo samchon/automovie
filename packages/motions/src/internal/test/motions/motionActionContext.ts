@@ -44,6 +44,7 @@ import { locateHumanFrameFailure } from "../../reference-frames/locateHumanFrame
 import { readHumanPerformerBinding } from "../../human-performance-reading/readHumanPerformerBinding";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
+import { resolveHumanDominance } from "../../human-performance-reading/resolveHumanDominance";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
@@ -280,6 +281,7 @@ export function motionActionContext<P extends object>(
     body,
     params,
     skill,
+    dominance: resolveHumanDominance({}),
     ...(options.handover === undefined ? {} : { handover: options.handover }),
     ...(options.tempo === undefined ? {} : { tempo: options.tempo }),
     entry: {
@@ -356,6 +358,7 @@ function preparePartner({
     subject,
     reader: {
       body,
+      dominance: resolveHumanDominance({}),
       prepareBones(
         requested?: readonly AutoMovieHumanoidBone[],
       ): (t: number) => IAutoMovieResolvedBones {

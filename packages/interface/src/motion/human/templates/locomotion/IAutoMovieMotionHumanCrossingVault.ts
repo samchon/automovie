@@ -9,6 +9,9 @@ export interface IAutoMovieMotionHumanCrossingVault {
   /** The raised obstacle's top surface. */
   over: IAutoMovieMotionHumanCrossing.ISurface;
 
-  /** Bearing hand; the opposite foot steps onto the top. Left when absent. */
+  /**
+   * Bearing hand; the opposite foot steps onto the top. The hand across from
+   * the performer's dominant one when absent.
+   */
   hand?: AutoMovieHumanSide;
 }

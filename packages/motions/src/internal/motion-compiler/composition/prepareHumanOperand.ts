@@ -161,6 +161,25 @@ export function prepareHumanOperand<Instant extends string>(
     }, context.offset);
   // Infer the discriminant from the typed operand to narrow it with a single live read.
   const { type } = operand;
+  // A sided operand states the bound operation once for each side.
+  if (type === "sided" && operation !== "sided") {
+    const side: ReturnType<typeof readHumanSide> = readHumanSide(
+      context,
+      operand.by,
+      `${path}.by`,
+    );
+    if (!side.success) return side;
+    return prepareHumanOperand(
+      context,
+      phases,
+      operation,
+      operand[side.value],
+      index,
+      group,
+      `${path}.${side.value}`,
+      takeoff,
+    );
+  }
   if (type === operation) {
     switch (type) {
       case "sided": {

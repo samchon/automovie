@@ -15,8 +15,6 @@ import type {
 
 import { AutoMovieMotionFrameCompiler } from "../../../../compiler/AutoMovieMotionFrameCompiler";
 import { declareHumanTargetFrame } from "../../../../internal/reference-frames/declareHumanTargetFrame";
-import { humanFrameHeading } from "../../../../internal/reference-frames/humanFrameHeading";
-import { prepareHumanReferenceFloor } from "../../../../internal/reference-frames/prepareHumanReferenceFloor";
 import { resolveRelativeHumanReferencePoint } from "../../../../internal/reference-frames/resolveRelativeHumanReferencePoint";
 
 /**
@@ -181,7 +179,7 @@ export namespace AutoMovieMotionHumanFrame {
     origin: IAutoMovieVector3,
     yaw: number,
   ): IAutoMovieMotionHumanFrame.IFloor {
-    return prepareHumanReferenceFloor(origin, yaw);
+    return AutoMovieMotionFrameCompiler.floor(origin, yaw);
   }
 
   /**
@@ -193,7 +191,7 @@ export namespace AutoMovieMotionHumanFrame {
    * @returns Degrees about world +Y, in (-180, 180].
    */
   export function heading(rotation: IAutoMovieQuaternion): number {
-    return humanFrameHeading(rotation);
+    return AutoMovieMotionFrameCompiler.heading(rotation);
   }
 
   /**

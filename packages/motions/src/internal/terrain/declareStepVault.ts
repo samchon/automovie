@@ -3,7 +3,9 @@ import type {
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionFrameTargetSurfacePatch,
   IAutoMovieMotionHumanCrossingVault,
+  IAutoMovieMotionHumanPartSided,
   IAutoMovieMotionHumanPartSupport,
+  IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
 import { STOOD_POSTURE } from "../base/STOOD_POSTURE";
@@ -24,10 +26,25 @@ import { STOOD_POSTURE } from "../base/STOOD_POSTURE";
  */
 export function declareStepVault(
   props: IAutoMovieMotionHumanCrossingVault,
-): IAutoMovieMotionHumanPartSupport<
-  "start" | "palmBearing" | "stepBearing" | "throughLanded" | "end"
-> {
-  const through: AutoMovieHumanSide = props.hand ?? "left";
+): IAutoMovieMotionHumanPartSupport<StepVaultInstant> | IAutoMovieMotionHumanPartSided<StepVaultInstant> {
+  if (props.hand !== undefined) return declareStepVaultSide(props, props.hand);
+  return {
+    type: "sided",
+    by: ACROSS_DOMINANT_HAND,
+    left: declareStepVaultSide(props, "left"),
+    right: declareStepVaultSide(props, "right"),
+  };
+}
+
+type StepVaultInstant = "start" | "palmBearing" | "stepBearing" | "throughLanded" | "end";
+
+/** The rule an unnamed bearing hand takes: the one across from the dominant hand. */
+const ACROSS_DOMINANT_HAND: IAutoMovieMotionHumanSideRule = { type: "dominant", limb: "hand", other: true };
+
+function declareStepVaultSide(
+  props: IAutoMovieMotionHumanCrossingVault,
+  through: AutoMovieHumanSide,
+): IAutoMovieMotionHumanPartSupport<StepVaultInstant> {
   const step: AutoMovieHumanSide = through === "left" ? "right" : "left";
 
   /** A place along the top's depth. */

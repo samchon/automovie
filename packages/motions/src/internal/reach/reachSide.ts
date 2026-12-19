@@ -6,7 +6,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { resolveHumanDominance } from "../human-performance-reading/resolveHumanDominance";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanReachMeasurement } from "../reach-placement/prepareHumanReachMeasurement";
 
@@ -65,6 +64,6 @@ export function reachSide(
       ? "left"
       : spare < 0
         ? "right"
-        : (context.dominance ?? resolveHumanDominance({})).hand;
+        : context.dominance.hand;
   return withContactWarnings({ success: true, value }, left, right);
 }

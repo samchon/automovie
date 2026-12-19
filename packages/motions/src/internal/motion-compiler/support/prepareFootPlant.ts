@@ -22,7 +22,7 @@ import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { humanInfluenceKeys } from "../../motion-influence/humanInfluenceKeys";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../pool-transitions/prepareLiveHumanLegGoal";
-import { readHumanPhaseSpan } from "../../phase-clock/readHumanPhaseSpan";
+import { readHumanPhaseSpan } from "../timing/readHumanPhaseSpan";
 import type { IHumanLimbKey } from "../../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrackResult } from "../../prepared-tracks/prepareHumanLimbTrackResult";
 import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";

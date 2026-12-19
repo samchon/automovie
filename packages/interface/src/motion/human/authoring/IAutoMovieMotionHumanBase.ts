@@ -807,7 +807,7 @@ export namespace IAutoMovieMotionHumanBase {
      */
     route: readonly IRiseStage<Instant>[];
 
-    /** The foot that steps ahead into a half kneel; the right when absent. */
+    /** The foot that steps ahead into a half kneel; the performer's dominant foot when absent. */
     lead?: AutoMovieHumanSide;
   }
 
@@ -1140,7 +1140,7 @@ export namespace IAutoMovieMotionHumanBase {
     /** One knee, both upright, or both with the hips back on the heels. */
     knees: "one" | "both" | "sitBack";
 
-    /** The knee that lands first; the right when absent. */
+    /** The knee that lands first; the performer's dominant foot's when absent. */
     lead?: AutoMovieHumanSide;
 
     /** Rest each palm on its raised or kneeling thigh; the hands stay free when absent. */

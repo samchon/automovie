@@ -28,7 +28,12 @@ export namespace IAutoMovieMotionHumanPose {
     | { type: "placement" }
     | { type: "distance" }
     | { type: "trajectory"; window: Omit<ITrajectory, "sample"> }
-    | { type: "rest"; support: IRest["support"] };
+    | { type: "rest"; support: IRest["support"] }
+    | { type: "heading" }
+    | { type: "angles" }
+    | { type: "lying" }
+    | { type: "limits" }
+    | { type: "limit" };
 
   /**
    * One whole-body key: the posture held at an instant.

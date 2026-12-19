@@ -20,7 +20,6 @@ import type {
 
 import {
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanDefaults,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanFencing,
@@ -31,6 +30,7 @@ import {
   AutoMovieMotionHumanReaction,
   AutoMovieMotionHumanStrike,
   AutoMovieMotionHumanTouch,
+  AutoMovieMotionVariationCompiler,
 } from "../../../index";
 import { prepareHumanColliderMinima } from "../../../internal/collider-placement/bounds/prepareHumanColliderMinima";
 import { humanMotionDrives } from "../../../internal/held-stroke/humanMotionDrives";
@@ -177,9 +177,10 @@ describe("sport balance recovery plan", () => {
       requireMotionValue(AutoMovieMotionHumanReaction.balanceRecovery(
         motionActionContext(body, stepping),
       ));
-    const period: number = AutoMovieMotionHumanDefaults.value(context, {
-      key: "step.period",
-    }).value as number;
+    const period: number = requireMotionValue(AutoMovieMotionVariationCompiler.compile({
+      type: "default",
+      props: { key: "step.period" },
+    })(context)).value as number;
     assert.ok(nclose(
         recovered.events.find(({ name }): boolean => name === "capture1")!.time,
         0.2 + period,

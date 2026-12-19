@@ -5,9 +5,15 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanRange,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
+import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
+import { readHumanLimits } from "../reach-range/readHumanLimits";
+import { humanLyingAttitude } from "./composition/humanLyingAttitude";
 import { prepareCarryHumanPosture } from "../body-kinematics/prepareCarryHumanPosture";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
@@ -66,6 +72,21 @@ export function compileHumanPoseQuery(query: IAutoMovieMotionHumanPose.IQuery) {
       return (sample: IAutoMovieMotionHumanPose.ITrajectory["sample"]) =>
         prepareHumanSampledTrajectory({ ...fixed, sample });
     }
+    case "heading":
+      return humanPostureHeading;
+    case "angles":
+      return (rotation: IAutoMovieQuaternion): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> => {
+        const { yaw, pitch, roll }: ReturnType<typeof humanPostureHeadingAngles> =
+          humanPostureHeadingAngles(rotation);
+        return { yaw, pitch, roll };
+      };
+    case "lying":
+      return humanLyingAttitude;
+    case "limits":
+      return readHumanLimits;
+    case "limit":
+      return (props: IAutoMovieMotionHumanRange.ILimit): number | null =>
+        prepareHumanRangeLimit(props.bone)(props.motion);
     case "rest": {
       const { support } = query;
       return (context: IAutoMovieMotionHumanActionContext): IAutoMovieResult<

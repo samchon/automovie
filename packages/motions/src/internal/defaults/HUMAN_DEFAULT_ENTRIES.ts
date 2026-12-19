@@ -682,6 +682,12 @@ export const HUMAN_DEFAULT_ENTRIES: Readonly<
         "Starke and Baber 2017, experiment 5: real sawing at two excursions of 14.0 cm per cycle at 2.10 Hz",
     }),
     entry(
+      "gesture.travel",
+      0.3,
+      "s",
+      provisional("the seconds a head, shoulder or trunk gesture takes to prepare and to retract"),
+    ),
+    entry(
       "wipe.count",
       3,
       "",

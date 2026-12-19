@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSequenceTiming,
-  IAutoMovieMotionPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -140,25 +139,6 @@ describe("AutoMovieMotionHumanPhases", () => {
     assert.equal(empty.axis, "phases");
   });
 
-  test("partition splits a measured duration by independent shares without mutating them", () => {
-    const shares = [0.25, 0.5, 1.5] as const;
-    const parts = AutoMovieMotionHumanPhases.partition(2.4, shares);
-    assert.deepEqual(shares, [0.25, 0.5, 1.5]);
-    parts.forEach((value, index) =>
-      assert.ok(Math.abs(value - 2.4 * shares[index]!) < 1e-12),
-    );
-    assert.ok(parts[2]! > 2.4);
-    assert.deepEqual(AutoMovieMotionHumanPhases.partition(2.4, shares), parts);
-    assert.deepEqual(AutoMovieMotionHumanPhases.partition(2.4, []), []);
-  });
-
-  test("fit clips an opening to the total and keeps at least the minimum tail", () => {
-    assert.deepEqual(AutoMovieMotionHumanPhases.fit(2, 0.5), { opening: 0.5, remaining: 1.5 });
-    assert.deepEqual(AutoMovieMotionHumanPhases.fit(2, 3), { opening: 2, remaining: 0 });
-    assert.deepEqual(AutoMovieMotionHumanPhases.fit(2, 1.2, 1.5), { opening: 1.2, remaining: 1.5 });
-    assert.deepEqual(AutoMovieMotionHumanPhases.fit(2, 0.5, 0), { opening: 0.5, remaining: 1.5 });
-  });
-
   test("preparePaced scales nominal seconds by the occurrence tempo and returns the callback's refusal unchanged", () => {
     const entered: IAutoMovieMotionHumanActionContext = { ...context, tempo: 1.5 };
     let seenSubject: string = "";
@@ -226,15 +206,7 @@ describe("AutoMovieMotionHumanPhases", () => {
     assert.equal(same.value, null);
   });
 
-  test("span reads the signed seconds between two instants of a clock, and pause names increasing seconds", () => {
-    const at: Record<"start" | "raise" | "hold" | "end", number> = { start: 0, raise: 0, hold: 0.5, end: 1.25 };
-    const phases = {
-      end: 1.25,
-      time: (instant: keyof typeof at): number => at[instant],
-    } as unknown as IAutoMovieMotionPhases<"start" | "raise" | "hold" | "end">;
-    assert.ok(Math.abs(AutoMovieMotionHumanPhases.span(phases, "start", "end") - 1.25) < 1e-12);
-    assert.ok(Math.abs(AutoMovieMotionHumanPhases.span(phases, "raise", "hold") - 0.5) < 1e-12);
-    assert.ok(Math.abs(AutoMovieMotionHumanPhases.span(phases, "end", "raise") + 1.25) < 1e-12);
+  test("pause names increasing seconds", () => {
     assert.equal(AutoMovieMotionHumanPhases.pause("none"), 0);
     const seconds = (["none", "brief", "beat", "long"] as const).map((name) => AutoMovieMotionHumanPhases.pause(name));
     for (let i = 1; i < seconds.length; ++i) assert.ok(seconds[i]! > seconds[i - 1]!);

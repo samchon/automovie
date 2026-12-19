@@ -6,7 +6,7 @@ Motion primitive. Returns an IAutoMovieMotionHumanGesture.IStroke clock and oper
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanGesture.prepareStroke delegates to declareHumanGesture and its declareGestureArm, declareGestureJoints, declareGestureTouch and declareGestureEmblem declaration builders, using GESTURE_ARM/STROKE/TEMPO data; those helpers only emit phase and operand declarations and no solver runs.
+AutoMovieMotionHumanGesture.prepareStroke delegates to declareHumanGesture and its declareGestureArm, declareGestureJoints, declareGestureTouch and declareGestureEmblem declaration builders, using GESTURE_ARM/STROKE/TEMPO data; those helpers only emit phase and operand declarations and no solver runs. Without a named hand it states both sides as `sided` operations and lengths under the dominant-hand rule, which the compiler resolves; a head, shoulder or trunk gesture's preparation and retraction are the `gesture.travel` default, which the compiler settles and reports.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

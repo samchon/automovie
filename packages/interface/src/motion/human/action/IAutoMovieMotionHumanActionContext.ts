@@ -67,11 +67,11 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   /**
    * The performer's resolved dominant hand and foot
    * (`IAutoMovieMotionHumanPerformer.dominance`, its defaults filled), which
-   * performs an action that names no side of its own. Read it through
-   * `AutoMovieMotionHumanDominance` in `@automovie/motions`. Right for both
-   * when absent, on a context built outside a performance.
+   * performs an action that names no side of its own. The performance
+   * resolves it once per performer. Read it through
+   * `AutoMovieMotionHumanDominance` in `@automovie/motions`.
    */
-  dominance?: IAutoMovieMotionHumanDominance;
+  dominance: IAutoMovieMotionHumanDominance;
 
   /**
    * The performer's group attributes

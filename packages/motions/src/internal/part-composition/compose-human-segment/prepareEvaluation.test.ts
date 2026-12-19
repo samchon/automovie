@@ -23,6 +23,7 @@ test("selects active frame consumers before reading one partner at their shared 
   const demands: AutoMovieHumanoidBone[][] = [];
   const partner: IAutoMovieMotionHumanPerformerReader = {
     body,
+    dominance: actor.dominance,
     root: (): never => assert.fail("A link does not request a separate root"),
     prepareBones: (requested): ((t: number) => IAutoMovieResolvedBones) => {
       assert.ok(requested);
