@@ -10,4 +10,10 @@ It calls `src/internal/reach/declareHumanReachWrap.ts#declareHumanReachWrap`, wh
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanReach.wrap: Motion primitive. It declares one arm wrapping a partner from behind, its palm on the same-side chest while the arm keeps clear; the Motion compiler fits the reach and the clearance behind the partner. The concrete case `reach-wrap-from-behind` in `packages/motions/src/executable/cases/feature/reachArmFeatures.ts` exercises `AutoMovieMotionHumanReach.wrap` through the public motion composition.
+AutoMovieMotionHumanReach.wrap takes one arm around a partner from behind and lays its palm on the partner's same-side chest. The case `reach-wrap-from-behind` of `packages/motions/src/executable/cases/feature/reachArmFeatures.ts` checks this. It is played by the public SDK feature suite `packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts` with two `m-average` performers, the partner standing 0.45 m ahead. The case requires three things:
+
+- the right palm meets the partner's right chest at `hold`;
+- the hand is back within 1 cm of where it started by the film's end;
+- the play keeps the bounds every motion keeps, including clearance from the partner.
+
+The case fails until #5404 is resolved, because the partner's chest lies 110 mm inside the wrapping forearm.

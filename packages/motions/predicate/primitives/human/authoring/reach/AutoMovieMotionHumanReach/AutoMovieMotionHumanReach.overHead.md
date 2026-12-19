@@ -10,4 +10,11 @@ It calls no helper and only returns the literal `reachOverHead` operation with t
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanReach.overHead: Motion primitive. It declares a rigid shell or neck loop going over a head, or coming off; the Motion compiler solves the overhead arm, head and prop path. The public SDK test `packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.test.ts` ("reach overHead keeps the prop, destination and instants") exercises `AutoMovieMotionHumanReach.overHead` directly and asserts that reach overHead keeps the prop, destination and instants.
+AutoMovieMotionHumanReach.overHead lifts a held rigid shell over the crown, seats it on the head and lets go of it. The public SDK test "overHead lifts a held helmet over the crown, seats its wear site on the head and lets go of it, for any body" in `packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.test.ts` checks this. On the `m-average` and `f-small` bodies, the right hand holds a cycling helmet at hip height before the body. The test requires four things:
+
+- `lifted`, `placed` and `release` come in order;
+- the helmet's `wear` site meets the crown at `release` and at the film's end;
+- neither hand grips the helmet at the end;
+- the play keeps the bounds every motion keeps, and two plays give the same poses.
+
+The test fails until the over-head route admits the lift from a hand that presents the shell before the body (#5405).

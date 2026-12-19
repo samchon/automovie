@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type { IAutoMovieComposition, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { checkMotionFeatureCase } from "../../../executable/cases/feature/checkMotionFeatureCase";
@@ -25,18 +25,7 @@ export function playHumanOperand(props: playHumanOperand.IProps): string[] {
     name: props.name,
     performers: props.performers ?? [{ subject: "a", body: "m-average" }],
     ...(props.props === undefined ? {} : { props: props.props }),
-    composition: (props.before ?? ((chain) => chain))(AutoMovieMotionHumanChain.subject(props.subject ?? "a")).play({
-      name: props.action ?? "act",
-      template: (context: IAutoMovieMotionHumanActionContext<object>) =>
-        LAYER(context, {
-          timing: {
-            phases: props.phases.map((phase) => ({ fixed: true, event: false, ...phase })),
-            names: {},
-          },
-          groups: [[...props.declare()]],
-        } as never),
-      params: {},
-    }).node,
+    composition: playHumanOperand.compose(props),
     promises: props.promises,
   };
   const first: IMotionCaptureCase = checkMotionFeatureCase(feature);
@@ -57,6 +46,30 @@ export function playHumanOperand(props: playHumanOperand.IProps): string[] {
   return findings;
 }
 export namespace playHumanOperand {
+  /**
+   * The composition that plays the declared operations as one action of the
+   * performer, after the actions `before` gives.
+   *
+   * @param props The phases, the operations and who plays them.
+   * @returns The composition.
+   */
+  export function compose(
+    props: Pick<IProps, "phases" | "declare" | "subject" | "action" | "before">,
+  ): IAutoMovieComposition {
+    return (props.before ?? ((chain) => chain))(AutoMovieMotionHumanChain.subject(props.subject ?? "a")).play({
+      name: props.action ?? "act",
+      template: (context: IAutoMovieMotionHumanActionContext<object>) =>
+        LAYER(context, {
+          timing: {
+            phases: props.phases.map((phase) => ({ fixed: true, event: false, ...phase })),
+            names: {},
+          },
+          groups: [[...props.declare()]],
+        } as never),
+      params: {},
+    }).node;
+  }
+
   /** One phase of the declared clock. */
   export interface IPhase {
     /** The instant it opens at. */

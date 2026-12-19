@@ -81,7 +81,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       name: "reach-arm-live-shoulder-offset",
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(FAR, ["lean"], "live"),
-      promises: [{ type: "refuse", axis: "stages[0].goal.target" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.stages[0].goal.target" }],
     },
     {
       // The hang place is where the arm hangs already: the body stays upright
@@ -132,14 +132,14 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       name: "reach-arm-low-point-without-recourse",
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(LOW, []),
-      promises: [{ type: "refuse", axis: "stages[0].goal.target" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.stages[0].goal.target" }],
     },
     {
       // A crouch alone cannot take the hand to the floor over planted feet.
       name: "reach-arm-floor-point-past-the-ankles",
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(FLOOR, ["lower"]),
-      promises: [{ type: "refuse", axis: "stages[0].goal.target" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.stages[0].goal.target" }],
     },
     {
       // Two identical low contacts are met from the same crouch.
@@ -260,7 +260,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       name: "reach-arm-fixed-contact-at-its-own-start",
       performers: [{ subject: "a", body: "m-average" }],
       composition: staged(fixedStage(NEAR, "start"), []),
-      promises: [{ type: "refuse", axis: "stages" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.stages" }],
     },
     {
       // A goal, strokes from and back to it, and the goal again join without a
@@ -296,7 +296,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
         ],
         [],
       ),
-      promises: [{ type: "refuse", axis: "stages" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.stages" }],
     },
     {
       // The stroke opens away from where the goal before it holds the hand.
@@ -313,7 +313,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
         ],
         [],
       ),
-      promises: [{ type: "refuse", axis: "stages" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.stages" }],
     },
     {
       // The goal meets the stroke's last point in a hand turned 50 degrees.
@@ -326,7 +326,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
         ],
         [],
       ),
-      promises: [{ type: "refuse", axis: "stages" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.stages" }],
     },
     {
       name: "reach-arm-two-goals-sharing-an-instant",
@@ -343,7 +343,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
         ],
         [],
       ),
-      promises: [{ type: "refuse", axis: "stages" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.stages" }],
     },
     {
       name: "reach-arm-stages-overlapping",
@@ -360,13 +360,13 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
         ],
         [],
       ),
-      promises: [{ type: "refuse", axis: "stages" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.stages" }],
     },
     {
       name: "reach-arm-no-stages",
       performers: [{ subject: "a", body: "m-average" }],
       composition: withStages([], []),
-      promises: [{ type: "refuse", axis: "stages" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.stages" }],
     },
     {
       name: "reach-arm-stages-out-of-clock-order",
@@ -378,7 +378,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
         ],
         [],
       ),
-      promises: [{ type: "refuse", axis: "stages" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.stages" }],
     },
     {
       // The left hand holds the cup, so the right arm cannot carry it.
@@ -404,7 +404,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
         },
         ["lower"],
       ),
-      promises: [{ type: "refuse", axis: "goal.effector.prop" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.goal.effector.prop" }],
     },
     {
       // A margin the goal authors is the goal's to keep, though the arm holds
@@ -412,7 +412,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       name: "reach-arm-hang-place-with-authored-margin",
       performers: [{ subject: "a", body: "m-average" }],
       composition: staged(hangStage({ type: "bend", least: 30 }), ["lower"]),
-      promises: [{ type: "refuse", axis: "stages[0].goal.target" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.stages[0].goal.target" }],
     },
     {
       // A stroke whose turning end lies past the arm recruits the body.
@@ -435,7 +435,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       name: "reach-arm-between-stroke-without-recourse",
       performers: [{ subject: "a", body: "m-average" }],
       composition: staged(betweenStage(), []),
-      promises: [{ type: "refuse", axis: "stages[0].stroke.to.target" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.stages[0].stroke.to.target" }],
     },
     {
       // Both palms are brought to one site before the chest and lie flat on
@@ -652,7 +652,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       name: "reach-arm-far-point-without-recourse",
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(FAR, []),
-      promises: [{ type: "refuse", axis: "stages[0].goal.target" }],
+      promises: [{ type: "refuse", axis: "groups[1][0].props.stages[0].goal.target" }],
     },
   ];
 }
