@@ -41,7 +41,7 @@ import { ModelFormCache } from "./ModelFormCache";
 export function compileModelDeclaration(
   declaration: IAutoMovieModelDeclaration,
   forms: Map<string, IModelForm> = new ModelFormCache(),
-):IAutoMovieResult<IModelCompilation, IAutoMovieArchetypeError, null> {
+): IAutoMovieResult<IModelCompilation, IAutoMovieArchetypeError, null> {
   const context: IModelContext = createModelContext(declaration, forms);
   const { errors } = context;
   if (errors.length !== 0) return { success: false, value: null, errors };
