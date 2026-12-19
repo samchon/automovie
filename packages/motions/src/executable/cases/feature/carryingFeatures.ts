@@ -41,7 +41,7 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
             arrival: { position: ARRIVAL, rotation: UPRIGHT },
           },
         }).node,
-      promises: carried("carryBox"),
+      promises: carried("carryBox", "left"),
     },
     {
       name: "carry-tray",
@@ -59,7 +59,7 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
             arrival: { position: ARRIVAL, rotation: UPRIGHT },
           },
         }).node,
-      promises: carried("carryTray"),
+      promises: carried("carryTray", "leftHandle"),
     },
     {
       name: "carry-generic-box",
@@ -78,7 +78,7 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
             arrival: { position: ARRIVAL, rotation: UPRIGHT },
           },
         }).node,
-      promises: carried("carry"),
+      promises: carried("carry", "left"),
     },
     {
       name: "carry-lift-two-hand",
@@ -252,8 +252,8 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
  * The walk ends on its floor point as the last foot lands, and the load, held
  * in both hands, has moved with it from its staged place to its arrival.
  */
-function carried(action: string): IMotionFeatureCase["promises"] {
-  const point: IMotionFeaturePoint = { type: "site", prop: "load", site: "left" };
+function carried(action: string, site: string): IMotionFeatureCase["promises"] {
+  const point: IMotionFeaturePoint = { type: "site", prop: "load", site };
   const from: IMotionFeatureCase.Instant = { type: "film", bound: "start" };
   const arrive: IMotionFeatureCase.Instant = {
     type: "event",
