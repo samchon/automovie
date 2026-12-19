@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Without a context it returns the `traceAlong` declaration of a held tool point traced at a pace; with a context it returns the prepared part or refusal from `src/internal/motion-compiler/path/prepareTraceTool.ts#prepareTraceTool`.
+Motion primitive. Returns the traceAlong declaration of a held tool's point drawn along a path, the same declaration AutoMovieMotionHumanTrace.along gives; the Motion compiler's traceAlong operation places and times the stroke when AutoMovieMotionCompiler.human compiles the action.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The immediate branch routes through the local `along` declaration wrapper; the context branch calls the compiler's `prepareTraceTool` service, which opens a pace clock and delegates to `src/internal/trace-placement/prepareHumanToolTrace.ts#prepareHumanToolTrace`. No calculation remains in this primitive; the compiler service owns the trace preparation.
+AutoMovieMotionHumanTrace.tool narrows the effector to a held prop point and returns along(props) unchanged; it reads no prop, measures no path and solves no pose.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanTrace.tool: Motion primitive. Without a context it returns the `traceAlong` declaration of a held tool point traced at a pace; with a context it returns the prepared part or refusal from `src/internal/motion-compiler/path/prepareTraceTool.ts#prepareTraceTool`. The public SDK test `packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.test.ts` ("A held tool") exercises `AutoMovieMotionHumanTrace.tool` directly and asserts that A held tool.
+AutoMovieMotionHumanTrace.tool draws a held tool's tip along a polyline at a pace. The public SDK test packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.test.ts ("tool and length declare a held tool's tip drawing the polyline from the stroke's start in the seconds its pace takes") asserts a traceAlong declaration, compiles it over a 0.2 s approach and a stroke phase as long as length(stroke), and asserts the 45 mm path at 60 mm/s takes at least 0.75 s, that the shown tip sits on the surface origin at the stroke's start, and that it sits on the polyline's last point at the end, within the film site tolerance.

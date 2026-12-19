@@ -10,4 +10,4 @@ AutoMovieMotionHumanPhases.partition calls partitionHumanPhaseDuration, a scalar
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPhases.partition scales each authored share by a parameter duration without mutating the share array. The public SDK test 'partitions a measured duration by independent shares without mutating them' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts verifies each scaled share, sum exceeding the total for a share above one, deterministic repeats and the empty list.
+AutoMovieMotionHumanPhases.partition splits a measured duration by shares. The public SDK test packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts ("partition splits a measured duration by independent shares without mutating them") asserts shares 0.25, 0.5 and 1.5 of 2.4 s give each share times 2.4, the third above 2.4, the shares left unchanged, the same parts on a second call and no parts for no shares.

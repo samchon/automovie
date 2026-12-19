@@ -40,7 +40,7 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
         template: AutoMovieMotionHumanEveryday.look,
         params: { target: from(at(120)), recruit: "trunk", duration: 2 },
       }).node,
-      promises: [{ type: "refuse", axis: "yaw" }],
+      promises: [{ type: "refuse", axis: "operands[0].props.target" }],
     },
     ...(
       [

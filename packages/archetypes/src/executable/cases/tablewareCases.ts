@@ -40,6 +40,31 @@ const HANDLED_LENGTH: readonly IArchetypePromise[] = [
   },
 ];
 
+/** The handle runs up to the working end, whose face looks out along an axis. */
+function working(
+  end: string,
+  out: "y" | "z",
+): readonly IArchetypePromise[] {
+  return [
+    {
+      name: `the handle runs up to the ${end}`,
+      read: {
+        type: "distance",
+        from: { parts: ["handle"], align: { y: "max" } },
+        to: { parts: [end], align: { y: "min" } },
+        along: "y",
+      },
+      most: 1e-9,
+    },
+    {
+      name: `the working face looks out along +${out.toUpperCase()}`,
+      read: { type: "angle", from: { site: "face", axis: "y" }, to: out },
+      equals: 0,
+      within: 1e-6,
+    },
+  ];
+}
+
 /** The rim is at the pot's height, over a floor and walls of its diameter. */
 const POT_SPAN: readonly IArchetypePromise[] = [
   {
@@ -79,6 +104,7 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0.15,
         within: 1e-9,
       },
+      ...working("bowl", "z"),
     ],
   },
   "tableware-spoon-overlong-refused": {
@@ -100,6 +126,7 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "length" } },
         within: 1e-9,
       },
+      ...working("tines", "y"),
     ],
   },
   "tableware-fork-negative-grip-refused": {
@@ -116,6 +143,7 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "bowl" } },
         within: 1e-9,
       },
+      ...working("bowl", "z"),
     ],
   },
   "tableware-saucepan": {

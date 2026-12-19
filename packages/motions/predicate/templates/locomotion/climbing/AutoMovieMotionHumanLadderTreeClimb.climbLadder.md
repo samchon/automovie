@@ -6,7 +6,7 @@ Calls climbCourse with the authored ladder, rung count and entered grips as a la
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-climbLadder builds only the ladder route declaration and relies on climbCourse to wrap the climb operand over the authored seconds parameter and compile via prepareBuiltinMotion; grip and rung placement stay with the compiler.
+climbLadder builds only the ladder route declaration and relies on climbCourse to bind the climb operand to its module-constant AutoMovieMotionCompiler.human composition over the authored seconds parameter; grip and rung placement stay with the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

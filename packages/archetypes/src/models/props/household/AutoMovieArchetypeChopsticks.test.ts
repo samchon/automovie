@@ -30,10 +30,28 @@ describe("AutoMovieArchetypeChopsticks", (): void => {
     assert.ok(Math.abs(closed.y - tips.y) <= 1e-9, "level with the lower stick's axis");
     assert.ok(Math.abs(closed.x - DIAMETER) <= 1e-9, "one diameter across, touching it");
   });
+
+  test("gives the index pad a contact on the upper stick's surface a third along, riding the pinch hinge", (): void => {
+    const pair = AutoMovieArchetypeChopsticks.create();
+    const index = pair.affordance("index");
+    assert.equal(index.rides, "pinch");
+    const hinge = pair.affordance("pinch");
+    assert.ok(hinge.kind === "hinge" && hinge.travel !== undefined, "the ridden hinge declares its travel");
+    const at: IAutoMovieVector3 = index.frame.translation;
+    const upper = pair.shapes().find((shape): boolean => shape.id === "upper");
+    assert.ok(upper !== undefined);
+    const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(upper.transform.rotation, { x: 0, y: 1, z: 0 });
+    // A third along the stick is a sixth of its length from its middle.
+    const station: number = AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(at, upper.transform.position), along);
+    assert.ok(Math.abs(Math.abs(station) - LENGTH / 6) <= 1e-9, `a third along the upper stick: ${station}`);
+    const axis: IAutoMovieVector3 = axisAt(pair, at.z);
+    assert.ok(Math.abs(AutoMovieCoreVector3.distance(at, axis) - DIAMETER / 2) <= 1e-9, "on the upper stick's surface");
+    assert.ok(at.x > axis.x, "on the side away from the lower stick");
+  });
 });
 
 /** The upper stick's axis point at a Z, from its posed collider. */
-function axisAt(pair: AutoMovieArchetype<"pinch" | "grip" | "tips", string>, z: number): IAutoMovieVector3 {
+function axisAt(pair: AutoMovieArchetype<AutoMovieArchetypeChopsticks.Affordance, string>, z: number): IAutoMovieVector3 {
   const upper = pair.shapes().find((shape): boolean => shape.id === "upper");
   assert.ok(upper !== undefined);
   const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(upper.transform.rotation, { x: 0, y: 1, z: 0 });

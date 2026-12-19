@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDimensions,
   IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -11,6 +12,7 @@ import type { IModelInequality } from "./IModelInequality";
 import type { IModelRange } from "./IModelRange";
 import type { IModelSelection } from "./IModelSelection";
 import { MODEL_ROW_FEASIBILITY } from "./MODEL_ROW_FEASIBILITY";
+import { admitModelLimit } from "./admitModelLimit";
 import { admitModelValue } from "./admitModelValue";
 import { collectModelInequalities } from "./collectModelInequalities";
 import { createModelError } from "./createModelError";
@@ -75,7 +77,8 @@ export function drawModel(
       draw.fixed?.[name] !== undefined &&
       !Object.hasOwn(figures, name) &&
       !Object.hasOwn(bands, name) &&
-      !Object.hasOwn(laws, name)
+      !Object.hasOwn(laws, name) &&
+      draw.limits?.[name] === undefined
     )
       errors.push(
         createModelError({
@@ -110,6 +113,26 @@ export function drawModel(
       name,
       given,
       band,
+    );
+    if (refusal === null) values[name] = given;
+    else errors.push(refusal);
+  }
+  // An author's value under a limit is admitted and never drawn.
+  for (const [name, limit] of Object.entries<IAutoMovieModelLimit | undefined>(draw.limits ?? {})) {
+    if (limit === undefined) continue;
+    if (limit.unit !== draw.units[name])
+      throw new Error(
+        `Model ${draw.family} limits ${name} in "${limit.unit}", but declares it in "${draw.units[name]}"`,
+      );
+    if (Object.hasOwn(figures, name) || Object.hasOwn(bands, name) || Object.hasOwn(laws, name))
+      throw new Error(`Model ${draw.family} both limits ${name} and decides it`);
+    const given: number | undefined = draw.fixed?.[name];
+    if (given === undefined) continue;
+    const refusal: IAutoMovieArchetypeError | null = admitModelLimit(
+      draw.family,
+      name,
+      given,
+      limit,
     );
     if (refusal === null) values[name] = given;
     else errors.push(refusal);

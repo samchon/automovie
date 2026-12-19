@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
+
+/**
+ * Apple's MacBook Air M4 (support.apple.com 122209 and 122210): the 13-inch
+ * 30.41 by 21.5 cm and 1.24 kg, the 15-inch 34.04 by 23.76 cm and 1.51 kg.
+ */
+const MODELS = [
+  ["air13", 0.3041, 0.215, 1.24],
+  ["air15", 0.3404, 0.2376, 1.51],
+] satisfies [AutoMovieArchetypeLaptop.Model, number, number, number][];
+
+function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
+  assert.ok(AutoMovieCoreVector3.distance(actual, expected) <= 1e-12, `${label}: ${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
+}
+
+describe("AutoMovieArchetypeLaptop", (): void => {
+  test("builds each Air's deck at Apple's footprint and weight, whatever the seed", (): void => {
+    for (const [model, width, depth, mass] of MODELS)
+      for (const seed of [undefined, 3]) {
+        const laptop = requireArchetypeFixture(AutoMovieArchetypeLaptop.create({ model }, seed));
+        assert.ok(Math.abs(archetypeExtent(laptop, "x", ["base"]).size - width) <= 1e-12, `${model} ${seed} width`);
+        assert.ok(Math.abs(archetypeExtent(laptop, "z", ["base"]).size - depth) <= 1e-12, `${model} ${seed} depth`);
+        assert.ok(Math.abs(laptop.body.mass - mass) <= 1e-12, `${model} ${seed} mass`);
+      }
+  });
+
+  test("leans the open screen back from the deck's rear edge by the angle its hinge closes, centred half a deck depth up the lid", (): void => {
+    for (const [model] of MODELS) {
+      const laptop = requireArchetypeFixture(AutoMovieArchetypeLaptop.create({ model }, 3));
+      const deck = { y: archetypeExtent(laptop, "y", ["base"]), z: archetypeExtent(laptop, "z", ["base"]) };
+      const pivot: IAutoMovieVector3 = { x: 0, y: deck.y.high, z: deck.z.low };
+      const screen = laptop.affordance("screen");
+      const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(screen.frame.rotation, { x: 0, y: 1, z: 0 });
+      const travel: number = laptop.affordance("hinge").travel!;
+      assert.ok(Math.abs((Math.acos(normal.y) * 180) / Math.PI - (180 - travel)) <= 1e-9, `${model} the lid stands open by the hinge's whole travel`);
+      assert.ok(normal.z > 0, `${model} the screen faces the typist at +Z`);
+      const up: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(screen.frame.translation, pivot);
+      assert.ok(Math.abs(AutoMovieCoreVector3.dot(up, normal)) <= 1e-12, `${model} the screen's centre on the lid's face plane through the hinge`);
+      assert.ok(Math.abs(AutoMovieCoreVector3.length(up) - deck.z.size / 2) <= 1e-12, `${model} half a deck depth up the lid`);
+      assert.ok(Math.abs((screen.depth ?? 0) - deck.z.size) <= 1e-12, `${model} the lid as tall as the deck is deep`);
+      assert.ok(Math.abs((screen.width ?? 0) - archetypeExtent(laptop, "x", ["base"]).size) <= 1e-12, `${model} as wide as the deck`);
+    }
+  });
+
+  test("closes the lid onto the deck without moving the deck's keys, the hinge on the deck's rear top edge", (): void => {
+    const open = requireArchetypeFixture(AutoMovieArchetypeLaptop.create({ model: "air13" }));
+    const hinge = open.affordance("hinge");
+    const deck = { y: archetypeExtent(open, "y", ["base"]), z: archetypeExtent(open, "z", ["base"]) };
+    near(hinge.frame.translation, { x: 0, y: deck.y.high, z: deck.z.low }, "the hinge line");
+    near(AutoMovieCoreQuaternion.rotateVector(hinge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }, "along X");
+    const closed = requireArchetypeFixture(open.articulate({ hinge: hinge.travel! }));
+    for (const id of ["keys", "homeRow", "a", " "] satisfies AutoMovieArchetypeLaptop.Affordance[])
+      assert.deepEqual(closed.affordance(id).frame, open.affordance(id).frame, id);
+    assert.ok(open.affordance("screen").frame.translation.y > closed.affordance("screen").frame.translation.y, "the screen comes down");
+  });
+});

@@ -193,8 +193,10 @@ const OCTAGON = [
 /**
  * The body's depth and width at each joint from the snout to the caudal
  * peduncle, of their greatest: a narrow snout, the deepest body a third of the
- * way back, and the peduncle narrowing to the tail. Provisional shares read
- * off a trout's outline; no measurement supports them.
+ * way back, and the peduncle narrowing to the tail. Provisional outline values
+ * read off a trout's outline; no measurement supports them. Each is taken of
+ * the deepest, a third of the way back, so that joint has the greatest depth
+ * and width and the belly there rests on `Y = 0`.
  */
 const PROFILE: readonly number[] = [
   0.3,
@@ -204,7 +206,7 @@ const PROFILE: readonly number[] = [
   0.85 - 1 / 6,
   0.85 - 1 / 3,
   0.35,
-];
+].map((value: number): number => value / (0.3 + 2 / 3));
 
 /**
  * FishBase's Bayesian length-weight relation for Oncorhynchus mykiss, `W = a

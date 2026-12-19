@@ -34,20 +34,7 @@ export function declareLariat(
     { terms: [{ factor: 1 / 2, powers: { loop: 1 } }] },
     { loop },
   );
-  const knot: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { loop: 1 } }, { factor: LARIAT_HONDO }] },
-    { loop },
-  );
-  const hand: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 0.5, powers: { loop: 1 } },
-        { factor: LARIAT_HONDO },
-        { factor: 1, powers: { spoke: 1 } },
-      ],
-    },
-    { loop, spoke },
-  );
+  const rim = { part: "loop", align: { z: "max" } } as const;
   /** A hole or a span as a multiple of the rope's diameter. */
   const ropes = (factor: number): number =>
     AutoMovieCoreModelCompiler.derive(
@@ -75,8 +62,9 @@ export function declareLariat(
         shape: {
           type: "strut",
           radius: ropes(0.75),
-          from: { part: null, offset: { y: radius, z: eye } },
-          to: { part: null, offset: { y: radius, z: knot } },
+          // Out from the loop's far side, along its rope's middle.
+          from: { ...rim, offset: { z: -radius } },
+          to: { ...rim, offset: { z: LARIAT_HONDO - radius } },
         },
       },
       {
@@ -86,7 +74,12 @@ export function declareLariat(
           type: "strut",
           radius,
           from: { part: "hondo", align: { z: "max" } },
-          to: { part: null, offset: { y: radius, z: hand } },
+          to: {
+            part: "hondo",
+            align: { y: "max" },
+            axes: "model",
+            offset: { z: spoke },
+          },
         },
       },
       {
@@ -146,8 +139,9 @@ export function declareLariat(
         kind: "surface",
         direction: "along",
         at: {
-          part: null,
-          offset: { y: radius, z: eye },
+          part: "hondo",
+          align: { y: "min" },
+          axes: "model",
           facing: {
             out: { x: 0, y: 0, z: 1 },
             along: { x: 0, y: 1, z: 0 },
@@ -158,7 +152,7 @@ export function declareLariat(
         id: "loop",
         kind: "surface",
         direction: "normal",
-        at: { part: null, offset: { y: radius } },
+        at: { part: "loop" },
         width: loop,
       },
     ],

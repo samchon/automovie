@@ -69,8 +69,9 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING,
       spans("the card is 63.5 mm wide", "x", 0.0635),
-      spans("the card is 0.3 mm thick", "y", 0.0003),
       spans("the card is 88.9 mm long", "z", 0.0889),
+      // The facade states the card 0.0003 m thick.
+      spans("the card is 0.3 mm thick", "y", 0.0003),
       stands("another card stacks one thickness up", "top", "y", 0.0003),
     ],
   },
@@ -81,6 +82,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     }),
     promises: [
       RESTING,
+      // The facade states a 0.48 m square board, its playing surface 0.015 m up.
       spans("the board is 48 cm wide", "x", 0.48),
       spans("the board is 48 cm deep", "z", 0.48),
       stands("e4 is half a square right of the centre", "e4", "x", 0.0275),
@@ -106,7 +108,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING,
       spans("the default remote is 13.9 cm high", "y", 0.139),
       {
-        name: "the button is three quarters of the way up",
+        name: "the button is three quarters of the way up, as the facade states",
         read: {
           type: "distance",
           from: { at: {} },
@@ -127,6 +129,51 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the shovel is as long as its length",
         read: { type: "extent", along: "y" },
         equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "the blade stands on the ground",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["head"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the yoke rises from the shaft's end",
+        read: {
+          type: "distance",
+          from: { parts: ["shaft"], align: { y: "max" } },
+          to: { parts: ["yoke"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the yoke meets the grip bar's underside",
+        read: {
+          type: "distance",
+          from: { parts: ["yoke"], align: { y: "max" } },
+          to: { parts: ["grip"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the hand holds the D grip across its bar",
+        read: { type: "size", site: "grip", of: "length" },
+        equals: { read: { type: "extent", along: "x", parts: ["grip"] } },
+        within: 1e-9,
+      },
+      {
+        name: "the hand closes round the shaft's diameter on the bar",
+        read: { type: "size", site: "grip", of: "aperture" },
+        equals: { read: { type: "dimension", id: "shaftDiameter" } },
         within: 1e-9,
       },
     ],

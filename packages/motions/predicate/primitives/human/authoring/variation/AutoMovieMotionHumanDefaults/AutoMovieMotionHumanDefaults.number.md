@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns a numeric default declaration { type: "default", ...props } or reads the occurrence's number through src/internal/defaults/defaultsNumber.ts#defaultsNumber, the compiler-shared default reader used by prepareHumanClosure and prepareKeepClear.
+Motion primitive. Returns the IAutoMovieMotionHumanPhasesDefault declaration { type: "default", ...props }; the Motion compiler reads the default, the occurrence's override first, where an operation takes a number or a phase length.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanDefaults.number delegates the occurrence form to defaultsNumber, which calls defaultsValue to select the occurrence override or apply the entry's declared body or load scaling from HUMAN_DEFAULT_ENTRIES; only the declared default value is resolved and no motion is solved.
+AutoMovieMotionHumanDefaults.number spreads the key and load under the default tag; it reads no entry, scales nothing and applies no override.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanDefaults.number declares: Returns a numeric default declaration { type: "default", ...props } or reads the occurrence's number through src/internal/defaults/defaultsNumber.ts#defaultsNumber, the compiler-shared default reader used by prepareHumanClosure and prepareKeepClear. The public SDK test packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts ("records both feet and the seat", "sport balance recovery plan", "Start the capture response at the scheduled disturbance cue") exercises this behavior through the public SDK and checks the compiled result.
+AutoMovieMotionHumanDefaults.number makes a quantity as large as a shared default. The public SDK test packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanDefaults.test.ts ("number and override declare a phase as long as a default, the latest override taking it with its citation") asserts number({ key: "cut.smooth" }) is { type: "default", key: "cut.smooth" }, compiles it as a fixed phase's length through AutoMovieMotionCompiler.human and asserts the phase lasts the value AutoMovieMotionHumanDefaults.value reads for the body with no override, 1.25 s under one override of 1.25 and 2.5 s under overrides of 1.25 then 2.5.

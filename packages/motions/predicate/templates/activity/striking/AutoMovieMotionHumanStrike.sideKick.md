@@ -10,4 +10,4 @@ Spreads the literal STRIKE_ROWS.sideKick.params side lead preset over the author
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStrike.sideKick: Composes the lead sideways heel thrust through the foot-strike template with its row preset; the compiler solves the heel path and support. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.lexicon.test.ts` ("strike row %s prepares its named blow and reports the hit events", row `sideKick`) exercises `AutoMovieMotionHumanStrike.sideKick` directly and asserts that strike row sideKick prepares its named blow and reports the hit events.
+AutoMovieMotionHumanStrike.sideKick: Composes the lead sideways heel thrust through the foot-strike template with its row preset; the compiler solves the heel path and support. The feature case `strike-row-sideKick` in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` kicks the abdomen of a partner 1 m ahead and requires `launch`, `impact` and `recovered` in that order, the left heel on the abdomen at `impact`, and the left foot off the floor there.

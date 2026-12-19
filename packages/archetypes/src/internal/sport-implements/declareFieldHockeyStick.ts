@@ -68,7 +68,8 @@ export function declareFieldHockeyStick(
         shape: {
           type: "strut",
           radius: half,
-          from: { part: null, offset: { y: half } },
+          // Up from the head's top on the shaft's line.
+          from: { part: "head", align: { x: { share: 0.25 }, y: "max" } },
           to: { part: null, offset: { y: head } },
         },
       },

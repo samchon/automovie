@@ -1,18 +1,8 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPartOf,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanRepeatOrbit,
-  IAutoMovieResult,
 } from "@automovie/interface";
-
-import { prepareRepeatedStroke } from "../../../../internal/motion-compiler/timing/prepareRepeatedStroke";
-import { readRepeatStart } from "../../../../internal/motion-compiler/timing/readRepeatStart";
-import { timeHumanStrokes } from "../../../../internal/motion-compiler/timing/timeHumanStrokes";
 
 /**
  * Repeats a stroke a whole number of times over a window: a wave, a hammer, a
@@ -38,46 +28,8 @@ export namespace AutoMovieMotionHumanRepeat {
    */
   export function of<Instant extends string>(
     props: IAutoMovieMotionHumanPartOf<Instant>["props"],
-  ): IAutoMovieMotionHumanPartOf<Instant>;
-
-  /**
-   * Prepare a stroke repeated `count` times now, in an action's context.
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, the stroke, its point, the count, the window, the
-   *   envelope and the events prefix.
-   * @returns The part, or a refusal with no part.
-   */
-  export function of<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanRepeat.IOf<Instant>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPreparedPart,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPreparedPart | null
-  >;
-
-  export function of<Instant extends string>(
-    first:
-      | IAutoMovieMotionHumanActionContext
-      | IAutoMovieMotionHumanPartOf<Instant>["props"],
-    props?: IAutoMovieMotionHumanRepeat.IOf<Instant>,
-  ):
-    | IAutoMovieMotionHumanPartOf<Instant>
-    | IAutoMovieResult<
-        IAutoMovieMotionHumanPreparedPart,
-        IAutoMovieMotionError,
-        IAutoMovieMotionHumanPreparedPart | null
-      > {
-    if (props === undefined)
-      return {
-        type: "of",
-        props: first as IAutoMovieMotionHumanPartOf<Instant>["props"],
-      };
-    return prepareRepeatedStroke(
-      first as IAutoMovieMotionHumanActionContext,
-      props,
-    );
+  ): IAutoMovieMotionHumanPartOf<Instant> {
+    return { type: "of", props };
   }
 
   /**
@@ -89,52 +41,8 @@ export namespace AutoMovieMotionHumanRepeat {
    */
   export function length(
     operation: IAutoMovieMotionHumanPartOf,
-  ): IAutoMovieMotionHumanOperationLength;
-
-  /**
-   * How long a stroke repeated `count` times lasts in seconds, read now in an
-   * action's context: the compiler's stroke timing.
-   *
-   * @param context The occurrence's context.
-   * @param props The stroke, its point, the count and its pace or cycle seconds.
-   * @returns The duration in seconds, or a refusal with no duration.
-   */
-  export function length(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanRepeat.ILength,
-  ): IAutoMovieResult<number, IAutoMovieMotionError, null>;
-
-  export function length(
-    first: IAutoMovieMotionHumanActionContext | IAutoMovieMotionHumanPartOf,
-    props?: IAutoMovieMotionHumanRepeat.ILength,
-  ): IAutoMovieMotionHumanOperationLength | IAutoMovieResult<number, IAutoMovieMotionError, null> {
-    if (props === undefined)
-      return { type: "operation", operation: first as IAutoMovieMotionHumanPartOf };
-    const timing: ReturnType<typeof timeHumanStrokes> = timeHumanStrokes(
-      first as IAutoMovieMotionHumanActionContext,
-      props,
-    );
-    if (!timing.success) return timing;
-    return { success: true, value: timing.value.seconds };
-  }
-
-  /**
-   * Where a stroke starts, as a frame target an approach goal can take: a
-   * between stroke's first goal's target, a slide's or a pivot's goal, a
-   * trace's first point (`AutoMovieMotionHumanTrace.start`), a meeting's role
-   * contact place.
-   *
-   * @param context The occurrence's context.
-   * @param props The stroke.
-   * @returns The first point's frame, or a refusal with no frame. Reports
-   *   `parameter` (axis `stroke`) for a twist, an aim, a joint stroke or an
-   *   orbit, which start wherever the hand or the joint is.
-   */
-  export function start(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanRepeat.IStart,
-  ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
-    return readRepeatStart(context, props);
+  ): IAutoMovieMotionHumanOperationLength {
+    return { type: "operation", operation };
   }
 
   /**

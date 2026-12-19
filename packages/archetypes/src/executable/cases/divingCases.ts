@@ -21,34 +21,33 @@ function spans(
   };
 }
 
-/** A site stands a fixed length from the origin along one axis. */
-function placed(
+/** A site lies on one face of a part along one axis. */
+function onFace(
+  name: string,
   site: string,
+  part: string,
   along: "x" | "y" | "z",
-  length: number,
+  face: "min" | "max" | "center",
 ): IArchetypePromise {
   return {
-    name: `the ${site} is ${length} m from the origin along ${along}`,
-    read: { type: "distance", from: { at: {} }, to: { site }, along },
-    equals: length,
+    name,
+    read: {
+      type: "distance",
+      from: {
+        parts: [part],
+        align:
+          along === "x" ? { x: face } : along === "y" ? { y: face } : { z: face },
+      },
+      to: { site },
+      along,
+    },
+    equals: 0,
     within: 1e-9,
   };
 }
 
-/** A site stands a share of one dimension up the model, shifted by a length. */
-function stands(
-  site: string,
-  dimension: string,
-  times: number,
-  plus: number,
-): IArchetypePromise {
-  return {
-    name: `the ${site} stands at its place up the ${dimension}`,
-    read: { type: "distance", from: { at: {} }, to: { site }, along: "y" },
-    equals: { read: { type: "dimension", id: dimension }, times, plus },
-    within: 1e-9,
-  };
-}
+/** What follows `;` in a name whose bound stands in for a construction estimate. */
+const ESTIMATE: string = "is a construction estimate no source states";
 
 /** The facts that make each piece of diving and riding gear right. */
 export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -57,16 +56,39 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       spans("x", "width", ["lens"]),
       spans("y", "height"),
-      // The strap passes both sides of the lens.
-      spans("x", "width", undefined, 0.04),
-      placed("wear", "z", -0.02),
+      {
+        name: `the strap passes both sides of the lens; how far ${ESTIMATE}`,
+        read: { type: "extent", parts: ["strap"], along: "x" },
+        least: { read: { type: "dimension", id: "width" } },
+      },
+      {
+        name: "the face seats 2 cm behind the lens, as the facade states",
+        read: { type: "distance", from: { at: {} }, to: { site: "wear" }, along: "z" },
+        equals: -0.02,
+        within: 1e-9,
+      },
     ],
   },
   "gear-snorkel": {
     create: () => AutoMovieArchetypeSnorkel.create(),
     promises: [
-      stands("top", "length", 1, 0),
-      placed("top", "x", 0.04),
+      {
+        name: "the top stands the snorkel's length up",
+        read: { type: "distance", from: { at: {} }, to: { site: "top" }, along: "y" },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      onFace("the top stands plumb over the barrel", "top", "barrel", "x", "center"),
+      {
+        name: `the barrel stands clear beside the mouth; how far ${ESTIMATE}`,
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["barrel"], align: { x: "min" } },
+          along: "x",
+        },
+        least: 0,
+      },
     ],
   },
   "gear-swim-fin": {
@@ -93,8 +115,19 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("y", "length", ["cylinder"]),
       spans("x", "diameter", ["cylinder"]),
       // The set hangs behind the diver: the jacket seats on the back.
-      placed("wear", "z", -0.06),
-      stands("regulator", "length", 0.5, 0.05),
+      onFace("the jacket's back seats on the diver", "wear", "jacket", "z", "min"),
+      {
+        name: "the jacket's inside is 6 cm behind the plate, as the facade states",
+        read: { type: "distance", from: { at: {} }, to: { site: "wear" }, along: "z" },
+        equals: -0.06,
+        within: 1e-9,
+      },
+      {
+        name: "the mouth takes the second stage 5 cm above half the cylinder's length, as the facade states",
+        read: { type: "distance", from: { at: {} }, to: { site: "regulator" }, along: "y" },
+        equals: { read: { type: "dimension", id: "length" }, times: 0.5, plus: 0.05 },
+        within: 1e-9,
+      },
     ],
   },
   "gear-cycling-helmet": {
@@ -103,7 +136,7 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("x", "width"),
       spans("y", "height"),
       spans("z", "depth"),
-      stands("wear", "height", 1, -0.02),
+      onFace("the head seats under the dome, a shell below the top", "wear", "shell", "y", "min"),
       {
         name: "one hand takes each side of the shell",
         read: {
@@ -113,6 +146,15 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "x",
         },
         least: 0.1,
+        within: 1e-9,
+      },
+      {
+        name: "the hand on the left side wall mirrors the hand on the right",
+        read: { type: "distance", from: { at: {} }, to: { site: "brace" }, along: "x" },
+        equals: {
+          read: { type: "distance", from: { at: {} }, to: { site: "hold" }, along: "x" },
+          times: -1,
+        },
         within: 1e-9,
       },
     ],

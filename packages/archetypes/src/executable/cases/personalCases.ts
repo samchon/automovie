@@ -192,7 +192,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("x", "width"),
       spans("z", "depth"),
       {
-        name: "the thumb holds the board 4 cm in from its edge",
+        name: "the thumb holds the board 4 cm in from its -X edge, as the facade states",
         read: {
           type: "distance",
           from: { parts: null, align: { x: "min" } },

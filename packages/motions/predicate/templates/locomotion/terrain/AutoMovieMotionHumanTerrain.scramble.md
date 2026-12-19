@@ -6,7 +6,7 @@ Runs the scramble stance sequence through performStances with the authored ledge
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-scramble inserts the cited HUMAN_SUPPORT_SCRAMBLE stance data into params and delegates to performStances, which only wraps Base.support and compiles through prepareBuiltinMotion; no ledge reach or stance fit is computed here.
+scramble inserts the cited HUMAN_SUPPORT_SCRAMBLE stance data into params and delegates to performStances, which only wraps Base.support and binds it to its module-constant AutoMovieMotionCompiler.human composition; no ledge reach or stance fit is computed here.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

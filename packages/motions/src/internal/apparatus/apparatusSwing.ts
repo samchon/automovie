@@ -3,7 +3,6 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Swings beneath fixed grips and keeps them. */
 export function apparatusSwing(
@@ -26,8 +25,7 @@ export function apparatusSwing(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"swing">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"swing">> =
     AutoMovieMotionCompiler.human<"swing">({
       type: "human",
       timing: {
@@ -52,4 +50,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<"swing">> =
           ],
         },
       },
-    }));
+    });

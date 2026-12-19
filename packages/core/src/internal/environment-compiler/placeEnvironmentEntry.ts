@@ -4,7 +4,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { keyModelShape } from "../model-compiler/keyModelShape";
 import { inverse } from "../rigid-transforms/rigidTransform/inverse";
 import { compose } from "../rigid-transforms/transform/compose";
 import { of } from "../rigid-transforms/transform/of";
@@ -51,7 +50,7 @@ export function placeEnvironmentEntry(
   return {
     entry,
     section: draft.on === undefined ? "place" : "content",
-    source: keyModelShape(on === undefined ? { root, local } : { local }),
+    source: on === undefined ? { root, local } : { local },
     step: {
       id: keyEnvironmentResult("anchor", entry),
       needs,

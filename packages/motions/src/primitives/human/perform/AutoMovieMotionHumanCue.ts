@@ -5,11 +5,7 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { placeBeatCues } from "../../../internal/motion-compiler/film/cues/placeBeatCues";
-import { placeDialogueCues } from "../../../internal/motion-compiler/film/cues/placeDialogueCues";
-import { placeInstantCues } from "../../../internal/motion-compiler/film/cues/placeInstantCues";
-import { placeOrderCues } from "../../../internal/motion-compiler/film/cues/placeOrderCues";
-import { placeSectionWaveCues } from "../../../internal/motion-compiler/film/cues/placeSectionWaveCues";
+import { AutoMovieMotionCueCompiler } from "../../../compiler/AutoMovieMotionCueCompiler";
 
 /**
  * Cue tracks: the named instants for speech, music and staged actions, to sync
@@ -41,7 +37,7 @@ export namespace AutoMovieMotionHumanCue {
   export function sectionWave(
     wave: IAutoMovieMotionHumanCue.ISectionWave,
   ): IAutoMovieResult<IAutoMovieScheduleCue[], IAutoMovieMotionError, IAutoMovieScheduleCue[] | null> {
-    return placeSectionWaveCues(wave);
+    return AutoMovieMotionCueCompiler.sectionWave(wave);
   }
 
   /**
@@ -58,7 +54,7 @@ export namespace AutoMovieMotionHumanCue {
   export function orders(
     orders: readonly IAutoMovieMotionHumanCue.IOrder[],
   ): IAutoMovieResult<IAutoMovieScheduleCue[], IAutoMovieMotionError, IAutoMovieScheduleCue[] | null> {
-    return placeOrderCues(orders);
+    return AutoMovieMotionCueCompiler.orders(orders);
   }
 
   /**
@@ -74,7 +70,7 @@ export namespace AutoMovieMotionHumanCue {
     source: IAutoMovieMotionHumanCue.IInstants,
     names?: readonly string[],
   ): IAutoMovieScheduleCue[] {
-    return placeInstantCues(source, names);
+    return AutoMovieMotionCueCompiler.instants(source, names);
   }
 
   /**
@@ -93,7 +89,7 @@ export namespace AutoMovieMotionHumanCue {
   export function beats(
     beats: IAutoMovieMotionHumanCue.IBeats,
   ): IAutoMovieResult<IAutoMovieScheduleCue[], IAutoMovieMotionError, null> {
-    return placeBeatCues(beats);
+    return AutoMovieMotionCueCompiler.beats(beats);
   }
 
   /**
@@ -108,6 +104,6 @@ export namespace AutoMovieMotionHumanCue {
   export function dialogue(
     lines: readonly IAutoMovieMotionHumanCue.ILine[],
   ): IAutoMovieResult<IAutoMovieScheduleCue[], IAutoMovieMotionError, IAutoMovieScheduleCue[] | null> {
-    return placeDialogueCues(lines);
+    return AutoMovieMotionCueCompiler.dialogue(lines);
   }
 }

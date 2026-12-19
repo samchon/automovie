@@ -6,14 +6,14 @@ import type {
 import type { AutoMovieMotionHumanCarrying } from "../../templates/interaction/carrying/AutoMovieMotionHumanCarrying";
 import type { CarryPhase } from "./CarryPhase";
 import { INTERRUPTS } from "./INTERRUPTS";
-import { RIGID_CARRY } from "./RIGID_CARRY";
+import { WALKED_CARRY } from "./WALKED_CARRY";
 import { WORLD } from "./WORLD";
 
 /** Walk to a point while both hands bring a prop to its arrival pose. */
 export function prepareHumanCarryWalk(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanCarrying.IRigidRow>,
   type: AutoMovieMotionHumanCarrying.IParams["type"],
-): ReturnType<typeof RIGID_CARRY> {
+): ReturnType<typeof WALKED_CARRY> {
   const { prop, leftSite, rightSite, to, arrival, speed }: AutoMovieMotionHumanCarrying.IRigidRow =
     context.params;
   const walk: IAutoMovieMotionHumanPartStepLocomote<CarryPhase> = {
@@ -26,7 +26,7 @@ export function prepareHumanCarryWalk(
       end: "arrive",
     },
   };
-  return RIGID_CARRY(context, {
+  return WALKED_CARRY(context, {
     timing: {
       phases: [
         {

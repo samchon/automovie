@@ -290,7 +290,7 @@ describe("AutoMovieMotionHumanApparatus", () => {
           params: { ...context.params, seconds: 0.1 },
         }),
       ).axis,
-      "end",
+      "operands[0].props.end",
     );
   });
 
@@ -387,6 +387,6 @@ describe("AutoMovieMotionHumanApparatus", () => {
       }),
     );
     assert.equal(refusal.kind, "parameter");
-    assert.equal(refusal.axis, "end");
+    assert.equal(refusal.axis, "operands[0].props.end");
   });
 });

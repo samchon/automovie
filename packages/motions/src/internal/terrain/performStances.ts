@@ -6,7 +6,6 @@ import type {
 
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { SUPPORT_CUTS } from "./SUPPORT_CUTS";
 
 /** Bear the body on each stance in turn, for as long as the stances take. */
@@ -30,13 +29,11 @@ export function performStances(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"support">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"support">> =
     AutoMovieMotionCompiler.human<"support">({
       type: "human",
       timing: { type: "input" },
       base: { type: "input", operation: "stanceSupport", index: 0 },
       parts: [],
       policy: { family: "support", interrupts: SUPPORT_CUTS },
-    }),
-  );
+    });

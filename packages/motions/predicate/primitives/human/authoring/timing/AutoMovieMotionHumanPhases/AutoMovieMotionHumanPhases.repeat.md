@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns repeated leg declarations and keys from src/internal/phase-clock/declareRepeatedHumanPhases.ts#declareRepeatedHumanPhases or prepares them through src/internal/phase-clock/repeatHumanPhases.ts#repeatHumanPhases for the Motion compiler.
+Motion primitive. Returns the numbered legs and keys that src/internal/phase-clock/declareRepeatedHumanPhases.ts#declareRepeatedHumanPhases declares as a sequence timing; the Motion compiler times every leg and hold when AutoMovieMotionCompiler.human compiles the action.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanPhases.repeat delegates to declareRepeatedHumanPhases for phase and key naming or to repeatHumanPhases, which validates count and hold and times the declared sequence through compiler-owned prepareAuthoredHumanPhaseSequenceResult while keeping advancing keys; no motion solve or retiming is performed here.
+AutoMovieMotionHumanPhases.repeat only forwards the spec to declareRepeatedHumanPhases, which numbers the legs and names their keys; it places no instant and times no phase.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPhases.repeat declares or prepares numbered repeated phase legs with advancing keys and fixed or stationary steps. The public SDK test 'declares and prepares numbered repeated legs, keeping only advancing keys and refusing impossible counts' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts verifies emitted keys and prepared times, the occurrence-bound form, and refusals at the count and hold paths.
+AutoMovieMotionHumanPhases.repeat repeats legs with a key at each instant. The public SDK test packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts ("repeat declares numbered legs with their keys, and the compiled clock places each leg and hold") asserts the keys lift1 0, land1 1, lift2 1, land2 1, return 1 and finish 2 for two legs, and that the compiled clock puts lift1, land1, lift2 and land2 at 0.5, 0.75, 0.85 and 1.1 s and ends at 1.4 s. The test "repeat gives a held arrival of a stationary leg the spec's hold on the compiled clock" asserts that zero-second legs with a hold of 0.25 put lift2 0.25 s after lift1.

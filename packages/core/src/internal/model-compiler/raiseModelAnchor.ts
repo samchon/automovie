@@ -2,7 +2,6 @@ import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import type { IModelContext } from "./IModelContext";
 import type { IModelMember } from "./IModelMember";
-import { keyModelRise } from "./keyModelRise";
 import { placeModelAnchor } from "./placeModelAnchor";
 
 /**
@@ -25,11 +24,10 @@ export function raiseModelAnchor(
   hanging: readonly IModelMember[],
   lay: (member: IModelMember) => boolean,
 ): boolean {
-  const key: string = keyModelRise(stands);
-  context.rises.set(key, 0);
+  context.rises.set(stands, 0);
   const laid: boolean = hanging.every(lay);
   if (laid)
-    context.rises.set(key, -placeModelAnchor(context, stands).position.y);
+    context.rises.set(stands, -placeModelAnchor(context, stands).position.y);
   for (const member of hanging) member.frame = null;
   return laid;
 }

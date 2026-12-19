@@ -46,7 +46,8 @@ import { prepareWalkPath } from "./prepareWalkPath";
  * each within that reach, and the period is the step over the pace's speed, so
  * the walk crosses its way at that speed; each step's period is stretched by
  * the performer's seeded stride-time variability (`ownTiming`), or an
- * entrained walk keeps its partner's step times (`entrainedTiming`). The walk
+ * entrained walk takes its partner's steps at their times, none while the
+ * partner stands (`entrainedTiming`). The walk
  * stops with the pelvis over the floor point it ends at, the root behind it by
  * the pelvis's rest offset from the rig's origin.
  * A foot swings 40 % of its stride, so a double support lasts a tenth of it
@@ -115,21 +116,8 @@ export function planHumanWalk(
     path,
   );
   const inPlace: boolean = path.length === 0 || center !== undefined;
-  // A destination at the standing ankles can differ from the rig origin.
-  // That offset is part of the stance and contributes no travel time.
-  const count: number =
-    inPlace
-      ? 2 * (props.cycles ?? 1)
-      : Math.max(
-          1,
-          Math.round(path.length / full),
-          Math.ceil(path.length / longest),
-        );
-  const stride: number = inPlace ? 0 : path.length / count;
-  // The pace's speed holds over the rounded steps: a shorter step comes
-  // quicker, a longer one slower.
-  const period: number = (inPlace ? full : stride) / speed;
-  let entrained: ReturnType<typeof entrainedTiming> | undefined;
+  // An entrained walk takes its partner's steps, none while the partner stands.
+  let entrained: IHumanWalkTiming | undefined;
   if (props.entrain !== undefined) {
     const { partner, anchor } = props.entrain;
     if (anchor === undefined)
@@ -138,10 +126,43 @@ export function planHumanWalk(
     if (!placed.success) return placed;
     if (placed.value.subject !== partner)
       return unsupported(located, "entrain.anchor", anchor, "name a walk by the stated partner");
-    entrained = entrainedTiming(located, placed.value.motion, count + 1);
+    const kept: ReturnType<typeof entrainedTiming> = entrainedTiming(
+      located,
+      placed.value.motion,
+    );
+    if (!kept.success) return kept;
+    entrained = kept.value;
   }
-  if (entrained?.success === false) return entrained;
-  const timing: IHumanWalkTiming = entrained?.value ??
+  // A destination at the standing ankles can differ from the rig origin.
+  // That offset is part of the stance and contributes no travel time.
+  const count: number =
+    entrained !== undefined
+      ? entrained.lifts.length - 1
+      : inPlace
+        ? 2 * (props.cycles ?? 1)
+        : Math.max(
+            1,
+            Math.round(path.length / full),
+            Math.ceil(path.length / longest),
+          );
+  if (
+    entrained !== undefined &&
+    !inPlace &&
+    !(count >= 1 && path.length / count <= longest)
+  )
+    return humanValidationFailure(located, [{
+      kind: "parameter",
+      axis: "entrain",
+      value: entrained.lifts.length,
+      feasible: null,
+      reason: `the partner's walk takes ${entrained.lifts.length} steps, which cannot carry this walk's ${path.length.toFixed(2)} m way in steps of at most ${longest.toFixed(2)} m`,
+      fix: "give this walk a way the partner's steps can carry, or let it walk in place",
+    }]);
+  const stride: number = inPlace ? 0 : path.length / count;
+  // The pace's speed holds over the rounded steps: a shorter step comes
+  // quicker, a longer one slower.
+  const period: number = (inPlace ? full : stride) / speed;
+  const timing: IHumanWalkTiming = entrained ??
     ownTiming(context, period, count + 1);
   const way: (along: number) => number = prepareWay(
     context,
@@ -246,7 +267,8 @@ export function planHumanWalk(
     value: {
       period,
       stride,
-      end: timing.lands[count]!,
+      // A walk of no steps lands nothing: it stands from its first second.
+      end: count < 0 ? 0 : timing.lands[count]!,
       entered: [
         entered(context, lead, ground !== undefined),
         entered(context, other, ground !== undefined),

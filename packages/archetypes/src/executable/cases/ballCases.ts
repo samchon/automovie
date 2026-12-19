@@ -30,6 +30,17 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-12,
       },
       {
+        name: "the belly socket sits 4.5 in up, where the pin is widest",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "belly" },
+          along: "y",
+        },
+        equals: 4.5 * INCH,
+        within: 1e-12,
+      },
+      {
         name: "the pin weighs at least USBC's 3 lb 6 oz",
         read: { type: "mass" },
         least: 54 * OUNCE,
@@ -103,8 +114,71 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-12,
       },
+      {
+        name: "the hand holds the ball round its middle",
+        read: {
+          type: "distance",
+          from: { parts: null, align: { x: "center", y: "center", z: "center" } },
+          to: { site: "grip" },
+        },
+        equals: 0,
+        within: 1e-12,
+      },
+      {
+        name: "the top contact is the ball's height up",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "top" },
+          along: "y",
+        },
+        equals: { read: { type: "extent", along: "y" } },
+        within: 1e-12,
+      },
+      {
+        name: "the top contact is over the ball's middle",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "top" },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-12,
+      },
     ],
   },
+  ...Object.fromEntries(
+    (
+      [
+        // World Rugby Law 2: 280 to 300 mm long, 580 to 620 mm round its width.
+        ["rugby", [0.28, 0.3], [0.58, 0.62]],
+        // NFL: 11 to 11.25 in long, 21 to 21.25 in round its width.
+        ["americanFootball", [11 * INCH, 11.25 * INCH], [21 * INCH, 21.25 * INCH]],
+      ] as const
+    ).flatMap(([kind, length, girth]) =>
+      [1, 2, 3].map((seed): [string, IArchetypeCase] => [
+        `ball-oval-${kind}-rule-${seed}`,
+        {
+          create: () => AutoMovieArchetypeOvalBall.create({ kind }, seed),
+          promises: [
+            {
+              name: `the ${kind} ball's length is within its rule`,
+              read: { type: "extent", along: "x" },
+              least: length[0],
+              most: length[1],
+            },
+            {
+              name: `the ${kind} ball's girth is within its rule`,
+              read: { type: "extent", along: "y" },
+              least: girth[0] / Math.PI,
+              most: girth[1] / Math.PI,
+            },
+          ],
+        },
+      ]),
+    ),
+  ),
   "ball-puck": {
     create: () => AutoMovieArchetypePuck.create({}, 3),
     promises: [
@@ -129,6 +203,34 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         equals: 0,
+        within: 1e-12,
+      },
+      {
+        name: "the rim strikes at the puck's +Z edge",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "rim" },
+          along: "z",
+        },
+        equals: { read: { type: "extent", along: "z" }, times: 0.5 },
+        within: 1e-12,
+      },
+      {
+        name: "the rim strikes half the thickness up",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "rim" },
+          along: "y",
+        },
+        equals: { read: { type: "extent", along: "y" }, times: 0.5 },
+        within: 1e-12,
+      },
+      {
+        name: "the rim spans the puck's whole thickness",
+        read: { type: "size", site: "rim", of: "depth" },
+        equals: { read: { type: "extent", along: "y" } },
         within: 1e-12,
       },
     ],
@@ -163,6 +265,52 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-12,
       },
+      {
+        name: "the hand holds the ball round its centre",
+        read: { type: "distance", from: { at: {} }, to: { site: "grip" } },
+        equals: 0,
+        within: 1e-12,
+      },
+      {
+        name: "the grip closes on the ball's diameter",
+        read: { type: "size", site: "grip", of: "aperture" },
+        equals: { read: { type: "extent", along: "x" } },
+        within: 1e-12,
+      },
+      {
+        name: "the top contact is a radius up",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "top" },
+          along: "y",
+        },
+        equals: { read: { type: "extent", along: "y" }, times: 0.5 },
+        within: 1e-12,
+      },
     ],
   },
+  ...Object.fromEntries(
+    [1, 2, 3].map((seed): [string, IArchetypeCase] => [
+      `ball-water-polo-rule-${seed}`,
+      {
+        create: () => AutoMovieArchetypeWaterPoloBall.create({}, seed),
+        promises: [
+          {
+            // The water polo rules: 68 to 71 cm round, 400 to 450 g.
+            name: "the ball's circumference is within the rule",
+            read: { type: "extent", along: "x" },
+            least: 0.68 / Math.PI,
+            most: 0.71 / Math.PI,
+          },
+          {
+            name: "the ball's mass is within the rule",
+            read: { type: "mass" },
+            least: 0.4,
+            most: 0.45,
+          },
+        ],
+      },
+    ]),
+  ),
 };

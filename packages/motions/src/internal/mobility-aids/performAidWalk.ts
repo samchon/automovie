@@ -10,7 +10,6 @@ import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler"
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { floorPoint } from "../locomotion/floorPoint";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { IAidStation } from "./IAidStation";
 import { declareAidStation } from "./declareAidStation";
 
@@ -186,13 +185,11 @@ export function performAidWalk(
   }
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<string, string>> =
-  prepareBuiltinMotion(() =>
-    AutoMovieMotionCompiler.human<string, string>({
-      type: "human",
-      timing: { type: "input" },
-      base: { type: "input", operation: "support", index: 0 },
-      parts: [{ type: "inputs", index: 0, over: [0] }],
-      policy: { decisive: "aidPlant1", yields: ["head"] },
-    }),
-  );
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<string, string>> =
+  AutoMovieMotionCompiler.human<string, string>({
+    type: "human",
+    timing: { type: "input" },
+    base: { type: "input", operation: "support", index: 0 },
+    parts: [{ type: "inputs", index: 0, over: [0] }],
+    policy: { decisive: "aidPlant1", yields: ["head"] },
+  });

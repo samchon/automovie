@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
+
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
+
+/** Apple's 10th-generation iPad (support.apple.com 111840): 179.5 by 248.6 by 7 mm, 477 g with Wi-Fi and 481 g cellular. */
+const MODELS = [
+  ["wifi", 0.477],
+  ["cellular", 0.481],
+] satisfies [AutoMovieArchetypeTablet.Model, number][];
+const SIZE = { x: 0.1795, y: 0.2486, z: 0.007 } as const;
+
+describe("AutoMovieArchetypeTablet", (): void => {
+  test("builds each iPad whole at Apple's size and weight, standing on its bottom edge, whatever the seed", (): void => {
+    for (const [model, mass] of MODELS)
+      for (const seed of [undefined, 2]) {
+        const tablet = requireArchetypeFixture(AutoMovieArchetypeTablet.create({ model }, seed));
+        for (const axis of ["x", "y", "z"] as const)
+          assert.ok(Math.abs(archetypeExtent(tablet, axis).size - SIZE[axis]) <= 1e-12, `${model} ${seed} ${axis}`);
+        assert.ok(Math.abs(archetypeExtent(tablet, "y").low) <= 1e-12, `${model} ${seed} on Y zero`);
+        assert.ok(Math.abs(tablet.body.mass - mass) <= 1e-12, `${model} ${seed} mass`);
+      }
+  });
+
+  test("lays the screen over the whole front and the power grip across the whole back", (): void => {
+    for (const [model] of MODELS) {
+      const tablet = requireArchetypeFixture(AutoMovieArchetypeTablet.create({ model }, 1));
+      const x = archetypeExtent(tablet, "x");
+      const y = archetypeExtent(tablet, "y");
+      const z = archetypeExtent(tablet, "z");
+      const screen = tablet.affordance("screen");
+      assert.ok(Math.abs(screen.frame.translation.y - (y.low + y.high) / 2) <= 1e-12 && Math.abs(screen.frame.translation.z - z.high) <= 1e-12, `${model} centred on the front`);
+      assert.ok(Math.abs((screen.width ?? 0) - x.size) <= 1e-12 && Math.abs((screen.depth ?? 0) - y.size) <= 1e-12, `${model} the whole front`);
+      const grip = tablet.affordance("grip");
+      assert.equal(grip.grip, "power");
+      assert.ok(Math.abs(grip.frame.translation.y - (y.low + y.high) / 2) <= 1e-12, `${model} at the case's middle`);
+      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, `${model} from the back`);
+      assert.ok(Math.abs((grip.aperture ?? 0) - z.size) <= 1e-12 && Math.abs((grip.length ?? 0) - y.size) <= 1e-12, `${model} across the thickness, the whole height`);
+    }
+  });
+});

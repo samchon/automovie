@@ -54,7 +54,12 @@ function sledge(
     create: () => AutoMovieArchetypeSledgehammer.create(params),
     promises: [
       reaches("y"),
-      apart(null, "face", "y", { equals: 0.04 }),
+      apart(null, "face", "y", {
+        equals: {
+          read: { type: "extent", parts: ["head"], along: "y" },
+          times: 0.5,
+        },
+      }),
       apart(null, "face", "z", { equals: out }),
     ],
   };
@@ -66,7 +71,27 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     { kind: "sledgehammer", length: 0.9 },
     { read: { type: "dimension", id: "head" }, times: 0.5 },
   ),
-  "implement-pickaxe": sledge({ kind: "pickaxe" }, 0.28),
+  "implement-pickaxe": sledge(
+    { kind: "pickaxe" },
+    {
+      read: {
+        type: "distance",
+        from: { at: {} },
+        to: { parts: ["head"], align: { z: "max" } },
+        along: "z",
+      },
+    },
+  ),
+  "implement-sledgehammer-whole-as-light-as-its-head-refused": {
+    // The whole weighs at least its head and its hickory handle.
+    create: () =>
+      AutoMovieArchetypeSledgehammer.create({
+        kind: "sledgehammer",
+        headMass: 4.5,
+        mass: 4.5,
+      }),
+    refused: true,
+  },
   "implement-fishing-rod": {
     create: () => AutoMovieArchetypeFishingRod.create(),
     promises: [
@@ -74,7 +99,9 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       apart(null, "tip", "y", {
         equals: { read: { type: "dimension", id: "length" } },
       }),
-      apart(null, "grip", "y", { equals: 0.06 }),
+      apart(null, "grip", "y", {
+        equals: { read: { type: "size", site: "grip", of: "length" }, times: 0.5 },
+      }),
     ],
   },
   "implement-lure": {
@@ -94,6 +121,8 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       apart(null, "tip", "z", {
         equals: { read: { type: "dimension", id: "length" } },
       }),
+      // The facade states the nozzle hold 0.2 m, the bail 8 cm and the backup
+      // 1.25 m behind the tip.
       apart("tip", "nozzle", "z", { equals: -0.2 }),
       apart("tip", "bail", "z", { equals: -0.08 }),
       apart("tip", "backup", "z", { equals: -1.25 }),

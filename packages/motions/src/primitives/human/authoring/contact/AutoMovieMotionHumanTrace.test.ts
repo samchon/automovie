@@ -5,12 +5,12 @@ import {
   AutoMovieCoreRigidTransform,
 } from "@automovie/core";
 import type {
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartTraceAlong,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieResolvedBone,
@@ -23,16 +23,16 @@ import { describe, test } from "vitest";
 import { heldToolContext } from "../../../../internal/test/motions/heldToolContext";
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";
-import { prepareHumanAuthoringResult } from "../../../../internal/part-composition/prepareHumanAuthoringResult";
-import { preparedMotion } from "../../../../internal/test/motions/preparedMotion";
-import { readMotionFinding } from "../../../../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
-import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
-import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { AutoMovieMotionHumanHandFrame } from "../hand/AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanFrame } from "../pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
+import {
+  AutoMovieMotionCompiler,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanHandFrame,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanTrace,
+} from "../../../../index";
 
 /** A polyline in a level frame at the tool's tip: 15 mm across, then 30 mm on. */
 const PATH: IAutoMovieMotionHumanTracePolyline = {
@@ -45,40 +45,36 @@ const PATH: IAutoMovieMotionHumanTracePolyline = {
 };
 const SPEED = 0.06;
 
-function strokeClock(
-  context: IAutoMovieMotionHumanActionContext,
-): IAutoMovieMotionHumanPhases<string> {
-  return requireMotionValue(
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [
-        { name: "approach", length: 0.2, fixed: true },
-        { name: "stroke", length: 1, fixed: true },
-      ],
-    }),
-  );
-}
-
-/** The displayed pose of one prepared part at a second of its clock. */
-function show(
+/** Compile one declared trace over the entered body on the given phases and show its pose. */
+function show<Phase extends string>(
   context: IAutoMovieMotionHumanActionContext,
   body: IAutoMovieMotionHumanBody,
-  phases: IAutoMovieMotionHumanPhases<string>,
-  part: IAutoMovieMotionHumanPreparedPart,
+  phases: readonly IAutoMovieMotionHumanPhases.IPhase<Phase>[],
+  operation: "traceSwipe" | "traceAlong",
+  operand: IAutoMovieMotionHumanOperand<Phase | "start" | "end">,
 ) {
   const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(
-    prepareHumanAuthoringResult(context, {
-      phases,
-      base: preparedMotion.part(),
-      parts: [part],
-    }),
+    AutoMovieMotionCompiler.human<Phase>({
+      type: "human",
+      timing: AutoMovieMotionHumanPhases.sequenceResult<Phase>({ phases }),
+      base: { type: "entered", props: {} },
+      parts: [{ type: "input", operation, index: 0 }],
+      policy: {},
+    })(context, { operands: [operand] }),
   );
   const inputs = motion.inputs.map(({ target }) =>
     AutoMovieMotionHumanFrame.prepareSample(context, { target }),
   );
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const event = (name: string): number => {
+    const found = motion.events.find((candidate) => candidate.name === name);
+    assert.ok(found !== undefined, `missing event ${name}`);
+    return found.time;
+  };
   return {
     motion,
+    event,
     pose: (time: number) =>
       display(
         read(
@@ -111,17 +107,12 @@ function offset(point: IAutoMovieVector3, step: IAutoMovieVector3): IAutoMovieVe
   return { x: point.x + step.x, y: point.y + step.y, z: point.z + step.z };
 }
 
-describe("trace commands prepared in a context", () => {
-  test("A swipe puts the index pad on the screen's two points with one bearing contact between its instants", async () => {
+describe("AutoMovieMotionHumanTrace", () => {
+  test("swipe declares an index-pad stroke whose compiled pad crosses the screen between its two shares with one bearing contact", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const screen: IAutoMovieRigidTransform = {
       position: { x: -0.15, y: 0.75 * body.measure.stature, z: 0.35 },
-      rotation: {
-        x: 0,
-        y: Math.sin(Math.PI / 12),
-        z: 0,
-        w: Math.cos(Math.PI / 12),
-      },
+      rotation: { x: 0, y: Math.sin(Math.PI / 12), z: 0, w: Math.cos(Math.PI / 12) },
     };
     const tablet: IAutoMovieMotionHumanProp = {
       subject: "tablet",
@@ -143,172 +134,121 @@ describe("trace commands prepared in a context", () => {
         },
       ],
     };
-    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
-      body,
-      {},
-      { props: [tablet] },
-    );
-    const phases: IAutoMovieMotionHumanPhases<string> = requireMotionValue(
-      AutoMovieMotionHumanPhases.sequenceResult(context, {
-        phases: [
-          { name: "approach", length: 0.2, fixed: true },
-          { name: "swipe", length: 0.4, fixed: true },
-          { name: "release", length: 0.3, fixed: true },
-          { name: "withdrawn", length: 0, event: false },
-        ],
-      }),
-    );
-    const shown = show(
-      context,
-      body,
-      phases,
-      requireMotionValue(
-        AutoMovieMotionHumanTrace.swipe(context, {
-          phases,
-          at: ["swipe", "release"],
-          side: "right",
-          screen: { type: "site", entity: "tablet", site: "glass" },
-          from: 0.04 / 0.18,
-          to: -0.04 / 0.18,
-        }),
-      ),
-    );
-    const contacts = shown.motion.contacts.filter(
-      (contact) => contact.part === "rightHand",
-    );
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { props: [tablet] });
+    const declared = AutoMovieMotionHumanTrace.swipe<"approach" | "swipe" | "release" | "withdrawn" | "start" | "end">({
+      at: ["swipe", "release"],
+      side: "right",
+      screen: { type: "site", entity: "tablet", site: "glass" },
+      from: 0.04 / 0.18,
+      to: -0.04 / 0.18,
+    });
+    assert.equal(declared.type, "traceSwipe");
+    const shown = show(context, body, [
+      { name: "approach", length: 0.2, fixed: true },
+      { name: "swipe", length: 0.4, fixed: true },
+      { name: "release", length: 0.3, fixed: true },
+      { name: "withdrawn", length: 0, event: false },
+    ], "traceSwipe", declared);
+    const contacts = shown.motion.contacts.filter((contact) => contact.part === "rightHand");
     assert.equal(contacts.length, 1);
     const contact = contacts[0]!;
     assert.equal(contact.kind, "bear");
     assert.equal(contact.region, "indexPadRight");
     assert.ok(contact.support.kind === "prop" && contact.support.subject === "tablet");
-    const opening: number = phases.time("swipe");
-    const closing: number = phases.time("release");
-    assert.equal(contact.start, opening / shown.motion.end);
-    assert.equal(contact.end, closing / shown.motion.end);
-
+    const opening: number = shown.event("swipe");
+    const closing: number = shown.event("release");
+    assert.ok(Math.abs(contact.start - opening / shown.motion.end) < 1e-12);
+    assert.ok(Math.abs(contact.end - closing / shown.motion.end) < 1e-12);
+    // The pad sits 40 mm right of the screen's centre at the opening and 40 mm left at the closing.
     const pad = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexPad");
     const local = AutoMovieCoreRigidTransform.prepareLocalPoint(screen);
-    for (const [time, x] of [
-      [opening, 0.04],
-      [closing, -0.04],
-    ] as const)
-      vclose(
-        local(pad(shown.pose(time)).point),
-        { x, y: 0, z: 0 },
-        AutoMovieCoreFilmTolerance.SITE,
-      );
+    for (const [time, x] of [[opening, 0.04], [closing, -0.04]] as const)
+      vclose(local(pad(shown.pose(time)).point), { x, y: 0, z: 0 }, AutoMovieCoreFilmTolerance.SITE);
   });
 
-  test("A held tool's tip draws the polyline from the stroke's start in the seconds its length states", async () => {
+  test("tool and length declare a held tool's tip drawing the polyline from the stroke's start in the seconds its pace takes", async () => {
     const fixture = await heldToolContext();
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context: IAutoMovieMotionHumanActionContext = fixture.context({});
-    const phases: IAutoMovieMotionHumanPhases<string> = strokeClock(context);
-    const seconds: number = requireMotionValue(
-      AutoMovieMotionHumanTrace.length(context, {
+    const stroke: IAutoMovieMotionHumanPartTraceAlong<"approach" | "stroke" | "start" | "end"> =
+      AutoMovieMotionHumanTrace.tool<"approach" | "stroke" | "start" | "end">({
+        start: "stroke",
+        end: "end",
+        effector: { type: "held", prop: "tool", site: "tip" },
         path: PATH,
         frame: fixture.surface,
         speed: SPEED,
-      }),
-    );
+      });
+    assert.equal(stroke.type, "traceAlong");
+    const length = AutoMovieMotionHumanTrace.length(stroke as IAutoMovieMotionHumanPartTraceAlong);
+    assert.deepEqual(length, { type: "operation", operation: stroke });
+    const shown = show(context, body, [
+      { name: "approach", length: 0.2, fixed: true },
+      { name: "stroke", length },
+    ], "traceAlong", stroke);
+    const start: number = shown.event("stroke");
     // 45 mm of polyline at 60 mm/s cannot take less than 0.75 s.
-    assert.ok(seconds >= 0.045 / SPEED);
-    const shown = show(
-      context,
-      body,
-      phases,
-      requireMotionValue(
-        AutoMovieMotionHumanTrace.tool(context, {
-          phases,
-          start: "stroke",
-          effector: { type: "held", prop: "tool", site: "tip" },
-          path: PATH,
-          frame: fixture.surface,
-          speed: SPEED,
-        }),
-      ),
-    );
+    assert.ok(shown.motion.end - start >= 0.045 / SPEED - 1e-9, `${shown.motion.end - start}`);
     const tip = tipOf(body);
     const origin: IAutoMovieVector3 = fixture.surface.transform.position;
-    const start: number = phases.time("stroke");
     vclose(tip(shown.pose(start)), origin, AutoMovieCoreFilmTolerance.SITE);
-    vclose(
-      tip(shown.pose(start + seconds)),
-      offset(origin, PATH.points.at(-1)!),
-      AutoMovieCoreFilmTolerance.SITE,
-    );
+    vclose(tip(shown.pose(shown.motion.end)), offset(origin, PATH.points.at(-1)!), AutoMovieCoreFilmTolerance.SITE);
   });
 
-  test("A traced effector reaches the path's end by the instant the trace ends at", async () => {
+  test("length gives a longer path a longer phase at the same pace", async () => {
+    const fixture = await heldToolContext();
+    const context: IAutoMovieMotionHumanActionContext = fixture.context({});
+    const end = (path: IAutoMovieMotionHumanTracePolyline): number => requireMotionValue(
+      AutoMovieMotionCompiler.human<"stroke">({
+        type: "human",
+        timing: AutoMovieMotionHumanPhases.sequenceResult<"stroke">({
+          phases: [{
+            name: "stroke",
+            length: AutoMovieMotionHumanTrace.length(AutoMovieMotionHumanTrace.along({
+              start: "start",
+              end: "end",
+              effector: { type: "held", prop: "tool", site: "tip" },
+              path,
+              frame: fixture.surface,
+              speed: SPEED,
+            })),
+          }],
+        }),
+        base: { type: "entered", props: {} },
+        parts: [],
+        policy: {},
+      })(context),
+    ).end;
+    const short: number = end(PATH);
+    const long: number = end({ type: "polyline", points: [...PATH.points, { x: 0, y: 0, z: 0.03 }] });
+    assert.ok(long > short, `${long} vs ${short}`);
+  });
+
+  test("along declares an effector that the compiled body brings to the path's end by the instant the trace ends at", async () => {
     const fixture = await heldToolContext();
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context: IAutoMovieMotionHumanActionContext = fixture.context({});
-    const phases: IAutoMovieMotionHumanPhases<string> = strokeClock(context);
-    const shown = show(
-      context,
-      body,
-      phases,
-      requireMotionValue(
-        AutoMovieMotionHumanTrace.along(context, {
-          phases,
-          effector: { type: "held", prop: "tool", site: "tip" },
-          path: PATH,
-          frame: fixture.surface,
-          start: "stroke",
-          end: "end",
-        }),
-      ),
-    );
+    const declared = AutoMovieMotionHumanTrace.along<"approach" | "stroke" | "start" | "end">({
+      effector: { type: "held", prop: "tool", site: "tip" },
+      path: PATH,
+      frame: fixture.surface,
+      start: "stroke",
+      end: "end",
+    });
+    assert.equal(declared.type, "traceAlong");
+    const shown = show(context, body, [
+      { name: "approach", length: 0.2, fixed: true },
+      { name: "stroke", length: 1, fixed: true },
+    ], "traceAlong", declared);
+    const tip = tipOf(body);
+    vclose(tip(shown.pose(shown.event("stroke"))), fixture.surface.transform.position, AutoMovieCoreFilmTolerance.SITE);
     vclose(
-      tipOf(body)(shown.pose(phases.time("end"))),
+      tip(shown.pose(shown.motion.end)),
       offset(fixture.surface.transform.position, PATH.points.at(-1)!),
       AutoMovieCoreFilmTolerance.SITE,
     );
   });
 
-  test("A longer path takes longer, and a pace that is not positive is refused by speed", async () => {
-    const fixture = await heldToolContext();
-    const context: IAutoMovieMotionHumanActionContext = fixture.context({});
-    const phases: IAutoMovieMotionHumanPhases<string> = strokeClock(context);
-    const short: number = requireMotionValue(
-      AutoMovieMotionHumanTrace.length(context, {
-        path: PATH,
-        frame: fixture.surface,
-        speed: SPEED,
-      }),
-    );
-    const long: number = requireMotionValue(
-      AutoMovieMotionHumanTrace.length(context, {
-        path: { type: "polyline", points: [...PATH.points, { x: 0, y: 0, z: 0.03 }] },
-        frame: fixture.surface,
-        speed: SPEED,
-      }),
-    );
-    assert.ok(long > short);
-    for (const refused of [
-      AutoMovieMotionHumanTrace.length(context, {
-        path: PATH,
-        frame: fixture.surface,
-        speed: 0,
-      }),
-      AutoMovieMotionHumanTrace.tool(context, {
-        phases,
-        start: "stroke",
-        effector: { type: "held", prop: "tool", site: "tip" },
-        path: PATH,
-        frame: fixture.surface,
-        speed: 0,
-      }),
-    ]) {
-      const finding = readMotionFinding(refused);
-      assert.equal(finding.kind, "parameter");
-      assert.equal(finding.axis, "speed");
-    }
-  });
-});
-
-describe("trace variation and path start", () => {
-  /** amplitude returns a fresh nominal range carrying the authored scatter. */
   test("amplitude returns a fresh nominal trace range with its path scatter", (): void => {
     const first = AutoMovieMotionHumanTrace.amplitude();
     assert.equal(first.novice, 1);
@@ -319,35 +259,5 @@ describe("trace variation and path start", () => {
     const second = AutoMovieMotionHumanTrace.amplitude();
     assert.equal(second.novice, 1);
     assert.notEqual(first, second);
-  });
-
-  /** start returns the path's first point as an offset in its own live frame. */
-  test("start reads the polyline's first point in the path's world frame", async (): Promise<void> => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const context = motionActionContext(body, {});
-    const frame: IAutoMovieMotionFrameTarget = {
-      type: "world",
-      transform: {
-        position: { x: 1, y: 2, z: 3 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-      },
-    };
-    const result = AutoMovieMotionHumanTrace.start(context, {
-      path: {
-        type: "polyline",
-        points: [
-          { x: 0.1, y: 0.2, z: 0.3 },
-          { x: 1.1, y: 0.2, z: 0.3 },
-        ],
-      },
-      frame,
-    });
-    assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
-    const target = result.value;
-    assert.equal(target.type, "offset");
-    if (target.type === "offset") {
-      assert.deepEqual(target.transform.position, { x: 0.1, y: 0.2, z: 0.3 });
-      assert.deepEqual(target.of, frame);
-    }
   });
 });

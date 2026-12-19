@@ -39,42 +39,19 @@ export function draftEnvironmentPassage(
   let fitValid: boolean = true;
   const fit: Set<string> = new Set();
   for (const [at, end] of (content.fit ?? []).entries()) {
-    const value: unknown = end;
-    if (value !== "from" && value !== "to") {
+    if (fit.has(end)) {
       fitValid = false;
       report({
         kind: "parameter",
         axis: `fit.${at}`,
-        value,
-        reason: `"${String(value)}" is no end of a passage`,
-        fix: 'state "from" or "to"',
-      });
-      continue;
-    }
-    if (fit.has(value)) {
-      fitValid = false;
-      report({
-        kind: "parameter",
-        axis: `fit.${at}`,
-        value,
-        reason: `the end "${value}" is listed twice`,
+        value: end,
+        reason: `the end "${end}" is listed twice`,
         fix: "state each end once",
       });
       continue;
     }
-    fit.add(value);
+    fit.add(end);
   }
-  const formType: unknown = form.type;
-  const validForm: boolean =
-    formType === "bridge" || formType === "ramp" || formType === "stairs";
-  if (!validForm)
-    report({
-      kind: "parameter",
-      axis: "form.type",
-      value: formType,
-      reason: `"${String(formType)}" is no passage form`,
-      fix: 'state "bridge", "ramp" or "stairs"',
-    });
   const sizes: (readonly [
     path: string,
     value: number | undefined,
@@ -100,7 +77,6 @@ export function draftEnvironmentPassage(
         report,
       ),
   );
-  if (!validForm) admitted.push(false);
   if (!fitValid) admitted.push(false);
   admitted.push(admitEnvironmentFinish(finish, "finish", report));
   if (admitted.includes(false)) return null;

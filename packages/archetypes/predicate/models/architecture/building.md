@@ -24,7 +24,7 @@ The `AutoMovieArchetypeDoor.create` path through `createDoorArchetype` and `decl
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeDoor.create` builds hinged lever, knob and plate doors and the sliding form with their clear apertures, hardware contacts and articulation; `openingCases.ts` and `openingModels.test.ts` check the clear opening, leaf sweep and hinge resistance refusal, `breakageCases.ts` checks the hinged leaf fracture, and `archetypeFamilies.test.ts` currently reports the sliding force band as a declaration/sweep finding.
+The source function `AutoMovieArchetypeDoor.create` builds hinged lever, knob and plate doors and the sliding form with their clear apertures, hardware contacts and articulation; `openingCases.ts` and `openingModels.test.ts` check the clear opening of either hinge on the floor in the wall's plane, the leaf's width less its thickness and off-centre by half of it, the slider and hinge, the hinge resistance and its refusal on a sliding door, `breakageCases.ts` checks the hinged leaf fracture, and `archetypeFamilies.test.ts` currently reports the sliding force band as a declaration/sweep finding.
 
 # src/models/architecture/building/AutoMovieArchetypeDoor.ts#AutoMovieArchetypeDoor.hingeResistance
 
@@ -94,7 +94,7 @@ The `AutoMovieArchetypeGate.create` path through `createGateArchetype` reaches o
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeGate.create` builds the turnstile and speed-gate kinds with their lane widths, cabinets and swinging wings; `archetypeFamilies.test.ts` checks its sound default, band extrema and refusals under the shared model laws, `openingCases.ts` checks the cabinet clearance and wing meeting cases, and `openingModels.test.ts` checks the published lane widths.
+The source function `AutoMovieArchetypeGate.create` builds the turnstile and speed-gate kinds with their lane widths, cabinets and swinging wings; `archetypeFamilies.test.ts` checks its default, band extrema and refusals, `openingCases.ts` checks the cabinet clearance and wing meeting cases, and `openingModels.test.ts` checks the published lane widths, the cabinet and passage heights, the arm's and wings' heights and the top over the middle of the -X cabinet.
 
 # src/models/architecture/building/AutoMovieArchetypeHatch.ts#AutoMovieArchetypeHatch.create
 
@@ -108,7 +108,7 @@ The `AutoMovieArchetypeHatch.create` path through `createHatchArchetype` reaches
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeHatch.create` builds the roof hatch's curbs, cover and hinge; `archetypeFamilies.test.ts` checks its sound default, band extrema and refusals under the shared model laws, `openingCases.ts` checks the 30 by 36 inch clear curbs and resting cover, and `openingModels.test.ts` checks the cover hinge at the outer curb edge.
+The source function `AutoMovieArchetypeHatch.create` builds the roof hatch's curbs, cover and hinge; `archetypeFamilies.test.ts` checks its default, band extrema and refusals, `openingCases.ts` checks the 30 by 36 inch clear curbs and resting cover, and `openingModels.test.ts` checks the cover hinge at the outer curb edge, the four curbs 12 in from the floor, the cover on their tops over their outer faces, the push over the whole clear opening and the opening at the ladder curb.
 
 # src/models/architecture/building/AutoMovieArchetypeMovingWalkway.ts#AutoMovieArchetypeMovingWalkway.create
 
@@ -150,7 +150,7 @@ The `AutoMovieArchetypeSaloonDoor.create` path through `createSaloonDoorArchetyp
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeSaloonDoor.create` builds the paired saloon leaves and their two-way swing; `archetypeFamilies.test.ts` checks its sound default, band extrema and refusals under the shared model laws, `openingCases.ts` checks the quarter-turn leaf extent in the lane, and `openingModels.test.ts` checks the leaf dimensions and 125-degree two-way travel.
+The source function `AutoMovieArchetypeSaloonDoor.create` builds the paired saloon leaves and their two-way swing; `archetypeFamilies.test.ts` checks its default, band extrema and refusals, `openingCases.ts` checks the quarter-turn leaf extent in the lane, and `openingModels.test.ts` checks the leaf dimensions, the 125-degree two-way travel, every maker's 30, 32 and 36 in opening, the 18 to 24 in floor gap, and each leaf's quarter turn out by its width and back by its width less its thickness.
 
 # src/models/architecture/building/AutoMovieArchetypeStairs.ts#AutoMovieArchetypeStairs.create
 
@@ -164,7 +164,7 @@ The `AutoMovieArchetypeStairs.create` path through `createStairsArchetype` reach
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeStairs.create` builds a flight whose risers and run are bounded by its 2-to-`STEPS` count; `archetypeFamilies.test.ts` checks its sound default, band extrema and refusals under the shared model laws, `buildingAccessCases.ts` checks its public cases, and `AutoMovieArchetypeEnvironment.passage.test.ts` checks the admitted and refused flight counts through the public environment contract.
+The source function `AutoMovieArchetypeStairs.create` builds a flight whose risers and run are bounded by its 2-to-`STEPS` count. `AutoMovieArchetypeStairs.test.ts` checks each nosing one riser up and one tread on, the landing as deep as the flight is wide up to IBC 1011.6's 48 in, each rail's gripping top the rail height above every nosing and 1.5 in in from the flight's edge, rails only on the side asked for, and the refusal of 1, 21 and 2.5 risers against the whole 2-to-20 band. `buildingAccessCases.ts`'s "stairs-flight" and "stairs-stated-flight" check the nosing rise and run, the mass and the rail's 12 in level extension, and "stairs-of-one-riser" and "stairs-of-21-risers" refuse the band's outsides. `archetypeFamilies.test.ts` checks its default, band extrema and refusals, and `AutoMovieArchetypeEnvironment.passage.test.ts` checks the admitted and refused flight counts through the public environment contract.
 
 # src/models/architecture/building/AutoMovieArchetypeWall.ts#AutoMovieArchetypeWall.create
 
@@ -192,4 +192,4 @@ The `AutoMovieArchetypeWindow.create` path through `createWindowArchetype` reach
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeWindow.create` builds the casement, sash and other window kinds with their calibrable pane fracture; `archetypeFamilies.test.ts` checks its sound default, band extrema and refusals under the shared model laws, `openingCases.ts` checks the calibrated and uncalibrated pane breaks, and `openingModels.test.ts` checks the pane-calibration refusal, bag-test energy and broken-window motion.
+The source function `AutoMovieArchetypeWindow.create` builds the casement, sash and other window kinds with their calibrable pane fracture; `archetypeFamilies.test.ts` checks its default, band extrema and refusals, `openingCases.ts` checks the calibrated and uncalibrated pane breaks, and `openingModels.test.ts` checks the bag-test energy, the sash filling the stated width and height above the sill with the pane filling the clear space between its stiles and rails at both size ends of every kind, the break of the pane alone keeping every part and kilogram once, the opened sash carrying pane and handle by kind, every kind's uncalibrated pane staying whole, every kind's refusal of a `fractureEnergy` of 0 or -1 under that author axis with its open range above 0 J, and the broken-window motion.

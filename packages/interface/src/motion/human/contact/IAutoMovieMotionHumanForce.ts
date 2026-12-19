@@ -110,9 +110,10 @@ export namespace IAutoMovieMotionHumanForce {
    */
   export interface IRespond<Instant extends string = string> {
     /**
-     * The instant the answer begins. It answers the forces open then, an impulse
-     * that ends at or just before it and the onset acceleration of the support,
-     * or the first force to open after it.
+     * The instant the answer begins. It answers the forces open then, the
+     * onset acceleration of the support and the first impulse to land from
+     * then until the answer ends, met where it lands. An impulse that lands
+     * before it is not answered.
      */
     readonly start: Instant;
 

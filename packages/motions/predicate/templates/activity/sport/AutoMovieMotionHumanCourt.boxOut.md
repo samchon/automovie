@@ -10,4 +10,4 @@ Fills literal default set 0.32, relax 0.34, depth 0.095, pitch 14 and the cited 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanCourt.boxOut: Composes a planted low seal with set, ready and optional relax phases, crouched trunk, rim gaze and wide arms through the court stance helper; the compiler solves the stance and contacts. The public SDK test `packages/motions/src/templates/activity/sport/AutoMovieMotionHumanSportTemplates.test.ts` ("court boxOut prepares the low seal and upright recovery") exercises `AutoMovieMotionHumanCourt.boxOut` directly and asserts that court boxOut prepares the low seal and upright recovery.
+AutoMovieMotionHumanCourt.boxOut promises a planted low seal that is held and, with its default relax, stands back up. The feature case `court-box-out` in `packages/motions/src/executable/cases/feature/courtFeatures.ts` holds the seal 0.5 s and requires `ready` before `relax`, the hips lower at `ready` than at the film's start, the hips rising from `relax` to the film's end, and neither sole sliding farther than the slip tolerance from `ready` to `relax`.

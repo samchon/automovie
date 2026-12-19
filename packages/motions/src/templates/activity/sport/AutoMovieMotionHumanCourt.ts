@@ -34,10 +34,9 @@ import { playHighHandContest } from "../../../internal/court-basketball/playHigh
 import { playStageCatch } from "../../../internal/court-basketball/playStageCatch";
 import { performLayered } from "../../../internal/layered-action/performLayered";
 import { floorPoint } from "../../../internal/locomotion/floorPoint";
-import { holdsEntryProp } from "../../../internal/motion-compiler/composition/holdsEntryProp";
 
 /**
- * Court action templates and basketball possession and rim targets.
+ * Court action templates and basketball rim targets.
  *
  * Composition guide for live athletic play (basketball, volleyball, court sports):
  *
@@ -269,20 +268,6 @@ export namespace AutoMovieMotionHumanCourt {
     IAutoMovieMotionHumanPrepared | null
   > {
     return playStageCatch(context);
-  }
-
-  /**
-   * Test whether the performer holds a ball at entry.
-   *
-   * @param context The performer's occurrence.
-   * @param ball The ball's prop subject.
-   * @returns Whether the performer holds that ball at the action's start.
-   */
-  export function holdsBall(
-    context: IAutoMovieMotionHumanActionContext,
-    ball: string,
-  ): boolean {
-    return holdsEntryProp(context.entry.holds, ball);
   }
 
   /**

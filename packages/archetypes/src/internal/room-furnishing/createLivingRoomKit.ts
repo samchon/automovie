@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { declareModelSource } from "../environment-declaration/declareModelSource";
 import { createSeat } from "../seat-geometry/createSeat";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
@@ -12,7 +13,6 @@ import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import type { FurnishingResult } from "./FurnishingResult";
 import { LIVING_ROOM_TABLE_GAP } from "./LIVING_ROOM_TABLE_GAP";
 import { declareFurnishing } from "./declareFurnishing";
-import { furnishingSource } from "./furnishingSource";
 import { refuseFurnishingGap } from "./refuseFurnishingGap";
 
 /**
@@ -57,7 +57,7 @@ export function createLivingRoomKit(
    */
   const seat = (id: string, own: "start" | "end"): IAutoMovieEnvironmentPiece => ({
     id,
-    model: furnishingSource(armchair),
+    model: declareModelSource(armchair),
     relation: {
       type: "beside",
       piece: "sofa",
@@ -74,12 +74,12 @@ export function createLivingRoomKit(
     [
       {
         id: "sofa",
-        model: furnishingSource(sofa),
+        model: declareModelSource(sofa),
         relation: { type: "wall", wall: "-z" },
       },
       {
         id: "coffee",
-        model: furnishingSource(coffee),
+        model: declareModelSource(coffee),
         relation: {
           type: "beside",
           piece: "sofa",
@@ -92,7 +92,7 @@ export function createLivingRoomKit(
       seat("armchair-right", "start"),
       {
         id: "bookcase",
-        model: furnishingSource(bookcase),
+        model: declareModelSource(bookcase),
         relation: { type: "wall", wall: "-x" },
       },
     ],

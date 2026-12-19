@@ -6,7 +6,7 @@ Composes a walk to a floor point through performTravel with AutoMovieMotionHuman
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-walk hands the authored route options to the Step.prepareWalk primitive, whose declareWalk and declareTimedTravel helpers only build floor targets and operation-length phases, and performTravel compiles with prepareBuiltinMotion; no gait calculation remains in the template.
+walk hands the authored route options to the Step.prepareWalk primitive, whose declareWalk and declareTimedTravel helpers only build floor targets and operation-length phases, and performTravel binds them to its module-constant AutoMovieMotionCompiler.human composition; no gait calculation remains in the template.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

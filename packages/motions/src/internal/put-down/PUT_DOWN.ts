@@ -1,5 +1,4 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { PUT_DOWN_CUTS } from "./PUT_DOWN_CUTS";
 
 /**
@@ -7,7 +6,6 @@ import { PUT_DOWN_CUTS } from "./PUT_DOWN_CUTS";
  * phases before `placed` name the stops on the way.
  */
 export const PUT_DOWN: ReturnType<typeof AutoMovieMotionCompiler.human<string>> =
-  prepareBuiltinMotion<string>(() =>
     AutoMovieMotionCompiler.human<string>({
       type: "human",
       timing: { type: "input" },
@@ -18,5 +16,4 @@ export const PUT_DOWN: ReturnType<typeof AutoMovieMotionCompiler.human<string>> 
         family: "putDown",
         interrupts: PUT_DOWN_CUTS,
       },
-    }),
-  );
+    });

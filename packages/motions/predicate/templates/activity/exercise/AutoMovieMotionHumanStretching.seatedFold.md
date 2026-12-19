@@ -6,7 +6,7 @@ Folds from the long sit through floorFold, which declares an AutoMovieMotionHuma
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-floorFold builds the folded body shape from the authored bend angles, writes literal support contacts, keys and phase lengths and compiles through performLayered with prepareBuiltinMotion; the compiler solves the seated fold and heel contact.
+floorFold builds the folded body shape from the authored bend angles, writes literal support contacts, keys and phase lengths and binds them through performLayered to one of its module-constant compiled compositions; the compiler solves the seated fold and heel contact.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

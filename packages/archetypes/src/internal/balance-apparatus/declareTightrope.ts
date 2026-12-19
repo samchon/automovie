@@ -26,24 +26,9 @@ export function declareTightrope(
     ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeTightrope.Dimension>[]
   ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
   const end: number = sum({ factor: 0.5, powers: { span: 1 } });
-  // A post stands one post radius outside the wire's end.
-  const out: number = sum(
-    { factor: 0.5, powers: { span: 1 } },
-    { factor: TIGHTROPE_POST },
-  );
-  const top: number = sum(
-    { factor: 1, powers: { height: 1 } },
-    { factor: 0.1 },
-  );
   const posts = [
-    { id: "post-left", x: out },
-    {
-      id: "post-right",
-      x: sum(
-        { factor: -0.5, powers: { span: 1 } },
-        { factor: -TIGHTROPE_POST },
-      ),
-    },
+    { id: "post-left", end: "max", out: TIGHTROPE_POST },
+    { id: "post-right", end: "min", out: -TIGHTROPE_POST },
   ] as const;
   return {
     id,
@@ -63,18 +48,33 @@ export function declareTightrope(
           to: { part: null, offset: { x: end, y: height } },
         },
       },
-      ...posts.map(
-        (post): IAutoMovieModelElement => ({
+      ...posts.map((post): IAutoMovieModelElement => {
+        // A post stands one post radius outside the wire's end and rises 0.1 m
+        // above it, from the floor.
+        const head = {
+          part: "wire",
+          align: { y: post.end },
+          axes: "model",
+          offset: { x: post.out, y: 0.1 },
+        } as const;
+        return {
           id: post.id,
           color: "#6b5a46",
           shape: {
             type: "strut",
             radius: TIGHTROPE_POST,
-            from: { part: null, offset: { x: post.x } },
-            to: { part: null, offset: { x: post.x, y: top } },
+            from: {
+              part: null,
+              cast: {
+                from: head,
+                toward: { x: 0, y: -1, z: 0 },
+                stop: { plane: { part: null } },
+              },
+            },
+            to: head,
           },
-        }),
-      ),
+        };
+      }),
     ],
     sites: [
       {

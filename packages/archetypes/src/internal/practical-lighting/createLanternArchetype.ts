@@ -1,4 +1,5 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelShapeStrut } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
@@ -27,18 +28,26 @@ export function createLanternArchetype(
   const { overall, bail, base, height, shade, mass } = dimensions.value
     .values as Readonly<Record<AutoMovieArchetypeLantern.Dimension, number>>;
   const { fount, wire, globe } = LIGHT_LANTERN_ESTIMATES;
-  const crown: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: fount }] },
-    { height },
-  );
   const side: number = 0.5 * base;
-  const other: number = -side;
   const globed: number = 0.5 * shade;
+  const lid = { part: "fount", align: { y: "max" } } as const;
+  const crown = { part: "globe", align: { y: "max" } } as const;
+  // The bail is held at its middle, the frame kept square to the model.
+  const hold = {
+    part: "bail",
+    axes: "model",
+    facing: { out: { x: 0, y: 1, z: 0 } },
+  } as const;
   // The raised height is read at the top of the wire.
   const hang: number = AutoMovieCoreModelCompiler.derive(
     { terms: [{ factor: 1, powers: { bail: 1 } }, { factor: -wire / 2 }] },
     { bail },
   );
+  // A side wire rises from the fount's rim to the raised bail.
+  const wireOf = (x: "min" | "max"): Pick<IAutoMovieModelShapeStrut, "from" | "to"> => ({
+    from: { part: "fount", align: { x, y: "max" } },
+    to: { part: "fount", align: { x, y: "min" }, axes: "model", offset: { y: hang } },
+  });
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "lantern",
@@ -59,8 +68,8 @@ export function createLanternArchetype(
         shape: {
           type: "strut",
           radius: globed,
-          from: { part: null, offset: { y: fount } },
-          to: { part: null, offset: { y: crown } },
+          from: lid,
+          to: { ...lid, offset: { y: height } },
         },
         color: "#e8eef0",
         opacity: globe,
@@ -70,7 +79,7 @@ export function createLanternArchetype(
         shape: {
           type: "strut",
           radius: LIGHT_GLOBE_TOP / 2,
-          from: { part: null, offset: { y: crown } },
+          from: crown,
           to: { part: null, offset: { y: overall } },
         },
         color: TIN,
@@ -80,8 +89,7 @@ export function createLanternArchetype(
         shape: {
           type: "strut",
           radius: wire / 2,
-          from: { part: null, offset: { x: side, y: fount } },
-          to: { part: null, offset: { x: side, y: hang } },
+          ...wireOf("max"),
         },
         color: WIRE,
       },
@@ -90,8 +98,7 @@ export function createLanternArchetype(
         shape: {
           type: "strut",
           radius: wire / 2,
-          from: { part: null, offset: { x: other, y: fount } },
-          to: { part: null, offset: { x: other, y: hang } },
+          ...wireOf("min"),
         },
         color: WIRE,
       },
@@ -100,8 +107,8 @@ export function createLanternArchetype(
         shape: {
           type: "strut",
           radius: wire / 2,
-          from: { part: null, offset: { x: other, y: hang } },
-          to: { part: null, offset: { x: side, y: hang } },
+          from: { part: "bailRight", align: { y: "max" } },
+          to: { part: "bailLeft", align: { y: "max" } },
         },
         color: WIRE,
       },
@@ -111,17 +118,17 @@ export function createLanternArchetype(
         id: "grip",
         kind: "handle",
         symmetry: "round",
-        at: { part: null, offset: { y: hang } },
+        at: hold,
         grip: "hook",
         aperture: wire,
         length: base,
       },
-      { id: "hook", kind: "hook", at: { part: null, offset: { y: hang } } },
+      { id: "hook", kind: "hook", at: hold },
       {
         id: "light",
         kind: "socket",
         direction: "along",
-        at: { part: null, offset: { y: fount } },
+        at: lid,
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },

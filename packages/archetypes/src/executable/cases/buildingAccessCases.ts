@@ -101,7 +101,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
           from: { site: "slope", axis: "y" },
           to: "y",
         },
-        equals: 4.763641690726178,
+        equals: (Math.atan(1 / 12) * 180) / Math.PI,
         within: 1e-6,
       },
       {
@@ -204,7 +204,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
           from: { site: "leftRail", axis: "x" },
           to: "y",
         },
-        equals: 14.477512185929925,
+        equals: (Math.asin(1 / 4) * 180) / Math.PI,
         within: 1e-6,
       },
     ],

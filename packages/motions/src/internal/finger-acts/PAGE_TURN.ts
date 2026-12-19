@@ -1,11 +1,9 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { PageTurnPhase } from "./PageTurnPhase";
 import { recoveredCuts } from "./recoveredCuts";
 
 /** A pinched page turns on its hinge and is let go, on the entered stance. */
 export const PAGE_TURN: ReturnType<typeof AutoMovieMotionCompiler.human<PageTurnPhase>> =
-  prepareBuiltinMotion<PageTurnPhase>(() =>
     AutoMovieMotionCompiler.human<PageTurnPhase>({
       type: "human",
       timing: {
@@ -38,5 +36,4 @@ export const PAGE_TURN: ReturnType<typeof AutoMovieMotionCompiler.human<PageTurn
         decisive: "pageTurned",
         interrupts: recoveredCuts("pageTurned"),
       },
-    }),
-  );
+    });

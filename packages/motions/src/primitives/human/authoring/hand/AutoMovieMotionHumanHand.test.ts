@@ -1,239 +1,525 @@
-import assert from "node:assert/strict";
-import { test } from "vitest";
+import {
+  AutoMovieArchetypeHammer,
+  AutoMovieArchetypeKeyboard,
+  AutoMovieArchetypeScissors,
+  AutoMovieArchetypeUprightPiano,
+} from "@automovie/archetypes";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanOperationLength,
+  IAutoMovieMotionHumanPartPressSites,
+  IAutoMovieMotionHumanProp,
+} from "@automovie/interface";
+import { describe, test } from "vitest";
 
-import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanCustody, AutoMovieMotionHumanHand, AutoMovieMotionHumanObject, AutoMovieMotionHumanReach } from "../../../../index";
+import { fastenFeatures } from "../../../../executable/cases/feature/fastenFeatures";
+import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
+import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
+import { readMotionFeatureInstant } from "../../../../executable/cases/feature/readMotionFeatureInstant";
+import { requireArchetypeFixture } from "../../../../internal/object-affordances/requireArchetypeFixture";
+import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
-type Params<Fn extends (...args: never[]) => unknown> = Parameters<Fn>[0];
-const call = <T extends { type: string }>(value: unknown): T => value as T;
-const point = { type: "world" as const, transform: { position: { x: 0, y: 1, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+/** The bodies every played case runs on, by their fixture names. */
+const BODIES = ["m-average", "f-small"] as const;
 
-/** close declares the closed hand, site, grip kind and its interval. */
-test("hand close keeps the site, grip kind and closing interval", (): void => {
-  const props = {
-    side: "right",
-    target: { type: "site", entity: "cup", site: "handle" },
-    grip: "power",
-    start: "start",
-    end: "end",
-  } as unknown as Params<typeof AutoMovieMotionHumanHand.close>;
-  const operation = call<{ type: string; props: typeof props }>(
-    AutoMovieMotionHumanHand.close(props),
-  );
-  assert.equal(operation.type, "handClose");
-  assert.equal(operation.props.grip, "power");
-  assert.equal(operation.props.side, "right");
-});
+const { ANGLE, RIGID, SITE } = {
+  ANGLE: AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+  RIGID: AutoMovieCoreFilmTolerance.RIGID,
+  SITE: AutoMovieCoreFilmTolerance.SITE,
+};
 
-/** sequence declares the ordered hand poses and their contacts. */
-test("hand sequence keeps the ordered poses and contact times", (): void => {
-  const props = {
-    side: "left",
-    keys: [
-      { time: "a", pose: {} },
-      { time: "b", pose: {} },
-    ],
-    start: "a",
-    end: "b",
-  } as unknown as Params<typeof AutoMovieMotionHumanHand.sequence>;
-  const operation = call<{ type: string; props: typeof props }>(
-    AutoMovieMotionHumanHand.sequence(props),
-  );
-  assert.equal(operation.type, "handSequence");
-  assert.equal(operation.props.keys.length, 2);
-  assert.equal(operation.props.side, "left");
-});
-
-/** driveHeld declares the held prop joint, digit, and reach/hold/return times. */
-test("hand driveHeld keeps the held prop, digit joint and interval", (): void => {
-  const props = {
-    prop: "pistol",
-    side: "right",
-    by: { digit: "index", site: "trigger" },
-    start: "start",
-    time: "fire",
-    holdEnd: "hold",
-    end: "end",
-  } as unknown as Params<typeof AutoMovieMotionHumanHand.driveHeld>;
-  const operation = call<{ type: string; props: typeof props }>(
-    AutoMovieMotionHumanHand.driveHeld(props),
-  );
-  assert.equal(operation.type, "handDriveHeld");
-  assert.equal(operation.props.prop, "pistol");
-  assert.equal(operation.props.by.digit, "index");
-});
-
-/** separatingZip declares both sliders, the retainer's sites and the direction. */
-test("hand separatingZip keeps the two sliders and retainer sites", (): void => {
-  const props = {
-    side: "right",
-    sliders: ["pin", "pull"],
-    retainer: { entity: "jacket", sites: ["left", "right"] },
-    start: "start",
-    time: "pinch",
-    holdEnd: "dock",
-    end: "end",
-  } as unknown as Params<typeof AutoMovieMotionHumanHand.separatingZip>;
-  const operation = call<{ type: string; props: Record<string, unknown> }>(
-    AutoMovieMotionHumanHand.separatingZip(props),
-  );
-  assert.equal(operation.type, "handSeparatingZip");
-  assert.deepEqual(operation.props.sliders, ["pin", "pull"]);
-});
-
-/** pressSites declares the ordered press contacts and whether the arms carry them. */
-test("hand pressSites keeps the press contacts and arm mode", (): void => {
-  const props = {
-    side: "right",
-    arms: "kept",
-    start: "start",
-    contacts: [{ digit: "index", target: point, touch: "start", time: "press" }],
-  } as unknown as Params<typeof AutoMovieMotionHumanHand.pressSites>;
-  const operation = call<{ type: string; props: typeof props }>(
-    AutoMovieMotionHumanHand.pressSites(props),
-  );
-  assert.equal(operation.type, "pressSites");
-  assert.equal(operation.props.contacts.length, 1);
-  assert.equal(operation.props.arms, "kept");
-});
-
-/** press turns one digit's target and travel into one kept-arm press contact. */
-test("hand press builds one press contact with its touch, hold and rest", (): void => {
-  const props = {
-    side: "right",
-    digit: "index",
-    target: point,
-    travel: 0.004,
-    start: "start",
-    time: "press",
-    holdEnd: "hold",
-    end: "end",
-  } as unknown as Omit<Params<typeof AutoMovieMotionHumanHand.press>, "phases">;
-  const operation = call<{
-    type: string;
-    props: { contacts: readonly { digit: string; travel: number; touch: string; time: string; hold?: string; rest?: string }[] };
-  }>(AutoMovieMotionHumanHand.press(props));
-  assert.equal(operation.type, "pressSites");
-  assert.equal(operation.props.contacts.length, 1);
-  assert.equal(operation.props.contacts[0]!.digit, "index");
-  assert.equal(operation.props.contacts[0]!.travel, 0.004);
-  assert.equal(operation.props.contacts[0]!.touch, "start");
-  assert.equal(operation.props.contacts[0]!.hold, "hold");
-  assert.equal(operation.props.contacts[0]!.rest, "end");
-});
-
-/** chord turns every key into a simultaneous press contact of the one hand. */
-test("hand chord builds one press contact per key", (): void => {
-  const props = {
-    side: "left",
-    keys: [
-      { digit: "index", target: point, travel: 0.002 },
-      { digit: "middle", target: point, travel: 0.003 },
-    ],
-    start: "start",
-    time: "press",
-    end: "end",
-  } as unknown as Omit<Params<typeof AutoMovieMotionHumanHand.chord>, "phases">;
-  const operation = call<{ type: string; props: { contacts: readonly { digit: string; travel: number }[] } }>(
-    AutoMovieMotionHumanHand.chord(props),
-  );
-  assert.equal(operation.type, "pressSites");
-  assert.deepEqual(
-    operation.props.contacts.map(({ digit, travel }) => [digit, travel]),
-    [["index", 0.002], ["middle", 0.003]],
-  );
-});
-
-/** pressFacing aims the target's press point at one point above it. */
-test("hand pressFacing builds an aimed press frame with the authored offset", (): void => {
-  const facing = AutoMovieMotionHumanHand.pressFacing({
-    target: point,
-    subject: "panel",
+describe("AutoMovieMotionHumanHand", () => {
+  test("shape holds the named shape over its window, a fist closing the index nearer the wrist than a flat hand and a curl nearer still, and lets it go, for any body", (): void => {
+    const shaped = (body: string, shape: IAutoMovieMotionHumanHand.Shape, curl: number): IMotionFeatureCase => ({
+      name: `hand-shape-${shape}-${curl}-${body}`,
+      performers: [{ subject: "a", body }],
+      composition: playHumanOperand.compose({
+        phases: [
+          { name: "form", length: 0.3 },
+          { name: "held", length: 0.6, event: true },
+          { name: "relax", length: 0.5, event: true },
+        ],
+        declare: () => [AutoMovieMotionHumanHand.shape({ side: "right", shape, curl, start: "form", end: "relax" })],
+      }),
+      promises: [{ type: "bend", bone: "rightIndexProximal", axis: "flexion", since: FILM_START, during: at(FILM_END), minimum: -ANGLE, maximum: ANGLE }],
+    });
+    playHumanOperand.keeps(
+      BODIES.flatMap((body) => [shaped(body, "flat", 0), shaped(body, "fist", 0), shaped(body, "flat", 30)]),
+      Object.fromEntries(BODIES.flatMap((body) => {
+        const flat = tipToWrist(shaped(body, "flat", 0), own("held"));
+        const fist = tipToWrist(shaped(body, "fist", 0), own("held"));
+        const curled = tipToWrist(shaped(body, "flat", 30), own("held"));
+        return [
+          [`hand-shape-fist-${body}`, [closer(flat, fist), true]],
+          [`hand-shape-curl-${body}`, [closer(flat, curled), true]],
+        ];
+      })),
+    );
   });
-  assert.equal(facing.type, "aimed");
-  assert.deepEqual(facing.at, point);
-  assert.equal(facing.toward.type, "offset");
-  if (facing.toward.type === "offset") {
-    assert.deepEqual(facing.toward.of, point);
-    assert.deepEqual(facing.toward.transform.position, { x: 0, y: 1, z: 0 });
-  }
+
+  test("close closes the hand on the hammer's grip from its closing instant until it opens, the arm bringing it there, for any body", (): void => {
+    const grip: IAutoMovieMotionFrameTargetSite = { type: "site", entity: "hammer", site: "grip" };
+    playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => ({
+      name: `hand-close-${body}`,
+      performers: [{ subject: "a", body }],
+      props: [laid("hammer", requireArchetypeFixture(AutoMovieArchetypeHammer.create()))],
+      composition: playHumanOperand.compose({
+        phases: [
+          { name: "reach", length: 0.8 },
+          { name: "grasp", length: 0.6, event: true },
+          { name: "letGo", length: 0.6, event: true },
+        ],
+        declare: () => [
+          AutoMovieMotionHumanReach.arm({
+            side: "right",
+            stages: [{ type: "goal", start: "grasp", end: "letGo", goal: { effector: { type: "hand", side: "right", surface: "grip" }, target: grip, align: "frame" } }],
+            start: "start",
+            back: "end",
+          }),
+          AutoMovieMotionHumanHand.close({ side: "right", target: grip, start: "grasp", end: "letGo", open: { start: "reach" } }),
+        ],
+      }),
+      promises: [
+        { type: "order", instants: [own("grasp"), own("gripClosed"), own("gripOpen")] },
+        { type: "contact", part: "rightHand", kind: "grip", with: "hammer", open: true, during: { type: "between", from: own("grasp"), to: own("letGo") } },
+        { type: "contact", part: "rightHand", with: "hammer", open: false, during: at(FILM_END) },
+      ],
+    })));
+  });
+
+  test("sequence moves the digits through their keys, each stated digit at its angles and the others keeping theirs, and back to where they began, for any body", (): void => {
+    playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => ({
+      name: `hand-sequence-${body}`,
+      performers: [{ subject: "a", body }],
+      composition: playHumanOperand.compose({
+        phases: [
+          { name: "leave", length: 0.2 },
+          { name: "curl", length: 0.5, event: true },
+          { name: "point", length: 0.5, event: true },
+          { name: "rest", length: 0.5, event: true },
+        ],
+        declare: () => [AutoMovieMotionHumanHand.sequence({
+          side: "right",
+          start: "leave",
+          back: "rest",
+          keys: [
+            { time: "curl", stop: true, digits: [{ type: "pose", digit: "index", flexion: [60, 70, 30] }] },
+            {
+              time: "point",
+              stop: true,
+              digits: [{ type: "pose", digit: "index", flexion: [0, 0, 0] }, { type: "pose", digit: "middle", flexion: [60, 70, 30] }],
+            },
+          ],
+        })],
+      }),
+      promises: [
+        flexion("rightIndexProximal", own("curl"), 60),
+        flexion("rightIndexIntermediate", own("curl"), 70),
+        flexion("rightIndexProximal", own("point"), 0),
+        flexion("rightMiddleProximal", own("point"), 60),
+        flexion("rightMiddleIntermediate", own("point"), 70),
+        { type: "bend", bone: "rightIndexProximal", axis: "flexion", since: FILM_START, during: at(FILM_END), minimum: -ANGLE, maximum: ANGLE },
+        { type: "bend", bone: "rightMiddleProximal", axis: "flexion", since: FILM_START, during: at(FILM_END), minimum: -ANGLE, maximum: ANGLE },
+      ],
+    })));
+  });
+
+  test("press drives the index tip down the key's dip on the key the arm brought it to and back up, and chord drives two tips down together, for any body", (): void => {
+    const pressed = (body: string, chord: boolean): IMotionFeatureCase => {
+      const { prop, travel } = piano();
+      // Middle C and the D above it, the index on C and the middle finger on D.
+      const c: IAutoMovieMotionFrameTarget = { type: "site", entity: "piano", site: `key${60 - PIANO_ZERO}` };
+      const d: IAutoMovieMotionFrameTarget = { type: "site", entity: "piano", site: `key${62 - PIANO_ZERO}` };
+      return {
+        name: `hand-${chord ? "chord" : "press"}-${body}`,
+        performers: [{ subject: "a", body }],
+        props: [prop],
+        composition: playHumanOperand.compose({
+          phases: PRESS,
+          declare: () => [
+            rested("right", "indexTip", c),
+            chord
+              ? AutoMovieMotionHumanHand.chord({
+                  side: "right",
+                  keys: [
+                    { digit: "indexTip", target: c, travel },
+                    { digit: "middleTip", target: d, travel },
+                  ],
+                  start: "press",
+                  time: "down",
+                  holdEnd: "up",
+                  end: "rest",
+                })
+              : AutoMovieMotionHumanHand.press({ side: "right", digit: "indexTip", target: c, travel, start: "press", time: "down", holdEnd: "up", end: "rest" }),
+          ],
+        }),
+        promises: [
+          { type: "meet", a: { type: "region", region: "indexTipRight" }, b: { type: "site", prop: "piano", site: `key${60 - PIANO_ZERO}` }, during: { type: "between", from: own("touch"), to: own("press") } },
+          ...(chord
+            ? [{ type: "meet", a: { type: "region", region: "middleTipRight" }, b: { type: "site", prop: "piano", site: `key${62 - PIANO_ZERO}` }, during: at(own("press")) } as const]
+            : []),
+          ...(chord ? (["indexTipRight", "middleTipRight"] as const) : (["indexTipRight"] as const)).flatMap((region): IMotionFeaturePromise[] => [
+            { type: "travel", point: { type: "region", region }, from: own("press"), to: own("down"), measure: "height", maximum: -(travel - SITE) },
+            { type: "travel", point: { type: "region", region }, from: own("press"), to: own("rest"), maximum: SITE },
+          ]),
+        ],
+      };
+    };
+    playHumanOperand.keeps(BODIES.flatMap((body) => [pressed(body, false), pressed(body, true)]));
+  });
+
+  test("pressSites carries the hand over each key in order and presses it, the arm moving between them, for any body", (): void => {
+    playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => ({
+      name: `hand-press-sites-${body}`,
+      performers: [{ subject: "a", body }],
+      props: [keyboard()],
+      composition: playHumanOperand.compose({
+        phases: [{ name: "row", length: paced }],
+        declare: () => [AutoMovieMotionHumanHand.pressSites({
+          side: "right",
+          start: "start",
+          contacts: (["j", "k", "l"] as const).map((site) => ({ target: key(site), digit: "indexTip" as const })),
+        })],
+      }),
+      promises: [
+        { type: "order", instants: [own("press1"), own("press2"), own("press3")] },
+        ...(["j", "k", "l"] as const).map((site, i): IMotionFeaturePromise => ({
+          type: "meet",
+          a: { type: "region", region: "indexTipRight" },
+          b: { type: "site", prop: "keyboard", site },
+          during: at(own(`press${i + 1}`)),
+        })),
+        { type: "travel", point: { type: "joint", bone: "rightHand" }, from: own("press1"), to: own("press3"), minimum: SITE },
+      ],
+    })));
+  });
+
+  test("type presses each character's key in the text's order with its touch-typing hand, for any body and one-handed", (): void => {
+    const typed = (body: string, hands: "both" | "right"): IMotionFeatureCase => ({
+      name: `hand-type-${hands}-${body}`,
+      performers: [{ subject: "a", body }],
+      props: [keyboard()],
+      composition: playHumanOperand.compose({
+        phases: [{ name: "typing", length: paced }],
+        declare: () => [AutoMovieMotionHumanHand.type({ keyboard: "keyboard", text: "fj", hands, start: "start" })],
+      }),
+      promises: [
+        { type: "order", instants: [own("press1"), own("press2")] },
+        { type: "contact", part: hands === "both" ? "leftHand" : "rightHand", with: "keyboard", open: true, during: at(own("press1")) },
+        { type: "contact", part: "rightHand", with: "keyboard", open: true, during: at(own("press2")) },
+      ],
+    });
+    playHumanOperand.keeps(BODIES.flatMap((body) => [typed(body, "both"), typed(body, "right")]));
+  });
+
+  test("voice plays each note's key at its onset counted from the passage's time, in order, for any body", (): void => {
+    playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => {
+      const { prop, travel } = piano();
+      return {
+        name: `hand-voice-${body}`,
+        performers: [{ subject: "a", body }],
+        props: [prop],
+        composition: playHumanOperand.compose({
+          phases: [
+            { name: "approach", length: 0.8 },
+            { name: "play", length: 1.6, event: true },
+            { name: "back", length: 0.6, event: true },
+          ],
+          declare: () => [AutoMovieMotionHumanHand.voice({
+            instrument: { type: "keys", prop: "piano", zero: PIANO_ZERO, travel },
+            notes: [60, 64, 67].map((pitch, i) => ({ pitch, time: 0.5 * i, duration: 0.4 })),
+            sides: ["right"],
+            start: "start",
+            time: "play",
+            end: "back",
+          })],
+        }),
+        promises: [
+          { type: "order", instants: [own("play"), own("press1"), own("press2"), own("press3"), own("back")] },
+          ...[1, 2, 3].map((i): IMotionFeaturePromise => ({ type: "contact", part: "rightHand", with: "piano", open: true, during: at(own(`press${i}`)) })),
+        ],
+      };
+    }));
+  });
+
+  test("driveHeld turns the held scissors' thumb ring with the thumb on it and brings it back, the hand still holding and the wrist still, for any body", (): void => {
+    const ring = { type: "site", prop: "scissors", site: "thumbRing" } as const;
+    playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => ({
+      name: `hand-drive-held-${body}`,
+      performers: [{ subject: "a", body }],
+      props: [{
+        ...AutoMovieMotionHumanObject.prop("scissors", requireArchetypeFixture(AutoMovieArchetypeScissors.create()), { at: { x: 0, y: 0, z: 0 }, yaw: 0 }),
+        held: { subject: "a", side: "right", site: "fingerRing" },
+      }],
+      composition: playHumanOperand.compose({
+        phases: [
+          { name: "wait", length: 0.2 },
+          { name: "open", length: 0.3, event: true },
+          { name: "opened", length: 0.2, event: true },
+          { name: "closing", length: 0.3, event: true },
+          { name: "closed", length: 0.2, event: true },
+        ],
+        // The act carries the scissors in the hand that holds them, so that hand is its own.
+        declare: () => [
+          AutoMovieMotionHumanCustody.prepareCarry({ prop: "scissors", sides: ["right"], start: "start", end: "end" }),
+          AutoMovieMotionHumanHand.driveHeld({
+            prop: "scissors",
+            side: "right",
+            by: { digit: "thumb", site: "thumbRing" },
+            start: "open",
+            time: "opened",
+            holdEnd: "closing",
+            end: "closed",
+          }),
+        ],
+      }),
+      promises: [
+        { type: "travel", point: ring, from: own("open"), to: own("opened"), minimum: SITE },
+        { type: "travel", point: ring, from: own("open"), to: own("closed"), maximum: SITE },
+        { type: "travel", point: { type: "joint", bone: "rightHand" }, from: own("open"), to: own("opened"), maximum: SITE },
+        { type: "contact", part: "rightHand", kind: "grip", with: "scissors", open: true, during: { type: "between", from: FILM_START, to: FILM_END } },
+      ],
+    })));
+  });
+
+  test("fasten pinches the button and carries it its stroke through the opening, or draws the zip's pull its stroke, either way, with the hand on it, for any body", (): void => {
+    const fixtures = fastenFeatures();
+    const props = (name: string): readonly IAutoMovieMotionHumanProp[] => fixtures.find((feature) => feature.name === name)!.props!;
+    const site = (entity: string, id: string): IAutoMovieMotionFrameTargetSite => ({ type: "site", entity, site: id });
+    const fastened = (
+      body: string,
+      name: string,
+      fastener: IAutoMovieMotionHumanHand.IFastener,
+      direction: "close" | "open",
+    ): IMotionFeatureCase => {
+      const placed: readonly IAutoMovieMotionHumanProp[] = props(name);
+      return {
+        name: `hand-${name}-${body}`,
+        performers: [{ subject: "a", body }],
+        props: [...placed],
+        composition: playHumanOperand.compose({
+          phases: [
+            { name: "reach", length: 0.8 },
+            { name: "pinch", length: 0.5, event: true },
+            { name: "through", length: 0.5, event: true },
+            { name: "back", length: 0.5, event: true },
+          ],
+          declare: () => [AutoMovieMotionHumanHand.fasten({ side: "right", fastener, direction, start: "reach", time: "pinch", holdEnd: "through", end: "back" })],
+        }),
+        promises: [
+          { type: "order", instants: [own("pinched"), own("fastened")] },
+          {
+            type: "travel",
+            point: { type: "site", prop: "placket", site: "face" },
+            from: own("pinch"),
+            to: own("through"),
+            minimum: stroke(placed[0]!, "slider") - RIGID,
+          },
+          { type: "contact", part: "rightHand", with: "placket", open: true, during: { type: "between", from: own("pinch"), to: own("through") } },
+        ],
+      };
+    };
+    playHumanOperand.keeps(BODIES.flatMap((body) => [
+      fastened(body, "dress-button-close", { type: "button", button: site("placket", "face"), opening: site("placket", "opening") }, "close"),
+      fastened(body, "dress-button-open", { type: "button", button: site("placket", "face"), opening: site("placket", "opening") }, "open"),
+      fastened(body, "dress-zip-open", { type: "zip", pull: [site("placket", "face"), site("placket", "back")], articulation: "slider" }, "open"),
+      fastened(body, "dress-zip-close", { type: "zip", pull: [site("placket", "face"), site("placket", "back")], articulation: "slider" }, "close"),
+    ]));
+  });
+
+  test("separatingZip seats the pin its travel with one hand, then draws the pull its travel with the other, both pinches held to the finish, for any body", (): void => {
+    const placed: readonly IAutoMovieMotionHumanProp[] = fastenFeatures().find((feature) => feature.name === "dress-separating-zip-close")!.props!;
+    const face = (id: string): IAutoMovieMotionFrameTargetSite => ({ type: "site", entity: "jacket", site: id });
+    playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => ({
+      name: `hand-separating-zip-${body}`,
+      performers: [{ subject: "a", body }],
+      props: [...placed],
+      composition: playHumanOperand.compose({
+        phases: [
+          { name: "reach", length: 1 },
+          { name: "first", length: 0.5, event: true },
+          { name: "transfer", length: 1, event: true },
+          { name: "finish", length: 0.5, event: true },
+        ],
+        declare: () => [AutoMovieMotionHumanHand.separatingZip({
+          side: "right",
+          pull: { pull: [face("pullFront"), face("pullBack")], articulation: "pull" },
+          pin: { pull: [face("pinFront"), face("pinBack")], articulation: "pin" },
+          mouth: "mouth",
+          seat: "seat",
+          dock: "dock",
+          direction: "close",
+          start: "reach",
+          first: "first",
+          transfer: "transfer",
+          finish: "finish",
+        })],
+      }),
+      promises: [
+        { type: "travel", point: { type: "site", prop: "jacket", site: "pinFront" }, from: own("first"), to: own("transfer"), minimum: stroke(placed[0]!, "pin") - RIGID },
+        { type: "travel", point: { type: "site", prop: "jacket", site: "pullFront" }, from: own("transfer"), to: own("finish"), minimum: stroke(placed[0]!, "pull") - RIGID },
+        ...(["leftHand", "rightHand"] as const).map((part): IMotionFeaturePromise => ({
+          type: "contact", part, with: "jacket", open: true, during: { type: "between", from: own("transfer"), to: own("finish") },
+        })),
+      ],
+    })));
+  });
+
+  test("pressFacing lays the palm flat on the key field with the fingers along the performer's heading, for any body", (): void => {
+    playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => ({
+      name: `hand-press-facing-${body}`,
+      performers: [{ subject: "a", body }],
+      props: [keyboard()],
+      composition: playHumanOperand.compose({
+        phases: [
+          { name: "reach", length: 0.8 },
+          { name: "pressed", length: 0.6, event: true },
+          { name: "lift", length: 0.6, event: true },
+        ],
+        declare: () => [AutoMovieMotionHumanReach.arm({
+          side: "right",
+          stages: [{
+            type: "goal",
+            start: "pressed",
+            end: "lift",
+            goal: {
+              effector: { type: "hand", side: "right", surface: "palm" },
+              target: AutoMovieMotionHumanHand.pressFacing({ target: { type: "site", entity: "keyboard", site: "homeRow" } }),
+              align: "contact",
+            },
+          }],
+          start: "start",
+          back: "end",
+        })],
+      }),
+      promises: [
+        { type: "meet", a: { type: "socket", socket: "palmRight" }, b: { type: "site", prop: "keyboard", site: "homeRow" }, during: { type: "between", from: own("pressed"), to: own("lift") }, flat: true },
+      ],
+    })));
+  });
 });
 
-/** type places each character on the keyboard site and its touch-typing digit. */
-test("hand type maps every character to its keyboard site and finger", (): void => {
-  const props = {
-    keyboard: "kb",
-    text: "Ab",
-    start: 0,
-    time: 1,
-    end: 2,
-  } as unknown as Omit<Params<typeof AutoMovieMotionHumanHand.type>, "phases">;
-  const operation = call<{
-    type: string;
-    props: { contacts: readonly { target: { entity?: string; site: string }; side?: string; digit?: string }[] };
-  }>(AutoMovieMotionHumanHand.type(props));
-  assert.equal(operation.type, "pressSites");
-  assert.deepEqual(
-    operation.props.contacts.map(({ target: { entity, site } }) => [entity, site]),
-    [["kb", "a"], ["kb", "b"]],
+/** The clock of a press on a key the arm has brought a tip to. */
+const PRESS: readonly playHumanOperand.IPhase[] = [
+  { name: "reach", length: 0.7 },
+  { name: "touch", length: 0.3, event: true },
+  { name: "press", length: 0.25, event: true },
+  { name: "down", length: 0.2, event: true },
+  { name: "up", length: 0.25, event: true },
+  { name: "rest", length: 0.3, event: true },
+];
+
+/** A phase as long as the row of presses the case declares takes the performer. */
+function paced(operations: readonly unknown[]): IAutoMovieMotionHumanOperationLength {
+  return { type: "operation", operation: operations[0] as IAutoMovieMotionHumanPartPressSites<string> };
+}
+
+/** The piano's `key1` is A0, MIDI 21 (the piano's own numbering). */
+const PIANO_ZERO: number = 20;
+
+const FILM_START: IMotionFeatureCase.Instant = { type: "film", bound: "start" };
+const FILM_END: IMotionFeatureCase.Instant = { type: "film", bound: "end" };
+
+/** A desktop keyboard 0.35 m ahead at standing typing height, its typing edge toward the performer. */
+function keyboard(): IAutoMovieMotionHumanProp {
+  return AutoMovieMotionHumanObject.prop(
+    "keyboard",
+    requireArchetypeFixture(AutoMovieArchetypeKeyboard.create({ kind: "keyboard", model: "numericKeypad" })),
+    { at: { x: 0, y: 0.95, z: 0.35 }, yaw: 180, fixed: true },
   );
-  assert.ok(operation.props.contacts[0]!.side === "left" && operation.props.contacts[0]!.digit !== undefined);
-});
+}
 
-/** voice places each note on the instrument's key or string site with its duration. */
-test("hand voice maps each note to its instrument site and hold", (): void => {
-  const props = {
-    start: 0,
-    time: 2,
-    end: 2,
-    instrument: { type: "keys", prop: "piano", travel: 0.01, zero: 60 },
-    notes: [{ pitch: 60, time: 0, duration: 0.5 }],
-  } as unknown as Omit<Params<typeof AutoMovieMotionHumanHand.voice>, "phases">;
-  const operation = call<{
-    type: string;
-    props: { contacts: readonly { target: { entity?: string; site: string }; time: number; hold: number }[] };
-  }>(AutoMovieMotionHumanHand.voice(props));
-  assert.equal(operation.type, "pressSites");
-  assert.equal(operation.props.contacts.length, 1);
-  assert.equal(operation.props.contacts[0]!.target.entity, "piano");
-  assert.equal(operation.props.contacts[0]!.target.site, "key0");
-  assert.equal(operation.props.contacts[0]!.hold, 0.5);
-});
+/** A key of the keyboard. */
+function key(site: AutoMovieArchetypeKeyboard.Key): IAutoMovieMotionFrameTarget {
+  return { type: "site", entity: "keyboard", site };
+}
 
-/** fasten declares the pinching hand, fastener, direction and instants. */
-test("hand fasten keeps the hand, fastener, direction and instants", (): void => {
-  const props = {
-    side: "right",
-    fastener: { type: "button", entity: "shirt", button: "top", opening: "hole" },
-    direction: "close",
+/**
+ * An upright piano raised so middle C's top stands at the keyboard's height,
+ * 0.35 m ahead and a little to the right, its keys toward the performer.
+ */
+function piano(): { prop: IAutoMovieMotionHumanProp; travel: number } {
+  const model = requireArchetypeFixture(AutoMovieArchetypeUprightPiano.create());
+  const middle = model.affordances.find(({ id }) => id === `key${60 - PIANO_ZERO}`)!.frame.translation;
+  // A half turn about +Y maps the piano's (x, z) to (-x, -z).
+  return {
+    prop: AutoMovieMotionHumanObject.prop("piano", model, {
+      position: { x: -0.1 + middle.x, y: 0.95 - middle.y, z: 0.35 + middle.z },
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+      fixed: true,
+    }),
+    travel: model.dimensions.dip!,
+  };
+}
+
+/** A tool lying on its side to the right, its handle toward the performer. */
+function laid(subject: string, model: Parameters<typeof AutoMovieMotionHumanObject.prop>[1]): IAutoMovieMotionHumanProp {
+  return AutoMovieMotionHumanObject.prop(subject, model, {
+    position: { x: -0.25, y: 0.9, z: 0.3 },
+    // A quarter turn about +X lays the tool's +Y handle along +Z.
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+    fixed: true,
+  });
+}
+
+/** The arm brings a digit's pad onto a key by `touch` and keeps it there until `rest`. */
+function rested(
+  side: "left" | "right",
+  surface: IAutoMovieMotionHumanHand.DigitSurface,
+  target: IAutoMovieMotionFrameTarget,
+): ReturnType<typeof AutoMovieMotionHumanReach.arm<string>> {
+  return AutoMovieMotionHumanReach.arm({
+    side,
+    stages: [{ type: "goal", start: "touch", end: "rest", goal: { effector: { type: "hand", side, surface }, target, align: "contact" } }],
     start: "start",
-    time: "pinch",
-    holdEnd: "fastened",
-    end: "end",
-  } as unknown as Params<typeof AutoMovieMotionHumanHand.fasten>;
-  const operation = call<{ type: string; props: Record<string, unknown> }>(
-    AutoMovieMotionHumanHand.fasten(props),
-  );
-  assert.equal(operation.type, "handFasten");
-  assert.equal(operation.props.side, "right");
-  assert.equal(operation.props.direction, "close");
-  assert.equal(operation.props.holdEnd, "fastened");
-});
+    back: "end",
+  });
+}
 
-/** shape declares the hand's finger shape, curl and interval. */
-test("hand shape keeps the hand, shape, curl and window", (): void => {
-  const props = {
-    side: "left",
-    shape: "open",
-    curl: 12,
-    start: "start",
-    end: "end",
-  } as unknown as Params<typeof AutoMovieMotionHumanHand.shape>;
-  const operation = call<{ type: string; props: typeof props }>(
-    AutoMovieMotionHumanHand.shape(props),
+/** The travel of a prop's slider by its id. */
+function stroke(prop: IAutoMovieMotionHumanProp, slider: string): number {
+  return prop.affordances!.find(({ id }) => id === slider)!.travel!;
+}
+
+/** A digit joint's clinical flexion at an instant, as the key stated it. */
+function flexion(
+  bone: "rightIndexProximal" | "rightIndexIntermediate" | "rightMiddleProximal" | "rightMiddleIntermediate",
+  instant: IMotionFeatureCase.Instant,
+  degrees: number,
+): IMotionFeaturePromise {
+  return { type: "bend", bone, axis: "flexion", during: at(instant), minimum: degrees - ANGLE, maximum: degrees + ANGLE };
+}
+
+/** The metres from the right wrist to the index's last joint at an instant of a played case, or why it could not be read. */
+function tipToWrist(feature: IMotionFeatureCase, instant: IMotionFeatureCase.Instant): number | string {
+  const film = playMotionFeatureCase(feature);
+  if (!film.success) return film.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("; ");
+  const time = readMotionFeatureInstant(film.value, instant);
+  if (typeof time === "string") return time;
+  const bones = film.value.bones("a")(time);
+  return AutoMovieCoreVector3.distance(
+    bones[AutoMovieCoreBoneIndex.rightIndexDistal]!.worldPosition,
+    bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
   );
-  assert.equal(operation.type, "handShape");
-  assert.equal(operation.props.side, "left");
-  assert.equal(operation.props.shape, "open");
-  assert.equal(operation.props.curl, 12);
-  assert.equal(operation.props.end, "end");
-});
+}
+
+/** Whether the second reading lies nearer than the first by more than a site's tolerance, or why not. */
+function closer(first: number | string, second: number | string): true | string {
+  if (typeof first === "string" || typeof second === "string") return `${first} / ${second}`;
+  return first - second > SITE || `${(first - second).toFixed(4)} m nearer`;
+}
+
+/** An event of `a`'s action. */
+function own(event: string): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", event, action: "act" };
+}
+
+/** At one instant. */
+function at(instant: IMotionFeatureCase.Instant): IMotionFeatureCase.Span {
+  return { type: "at", instants: [instant] };
+}

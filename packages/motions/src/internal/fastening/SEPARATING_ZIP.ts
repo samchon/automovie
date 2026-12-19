@@ -1,12 +1,10 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { SeparatingZipPhase } from "./SeparatingZipPhase";
 
 /** Work the pin and the pull on the entered base and blend out from the relax. */
 export const SEPARATING_ZIP: ReturnType<
   typeof AutoMovieMotionCompiler.human<SeparatingZipPhase, "relax">
-> = prepareBuiltinMotion<SeparatingZipPhase, "relax">(() =>
-  AutoMovieMotionCompiler.human<SeparatingZipPhase, "relax">({
+> = AutoMovieMotionCompiler.human<SeparatingZipPhase, "relax">({
     type: "human",
     timing: { type: "input" },
     base: { type: "entered", props: {} },
@@ -19,5 +17,4 @@ export const SEPARATING_ZIP: ReturnType<
         ],
       },
     },
-  }),
-);
+  });

@@ -6,7 +6,7 @@ Runs level travel through performWindowedTravel over an AutoMovieMotionHumanStep
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-travel builds the literal wait, move and hold phase window from authored seconds and delegates to performWindowedTravel, which compiles the composition selected by the travel operation type through prepareBuiltinMotion; no path or timing is solved here.
+travel builds the literal wait, move and hold phase window from authored seconds and delegates to performWindowedTravel, which binds them to the module-constant AutoMovieMotionCompiler.human composition selected by the travel operation type; no path or timing is solved here.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

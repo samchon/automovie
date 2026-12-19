@@ -3,7 +3,6 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import type { AutoMovieMotionHumanLocomotion } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 
 /** Step sideways with the nearer foot and let the other follow. */
@@ -35,8 +34,7 @@ export function performSideShuffle(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"lead" | "follow" | "hold">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"lead" | "follow" | "hold">> =
     AutoMovieMotionCompiler.human<"lead" | "follow" | "hold">({
       type: "human",
       timing: { type: "input" },
@@ -46,5 +44,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<"lead" | "follow" | "hold"
       },
       parts: [{ type: "input", operation: "stepShuffle", index: 0 }],
       policy: { decisive: "step1", interrupts: TRAVEL_STAND_AT_END },
-    }),
-  );
+    });

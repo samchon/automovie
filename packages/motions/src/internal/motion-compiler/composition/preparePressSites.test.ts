@@ -122,20 +122,6 @@ describe("preparePressSites", () => {
     assert.ok(defaults.includes("press.hold"));
     assert.ok(defaults.includes("press.travel"));
     assert.ok(defaults.includes("trace.velocity"));
-    const invalid: IAutoMovieMotionHumanPartPressSites.IProps<string> = {
-      side: "right",
-      start: "start",
-      contacts: [{
-        target: world(tip),
-        digit: "indexTip",
-        time: 0.3,
-        travel: -0.001,
-      }],
-    };
-    const refused = readMotionFinding(
-      preparePressSites(context, clock, invalid, "operands[0]"),
-    );
-    assert.equal(refused.axis, "operands[0].props.contacts[0].travel");
     const reversed: IAutoMovieMotionHumanPartPressSites.IProps<string> = {
       side: "right",
       start: "start",

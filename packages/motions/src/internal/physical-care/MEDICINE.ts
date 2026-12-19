@@ -1,11 +1,9 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { MedicinePhase } from "./MedicinePhase";
 
 /** A held cup is raised, tipped and lowered on the entered stance. */
 export const MEDICINE: ReturnType<typeof AutoMovieMotionCompiler.human<MedicinePhase>> =
-  prepareBuiltinMotion<MedicinePhase>(() =>
     AutoMovieMotionCompiler.human<MedicinePhase>({
       type: "human",
       timing: {
@@ -39,5 +37,4 @@ export const MEDICINE: ReturnType<typeof AutoMovieMotionCompiler.human<MedicineP
       base: { type: "entered", props: {} },
       parts: [{ type: "input", operation: "custodyMove", index: 0 }],
       policy: { decisive: "tipped", interrupts: HOUSEHOLD_END_CUT },
-    }),
-  );
+    });

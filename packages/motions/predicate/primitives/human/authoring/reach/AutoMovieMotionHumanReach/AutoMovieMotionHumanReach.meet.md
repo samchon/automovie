@@ -10,4 +10,10 @@ It calls `src/internal/reach/declareHumanReachMeet.ts#declareHumanReachMeet`, wh
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanReach.meet: Motion primitive. It declares both hands meeting at one site with the chosen surfaces and instants; the Motion compiler solves the two arms and checks their mutual contact. The concrete case `reach-meet-palms` in `packages/motions/src/executable/cases/feature/reachArmFeatures.ts` exercises `AutoMovieMotionHumanReach.meet` through the public motion composition.
+AutoMovieMotionHumanReach.meet brings both hands to one site with the chosen surfaces against each other. The case `reach-meet-palms` of `packages/motions/src/executable/cases/feature/reachArmFeatures.ts` checks this. It is played by the public SDK feature suite `packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts` on the `m-average` body after a stand. It requires three things:
+
+- the two palms lie flat on each other at `hold`, its contact instant;
+- the right palm lies within 1 cm of the site before the chest;
+- the play keeps the bounds every motion keeps.
+
+The case fails until #5404 is resolved: the right forearm passes 47.7 mm into the hips at 0.54 s.

@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { modifiers as humanEffortModifiers } from "../human-effort/human-effort/modifiers";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IMotionMannerVariationAxes } from "./IMotionMannerVariationAxes";
@@ -29,10 +28,8 @@ import { readMotionMannerOffset } from "./readMotionMannerOffset";
  *   read.
  * @param axes The performer's temporal and spatial skills, used when the
  *   manner leaves consistency unspecified.
- * @returns The modifiers.
- * The result reports a `parameter` finding when the intensity is
- *   outside (0, 1], the pace is not positive, or the consistency or the
- *   variation is outside [0, 1].
+ * @returns The modifiers, or a `parameter` finding on the pace when its
+ *   duration or hold factor is not a finite positive number.
  */
 export function resolveMotionManner(
   manner: IAutoMovieMotionManner,
@@ -43,23 +40,6 @@ export function resolveMotionManner(
   const pace: number = manner.pace ?? 1;
   const consistency: number | undefined = manner.consistency;
   const variation: number = manner.variation ?? 0;
-  for (const [name, value, maximum, open] of [
-    ["intensity", intensity, 1, "minimum"],
-    ["pace", pace, null, "minimum"],
-    ["consistency", consistency, 1, undefined],
-    ["variation", variation, 1, undefined],
-  ] as const) {
-    if (value === undefined) continue;
-    const admitted: ReturnType<typeof admitHumanNumericRange> =
-      admitHumanNumericRange(`manner.${name}`, value, {
-        kind: "range",
-        minimum: 0,
-        maximum,
-        unit: "",
-        ...(open === undefined ? {} : { open }),
-      });
-    if (!admitted.success) return admitted;
-  }
   const resolved: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanEffort.IModifiers>> =
     readHumanValidation(undefined, (): IAutoMovieMotionHumanEffort.IModifiers =>
       humanEffortModifiers(manner.effort),

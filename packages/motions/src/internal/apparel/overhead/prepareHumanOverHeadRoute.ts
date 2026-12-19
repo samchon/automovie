@@ -158,8 +158,12 @@ function prepareRoute(
       position: AutoMovieCoreVector3.addScaled(entry.position, upward, rise),
       rotation: entry.rotation,
     };
-    if (certify("raise", entry, raised) || certify("traverse", raised, lifted))
-      return withContactWarnings(blocked, handFrame, crownFrame);
+    // A route that fails is refused where it fails, not where the straight
+    // lift did.
+    const detour: ReturnType<typeof certify> =
+      certify("raise", entry, raised) ?? certify("traverse", raised, lifted);
+    if (detour !== undefined)
+      return withContactWarnings(detour, handFrame, crownFrame);
   }
   const traverse: number = AutoMovieCoreVector3.distance(
     (raised ?? entry).position,

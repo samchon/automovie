@@ -10,4 +10,4 @@ Delegates to playBladeGuard, which selects cited BLADE_GUARDS data and literal d
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStrike.enGarde: Composes a low resting guard with the point at the opponent and a support grip through the blade guard declaration; the compiler solves the guard pose. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.blade.test.ts` ("strike blade row %s prepares its authored stroke", row `enGarde`) exercises `AutoMovieMotionHumanStrike.enGarde` directly and asserts that strike blade row enGarde prepares its authored stroke.
+AutoMovieMotionHumanStrike.enGarde: Composes a low resting guard with the point at the opponent and a support grip through the blade guard declaration; the compiler solves the guard pose. The feature case `weapon-strike-en-garde` in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` waits in it for 1 s with a sword taken in the right hand and requires the hand still gripping the sword at the film's end and the body ending standing.

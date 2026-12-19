@@ -49,14 +49,14 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the plate tops at the 0.85 m stand height",
+        name: "the plate rests on the mast's top; its height is a scenic setting inside Yamaha's CS650A range, not a figure the source states",
         read: {
           type: "distance",
-          from: { at: {} },
-          to: { parts: ["plate"], align: { y: "max" } },
+          from: { parts: ["mast"], align: { y: "max" } },
+          to: { parts: ["plate"], align: { y: "min" } },
           along: "y",
         },
-        equals: 0.85,
+        equals: 0,
         within: 1e-9,
       },
       {
@@ -66,14 +66,14 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       {
-        name: "the bell sits on the raised centre of the plate",
+        name: "the bell rises from the raised centre of the plate; its rise is a scenic estimate no source states",
         read: {
           type: "distance",
           from: { parts: ["plate"], align: { y: "max" } },
           to: { parts: ["bell"], align: { y: "max" } },
           along: "y",
         },
-        least: 0.02,
+        least: { read: { type: "extent", parts: ["plate"], along: "y" } },
       },
     ],
   },

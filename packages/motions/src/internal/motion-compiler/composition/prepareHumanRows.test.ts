@@ -81,7 +81,7 @@ test("a failed paired approach never binds the partner hold on the later gait", 
   });
   assert.ok(!rejected.success && rejected.value !== null);
   assert.equal(activated, 1);
-  assert.deepEqual(rejected.errors.map((error: IAutoMovieMotionError): string => error.axis), ["left.side"]);
+  assert.deepEqual(rejected.errors.map((error: IAutoMovieMotionError): string => error.axis), ["operands[0].props.left.side"]);
 });
 
 test("early prerequisites withhold policy and timing while an ordinary final refusal retains both", async (): Promise<void> => {
@@ -341,7 +341,7 @@ test("a refused hang still collects each independent closure in order after defa
   assert.deepEqual(order, ["hang", "defaults", "left", "right"]);
   assert.ok(!result.success && result.value === null);
   assert.deepEqual(result.errors.map((error: IAutoMovieMotionError): string => error.axis),
-    ["stances", "open.from", "open.from"]);
+    ["operands[0].props.stances", "groups[0][0].props.open.from", "groups[0][1].props.open.from"]);
   // Exact authored opening seconds distinguish otherwise identical findings.
   assert.equal(result.errors[1]!.value, 0);
   assert.equal(result.errors[2]!.value, 1);
@@ -383,7 +383,7 @@ test("a guarded row waits for its support and reach, then preserves independent 
     assert.ok(!result.success);
     assert.deepEqual(order, refused ? ["reach", "base"] : ["reach", "base", "group", "aperture", "right"]);
     assert.equal(result.errors.length, refused ? 1 : 2);
-    assert.equal(result.errors[result.errors.length - 1]!.axis, refused ? "operands[0].props.end" : "open.from");
+    assert.equal(result.errors[result.errors.length - 1]!.axis, refused ? "operands[0].props.end" : "groups[0][1].props.open.from");
   }
 });
 
@@ -456,7 +456,7 @@ test("a refused turn observes entry but never publishes it or visits later layer
     get interrupts(): never { throw new Error("No published cuts on a refused turn"); },
   });
   assert.ok(!result.success && result.value === null);
-  assert.equal(result.errors[0]!.axis, "by.degrees");
+  assert.equal(result.errors[0]!.axis, "operands[0].props.by.degrees");
   assert.deepEqual(order.slice(0, 2), ["entry", "turn"]);
   assert.ok(!order.includes("later"));
 });
@@ -531,7 +531,7 @@ test("both overhead courses validate before entry but publish after it", async (
     assert.deepEqual(order, [kind, "entry"]);
     assert.ok(!result.success && result.value !== null);
     assert.equal(result.errors.length, 1);
-    assert.equal(result.errors[0]!.axis, "times");
+    assert.equal(result.errors[0]!.axis, "operands[0].props.times");
     assert.match(result.errors[0]!.reason, new RegExp(`the ${kind} must lift`));
   }
 });
@@ -566,7 +566,7 @@ test("a late stepping turn retains its stance without running dependents", async
   });
   assert.deepEqual(order, ["turn"]);
   assert.ok(!result.success && result.value !== null);
-  assert.equal(result.errors[0]!.axis, "end");
+  assert.equal(result.errors[0]!.axis, "operands[0].props.end");
   assert.equal(result.value.events.length, 0);
   // The retained end copies the admitted deadline in seconds.
   assert.equal(result.value.end, 1.5);
@@ -604,7 +604,7 @@ test("a standing entry cannot swing, and a failed point suppresses only the guar
   });
   assert.ok(!result.success && result.value === null);
   assert.deepEqual(result.errors.map((error: IAutoMovieMotionError): string => error.axis),
-    ["base", "times", "from", "to"]);
+    ["operands[0].props.base", "operands[1].props.times", "operands[3].props.from", "operands[3].props.to"]);
   assert.equal(result.errors[0]!.value, "standing");
 });
 
@@ -630,7 +630,7 @@ test("independent body, custody and airborne refusals keep their native causes",
   });
   assert.ok(!result.success && result.value !== null);
   assert.deepEqual(result.errors.map((error: IAutoMovieMotionError): string => error.axis),
-    ["palms", "route", "prop", "base"]);
+    ["groups[0][0].props.palms", "groups[0][1].props.route", "groups[0][2].props.prop", "groups[0][3].props.base"]);
   assert.equal(result.value.events.length, 0);
 });
 
@@ -668,7 +668,8 @@ test("native row refusals retain their own cause and the order of every independ
   });
   assert.ok(!result.success && result.value !== null);
   assert.deepEqual(result.errors.map((error: IAutoMovieMotionError): string => error.axis),
-    ["end", "contacts", "keys", "route", "path", "prop", "prop", "prop"]);
+    ["groups[0][0].props.end", "groups[0][1].props.contacts", "groups[0][2].props.keys", "groups[0][3].props.route",
+      "groups[0][4].props.path", "groups[0][5].props.prop", "groups[0][6].props.prop", "groups[0][7].props.prop"]);
   assert.deepEqual(result.errors.slice(-3).map((error: IAutoMovieMotionError): unknown => error.value),
     ["cup", "brush", "button"]);
 });
@@ -714,7 +715,7 @@ test("handover and drop run after entry and a refused release still reaches the 
   assert.deepEqual(log, ["entry", "give", "receive", "release", "shape"]);
   assert.ok(!result.success && result.value !== null);
   assert.deepEqual(result.errors.map((error: IAutoMovieMotionError): unknown => [error.axis, error.value]),
-    [["prop", "left"], ["meeting", context.subject], ["prop", "coin"]]);
+    [["operands[0].props.prop", "left"], ["operands[1].props.meeting", context.subject], ["operands[2].props.prop", "coin"]]);
   assert.deepEqual(result.value.tracks, []);
 });
 
@@ -726,7 +727,7 @@ test("brace and glide validate their opening before observing contacts or a cont
       type: "brace",
       props: { time: "start" },
       anticipation: { get target(): never { throw new Error("No accepted set instant."); } },
-    }, "time"],
+    }, "operands[0].props.time"],
     [{
       type: "glide",
       props: {
@@ -736,7 +737,7 @@ test("brace and glide validate their opening before observing contacts or a cont
           get feet(): never { throw new Error("No accepted stance."); },
         },
       },
-    }, "crouch"],
+    }, "operands[0].props.crouch"],
   ];
   for (const [operand, axis] of cases) {
     const run: ReturnType<typeof AutoMovieMotionCompiler.human<"hold">> = AutoMovieMotionCompiler.human<"hold">({

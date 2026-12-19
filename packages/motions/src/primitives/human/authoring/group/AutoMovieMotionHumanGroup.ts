@@ -101,9 +101,9 @@ export namespace AutoMovieMotionHumanGroup {
   /**
    * Watch a group's shared focus and show one brief reaction of one's own.
    *
-   * Sync each performer's action to the same cue. Each reacts 0.06 to 0.28 s
-   * after it (provisional) and in a size of their own. The limbs return to rest
-   * while the gaze stays on the focus.
+   * Sync each performer's action to the same cue. Each reacts after a simple
+   * reaction time of their own to the seen cue, and in a size of their own. The
+   * limbs return to rest while the gaze stays on the focus.
    *
    * @param context The reacting performer, focus and response.
    * @returns The prepared response with its `reaction` and `reactionSettled` events.

@@ -10,4 +10,4 @@ Forwards the authored context unchanged to AutoMovieMotionHumanFencing.thrust, c
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanMelee.knifeStab: Composes a forward point-first knife thrust through Fencing.thrust; the compiler solves the thrust path and target contact. The concrete case `weapon-knife-stab` in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` exercises `AutoMovieMotionHumanMelee.knifeStab` through the public motion composition.
+AutoMovieMotionHumanMelee.knifeStab: Composes a forward point-first knife thrust through Fencing.thrust; the compiler solves the thrust path and target contact. The feature case `weapon-knife-stab` in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` stabs with a knife taken by its grip in the right hand at a point 1 m ahead at chest height and requires the knife's point on that point at `stroke` with the hand still gripping it.

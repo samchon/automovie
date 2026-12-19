@@ -10,4 +10,8 @@ Constructs the literal surfacePatch target with a none-face descriptor and zero 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanGuard.opponent declares: Places a virtual opponent as a surface-patch frame target at the authored height line and range, using the middle line at the blow's own range when absent. The public SDK test packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGuard.test.ts ("opponent places a surface patch on a virtual target and keeps the authored line and range") calls opponent with defaults and with line "high" and range 0.6, checks each is a fresh surfacePatch with zero offset placement and virtual centre kind none, and checks the authored line and range are carried or absent as supplied.
+AutoMovieMotionHumanGuard.opponent places a virtual opponent for a blow thrown at nobody. The public SDK test "opponent places a blow at nobody on its stated line, so a high line is struck above the middle one, for any body", in `packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGuard.test.ts`, plays `AutoMovieMotionHumanWeapon.strike` with the right arm, the outcome `extend`, and the opponent as the target. The clock has a 0.3 s drive and `impact` held for 0.4 s. The test plays one opponent on the `high` line and one with no line, which is the middle line. It requires the right hand joint at `impact` to stand higher for the high line than for the middle one, on `m-average` and on `f-small`.
+
+The test fails at HEAD. Every strike is refused with `groups[0][0]: the compiler has no service for "strike" yet` (#5396).
+
+The test does not measure the opponent's range, or a `low` line.

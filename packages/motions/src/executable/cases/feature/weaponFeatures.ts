@@ -14,6 +14,8 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanFencing } from "../../../templates/activity/striking/AutoMovieMotionHumanFencing";
 import { AutoMovieMotionHumanMelee } from "../../../templates/activity/striking/AutoMovieMotionHumanMelee";
+import { AutoMovieMotionHumanStageFight } from "../../../templates/activity/striking/AutoMovieMotionHumanStageFight";
+import { AutoMovieMotionHumanStrike } from "../../../templates/activity/striking/AutoMovieMotionHumanStrike";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -118,6 +120,197 @@ export function weaponFeatures(): readonly IMotionFeatureCase[] {
         ],
       }),
     ),
+    // A cut from above brings the edge down onto the target.
+    falling("weapon-fencing-cut", (chain) =>
+      chain.play({
+        name: "cut",
+        template: AutoMovieMotionHumanFencing.cut,
+        params: { blade: "sword", target: TARGET, from: "above" },
+      }),
+    ),
+    falling("weapon-strike-cut", (chain) =>
+      chain.play({
+        name: "cut",
+        template: AutoMovieMotionHumanStrike.cut,
+        params: { blade: "sword", target: TARGET },
+      }),
+    ),
+    meeting("weapon-strike-riposte", sword(), "grip", "point", "riposte", (chain) =>
+      chain.play({
+        name: "riposte",
+        template: AutoMovieMotionHumanStrike.riposte,
+        params: { blade: "sword", target: TARGET },
+      }),
+    ),
+    // A lunge carries the point to a target beyond the standing arm on the
+    // leading foot's long step.
+    meeting(
+      "weapon-strike-lunge",
+      sword(),
+      "grip",
+      "point",
+      "lunge",
+      (chain) =>
+        chain.play({
+          name: "lunge",
+          template: AutoMovieMotionHumanStrike.lunge,
+          params: { blade: "sword", target: LUNGE_TARGET },
+        }),
+      LUNGE,
+    ),
+    {
+      name: "weapon-strike-en-garde",
+      performers: [PERFORMER],
+      props: [sword()],
+      composition: armed("sword", "grip").play({
+        name: "guard",
+        template: AutoMovieMotionHumanStrike.enGarde,
+        params: { blade: "sword", duration: 1 },
+      }).node,
+      promises: [
+        held("sword", { type: "film", bound: "end" }),
+        { type: "end", base: "standing" },
+      ],
+    },
+    ...(["parry", "bind"] as const).map(
+      (stroke): IMotionFeatureCase => ({
+        name: `weapon-strike-${stroke}`,
+        performers: [PERFORMER],
+        props: [sword()],
+        composition: armed("sword", "grip").play({
+          name: stroke,
+          template: AutoMovieMotionHumanStrike[stroke],
+          params: { blade: "sword", line: "highOutside" },
+        }).node,
+        promises: [
+          { type: "order", instants: [at(stroke, "strokeStart"), at(stroke)] },
+          held("sword", at(stroke)),
+        ],
+      }),
+    ),
+    // A thrust stopped and taken by the partner's parry stays on it until the
+    // parry ends; with no such parry placed the taken blade is refused.
+    {
+      name: "weapon-strike-taken",
+      performers: [
+        PERFORMER,
+        { subject: "b", body: "m-average", at: { x: 0, y: 0, z: DUEL }, yaw: 180 },
+      ],
+      props: [sword(), facing("rival")],
+      composition: {
+        type: "parallel",
+        parts: [
+          armed("sword", "grip")
+            .play({
+              name: "thrust",
+              template: AutoMovieMotionHumanFencing.thrust,
+              params: {
+                blade: "sword",
+                target: { kind: "person", subject: "b", region: "sternum" },
+                outcome: "parried",
+                taken: true,
+              },
+              anchor: "thrust",
+            })
+            .play({
+              name: "taken",
+              template: AutoMovieMotionHumanStrike.taken,
+              params: { blade: "sword", against: "parry" },
+            }).node,
+          AutoMovieMotionHumanChain.subject("b")
+            .play({
+              name: "take",
+              template: AutoMovieMotionHumanHandling.pickUp,
+              params: { prop: "rival", handle: "grip", hand: "right", lift: 0 },
+            })
+            .play({
+              name: "parry",
+              template: AutoMovieMotionHumanStrike.parry,
+              params: { blade: "rival", against: "thrust" },
+              anchor: "parry",
+            }).node,
+        ],
+      },
+      promises: [
+        {
+          type: "order",
+          instants: [
+            at("thrust"),
+            { type: "event", subject: "b", event: "stroke", action: "parry" },
+            at("taken", "end"),
+          ],
+        },
+        held("sword", at("taken")),
+      ],
+    },
+    {
+      name: "weapon-strike-taken-unplaced",
+      performers: [PERFORMER],
+      props: [sword()],
+      composition: armed("sword", "grip").play({
+        name: "taken",
+        template: AutoMovieMotionHumanStrike.taken,
+        params: { blade: "sword", against: "parry" },
+      }).node,
+      promises: [{ type: "refuse", axis: "against", value: "parry" }],
+    },
+    {
+      name: "weapon-stage-prop-figure-eight",
+      performers: [PERFORMER],
+      props: [sword()],
+      composition: armed("sword", "grip").play({
+        name: "beat",
+        template: AutoMovieMotionHumanStageFight.stageProp,
+        params: { beat: "figureEight", prop: "sword", mark: "point", at: POINT },
+      }).node,
+      promises: [
+        {
+          type: "order",
+          instants: [at("beat", "strokeStart"), at("beat"), at("beat", "strokeEnd")],
+        },
+        // The accent shows the named mark at the authored point.
+        {
+          type: "meet",
+          a: { type: "site", prop: "sword", site: "point" },
+          b: { type: "world", point: POINT },
+          during: { type: "at", instants: [at("beat")] },
+        },
+        held("sword", at("beat")),
+        // The stance stays planted through the beat.
+        ...(["soleLeft", "soleRight"] as const).map(
+          (socket): IMotionFeaturePromise => ({
+            type: "travel",
+            point: { type: "socket", socket },
+            from: at("beat", "strokeStart"),
+            to: at("beat", "strokeEnd"),
+            measure: "floor",
+            maximum: AutoMovieCoreFilmTolerance.SLIP,
+          }),
+        ),
+      ],
+    },
+    {
+      name: "weapon-prop-cue",
+      performers: [PERFORMER],
+      props: [sword()],
+      composition: armed("sword", "grip").play({
+        name: "cue",
+        template: AutoMovieMotionHumanStageFight.propCue,
+        params: {
+          prop: "sword",
+          hand: "right",
+          pose: { position: DISPLAY, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          approach: 0.6,
+          hold: 0.8,
+          recover: 0.6,
+        },
+      }).node,
+      promises: [
+        { type: "order", instants: [at("cue", "accent"), at("cue", "restore")] },
+        held("sword", at("cue", "accent")),
+        held("sword", at("cue", "restore")),
+      ],
+    },
     {
       name: "weapon-drop",
       performers: [PERFORMER],
@@ -175,6 +368,7 @@ function meeting(
   site: string,
   action: string,
   stroke: (chain: AutoMovieMotionHumanChain) => AutoMovieMotionHumanChain,
+  point: IAutoMovieVector3 = POINT,
 ): IMotionFeatureCase {
   return {
     name,
@@ -185,10 +379,40 @@ function meeting(
       {
         type: "meet",
         a: { type: "site", prop: prop.subject, site },
-        b: { type: "world", point: POINT },
+        b: { type: "world", point },
         during: { type: "at", instants: [at(action)] },
       },
       held(prop.subject, at(action)),
+    ],
+  };
+}
+
+/**
+ * A sword cut named `cut`: its events in order, the edge on the target at
+ * `stroke` and lower there than at `strokeStart`, and the sword still held.
+ */
+function falling(
+  name: string,
+  stroke: (chain: AutoMovieMotionHumanChain) => AutoMovieMotionHumanChain,
+): IMotionFeatureCase {
+  const edge = { type: "site", prop: "sword", site: "edge" } as const;
+  const cut = meeting(name, sword(), "grip", "edge", "cut", stroke);
+  return {
+    ...cut,
+    promises: [
+      ...cut.promises,
+      {
+        type: "order",
+        instants: [at("cut", "strokeStart"), at("cut"), at("cut", "strokeEnd")],
+      },
+      {
+        type: "travel",
+        point: edge,
+        from: at("cut", "strokeStart"),
+        to: at("cut"),
+        measure: "height",
+        maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+      },
     ],
   };
 }
@@ -255,6 +479,17 @@ function baton(): IAutoMovieMotionHumanProp {
   );
 }
 
+/** The partner's sword, at the right hand of a partner facing back. */
+function facing(subject: string): IAutoMovieMotionHumanProp {
+  return AutoMovieMotionHumanObject.prop(
+    subject,
+    requireArchetypeFixture(
+      AutoMovieArchetypeSword.create({ kind: "armingSword", id: subject }),
+    ),
+    { at: { x: 0.25, y: 0.95, z: DUEL - 0.2 }, yaw: 180, fixed: false },
+  );
+}
+
 /** A weapon standing at the right hand's reach. */
 function lying(
   subject: string,
@@ -276,6 +511,16 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
 /** A point at chest height, a step and a half ahead on the weapon side. */
 const POINT: IAutoMovieVector3 = { x: -0.15, y: 1.2, z: 1.0 };
 const TARGET: IAutoMovieMotionTarget = { kind: "point", at: POINT, frame: "world" };
+
+/** Two fencers' distance, root to root, metres. */
+const DUEL: number = 1.6;
+
+/** A point at chest height 1.8 m ahead, past the standing arm and blade. */
+const LUNGE: IAutoMovieVector3 = { x: -0.15, y: 1.2, z: 1.8 };
+const LUNGE_TARGET: IAutoMovieMotionTarget = { kind: "point", at: LUNGE, frame: "world" };
+
+/** A display pose of a held prop in the root frame: raised before the right shoulder. */
+const DISPLAY: IAutoMovieVector3 = { x: -0.2, y: 1.4, z: 0.35 };
 
 /** Where the armed walk ends. */
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 2 };

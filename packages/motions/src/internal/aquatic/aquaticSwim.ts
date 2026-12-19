@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { SURFACE_SWIM_CUTS } from "./SURFACE_SWIM_CUTS";
 
 /** Swims one surface stroke for as long as its whole cycles take. */
@@ -29,12 +28,11 @@ export function aquaticSwim(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"surface">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"surface">> =
     AutoMovieMotionCompiler.human<"surface">({
       type: "human",
       timing: { type: "input" },
       base: { type: "input", operation: "swim", index: 0 },
       parts: [],
       policy: { family: "swim", interrupts: SURFACE_SWIM_CUTS },
-    }));
+    });

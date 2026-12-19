@@ -15,10 +15,10 @@ import { defaultsNumber } from "../defaults/defaultsNumber";
 import { INTERVAL } from "../device-touch/type-text-timing/INTERVAL";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { varyQuantity } from "../motion-compiler/variation/varyQuantity";
 import { varyTransport } from "../motion-compiler/variation/varyTransport";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareJitter } from "../striking-timing/human-skill/prepareJitter";
-import { AutoMovieMotionHumanVariation as Variation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import type { IPressSitesEntry } from "./IPressSitesEntry";
 import type { IPressSitesSchedule } from "./IPressSitesSchedule";
 import type { IScheduleOptions } from "./IScheduleOptions";
@@ -68,11 +68,7 @@ export function preparePressSitesSchedule(
       travelDefault ??= note(defaultsNumber(context, { key: "press.travel" }));
       return { success: true, value: travelDefault };
     }
-    return admitHumanNumericRange(
-      `${axis}.contacts[${index}].travel`,
-      contact.travel,
-      { kind: "range", minimum: 0, maximum: null, unit: "m" },
-    );
+    return { success: true, value: contact.travel };
   }
   let speed: number | undefined;
   const peak: number =
@@ -81,38 +77,17 @@ export function preparePressSitesSchedule(
     if (travel === 0) return 0;
     if (speed === undefined)
       speed = note(defaultsNumber(context, { key: "trace.velocity" }));
-    if (!(speed > 0) || !Number.isFinite(speed))
-      throw new Error("trace.velocity default must be a positive finite speed");
     return (peak * travel) / speed;
   }
   for (const [index, contact] of contacts.entries()) {
-    if (contact.after !== undefined) {
-      const admitted = admitHumanNumericRange(
-        `${axis}.contacts[${index}].after`,
-        contact.after,
-        { kind: "range", minimum: 0, maximum: null, unit: "s" },
-      );
-      if (!admitted.success) return admitted;
-      if (explicit)
-        return refuseHumanMotion({
-          kind: "parameter",
-          axis: `${axis}.contacts[${index}].after`,
-          value: contact.after,
-          reason: "a timed contact is placed by its time, not by a wait before it",
-          fix: "remove after or omit the contact's time to pace the row",
-        }, context.offset);
-    }
-    for (const field of ["time", "touch", "hold", "rest"] as const) {
-      const value = contact[field];
-      if (typeof value === "number" && !Number.isFinite(value))
-        return refuseHumanMotion({
-          kind: "parameter",
-          axis: `${axis}.contacts[${index}].${field}`,
-          value,
-          reason: "a press instant must be a finite number of seconds",
-          fix: "give a finite number or a named instant",
-        }, context.offset);
-    }
+    if (contact.after !== undefined && explicit)
+      return refuseHumanMotion({
+        kind: "parameter",
+        axis: `${axis}.contacts[${index}].after`,
+        value: contact.after,
+        reason: "a timed contact is placed by its time, not by a wait before it",
+        fix: "remove after or omit the contact's time to pace the row",
+      }, context.offset);
   }
   if (explicit) {
     const entries: IPressSitesEntry[] = [];
@@ -213,7 +188,7 @@ export function preparePressSitesSchedule(
   const arrival = varyTransport(context, { distance, target: 0 });
   if (!arrival.success) return arrival;
   variations.push(...arrival.value.uses);
-  const qualified: ReturnType<typeof Variation.quantity> = Variation.quantity(
+  const qualified: ReturnType<typeof varyQuantity> = varyQuantity(
     context,
     { range: INTERVAL },
   );

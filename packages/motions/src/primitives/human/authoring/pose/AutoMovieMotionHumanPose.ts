@@ -9,10 +9,8 @@ import type {
   IAutoMovieMotionHumanPartAdd,
   IAutoMovieMotionHumanPartPoseKeys,
   IAutoMovieMotionHumanPartSupport,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResult,
@@ -24,10 +22,6 @@ import { humanPostureHeading } from "../../../../internal/body-kinematics/humanP
 import { humanPostureHeadingAngles } from "../../../../internal/body-kinematics/humanPostureHeadingAngles";
 import { GET_UP_POSES } from "../../../../internal/floor-support/recovery/GET_UP_POSES";
 import { LIE_DOWN_POSES } from "../../../../internal/floor-support/recovery/LIE_DOWN_POSES";
-import { preparePoseAdd } from "../../../../internal/motion-compiler/composition/preparePoseAdd";
-import { preparePoseKeys } from "../../../../internal/motion-compiler/composition/preparePoseKeys";
-import { preparePoseRoot } from "../../../../internal/motion-compiler/composition/preparePoseRoot";
-import { prepareBaseSupport } from "../../../../internal/motion-compiler/support/prepareBaseSupport";
 import { AutoMovieMotionPoseCompiler } from "../../../../compiler/AutoMovieMotionPoseCompiler";
 
 /**
@@ -53,45 +47,8 @@ export namespace AutoMovieMotionHumanPose {
    */
   export function keys<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanPose.IKeys<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartPoseKeys<Instant>;
-
-  /**
-   * Hold whole-body key postures at instants of a prepared clock now and move
-   * between them.
-   *
-   * The root, the heading and tips and every joint any key names pass through
-   * their values at the named instants; the first and last keys and any key
-   * marked `stop` have zero tangent. The path never leaves a joint's range: a
-   * path that passes the range is refused, never clamped. A limb goal stands
-   * still in every key.
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, the keys, the channels, the support and the
-   *   pivot.
-   * @returns The fitted part or a `parameter` finding on `keys` for fewer
-   *   than two keys, on `keys[i].time` for an instant not after the one
-   *   before, on `keys[i].lying` for a lying attitude stated in only some
-   *   keys, on a limb goal, rotation or digit goal that differs from the first
-   *   key's, or on `keys[i].posture` where a joint's path passes its range.
-   */
-  export function keys<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanPose.IKeys<Instant>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
-
-  export function keys<Instant extends string>(
-    ...args:
-      | [props: Omit<IAutoMovieMotionHumanPose.IKeys<Instant>, "phases">]
-      | [
-          context: IAutoMovieMotionHumanActionContext,
-          props: IAutoMovieMotionHumanPose.IKeys<Instant>,
-        ]
-  ):
-    | IAutoMovieMotionHumanPartPoseKeys<Instant>
-    | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    return args.length === 1
-      ? { type: "poseKeys", props: args[0] }
-      : preparePoseKeys<Instant>(args[0], args[1]);
+  ): IAutoMovieMotionHumanPartPoseKeys<Instant> {
+    return { type: "poseKeys", props };
   }
 
   /**
@@ -107,62 +64,6 @@ export namespace AutoMovieMotionHumanPose {
    * @returns The supported body, or the shapes alone when nothing bears them.
    */
   export function exercise<Instant extends string>(
-    props: IAutoMovieMotionHumanPose.IExercise<Instant>,
-  ):
-    | IAutoMovieMotionHumanPartSupport<Instant>
-    | IAutoMovieMotionHumanPartPoseKeys<Instant>;
-
-  /**
-   * Prepare exercise shapes on a prepared clock now: the supported body
-   * through `AutoMovieMotionHumanBase.support`'s fit, or the shapes alone
-   * keyed over the entry when nothing bears them.
-   *
-   * @param context The performer, displayed entry and staged prop readers.
-   * @param props The clock, the shapes and the contacts that bear the body.
-   * @returns The prepared part, or the findings of the support fit or of the
-   *   keys.
-   */
-  export function exercise<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IExerciseOn<Instant>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPreparedPart,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPreparedPart | null
-  >;
-
-  export function exercise<Instant extends string>(
-    first: IAutoMovieMotionHumanPose.IExercise<Instant> | IAutoMovieMotionHumanActionContext,
-    props?: IExerciseOn<Instant>,
-  ):
-    | IAutoMovieMotionHumanPartSupport<Instant>
-    | IAutoMovieMotionHumanPartPoseKeys<Instant>
-    | IAutoMovieResult<
-      IAutoMovieMotionHumanPreparedPart,
-      IAutoMovieMotionError,
-      IAutoMovieMotionHumanPreparedPart | null
-    > {
-    if (props === undefined)
-      return declareExercise(first as IAutoMovieMotionHumanPose.IExercise<Instant>);
-    const context: IAutoMovieMotionHumanActionContext =
-      first as IAutoMovieMotionHumanActionContext;
-    const { phases, ...declared }: IExerciseOn<Instant> = props;
-    const part:
-      | IAutoMovieMotionHumanPartSupport<Instant>
-      | IAutoMovieMotionHumanPartPoseKeys<Instant> = declareExercise(declared);
-    return part.type === "support"
-      ? prepareBaseSupport(context, { ...part.props, phases })
-      : preparePoseKeys(context, { ...part.props, phases });
-  }
-
-  /** `exercise`'s inputs on a prepared clock. */
-  export interface IExerciseOn<Instant extends string>
-    extends IAutoMovieMotionHumanPose.IExercise<Instant> {
-    /** The action clock that names each exercise key and contact boundary. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-  }
-
-  function declareExercise<Instant extends string>(
     props: IAutoMovieMotionHumanPose.IExercise<Instant>,
   ):
     | IAutoMovieMotionHumanPartSupport<Instant>
@@ -197,43 +98,8 @@ export namespace AutoMovieMotionHumanPose {
    */
   export function add<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanPose.IAdd<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartAdd<Instant>;
-
-  /**
-   * Add clinical angles over the posture before them through a window of a
-   * prepared clock now.
-   *
-   * Each bone's `[flexion, abduction, twist]` is added to what the posture
-   * before it holds, weighed by the phases' influence, whose ramps are
-   * minimum-jerk (Flash and Hogan 1985). An angle given as a skill range is
-   * read once at the performer's skill and reported in the part's
-   * `variations`.
-   *
-   * @param context The occurrence's context, whose performer reads a ranged
-   *   angle.
-   * @param props The phases, the window and the angles.
-   * @returns The part, or a `parameter` finding on `end` when it does not
-   *   follow `start`, on `rise` or `fall` when the ramps exceed the window, or
-   *   on `peak` outside 0 to 1.
-   */
-  export function add<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanPose.IAdd<Instant>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
-
-  export function add<Instant extends string>(
-    ...args:
-      | [props: Omit<IAutoMovieMotionHumanPose.IAdd<Instant>, "phases">]
-      | [
-          context: IAutoMovieMotionHumanActionContext,
-          props: IAutoMovieMotionHumanPose.IAdd<Instant>,
-        ]
-  ):
-    | IAutoMovieMotionHumanPartAdd<Instant>
-    | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    return args.length === 1
-      ? { type: "add", props: args[0] }
-      : preparePoseAdd<Instant>(args[0], args[1]);
+  ): IAutoMovieMotionHumanPartAdd<Instant> {
+    return { type: "add", props };
   }
 
   /**
@@ -248,46 +114,8 @@ export namespace AutoMovieMotionHumanPose {
    */
   export function root<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanPose.IKeys<Instant>, "phases" | "channels">,
-  ): IAutoMovieMotionHumanPartPoseKeys<Instant>;
-
-  /**
-   * Place the root rigidly along keys of a prepared clock now, keeping no
-   * plant: a body falling, tipping or carried off its feet.
-   *
-   * Each key is the rig origin's position and the whole body's attitude, in
-   * the root's placement as the act was entered (`frame: "entry"`, the
-   * default) or in the world. Both move through the keys on prepared key
-   * curves (`AutoMovieCoreMotionKeyCurve`), at rest at the first and the last
-   * key unless a key declares a `velocity`, the rotation the short way
-   * between keys. The joints and limb goals stay as the posture before it
-   * holds them.
-   *
-   * @param context The occurrence's context; its entry posture is the `entry`
-   *   frame.
-   * @param props The phases, the keys and the frame.
-   * @returns The fitted part or a `parameter` finding on `keys` for fewer
-   *   than two keys, on `keys[i].time` for an instant not after the one
-   *   before, or on `keys[i].velocity` for a velocity that would turn the path
-   *   back between that key and a neighbour.
-   */
-  export function root<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanPose.IRoot<Instant>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
-
-  export function root<Instant extends string>(
-    ...args:
-      | [props: Omit<IAutoMovieMotionHumanPose.IKeys<Instant>, "phases" | "channels">]
-      | [
-          context: IAutoMovieMotionHumanActionContext,
-          props: IAutoMovieMotionHumanPose.IRoot<Instant>,
-        ]
-  ):
-    | IAutoMovieMotionHumanPartPoseKeys<Instant>
-    | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    return args.length === 1
-      ? { type: "poseKeys", props: { ...args[0], channels: ["root"] } }
-      : preparePoseRoot<Instant>(args[0], args[1]);
+  ): IAutoMovieMotionHumanPartPoseKeys<Instant> {
+    return { type: "poseKeys", props: { ...props, channels: ["root"] } };
   }
 
   /**

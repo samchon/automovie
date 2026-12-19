@@ -1,13 +1,11 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { WardrobeHeadwearPhase } from "./WardrobeHeadwearPhase";
 
 /** Put on a held hat or glasses while the free hand steadies them. */
 export const WARDROBE_HEADWEAR: ReturnType<
   typeof AutoMovieMotionCompiler.human<WardrobeHeadwearPhase, "ready">
-> = prepareBuiltinMotion<WardrobeHeadwearPhase, "ready">(() =>
-  AutoMovieMotionCompiler.human<WardrobeHeadwearPhase, "ready">({
+> = AutoMovieMotionCompiler.human<WardrobeHeadwearPhase, "ready">({
     type: "human",
     timing: { type: "input" },
     base: { type: "entered", props: {} },
@@ -23,5 +21,4 @@ export const WARDROBE_HEADWEAR: ReturnType<
         ],
       }),
     },
-  }),
-);
+  });

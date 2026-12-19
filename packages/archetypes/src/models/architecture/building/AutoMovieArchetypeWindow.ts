@@ -27,6 +27,8 @@ export namespace AutoMovieArchetypeWindow {
   /**
    * Opening width and height, sill height, applicable handle height and linear
    * travel in metres. `swing` is in degrees and mass in kilograms.
+   * `fractureEnergy` is the author's pane calibration in joules, never drawn and
+   * present only when given.
    */
   export type Dimension =
     | "width"
@@ -35,7 +37,8 @@ export namespace AutoMovieArchetypeWindow {
     | "handleHeight"
     | "swing"
     | "travel"
-    | "mass";
+    | "mass"
+    | "fractureEnergy";
 
   /**
    * Required sash kind, optional scene ID, applicable measurements and optional
@@ -95,7 +98,7 @@ export namespace AutoMovieArchetypeWindow {
   /** The three accepted sash kinds in casement, hung and sliding order. */
   export const KINDS: readonly Kind[] = ["casement", "hung", "sliding"];
 
-  /** Units used for window sizes, sash motion and assembled mass. */
+  /** Units used for window sizes, sash motion, assembled mass and pane fracture. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = WINDOW_UNITS;

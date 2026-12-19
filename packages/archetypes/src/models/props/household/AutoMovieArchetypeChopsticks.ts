@@ -8,10 +8,12 @@ export namespace AutoMovieArchetypeChopsticks {
    *
    * The upper stick pivots one third along its shaft around `+X`. It closes
    * through 12 degrees at `pinch`, when both rods meet at the fixed `tips`
-   * socket. The grip stays one third along the lower stick.
+   * socket. The grip stays one third along the lower stick. `index` is the
+   * index pad's contact on the upper stick where it is held, on its side away
+   * from the lower stick, riding `pinch`.
    *
    * @param params Optional scene ID, defaulting to `chopsticks`.
-   * @returns The articulated pair with its grip, hinge and tip contact.
+   * @returns The articulated pair with its grip, hinge, pad and tip contact.
    */
   export function create(
     params: AutoMovieArchetypeChopsticks.IParams | undefined = undefined,
@@ -22,8 +24,11 @@ export namespace AutoMovieArchetypeChopsticks {
     return createChopsticksArchetype(params);
   }
 
-  /** Fixed `grip`, upper-stick `pinch` hinge and fixed `tips` contact socket. */
-  export type Affordance = "pinch" | "grip" | "tips";
+  /**
+   * Fixed `grip`, upper-stick `pinch` hinge, the `index` pad riding it and the
+   * fixed `tips` contact socket.
+   */
+  export type Affordance = "pinch" | "grip" | "index" | "tips";
 
   /** Both rods' length and diameter in metres, and pair mass in kilograms. */
   export type Dimension = "length" | "diameter" | "mass";

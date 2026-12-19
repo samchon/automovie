@@ -86,7 +86,8 @@ export function declarePoloMallet(
         shape: {
           type: "strut",
           radius: POLO_MALLET_CANE / 2,
-          from: { part: null, offset: { y: headDiameter } },
+          // Up from the top of the head's middle.
+          from: { part: "head", axes: "model", offset: { y: radius } },
           to: { part: null, offset: { y: cane } },
         },
       },

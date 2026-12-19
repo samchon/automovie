@@ -42,8 +42,14 @@ export function createWheelServiceHub(
         shape: {
           type: "strut",
           radius: size.pilotRadius,
-          from: { part: null, offset: { y: size.radius } },
-          to: { part: null, offset: { x: size.pilotLength, y: size.radius } },
+          // Out of the flange's face along the axle.
+          from: { part: "flange", align: { y: "max" } },
+          to: {
+            part: "flange",
+            align: { y: "max" },
+            axes: "model",
+            offset: { x: size.pilotLength },
+          },
         },
         color: "#a1abb4",
         surface: "steel",

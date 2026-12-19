@@ -10,4 +10,4 @@ Merges literal edge point, tip point and from above overrides onto the authored 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanMelee.stabOverhand: Composes an overhand knife stab with a point-down reverse grip through Fencing.cut at the point tip; the compiler solves the downward point path. The concrete case `weapon-knife-stab-overhand` in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` exercises `AutoMovieMotionHumanMelee.stabOverhand` through the public motion composition.
+AutoMovieMotionHumanMelee.stabOverhand: Composes an overhand knife stab with a point-down reverse grip through Fencing.cut at the point tip; the compiler solves the downward point path. The feature case `weapon-knife-stab-overhand` in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` stabs overhand with a knife taken by its reverse grip in the right hand at a point 1 m ahead at chest height and requires the knife's point on that point at `stroke` with the hand still gripping it.

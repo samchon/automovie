@@ -17,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { modelRestExtent } from "../../model-rest-geometry/modelRestExtent";
+import { AutoMovieCoreEnvironmentCompiler } from "../../../environment/AutoMovieCoreEnvironmentCompiler";
 import { AutoMovieCoreSpace } from "../../../space/AutoMovieCoreSpace";
 import { buildEnvironmentSolid } from "../buildEnvironmentSolid";
 import { compileEnvironment } from "../compileEnvironment";
@@ -316,7 +317,7 @@ describe("draftEnvironmentLift", (): void => {
         id: "lift",
         content: lift({
           stops: [
-            { id: "cab", at: { type: "local", height: Number.NaN } },
+            { id: "cab", at: { type: "local", height: 0 } },
             { id: "a/b", at: { type: "local", height: 3 } },
           ],
           rest: { stop: "roof", doors: "open" },
@@ -330,7 +331,6 @@ describe("draftEnvironmentLift", (): void => {
       errors.map(({ path }) => path.replace("entries.lift.content.", "")),
       [
         "stops.cab",
-        "stops.cab.at.height",
         "stops.a/b",
         "rest.stop",
         "landing.depth",
@@ -453,35 +453,6 @@ describe("draftEnvironmentLift", (): void => {
       [["entries.lift.content.stops.lobby", "lobby"]],
     );
     assert.match(errors[0]!.reason, /already has a stop "lobby"/);
-  });
-
-  it("refuses unknown stop height and rest door branches", (): void => {
-    const errors = refuse([
-      {
-        id: "lift",
-        content: lift({
-          stops: [
-            { id: "lobby", at: { type: "local", height: 0 } },
-            {
-              id: "roof",
-              at: { type: "world", anchor: "x" } as unknown as {
-                type: "local";
-                height: number;
-              },
-            },
-            { id: "deck", at: { type: "local", height: 3.5 } },
-          ],
-          rest: { stop: "lobby", doors: "ajar" as never },
-        }),
-      },
-    ]);
-    assert.deepEqual(
-      errors.map(({ path, value }) => [path, value]),
-      [
-        ["entries.lift.content.stops.roof.at.type", "world"],
-        ["entries.lift.content.rest.doors", "ajar"],
-      ],
-    );
   });
 
   it("refuses a car aperture without positive size", (): void => {
@@ -796,10 +767,10 @@ function extent(place: IAutoMovieCompiledEnvironment, element: string) {
 function compile(
   entries: IAutoMovieEnvironmentEntry[],
 ): IAutoMovieCompiledEnvironment {
-  const result = compileEnvironment(
-    { id: "yard", entries },
-    createEnvironmentMemory(),
-  );
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries,
+  });
   if (!result.success)
     assert.fail(
       result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
@@ -810,10 +781,10 @@ function compile(
 function refuse(
   entries: IAutoMovieEnvironmentEntry[],
 ): readonly IAutoMovieError[] {
-  const result = compileEnvironment(
-    { id: "yard", entries },
-    createEnvironmentMemory(),
-  );
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries,
+  });
   assert.ok(!result.success);
   return result.errors;
 }

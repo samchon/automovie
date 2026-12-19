@@ -1,11 +1,9 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { HumanToolPhase } from "./HumanToolPhase";
 
 /** Work with a held tool from the entered support, the grip kept throughout. */
 export const TOOL_USE: ReturnType<typeof AutoMovieMotionCompiler.human<HumanToolPhase>> =
-  prepareBuiltinMotion<HumanToolPhase>(() =>
     AutoMovieMotionCompiler.human<HumanToolPhase>({
       type: "human",
       timing: { type: "input" },
@@ -29,5 +27,4 @@ export const TOOL_USE: ReturnType<typeof AutoMovieMotionCompiler.human<HumanTool
           ],
         }),
       },
-    }),
-  );
+    });

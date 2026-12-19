@@ -10,4 +10,4 @@ Spreads the literal STRIKE_ROWS.rearKnee.params leg rear preset onto the authore
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStrike.rearKnee: Composes the rear-knee drive through the knee template with its row preset; the compiler solves the leg path, trunk lean and neck hold. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.lexicon.test.ts` ("strike row %s prepares its named blow and reports the hit events", row `rearKnee`) exercises `AutoMovieMotionHumanStrike.rearKnee` directly and asserts that strike row rearKnee prepares its named blow and reports the hit events.
+AutoMovieMotionHumanStrike.rearKnee: Composes the rear-knee drive through the knee template with its row preset; the compiler solves the leg path, trunk lean and neck hold. The feature case `strike-row-rearKnee` in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` drives it into the abdomen of a partner 0.55 m ahead and requires `launch`, `impact` and `recovered` in that order, the right knee on the abdomen at `impact`, and the right foot off the floor there.

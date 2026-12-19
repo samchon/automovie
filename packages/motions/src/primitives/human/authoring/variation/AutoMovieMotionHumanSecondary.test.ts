@@ -1,9 +1,12 @@
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAffect,
+  IAutoMovieMotionHumanLayerBreath,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
@@ -15,9 +18,15 @@ import { readMotionFinding } from "../../../../internal/test/motions/readMotionF
 import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
 import {
   AutoMovieMotionCompiler,
+  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanSecondary,
 } from "../../../../index";
+
+/** The film seconds breathing is read at, within a five-second stand. */
+const BREATHS: readonly number[] = [1, 1.9, 2.6, 3.3, 3.9];
 
 let body: Awaited<ReturnType<typeof humanFixtureBody>>;
 let context: IAutoMovieMotionHumanActionContext;
@@ -80,6 +89,63 @@ describe("AutoMovieMotionHumanSecondary", () => {
     assert.equal(readMotionFinding(mixed).path, "duration");
     assert.equal(mixed.value?.displays.length, 1);
     assert.equal(mixed.value?.displays[0]?.name, "shiver");
+  });
+
+  test("breath moves the trunk at its rate over a standing performer, changes in a bout of exertion and leaves the planted feet where they stand, and refuses a level, a recovery or an end out of range or a rate that is not positive", () => {
+    const performed = (layers: readonly IAutoMovieMotionHumanLayerBreath[]) => {
+      const film = AutoMovieMotionHumanPerformance.prepare({
+        seed: "breath",
+        performers: [{ subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } }],
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 5 },
+        }).node,
+        layers: { a: layers },
+      });
+      assert.deepEqual(film.success ? [] : film.errors.map(({ axis, reason }) => `${axis}: ${reason}`), []);
+      const bones = film.value!.bones("a");
+      return (bone: "neck" | "leftFoot" | "rightFoot"): readonly IAutoMovieVector3[] =>
+        BREATHS.map((t) => bones(t)[AutoMovieCoreBoneIndex[bone]]!.worldPosition);
+    };
+    const apart = (a: readonly IAutoMovieVector3[], b: readonly IAutoMovieVector3[]): number =>
+      Math.max(...a.map((p, i) => AutoMovieCoreVector3.distance(p, b[i]!)));
+    const still = performed([]);
+    const resting = performed([requireMotionValue(AutoMovieMotionHumanSecondary.breath({ rate: 15 }))]);
+    const quick = performed([requireMotionValue(AutoMovieMotionHumanSecondary.breath({ rate: 30 }))]);
+    const bout = performed([requireMotionValue(AutoMovieMotionHumanSecondary.breath({
+      rate: 15,
+      exertion: [{ end: 4.5, level: 1 }],
+    }))]);
+    const again = performed([requireMotionValue(AutoMovieMotionHumanSecondary.breath({ rate: 15 }))]);
+    const axes = (result: ReturnType<typeof AutoMovieMotionHumanSecondary.breath>): readonly string[] =>
+      result.success ? [] : result.errors.map(({ axis }) => axis);
+    const refused = AutoMovieMotionHumanSecondary.breath({ rate: 0 });
+
+    assert.deepEqual(
+      {
+        feet: (["leftFoot", "rightFoot"] as const).map((foot) => apart(resting(foot), still(foot)) <= AutoMovieCoreFilmTolerance.REFINEMENT),
+        trunk: apart(resting("neck"), still("neck")) > AutoMovieCoreFilmTolerance.REFINEMENT,
+        rate: apart(quick("neck"), resting("neck")) > AutoMovieCoreFilmTolerance.REFINEMENT,
+        bout: apart(bout("neck"), resting("neck")) > AutoMovieCoreFilmTolerance.REFINEMENT,
+        replay: apart(again("neck"), resting("neck")),
+        level: axes(AutoMovieMotionHumanSecondary.breath({ exertion: [{ start: 0, end: 2, level: 1.5 }] })),
+        recovery: axes(AutoMovieMotionHumanSecondary.breath({ exertion: [{ start: 0, end: 2, level: 0.5, recovery: 0 }] })),
+        end: axes(AutoMovieMotionHumanSecondary.breath({ exertion: [{ start: 2, end: 1, level: 0.5 }] })),
+        rest: [axes(refused), refused.value],
+      },
+      {
+        feet: [true, true],
+        trunk: true,
+        rate: true,
+        bout: true,
+        replay: 0,
+        level: ["exertion.level"],
+        recovery: ["exertion.recovery"],
+        end: ["exertion.end"],
+        rest: [["rate"], null],
+      },
+    );
   });
 
   test("declares a limp chain that swings after its accelerating driver and replays deterministically", () => {

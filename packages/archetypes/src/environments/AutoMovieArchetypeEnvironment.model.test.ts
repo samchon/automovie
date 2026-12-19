@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
+import { nclose, vclose } from "@automovie/config";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieEnvironmentModelSourceDeclared,
   IAutoMovieModelDeclaration,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
-import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
-import { AutoMovieArchetypeEnvironmentRide } from "./AutoMovieArchetypeEnvironmentRide";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 
 const DECLARATION: IAutoMovieModelDeclaration = {
@@ -37,17 +38,13 @@ function declared(id: string): IAutoMovieEnvironmentModelSourceDeclared {
 }
 
 describe("AutoMovieArchetypeEnvironment.model", (): void => {
-  test("passes a declared source through and shares its compiled model across entries", (): void => {
-    const one = declared("first");
-    const two = declared("second");
+  test("shares one compiled model across entries of equal declared sources", (): void => {
     const first = requireArchetypeFixture(
-      AutoMovieArchetypeEnvironment.model({ model: one }),
+      AutoMovieArchetypeEnvironment.model({ model: declared("first") }),
     );
     const second = requireArchetypeFixture(
-      AutoMovieArchetypeEnvironment.model({ model: two }),
+      AutoMovieArchetypeEnvironment.model({ model: declared("second") }),
     );
-    assert.deepEqual(first.model, one);
-    assert.deepEqual(second.model, two);
     const place = requireArchetypeFixture(
       AutoMovieArchetypeEnvironment.create({
         id: "site",
@@ -67,38 +64,122 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
     );
   });
 
-  test("keeps a declared source on a prop, a furnished piece and a ride car", (): void => {
-    const source = declared("prop");
-    const prop = AutoMovieArchetypeEnvironmentFurnishing.prop({ model: source });
-    assert.deepEqual(prop.model, source);
-    const room = requireArchetypeFixture(
-      AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
-        room: { width: 3, depth: 3 },
-        pieces: {
-          box: {
-            model: source,
-            place: { kind: "at", at: { x: 0, z: 0 } },
+  test("publishes an authored anchor under its entry, carried by the placement, and a stated prop as a runtime prop", (): void => {
+    const content = requireArchetypeFixture(
+      AutoMovieArchetypeEnvironment.model({
+        model: declared("anchored"),
+        anchors: {
+          top: {
+            translation: { x: 0.1, y: 1, z: -0.2 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
           },
         },
+        prop: { articulation: null },
       }),
     );
-    assert.deepEqual(room.pieces?.[0]?.model, source);
-    const ride = requireArchetypeFixture(
-      AutoMovieArchetypeEnvironmentRide.trackedRide({
-        path: {
-          points: [
-            { x: 0, y: 0, z: 0 },
-            { x: 0, y: 0, z: 10 },
+    const place = requireArchetypeFixture(
+      AutoMovieArchetypeEnvironment.create({
+        id: "site",
+        entries: [
+          {
+            id: "block",
+            place: { offset: { x: 3, y: 0, z: 4 } },
+            content,
+          },
+        ],
+      }),
+    );
+    const top = place.anchors["block/top"]!.translation;
+    assert.ok(
+      nclose(top.x, 3.1, 1e-9) && nclose(top.y, 1, 1e-9) && nclose(top.z, 3.8, 1e-9),
+      JSON.stringify(top),
+    );
+    assert.deepEqual(
+      place.runtime.props.map(({ node }) => node),
+      ["site/block"],
+    );
+  });
+
+  test("stands a stated space with its entry, shifted and turned, and refuses one on a leaning frame", (): void => {
+    const content = requireArchetypeFixture(
+      AutoMovieArchetypeEnvironment.model({
+        model: declared("deck"),
+        space: {
+          id: "deck",
+          surfaces: [
+            {
+              id: "top",
+              kind: "platform",
+              polygon: [
+                { x: 0, y: 0, z: 0 },
+                { x: 2, y: 0, z: 0 },
+                { x: 2, y: 0, z: 1 },
+                { x: 0, y: 0, z: 1 },
+              ],
+              anchor: { x: 0, y: 1, z: 0 },
+            },
           ],
-          join: "straight",
+          walkable: ["top"],
         },
-        car: source,
-        boarding: "boarding",
-        rest: 0,
-        stops: {},
       }),
     );
-    assert.deepEqual(ride.cars[0]?.model, source);
+    const about = (axis: IAutoMovieVector3, degrees: number) =>
+      AutoMovieCoreQuaternion.prepareAxisAngle(axis)(degrees);
+    const place = requireArchetypeFixture(
+      AutoMovieArchetypeEnvironment.create({
+        id: "site",
+        entries: [
+          {
+            id: "deck",
+            place: {
+              offset: { x: 3, y: 0, z: 4 },
+              turn: about({ x: 0, y: 1, z: 0 }, 90),
+            },
+            content,
+          },
+        ],
+      }),
+    );
+    const piece = place.stage.set[0]!;
+    const world = (local: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieCoreVector3.add(
+        piece.position,
+        AutoMovieCoreQuaternion.rotateVector(piece.rotation!, local),
+      );
+    const surfaces = place.stage.space!.surfaces;
+    assert.equal(surfaces.length, 1);
+    const top = surfaces[0]!;
+    assert.deepEqual(place.stage.space!.walkable, [top.id]);
+    const corners = content.space!.surfaces[0]!.polygon;
+    assert.equal(top.polygon.length, corners.length);
+    top.polygon.forEach((vertex, i): void => {
+      const expected = world(corners[i]!);
+      assert.ok(
+        nclose(vertex.x, expected.x, 1e-9) && nclose(vertex.z, expected.z, 1e-9),
+        JSON.stringify([vertex, expected]),
+      );
+    });
+    // The quarter turn carries the deck's +X edge onto world -Z.
+    assert.ok(nclose(top.polygon[1]!.z, 2, 1e-9), JSON.stringify(top.polygon));
+    assert.ok(
+      vclose(top.anchor!, world({ x: 0, y: 1, z: 0 }), 1e-9),
+      JSON.stringify(top.anchor),
+    );
+
+    const leaning = AutoMovieArchetypeEnvironment.create({
+      id: "site",
+      entries: [
+        { id: "deck", place: { turn: about({ x: 1, y: 0, z: 0 }, 10) }, content },
+      ],
+    });
+    assert.ok(!leaning.success);
+    assert.ok(
+      leaning.errors.some(
+        ({ path, reason }) => path.startsWith("entries.deck") && /leans/.test(reason),
+      ),
+      JSON.stringify(leaning.errors),
+    );
   });
 
   test("refuses a scaled authored anchor by its path", (): void => {

@@ -1,6 +1,7 @@
 import type { IAutoMovieInteractionEvent } from "../../../cinematics/IAutoMovieInteractionEvent";
 import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
 import type { IAutoMovieArchetypeError } from "../../../errors/IAutoMovieArchetypeError";
+import type { IAutoMovieConstraintError } from "../../../errors/IAutoMovieConstraintError";
 import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieQuaternion } from "../../../geometry/primitive/IAutoMovieQuaternion";
@@ -11,6 +12,8 @@ import type { IAutoMoviePose } from "../../../pose/IAutoMoviePose";
 import type { IAutoMovieResolvedBones } from "../../../pose/IAutoMovieResolvedBones";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieMotionCondition } from "../../command/movement/IAutoMovieMotionCondition";
+import type { IAutoMovieMotionConditionVerdict } from "../../command/movement/IAutoMovieMotionConditionVerdict";
 import type { IAutoMovieMotionEntityPlan } from "../../entity/prop/IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionEntityReader } from "../../entity/prop/IAutoMovieMotionEntityReader";
 import type { IAutoMovieCheckLegality } from "../../schedule/IAutoMovieCheckLegality";
@@ -755,6 +758,29 @@ export namespace IAutoMovieMotionHumanPerformance {
      * @returns Each window, its mode and the engine's simulation of it.
      */
     simulations?(): readonly IAutoMovieMotionHumanSimulation[];
+
+    /**
+     * Judge a condition on the finished film: where it holds and where it is
+     * broken, read every `step` seconds over its window. It reads performers
+     * and planned entities by subject, and the frame targets an entity reader
+     * resolves: the world, a root, a site, a link, a point along a link, and
+     * offsets, patches, mirrors and turns of these. A footprint not given is
+     * measured on the colliders the film places, a performer's with the props
+     * their bones carry then and an entity's link bodies.
+     *
+     * @param condition The condition.
+     * @param step Seconds between two readings, such as one film frame.
+     * @returns The verdict, or the findings that keep it from being judged:
+     *   a subject the film does not hold, or a target it cannot resolve.
+     */
+    judge?(
+      condition: IAutoMovieMotionCondition,
+      step: number,
+    ): IAutoMovieResult<
+      IAutoMovieMotionConditionVerdict,
+      IAutoMovieConstraintError | IAutoMovieMotionError,
+      null
+    >;
   }
 
   /** Which upper-body regions are supported or carry an admitted prop. */

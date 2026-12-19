@@ -26,7 +26,10 @@ export function replan(
   const dirtyOrder: number[] = [];
   for (const index of ahead) {
     if (dirty.has(index)) dirtyOrder.push(index);
-    else next[index]!.reader = prior[index]!.reader;
+    else {
+      next[index]!.reader = prior[index]!.reader;
+      next[index]!.plan = prior[index]!.plan;
+    }
   }
   if (dirtyOrder.length !== 0) plan(next, dirtyOrder, tracks, []);
   return next;

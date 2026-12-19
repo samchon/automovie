@@ -11,14 +11,14 @@ import type {
 import { admitEnvironmentEntries } from "./admitEnvironmentEntries";
 
 describe("admitEnvironmentEntries", (): void => {
-  it("refuses unsafe names, non-whole seeds, tilted frames and bad places", (): void => {
+  it("refuses unsafe names, non-whole seeds, bad frames and bad places", (): void => {
     const errors: IAutoMovieArchetypeError[] = [];
     const declaration: IAutoMovieEnvironmentDeclaration = {
       id: "yard/ ",
       seed: 1.5,
       frame: {
-        position: { x: 0, y: Number.POSITIVE_INFINITY, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 3 },
       },
       entries: [
         { id: "", content: MASS },
@@ -28,7 +28,7 @@ describe("admitEnvironmentEntries", (): void => {
         {
           id: "bad",
           content: MASS,
-          place: { offset: { x: Number.NaN, y: 0, z: 0 } },
+          place: { turn: { x: 0, y: 0, z: 0, w: 0.5 } },
         },
         { id: "good", content: MASS, place: { offset: { x: 2, y: 0, z: 3 } } },
       ],
@@ -53,7 +53,7 @@ describe("admitEnvironmentEntries", (): void => {
     );
   });
 
-  it("refuses non-unit and non-finite rotations in frames and places", (): void => {
+  it("refuses non-unit rotations in frames and places", (): void => {
     const errors: IAutoMovieArchetypeError[] = [];
     const admitted: readonly IAutoMovieEnvironmentEntry[] =
       admitEnvironmentEntries(
@@ -70,11 +70,6 @@ describe("admitEnvironmentEntries", (): void => {
               content: MASS,
               place: { turn: { x: 0, y: 0, z: 0, w: 2 } },
             },
-            {
-              id: "nan",
-              content: MASS,
-              place: { turn: { x: Number.NaN, y: 0, z: 0, w: 1 } },
-            },
           ],
         },
         errors,
@@ -85,32 +80,9 @@ describe("admitEnvironmentEntries", (): void => {
     );
     assert.deepEqual(
       errors.map(({ path }) => path),
-      [
-        "frame",
-        "entries.scaled.place.turn",
-        "entries.nan.place.turn",
-      ],
+      ["frame", "entries.scaled.place.turn"],
     );
     assert.match(errors[0]!.reason, /unit quaternion/);
-    assert.match(errors[2]!.reason, /finite/);
-
-    const nonFinite: IAutoMovieArchetypeError[] = [];
-    admitEnvironmentEntries(
-      {
-        id: "yard",
-        frame: {
-          position: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: Number.NaN, z: 0, w: 1 },
-        },
-        entries: [{ id: "ok", content: MASS }],
-      },
-      nonFinite,
-    );
-    assert.deepEqual(
-      nonFinite.map(({ path }) => path),
-      ["frame"],
-    );
-    assert.match(nonFinite[0]!.reason, /finite/);
   });
 });
 

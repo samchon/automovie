@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns an IAutoMovieMotionHumanPartWarpEffector declaration { type: "warpEffector", props } or prepares it through src/internal/motion-compiler/path/prepareWarpEffector.ts#prepareWarpEffector over the parts beneath the context.
+Motion primitive. Returns the warpEffector declaration { type: "warpEffector", props }; the Motion compiler's warpEffector operation brings a hand or foot onto its target over the window when AutoMovieMotionCompiler.human compiles the action.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanWarp.effector emits the literal warp declaration or calls the Motion compiler's prepareWarpEffector service with the phases and remaining props; the warp path and mask correction are computed only by the compiler.
+AutoMovieMotionHumanWarp.effector wraps the effector, target, window, frame and mode under the warpEffector tag; it reads no bone and solves no limb.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanWarp.effector declares or prepares an effector warp that lays the wrist path onto its target over the authored window. The public SDK test 'declares and prepares an effector warp that brings the wrist path onto its target' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanWarp.test.ts verifies the declaration, the prepared wrist path reaching the target and return behavior over the window.
+AutoMovieMotionHumanWarp.effector lands a hand or a foot on a target at an instant. The public SDK test packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanWarp.test.ts ("effector declares a warp that brings the wrist onto its target at the landing instant in the world or root frame") compiles a warp of the right wrist to a point offset 8, 4 and 6 cm from where it entered and asserts the shown wrist is within 1 mm of the target at the landing, the left wrist stays within 1 mm of its entry, and the skew mode in the root frame also lands within 1 mm. The test "effector is refused through the compiler for an effector that is no hand or foot" asserts the head is refused on operands[0].props.effector.

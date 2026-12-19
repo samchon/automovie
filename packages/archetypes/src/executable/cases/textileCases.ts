@@ -355,6 +355,58 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
   "textile-parade-banner": paradeBanner(),
   "textile-table-knife": {
     create: () => AutoMovieArchetypeTableKnife.create(),
-    promises: [RESTING, measures("y", "length")],
+    promises: [
+      RESTING,
+      measures("y", "length"),
+      {
+        name: "the blade runs its blade length up from the handle's top",
+        read: {
+          type: "distance",
+          from: { parts: ["handle"], align: { y: "max" } },
+          to: { parts: ["blade"], align: { y: "max" } },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "blade" } },
+        within: 1e-9,
+      },
+      {
+        name: "the cutting edge looks out along +Z",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the cutting edge lies on the blade's +Z edge",
+        read: { type: "distance", from: { at: {} }, to: { site: "face" }, along: "z" },
+        equals: {
+          read: {
+            type: "distance",
+            from: { at: {} },
+            to: { parts: ["blade"], align: { z: "max" } },
+            along: "z",
+          },
+        },
+        within: 1e-9,
+      },
+      {
+        name: "the cutting edge sits at the blade's middle",
+        read: { type: "distance", from: { at: {} }, to: { site: "face" }, along: "y" },
+        equals: {
+          read: {
+            type: "distance",
+            from: { at: {} },
+            to: { parts: ["blade"], align: { y: "center" } },
+            along: "y",
+          },
+        },
+        within: 1e-9,
+      },
+      {
+        name: "the cutting edge runs the blade's length",
+        read: { type: "size", site: "face", of: "length" },
+        equals: { read: { type: "dimension", id: "blade" } },
+        within: 1e-9,
+      },
+    ],
   },
 };

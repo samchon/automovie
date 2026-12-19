@@ -59,6 +59,7 @@ import {
   type IAutoMovieSelectTriangleRegion,
   type IAutoMovieSignedMeshQueryHit,
   type IAutoMovieSignedMeshQueryOptions,
+  type IAutoMovieSpace,
   type IAutoMovieSpatialQueryEntry,
   type IAutoMovieSubdivideSurface,
   type IAutoMovieSubdivisionCage,
@@ -138,6 +139,7 @@ import { planarSegmentsMeet as planarSegmentsMeetImplementation } from "../../in
 import { pointInPlanarRing as pointInPlanarRingImplementation } from "../../internal/planar-intersection/pointInPlanarRing";
 import { realizeGeometryResult as realizeGeometryImplementation } from "../../internal/primitive-meshing/realizeGeometryResult";
 import { tessellate as tessellateImplementation } from "../../internal/primitive-meshing/tessellate";
+import { tessellateSpace as tessellateSpaceImplementation } from "../../internal/primitive-meshing/tessellateSpace";
 import { tessellateSurface as tessellateSurfaceImplementation } from "../../internal/primitive-meshing/tessellateSurface";
 import { tessellateToMesh as tessellateToMeshImplementation } from "../../internal/primitive-meshing/tessellateToMesh";
 import { integrateRadialField as integrateRadialFieldImplementation } from "../../internal/radial-field/integrateRadialField";
@@ -2387,6 +2389,25 @@ export namespace AutoMovieCoreGeometry {
     surface: IAutoMovieSurface,
   ): IAutoMovieTessellation | null {
     return tessellateSurfaceImplementation(surface);
+  }
+
+  /**
+   * Tessellate every support surface of a space, each exactly as
+   * {@link tessellateSurface} draws it alone.
+   *
+   * The surfaces that state one graded rule, whether as one object or as equal
+   * copies read back from a file, share one division of that ground, prepared
+   * once in this call. Draw a whole space through this function rather than
+   * surface by surface.
+   *
+   * @param space Space whose surfaces to draw.
+   * @returns One new indexed mesh per surface in order, or `null` where the
+   *   footprint encloses no area.
+   */
+  export function tessellateSpace(
+    space: IAutoMovieSpace,
+  ): (IAutoMovieTessellation | null)[] {
+    return tessellateSpaceImplementation(space);
   }
 
   /**

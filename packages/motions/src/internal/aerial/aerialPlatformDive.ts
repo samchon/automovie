@@ -9,7 +9,6 @@ import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler"
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanWater } from "../../primitives/human/perform/AutoMovieMotionHumanWater";
 import { JUMP_PUSH_DESCENT } from "../jump/JUMP_PUSH_DESCENT";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { aerialCourse } from "./aerialCourse";
 
 /** Pushes off a platform, meets the water hands first and stops below it. */
@@ -56,8 +55,7 @@ export function aerialPlatformDive(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"push" | "flight" | "waterEntry">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"push" | "flight" | "waterEntry">> =
     AutoMovieMotionCompiler.human<"push" | "flight" | "waterEntry">({
       type: "human",
       timing: { type: "input" },
@@ -67,4 +65,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<"push" | "flight" | "water
         { type: "input", operation: "immersed", index: 2, over: [0, 1] },
       ],
       policy: { decisive: "waterEntry" },
-    }));
+    });

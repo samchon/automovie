@@ -1,10 +1,8 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { FastenPhase } from "./FastenPhase";
 
 /** Fasten on the entered base and blend out from the relax. */
 export const FASTEN: ReturnType<typeof AutoMovieMotionCompiler.human<FastenPhase>> =
-  prepareBuiltinMotion<FastenPhase>(() =>
     AutoMovieMotionCompiler.human<FastenPhase>({
       type: "human",
       timing: { type: "input" },
@@ -23,5 +21,4 @@ export const FASTEN: ReturnType<typeof AutoMovieMotionCompiler.human<FastenPhase
         },
         decisive: "fastened",
       },
-    }),
-  );
+    });

@@ -150,7 +150,7 @@ The `AutoMovieArchetypeHandhold.create` path through `createHandholdArchetype` r
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeHandhold.create` builds an upright pole or a strap loop hanging from an overhead rail; `handholdCases.ts`'s "handhold-pole-70-in" checks the 70 in pole, "handhold-strap-rail-70-in" checks the rail height and strap hanging below it, `handholdStraps.test.ts` checks all six HAPPICH strap drops and masses, and `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeHandhold.create` builds an upright pole or a strap loop hanging from an overhead rail; `handholdCases.ts`'s "handhold-pole-70-in" checks the 70 in pole, "handhold-strap-rail-70-in" checks the rail height and strap hanging below it, `AutoMovieArchetypeHandhold.test.ts` checks that seeded poles keep and span 49 CFR 38.29's 1.25-to-1.5 in diameters, `handholdStraps.test.ts` checks all six HAPPICH strap drops and masses, and `archetypeFamilies.test.ts` checks default, band extrema and refusals.
 
 # src/models/architecture/structure/AutoMovieArchetypeJerseyBarrier.ts#AutoMovieArchetypeJerseyBarrier.create
 
@@ -192,7 +192,7 @@ The `AutoMovieArchetypeLadder.create` path through `createLadderArchetype` reach
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeLadder.create` builds fixed or leaning ladders with numbered rung and rail grips; `buildingAccessCases.ts`'s "ladder-leaning" checks mass, rung contact facing, rail length, rung spacing and width, rail spacing and foot angle, "ladder-fixed" checks top-rung height and plumb rungs, "ladder-of-31-rungs" refuses its upper bound, and `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeLadder.create` builds fixed or leaning ladders with numbered rung and rail grips; `buildingAccessCases.ts`'s "ladder-leaning" checks mass, rung contact facing, rail length, rung spacing and width, rail spacing and foot angle, "ladder-fixed" checks top-rung height and plumb rungs, "ladder-of-31-rungs" refuses its upper bound, `AutoMovieArchetypeLadder.test.ts` checks every rung one spacing above the last, each rail outside the rungs' clear width on its own side, and the refusal of 1, 31 and 2.5 rungs against the whole 2-to-30 band, and `archetypeFamilies.test.ts` checks default, band extrema and refusals.
 
 # src/models/architecture/structure/AutoMovieArchetypeLampPost.ts#AutoMovieArchetypeLampPost.create
 
@@ -248,7 +248,7 @@ The `AutoMovieArchetypePayStation.create` path through `createPayStationArchetyp
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypePayStation.create` builds the parking pay station cabinet with its front and side contacts; `AutoMovieArchetypeMachine.test.ts` checks its wrapper matches `AutoMovieArchetypeMachine.create` for the payStation kind, satisfies shared model laws, exposes the front contact and refuses negative mass, while `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypePayStation.create` builds the parking pay station cabinet with its front and side contacts; `AutoMovieArchetypeMachine.test.ts` checks its wrapper matches `AutoMovieArchetypeMachine.create` for the payStation kind, satisfies shared model laws, exposes the front contact and refuses negative mass, `AutoMovieArchetypePayStation.test.ts` checks the StradaPAL's 1488 mm body on the floor, the 90 mm spacer on it and the 475 by 226 by 379 mm head on the spacer, and the front and side contacts on the body's own faces, while `archetypeFamilies.test.ts` checks default, band extrema and refusals.
 
 # src/models/architecture/structure/AutoMovieArchetypeRamp.ts#AutoMovieArchetypeRamp.create
 
@@ -262,7 +262,7 @@ The `AutoMovieArchetypeRamp.create` path through `createRampArchetype` reaches o
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeRamp.create` builds the straight incline and level top landing with its slope, top and landing contacts; `buildingAccessCases.ts`'s "ramp-slope" checks the 1-in-12 incline angle, top at its rise, landing height and no corner under the floor, "ramp-steeper-than-1-in-12" refuses a steeper slope, and `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeRamp.create` builds the straight incline and level top landing with its slope, top and landing contacts; `buildingAccessCases.ts`'s "ramp-slope" checks the 1-in-12 incline angle, top at its rise, landing height and no corner under the floor, "ramp-steeper-than-1-in-12" refuses a steeper slope, `AutoMovieArchetypeRamp.test.ts` checks the slope contact at mid-incline with its normal square to the rise over the run, the top at the run's end, the incline's upper face in the slope, and the landing standing on the floor from the run's end, level with the rise and ADA 405.7.3's 1525 mm long, and `archetypeFamilies.test.ts` checks default, band extrema and refusals.
 
 # src/models/architecture/structure/AutoMovieArchetypeRopeStanchions.ts#AutoMovieArchetypeRopeStanchions.create
 
@@ -304,7 +304,7 @@ The `AutoMovieArchetypeRoundabout.disc` path through `discRoundaboutArchetype` o
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeRoundabout.disc` compiles the turning disc with four quarter-turn grab bars around the platform; `mountedFixtureCases.ts`'s "roundabout-disc-bars" checks each bar's position and facing, its upright axis, the bar heights and the platform contact, and `listArchetypeCases.test.ts` checks the case's model laws.
+The source function `AutoMovieArchetypeRoundabout.disc` compiles the turning disc with four quarter-turn grab bars around the platform; `mountedFixtureCases.ts`'s "roundabout-disc-bars" checks each bar's position and facing, a quarter turn apart and mirrored round the axis, its upright axis, the bars standing above the platform and level with each other, and the platform contact, the bars' reach and height being provisional construction estimates no source states, and `listArchetypeCases.test.ts` checks the case's model laws.
 
 # src/models/architecture/structure/AutoMovieArchetypeSandbag.ts#AutoMovieArchetypeSandbag.create
 
@@ -346,7 +346,7 @@ The `AutoMovieArchetypeSeesaw.beam` path through `beamSeesawArchetype` only read
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeSeesaw.beam` compiles the rocking beam with opposed seats and four handles; `mountedFixtureCases.ts`'s "seesaw-beam-seats" checks the front and rear seats at 1.2 m either side, their opposed facings and the four handle positions, and `listArchetypeCases.test.ts` checks the case's model laws.
+The source function `AutoMovieArchetypeSeesaw.beam` compiles the rocking beam with opposed seats and four handles; `mountedFixtureCases.ts`'s "seesaw-beam-seats" checks the front seat inboard of the beam's end, ahead of the pivot and above the beam, the rear seat mirroring it, their opposed facings, and the four handles inboard of and above the seats, mirrored and level in pairs, the stations themselves being provisional construction estimates no source states, and `listArchetypeCases.test.ts` checks the case's model laws.
 
 # src/models/architecture/structure/AutoMovieArchetypeSignPost.ts#AutoMovieArchetypeSignPost.create
 

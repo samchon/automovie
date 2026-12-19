@@ -20,6 +20,8 @@ export function declareSocketBayonet(
   const bore: number = LONG_GUN_BARREL_RADIUS + gap;
   const outer: number = 2 * (bore + wall);
   const steel: string = "#8d9096";
+  // The crank's rear end, where the socket's mouth opens.
+  const mouth = { part: "crank", align: { y: "max", z: "min" } } as const;
   return {
     id,
     name: "socket bayonet stage prop",
@@ -79,7 +81,7 @@ export function declareSocketBayonet(
       ).map(
         ([side, reach, inner]) =>
           ({
-            parent: { part: null, offset: { z: -crank }, reach },
+            parent: { ...mouth, reach },
             child: { part: `socket-${side}`, align: { ...inner, y: "max" } },
           }) as const,
       ),
@@ -92,15 +94,15 @@ export function declareSocketBayonet(
       {
         id: "socket",
         kind: "socket",
-        at: { part: null, offset: { z: -crank } },
+        at: mouth,
       },
       {
         id: "handle",
         kind: "handle",
         symmetry: "round",
         at: {
-          part: null,
-          offset: { y: -socket / 2, z: -crank },
+          ...mouth,
+          offset: { y: -socket / 2 },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",

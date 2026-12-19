@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Without a context it returns an `operation` phase length for a trace; with a context it returns the Motion compiler's duration or refusal from `src/internal/motion-compiler/timing/timeHumanTrace.ts#timeHumanTrace`.
+Motion primitive. Returns an IAutoMovieMotionHumanOperationLength naming the trace operation; the Motion compiler measures how long the trace takes at its pace when it times the phase.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The immediate branch emits `{ type: "operation", operation }`; the context branch delegates to the compiler's `timeHumanTrace` service, which computes the path time from the declared path and pace, and only unwraps `timing.value.seconds`. No timing calculation lives in the primitive; the compiler service owns it.
+AutoMovieMotionHumanTrace.length returns { type: "operation", operation } for the given trace; it measures no path and computes no seconds.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanTrace.length: Motion primitive. Without a context it returns an `operation` phase length for a trace; with a context it returns the Motion compiler's duration or refusal from `src/internal/motion-compiler/timing/timeHumanTrace.ts#timeHumanTrace`. The public SDK test `packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.test.ts` ("A held tool") exercises `AutoMovieMotionHumanTrace.length` directly and asserts that A held tool.
+AutoMovieMotionHumanTrace.length makes a phase as long as its trace takes. The public SDK test packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.test.ts ("tool and length declare a held tool's tip drawing the polyline from the stroke's start in the seconds its pace takes") asserts length returns the operation length of the same declaration and that the compiled stroke phase lasts at least 45 mm over 60 mm/s; the test "length gives a longer path a longer phase at the same pace" compiles a clock whose only phase is length(along(...)) and asserts a polyline extended by 30 mm ends later than the original.

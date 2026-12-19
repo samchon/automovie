@@ -6,7 +6,7 @@ Dispatches the authored dance kind to danceTurn for spin and underarm turns or d
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-dance only switches on the literal figure kind; danceFigure and danceTurn build beat phases through the Phases.beatSequence primitive, footwork or support declarations, pose keys, optional gesture strokes and cuts, then compile through performLayered with prepareBuiltinMotion; the compiler solves every footfall, sway, turn and pose.
+dance only switches on the literal figure kind; danceFigure and danceTurn build beat phases through the Phases.beatSequence primitive, footwork or support declarations, pose keys, optional gesture strokes and cuts, then bind them through performLayered to one of its module-constant compiled compositions; the compiler solves every footfall, sway, turn and pose.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

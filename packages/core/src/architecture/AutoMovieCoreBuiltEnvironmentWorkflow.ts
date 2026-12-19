@@ -51,9 +51,11 @@ export namespace AutoMovieCoreBuiltEnvironmentWorkflow {
    * Report a closed region an inside test cannot be run against.
    *
    * The authored contract requires non-negligible area and a simple ring; an
-   * even-odd interpretation of self-crossing rings is outside it. A doubled
-   * signed area of magnitude at most `AutoMovieCoreBuiltPlanarEpsilon` (1e-9)
-   * gets one `range` finding. Otherwise a self-crossing/touching ring gets one
+   * even-odd interpretation of self-crossing rings is outside it. A ring whose
+   * every triangle fanned from its first corner lies on a line, by the bound
+   * build123d's `_circle` puts on three points (twice the area at most 1e-12
+   * times the square of the longer side from the first), gets one `range`
+   * finding. Otherwise a self-crossing/touching ring gets one
    * `type` finding, at `path`.
    *
    * @param region Closed ring to judge; for an opening, its arc-bounding hull.

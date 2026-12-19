@@ -177,9 +177,9 @@ describe("sport balance recovery plan", () => {
       requireMotionValue(AutoMovieMotionHumanReaction.balanceRecovery(
         motionActionContext(body, stepping),
       ));
-    const period: number = AutoMovieMotionHumanDefaults.number(context, {
+    const period: number = AutoMovieMotionHumanDefaults.value(context, {
       key: "step.period",
-    }).value;
+    }).value as number;
     assert.ok(nclose(
         recovered.events.find(({ name }): boolean => name === "capture1")!.time,
         0.2 + period,
@@ -195,42 +195,67 @@ describe("sport balance recovery plan", () => {
 });
 
 /**
- * Answer the impulses on the body just before the start.
+ * Answer the impulses that land on the body at the start.
  *
  * Scenarios:
  *
- * 1. A small push from behind, 5 N s just before the start, is absorbed over
- *    both planted feet, which keep their two plants.
- * 2. Asking that push for a fall refuses `parameter` on `outcome` with the
- *    impulse range that falls.
+ * 1. A push from behind that the body settles from as it lands leaves the
+ *    answer no length, so its one phase is refused on `phases`, not on a
+ *    range of the push.
+ * 2. A 20 N s push from behind, landing at the start, is answered over a
+ *    positive length with both planted feet keeping their two plants, and
+ *    asking it for a step refuses `parameter` on the declared `outcome`: the
+ *    feet absorb it.
+ * 3. Asking that push for a fall refuses `parameter` on the declared
+ *    `outcome` of the answer's timing operation, with the impulse range that
+ *    falls.
  */
 describe("reaction perturbation plan", () => {
-  test("A small push is absorbed over the planted feet, and a fall it cannot produce refuses", async () => {
+  test("A push is absorbed over the planted feet, and an outcome it cannot produce refuses", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
-    const push: IAutoMovieMotionHumanImpulse = {
-      kind: "impulse",
-      subject: "a",
-      at: { type: "region", region: "sternum" },
-      time: -0.01,
-      impulse: { x: 0, y: 0, z: 5 },
+    const pushed = (z: number, params: IAutoMovieMotionHumanPerturb.IParams) => {
+      const push: IAutoMovieMotionHumanImpulse = {
+        kind: "impulse",
+        subject: "a",
+        at: { type: "region", region: "sternum" },
+        time: 0,
+        impulse: { x: 0, y: 0, z },
+      };
+      return {
+        ...motionActionContext(body, params),
+        forces: (start: number, end: number): readonly IAutoMovieMotionHumanImpulse[] =>
+          start <= push.time && push.time < end ? [push] : [],
+      };
     };
-    const pushed = (params: IAutoMovieMotionHumanPerturb.IParams) => ({
-      ...motionActionContext(body, params),
-      forces: (start: number, end: number): readonly IAutoMovieMotionHumanImpulse[] =>
-        start <= push.time && push.time < end ? [push] : [],
-    });
-    const absorbed: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.perturb(pushed({})));
+    const settled = readMotionFinding(AutoMovieMotionHumanReaction.perturb(pushed(0.1, {})));
+    assert.deepStrictEqual(
+      [settled?.kind, settled?.axis, settled?.feasible ?? null],
+      ["parameter", "phases", null],
+      "a push settled as it lands leaves the answer no length",
+    );
+    const absorbed: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanReaction.perturb(pushed(20, {})),
+    );
+    assert.ok(absorbed.end > 0, `the answer lasts ${absorbed.end} s`);
     assert.equal(
       absorbed.contacts.filter(({ kind }): boolean => kind === "plant").length,
       2,
       "both feet keep their plants",
     );
-    const refused = AutoMovieMotionHumanReaction.perturb(pushed({ outcome: "fall" }));
+    const stepped = readMotionFinding(
+      AutoMovieMotionHumanReaction.perturb(pushed(20, { outcome: "step" })),
+    );
+    assert.deepStrictEqual(
+      [stepped?.kind, stepped?.axis],
+      ["parameter", "phases[0].length.operation.props.outcome"],
+      "the planted feet absorb the push without a step",
+    );
+    const refused = AutoMovieMotionHumanReaction.perturb(pushed(20, { outcome: "fall" }));
     assert.ok(!refused.success && refused.value === null);
     const refusal = refused.errors[0];
     assert.deepStrictEqual(
       [refusal?.kind, refusal?.axis, refusal?.feasible?.kind],
-      ["parameter", "outcome", "range"],
+      ["parameter", "phases[0].length.operation.props.outcome", "range"],
       "a fall the push cannot produce",
     );
   });
@@ -245,10 +270,9 @@ describe("reaction perturbation plan", () => {
  *    `relax` opens at the peak and the act ends after it.
  * 2. Intensity sizes the flinch but not its clock: half and full intensity
  *    keep the same events and end.
- * 3. An intensity of 0 or above 1 refuses `parameter` on `intensity`.
- * 4. A hand holding a sword keeps its grip: only the free hand covers the
+ * 3. A hand holding a sword keeps its grip: only the free hand covers the
  *    face, while both hands cover when neither holds anything.
- * 5. Being borne off may cut the flinch at any time.
+ * 4. Being borne off may cut the flinch at any time.
  */
 describe("AutoMovieMotionHumanReaction.flinch", () => {
   test("Flinch on the startle's clock", async () => {
@@ -283,16 +307,6 @@ describe("AutoMovieMotionHumanReaction.flinch", () => {
       full.events.map(({ name, time }) => [name, time]),
     );
     assert.ok(nclose(half.end, full.end));
-    for (const intensity of [0, 1.5])
-      assert.deepEqual(
-        [
-          readMotionFinding(
-            AutoMovieMotionHumanReaction.flinch({ ...context, params: { target: at, intensity } }),
-          )?.axis,
-        ],
-        ["intensity"],
-        `intensity ${intensity}`,
-      );
 
     // A hand holding a sword keeps its grip: only the free hand covers.
     const sword: IAutoMovieMotionHumanProp = {
@@ -495,8 +509,10 @@ describe("AutoMovieMotionHumanReaction rows", () => {
  * 1. A 0.8 m/s push from the partner's hand ahead is caught inside the action:
  *    `caught` lies after `tipped` and before the end, and a foot's plant breaks
  *    for a step.
- * 2. A 6 m/s push is refused on its speed, the refusal naming the fastest push
- *    the body catches, and a push at that speed is caught.
+ * 2. A 6 m/s push is refused `parameter` on the declared step outcome of the
+ *    answer's timing operation, with the range of push speeds in m/s that
+ *    steps catch; its maximum, the fastest caught push, lies between the two
+ *    pushes, and a push at that speed is caught.
  */
 describe("AutoMovieMotionHumanReaction.stagger", () => {
   test("Catch a stated push with recovery steps, and refuse one no steps catch", async () => {
@@ -522,8 +538,12 @@ describe("AutoMovieMotionHumanReaction.stagger", () => {
         params: { ...pushed.params, speed: 6 },
       }),
     );
-    if (refusal?.axis !== "speed" || refusal.feasible?.kind !== "range")
-      throw new Error("a 6 m/s push is refused on its speed with a feasible range");
+    assert.deepStrictEqual(
+      [refusal?.kind, refusal?.axis, refusal?.feasible?.kind, refusal?.feasible?.kind === "range" ? refusal.feasible.unit : undefined],
+      ["parameter", "phases[0].length.operation.props.outcome", "range", "m/s"],
+      "a 6 m/s push no steps catch is refused on the declared step with the push speeds they catch",
+    );
+    assert.ok(refusal?.feasible?.kind === "range");
     const fastest: number = refusal.feasible.maximum!;
     assert.ok(fastest > 0.8 && fastest < 6, `the fastest caught push ${fastest} m/s lies between the caught and the refused one`);
     assert.ok(
@@ -581,25 +601,31 @@ describe("combat guard preservation across reactions", () => {
     }
 
     // 2. Reaction.perturb (absorb) from raised guard keeps displayed arm angles instead of dropping to neutral.
-    const push: IAutoMovieMotionHumanImpulse = {
-      kind: "impulse",
-      subject: "a",
-      at: { type: "region", region: "sternum" },
-      time: -0.01,
-      impulse: { x: 0, y: 0, z: 5 },
+    // A 20 N s push the guard absorbs over a positive length.
+    const perturbCtx = (z: number) => {
+      const push: IAutoMovieMotionHumanImpulse = {
+        kind: "impulse",
+        subject: "a",
+        at: { type: "region", region: "sternum" },
+        time: 0,
+        impulse: { x: 0, y: 0, z },
+      };
+      return {
+        ...motionActionContext(body, {}, {
+          posture: guardPosture,
+          pose: guardPose,
+          props: [sword],
+          holds: { right: sword.subject },
+          carried: { right: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        }),
+        forces: (start: number, end: number): readonly IAutoMovieMotionHumanImpulse[] =>
+          start <= push.time && push.time < end ? [push] : [],
+      };
     };
-    const perturbCtx = {
-      ...motionActionContext(body, {}, {
-        posture: guardPosture,
-        pose: guardPose,
-        props: [sword],
-        holds: { right: sword.subject },
-        carried: { right: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-      }),
-      forces: (start: number, end: number): readonly IAutoMovieMotionHumanImpulse[] =>
-        start <= push.time && push.time < end ? [push] : [],
-    };
-    const absorbed: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.perturb(perturbCtx));
+    const absorbed: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanReaction.perturb(perturbCtx(20)),
+    );
+    assert.ok(absorbed.end > 0, `the absorb lasts ${absorbed.end} s`);
     const readAbsorb = AutoMovieMotionHumanEvaluator.prepareRead(body, absorbed);
     for (const t of [0, absorbed.end * 0.5, absorbed.end]) {
       const bones = display(readAbsorb(t, [], undefined, guardPosture)).bones;

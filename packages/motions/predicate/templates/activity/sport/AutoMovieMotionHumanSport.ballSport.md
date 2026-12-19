@@ -10,4 +10,4 @@ Switches on the authored kind and forwards the param fields with literal kind an
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanSport.ballSport: Composes the chosen team ball skill by delegating to the court pass, court ball, contest, racket stroke or team skill template; the compiler solves the skill. The concrete case `team-ball-dribble` in `packages/motions/src/executable/cases/ballSportCases.ts` exercises `AutoMovieMotionHumanSport.ballSport` through the public motion composition.
+AutoMovieMotionHumanSport.ballSport: Composes the chosen team ball skill by delegating to the court pass, court ball, contest, racket stroke or team skill template; the compiler solves the skill. It promises the chosen team skill as a stroke that ends standing. The feature cases `sport-ball-dig`, `sport-ball-set` and `sport-ball-throwIn` in `packages/motions/src/executable/cases/feature/sportFeatures.ts` play each skill without a ball and require `ready`, `strokeStart`, `stroke`, `strokeEnd` and `relax` in that order and a standing end.

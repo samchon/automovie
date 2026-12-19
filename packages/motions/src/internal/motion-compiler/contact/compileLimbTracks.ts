@@ -25,8 +25,8 @@ import { guardLimbData } from "./guardLimbData";
  * another limb or a caller's own continuation workspace keeps its own demand.
  * Each fit still admits its goal and checks its own clearance and contacts.
  *
- * The preparation owns the readers. Its weak pose keys retain no abandoned
- * candidates, and no reader is published in the resulting curves.
+ * The preparation owns the readers and the poses it issued, and no reader is
+ * published in the resulting curves.
  */
 export function compileLimbTracks(
   body: IAutoMovieMotionHumanBody,
@@ -41,7 +41,7 @@ export function compileLimbTracks(
     body,
     body.skeleton.bones,
   );
-  const issued: WeakSet<IAutoMoviePose> = new WeakSet();
+  const issued: Set<IAutoMoviePose> = new Set();
   const readers: Partial<Record<AutoMovieHumanLimb, Project>> = {};
   const opening: ReturnType<typeof bindLimbOpening> = bindLimbOpening(body);
 
@@ -69,7 +69,14 @@ export function compileLimbTracks(
   }
 
   function bind(limb: AutoMovieHumanLimb, project: Project): Project {
-    const geometry: WeakMap<IAutoMoviePose, IGeometry> = new WeakMap();
+    // A Drake system declares one cache entry per value, and each context
+    // holds that entry's value, recomputed once a prerequisite's ticket
+    // changes (drake a09e1934, BSD-3-Clause,
+    // `multibody/inverse_kinematics/differential_inverse_kinematics_system.cc`,
+    // `plant_context_cache`). Here a pose this preparation issued is the
+    // context: the limb's reader holds the geometry fitted on each, with the
+    // check that its data still hold, for as long as the preparation lives.
+    const geometry: Map<IAutoMoviePose, IGeometry> = new Map();
     return (...args: Parameters<Project>): IAutoMovieSeededChainFit => {
       const [base, goal, placed, rival, near, supplied]: Parameters<Project> = args;
       if (supplied !== undefined || near !== undefined || rival !== undefined ||

@@ -50,9 +50,9 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "a hand closes round a 6 cm barrel",
-        read: { type: "extent", along: "x" },
-        equals: 0.06,
+        name: "a hand closes round the barrel's whole width; the width is a construction estimate no source states",
+        read: { type: "size", site: "grip", of: "aperture" },
+        equals: { read: { type: "extent", parts: ["barrel"], along: "x" } },
         within: 1e-9,
       },
     ],
@@ -82,7 +82,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
       measures("y", "thickness"),
       measures("z", "length"),
       {
-        name: "the near pinch is 2 cm in from the near edge",
+        name: "the near pinch is 2 cm in from the near edge, as the facade states",
         read: {
           type: "distance",
           from: { site: "grip" },
@@ -104,14 +104,14 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING,
       {
-        name: "the canvas is centred 1.35 m above the floor",
+        name: "the canvas is centred its stated centre height above the floor",
         read: {
           type: "distance",
           from: { at: {} },
           to: { site: "canvas" },
           along: "y",
         },
-        equals: 1.35,
+        equals: { read: { type: "dimension", id: "centre" } },
         within: 1e-9,
       },
     ],

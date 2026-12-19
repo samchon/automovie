@@ -6,7 +6,7 @@ Holds a two-hand ledge hang through ledgeHang, which declares a support operatio
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-ledgeHang maps the authored grip frames to literal support contacts and compiles through prepareBuiltinMotion with LEDGE_HANG_CUTS; the compiler keeps both grips and the hanging body, with no contact or pose calculation in the helper.
+ledgeHang maps the authored grip frames to literal support contacts and binds them to its module-constant AutoMovieMotionCompiler.human composition with LEDGE_HANG_CUTS; the compiler keeps both grips and the hanging body, with no contact or pose calculation in the helper.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

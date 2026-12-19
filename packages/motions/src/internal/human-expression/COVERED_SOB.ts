@@ -1,5 +1,4 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { CLUTCH_REACH } from "./CLUTCH_REACH";
 import { CLUTCH_RETURN } from "./CLUTCH_RETURN";
 import { RELEASE_CUTS } from "./RELEASE_CUTS";
@@ -10,8 +9,7 @@ import { RELEASE_CUTS } from "./RELEASE_CUTS";
  */
 export const COVERED_SOB: ReturnType<
   typeof AutoMovieMotionCompiler.human<"prepare" | "cover" | "release">
-> = prepareBuiltinMotion<"prepare" | "cover" | "release">(() =>
-  AutoMovieMotionCompiler.human<"prepare" | "cover" | "release">({
+> = AutoMovieMotionCompiler.human<"prepare" | "cover" | "release">({
     type: "human",
     timing: {
       type: "sequence",
@@ -55,5 +53,4 @@ export const COVERED_SOB: ReturnType<
       { type: "input", operation: "reachFace", index: 0, over: [0, 1] },
     ],
     policy: { family: "cry", decisive: "cover", interrupts: RELEASE_CUTS },
-  }),
-);
+  });

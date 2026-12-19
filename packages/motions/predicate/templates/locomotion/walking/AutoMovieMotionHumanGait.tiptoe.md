@@ -6,7 +6,7 @@ Forwards the walk action through performTravel with the declared tiptoe travel a
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-tiptoe builds literal gait options from the authored params and the cited HUMAN_GAIT_SNEAK data with the toe-first heel angle, then declareWalk and performTravel only create floor targets and compile the composition through prepareBuiltinMotion.
+tiptoe builds literal gait options from the authored params and the cited HUMAN_GAIT_SNEAK data with the toe-first heel angle, then declareWalk and performTravel only create floor targets and bind them to performTravel's module-constant AutoMovieMotionCompiler.human composition.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

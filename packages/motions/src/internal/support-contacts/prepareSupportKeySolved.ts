@@ -80,7 +80,9 @@ export function prepareSupportKeySolved(
     prepareHumanFitVariablesVector(variables);
   const directFloor: ReturnType<typeof prepareDirectFloorSupport> =
     prepareDirectFloorSupport(body, variables, vector, pairs, bodyShapes);
-  const displayed: WeakMap<RegExp, boolean> = new WeakMap();
+  // Whether the body bears colliders on a form's bones, read once per pattern
+  // and held by this solver for as long as it lives.
+  const displayed: Map<RegExp, boolean> = new Map();
   function bears(pattern: RegExp): boolean {
     // Stateful expressions supplied by a custom form consume lastIndex.
     const stable: boolean = !pattern.global && !pattern.sticky;

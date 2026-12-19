@@ -61,8 +61,14 @@ export function createWheelServiceWrench(
         shape: {
           type: "strut",
           radius: 0.013,
-          from: { part: null, offset: { x: elbow } },
-          to: { part: null, offset: { x: elbow, y: 0.25 } },
+          // Up from the extension's end.
+          from: { part: "extension", align: { y: "max" } },
+          to: {
+            part: "extension",
+            align: { y: "max" },
+            axes: "model",
+            offset: { y: 0.25 },
+          },
           round: true,
         },
         color: "#455261",
@@ -88,8 +94,10 @@ export function createWheelServiceWrench(
         kind: "handle",
         materialPart: "bar",
         at: {
-          part: null,
-          offset: { x: elbow, y: 0.185 },
+          part: "extension",
+          align: { y: "max" },
+          axes: "model",
+          offset: { y: 0.185 },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",

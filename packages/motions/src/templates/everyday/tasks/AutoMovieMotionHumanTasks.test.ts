@@ -315,7 +315,7 @@ describe("tasks work craft plans", () => {
         const result: StrokeResult = row.prepare("unheld");
         assert.ok(!result.success && result.value !== null);
         const finding: IAutoMovieMotionError = readMotionFinding(result);
-        assert.deepEqual([finding.kind, finding.axis], ["affordance", row.digits ? "prop" : "effector.prop"]);
+        assert.deepEqual([finding.kind, finding.axis], ["affordance", "groups[1][0].props.effector.prop"]);
         assert.deepEqual(result.value.events, []);
         assert.deepEqual(result.value.inputs, []);
         owners(result.value, row.name === "knit" ? ["leftHand:resting"] : []);
@@ -328,7 +328,7 @@ describe("tasks work craft plans", () => {
             ...context,
             params: { ...bandage, site: "absent" },
           }),
-        ), ["affordance", "effector.site"], "an unavailable roll site refuses");
+        ), ["affordance", "groups[1][0].props.effector.site"], "an unavailable roll site refuses");
       assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.hoeBed> =>
           AutoMovieMotionHumanTasks.hoeBed({
             ...context,
@@ -377,7 +377,7 @@ describe("tasks work craft plans", () => {
           ...context,
           params: { ...params, side: "left" },
         }),
-      ), ["affordance", "prop"], "the other hand lacks custody");
+      ), ["affordance", "groups[2][0].props.prop"], "the other hand lacks custody");
   }
 
   /** Verify two independent role plans share the same rigid load course. */
@@ -512,13 +512,13 @@ describe("tasks work craft plans", () => {
             ],
           },
         }),
-      ), ["affordance", "holders[1].site"], "the carry refuses an unavailable site on the rear role");
+      ), ["affordance", "groups[1][0].props.holders[1].site"], "the carry refuses an unavailable site on the rear role");
     assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.carryWorkLoad> =>
         AutoMovieMotionHumanTasks.carryWorkLoad({
           ...front,
           params: { ...params, travelSeconds: 0 },
         }),
-      ), ["parameter", "path[1].time"], "the carry refuses when the load has no time between its two poses");
+      ), ["parameter", "groups[1][0].props.path[1].time"], "the carry refuses when the load has no time between its two poses");
   }
 
   /** The underbody reach preserves the entry support and uses the free arm. */
@@ -579,7 +579,7 @@ describe("tasks work craft plans", () => {
           entry: { ...lying.entry, holds: { right: "tool" } },
           params,
         }),
-      ), ["affordance", "side"], "an occupied hand cannot reach for the panel");
+      ), ["affordance", "require.free[0]"], "an occupied hand cannot reach for the panel");
   }
 
   /**
@@ -690,7 +690,7 @@ describe("tasks work craft plans", () => {
           params: { ...response, depth: 0 },
         }),
     );
-    assert.deepEqual([declined.kind, declined.axis], ["parameter", "depth"], "zero depth refuses");
+    assert.deepEqual([declined.kind, declined.axis], ["parameter", "groups[0][0].props.depth"], "zero depth refuses");
   }
 
   interface IToolFixture {

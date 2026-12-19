@@ -18,17 +18,21 @@ function placed(
   };
 }
 
-/** A slender tool running from its butt at the origin to its working tip. */
+/**
+ * A slender tool running from its butt at the origin to its working tip, held
+ * over the run of its grip from the butt.
+ */
 function craft(
   kind: AutoMovieArchetypeCraftTool.Kind,
-  held: number,
   ...more: IArchetypePromise[]
 ): IArchetypeCase {
   return {
     create: () => AutoMovieArchetypeCraftTool.create({ kind }),
     promises: [
       placed("tip", "z", { equals: { read: { type: "dimension", id: "length" } } }),
-      placed("grip", "z", { equals: held / 2 }),
+      placed("grip", "z", {
+        equals: { read: { type: "size", site: "grip", of: "length" }, times: 0.5 },
+      }),
       {
         name: "the tool reaches its length from butt to tip",
         read: { type: "extent", along: "z" },
@@ -48,7 +52,7 @@ function footwear(
     create: () => AutoMovieArchetypeStageFootwear.create(params),
     promises: [
       {
-        name: "the heel seat is the clear length behind the opening's toe end",
+        name: "the heel seat is the clear length behind the opening's toe end, 15 mm ahead of the heel wall as the facade states",
         read: {
           type: "distance",
           from: { site: "wear" },
@@ -56,6 +60,17 @@ function footwear(
           along: "z",
         },
         equals: { read: { type: "dimension", id: "length" }, plus: -0.015 },
+        within: 1e-9,
+      },
+      {
+        name: "the heel holds pinch the walls on the heel seat's line",
+        read: {
+          type: "distance",
+          from: { site: "wear" },
+          to: { site: "heelLeft" },
+          along: "z",
+        },
+        equals: 0,
         within: 1e-9,
       },
       {
@@ -74,12 +89,12 @@ function footwear(
 
 /** The facts of hand craft tools and worn footwear props. */
 export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
-  "craft-paintbrush": craft("paintbrush", 0.12),
-  "craft-baton": craft("baton", 0.04),
-  "craft-needle": craft("needle", 0.01),
+  "craft-paintbrush": craft("paintbrush"),
+  "craft-baton": craft("baton"),
+  "craft-needle": craft("needle"),
   "craft-knitting-needle": craft(
     "knittingNeedle",
-    0.1,
+    // The facade states the stitch flat 2 cm behind the tip.
     placed("stitch", "z", {
       equals: { read: { type: "dimension", id: "length" }, plus: -0.02 },
     }),

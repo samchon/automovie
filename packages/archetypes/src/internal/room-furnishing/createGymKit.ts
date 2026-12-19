@@ -1,6 +1,7 @@
 import type { IAutoMovieModel } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { declareModelSource } from "../environment-declaration/declareModelSource";
 import { createBenchArchetype } from "../load-models/createBenchArchetype";
 import { createDumbbellArchetype } from "../load-models/createDumbbellArchetype";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
@@ -8,7 +9,6 @@ import { requireStockArchetype } from "../seeded-parameters/requireStockArchetyp
 import type { FurnishingResult } from "./FurnishingResult";
 import { declareFurnishing } from "./declareFurnishing";
 import { furnishingAisle } from "./furnishingAisle";
-import { furnishingSource } from "./furnishingSource";
 
 /**
  * Furnish a room with bench and free-weight stations.
@@ -48,17 +48,17 @@ export function createGymKit(
         pieces: [
           {
             id: "bench",
-            model: furnishingSource(bench),
+            model: declareModelSource(bench),
             relation: { type: "at", at: { x: 0, z: 0 } },
           },
           {
             id: "dumbbell-left",
-            model: furnishingSource(dumbbell),
+            model: declareModelSource(dumbbell),
             relation: { type: "beside", piece: "bench", side: "left" },
           },
           {
             id: "dumbbell-right",
-            model: furnishingSource(dumbbell),
+            model: declareModelSource(dumbbell),
             relation: { type: "beside", piece: "bench", side: "right" },
           },
         ],

@@ -163,6 +163,7 @@ export function drawTerrain(
     })),
   };
 
+  /** The ground and its triangles, divided once for every area drawn in it. */
   function divide(): IGroundDrawing | null {
     try {
       return prepareGroundTriangles(rule);

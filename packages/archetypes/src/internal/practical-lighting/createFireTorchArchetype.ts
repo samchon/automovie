@@ -28,6 +28,7 @@ export function createFireTorchArchetype(
     },
     { length, headDiameter },
   );
+  const top = { part: "shaft", align: { y: "max" } } as const;
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "fire torch",
@@ -48,8 +49,8 @@ export function createFireTorchArchetype(
         shape: {
           type: "strut",
           radius: 0.5 * headDiameter,
-          from: { part: null, offset: { y: held } },
-          to: { part: null, offset: { y: length } },
+          from: { ...top, offset: { y: -headDiameter } },
+          to: top,
         },
         color: "#3a3330",
       },
@@ -60,8 +61,7 @@ export function createFireTorchArchetype(
         kind: "handle",
         symmetry: "round",
         at: {
-          part: null,
-          offset: { y: 0.5 * length },
+          part: "shaft",
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",
@@ -72,7 +72,7 @@ export function createFireTorchArchetype(
         id: "light",
         kind: "socket",
         direction: "along",
-        at: { part: null, offset: { y: length } },
+        at: top,
       },
     ],
     physics: { mass, material: "composite", acoustic: "wood" },

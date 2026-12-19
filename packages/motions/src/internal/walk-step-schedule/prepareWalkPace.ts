@@ -50,7 +50,9 @@ import { walkPaceIntegral } from "./walkPaceIntegral";
  * set by its path plans its period from its cruising step: the longest step
  * where its cruise holds the asked speed, else the step at which the cruise
  * crosses it, one bracketed root, so a way the whole steps divide into
- * shorter ones is crossed at a quicker cadence, not a slower speed.
+ * shorter ones is crossed at a quicker cadence, not a slower speed. A way so
+ * short that its ramps leave no whole step to cruise keeps the pace's own
+ * cadence and is walked slower.
  *
  * Parameter props: The distance in metres, the number of steps, the longest
  * step in metres, the asked speed in m/s, the swing in step periods, and the
@@ -60,11 +62,17 @@ import { walkPaceIntegral } from "./walkPaceIntegral";
 export function prepareWalkPace(
   props: IAutoMovieMotionHumanWalkPace.IProps & IWalkPaceProps,
 ): IWalkPace {
-  const pace: IWalkPace = paceAt(props, props.longest);
+  const own: IPaced = paceAt(props, props.longest);
+  const pace: IWalkPace = own.pace;
+  // The cruise's speed is a step's: its stride over its period. A way whose
+  // ramps leave no whole step to cruise walks no step at that speed, so it
+  // keeps the pace's own cadence and is walked slower, as the contract states
+  // (`IAutoMovieMotionHumanWalkPace`, Lee, Lishman and Thomson 1982).
   if (
     props.travel !== undefined ||
     props.called === true ||
-    props.distance <= WALK_PACE_FLOOR
+    props.distance <= WALK_PACE_FLOOR ||
+    !own.cruises
   )
     return pace;
   // The cruise falls as the planned step grows: the period grows with the
@@ -91,15 +99,15 @@ export function prepareWalkPace(
     near = far;
     nearExcess = farExcess;
     far = grows ? far * 2 : far / 2;
-    farExcess = excess(paceAt(props, far));
+    farExcess = excess(paceAt(props, far).pace);
   }
-  if (farExcess > 0 === grows) return paceAt(props, far);
+  if (farExcess > 0 === grows) return paceAt(props, far).pace;
   const [low, high]: readonly [number, number] = grows
     ? [near, far]
     : [far, near];
   const crossing: AutoMovieCoreMath.IBracketedCrossingResult =
     AutoMovieCoreMath.bracketedCrossing({
-      f: (step: number): number => excess(paceAt(props, step)),
+      f: (step: number): number => excess(paceAt(props, step).pace),
       past: (residual: number): boolean => residual <= 0,
       low,
       high,
@@ -108,7 +116,13 @@ export function prepareWalkPace(
         : { low: farExcess, high: nearExcess },
       tolerance: WALK_PACE_SETTLED * props.longest,
     });
-  return paceAt(props, crossing.high);
+  return paceAt(props, crossing.high).pace;
+}
+
+/** A timing, and whether its ramps leave it a whole step to cruise. */
+interface IPaced {
+  readonly pace: IWalkPace;
+  readonly cruises: boolean;
 }
 
 /*
@@ -117,7 +131,7 @@ export function prepareWalkPace(
 function paceAt(
   props: IAutoMovieMotionHumanWalkPace.IProps & IWalkPaceProps,
   step: number,
-): IWalkPace {
+): IPaced {
   // The first toe-off at a period: a standing start's initiation, or a
   // gait in stride's next footfall one period after the standing foot's
   // stance began, `stride` seconds before the start.
@@ -289,13 +303,16 @@ function paceAt(
     return speed * (rise + cruise + fall) + carried;
   }
   return {
-    steps: n,
-    period: T,
-    swing,
-    last,
-    first,
-    front,
-    stride: speed * T,
-    progress,
+    pace: {
+      steps: n,
+      period: T,
+      swing,
+      last,
+      first,
+      front,
+      stride: speed * T,
+      progress,
+    },
+    cruises: last - (accel + decel) >= T,
   };
 }

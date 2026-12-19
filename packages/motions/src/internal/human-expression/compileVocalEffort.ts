@@ -5,7 +5,6 @@ import type {
 
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import type { AutoMovieMotionHumanExpression } from "../../templates/everyday/tasks/AutoMovieMotionHumanExpression";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { IHumanVocalEffort } from "./IHumanVocalEffort";
 import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
 import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
@@ -21,7 +20,6 @@ export function compileVocalEffort(
 ) => ReturnType<ReturnType<typeof AutoMovieMotionCompiler.human<string, string>>> {
   type Phase = "prepare" | "voice" | "recover";
   const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<Phase>> =
-    prepareBuiltinMotion<Phase>(() =>
       AutoMovieMotionCompiler.human<Phase>({
         type: "human",
         timing: {
@@ -49,8 +47,7 @@ export function compileVocalEffort(
           ...strokes,
         ],
         policy: { family, decisive: "voice" },
-      }),
-    );
+      });
   return (
     context: IAutoMovieMotionHumanActionContext,
     hold?: number,

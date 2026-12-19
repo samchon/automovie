@@ -8,7 +8,7 @@ import { findBuildingWalls } from "./findBuildingWalls";
 import { planBuildingStorey } from "./planBuildingStorey";
 
 describe("findBuildingWalls", (): void => {
-  it("binds a reference to its edge and refuses non-finite edge coordinates", (): void => {
+  it("binds a reference to its edge and refuses an edge on no wall", (): void => {
     const findings: IEnvironmentFinding[] = [];
     const plan = planBuildingStorey(
       level(),
@@ -43,10 +43,7 @@ describe("findBuildingWalls", (): void => {
         {
           from: "a",
           to: null,
-          edge: {
-            from: { x: Number.NaN, z: 0 },
-            to: { x: 4, z: Number.POSITIVE_INFINITY },
-          },
+          edge: { from: { x: 0, z: 1 }, to: { x: 4, z: 1 } },
         },
         "opening.wall",
         (finding) => findings.push(finding),
@@ -55,7 +52,7 @@ describe("findBuildingWalls", (): void => {
     );
     assert.deepEqual(
       findings.map(({ axis }) => axis),
-      ["opening.wall.edge.from.x", "opening.wall.edge.to.z"],
+      ["opening.wall"],
     );
   });
 });

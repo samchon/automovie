@@ -135,7 +135,8 @@ export function declareLongGun(
         child: { part: "stock", align: { z: "min" } },
       },
       {
-        parent: { part: null, offset: { z: breech } },
+        // The receiver ends where the barrel starts.
+        parent: rear,
         child: { part: "receiver", align: { z: "max" } },
       },
       {

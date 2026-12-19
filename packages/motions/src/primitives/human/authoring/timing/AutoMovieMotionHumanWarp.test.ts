@@ -1,11 +1,12 @@
 import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -13,7 +14,6 @@ import { beforeAll, describe, test } from "vitest";
 
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";
-import { readMotionFinding } from "../../../../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
 import {
   AutoMovieMotionCompiler,
@@ -24,6 +24,8 @@ import {
 } from "../../../../index";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+type Instant = "start" | "travel" | "land" | "end";
 
 function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
   return {
@@ -41,54 +43,30 @@ beforeAll(async (): Promise<void> => {
   context = motionActionContext(await humanFixtureBody("m-average"), {});
 });
 
-function timingPhases() {
-  return AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "travel", length: 0.5, fixed: true },
-      { name: "land", length: 0.5, fixed: true },
-    ],
-  });
-}
-
-function compilePart(part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPrepared {
-  const prepare = AutoMovieMotionCompiler.human<"travel" | "land">({
-    type: "human",
-    timing: {
-      type: "sequence",
-      props: {
-        phases: [
-          { name: "travel", length: 0.5, fixed: true },
-          { name: "land", length: 0.5, fixed: true },
-        ],
-      },
-    },
-    base: { type: "prepared", index: 0 },
-    parts: [],
-    policy: {},
-  });
-  return requireMotionValue(prepare(context, { parts: [part] }));
-}
-
+/** Compile one declared warp as the base of a one-second action. */
 function compileDeclared(
   operation: "warpRoot" | "warpEffector",
-  operand: IAutoMovieMotionHumanOperand<"start" | "travel" | "land" | "end">,
-): IAutoMovieMotionHumanPrepared {
-  const prepare = AutoMovieMotionCompiler.human<"start" | "travel" | "land" | "end">({
+  operand: IAutoMovieMotionHumanOperand<Instant>,
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+  return AutoMovieMotionCompiler.human<"travel" | "land">({
     type: "human",
-    timing: {
-      type: "sequence",
-      props: {
-        phases: [
-          { name: "travel", length: 0.5, fixed: true },
-          { name: "land", length: 0.5, fixed: true },
-        ],
-      },
-    },
+    timing: AutoMovieMotionHumanPhases.sequenceResult({
+      phases: [
+        { name: "travel", length: 0.5, fixed: true },
+        { name: "land", length: 0.5, fixed: true },
+      ],
+    }),
     base: { type: "input", operation, index: 0 },
     parts: [],
     policy: {},
-  });
-  return requireMotionValue(prepare(context, { operands: [operand] }));
+  })(context, { operands: [operand] });
+}
+
+function refusal(result: IAutoMovieResult<unknown, IAutoMovieMotionError, unknown>): IAutoMovieMotionError {
+  assert.ok(!result.success);
+  const finding: IAutoMovieMotionError | undefined = result.errors[0];
+  assert.ok(finding !== undefined);
+  return finding;
 }
 
 function readPosture(
@@ -104,130 +82,97 @@ function readPosture(
 }
 
 describe("AutoMovieMotionHumanWarp", () => {
-  test("declares and prepares a root warp that lands the root on its target over the window", () => {
-    const phases = requireMotionValue(timingPhases());
-    const target = AutoMovieCoreVector3.add(
-      context.entry.posture.root,
-      { x: 0.25, y: 0, z: 0 },
-    );
-    const declared = AutoMovieMotionHumanWarp.root<"start" | "travel" | "land" | "end">({
+  test("root declares a warp that lands the root on its target at the landing instant, by displacement or skew, and holds it", () => {
+    const target = AutoMovieCoreVector3.add(context.entry.posture.root, { x: 0.25, y: 0, z: 0 });
+    const declared = AutoMovieMotionHumanWarp.root<Instant>({
       target: world(target),
       start: "start",
       time: "land",
     });
-    const motion = compileDeclared("warpRoot", declared);
-    const read = (seconds: number) => readPosture(motion, seconds);
-    const before = read(0).root;
-    const landed = read(0.5).root;
-    const after = read(1).root;
-    assert.ok(AutoMovieCoreVector3.distance(before, context.entry.posture.root) < 1e-6);
-    assert.ok(AutoMovieCoreVector3.distance(landed, target) < 1e-3, `${JSON.stringify(landed)}`);
-    assert.ok(AutoMovieCoreVector3.distance(after, target) < 1e-3);
-    const direct = requireMotionValue(
-      AutoMovieMotionHumanWarp.root(context, {
-        phases,
-        target: world(target),
-        start: "start",
-        time: "land",
-        mode: "skew",
-      }),
-    );
-    const skew = compilePart(direct);
+    assert.equal(declared.type, "warpRoot");
+    const motion = requireMotionValue(compileDeclared("warpRoot", declared));
+    assert.ok(AutoMovieCoreVector3.distance(readPosture(motion, 0).root, context.entry.posture.root) < 1e-6);
+    assert.ok(AutoMovieCoreVector3.distance(readPosture(motion, 0.5).root, target) < 1e-3);
+    assert.ok(AutoMovieCoreVector3.distance(readPosture(motion, 1).root, target) < 1e-3);
+    // Halfway through the window the root is strictly between entry and target.
+    const halfway: number = readPosture(motion, 0.25).root.x - context.entry.posture.root.x;
+    assert.ok(halfway > 0 && halfway < 0.25);
+    const skew = requireMotionValue(compileDeclared("warpRoot", AutoMovieMotionHumanWarp.root<Instant>({
+      target: world(target),
+      start: "start",
+      time: "land",
+      mode: "skew",
+    })));
     assert.ok(AutoMovieCoreVector3.distance(readPosture(skew, 0.5).root, target) < 1e-3);
-    const masked = requireMotionValue(
-      AutoMovieMotionHumanWarp.root(context, {
-        phases,
-        target: world(target),
-        start: "start",
-        time: "land",
-          mask: { translation: { x: 0, y: 0, z: 0 } },
-      }),
-    );
-    assert.ok(AutoMovieCoreVector3.distance(readPosture(compilePart(masked), 0.5).root, context.entry.posture.root) < 1e-6);
-    const invalidWindow = AutoMovieMotionHumanWarp.root(context, {
-      phases,
+    const again = requireMotionValue(compileDeclared("warpRoot", declared));
+    assert.deepEqual(readPosture(again, 0.25), readPosture(motion, 0.25));
+  });
+
+  test("root's mask weighs the axes: a zero translation mask leaves the root where it entered", () => {
+    const target = AutoMovieCoreVector3.add(context.entry.posture.root, { x: 0.25, y: 0, z: 0 });
+    const masked = requireMotionValue(compileDeclared("warpRoot", AutoMovieMotionHumanWarp.root<Instant>({
+      target: world(target),
+      start: "start",
+      time: "land",
+      mask: { translation: { x: 0, y: 0, z: 0 } },
+    })));
+    assert.ok(AutoMovieCoreVector3.distance(readPosture(masked, 0.5).root, context.entry.posture.root) < 1e-6);
+  });
+
+  test("root is refused through the compiler for a landing before the window opens and a mask weight outside 0 to 1", () => {
+    const target = AutoMovieCoreVector3.add(context.entry.posture.root, { x: 0.25, y: 0, z: 0 });
+    const window = refusal(compileDeclared("warpRoot", AutoMovieMotionHumanWarp.root<Instant>({
       target: world(target),
       start: "travel",
       time: "start",
-    });
-    assert.ok(!invalidWindow.success);
-    assert.equal(readMotionFinding(invalidWindow).path, "warpRoot.props.time");
-    assert.equal(invalidWindow.value, null);
-    const invalidMask = AutoMovieMotionHumanWarp.root(context, {
-      phases,
+    })));
+    // The compiler addresses a declared input by its operand.
+    assert.equal(window.path, "operands[0].props.time");
+    const mask = refusal(compileDeclared("warpRoot", AutoMovieMotionHumanWarp.root<Instant>({
       target: world(target),
       start: "start",
       time: "land",
       mask: { translation: { x: 1.5, y: 0, z: 0 } },
-    });
-    assert.ok(!invalidMask.success);
-    assert.equal(readMotionFinding(invalidMask).path, "warpRoot.props.mask.translation.x");
+    })));
+    assert.equal(mask.path, "operands[0].props.mask.translation.x");
   });
 
-  test("declares and prepares an effector warp that brings the wrist path onto its target", () => {
-    const phases = requireMotionValue(timingPhases());
+  test("effector declares a warp that brings the wrist onto its target at the landing instant in the world or root frame", () => {
     const display = AutoMovieMotionHumanPosture.prepareDisplay(context.body);
-    const entry = display(context.entry.posture);
-    const wrist = context.body.poseResolution.resolveMap(entry)[AutoMovieCoreBoneIndex.rightHand]!
-      .worldPosition;
-    const target = AutoMovieCoreVector3.add(wrist, { x: 0.08, y: 0.04, z: 0.06 });
-    const declared = AutoMovieMotionHumanWarp.effector<"start" | "travel" | "land" | "end">({
+    const wristOf = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+      context.body.poseResolution.resolveMap(display(posture))[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+    const target = AutoMovieCoreVector3.add(wristOf(context.entry.posture), { x: 0.08, y: 0.04, z: 0.06 });
+    const declared = AutoMovieMotionHumanWarp.effector<Instant>({
       effector: { type: "hand", side: "right", surface: "wrist" },
       target: world(target),
       start: "start",
       time: "land",
     });
-    const motion = compileDeclared("warpEffector", declared);
-    const posture = readPosture(motion, 0.5);
-    const bones = context.body.poseResolution.resolveMap(display(posture));
-    const reached = bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
-    assert.ok(AutoMovieCoreVector3.distance(reached, target) < 1e-3, `${JSON.stringify(reached)}`);
-    const direct = requireMotionValue(
-      AutoMovieMotionHumanWarp.effector(context, {
-        phases,
-        effector: { type: "hand", side: "right", surface: "wrist" },
-        target: world(target),
-        start: "start",
-        time: "land",
-        mode: "skew",
-        frame: "root",
-      }),
-    );
-    const directMotion = compilePart(direct);
-    const directPosture = readPosture(directMotion, 0.5);
-    const directBones = context.body.poseResolution.resolveMap(display(directPosture));
-    assert.ok(
-      AutoMovieCoreVector3.distance(
-        directBones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
-        target,
-      ) < 1e-3,
-    );
-    const again = compilePart(requireMotionValue(
-      AutoMovieMotionHumanWarp.effector(context, {
-        phases,
-        effector: { type: "hand", side: "right", surface: "wrist" },
-        target: world(target),
-        start: "start",
-        time: "land",
-      }),
-    ));
-    assert.ok(
-      AutoMovieCoreVector3.distance(
-        context.body.poseResolution.resolveMap(display(readPosture(again, 0.5)))[
-          AutoMovieCoreBoneIndex.rightHand
-        ]!.worldPosition,
-        target,
-      ) < 1e-3,
-    );
-    const invalidEffector = AutoMovieMotionHumanWarp.effector(context, {
-      phases,
-      effector: { type: "head" },
+    assert.equal(declared.type, "warpEffector");
+    const motion = requireMotionValue(compileDeclared("warpEffector", declared));
+    assert.ok(AutoMovieCoreVector3.distance(wristOf(readPosture(motion, 0.5)), target) < 1e-3);
+    // The other wrist keeps its entry place.
+    const leftOf = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+      context.body.poseResolution.resolveMap(display(posture))[AutoMovieCoreBoneIndex.leftHand]!.worldPosition;
+    assert.ok(AutoMovieCoreVector3.distance(leftOf(readPosture(motion, 0.5)), leftOf(context.entry.posture)) < 1e-3);
+    const skewed = requireMotionValue(compileDeclared("warpEffector", AutoMovieMotionHumanWarp.effector<Instant>({
+      effector: { type: "hand", side: "right", surface: "wrist" },
       target: world(target),
       start: "start",
       time: "land",
-    });
-    assert.ok(!invalidEffector.success);
-    assert.equal(readMotionFinding(invalidEffector).path, "warpEffector.props.effector");
-    assert.equal(invalidEffector.value, null);
+      mode: "skew",
+      frame: "root",
+    })));
+    assert.ok(AutoMovieCoreVector3.distance(wristOf(readPosture(skewed, 0.5)), target) < 1e-3);
+  });
+
+  test("effector is refused through the compiler for an effector that is no hand or foot", () => {
+    const finding = refusal(compileDeclared("warpEffector", AutoMovieMotionHumanWarp.effector<Instant>({
+      effector: { type: "head" },
+      target: world({ x: 0, y: 1.6, z: 0.3 }),
+      start: "start",
+      time: "land",
+    })));
+    assert.equal(finding.path, "operands[0].props.effector");
   });
 });

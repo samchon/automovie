@@ -364,7 +364,7 @@ describe("AutoMovieMotionHumanWardrobe", () => {
       }),
     );
     assert.equal(missing.kind, "affordance");
-    assert.equal(missing.path, "mechanism.travel");
+    assert.equal(missing.path, "operands[0].props.mechanism.travel");
     const supporting = readMotionFinding(
       AutoMovieMotionHumanWardrobe.wardrobe({
         ...context,

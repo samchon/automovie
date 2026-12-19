@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. It resolves a prop's explicit site reader or the site reader supplied by its articulation provider; the Motion compiler's film service selects the reader for articulated props.
+Motion primitive. It hands the prop's articulation provider and site reader to the compiler entry point `AutoMovieMotionObjectCompiler.articulateSite`. That entry point selects the reader the film reads an articulated prop's sites with, and the primitive returns it unchanged.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It calls `src/internal/motion-compiler/film/readObjectArticulateSite.ts#readObjectArticulateSite`, which solely reads `prop.articulateSite ?? prop.articulate?.site`. No transform, pose or geometry is computed.
+AutoMovieMotionHumanObject.articulateSite only forwards the prop to `AutoMovieMotionObjectCompiler.articulateSite`; it computes no transform, pose or geometry.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanObject.articulateSite: Motion primitive. It resolves a prop's explicit site reader or the site reader supplied by its articulation provider; the Motion compiler's film service selects the reader for articulated props. The public SDK test `packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts` ("object articulateSite selects the explicit reader before the articulation site") exercises `AutoMovieMotionHumanObject.articulateSite` directly and asserts that object articulateSite selects the explicit reader before the articulation site.
+AutoMovieMotionHumanObject.articulateSite returns the prop's explicit site reader when it has one, the articulation provider's site reader otherwise, and none for a prop with neither. The public SDK test "object articulateSite selects the explicit reader before the articulation site" in `packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts` checks each of these three cases by the identity of the returned reader.

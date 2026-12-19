@@ -10,7 +10,7 @@ The implementation of `AutoMovieArchetypeBugle.create` reaches only `createBugle
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBugle.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `pocketCases.ts` case "pocket-bugle" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeBugle.create` builds a valveless bugle that lies on its side on the bell's rim. `pocketCases.ts` case "pocket-bugle" checks that, with no parameters, the bugle rests at height zero and its extent along y equals its `bell` dimension. `AutoMovieArchetypeInstrument.test.ts` checks that `AutoMovieArchetypeInstrument.create({ kind: "bugle" })` builds the same body from seeds 1 and 7.
 
 # src/models/music/AutoMovieArchetypeGuitar.ts#AutoMovieArchetypeGuitar.create
 
@@ -24,7 +24,7 @@ The `AutoMovieArchetypeGuitar.create` has no body work beyond `createGuitarArche
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeGuitar.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `instrumentCases.ts` case "instrument-guitar" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeGuitar.create` builds a fretted guitar whose string and fret contacts follow its scale. `instrumentCases.ts` case "instrument-guitar" checks that the guitar weighs its mass dimension, that an outer string is the scale long plus its slant and leans from the neck's line by under a degree, and that the high string lies on the -Z edge. It also checks that the twelfth fret's contact lies the equal-temperament distance below the first, and that each fret's contact lies midway between that fret and the one before it.
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.create
 
@@ -38,7 +38,7 @@ Around `AutoMovieArchetypeInstrument.create`, the path through `createInstrument
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeInstrument.create` replays the selected instrument kind through its canonical producer and returns the admitted model or independent authored input findings; `instrumentCases.ts` case "instrument-dispatch-violin" checks the violin kind's mass and string spread, `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals, and the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeInstrument.create` selects the instrument family by `kind`. `AutoMovieArchetypeInstrument.test.ts` checks that the piano, guitar, violin, side drum and bugle, at seeds 1 and 7, each build the same measured body as their own family. It also checks that every kind's banded dimension at twice its maximum is refused with a finding that names it, that every kind weighs the mass it drew and draws the same dimensions again from the same seed, that a guitar keeps an author's scale, and that a guitar given the piano's key height is refused with a finding naming `keyHeight`. `instrumentCases.ts` case "instrument-dispatch-violin" checks that the selected violin weighs its mass dimension and its first and fourth strings lie apart across the neck.
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createCymbal
 
@@ -52,7 +52,7 @@ For `AutoMovieArchetypeInstrument.createCymbal`, the `createCymbalImplementation
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeInstrument.createCymbal` builds the fixed 16-inch crash cymbal on a straight tripod stand with its scene ID option; `instrumentCases.ts` case "instrument-cymbal" checks the stand rests on the floor, the plate diameter and 0.85 m top height, the upward rim edge and the raised bell, and the common case checker verifies the model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeInstrument.createCymbal` builds the fixed 16-inch crash cymbal on a tripod stand, taking only a scene ID. `AutoMovieArchetypeInstrument.test.ts` checks that the plate spans 16 in and rests on the mast's top of a stand on the floor, its height being a scenic setting no source states, and carries the given id "crash". It also checks that the rim's edge contact lies 8 in out along -Z and that the bell sits centred and higher, both facing up, and that the shared model laws hold. `instrumentCases.ts` case "instrument-cymbal" checks the same plate, stand, edge and bell from its readings.
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createDrumstick
 
@@ -66,7 +66,7 @@ The implementation of `AutoMovieArchetypeInstrument.createDrumstick` reaches onl
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeInstrument.createDrumstick` builds the fixed 5A wooden drumstick along +Y from its butt with its scene ID option; `instrumentCases.ts` case "instrument-drumstick" checks its 16-inch length, butt at the origin, grip and bead face, and the common case checker verifies the model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeInstrument.createDrumstick` builds the fixed 5A wooden drumstick along +Y from its butt, taking only a scene ID. `AutoMovieArchetypeInstrument.test.ts` checks a 16-inch length starting at the origin, a 0.565 in shaft and a 50 g mass. It also checks that the face contact sits at the bead's +Z extreme, that the grip shares the face's z, and that the shared model laws hold. `instrumentCases.ts` case "instrument-drumstick" checks the length from the butt and the bead's face looking out along +Z.
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createViolinBow
 
@@ -80,7 +80,7 @@ The `AutoMovieArchetypeInstrument.createViolinBow` has no body work beyond `crea
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeInstrument.createViolinBow` builds the fixed full-size violin bow along +X with its scene ID option and hair bottom contacts; `instrumentCases.ts` case "instrument-violin-bow" checks its 745 mm length, 61 g mass and downward hair contacts, and the common case checker verifies the model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeInstrument.createViolinBow` builds the fixed full-size violin bow along +X, taking only a scene ID. `AutoMovieArchetypeInstrument.test.ts` checks a 0.745 m length, a 0.649 m hair ribbon and a 61 g mass. It also checks that the `hairFrog` and `hairTip` contacts sit at the ribbon's two ends facing down, that the grip lies within 0.1 m of the frog, and that the shared model laws hold. `instrumentCases.ts` case "instrument-violin-bow" checks the same length, mass and downward hair contacts from its readings.
 
 # src/models/music/AutoMovieArchetypeMicrophone.ts#AutoMovieArchetypeMicrophone.create
 
@@ -94,7 +94,7 @@ Around `AutoMovieArchetypeMicrophone.create`, the path through `createMicrophone
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeMicrophone.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `swungCases.ts` case "swung-handheld-microphone" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeMicrophone.create` builds a microphone of the chosen kind. `swungCases.ts` case "swung-handheld-microphone" builds the `handheld` kind and checks that the singing tip lies one microphone length from the tail. `AutoMovieArchetypeMicrophone.test.ts` checks that the handheld lies on the floor at its head and tail diameters, its handle and grille together one length long, and that the grip sits at the handle's middle, as long as the handle and as wide; that the boom stand stands on three legs on the floor, one straight back from the boom and the front two mirrored, each foot on the spread's circle; and that the height slider raises the upper tube, the boom and the clip from the lowest height to the highest while the lower tube stays, the clip on the boom's end. It sweeps 200 seeds and checks that the handheld's measured length, head, tail and weight and the stand's measured lowest and highest clip height, boom reach and weight cover their stated `BANDS`, and that a handheld length beyond its band is refused naming it. `archetypeFamilies.test.ts` checks that each banded dimension at its band's extremes builds and outside its band is refused.
 
 # src/models/music/AutoMovieArchetypeSideDrum.ts#AutoMovieArchetypeSideDrum.create
 
@@ -108,7 +108,7 @@ For `AutoMovieArchetypeSideDrum.create`, the `createSideDrumArchetype(params, se
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSideDrum.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `instrumentCases.ts` case "instrument-side-drum" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSideDrum.create` builds a side drum whose batter head is struck from above. `instrumentCases.ts` case "instrument-side-drum" checks that the drum weighs its mass dimension and that the batter head's face looks up. `AutoMovieArchetypeInstrument.test.ts` checks that `AutoMovieArchetypeInstrument.create({ kind: "sideDrum" })` builds the same body from seeds 1 and 7.
 
 # src/models/music/AutoMovieArchetypeUprightPiano.ts#AutoMovieArchetypeUprightPiano.create
 
@@ -136,7 +136,7 @@ The `AutoMovieArchetypeViolin.create` has no body work beyond `createViolinArche
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeViolin.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `instrumentCases.ts` case "instrument-violin" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeViolin.create` builds a four-string violin strung over its neck. `instrumentCases.ts` case "instrument-violin" checks that the violin weighs its mass dimension, that an outer string is the scale long plus its slant, and that the first and fourth strings lie apart across the neck.
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.uprightPiano
 
@@ -150,7 +150,7 @@ The `AutoMovieArchetypeInstrument.IProducers.uprightPiano` signature contains no
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeInstrument.IProducers.uprightPiano` types the `uprightPiano` producer selector and resolves at run time to `AutoMovieArchetypeUprightPiano.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; the public SDK test `AutoMovieArchetypeUprightPiano.test.ts` exercises its public behavior; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals.
+The `AutoMovieArchetypeInstrument.IProducers.uprightPiano` names `AutoMovieArchetypeUprightPiano.create` as the upright piano's producer. `AutoMovieArchetypeInstrument.test.ts` checks that `AutoMovieArchetypeInstrument.create({ kind: "uprightPiano" })` builds the same body as that producer from seeds 1 and 7, and refuses each piano band at twice its maximum. `AutoMovieArchetypeUprightPiano.test.ts` checks the producer's 88 key sites from bass at -X to treble at +X.
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.guitar
 
@@ -164,7 +164,7 @@ The `AutoMovieArchetypeInstrument.IProducers.guitar` member has no implementatio
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeInstrument.IProducers.guitar` types the `guitar` producer selector and resolves at run time to `AutoMovieArchetypeGuitar.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `instrumentCases.ts` case "instrument-guitar" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeInstrument.IProducers.guitar` names `AutoMovieArchetypeGuitar.create` as the guitar's producer. `AutoMovieArchetypeInstrument.test.ts` checks that `AutoMovieArchetypeInstrument.create({ kind: "guitar" })` builds the same body as that producer from seeds 1 and 7. `instrumentCases.ts` case "instrument-guitar" checks the producer's equal-temperament fret contacts.
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.violin
 
@@ -178,7 +178,7 @@ The `AutoMovieArchetypeInstrument.IProducers.violin` member is callable type met
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeInstrument.IProducers.violin` types the `violin` producer selector and resolves at run time to `AutoMovieArchetypeViolin.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `instrumentCases.ts` case "instrument-violin" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeInstrument.IProducers.violin` names `AutoMovieArchetypeViolin.create` as the violin's producer. `AutoMovieArchetypeInstrument.test.ts` checks that `AutoMovieArchetypeInstrument.create({ kind: "violin" })` builds the same body as that producer from seeds 1 and 7. `instrumentCases.ts` case "instrument-dispatch-violin" checks the selected violin's mass and string spread.
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.sideDrum
 
@@ -192,7 +192,7 @@ The `AutoMovieArchetypeInstrument.IProducers.sideDrum` declaration adds only an 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeInstrument.IProducers.sideDrum` types the `sideDrum` producer selector and resolves at run time to `AutoMovieArchetypeSideDrum.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `instrumentCases.ts` case "instrument-side-drum" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeInstrument.IProducers.sideDrum` names `AutoMovieArchetypeSideDrum.create` as the side drum's producer. `AutoMovieArchetypeInstrument.test.ts` checks that the selector's `sideDrum` kind builds the same body as that producer from seeds 1 and 7 and refuses each side-drum band at twice its maximum. `instrumentCases.ts` case "instrument-side-drum" checks the producer's upward batter head.
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.bugle
 
@@ -206,4 +206,4 @@ The `AutoMovieArchetypeInstrument.IProducers.bugle` member has no body, and its 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeInstrument.IProducers.bugle` types the `bugle` producer selector and resolves at run time to `AutoMovieArchetypeBugle.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `pocketCases.ts` case "pocket-bugle" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeInstrument` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeInstrument.IProducers.bugle` names `AutoMovieArchetypeBugle.create` as the bugle's producer. `AutoMovieArchetypeInstrument.test.ts` checks that the selector's `bugle` kind builds the same body as that producer from seeds 1 and 7 and refuses each bugle band at twice its maximum. `pocketCases.ts` case "pocket-bugle" checks the producer's bugle resting on its bell's rim.

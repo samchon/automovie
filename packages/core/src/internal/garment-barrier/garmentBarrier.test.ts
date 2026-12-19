@@ -6,7 +6,6 @@ import { advanceGarmentPair } from "./advanceGarmentPair";
 import { classifyGarmentPair } from "./classifyGarmentPair";
 import { differentiateGarmentCross } from "./differentiateGarmentCross";
 import { differentiateGarmentPair } from "./differentiateGarmentPair";
-import { garmentEdgeEdgeTime, garmentPointTriangleTime } from "./garmentPairCcd";
 import { measureGarmentPair } from "./measureGarmentPair";
 import { prepareGarmentBarrier } from "./prepareGarmentBarrier";
 import { projectSemidefinite } from "./projectSemidefinite";
@@ -211,73 +210,24 @@ describe("garmentBarrier", () => {
     assert.equal(barrier.energy([{ ...pair, offset: 0.3 }], points), 0);
   });
 
-  it("finds triangle edge and collinear segment contacts, and lets a sliding pair pass", () => {
-    const point: readonly number[] = [0.5, -0.5, 0.1, 0, 0, 0, 1, 0, 0, 0, 1, 0];
-    const cross: readonly number[] = [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-    const start: number = Math.hypot(0, 0.5, 0.1);
-    const target: number = 0.1 + 0.1 * (start - 0.1);
-    const reach: number = 0.5 - Math.sqrt(target * target - 0.01);
-    assert.ok(nclose(advanceGarmentPair(false, FIRST, point, cross, 0.1, 1), reach, 1e-6));
-    const left: readonly number[] = [0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0];
-    const slide: readonly number[] = [0, 0, 0, 0, 0, 0, -2, 0, 0, -2, 0, 0];
-    const gap: number = 1 - (0.1 + 0.1 * (1 - 0.1));
-    assert.ok(nclose(advanceGarmentPair(true, FIRST, left, slide, 0.1, 1), gap / 2, 1e-6));
-    const near: readonly number[] = [0.2, 0.100000001, 0.2, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-    const along: readonly number[] = [0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-    assert.equal(advanceGarmentPair(false, FIRST, near, along, 0.1, 1), 1);
-  });
-
-  it("keeps equality contacts at tangencies and endpoints", () => {
-    // A point path tangent to the vertex at the origin: distance^2 = 1/2 + (t-1/2)^2.
-    const tangent = garmentPointTriangleTime(
-      Float64Array.of(-0.5, -0.5, -0.5, 0, 0, 0, 1, 0, 0, 0, 1, 0),
-      Float64Array.of(-0.5, -0.5, 0.5, 0, 0, 0, 1, 0, 0, 0, 1, 0),
-      Math.sqrt(0.5),
-    );
-    assert.ok(tangent !== null && nclose(tangent, 0.5, 1e-6), String(tangent));
-    // A point path tangent to edge t0-t1: distance^2 = 1/4 + (t-1/2)^2.
-    const edgeTangent = garmentPointTriangleTime(
-      Float64Array.of(0.5, -0.5, -0.5, 0, 0, 0, 2, 0, 0, 0, 2, 0),
-      Float64Array.of(0.5, -0.5, 0.5, 0, 0, 0, 2, 0, 0, 0, 2, 0),
-      0.5,
-    );
-    assert.ok(edgeTangent !== null && nclose(edgeTangent, 0.5, 1e-6), String(edgeTangent));
-    // Equality at the interval endpoints: the point reaches the origin vertex at t=1 or t=0.
-    const atEnd = garmentPointTriangleTime(
-      Float64Array.of(-0.5, -1, -1, 0, 0, 0, 0, 1, 0, 0, 0, 1),
-      Float64Array.of(-0.5, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1),
-      0.5,
-    );
-    assert.ok(atEnd !== null && nclose(atEnd, 1, 1e-12), String(atEnd));
-    const atStart = garmentPointTriangleTime(
-      Float64Array.of(-0.5, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1),
-      Float64Array.of(-0.5, -1, -1, 0, 0, 0, 0, 1, 0, 0, 0, 1),
-      0.5,
-    );
-    assert.ok(atStart !== null && nclose(atStart, 0, 1e-12), String(atStart));
-    // Parallel edges reach their offset equality only at the endpoint t=1.
-    const edgeEnd = garmentEdgeEdgeTime(
-      Float64Array.of(-1, 0, 0, 1, 0, 0, -0.5, 1, 0, 0.5, 1, 0),
-      Float64Array.of(-1, 0, 0, 1, 0, 0, -0.5, 0.5, 0, 0.5, 0.5, 0),
-      0.5,
-    );
-    assert.ok(edgeEnd !== null && nclose(edgeEnd, 1, 1e-12), String(edgeEnd));
-    // Non-collinear edges 1e-8 off parallel reach minDistance 1/2 when their
-    // parallel separation falls from 1 to 1/2, at the interior t=1/2.
-    const nearParallel = garmentEdgeEdgeTime(
-      Float64Array.of(-1, 0, 0, 1, 0, 0, -1, 1, -1e-8, 1, 1, 1e-8),
-      Float64Array.of(-1, 0, 0, 1, 0, 0, -1, 0, -1e-8, 1, 0, 1e-8),
-      0.5,
-    );
-    assert.ok(nearParallel !== null && nclose(nearParallel, 0.5, 1e-6), String(nearParallel));
-  });
-
-  it("retries a time below one microsecond against the offset and scales it", () => {
-    const point: readonly number[] = [0.2, 0.1000001, 0.2, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-    const fall: readonly number[] = [0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-    const time: number = advanceGarmentPair(false, FIRST, point, fall, 0.1, 1);
-    assert.ok(time > 0 && time < 1e-7, String(time));
-    assert.ok(nclose(time, 9e-8, 1e-12), String(time));
+  it("stops a point over a triangle that turns during the step", () => {
+    // The triangle's corners move by up to 0.4 against its 0.3 size, so its
+    // normal turns. The point comes within the target over the face's
+    // interior by t = 0.4375 and stays outside every edge's and corner's.
+    const start: readonly number[] = [
+      -0.09576714970171452, 0.07956994278356433, -0.1465609984472394,
+      -0.18143002372235062, 0.08419074350968003, 0.0917676392942667,
+      0.06588523909449577, 0.1220309547148645, 0.06932394895702601,
+      0.18337044697254898, -0.012325828801840544, -0.15575919449329378,
+    ];
+    const steps: readonly number[] = [
+      0.0969735959544778, -0.03633949458599091, 0.19162863176316025,
+      0.048446956835687165, -0.2403186995536089, -0.2945200925692916,
+      -0.1188702343031764, 0.11210088357329369, -0.28791578505188226,
+      -0.35757352132350206, -0.27672662399709225, 0.20504561830312015,
+    ];
+    const time: number = advanceGarmentPair(false, FIRST, start, steps, 0.0005, 1);
+    assert.ok(time < 0.4375, String(time));
   });
 
   it("matches independent sampled distances on seeded random pairs", () => {
@@ -346,15 +296,27 @@ describe("garmentBarrier", () => {
         : pointTriangle(at(0), at(1), at(2), at(3));
     };
     const vertices = [0, 1, 2, 3];
-    for (let iter: number = 0; iter < 160; ++iter) {
+    /** The source's motion bound: each feature's largest travel about the mean motion. */
+    const bound = (edges: boolean, steps: readonly number[]): number => {
+      const mean: number[] = [0, 1, 2].map((k) => (steps[k]! + steps[3 + k]! + steps[6 + k]! + steps[9 + k]!) / 4);
+      const travel = (i: number): number => length(sub(steps.slice(3 * i, 3 * i + 3), mean));
+      return edges
+        ? Math.max(travel(0), travel(1)) + Math.max(travel(2), travel(3))
+        : travel(0) + Math.max(travel(1), travel(2), travel(3));
+    };
+    // Pairs stopped before their limit and pairs let through it, by kind.
+    const stopped: [number, number] = [0, 0];
+    const passed: [number, number] = [0, 0];
+    for (let iter: number = 0; iter < 320; ++iter) {
       const edges: boolean = iter % 2 === 0;
+      const reach: number = iter % 4 < 2 ? 0.1 : 0.8;
       const start: number[] = new Array<number>(12).fill(0);
       const steps: number[] = new Array<number>(12).fill(0);
       for (let i: number = 0; i < 4; ++i) {
         const p = point();
         for (let k: number = 0; k < 3; ++k) {
           start[3 * i + k] = p[k]!;
-          steps[3 * i + k] = (rnd() - 0.5) * 0.1;
+          steps[3 * i + k] = (rnd() - 0.5) * reach;
         }
       }
       if (edges && iter % 10 === 0) {
@@ -368,41 +330,53 @@ describe("garmentBarrier", () => {
       const limit: number = rnd() < 0.5 ? 1 : rnd();
       const d0: number = distance(edges, vertices, start, steps, 0);
       if (!(d0 > offset)) continue;
-      const target: number = offset + 0.1 * (d0 - offset);
+      // The gap the source keeps: a tenth of the starting separation.
+      const gap: number = 0.1 * (d0 - offset);
       const time: number = advanceGarmentPair(edges, vertices, start, steps, offset, limit);
       assert.ok(time >= 0 && time <= limit);
-      const tolerance: number = 1e-8 * Math.max(1, target);
+      // Up to the time returned, the pair never reaches its offset.
       for (let sample: number = 0; sample <= 64; ++sample) {
         const sampleTime: number = time * sample / 64;
-        assert.ok(distance(edges, vertices, start, steps, sampleTime) >= target - tolerance,
+        assert.ok(distance(edges, vertices, start, steps, sampleTime) > offset,
           `overshoot at ${iter} t=${sampleTime} time=${time}`);
       }
       if (time < limit) {
-        assert.ok(distance(edges, vertices, start, steps, time) <= target + 1e-6,
-          `missed root at ${iter} time=${time}`);
+        ++stopped[edges ? 1 : 0];
+        // It stops only where one more conservative advance comes within the gap.
+        const near: number = distance(edges, vertices, start, steps, time);
+        const advance: number = 0.9 * (near - offset) / bound(edges, steps);
+        assert.ok(distance(edges, vertices, start, steps, time + advance) - offset < gap + 1e-12,
+          `early stop at ${iter} time=${time}`);
       } else {
+        ++passed[edges ? 1 : 0];
         for (let sample: number = 0; sample <= 64; ++sample) {
           const sampleTime: number = limit * sample / 64;
-          assert.ok(distance(edges, vertices, start, steps, sampleTime) >= target - tolerance,
+          assert.ok(distance(edges, vertices, start, steps, sampleTime) > offset,
             `missed contact at ${iter} t=${sampleTime}`);
         }
       }
     }
+    // Both kinds meet both outcomes, so neither branch goes untested.
+    for (const kind of [0, 1])
+      assert.ok(stopped[kind]! > 0 && passed[kind]! > 0, JSON.stringify({ stopped, passed }));
   });
 
   it("stops a moving pair before its offset and admits a clear path", () => {
-    // Head-on point: the gap of 0.5 closes to a tenth of the free 0.4.
+    // Head-on point 0.5 over the face with offset 0.1, closing at the motion
+    // bound 1: the first advance takes nine tenths of the free 0.4, and the
+    // second would leave less than the gap 0.04, so the step ends at 0.36.
     const point: readonly number[] = POINTS[0]![1];
     const fall: number[] = [0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     const time: number = advanceGarmentPair(false, FIRST, point, fall, 0.1, 1);
-    assert.ok(time > 0.3 && time < 0.4, String(time));
+    assert.ok(nclose(time, 0.36, 1e-12), String(time));
     assert.equal(advanceGarmentPair(false, FIRST, point, fall, 0.1, 0.2), 0.2);
     // Common translation cannot close any distance.
     assert.equal(advanceGarmentPair(false, FIRST, point, [0, -9, 0, 0, -9, 0, 0, -9, 0, 0, -9, 0], 0.1, 1), 1);
+    // Crossing edges 0.5 apart, one lifted at the same bound.
     const cross: readonly number[] = EDGES[0]![1];
     const lift: number[] = [0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0];
     const touch: number = advanceGarmentPair(true, FIRST, cross, lift, 0.1, 1);
-    assert.ok(touch > 0.3 && touch < 0.4, String(touch));
+    assert.ok(nclose(touch, 0.36, 1e-12), String(touch));
     // A pair already inside its offset admits no motion.
     assert.equal(advanceGarmentPair(false, FIRST, point, fall, 0.5, 1), 0);
   });

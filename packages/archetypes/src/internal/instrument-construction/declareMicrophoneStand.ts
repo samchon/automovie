@@ -29,10 +29,10 @@ export function declareMicrophoneStand(
     ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeMicrophone.Dimension>[]
   ): number =>
     AutoMovieCoreModelCompiler.derive({ terms }, values);
-  // The upper tube's lower end lies an overlap below the lower tube's top.
-  const lowest = { factor: 1, powers: { minHeight: 1 } };
-  const sleeve: number = sum(lowest, { factor: -overlap });
-  const sunk: number = sum(lowest, { factor: -2 * overlap });
+  const sleeve: number = sum(
+    { factor: 1, powers: { minHeight: 1 } },
+    { factor: -overlap },
+  );
   return {
     id,
     name: "microphone stand",
@@ -68,7 +68,8 @@ export function declareMicrophoneStand(
         shape: {
           type: "strut",
           radius: upper / 2,
-          from: { part: null, offset: { y: sunk } },
+          // Its lower end lies an overlap below the lower tube's top.
+          from: { part: "lower-tube", align: { y: "max" }, offset: { y: -overlap } },
           to: { part: null, offset: { y: minHeight } },
         },
         color: "#55595f",

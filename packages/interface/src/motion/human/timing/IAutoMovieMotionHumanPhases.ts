@@ -310,7 +310,12 @@ export namespace IAutoMovieMotionHumanPhases {
      */
     count: number;
 
-    /** The last share of the preceding interval that each lead-in occupies. */
+    /**
+     * The last share of the preceding interval that each lead-in occupies.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     lead: number;
 
     /** An additional cue at the last beat, when provided. */
@@ -335,7 +340,11 @@ export namespace IAutoMovieMotionHumanPhases {
     /** The value reached at arrival and kept across any hold. */
     key: Value;
 
-    /** The arrival hold in seconds, zero when absent. */
+    /**
+     * The arrival hold in seconds, zero when absent.
+     *
+     * @minimum 0
+     */
     hold?: number;
 
     /**
@@ -365,7 +374,11 @@ export namespace IAutoMovieMotionHumanPhases {
      */
     count: number;
 
-    /** An override in seconds for holds on legs with zero travel time. */
+    /**
+     * An override in seconds for holds on legs with zero travel time.
+     *
+     * @minimum 0
+     */
     hold?: number;
 
     /** Optional return movement after the entire sequence. */

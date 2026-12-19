@@ -1,6 +1,7 @@
 import type { IAutoMovieEnvironmentArea } from "./IAutoMovieEnvironmentArea";
 import type { IAutoMovieEnvironmentPiece } from "./IAutoMovieEnvironmentPiece";
 import type { IAutoMovieEnvironmentPieceRow } from "./IAutoMovieEnvironmentPieceRow";
+import type { IAutoMovieEnvironmentRelationAt } from "./IAutoMovieEnvironmentRelationAt";
 import type { IAutoMovieEnvironmentRoomSpace } from "./IAutoMovieEnvironmentRoomSpace";
 
 /**
@@ -32,4 +33,14 @@ export interface IAutoMovieEnvironmentFurnishing {
 
   /** Groups that stand many times, laid after every piece has its place. */
   rows?: readonly IAutoMovieEnvironmentPieceRow[];
+
+  /**
+   * Places that replace what a piece's relation or its group gives it, keyed by
+   * the piece's name: a piece's id, or a group's piece as named in
+   * {@link IAutoMovieEnvironmentPieceRow}. A group's piece stands before the
+   * groups are laid, so they pass over it, and whatever lies `on` it goes with
+   * it. A name of no piece is refused with every name there is, the pieces first
+   * and then each group's pieces in order.
+   */
+  overrides?: Readonly<Record<string, IAutoMovieEnvironmentRelationAt>>;
 }

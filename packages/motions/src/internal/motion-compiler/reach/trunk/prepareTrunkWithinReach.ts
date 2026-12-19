@@ -17,6 +17,7 @@ import type {
 import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
 import { defaultsNumber } from "../../../defaults/defaultsNumber";
 import { prepareReadHumanStanceObservation } from "../../../foot-support/prepareReadHumanStanceObservation";
+import { prepareTrunkHeadHangingArms } from "../../../head-placement/prepareTrunkHeadHangingArms";
 import { readHumanHeadTargetTolerance } from "../../../head-placement/readHumanHeadTargetTolerance";
 import { rightHumanHeadPlacement } from "../../../head-placement/rightHumanHeadPlacement";
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
@@ -349,6 +350,21 @@ export function prepareTrunkWithinReach(
     if (!result.success) return withContactWarnings(result, { warnings });
     fitted.push(result.value);
   }
+  // An arm no goal of the lean moves hangs as it did before the trunk leaned,
+  // cleared of the body, as it does under an authored lean.
+  const hang: ReturnType<typeof prepareTrunkHeadHangingArms> =
+    prepareTrunkHeadHangingArms(
+      context,
+      props.leans.flatMap(
+        (lean: IAutoMovieMotionHumanTrunk.IWithinLean): AutoMovieHumanSide[] => {
+          const side: AutoMovieHumanSide | undefined =
+            lean.goal.effector.type === "hand"
+              ? lean.goal.effector.side
+              : lean.side;
+          return side === undefined ? [] : [side];
+        },
+      ),
+    );
   const changes: readonly IHumanChangeKey[] = fitted.map(
     (
       { key, beneath, carried, held, low, high }: IHumanTrunkWithinHingeKey,
@@ -365,7 +381,7 @@ export function prepareTrunkWithinReach(
       }
       const accepted: number = Math.min(high, Math.max(low, pitch));
       const changed: IAutoMovieMotionHumanPosture =
-        accepted === 0 ? carried : leaning(carried, accepted);
+        accepted === 0 ? carried : hang(beneath, leaning(carried, accepted));
       return {
         ...key,
         beneath,

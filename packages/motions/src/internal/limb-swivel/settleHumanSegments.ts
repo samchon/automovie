@@ -27,7 +27,7 @@ import { prepareHumanTransition } from "../action-placement/prepareHumanTransiti
 import { previewHumanMotion } from "../action-placement/previewHumanMotion";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { HUMAN_ARM_PLANNED_LEAST } from "../arm-pose-planning/HUMAN_ARM_PLANNED_LEAST";
-import { HUMAN_SETTLEMENT_READERS } from "../frame-composition/HUMAN_SETTLEMENT_READERS";
+import type { IHumanFramePerson } from "../frame-composition/IHumanFramePerson";
 import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/carry-human-holds/overlays";
@@ -131,7 +131,8 @@ export function settleHumanSegments(
       const shown: IAutoMovieMotionHumanSegment | undefined = entered(t);
       if (shown !== undefined) ensure(shown.index);
     }
-    HUMAN_SETTLEMENT_READERS.set(person, { ready, selector: entered, ensure });
+    const framed: IHumanFramePerson = person;
+    framed.settlement = { ready, selector: entered, ensure };
     person.ready = ready;
   }
   let released: number = 0;
@@ -143,8 +144,7 @@ export function settleHumanSegments(
     );
     for (const action of placed) action.ensure(action.segment.index);
     for (const person of people) {
-      HUMAN_SETTLEMENT_READERS.delete(person);
-      person.ready = undefined;
+      release(person);
       ++released;
       if (person.holds.length !== 0 || person.overlays.length !== 0)
         composeHumanPerson(person);
@@ -154,9 +154,7 @@ export function settleHumanSegments(
     // from this pass must never start them against a later placement.
     active = false;
     for (; released < people.length; ++released) {
-      const person: IAutoMovieMotionHumanSegment.IPerson = people[released]!;
-      HUMAN_SETTLEMENT_READERS.delete(person);
-      person.ready = undefined;
+      release(people[released]!);
     }
   }
   for (const state of self.props) {
@@ -168,6 +166,13 @@ export function settleHumanSegments(
       for (const finding of result.errors)
         recordHumanMotionFinding(self, finding);
   }
+}
+
+/** End the pass's hold on a person: its reader and its settlement. */
+function release(person: IAutoMovieMotionHumanSegment.IPerson): void {
+  const framed: IHumanFramePerson = person;
+  framed.settlement = undefined;
+  person.ready = undefined;
 }
 
 /** A scheduled action and the preparation state shared with its predecessors. */

@@ -6,9 +6,10 @@ import type { IAutoMovieFurnishingRoomSize } from "./IAutoMovieFurnishingRoomSiz
  * A rectangular room in which a furnishing kit places its props.
  *
  * The kit's placement frame is at the floor centre, with Y up. All plan
- * dimensions are metres. The producer checks that dimensions and the aisle are
- * positive, and the environment compiler that reserved rectangles and overridden
- * props fit the useful room. Use the room dimensions inside its walls.
+ * dimensions are metres. The environment compiler refuses a room without
+ * positive size, an aisle where a free space or a row uses it, and reserved
+ * rectangles and overridden props that leave the useful room. Use the room
+ * dimensions inside its walls.
  *
  * A layout that cannot be furnished but has a value that works is refused with a
  * finding that names the failing field: an override that leaves the room gives

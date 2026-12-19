@@ -8,13 +8,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import type { IFixedHumanHandover } from "../action-preparation/IFixedHumanHandover";
 import { prepareFixedHumanPlan } from "../action-preparation/prepareFixedHumanPlan";
+import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { walkWalking } from "../locomotion/walkWalking";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareHumanTravelAvoidance } from "../travel-clearance/prepareHumanTravelAvoidance";
 import { admitUnsteadyWalk } from "./admitUnsteadyWalk";
@@ -82,8 +82,8 @@ function stepPrepareWalk(
   return avoidance?.value === undefined
     ? prepare({ ...context, params: props })
     : avoidance.value.select(prepare, ({ base, phases }) => {
-        const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-          AutoMovieMotionHumanEvaluator.prepareRead(context.body, {
+        const read: ReturnType<typeof evaluatorPrepareRead> =
+          evaluatorPrepareRead(context.body, {
             ...base, end: phases.end, interrupts: {},
           });
         const hips: ReturnType<typeof preparePlacePreparedBone> =
@@ -148,7 +148,7 @@ function prepareWalk(
   if (!walk.success && walk.value === null) return { ...walk, value: null };
   const scheduled = walk.value!;
   const clock: IAutoMovieResult<IAutoMovieMotionHumanStep.IPreparedWalk["phases"], IAutoMovieMotionError, null> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
+    prepareAuthoredHumanPhaseSequenceResult(context, {
       phases: [
         { name: "travel", length: scheduled.end, fixed: true, event: false },
       ],

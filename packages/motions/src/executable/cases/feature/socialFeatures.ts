@@ -1,7 +1,9 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { AutoMovieHumanoidRegion } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanExchange } from "../../../templates/interaction/handling/AutoMovieMotionHumanExchange";
 import { AutoMovieMotionHumanTouch } from "../../../templates/interaction/touch/AutoMovieMotionHumanTouch";
 import { AutoMovieMotionHumanSocial } from "../../../templates/interaction/social/AutoMovieMotionHumanSocial";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -133,6 +135,178 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
         },
       ],
     },
+    {
+      // The bump's window: the fists meet no earlier than it opens and part by
+      // the time it closes.
+      name: "social-bump-window",
+      performers: ARMS_LENGTH_PAIR,
+      composition: AutoMovieMotionHumanChain.together(
+        (["one", "other"] as const).map((role, index) => ({
+          chain: AutoMovieMotionHumanChain.subject(index === 0 ? "a" : "b").play(STAND_1),
+          playing: {
+            name: "fistBump",
+            template: AutoMovieMotionHumanSocial.fistBump,
+            params: AutoMovieMotionHumanSocial.bump().act(
+              role,
+              { window: BUMP_WINDOW },
+              { one: "a", other: "b" },
+            ).params,
+          } as never,
+        })),
+      ).node,
+      promises: [
+        { type: "order", instants: [meeting("a", "fistBump"), rebound("a", "fistBump")] },
+        {
+          type: "last",
+          from: meeting("a", "fistBump"),
+          to: meeting("b", "fistBump"),
+          minimum: 0,
+          maximum: 0,
+        },
+        {
+          type: "meet",
+          a: { type: "socket", subject: "a", socket: "fistRight" },
+          b: { type: "socket", subject: "b", socket: "fistRight" },
+          during: { type: "at", instants: [meeting("a", "fistBump")] },
+        },
+        {
+          type: "last",
+          from: { type: "film", bound: "start" },
+          to: meeting("a", "fistBump"),
+          minimum: BUMP_WINDOW.start,
+        },
+        {
+          type: "last",
+          from: { type: "film", bound: "start" },
+          to: rebound("a", "fistBump"),
+          maximum: BUMP_WINDOW.end,
+        },
+      ],
+    },
+    {
+      // Two pairs, host with guest and third with fourth, bring their fists to
+      // one world point at one second.
+      name: "social-toast-of-four-at",
+      performers: [
+        { subject: "a", body: "m-average" },
+        { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.6 }, yaw: 180 },
+        { subject: "c", body: "m-average", at: { x: -0.6, y: 0, z: 0 } },
+        { subject: "d", body: "m-average", at: { x: -0.6, y: 0, z: 0.6 }, yaw: 180 },
+      ],
+      composition: AutoMovieMotionHumanChain.together(
+        (
+          [
+            ["host", "a"],
+            ["guest", "b"],
+            ["third", "c"],
+            ["fourth", "d"],
+          ] as const
+        ).map(([role, subject]) => ({
+          chain: AutoMovieMotionHumanChain.subject(subject).play(STAND_1),
+          playing: {
+            name: "fistBump",
+            template: AutoMovieMotionHumanSocial.fistBump,
+            params: AutoMovieMotionHumanSocial.toastOfFour().act(
+              role,
+              { at: TOAST_POINT },
+              { host: "a", guest: "b", third: "c", fourth: "d" },
+            ).params,
+          } as never,
+        })),
+      ).node,
+      promises: [
+        ...(["b", "c", "d"] as const).map(
+          (subject): IMotionFeaturePromise => ({
+            type: "last",
+            from: meeting("a", "fistBump"),
+            to: meeting(subject, "fistBump"),
+            minimum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+            maximum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          }),
+        ),
+        ...(["a", "b", "c", "d"] as const).map(
+          (subject): IMotionFeaturePromise => ({
+            type: "meet",
+            a: { type: "socket", subject, socket: "fistRight" },
+            b: { type: "world", point: TOAST_POINT },
+            during: { type: "at", instants: [meeting(subject, "fistBump")] },
+          }),
+        ),
+      ],
+    },
+    {
+      // A thumb wrestle holds the handshake's clasp through five pumps at the
+      // handshake's 2.43 Hz, about 2.1 s, as the record states.
+      name: "social-thumb-wrestle",
+      performers: ARMS_LENGTH_PAIR,
+      composition: AutoMovieMotionHumanChain.together(
+        (["one", "other"] as const).map((role, index) => ({
+          chain: AutoMovieMotionHumanChain.subject(index === 0 ? "a" : "b").play(STAND_1),
+          playing: {
+            name: "handshake",
+            template: AutoMovieMotionHumanExchange.handshake,
+            params: AutoMovieMotionHumanSocial.thumbWrestle().act(
+              role,
+              {},
+              { one: "a", other: "b" },
+            ).params,
+          } as never,
+        })),
+      ).node,
+      promises: [
+        {
+          type: "order",
+          instants: [shaking("clasp"), shaking("shakeEnd"), shaking("release")],
+        },
+        {
+          type: "meet",
+          a: { type: "socket", subject: "a", socket: "palmRight" },
+          b: { type: "socket", subject: "b", socket: "palmRight" },
+          during: { type: "between", from: shaking("clasp"), to: shaking("release") },
+        },
+        {
+          type: "last",
+          from: shaking("clasp"),
+          to: shaking("shakeEnd"),
+          minimum: 2,
+        },
+      ],
+    },
+    {
+      // The helped person walks between a helper on the left and a second on
+      // the right, all three facing +Z: each drapes or takes hold before the
+      // walk starts.
+      name: "social-support-walk",
+      performers: [
+        { subject: "a", body: "m-average" },
+        { subject: "b", body: "m-average", at: { x: 0.5, y: 0, z: 0 } },
+        { subject: "c", body: "m-average", at: { x: -0.5, y: 0, z: 0 } },
+      ],
+      composition: AutoMovieMotionHumanChain.together(
+        (
+          [
+            ["helped", "a", AutoMovieMotionHumanSocial.supportedWalk],
+            ["helper", "b", AutoMovieMotionHumanSocial.supportingWalk],
+            ["second", "c", AutoMovieMotionHumanSocial.supportingWalk],
+          ] as const
+        ).map(([role, subject, template]) => {
+          const act = AutoMovieMotionHumanSocial.supportWalk().act(
+            role,
+            {},
+            { helped: "a", helper: "b", second: "c" },
+          );
+          return {
+            chain: AutoMovieMotionHumanChain.subject(subject).play(STAND_1),
+            playing: { name: act.name, template, params: act.params } as never,
+          };
+        }),
+      ).node,
+      promises: [
+        { type: "order", instants: [walking("a", "supportedWalk", "drape"), walking("a", "supportedWalk", "walk")] },
+        { type: "order", instants: [walking("b", "supportingWalk", "drape"), walking("b", "supportingWalk", "walk")] },
+        { type: "order", instants: [walking("c", "supportingWalk", "drape"), walking("c", "supportingWalk", "walk")] },
+      ],
+    },
     ...MEETINGS.map(
       ({ name, template, side }): IMotionFeatureCase => ({
         name: `social-${name}`,
@@ -237,6 +411,20 @@ function meeting(subject: string, action: string): IMotionFeatureCase.IEvent {
   return { type: "event", subject, event: "meet", action };
 }
 
+/** An event of a performer's part in a supported walk. */
+function walking(
+  subject: string,
+  action: string,
+  event: string,
+): IMotionFeatureCase.IEvent {
+  return { type: "event", subject, event, action };
+}
+
+/** An event of the first partner's handshake. */
+function shaking(event: string): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", event, action: "handshake" };
+}
+
 /** The partner's parting from the meeting. */
 function rebound(subject: string, action: string): IMotionFeatureCase.IEvent {
   return { type: "event", subject, event: "rebound", action };
@@ -296,6 +484,12 @@ const ARMS_LENGTH_PAIR: IMotionFeatureCase["performers"] = [
   { subject: "a", body: "m-average" },
   { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.6 }, yaw: 180 },
 ];
+
+/** Film seconds the bump's fists meet no earlier than and part by. */
+const BUMP_WINDOW = { start: 1.5, end: 3 } as const;
+
+/** The world point, metres, between the two pairs at chest height. */
+const TOAST_POINT = { x: -0.3, y: 1.2, z: 0.3 } as const;
 
 /** The radius the site rule lands a fingertip within, in metres. */
 const SITE_RADIUS: number = 0.06;

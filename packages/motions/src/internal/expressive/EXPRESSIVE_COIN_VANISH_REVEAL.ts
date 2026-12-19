@@ -1,5 +1,4 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { recoveryCuts } from "./recoveryCuts";
 
 /** Open the empty hand while the other one keeps the palmed coin. */
@@ -7,8 +6,7 @@ export const EXPRESSIVE_COIN_VANISH_REVEAL: ReturnType<
   typeof AutoMovieMotionCompiler.human<
     "opening" | "emptyHandShown" | "displayEnded"
   >
-> = prepareBuiltinMotion<"opening" | "emptyHandShown" | "displayEnded">(() =>
-  AutoMovieMotionCompiler.human<"opening" | "emptyHandShown" | "displayEnded">({
+> = AutoMovieMotionCompiler.human<"opening" | "emptyHandShown" | "displayEnded">({
     type: "human",
     timing: { type: "input" },
     base: { type: "entered", props: {} },
@@ -21,5 +19,4 @@ export const EXPRESSIVE_COIN_VANISH_REVEAL: ReturnType<
       decisive: "emptyHandShown",
       interrupts: recoveryCuts("displayEnded"),
     },
-  }),
-);
+  });

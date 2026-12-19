@@ -1,6 +1,5 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { LetGoPhase } from "./LetGoPhase";
 
 /**
@@ -10,7 +9,6 @@ import type { LetGoPhase } from "./LetGoPhase";
  * provisional, since no measured length of a voluntary release was found.
  */
 export const LET_GO: ReturnType<typeof AutoMovieMotionCompiler.human<LetGoPhase>> =
-  prepareBuiltinMotion<LetGoPhase>(() =>
     AutoMovieMotionCompiler.human<LetGoPhase>({
       type: "human",
       timing: {
@@ -33,5 +31,4 @@ export const LET_GO: ReturnType<typeof AutoMovieMotionCompiler.human<LetGoPhase>
           ],
         }),
       },
-    }),
-  );
+    });

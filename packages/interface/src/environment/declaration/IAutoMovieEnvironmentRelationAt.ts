@@ -18,12 +18,4 @@ export interface IAutoMovieEnvironmentRelationAt {
    * @minimum 0
    */
   elevation?: number;
-
-  /**
-   * The field in which an author stated this point, such as `overrides.coffee`. A
-   * finding on where the piece stands then names it as its axis, with `.x` or `.z`
-   * for one coordinate, and its path still names this relation. Absent, the axis
-   * is the path.
-   */
-  axis?: string;
 }

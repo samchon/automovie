@@ -6,7 +6,7 @@ Delegates tree climbing to climbCourse with a branches route naming the authored
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-climbTree only packages the literal branches route from props and calls climbCourse, which declares the climb operand over the seconds parameter and compiles through prepareBuiltinMotion; branch selection and hand-foot placement are compiler work.
+climbTree only packages the literal branches route from props and calls climbCourse, which binds the climb operand to its module-constant AutoMovieMotionCompiler.human composition over the seconds parameter; branch selection and hand-foot placement are compiler work.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

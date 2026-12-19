@@ -7,7 +7,6 @@ import type {
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { declareEverydayBalance } from "../everyday/declareEverydayBalance";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 type Phase = "settling" | "down";
 
@@ -53,12 +52,11 @@ export function floorCrawl(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<Phase>> =
-  prepareBuiltinMotion(() =>
-    AutoMovieMotionCompiler.human<Phase>({
-      type: "human",
-      timing: { type: "input" },
-      base: { type: "input", operation: "crawl", index: 0 },
-      parts: [{ type: "inputs", index: 0 }],
-      policy: {},
-    }));
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<Phase>> =
+  AutoMovieMotionCompiler.human<Phase>({
+    type: "human",
+    timing: { type: "input" },
+    base: { type: "input", operation: "crawl", index: 0 },
+    parts: [{ type: "inputs", index: 0 }],
+    policy: {},
+  });

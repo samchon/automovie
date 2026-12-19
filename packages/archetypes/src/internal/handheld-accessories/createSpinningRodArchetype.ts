@@ -4,12 +4,14 @@ import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
 import { SPINNING_ROD_BANDS } from "./SPINNING_ROD_BANDS";
 import { SPINNING_ROD_GRIP } from "./SPINNING_ROD_GRIP";
+import { SPINNING_ROD_HANDLE } from "./SPINNING_ROD_HANDLE";
 import { SPINNING_ROD_UNITS } from "./SPINNING_ROD_UNITS";
 
 /**
  * A spinning rod standing on its butt along `+Y`, with its reel toward `-Z`
- * just above the grip. The reel's arm and knob, on the left (`-X`), turn about
- * the reel's axis across the rod.
+ * just above the grip. The butt grip sheathes the blank from the butt up the
+ * grip's length. The reel's arm and knob, on the left (`-X`), turn about the
+ * reel's axis across the rod.
  */
 export function createSpinningRodArchetype(
   params: AutoMovieArchetypeSpinningRod.IParams = {},
@@ -50,6 +52,16 @@ export function createSpinningRodArchetype(
           to: { part: null, offset: { y: length } },
         },
         color: "#2c2f33",
+      },
+      {
+        id: "butt-grip",
+        shape: {
+          type: "strut",
+          radius: SPINNING_ROD_HANDLE / 2,
+          from: { part: null },
+          to: { part: null, offset: { y: SPINNING_ROD_GRIP } },
+        },
+        color: "#b08a5a",
       },
       {
         id: "reel",
@@ -107,7 +119,7 @@ export function createSpinningRodArchetype(
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "power",
-        aperture: 0.025,
+        aperture: SPINNING_ROD_HANDLE,
         length: SPINNING_ROD_GRIP,
       },
       {

@@ -6,7 +6,7 @@ Runs a branch drop through hangDrop, which declares AutoMovieMotionHumanFlight.f
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-hangDrop uses only the authored holdSeconds and literal event names to build fall and landing declarations and compiles via prepareBuiltinMotion; fall timing and touchdown are computed by the compiler.
+hangDrop uses only the authored holdSeconds and literal event names to build fall and landing declarations and binds them to its module-constant AutoMovieMotionCompiler.human composition; fall timing and touchdown are computed by the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

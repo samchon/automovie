@@ -3,7 +3,6 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanTerrain } from "../../templates/locomotion/terrain/AutoMovieMotionHumanTerrain";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { TRAVERSE_CUTS } from "./TRAVERSE_CUTS";
 import { TRAVERSE_YIELDS } from "./TRAVERSE_YIELDS";
 
@@ -52,8 +51,7 @@ export function performTraverse(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<string>> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<string>> =
     AutoMovieMotionCompiler.human<string>({
       type: "human",
       timing: { type: "input" },
@@ -65,5 +63,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<string>> =
         interrupts: TRAVERSE_CUTS,
         yields: TRAVERSE_YIELDS,
       },
-    }),
-  );
+    });

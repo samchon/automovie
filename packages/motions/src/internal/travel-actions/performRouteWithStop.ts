@@ -3,7 +3,6 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanLocomotion } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 
 /** Travel to the stop, stand on it until `resume` and travel on. */
@@ -34,13 +33,11 @@ export function performRouteWithStop(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"first" | "resume">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"first" | "resume">> =
     AutoMovieMotionCompiler.human<"first" | "resume">({
       type: "human",
       timing: { type: "input" },
       base: { type: "input", operation: "travel", index: 0 },
       parts: [],
       policy: { decisive: "arrive", interrupts: TRAVEL_STAND_AT_END },
-    }),
-  );
+    });

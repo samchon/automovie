@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns fresh copies of the generic skill mechanisms and reaction ranges by structuredClone of src/internal/seeded-variation/HUMAN_VARIATION_MECHANISMS.ts#HUMAN_VARIATION_MECHANISMS.
+Motion primitive. Returns a copy of the action data src/internal/seeded-variation/HUMAN_VARIATION_MECHANISMS.ts#HUMAN_VARIATION_MECHANISMS, the generic skill ranges the Motion compiler's variation service reads when a discipline omits one.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanVariation.mechanisms clones the authored mechanism table only; the ranges and sources remain data for the compiler and no value is settled here.
+AutoMovieMotionHumanVariation.mechanisms returns structuredClone of the stored ranges; it reads no skill and settles nothing.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.mechanisms returns fresh copies of the generic skill mechanism ranges and reaction bands. The public SDK test 'returns isolated copies of every generic mechanism range and reaction band' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts verifies every mechanism key, unit, source and axis metadata, every reaction sense band, and that mutating one copy leaves the next call unchanged.
+AutoMovieMotionHumanVariation.mechanisms lists the generic mechanism ranges with their sources. The public SDK test packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts ("mechanisms returns an isolated copy of every generic mechanism range and reaction band") asserts two calls return equal but distinct objects, every mechanism from submovements to coupling carries a derived, cited or provisional source, every sense's reaction band is positive for novice and elite, and changing one copy's submovements leaves the next call unchanged.

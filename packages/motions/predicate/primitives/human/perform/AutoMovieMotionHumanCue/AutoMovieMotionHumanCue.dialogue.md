@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the dialogue cue track from src/internal/motion-compiler/film/cues/placeDialogueCues.ts#placeDialogueCues for the authored lines, accents and phrase endings; the Motion compiler places the instants.
+Motion primitive. It hands the authored lines, accents, phrase ends and marks to the compiler entry point `AutoMovieMotionCueCompiler.dialogue`, which places the instants or refuses a line, and returns that result unchanged.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanCue.dialogue forwards its lines to the Motion compiler's placeDialogueCues service and returns its track or refusal without scanning or measuring speech timing.
+AutoMovieMotionHumanCue.dialogue only forwards its lines to `AutoMovieMotionCueCompiler.dialogue`; it scans, orders or measures no speech timing itself.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanCue.dialogue returns dialogue cue tracks with line, accent, phrase and named mark cues at authored seconds. The public SDK tests 'places dialogue cues across lines, with id-local twins before later lines', 'refuses a dialogue cue outside its line and keeps the complete lines before it' and 'refuses a dialogue mark that repeats or falls outside its line' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanCue.test.ts verify the ordered cues, id-local twins, deterministic replay, partial kept lines and refusals at the line, mark and duplicate-id paths.
+AutoMovieMotionHumanCue.dialogue returns a dialogue track in film order across the lines, with each line's `lineStart`, `accent`s, `phraseEnd`s, named marks and `lineEnd`. The public SDK tests in `packages/motions/src/primitives/human/perform/AutoMovieMotionHumanCue.test.ts` check this. "places dialogue cues across lines, with id-local twins before later lines" checks the order across two lines given out of order, the id-local twin cues, and that a second call returns the same track. "refuses a dialogue cue outside its line and keeps the complete lines before it" checks the refusal of a phrase end outside its line, a repeated line id and a mark without a line id, at their paths, and that the complete lines before the refused one are kept. "refuses a dialogue mark that repeats or falls outside its line" checks those two mark refusals, and that an empty script gives an empty track.

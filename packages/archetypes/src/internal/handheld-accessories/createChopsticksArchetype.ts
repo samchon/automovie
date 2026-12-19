@@ -97,6 +97,18 @@ export function createChopsticksArchetype(
           length: 0.06,
         },
         {
+          // The index pad on the upper stick where it is held, on its side away
+          // from the lower stick; it rides the stick's hinge.
+          id: "index",
+          kind: "surface",
+          at: {
+            part: "upper",
+            align: { x: "max" },
+            offset: { y: pivot },
+            facing: { out: { x: 1, y: 0, z: 0 }, along: "y" },
+          },
+        },
+        {
           id: "tips",
           kind: "socket",
           at: { part: null, offset: { x: radius, z: tip } },

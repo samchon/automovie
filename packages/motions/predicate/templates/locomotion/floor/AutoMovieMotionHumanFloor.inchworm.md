@@ -6,7 +6,7 @@ Calls floorCrawl with the authored floor-crawl context and the inchworm kind, co
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-inchworm passes only the literal inchworm kind to floorCrawl, which constructs the crawl and phase declarations and compiles through prepareBuiltinMotion; the compiler computes the plank, step-in and rising motion.
+inchworm passes only the literal inchworm kind to floorCrawl, which constructs the crawl and phase declarations and binds them to its module-constant AutoMovieMotionCompiler.human composition; the compiler computes the plank, step-in and rising motion.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

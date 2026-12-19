@@ -8,8 +8,8 @@ import type {
  */
 export interface IHumanObstacleSolid {
   /**
-   * The share of a path at which it enters the footprint, from its start and
-   * its run; null when it misses it.
+   * The share of a path at which the body, centred on it, first meets the
+   * footprint, from its start and its run; null when it passes it.
    */
   enters: (
     from: IAutoMovieVector3,

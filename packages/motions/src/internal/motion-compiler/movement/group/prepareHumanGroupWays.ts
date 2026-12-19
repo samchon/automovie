@@ -13,6 +13,7 @@ import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHuma
 import type { IHumanPerformanceState } from "../../../performance-state/IHumanPerformanceState";
 import { planAdvancingGroup } from "./planAdvancingGroup";
 import { planAvoidingGroup } from "./planAvoidingGroup";
+import { planReformingGroup } from "./planReformingGroup";
 
 type Ways = IAutoMovieResult<
   ReadonlyMap<string, IAutoMovieMotionHumanFormationTrajectory>,
@@ -20,15 +21,11 @@ type Ways = IAutoMovieResult<
   null
 >;
 
-/** Each performance's planned groups, by the group object its members share. */
-const PLANNED: WeakMap<
-  IHumanPerformanceState,
-  Map<IAutoMovieMotionMovementGroup, Ways>
-> = new WeakMap();
-
 /**
  * Plan a group movement of a performance's people once, reading each member
  * from the performance: where they start, their body and their attributes.
+ * The performance holds the plan (`IHumanPerformanceState.groupWays`), as a
+ * Salsa database holds a query's memo for every reader of that query.
  *
  * @param self The performance.
  * @param group The group, the one object every member's frame names.
@@ -38,9 +35,8 @@ export function prepareHumanGroupWays(
   self: IHumanPerformanceState,
   group: IAutoMovieMotionMovementGroup,
 ): Ways {
-  let planned: Map<IAutoMovieMotionMovementGroup, Ways> | undefined =
-    PLANNED.get(self);
-  if (planned === undefined) PLANNED.set(self, (planned = new Map()));
+  const planned: Map<IAutoMovieMotionMovementGroup, Ways> = (self.groupWays ??=
+    new Map());
   let ways: Ways | undefined = planned.get(group);
   if (ways === undefined) {
     ways = plan(self, group);
@@ -73,9 +69,10 @@ function plan(
     }
     case "avoiding":
       return planAvoidingGroup(group.spacing, performer);
+    case "reforming":
+      return planReformingGroup(group.spacing, performer);
     case "coupled":
     case "driven":
-    case "reforming":
     case "steered":
     default:
       return refuseHumanMotion({

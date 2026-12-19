@@ -139,8 +139,8 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *
    * @param params The room layout and positive number of dining tables.
    * @param seed Seeds the models.
-   * @returns The room declaration, or the findings of a room, aisle or gap that
-   *   cannot be read.
+   * @returns The room declaration. The environment compiler refuses a room or
+   *   an aisle without positive size and an override that names no piece.
    */
   export function cafeKit(
     params: ICafeKitParams,
@@ -163,8 +163,8 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *
    * @param params The room layout and the positive number of desks.
    * @param seed Seeds the models.
-   * @returns The room declaration, or the findings of a room, aisle or gap that
-   *   cannot be read.
+   * @returns The room declaration. The environment compiler refuses a room or
+   *   an aisle without positive size and an override that names no piece.
    */
   export function officeKit(
     params: IOfficeKitParams,
@@ -188,8 +188,9 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *
    * @param params The room layout, the bed size and the wardrobe-to-chest gap.
    * @param seed Seeds the models.
-   * @returns The room declaration, or the findings of a room, aisle or gap that
-   *   cannot be read.
+   * @returns The room declaration, or the finding of a negative gap. The
+   *   environment compiler refuses a room or an aisle without positive size and
+   *   an override that names no piece.
    */
   export function bedroomKit(
     params: IBedroomKitParams,
@@ -232,8 +233,8 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *
    * @param params The useful room layout and positive number of stations.
    * @param seed Seeds the models.
-   * @returns The room declaration, or the findings of a room, aisle or gap that
-   *   cannot be read.
+   * @returns The room declaration. The environment compiler refuses a room or
+   *   an aisle without positive size and an override that names no piece.
    */
   export function gymKit(
     params: IGymKitParams,
@@ -256,8 +257,9 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *
    * @param params The room layout and the number of cooks.
    * @param seed Seeds the models.
-   * @returns The room declaration, or an invalid cook count or unreadable room.
-   *   Placement reports the role and work aisle that prevent furnishing.
+   * @returns The room declaration. Placement reports the role and work aisle
+   *   that prevent furnishing, a room without positive size, and an override
+   *   that names no piece.
    */
   export function kitchenKit(
     params: IKitchenKitParams,
@@ -281,8 +283,9 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *
    * @param params The room layout and the sofa-to-table gap.
    * @param seed Seeds the models.
-   * @returns The room declaration, or the findings of a room, aisle or gap that
-   *   cannot be read. Placement reports the role that prevents furnishing.
+   * @returns The room declaration, or the finding of a negative gap. Placement
+   *   reports the role that prevents furnishing, a room or an aisle without
+   *   positive size, and an override that names no piece.
    */
   export function livingRoomKit(
     params: ILivingRoomKitParams,

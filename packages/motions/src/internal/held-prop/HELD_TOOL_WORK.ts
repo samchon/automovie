@@ -1,11 +1,9 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { HeldToolWorkPhase } from "./HeldToolWorkPhase";
 
 /** A held tool's joint is squeezed, held and returned in the same grip. */
 export const HELD_TOOL_WORK: ReturnType<typeof AutoMovieMotionCompiler.human<HeldToolWorkPhase>> =
-  prepareBuiltinMotion<HeldToolWorkPhase>(() =>
     AutoMovieMotionCompiler.human<HeldToolWorkPhase>({
       type: "human",
       timing: { type: "input" },
@@ -23,5 +21,4 @@ export const HELD_TOOL_WORK: ReturnType<typeof AutoMovieMotionCompiler.human<Hel
           ],
         }),
       },
-    }),
-  );
+    });

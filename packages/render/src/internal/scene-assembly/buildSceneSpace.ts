@@ -1,6 +1,7 @@
 import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   IAutoMovieSpace,
+  IAutoMovieSurface,
   IAutoMovieTessellation,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -21,12 +22,13 @@ import { writeTessellationGeometry } from "./writeTessellationGeometry";
 export function buildSceneSpace(space: IAutoMovieSpace): THREE.Group {
   const group: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
   group.name = SPACE_GROUP_NAME;
-  for (const surface of space.surfaces) {
+  const tessellations: (IAutoMovieTessellation | null)[] =
+    AutoMovieCoreGeometry.tessellateSpace(space);
+  space.surfaces.forEach((surface: IAutoMovieSurface, i: number): void => {
     // A footprint that encloses no area tessellates to nothing and draws no
     // mesh.
-    const tessellation: IAutoMovieTessellation | null =
-      AutoMovieCoreGeometry.tessellateSurface(surface);
-    if (tessellation === null) continue;
+    const tessellation: IAutoMovieTessellation | null = tessellations[i]!;
+    if (tessellation === null) return;
     const geometry: THREE.BufferGeometry = writeTessellationGeometry(
       new THREE.BufferGeometry(),
       tessellation,
@@ -54,6 +56,6 @@ export function buildSceneSpace(space: IAutoMovieSpace): THREE.Group {
     );
     mesh.name = surface.id;
     group.add(mesh);
-  }
+  });
   return group;
 }

@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { prepareCarrierBinding } from "../motion-compiler/prepareCarrierBinding";
 import type { ILayeredAction } from "./ILayeredAction";
 
@@ -66,19 +65,18 @@ const DECLARED: readonly ReturnType<typeof declare>[] = [
 function declare(
   overlay: boolean,
   chained: boolean,
-): ReturnType<typeof prepareBuiltinMotion<string, string>> {
-  return prepareBuiltinMotion(() =>
-    AutoMovieMotionCompiler.human<string, string>({
-      type: "human",
-      timing: { type: "input" },
-      base: { type: "entered", props: {} },
-      parts: [
-        chained
-          ? { type: "inputs", index: 0, chained: true }
-          : { type: "inputs", index: 0, over: [0] },
-        { type: "inputs", index: 1, over: [0, 1] },
-        { type: "inputs", index: 2, over: [0, 1, 2] },
-      ],
-      policy: overlay ? { overlay } : {},
-    }));
+): ReturnType<typeof AutoMovieMotionCompiler.human<string, string>> {
+  return AutoMovieMotionCompiler.human<string, string>({
+    type: "human",
+    timing: { type: "input" },
+    base: { type: "entered", props: {} },
+    parts: [
+      chained
+        ? { type: "inputs", index: 0, chained: true }
+        : { type: "inputs", index: 0, over: [0] },
+      { type: "inputs", index: 1, over: [0, 1] },
+      { type: "inputs", index: 2, over: [0, 1, 2] },
+    ],
+    policy: overlay ? { overlay } : {},
+  });
 }

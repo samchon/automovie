@@ -10,4 +10,4 @@ Builds literal running or two-foot defaults for push, depth, recover and air sha
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanCourt.layup: Composes the one-foot or two-foot layup shot with gather, takeoff, release and landing, plus a one-footed alternative branch when footing is entered; the compiler solves the chosen jump and finish. The concrete case `court-layup` in `packages/motions/src/executable/cases/feature/courtFeatures.ts` exercises `AutoMovieMotionHumanCourt.layup` through the public motion composition.
+AutoMovieMotionHumanCourt.layup promises a layup that leaves the floor, releases the held ball at the rim while airborne and lets it go by the follow-through. The feature case `court-layup` in `packages/motions/src/executable/cases/feature/courtFeatures.ts` lays a ball held in the right hand up from standing at a rim 3.05 m high and 4 m ahead, and requires `gather`, `takeoff`, `release` and `follow` in that order, both feet off the floor at `release`, and the right hand no longer gripping the ball at `follow`.

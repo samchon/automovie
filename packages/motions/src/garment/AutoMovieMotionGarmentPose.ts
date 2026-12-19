@@ -10,10 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { ICurvedTrack } from "../internal/motion-compiler/garment/ICurvedTrack";
-import { prepareGarmentCarry } from "../internal/motion-compiler/garment/prepareGarmentCarry";
-import { recordFollowedGarment } from "../internal/motion-compiler/garment/recordFollowedGarment";
-import { recordGarmentHistory } from "../internal/motion-compiler/garment/recordGarmentHistory";
+import { AutoMovieMotionGarmentCompiler } from "../compiler/AutoMovieMotionGarmentCompiler";
 import type { AutoMovieMotionGarmentDressing } from "./AutoMovieMotionGarmentDressing";
 
 /** Declares how a worn garment moves with its wearer, and records its poses. */
@@ -59,7 +56,7 @@ export namespace AutoMovieMotionGarmentPose {
     performance: Pick<IAutoMovieMotionHumanPerformance.IView, "soft" | "end">,
     props: IFollowed,
   ): IAutoMovieResult<IAutoMovieGarmentHistory, IAutoMovieMotionError, IAutoMovieGarmentHistory | null> {
-    return recordFollowedGarment(performance, props);
+    return AutoMovieMotionGarmentCompiler.followed(performance, props);
   }
 
   /** One support change of a recorded garment track. */
@@ -113,8 +110,8 @@ export namespace AutoMovieMotionGarmentPose {
    * @param track The garment, its boundaries, fit and check.
    * @returns The garment history.
    */
-  export function prepare(track: ITrack | ICurvedTrack): Result {
-    return recordGarmentHistory(track);
+  export function prepare(track: ITrack | AutoMovieMotionGarmentCompiler.ICurvedTrack): Result {
+    return AutoMovieMotionGarmentCompiler.history(track);
   }
 
   /** Translation of a shape fixed in its support frame, without rotation or drape. */
@@ -154,6 +151,6 @@ export namespace AutoMovieMotionGarmentPose {
   export function carry(
     track: ICarry,
   ): IAutoMovieResult<ICarried, IAutoMovieError, null> {
-    return prepareGarmentCarry(track);
+    return AutoMovieMotionGarmentCompiler.carry(track);
   }
 }

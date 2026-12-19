@@ -9,7 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { prepareTrunkLean } from "../motion-compiler/reach/trunk/prepareTrunkLean";
+import { prepareTrunkTurn } from "../motion-compiler/reach/trunk/prepareTrunkTurn";
 import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
@@ -125,7 +126,7 @@ describe("prepareAuthoredHumanTrunkDirection", async () => {
       most: 0,
     };
     assert.equal(
-      readMotionFinding(AutoMovieMotionHumanTrunk.turn(context, {
+      readMotionFinding(prepareTrunkTurn(context, {
         phases,
         start: "start",
         end: "end",
@@ -134,7 +135,7 @@ describe("prepareAuthoredHumanTrunkDirection", async () => {
       "by.most",
     );
     assert.equal(
-      readMotionFinding(AutoMovieMotionHumanTrunk.lean(context, {
+      readMotionFinding(prepareTrunkLean(context, {
         phases,
         start: "start",
         end: "end",

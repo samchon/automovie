@@ -26,7 +26,6 @@ import { MODEL_ORIGIN } from "./MODEL_ORIGIN";
 import type { IModelName } from "./IModelName";
 import { findModelMember } from "./findModelMember";
 import { firstModelTurn } from "./firstModelTurn";
-import { keyModelRise } from "./keyModelRise";
 import { measureModelExtent } from "./measureModelExtent";
 import { nearestModelTurn } from "./nearestModelTurn";
 import { orientModelAnchor } from "./orientModelAnchor";
@@ -213,9 +212,7 @@ function startModelAnchor(
         throw new Error("the whole model has no centroid to align to");
       });
     else if (anchor.stands !== undefined) {
-      const rise: number | undefined = context.rises.get(
-        keyModelRise(anchor.stands),
-      );
+      const rise: number | undefined = context.rises.get(anchor.stands);
       if (rise === undefined)
         throw new Error(
           `no part hangs from this anchor for "${anchor.stands.part}" to stand on the floor`,

@@ -54,10 +54,14 @@ export function validateBuiltSpaceShell(
     const a: IAutoMovieVector3 = shell.vertices[corners[0]!]!;
     const b: IAutoMovieVector3 = shell.vertices[corners[1]!]!;
     const c: IAutoMovieVector3 = shell.vertices[corners[2]!]!;
-    const area: number = length(cross(subtract(b, a), subtract(c, a)));
+    const one: IAutoMovieVector3 = subtract(b, a);
+    const other: IAutoMovieVector3 = subtract(c, a);
+    // The doubled area, against the square of the longer side from a.
+    const area: number = length(cross(one, other));
+    const side: number = Math.max(length(one), length(other));
     // Cross products of finite vertices can overflow binary64.
     if (
-      area <= FACET_AREA_EPSILON ||
+      area <= FACET_AREA_EPSILON * side * side ||
       overflowsBinary64(area)
     ) {
       collector.push(

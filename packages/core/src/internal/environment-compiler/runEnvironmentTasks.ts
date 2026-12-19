@@ -1,10 +1,12 @@
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
+import { sameModelValue } from "../model-compiler/sameModelValue";
 import type { IEnvironmentFinding } from "./IEnvironmentFinding";
 import type { IEnvironmentNeed } from "./IEnvironmentNeed";
 import type { IEnvironmentRun } from "./IEnvironmentRun";
 import type { IEnvironmentTask } from "./IEnvironmentTask";
 import { createEnvironmentError } from "./createEnvironmentError";
+import { holdSuppliedEnvironmentModel } from "./holdSuppliedEnvironmentModel";
 
 /**
  * Run the steps in order, each unless an earlier compilation ran it with the same
@@ -38,7 +40,7 @@ export function runEnvironmentTasks(
     const last: IEnvironmentRun | undefined = prior.get(step.id);
     const run: IEnvironmentRun =
       last !== undefined &&
-      last.source === source &&
+      sameModelValue(last.source, source, holdSuppliedEnvironmentModel) &&
       equal(last.needs, needs) &&
       equal(last.inputs, inputs)
         ? last

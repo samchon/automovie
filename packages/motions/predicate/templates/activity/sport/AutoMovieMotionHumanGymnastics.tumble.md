@@ -6,7 +6,7 @@ Travels through a cartwheel, round-off, handspring or vault through performLayer
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-tumble orders the authored beat records by the selected kind, assigns lead, trail and contact timing from that kind, adds smooth relax cuts through defineHumanCuts and compiles through performLayered with prepareBuiltinMotion; the compiler solves each travel, hand release, flight and landing.
+tumble orders the authored beat records by the selected kind, assigns lead, trail and contact timing from that kind, adds smooth relax cuts through defineHumanCuts and binds them through performLayered to one of its module-constant compiled compositions; the compiler solves each travel, hand release, flight and landing.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

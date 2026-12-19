@@ -60,7 +60,7 @@ export function draftEnvironmentObject(
         axis: `anchors.${name}`,
         value: frame,
         reason: bad,
-        fix: "state a name without spaces at its ends, finite metres and a unit quaternion",
+        fix: "state a name without spaces at its ends and a unit quaternion",
       });
   }
   return {

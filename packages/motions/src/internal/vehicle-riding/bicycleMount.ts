@@ -5,7 +5,6 @@ import type {
 
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { declareLineSide } from "./declareLineSide";
 
 type Phase = "descent" | "forward" | "seatContact" | "seated";
@@ -37,9 +36,8 @@ export function bicycleMount(
 }
 
 const prepare: ReturnType<
-  typeof prepareBuiltinMotion<Phase, "mountLinePlant">
-> = prepareBuiltinMotion(() =>
-  AutoMovieMotionCompiler.human<Phase, "mountLinePlant">({
+  typeof AutoMovieMotionCompiler.human<Phase, "mountLinePlant">
+> = AutoMovieMotionCompiler.human<Phase, "mountLinePlant">({
     type: "human",
     timing: {
       type: "sequence",
@@ -56,5 +54,4 @@ const prepare: ReturnType<
     base: { type: "input", operation: "support", index: 0 },
     parts: [{ type: "input", operation: "keepClear", index: 1, over: [0] }],
     policy: { decisive: "seatContact" },
-  }),
-);
+  });

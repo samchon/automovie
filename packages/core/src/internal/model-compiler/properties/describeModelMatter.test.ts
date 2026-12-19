@@ -7,6 +7,7 @@ import { describe, it } from "vitest";
 
 import type { IModelContext } from "../IModelContext";
 import type { IModelMatter } from "../IModelMatter";
+import { ModelFormCache } from "../ModelFormCache";
 import { createModelContext } from "../createModelContext";
 import { describeModelMatter } from "./describeModelMatter";
 
@@ -31,7 +32,7 @@ function declare(
       fragments,
       physics,
     },
-    new Map(),
+    new ModelFormCache(),
   );
 }
 

@@ -10,4 +10,14 @@ It calls no helper; it emits literal `until` fields, using the given delay or a 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanMeeting.wait yields for a partner event with an authored delay or a reaction-latency declaration. The public SDK tests 'waits for a partner event with a stated delay or the partner's reaction latency' and 'meeting wait waits for the partner event with the authored delay' in packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.test.ts verify the until operation, declared delay, latency source and distinct generated latency clauses.
+AutoMovieMotionHumanMeeting.wait ends a phase after another performer's event. The public SDK test "wait ends a phase the stated delay after the partner's event, or after the performer's own reaction, for any body", in `packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.test.ts`, plays two performers of one body, `m-average` or `f-small`, 1.5 m apart. Performer `a` plays an action anchored `signal` that publishes `cue` at 0.5 s. Performer `b` waits for it with `wait({ partner: "signal", event: "cue", delay })`, then opens `go`.
+
+The test requires:
+
+- with a `delay` of 0.25 s and of 0.5 s, `go` comes exactly that many seconds after `cue`;
+- without a delay, `go` comes after `cue`, later than it, in the played film;
+- the bounds every motion keeps, and the same poses from two plays.
+
+It passes at HEAD.
+
+The test does not measure the reaction's length against a cited range, or a wait for an entity's event.

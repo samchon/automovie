@@ -377,6 +377,18 @@ function prepareRows(
       chain: chainOf(digit),
     }),
   );
+  const solids: ReturnType<typeof prepareHumanGripFrames>[] = chained.map(
+    ({ chain }: IChained): ReturnType<typeof prepareHumanGripFrames> =>
+      prepareHumanGripFrames(body, chain.bones),
+  );
+  // The joint each digit's first phalanx turns about, in the rest hand's
+  // frame; none for the first digit to close, which never waits for another.
+  const knuckles: (IAutoMovieVector3 | undefined)[] = chained.map(
+    ({ chain }: IChained, place: number): IAutoMovieVector3 | undefined =>
+      place === 0
+        ? undefined
+        : solids[place]!.frames({})[AutoMovieCoreBoneIndex[chain.bones[0]!]]!.worldPosition,
+  );
   return chained.map(({ digit, chain }: IChained, place: number): IRow => {
     const last: IChained | undefined = chained[place - 1];
     const previous: IAutoMovieCurlChainUntilContact.IChain | undefined =
@@ -388,6 +400,27 @@ function prepareRows(
         ? undefined
         : prepareHumanGripRestOverlap(chain, previous)(neutral);
     const grips: boolean = place < closing.length;
+    const next: IChained | undefined = chained[place + 1];
+    const solid: ReturnType<typeof prepareHumanGripFrames> = solids[place]!;
+    // A phalanx stops on whatever it first touches (the auto-grasp stopping
+    // rule). A digit yet to close still moves every phalanx but its knuckle,
+    // the root it turns about in the rest hand's frame, so no closing digit
+    // folds through that knuckle (a ring finger through the little finger's).
+    // The next finger's knuckle keeps the neutral tissue it shares with this
+    // one.
+    const ahead: IAutoMovieCurlChainUntilContact.IRestOverlap | undefined =
+      next === undefined || neighbourOf(next.digit) !== digit
+        ? undefined
+        : prepareHumanGripRestOverlap(chain, next.chain)(neutral);
+    const waiting: IAutoMovieCurlChainUntilContact.ICollider[] = chained
+      .slice(place + 1)
+      .flatMap((later: IChained, at: number): IAutoMovieCurlChainUntilContact.ICollider[] => {
+        const radius: number = later.chain.radii[0]! -
+          (at === 0 && ahead !== undefined ? ahead.depth : 0);
+        return radius > 0
+          ? [knuckleOf(later.chain, knuckles[place + 1 + at]!, radius)]
+          : [];
+      });
     const curl: Curl = prepareCurl(body, chain);
     let cup: ReturnType<typeof prepareCuppedFinger> | undefined;
     const missed: Missed =
@@ -406,10 +439,7 @@ function prepareRows(
       overlap,
       // A tucked digit supplies only obstacles. The last tucked digit
       // has no consumer of its closed pose.
-      placement:
-        grips || place + 1 < chained.length
-          ? prepareHumanGripFrames(body, chain.bones)
-          : undefined,
+      placement: grips || place + 1 < chained.length ? solid : undefined,
       gap: grips ? prepareObjectGap(chain) : undefined,
       close: (
         joints: IAutoMovieMotionHumanPosture["joints"],
@@ -421,6 +451,7 @@ function prepareRows(
       ): IAutoMovieCurlChainUntilContact.IResult => {
         let colliders: IAutoMovieCurlChainUntilContact.ICollider[] = [
           ...fixed,
+          ...waiting,
           ...priorPhalanges,
         ];
         const start = sphere === undefined || digit === "Thumb" ? joints
@@ -454,6 +485,7 @@ function prepareRows(
           if (blockedByBody) {
             const barColliders: IAutoMovieCurlChainUntilContact.ICollider[] = [
               ...barFixed,
+              ...waiting,
               ...priorPhalanges,
             ];
             let onBar: IAutoMovieCurlChainUntilContact.IResult = curl(
@@ -576,6 +608,33 @@ function prepareCurl(
       },
       colliders,
     );
+}
+
+/**
+ * A digit's knuckle as a solid: the round root of its first phalanx's
+ * capsule, at the joint, at a radius.
+ */
+function knuckleOf(
+  chain: IAutoMovieCurlChainUntilContact.IChain,
+  position: IAutoMovieVector3,
+  radius: number,
+): IAutoMovieCurlChainUntilContact.ICollider {
+  return {
+    shape: {
+      id: `${chain.bones[0]!}:knuckle`,
+      material: "skin",
+      transform: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      kind: "sphere",
+      radius,
+    },
+    frame: {
+      position,
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+  };
 }
 
 /**

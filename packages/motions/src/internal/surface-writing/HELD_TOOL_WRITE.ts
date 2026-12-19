@@ -1,10 +1,8 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** The held pen's tip follows its course in the grip it was entered with. */
 export const HELD_TOOL_WRITE: ReturnType<typeof AutoMovieMotionCompiler.human<string>> =
-  prepareBuiltinMotion<string>(() =>
     AutoMovieMotionCompiler.human<string>({
       type: "human",
       timing: { type: "input" },
@@ -22,5 +20,4 @@ export const HELD_TOOL_WRITE: ReturnType<typeof AutoMovieMotionCompiler.human<st
           ],
         }),
       },
-    }),
-  );
+    });

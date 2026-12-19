@@ -101,6 +101,36 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "size", site: "door", of: "travel" },
         equals: 160,
       },
+      {
+        name: "the door hinges on the ring's -X edge",
+        read: { type: "distance", from: { at: {} }, to: { site: "door" }, along: "x" },
+        equals: {
+          read: {
+            type: "distance",
+            from: { at: {} },
+            to: { parts: ["door-ring"], align: { x: "min" } },
+            along: "x",
+          },
+        },
+        within: 1e-3,
+      },
+    ],
+  },
+  "appliance-washing-machine-door-square": {
+    create: () => AutoMovieArchetypeWashingMachine.create({}, 6),
+    state: { door: 90 },
+    promises: [
+      {
+        name: "opened square to the front, the door stands out by its own width",
+        read: {
+          type: "distance",
+          from: { site: "door" },
+          to: { parts: ["door-ring"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: { read: { type: "extent", along: "y", parts: ["door-ring"] } },
+        within: 1e-3,
+      },
     ],
   },
 };

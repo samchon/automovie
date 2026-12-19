@@ -10,7 +10,7 @@ The implementation of `AutoMovieArchetypeAxillaryCrutch.create` reaches only `cr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeAxillaryCrutch.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `mobilityCases.ts` case "mobility-axillary-crutch" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeAxillaryCrutch.create` builds an underarm crutch with a pad at its top and a hand grip below. `mobilityCases.ts` case "mobility-axillary-crutch" checks that the crutch stands at height zero and spans its `length` dimension upward. It also checks that the pad is at that length and the grip at the `GRIP` share of it. `AutoMovieArchetypeAxillaryCrutch.test.ts` checks at 45 in and 61 in that the crutch runs from the floor to its length with the pad on top, that the grip lies on the handgrip's axis at the `GRIP` share, that the grip's aperture is the shaft's diameter, and that the tip stands on the floor.
 
 # src/models/props/equipment/AutoMovieArchetypeBanknote.ts#AutoMovieArchetypeBanknote.create
 
@@ -24,7 +24,7 @@ The `AutoMovieArchetypeBanknote.create` has no body work beyond `createBanknoteA
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBanknote.create` builds the family's declared model through the public model compiler; `tabletopCases.ts` case "tabletop-banknote" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeBanknote.create` builds a flat banknote lying on a table. `tabletopCases.ts` case "tabletop-banknote" checks that the note rests at height zero and spans its `length` along x, its `thickness` along y and its `width` along z. `AutoMovieArchetypeBanknote.test.ts` checks that the US note lies flat and centred, 156 mm along X, 66.3 mm along Z and 0.11 mm thick at 1 g, and that one note's base stacks on another's top face under the given scene id.
 
 # src/models/props/equipment/AutoMovieArchetypeCane.ts#AutoMovieArchetypeCane.create
 
@@ -38,7 +38,7 @@ Around `AutoMovieArchetypeCane.create`, the path through `createCaneArchetype(pa
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCane.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `mobilityCases.ts` case "mobility-cane" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeMobilityAid` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCane.create` builds a walking cane standing on its tip. `mobilityCases.ts` case "mobility-cane" checks that the cane stands at height zero and spans its `height` dimension upward.
 
 # src/models/props/equipment/AutoMovieArchetypeCareItem.ts#AutoMovieArchetypeCareItem.create
 
@@ -52,7 +52,7 @@ For `AutoMovieArchetypeCareItem.create`, the `createCareItemArchetype(params, se
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCareItem.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-care-item-comb" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCareItem.create` selects a tissue, comb, toothbrush, squeeze tube, razor or lipstick by `kind`. `AutoMovieArchetypeCareItem.test.ts` checks that every kind, at seeds 1 and 7, builds the same measured body as its own family, and that every kind's banded dimension at twice its maximum is refused with a finding naming it. `personalCases.ts` case "personal-care-item-comb" checks that the selected comb spans its length, width and thickness along z, y and x.
 
 # src/models/props/equipment/AutoMovieArchetypeChessBoard.ts#AutoMovieArchetypeChessBoard.create
 
@@ -66,7 +66,7 @@ The implementation of `AutoMovieArchetypeChessBoard.create` reaches only `create
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeChessBoard.create` builds the family's declared model through the public model compiler; `handheldCases.ts` case "handheld-chess-board" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeChessBoard.create` builds a chess board with a named place on each square. `handheldCases.ts` case "handheld-chess-board" checks that the square board rests at height zero and holds eight 5.5 cm squares across inside its border, a construction estimate no source states, and that e4 lies half a square right of the centre on the white side, with a piece standing on the board's top. It also checks that a1 lies three and a half squares to the left. `AutoMovieArchetypeChessBoard.test.ts` checks that 64 sockets sit on the top face in a centred grid one FIDE square of 5 to 6 cm apart, a1 at -X -Z and h8 at +X +Z, and that the playing surface spans the whole square board with a border ringing the squares.
 
 # src/models/props/equipment/AutoMovieArchetypeChessPiece.ts#AutoMovieArchetypeChessPiece.create
 
@@ -80,7 +80,7 @@ The `AutoMovieArchetypeChessPiece.create` has no body work beyond `createChessPi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeChessPiece.create` builds the family's declared model through the public model compiler; `tabletopCases.ts` cases "tabletop-chess-king", "tabletop-chess-pawn" check its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeChessPiece.create` builds a chess piece of a given `kind`. `tabletopCases.ts` cases "tabletop-chess-king" and "tabletop-chess-pawn" check that a king and a pawn each rest at height zero and stand their own `height` dimension tall. `AutoMovieArchetypeChessPiece.test.ts` checks that every kind of either side stands at FIDE's height on a base 40 to 50 percent of it, the base being the widest part with its socket on the floor, and that the grip pinches a queen below the head.
 
 # src/models/props/equipment/AutoMovieArchetypeChoppingBlock.ts#AutoMovieArchetypeChoppingBlock.create
 
@@ -94,7 +94,7 @@ Around `AutoMovieArchetypeChoppingBlock.create`, the path through `createChoppin
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeChoppingBlock.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `pocketCases.ts` case "pocket-chopping-block" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeChoppingBlock.create` builds a round chopping block. `pocketCases.ts` case "pocket-chopping-block" checks that the block rests at height zero, stands its `height` dimension tall and spans twice its `radius` dimension across. `AutoMovieArchetypeChoppingBlock.test.ts` checks for seeds 0 to 2 that the round stands on the floor with its top surface covering the whole cut face, that an in-band radius is kept, and that a radius past the band's top is refused on its axis.
 
 # src/models/props/equipment/AutoMovieArchetypeCigarette.ts#AutoMovieArchetypeCigarette.create
 
@@ -108,7 +108,7 @@ For `AutoMovieArchetypeCigarette.create`, the `createCigaretteArchetype(params, 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCigarette.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `pocketCases.ts` case "pocket-cigarette" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeSmoking` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCigarette.create` builds a filtered cigarette lying along z. `pocketCases.ts` case "pocket-cigarette" checks that it rests at height zero, spans its `length` along z and its `diameter` across, and that its filter spans the `filter` dimension. `AutoMovieArchetypeSmoking.test.ts` checks that the smoking selector's `cigarette` kind builds the same body from seeds 1 and 7. `AutoMovieArchetypeCigarette.test.ts` checks for seeds 0 to 2 that the paper follows the filter, that the mouth sits at the filter's end facing -Z and the flame at the paper's end facing +Z, and that with a 25 mm filter the grip pinches the paper's near half just past it, across the diameter.
 
 # src/models/props/equipment/AutoMovieArchetypeClipboard.ts#AutoMovieArchetypeClipboard.create
 
@@ -122,7 +122,7 @@ The implementation of `AutoMovieArchetypeClipboard.create` reaches only `createC
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeClipboard.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-clipboard" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStationery` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeClipboard.create` builds a clipboard held at its near edge. `personalCases.ts` case "personal-clipboard" checks that the board rests at height zero, spans its `width`, `thickness` and `length` along x, y and z, and has its grip at the near edge. `AutoMovieArchetypeStationery.test.ts` checks that the stationery selector's `clipboard` kind builds the same body from seeds 1 and 7. `AutoMovieArchetypeClipboard.test.ts` sweeps 200 seeds and checks the measured width, length, thickness at the pinch and weight against Esselte's 56055 and 604037. It checks for seeds 0 to 2 that the board lies on Y zero with its pinch across the far edge through its thickness and its face on top, and for both models and seeds 1 to 3 that the face lies flat on the board's own surface, its normal up and its top toward model -Z.
 
 # src/models/props/equipment/AutoMovieArchetypeCord.ts#AutoMovieArchetypeCord.create
 
@@ -136,7 +136,7 @@ The `AutoMovieArchetypeCord.create` has no body work beyond `createCord(params, 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCord.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `textileCases.ts` cases "textile-rope", "textile-lace" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCord.create` builds a straight rope or lace with a named place at each end. `textileCases.ts` cases "textile-rope" and "textile-lace" check that each cord rests at height zero and spans its `length` along x. They check that its first and second ends lie half that length to either side of the origin, with the first end half the `diameter` up.
 
 # src/models/props/equipment/AutoMovieArchetypeCrutch.ts#AutoMovieArchetypeCrutch.create
 
@@ -150,7 +150,7 @@ Around `AutoMovieArchetypeCrutch.create`, the path through `createCrutchArchetyp
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCrutch.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `mobilityCases.ts` case "mobility-forearm-crutch" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCrutch.create` builds a forearm crutch with a cuff above its hand grip. `mobilityCases.ts` case "mobility-forearm-crutch" checks that the crutch stands at height zero, that its grip is at its `height` dimension, and that its forearm cuff stands at least 15 cm above the grip. `AutoMovieArchetypeCrutch.test.ts` checks at 29.8, 34 and 38 in that the 4.25 in power grip round 1.5 in sits at the height with the cuff's middle and circular opening 9 in above it and the tip on the floor, that the half cuff closes behind the arm symmetric about the shaft, and that 40 in is refused on its height.
 
 # src/models/props/equipment/AutoMovieArchetypeCyclingHelmet.ts#AutoMovieArchetypeCyclingHelmet.create
 
@@ -164,7 +164,7 @@ For `AutoMovieArchetypeCyclingHelmet.create`, the `createCyclingHelmetArchetype(
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCyclingHelmet.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `divingCases.ts` case "gear-cycling-helmet" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeWearable` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeCyclingHelmet.create` builds a cycling helmet worn on the head and held by both hands. `divingCases.ts` case "gear-cycling-helmet" checks that the shell spans its `width`, `height` and `depth`, and that the wear place lies on the shell's underside. It also checks that the two hand places on either side of the shell are at least 10 cm apart and mirror each other across the midline, and `AutoMovieArchetypeWearable.test.ts` checks the wearable selector's `helmet` kind against it.
 
 # src/models/props/equipment/AutoMovieArchetypeDie.ts#AutoMovieArchetypeDie.create
 
@@ -178,7 +178,7 @@ The implementation of `AutoMovieArchetypeDie.create` reaches only `createDieArch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeDie.create` builds the family's declared model through the public model compiler; `handheldCases.ts` case "handheld-die" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeDie.create` builds a 16 mm die. `handheldCases.ts` case "handheld-die" checks that the die rests at height zero, is 16 mm wide, high and deep, and that another die stacks on its upper face 16 mm up. `AutoMovieArchetypeDie.test.ts` checks that the cube of the cited common 1.6 cm side is centred in X and Z on Y zero, with its top socket on the upper face and a grip across the cube.
 
 # src/models/props/equipment/AutoMovieArchetypeDiveMask.ts#AutoMovieArchetypeDiveMask.create
 
@@ -192,7 +192,7 @@ The `AutoMovieArchetypeDiveMask.create` has no body work beyond `createDiveMaskA
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeDiveMask.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `divingCases.ts` case "gear-dive-mask" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeDiveMask.create` builds a dive mask whose strap passes both sides of its lens. `divingCases.ts` case "gear-dive-mask" checks that the lens spans the mask's `width`, that the mask spans its `height`, and that the strap reaches at least the lens's width, how far past it being a construction estimate no source states. It also checks that its wear place lies behind the lens and in front of the strap round the head.
 
 # src/models/props/equipment/AutoMovieArchetypeEasel.ts#AutoMovieArchetypeEasel.create
 
@@ -206,7 +206,7 @@ Around `AutoMovieArchetypeEasel.create`, the path through `createEaselArchetype(
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeEasel.create` builds the family's declared model through the public model compiler; `smallGoodsCases.ts` case "goods-easel" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeEasel.create` builds a standing easel that holds a canvas. `smallGoodsCases.ts` case "goods-easel" checks that the easel rests at height zero and that its canvas is centred its `centre` dimension above the floor. `AutoMovieArchetypeEasel.test.ts` checks that the canvas of its `width` and `height` rests on the ledge with its whole painted face toward -Z, X along +X, and that both legs stand on the floor beside the canvas and above it.
 
 # src/models/props/equipment/AutoMovieArchetypeFingerRing.ts#AutoMovieArchetypeFingerRing.create
 
@@ -220,7 +220,7 @@ For `AutoMovieArchetypeFingerRing.create`, the `createFingerRingArchetype(params
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFingerRing.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-finger-ring" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeFingerRing.create` builds a wire ring sized to a finger's circumference. `personalCases.ts` case "personal-finger-ring" checks that a 2 mm wire's centreline lies half its thickness outside the finger's round, the `circumference` divided by two pi plus 1 mm up.
 
 # src/models/props/equipment/AutoMovieArchetypeFireExtinguisher.ts#AutoMovieArchetypeFireExtinguisher.create
 
@@ -234,7 +234,7 @@ The implementation of `AutoMovieArchetypeFireExtinguisher.create` reaches only `
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFireExtinguisher.create` builds the family's declared model through the public model compiler; `pocketCases.ts` case "pocket-fire-extinguisher" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeFireExtinguisher.create` builds a standing fire extinguisher with a head on its cylinder. `pocketCases.ts` case "pocket-fire-extinguisher" checks that it rests at height zero, that its cylinder spans its `diameter`, and that nothing on the head rises above its `height` dimension. `AutoMovieArchetypeFireExtinguisher.test.ts` checks that the power grip sits at the middle of the carry handle and the lever it squeezes together, closing round the pair, that Buckeye's 4 1/4 in cylinder stands within 16 3/8 in with the nozzle ahead of the cylinder discharging along +Z, and that the lever tip behind the valve rides the lever while the ring off the pin's end rides the pin pulled along +X.
 
 # src/models/props/equipment/AutoMovieArchetypeFireTorch.ts#AutoMovieArchetypeFireTorch.create
 
@@ -248,7 +248,7 @@ The `AutoMovieArchetypeFireTorch.create` has no body work beyond `createFireTorc
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFireTorch.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `furnishingCases.ts` case "furnishing-fire-torch" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLight` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeFireTorch.create` builds a hand-held fire torch with a burning head. `furnishingCases.ts` case "furnishing-fire-torch" checks that the torch spans its `length` upward and that its head spans its `headDiameter`. `AutoMovieArchetypeLight.test.ts` checks that the light selector's `fireTorch` kind builds the same body from seeds 1 and 7.
 
 # src/models/props/equipment/AutoMovieArchetypeGamingChip.ts#AutoMovieArchetypeGamingChip.create
 
@@ -262,7 +262,7 @@ Around `AutoMovieArchetypeGamingChip.create`, the path through `createGamingChip
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeGamingChip.create` builds the family's declared model through the public model compiler; `tabletopCases.ts` case "tabletop-gaming-chip" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeGamingChip.create` builds a round gaming chip lying flat. `tabletopCases.ts` case "tabletop-gaming-chip" checks that the chip rests at height zero, spans its `diameter` across and its `thickness` up. `AutoMovieArchetypeGamingChip.test.ts` checks a centred chip of the cited 10 g, its `diameter` across and its `thickness` thick, pinched across its diameter, with its top socket one thickness up so chips stack face to face.
 
 # src/models/props/equipment/AutoMovieArchetypeHandcuffs.ts#AutoMovieArchetypeHandcuffs.create
 
@@ -276,7 +276,7 @@ For `AutoMovieArchetypeHandcuffs.create`, the `createHandcuffsArchetype(params, 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeHandcuffs.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-handcuffs" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeHandcuffs.create` builds a pair of handcuffs whose single strands swing open. `personalCases.ts` case "personal-handcuffs" checks that the 700C model rests at height zero, spans its `length` along x, and that each cuff's single strand swings through 180 degrees.
 
 # src/models/props/equipment/AutoMovieArchetypeHat.ts#AutoMovieArchetypeHat.create
 
@@ -290,7 +290,7 @@ The implementation of `AutoMovieArchetypeHat.create` reaches only `createHatArch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeHat.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-hat" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeWearable` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeHat.create` builds a brimmed hat. `workshopCases.ts` case "workshop-hat" checks that the hat rests at height zero, stands its `height`, that its brim spans its `width`, and that its crown spans its `depth`. `AutoMovieArchetypeWearable.test.ts` checks that the wearable selector's `hat` kind builds the same body from seeds 1 and 7.
 
 # src/models/props/equipment/AutoMovieArchetypeHoseLine.ts#AutoMovieArchetypeHoseLine.create
 
@@ -304,7 +304,7 @@ The `AutoMovieArchetypeHoseLine.create` has no body work beyond `createHoseLineA
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeHoseLine.create` builds the family's declared model through the public model compiler; `implementCases.ts` case "implement-hose-line" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeHoseLine.create` builds a fire hose line held at its nozzle and backed up along its run. `implementCases.ts` case "implement-hose-line" checks that the tip lies the line's `length` forward. It checks that, back from the tip, the bail comes first, then the nozzle hand, then the backup hand. `AutoMovieArchetypeHoseLine.test.ts` checks that the line runs its `length` along +Z from the origin toward the nozzle that ends it under the default id, the hose wrapping its `bore`, that the nozzle hold starts at the nozzle's rear and ends clear behind the bail, which swings its bar and carries the bail tip, and that the line bends at the nozzle hold, the backup riding the bend behind the nozzle on the run round the hose.
 
 # src/models/props/equipment/AutoMovieArchetypeInfant.ts#AutoMovieArchetypeInfant.create
 
@@ -318,7 +318,7 @@ Around `AutoMovieArchetypeInfant.create`, the path through `createInfantArchetyp
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeInfant.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `workshopCases.ts` case "workshop-swaddled-infant" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeInfant.create` builds a swaddled infant to be carried. `workshopCases.ts` case "workshop-swaddled-infant" checks that the infant rests at height zero, spans its `length`, and that its head spans the `head` dimension. `AutoMovieArchetypeInfant.test.ts` checks at two sizes that the head sits on the bundle with its contact at its middle and the whole as long as given, and that the seat cradles under the bundle across its depth while the nape and back lie on its -Z side and the mouth on the head's front.
 
 # src/models/props/equipment/AutoMovieArchetypeInfusionStand.ts#AutoMovieArchetypeInfusionStand.create
 
@@ -332,7 +332,7 @@ For `AutoMovieArchetypeInfusionStand.create`, the `createInfusionStandArchetype(
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeInfusionStand.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `mobilityCases.ts` case "mobility-infusion-stand" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeMobilityAid` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeInfusionStand.create` builds a rolling infusion stand with a bag hook at its top. `mobilityCases.ts` case "mobility-infusion-stand" checks that the stand stands at height zero, spans its `height` dimension upward, and that its hook is at that height.
 
 # src/models/props/equipment/AutoMovieArchetypeLaceUpShoe.ts#AutoMovieArchetypeLaceUpShoe.create
 
@@ -346,7 +346,7 @@ The implementation of `AutoMovieArchetypeLaceUpShoe.create` reaches only `create
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLaceUpShoe.create` builds the family's declared model through the public model compiler; `craftCases.ts` case "craft-lace-up-shoe" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLaceUpShoe.create` builds a lace-up shoe resting on its sole. `craftCases.ts` case "craft-lace-up-shoe" checks that a 27 cm shoe rests on its sole with a 27 cm footprint, and that its left and right laces lie at least 5 mm to either side of its midline.
 
 # src/models/props/equipment/AutoMovieArchetypeLantern.ts#AutoMovieArchetypeLantern.create
 
@@ -360,7 +360,7 @@ The `AutoMovieArchetypeLantern.create` has no body work beyond `createLanternArc
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLantern.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `furnishingCases.ts` case "furnishing-hurricane-lantern" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeLight` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLantern.create` builds a hurricane lantern carried by its bail. `furnishingCases.ts` case "furnishing-hurricane-lantern" checks that the fount, globe and cap span its `overall` dimension upward and that the whole lantern with its bail spans its `bail` dimension. `AutoMovieArchetypeLight.test.ts` checks that the light selector's `lantern` kind builds the same body from seeds 1 and 7.
 
 # src/models/props/equipment/AutoMovieArchetypeLipstick.ts#AutoMovieArchetypeLipstick.create
 
@@ -374,7 +374,7 @@ Around `AutoMovieArchetypeLipstick.create`, the path through `createLipstickArch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLipstick.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-lipstick" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeCareItem` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLipstick.create` builds a lipstick tube lying along z. `personalCases.ts` case "personal-lipstick" checks that it rests at height zero and spans its `width` along x and its `length` along z. `AutoMovieArchetypeCareItem.test.ts` checks that the care-item selector's `lipstick` kind builds the same body from seeds 1 and 7. `AutoMovieArchetypeLipstick.test.ts` checks for seeds 0 to 2 that a bullet shorter and slimmer than the case runs out of its far end with the face at its tip along +Z, and that the grip pinches the case over its whole length.
 
 # src/models/props/equipment/AutoMovieArchetypeLongCane.ts#AutoMovieArchetypeLongCane.create
 
@@ -388,7 +388,7 @@ For `AutoMovieArchetypeLongCane.create`, the `createLongCaneArchetype(params, se
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLongCane.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `mobilityCases.ts` case "mobility-long-cane" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLongCane.create` builds a long white cane gripped at its top. `mobilityCases.ts` case "mobility-long-cane" checks that the cane stands at height zero, spans its `length` dimension upward, and that its grip is half the `GRIP` length below the top. `AutoMovieArchetypeLongCane.test.ts` checks at 36, 48 and 60 in that the grip closes round the middle of the handle topping the length over its whole run, and that the red foot rises from the floor tip to the white shaft.
 
 # src/models/props/equipment/AutoMovieArchetypeLure.ts#AutoMovieArchetypeLure.create
 
@@ -402,7 +402,7 @@ The implementation of `AutoMovieArchetypeLure.create` reaches only `createLureAr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLure.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `implementCases.ts` case "implement-lure" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeLure.create` builds a fishing lure with a line eye at its nose. `implementCases.ts` case "implement-lure" checks that the eye lies half the lure's `length` forward of its origin. `AutoMovieArchetypeLure.test.ts` checks for seeds 0 to 2 that the body spans its `length` along +Z about the origin and that the eye sits at its +Z nose, half the length out, facing +Z.
 
 # src/models/props/equipment/AutoMovieArchetypeMedal.ts#AutoMovieArchetypeMedal.create
 
@@ -416,7 +416,7 @@ The `AutoMovieArchetypeMedal.create` has no body work beyond `createMedalArchety
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeMedal.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-medal" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeMedal.create` builds a medal disc hanging from its ribbon. `personalCases.ts` case "personal-medal" checks that the ribbon spans its `ribbon` dimension and hangs from the origin, that the disc spans its `diameter`, and that the disc meets the ribbon's bottom.
 
 # src/models/props/equipment/AutoMovieArchetypeMobilityAid.ts#AutoMovieArchetypeMobilityAid.create
 
@@ -430,7 +430,7 @@ Around `AutoMovieArchetypeMobilityAid.create`, the path through `createMobilityA
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeMobilityAid.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `mobilityCases.ts` case "mobility-dispatch-cane" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeMobilityAid.create` selects a cane, walker or infusion stand by `kind`. `AutoMovieArchetypeMobilityAid.test.ts` checks that every kind, at seeds 1 and 7, builds the same measured body as its own family, and that every kind's banded dimension at twice its maximum is refused with a finding naming it. `mobilityCases.ts` case "mobility-dispatch-cane" checks that the selected cane stands at height zero and spans its height.
 
 # src/models/props/equipment/AutoMovieArchetypeNecklace.ts#AutoMovieArchetypeNecklace.create
 
@@ -444,7 +444,7 @@ For `AutoMovieArchetypeNecklace.create`, the `createNecklaceArchetype(params, se
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeNecklace.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-necklace" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeNecklace.create` builds a chain necklace with a pendant at the loop's front. `personalCases.ts` case "personal-necklace" checks that the pendant hangs on the midline at the loop's front, and that the chain's thread runs between its `breadth` dimension and 3 mm more. `AutoMovieArchetypeNecklace.test.ts` checks that the loop's Ramanujan perimeter is the given length at 26, 28 and 30 in, deeper than wide exactly when longer than the breadth's circle, that the back sits at the origin with the holds at the `CLASP` angle round the ellipse and the pendant past the loop's front, that a saved short chain restores as a shallow wide loop with its id and figures, and that the straight pieces drawing the loop shorten the perimeter by under 0.4 percent, a fineness no source states.
 
 # src/models/props/equipment/AutoMovieArchetypePalette.ts#AutoMovieArchetypePalette.create
 
@@ -458,7 +458,7 @@ The implementation of `AutoMovieArchetypePalette.create` reaches only `createPal
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePalette.create` builds the family's declared model through the public model compiler; `personalCases.ts` cases "personal-palette", "personal-sewing-cloth", "personal-ceremonial-ribbon" check its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePalette.create` builds a painter's palette, a sewing cloth or a ceremonial ribbon as a flat held sheet. `personalCases.ts` cases "personal-palette", "personal-sewing-cloth" and "personal-ceremonial-ribbon" check that each kind spans its `width` along x and its `depth` along z. The palette case also checks that the thumb holds the board in from its edge, inside the band the working face leaves. `AutoMovieArchetypePalette.test.ts` checks for every kind that the hold takes the sheet from below inside that held band at its -X edge through its thickness, and that the working face covers the rest of the top, flush with the +X edge.
 
 # src/models/props/equipment/AutoMovieArchetypePaper.ts#AutoMovieArchetypePaper.create
 
@@ -472,7 +472,7 @@ The `AutoMovieArchetypePaper.create` has no body work beyond `createPaperArchety
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePaper.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `smallGoodsCases.ts` case "goods-paper-sheet" checks its feature promises; `smallGoodsCases.ts` case "goods-folded-map-overopened-refused" checks that it refuses out-of-contract inputs; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStationery` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePaper.create` builds a sheet of paper or a folded map. `smallGoodsCases.ts` case "goods-paper-sheet" checks that a sheet rests at height zero, spans its `width`, `thickness` and `length` along x, y and z, and is pinched inside its near edge, short of its middle, the inset being a construction estimate no source states. Case "goods-folded-map-overopened-refused" checks that a map's fold opened to 181 degrees is refused. `AutoMovieArchetypePaper.test.ts` sweeps 200 seeds and checks a folded map's measured width, length, thickness at the pinch and weight against Michelin's folded map, lying on Y zero with its pinch across the far edge. It checks that a sheet's face lies flat on its own surface with its top toward -Z, and that a folded map's face rides the fold hinge that turns the panel, keeping its place and reading frame on the panel at 45, 90 and 180 degrees.
 
 # src/models/props/equipment/AutoMovieArchetypePen.ts#AutoMovieArchetypePen.create
 
@@ -486,7 +486,7 @@ Around `AutoMovieArchetypePen.create`, the path through `createPenArchetype(para
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePen.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `tabletopCases.ts` case "tabletop-pen" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeStationery` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePen.create` builds a pen lying along z that writes at its far end. `tabletopCases.ts` case "tabletop-pen" checks that the pen spans its `length` along z and that it writes that length from its origin. `AutoMovieArchetypeStationery.test.ts` checks that the stationery selector's `pen` kind builds the same body from seeds 1 and 7. `AutoMovieArchetypePen.test.ts` checks for seeds 0 to 2 that the face sits at the barrel's +Z end facing +Z and the grip pinches behind it on the barrel's front half across the barrel, and for seeds 0 to 9 that the pen lies on Y zero at the BIC Cristal's 144.5 to 149 mm.
 
 # src/models/props/equipment/AutoMovieArchetypePlayingCard.ts#AutoMovieArchetypePlayingCard.create
 
@@ -500,7 +500,7 @@ For `AutoMovieArchetypePlayingCard.create`, the `createPlayingCardArchetype(para
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePlayingCard.create` builds the family's declared model through the public model compiler; `handheldCases.ts` case "handheld-playing-card" checks its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypePlayingCard.create` builds a poker-size playing card. `handheldCases.ts` case "handheld-playing-card" checks that the card rests at height zero, is 63.5 mm wide and 88.9 mm long, and that another card stacks on its upper face, its thickness being a construction estimate no source states.
 
 # src/models/props/equipment/AutoMovieArchetypeScubaSet.ts#AutoMovieArchetypeScubaSet.create
 
@@ -514,7 +514,7 @@ The implementation of `AutoMovieArchetypeScubaSet.create` reaches only `createSc
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeScubaSet.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `divingCases.ts` case "gear-scuba-set" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeScubaSet.create` builds a scuba cylinder worn on the back with its regulator. `divingCases.ts` case "gear-scuba-set" checks that the cylinder spans its `length` upward and its `diameter` across, that its wear place lies on the jacket's back face, and that the regulator lies above the cylinder's mid-length, how far above being a construction estimate no source states.
 
 # src/models/props/equipment/AutoMovieArchetypeSledgehammer.ts#AutoMovieArchetypeSledgehammer.create
 
@@ -528,7 +528,7 @@ The `AutoMovieArchetypeSledgehammer.create` has no body work beyond `createSledg
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSledgehammer.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `implementCases.ts` cases "implement-sledgehammer", "implement-pickaxe" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSledgehammer.create` builds a two-handed sledgehammer or pickaxe standing on its head with the handle up. `implementCases.ts` cases "implement-sledgehammer" and "implement-pickaxe" check that each spans its `length` upward with its striking face at the head's mid-height. They check that a 0.9 m sledgehammer's face lies half its `head` out along z and a pickaxe's face at its head's forward end. Case "implement-sledgehammer-whole-as-light-as-its-head-refused" checks that a sledgehammer whose whole is fixed at its 4.5 kg head's weight is refused, since the whole weighs at least its head and its hickory handle. `AutoMovieArchetypeSledgehammer.test.ts` sweeps 200 seeds and checks that the measured length, head, head weight and whole weight cover the stated `BANDS`, and that every handle weighs at least a hickory bar of its own measured volume. It checks that a 0.9 m sledgehammer fixed at 4.6 kg with a 4.5 kg head is refused on the law that joins its mass, head mass and length, while 5.5 kg is admitted. It checks that a given 0.2 m head strikes with its whole +Z face at the face's middle, facing +Z with +X up, that the two-hand shaft holds the handle above the head round the handle, and that a pickaxe strikes with a point narrower than its head at the head's forward end.
 
 # src/models/props/equipment/AutoMovieArchetypeSmoking.ts#AutoMovieArchetypeSmoking.create
 
@@ -542,7 +542,7 @@ Around `AutoMovieArchetypeSmoking.create`, the path through `createSmokingArchet
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSmoking.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-smoking-lighter" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSmoking.create` selects a cigarette or a lighter by `kind`. `AutoMovieArchetypeSmoking.test.ts` checks that both kinds, at seeds 1 and 7, build the same measured body as their own families, and that every kind's banded dimension at twice its maximum is refused with a finding naming it. `personalCases.ts` case "personal-smoking-lighter" checks that the selected lighter rests at height zero and that its body spans its width and diameter.
 
 # src/models/props/equipment/AutoMovieArchetypeSnorkel.ts#AutoMovieArchetypeSnorkel.create
 
@@ -556,7 +556,7 @@ For `AutoMovieArchetypeSnorkel.create`, the `createSnorkelArchetype(params, seed
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSnorkel.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `divingCases.ts` case "gear-snorkel" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSnorkel.create` builds a snorkel whose tube rises beside the head. `divingCases.ts` case "gear-snorkel" checks that the snorkel's top is its `length` dimension up, plumb over the barrel, and that the barrel stands clear beside the mouth, how far being a construction estimate no source states. `AutoMovieArchetypeSnorkel.test.ts` checks for seeds 0 to 2 that the barrel rises from the mouthpiece's level to the top opening capping it, and that the snorkel is worn at the mouthpiece's open end at the origin with the mouthpiece reaching the barrel's foot.
 
 # src/models/props/equipment/AutoMovieArchetypeSpectacles.ts#AutoMovieArchetypeSpectacles.create
 
@@ -570,7 +570,7 @@ The implementation of `AutoMovieArchetypeSpectacles.create` reaches only `create
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSpectacles.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-spectacles" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeWearable` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSpectacles.create` builds a pair of spectacles whose temples run back from the front. `personalCases.ts` case "personal-spectacles" checks that they rest at height zero, span their `width` and `height`, and that the temples run back their `depth` from the front. `AutoMovieArchetypeWearable.test.ts` checks the wearable selector's `spectacles` kind against it.
 
 # src/models/props/equipment/AutoMovieArchetypeStationery.ts#AutoMovieArchetypeStationery.create
 
@@ -584,7 +584,7 @@ The `AutoMovieArchetypeStationery.create` has no body work beyond `createStation
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStationery.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `dishCases.ts` cases "dish-stationery-paper", "dish-stationery-pen" check its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeStationery.create` selects a book, sheet of paper, pen, clipboard or folded map by `kind`. `AutoMovieArchetypeStationery.test.ts` checks that every kind, at seeds 1 and 7, builds the same measured body as its own family, with paper and map as the paper family's sheet and folded-map formats. It also checks that every kind's banded dimension at twice its maximum is refused with a finding naming it. `dishCases.ts` cases "dish-stationery-paper" and "dish-stationery-pen" check the selected sheet's width and length and the pen's length.
 
 # src/models/props/equipment/AutoMovieArchetypeSwimFin.ts#AutoMovieArchetypeSwimFin.create
 
@@ -598,7 +598,7 @@ Around `AutoMovieArchetypeSwimFin.create`, the path through `createSwimFinArchet
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSwimFin.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `divingCases.ts` case "gear-swim-fin" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeSwimFin.create` builds a swim fin whose blade runs on from its foot pocket. `divingCases.ts` case "gear-swim-fin" checks that the blade spans the fin's `width` and `length`, and that the blade begins where the foot pocket ends.
 
 # src/models/props/equipment/AutoMovieArchetypeToothbrush.ts#AutoMovieArchetypeToothbrush.create
 
@@ -612,7 +612,7 @@ For `AutoMovieArchetypeToothbrush.create`, the `createToothbrushArchetype(params
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeToothbrush.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `pocketCases.ts` case "pocket-toothbrush" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeCareItem` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeToothbrush.create` builds a toothbrush lying along z. `pocketCases.ts` case "pocket-toothbrush" checks that it rests at height zero and spans its `length` along z and its `width` along x. `AutoMovieArchetypeCareItem.test.ts` checks that the care-item selector's `toothbrush` kind builds the same body from seeds 1 and 7. `AutoMovieArchetypeToothbrush.test.ts` checks for seeds 0 to 2 that the handle ends in a head shorter than itself and as wide as itself, with the bristle face on the head's top.
 
 # src/models/props/equipment/AutoMovieArchetypeTorch.ts#AutoMovieArchetypeTorch.create
 
@@ -626,7 +626,7 @@ The implementation of `AutoMovieArchetypeTorch.create` reaches only `createTorch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTorch.create` builds the family's declared model through the public model compiler; `lightingCases.ts` cases "lighting-torch-two-cell", "lighting-torch-three-cell" check its feature promises; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeTorch.create` builds a Maglite D-cell torch of a read model. `lightingCases.ts` case "lighting-torch-two-cell" checks that the 2-Cell D LED is 254 mm long, weighs 674 g and has a 57 mm head. Case "lighting-torch-three-cell" checks that the 3-Cell D LED is 313 mm long, weighs 856 g and has the same 57 mm head.
 
 # src/models/props/equipment/AutoMovieArchetypeWalker.ts#AutoMovieArchetypeWalker.create
 
@@ -640,7 +640,7 @@ The `AutoMovieArchetypeWalker.create` has no body work beyond `createWalkerArche
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeWalker.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `mobilityCases.ts` cases "mobility-walker", "mobility-junior-walker" check its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeMobilityAid` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeWalker.create` builds a walking frame held by a grip on each side. `mobilityCases.ts` case "mobility-walker" checks that the walker stands at height zero, spans its `width`, `height` and `depth`, and that its left grip is at least 30 cm to the user's left of its right. Case "mobility-junior-walker" checks the junior model's width and height.
 
 # src/models/props/equipment/AutoMovieArchetypeWearable.ts#AutoMovieArchetypeWearable.create
 
@@ -654,7 +654,7 @@ Around `AutoMovieArchetypeWearable.create`, the path through `createWearableArch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeWearable.create` builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `personalCases.ts` case "personal-wearable-watch" checks its feature promises; `archetypeFamilies.test.ts` checks its default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeWearable.create` selects a watch, hat, spectacles or cycling helmet by `kind`. `AutoMovieArchetypeWearable.test.ts` checks that every kind, at seeds 1 and 7, builds the same measured body as its own family, and that every kind's banded dimension at twice its maximum is refused with a finding naming it. `personalCases.ts` case "personal-wearable-watch" checks that the selected watch rests at height zero with its dial facing up.
 
 # src/models/props/equipment/AutoMovieArchetypeMobilityAid.ts#AutoMovieArchetypeMobilityAid.IProducers.cane
 
@@ -668,7 +668,7 @@ The `AutoMovieArchetypeMobilityAid.IProducers.cane` signature contains no functi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeMobilityAid.IProducers.cane` types the `cane` producer selector and resolves at run time to `AutoMovieArchetypeCane.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `mobilityCases.ts` case "mobility-cane" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeMobilityAid` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeMobilityAid.IProducers.cane` names `AutoMovieArchetypeCane.create` as the cane's producer. `AutoMovieArchetypeMobilityAid.test.ts` checks that `AutoMovieArchetypeMobilityAid.create({ kind: "cane" })` builds the same body as that producer from seeds 1 and 7. `mobilityCases.ts` cases "mobility-cane" and "mobility-dispatch-cane" check the same standing height through the producer and the selector.
 
 # src/models/props/equipment/AutoMovieArchetypeMobilityAid.ts#AutoMovieArchetypeMobilityAid.IProducers.walker
 
@@ -682,7 +682,7 @@ The `AutoMovieArchetypeMobilityAid.IProducers.walker` member has no implementati
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeMobilityAid.IProducers.walker` types the `walker` producer selector and resolves at run time to `AutoMovieArchetypeWalker.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `mobilityCases.ts` cases "mobility-walker", "mobility-junior-walker" check its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeMobilityAid` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeMobilityAid.IProducers.walker` names `AutoMovieArchetypeWalker.create` as the walker's producer. `AutoMovieArchetypeMobilityAid.test.ts` checks that `AutoMovieArchetypeMobilityAid.create({ kind: "walker" })` builds the same body as that producer from seeds 1 and 7. `mobilityCases.ts` case "mobility-walker" checks the producer's grips at least 30 cm apart.
 
 # src/models/props/equipment/AutoMovieArchetypeMobilityAid.ts#AutoMovieArchetypeMobilityAid.IProducers.infusionStand
 
@@ -696,4 +696,4 @@ The `AutoMovieArchetypeMobilityAid.IProducers.infusionStand` member is callable 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeMobilityAid.IProducers.infusionStand` types the `infusionStand` producer selector and resolves at run time to `AutoMovieArchetypeInfusionStand.create`, which builds the family's declared model through the public model compiler and returns independent findings for out-of-contract inputs; `mobilityCases.ts` case "mobility-infusion-stand" checks its feature promises; `archetypeFamilies.test.ts` checks the `AutoMovieArchetypeMobilityAid` family entries' default builds, band extrema and out-of-band refusals; the common case checker verifies each built model's closed surfaces, mass, joint limits and sites.
+The `AutoMovieArchetypeMobilityAid.IProducers.infusionStand` names `AutoMovieArchetypeInfusionStand.create` as the infusion stand's producer. `AutoMovieArchetypeMobilityAid.test.ts` checks that `AutoMovieArchetypeMobilityAid.create({ kind: "infusionStand" })` builds the same body as that producer from seeds 1 and 7. `mobilityCases.ts` case "mobility-infusion-stand" checks the producer's hook at its height.

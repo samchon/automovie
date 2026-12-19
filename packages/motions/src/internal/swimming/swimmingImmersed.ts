@@ -5,7 +5,6 @@ import type {
 
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanWater } from "../../primitives/human/perform/AutoMovieMotionHumanWater";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Lets still water carry the body for the authored seconds. */
 export function swimmingImmersed(
@@ -21,8 +20,7 @@ export function swimmingImmersed(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"immersed">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"immersed">> =
     AutoMovieMotionCompiler.human<"immersed">({
       type: "human",
       timing: {
@@ -41,4 +39,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<"immersed">> =
       base: { type: "input", operation: "immersed", index: 0 },
       parts: [],
       policy: { family: "swim" },
-    }));
+    });

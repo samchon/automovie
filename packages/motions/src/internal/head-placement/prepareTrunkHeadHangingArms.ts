@@ -24,9 +24,13 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
 import type { IHangingArm } from "./IHangingArm";
 
-/** Keep an unoccupied arm's hanging attitude as the shoulder moves. */
+/**
+ * Keep an unoccupied arm's hanging attitude as the shoulder moves: an arm that
+ * holds nothing at the entry and that the act does not move (`occupied`).
+ */
 export function prepareTrunkHeadHangingArms(
   context: IAutoMovieMotionHumanActionContext,
+  occupied: readonly AutoMovieHumanSide[] = [],
 ): (
   before: IAutoMovieMotionHumanPosture,
   after: IAutoMovieMotionHumanPosture,
@@ -39,7 +43,8 @@ export function prepareTrunkHeadHangingArms(
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
   const arms: readonly IHangingArm[] = sides.flatMap(
     (side: AutoMovieHumanSide): readonly IHangingArm[] => {
-      if (context.entry.holds[side] !== undefined) return [];
+      if (context.entry.holds[side] !== undefined || occupied.includes(side))
+        return [];
       const bone: AutoMovieHumanoidBone = `${side}UpperArm`;
       const index: number = AutoMovieCoreBoneIndex[bone];
       const record: IAutoMovieBone | undefined = body.bones[index];

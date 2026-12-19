@@ -6,7 +6,7 @@ Runs a platform dive through aerialPlatformDive, combining AutoMovieMotionHumanF
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-aerialPlatformDive packages authored support, water, push, depth, shape, lineup and stop data into Flight and Water declarations, using aerialCourse and a literal water world target, then compiles through prepareBuiltinMotion; no hand entry, flight or immersion is computed in the template.
+aerialPlatformDive packages authored support, water, push, depth, shape, lineup and stop data into Flight and Water declarations, using aerialCourse and a literal water world target, then binds them to its module-constant AutoMovieMotionCompiler.human composition; no hand entry, flight or immersion is computed in the template.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

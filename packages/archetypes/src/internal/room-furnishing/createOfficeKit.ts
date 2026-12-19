@@ -1,6 +1,7 @@
 import type { IAutoMovieModel } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { declareModelSource } from "../environment-declaration/declareModelSource";
 import { createSeat } from "../seat-geometry/createSeat";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
@@ -11,7 +12,6 @@ import type { FurnishingResult } from "./FurnishingResult";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { declareFurnishing } from "./declareFurnishing";
 import { furnishingAisle } from "./furnishingAisle";
-import { furnishingSource } from "./furnishingSource";
 
 /**
  * Furnish an office: repeated desks, each with an office chair facing it, a
@@ -54,7 +54,7 @@ export function createOfficeKit(
     [
       {
         id: "filing",
-        model: furnishingSource(filing),
+        model: declareModelSource(filing),
         relation: {
           type: "wall",
           wall: "-x",
@@ -72,7 +72,7 @@ export function createOfficeKit(
       },
       {
         id: "bookcase",
-        model: furnishingSource(bookcase),
+        model: declareModelSource(bookcase),
         relation: { type: "wall", wall: "+x", along: { align: "start" } },
       },
     ],
@@ -85,12 +85,12 @@ export function createOfficeKit(
         pieces: [
           {
             id: "desk",
-            model: furnishingSource(desk),
+            model: declareModelSource(desk),
             relation: { type: "at", at: { x: 0, z: 0 } },
           },
           {
             id: "chair",
-            model: furnishingSource(chair),
+            model: declareModelSource(chair),
             relation: {
               type: "beside",
               piece: "desk",

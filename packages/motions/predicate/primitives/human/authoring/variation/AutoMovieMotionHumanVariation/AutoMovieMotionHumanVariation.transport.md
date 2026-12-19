@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns an IAutoMovieMotionHumanPhasesTransport declaration { type: "transport", ...props } or settles the free movement time through src/internal/motion-compiler/variation/varyTransport.ts#varyTransport.
+Motion primitive. Returns the IAutoMovieMotionHumanPhasesTransport phase length { type: "transport", ...props }; the Motion compiler measures the travel and times the free movement at the performer's skill.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanVariation.transport emits the literal transport declaration or calls the Motion compiler's varyTransport service; travel estimation and refusal checks are computed only by the compiler.
+AutoMovieMotionHumanVariation.transport spreads the reach under the transport tag; it applies no Fitts law and reads no skill.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.transport declares a free-movement phase declaration or settles its Fitts-law transport time to the free tolerance. The public SDK test 'times a free movement by Fitts's law to the free tolerance with no scatter' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts verifies the duration formula, zero scatter, skill ordering and refusal of negative distance.
+AutoMovieMotionHumanVariation.transport times a movement in free space. The public SDK test packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts ("transport declares a free movement the compiler times by Fitts's law to the free tolerance") compiles a 0.5 m reach as a phase length and asserts it lasts intercept + slope log2(0.5/FREE + 1) with the generic mechanisms at skill 0 and at skill 1, reporting exactly the intercept and slope keys, the elite faster than the novice.

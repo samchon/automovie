@@ -1,6 +1,5 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /**
  * Lay the hands at their rest places over the entered support or a carrier.
@@ -10,8 +9,7 @@ export const REST_PLACEMENT: ReturnType<
   typeof AutoMovieMotionCompiler.human<
     "reach" | "lowered" | "placed" | "wrapped"
   >
-> = prepareBuiltinMotion<"reach" | "lowered" | "placed" | "wrapped">(() =>
-  AutoMovieMotionCompiler.human<"reach" | "lowered" | "placed" | "wrapped">({
+> = AutoMovieMotionCompiler.human<"reach" | "lowered" | "placed" | "wrapped">({
     type: "human",
     timing: { type: "input" },
     base: { type: "entered", props: {} },
@@ -33,5 +31,4 @@ export const REST_PLACEMENT: ReturnType<
         ],
       }),
     },
-  }),
-);
+  });

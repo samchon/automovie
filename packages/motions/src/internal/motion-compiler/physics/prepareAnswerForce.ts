@@ -45,6 +45,7 @@ import { prepareWalkFootTakeoff } from "../../walk-foot-contacts/prepareWalkFoot
 import { judgeAnswerForce } from "./judgeAnswerForce";
 import type { IAnswerForceSwing } from "./IAnswerForceSwing";
 import { measureAnswerForce } from "./measureAnswerForce";
+import { readAnswerPush } from "./readAnswerPush";
 
 /**
  * Answer a push on two planted feet: sway over them, or step under the centre
@@ -78,7 +79,7 @@ export function prepareAnswerForce<Instant extends string>(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
-  if (!(0 <= start && start < end && end <= phases.end))
+  if (start < 0 || end <= start || phases.end < end)
     return refuseHumanMotion(
       {
         kind: "parameter",
@@ -90,16 +91,28 @@ export function prepareAnswerForce<Instant extends string>(
       },
       context.offset + start,
     );
+  const landing: ReturnType<typeof readAnswerPush> = readAnswerPush(
+    context,
+    props,
+    start,
+    end,
+    path,
+  );
+  if (!landing.success) return landing;
+  // The answer starts where its push lands.
+  const at: number = landing.value.time;
   const stance: ReturnType<typeof prepareReadHumanStanceObservation> =
     prepareReadHumanStanceObservation(context, phases.end);
-  const met: ReturnType<typeof stance> = stance(start);
+  const met: ReturnType<typeof stance> = stance(at);
   if (!met.success) return met;
   const pushed: IAutoMovieMotionHumanPosture = met.value;
   const measured: ReturnType<typeof measureAnswerForce> = measureAnswerForce(
     context,
-    props,
+    landing.value.impulse === undefined
+      ? props
+      : { ...props, impulse: landing.value.impulse },
     met.value,
-    start,
+    at,
     path,
   );
   if (!measured.success) return withContactWarnings(measured, met);
@@ -111,7 +124,7 @@ export function prepareAnswerForce<Instant extends string>(
   );
   if (!judged.success) return withContactWarnings(judged, met, measured);
   const { span, center, ankles } = measured.value;
-  const settled: number = start + judged.value.seconds;
+  const settled: number = at + judged.value.seconds;
   if (settled > end)
     return withContactWarnings(
       refuseHumanMotion(
@@ -119,7 +132,7 @@ export function prepareAnswerForce<Instant extends string>(
           kind: "parameter",
           performer: context.subject,
           axis: `${path}.props.end`,
-          value: end - start,
+          value: end - at,
           feasible: {
             kind: "range",
             minimum: judged.value.seconds,
@@ -140,10 +153,10 @@ export function prepareAnswerForce<Instant extends string>(
   ];
   // The posture beneath must be readable wherever the answer changes.
   const checks: number[] = [
-    start,
+    at,
     ...span.branches
       .map((b: AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch): number => b.time)
-      .filter((t: number): boolean => t > start && t < end),
+      .filter((t: number): boolean => t > at && t < end),
     end,
   ];
   for (const t of checks) {
@@ -372,7 +385,7 @@ export function prepareAnswerForce<Instant extends string>(
       ? read.value
       : pushed;
     const sample: AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanSample =
-      span.sample(Math.max(start, t));
+      span.sample(Math.max(at, t));
     const shift: IAutoMovieVector3 = {
       x: sample.center.x - center.x,
       y: 0,
@@ -484,7 +497,7 @@ export function prepareAnswerForce<Instant extends string>(
           posture,
           events: judged.value.events.map((event) => ({
             ...event,
-            time: event.time + start,
+            time: event.time + at,
           })),
           contacts,
           defaults: measured.value.defaults,

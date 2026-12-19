@@ -19,16 +19,10 @@ describe("planEnvironmentOutline", (): void => {
     assert.deepEqual(outline.edges, ["-z", "+x", "+z", "-x"]);
   });
 
-  it("refuses non-finite rectangle coordinates and sizes", (): void => {
+  it("refuses rectangle sizes that are not above zero", (): void => {
     const findings: IEnvironmentFinding[] = [];
     const outline = planEnvironmentOutline(
-      {
-        type: "rectangle",
-        x: Number.NaN,
-        z: Number.POSITIVE_INFINITY,
-        width: 1,
-        depth: 2,
-      },
+      { type: "rectangle", x: 0, z: 0, width: 0, depth: -2 },
       "outline",
       (finding) => findings.push(finding),
     );
@@ -36,27 +30,21 @@ describe("planEnvironmentOutline", (): void => {
     assert.deepEqual(
       findings.map(({ axis, value }) => [axis, value]),
       [
-        ["outline.x", Number.NaN],
-        ["outline.z", Number.POSITIVE_INFINITY],
+        ["outline.width", 0],
+        ["outline.depth", -2],
       ],
     );
   });
 
-  it("refuses non-finite polygon and hole vertices", (): void => {
+  it("refuses a polygon that crosses itself", (): void => {
     const findings: IEnvironmentFinding[] = [];
     const outline: IAutoMovieEnvironmentOutline = {
       type: "polygon",
       vertices: [
         { x: 0, z: 0 },
+        { x: 4, z: 4 },
         { x: 4, z: 0 },
-        { x: Number.POSITIVE_INFINITY, z: 4 },
-      ],
-      holes: [
-        [
-          { x: 1, z: 1 },
-          { x: Number.NaN, z: 1 },
-          { x: 2, z: 2 },
-        ],
+        { x: 0, z: 4 },
       ],
     };
     assert.equal(
@@ -65,24 +53,7 @@ describe("planEnvironmentOutline", (): void => {
       ),
       null,
     );
-    assert.deepEqual(
-      findings.map(({ axis }) => axis),
-      ["outline.vertices.2.x", "outline.holes.0.1.x"],
-    );
-  });
-
-  it("refuses an outline whose type is unknown", (): void => {
-    const findings: IEnvironmentFinding[] = [];
-    const outline = { type: "circle" } as unknown as IAutoMovieEnvironmentOutline;
-    assert.equal(
-      planEnvironmentOutline(outline, "outline", (finding) =>
-        findings.push(finding),
-      ),
-      null,
-    );
-    assert.deepEqual(
-      findings.map(({ axis, value }) => [axis, value]),
-      [["outline.type", "circle"]],
-    );
+    assert.notEqual(findings.length, 0);
+    assert.ok(findings.every(({ axis }) => axis === "outline"));
   });
 });

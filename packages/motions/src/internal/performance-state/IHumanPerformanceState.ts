@@ -1,6 +1,9 @@
 import type {
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanFormationTrajectory,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionMovementGroup,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanPerformanceIndex } from "../action-placement/IHumanPerformanceIndex";
@@ -43,4 +46,17 @@ export interface IHumanPerformanceState
 
   /** Independent tracks of active fits, removed as each placement unwinds. */
   basis?: IHumanPlacementBasis;
+
+  /**
+   * Each group movement's ways, planned once from its members' authored
+   * performers when a member first reads it, by the group object they share.
+   */
+  groupWays?: Map<
+    IAutoMovieMotionMovementGroup,
+    IAutoMovieResult<
+      ReadonlyMap<string, IAutoMovieMotionHumanFormationTrajectory>,
+      IAutoMovieMotionError,
+      null
+    >
+  >;
 }

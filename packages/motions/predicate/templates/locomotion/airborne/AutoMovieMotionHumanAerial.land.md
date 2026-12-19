@@ -6,7 +6,7 @@ Runs landing recovery through aerialLand, which declares an AutoMovieMotionHuman
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-aerialLand only wraps the authored landing fields into the Flight.land primitive and compiles the absorb sequence through prepareBuiltinMotion; the compiler computes the touchdown absorption and rise.
+aerialLand only wraps the authored landing fields into the Flight.land primitive and binds it to its module-constant AutoMovieMotionCompiler.human composition, whose absorb phase lasts the recover parameter; the compiler computes the touchdown absorption and rise.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

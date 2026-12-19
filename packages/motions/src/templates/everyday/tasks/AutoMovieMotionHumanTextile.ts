@@ -9,8 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { handleTextile } from "../../../internal/textile-actions/handleTextile";
-import { refuseHumanMotion } from "../../../internal/human-refusal-diagnostics/refuseHumanMotion";
-import { readHumanPropBinding } from "../../../internal/human-performance-reading/readHumanPropBinding";
 import { waveStaff } from "../../../internal/textile-actions/waveStaff";
 
 /** Everyday handling of cloth and cord through physical hand contacts. */
@@ -218,24 +216,6 @@ export namespace AutoMovieMotionHumanTextile {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const prop: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
-      context,
-      context.params.prop,
-    );
-    if (!prop.success) return prop;
-    const soft = prop.value.prop.soft;
-    const anchors: readonly unknown[] | undefined = soft !== undefined &&
-      "anchors" in soft && Array.isArray(soft.anchors)
-      ? soft.anchors
-      : undefined;
-    if (anchors === undefined || anchors.length === 0)
-      return refuseHumanMotion({
-        kind: "affordance",
-        axis: "prop",
-        value: context.params.prop,
-        reason: "a lace tied around itself needs a fixed anchor",
-        fix: "anchor one particle of the lace",
-      }, context.offset);
     return handleTextile(
       context,
       [
@@ -244,6 +224,7 @@ export namespace AutoMovieMotionHumanTextile {
         { name: "cinched", ...context.params.cinch },
       ],
       "cinched",
+      true,
     );
   }
 }

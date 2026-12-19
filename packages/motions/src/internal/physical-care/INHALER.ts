@@ -1,11 +1,9 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { InhalerPhase } from "./InhalerPhase";
 
 /** A held inhaler is raised, pressed and lowered on the entered stance. */
 export const INHALER: ReturnType<typeof AutoMovieMotionCompiler.human<InhalerPhase>> =
-  prepareBuiltinMotion<InhalerPhase>(() =>
     AutoMovieMotionCompiler.human<InhalerPhase>({
       type: "human",
       timing: {
@@ -43,5 +41,4 @@ export const INHALER: ReturnType<typeof AutoMovieMotionCompiler.human<InhalerPha
         { type: "input", operation: "handSequence", index: 1, over: [1] },
       ],
       policy: { decisive: "actuated", interrupts: HOUSEHOLD_END_CUT },
-    }),
-  );
+    });

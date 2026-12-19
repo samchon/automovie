@@ -10,6 +10,7 @@ import { describe, it } from "vitest";
 
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import type { IModelContext } from "../IModelContext";
+import { ModelFormCache } from "../ModelFormCache";
 import { createModelContext } from "../createModelContext";
 import { placeModelMembers } from "../placeModelMembers";
 import { readModelPart } from "../readModelPart";
@@ -68,7 +69,7 @@ function place(parts: readonly IAutoMovieModelElement[]): IModelContext {
       parts: [...parts],
       physics: null,
     },
-    new Map(),
+    new ModelFormCache(),
   );
   placeModelMembers(context);
   assert.deepEqual(context.errors, []);

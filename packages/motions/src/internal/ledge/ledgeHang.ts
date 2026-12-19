@@ -2,7 +2,6 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import type { AutoMovieMotionHumanLedge } from "../../templates/locomotion/climbing/AutoMovieMotionHumanLedge";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { GRIP } from "./GRIP";
 import { LEDGE_HANG_CUTS } from "./LEDGE_HANG_CUTS";
 
@@ -28,8 +27,7 @@ export function ledgeHang(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"hanging">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"hanging">> =
     AutoMovieMotionCompiler.human<"hanging">({
       type: "human",
       timing: {
@@ -47,4 +45,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<"hanging">> =
         decisive: "hanging",
         interrupts: LEDGE_HANG_CUTS,
       },
-    }));
+    });

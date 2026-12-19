@@ -108,7 +108,7 @@ The `AutoMovieArchetypeRange.create` path through `createRangeArchetype` reaches
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeRange.create` builds the freestanding cooker with a four-zone hob, oven door and plinth; `AutoMovieArchetypeRange.test.ts` checks each zone at the hob height and the whole top for two heights and seeds, `applianceCases.ts`'s "appliance-range-cooktop" checks each zone inside the cooktop, the oven door atop the plinth, handle proud of the door and top at the stated height, and `archetypeFamilies.test.ts` checks default, bands and refusals.
+The source function `AutoMovieArchetypeRange.create` builds the freestanding cooker with a four-zone hob, oven door and plinth; `AutoMovieArchetypeRange.test.ts` checks each zone a pan landing at the hob height and the whole top for two heights and seeds, `applianceCases.ts`'s "appliance-range-cooktop" checks each zone inside the cooktop, the oven door atop the plinth, handle proud of the door and top at the stated height, and `archetypeFamilies.test.ts` checks default, bands and refusals.
 
 # src/models/architecture/interior/AutoMovieArchetypeRefrigerator.ts#AutoMovieArchetypeRefrigerator.create
 
@@ -122,7 +122,7 @@ The `AutoMovieArchetypeRefrigerator.create` path through `createRefrigeratorArch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeRefrigerator.create` builds the fridge-freezer with hinged fridge and freezer doors, handles and shelves; `applianceCases.ts`'s "appliance-refrigerator-door" checks the 90-degree fridge door and its swing by the door width, and `archetypeFamilies.test.ts` checks default, bands and refusals.
+The source function `AutoMovieArchetypeRefrigerator.create` builds the fridge-freezer with hinged fridge and freezer doors, handles and shelves; `applianceCases.ts`'s "appliance-refrigerator-door" checks the 90-degree fridge door and its swing by the door width, `AutoMovieArchetypeRefrigerator.test.ts` checks the opened door's hinge edge on the +X side, its handle swinging out with it and the freezer door staying shut, and `archetypeFamilies.test.ts` checks default, bands and refusals.
 
 # src/models/architecture/interior/AutoMovieArchetypeSanitary.ts#AutoMovieArchetypeSanitary.create
 
@@ -164,7 +164,7 @@ The `AutoMovieArchetypeTap.create` path through `createTapArchetype` reaches onl
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeTap.create` builds the tap with a 90-degree lever and reach and outlet limits; `plumbingCases.ts`'s "plumbing-tap-lever-quarter-turn" checks the quarter-turn lever and "plumbing-tap-reach-past-grohe" refuses a reach past its limit, while `archetypeFamilies.test.ts` checks default, bands and refusals.
+The source function `AutoMovieArchetypeTap.create` builds the tap with a lever turn it publishes as `TURN`, a construction estimate no source states, and reach and outlet limits; `plumbingCases.ts`'s "plumbing-tap-lever-quarter-turn" checks that the lever turns the published `TURN`, the body standing to the tap's `height`, the spout reaching its `reach` with its underside at the `outlet` height, and the water leaving at the spout's lower lip one spout radius inside its tip, and "plumbing-tap-reach-past-grohe" refuses a reach past its limit, while `archetypeFamilies.test.ts` checks default, bands and refusals.
 
 # src/models/architecture/interior/AutoMovieArchetypeToilet.ts#AutoMovieArchetypeToilet.create
 
@@ -192,7 +192,7 @@ The `AutoMovieArchetypeVendingMachine.create` path through `createVendingMachine
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeVendingMachine.create` builds the snack vending machine; `AutoMovieArchetypeMachine.test.ts` checks its result matches `AutoMovieArchetypeMachine.create` for the vendingMachine kind, satisfies shared model laws and refuses negative mass, and `archetypeFamilies.test.ts` checks default, bands and refusals.
+The source function `AutoMovieArchetypeVendingMachine.create` builds the snack vending machine; `AutoMovieArchetypeMachine.test.ts` checks its result matches `AutoMovieArchetypeMachine.create` for the vendingMachine kind, satisfies shared model laws and refuses negative mass, `AutoMovieArchetypeVendingMachine.test.ts` checks the Crane Merchant 4 and 6 at the brochure's 895 and 1180 mm widths, 1830 mm height and 813 mm depth with the front and side contacts on their faces, and `archetypeFamilies.test.ts` checks default, bands and refusals.
 
 # src/models/architecture/interior/AutoMovieArchetypeWashbasin.ts#AutoMovieArchetypeWashbasin.create
 
@@ -220,4 +220,4 @@ The `AutoMovieArchetypeWashingMachine.create` path through `createWashingMachine
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeWashingMachine.create` builds the front-loading washer with door, drum aperture, load opening and seat; `applianceCases.ts`'s "appliance-washing-machine-door" checks the 160-degree door travel, and `archetypeFamilies.test.ts` checks default, bands and refusals.
+The source function `AutoMovieArchetypeWashingMachine.create` builds the front-loading washer with door, drum aperture, load opening and seat; `applianceCases.ts`'s "appliance-washing-machine-door" checks the 160-degree door travel and the hinge on the door ring's -X edge, "appliance-washing-machine-door-square" checks that the door opened 90 degrees stands out by its own width, and `archetypeFamilies.test.ts` checks default, bands and refusals.

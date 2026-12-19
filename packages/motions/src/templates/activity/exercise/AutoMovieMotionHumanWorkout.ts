@@ -23,6 +23,7 @@ import type {
 import { apparatusHold } from "../../../internal/apparatus/apparatusHold";
 import { danceFigure } from "../../../internal/dance-choreography/danceFigure";
 import { danceTurn } from "../../../internal/dance-choreography/danceTurn";
+import { performLayered } from "../../../internal/layered-action/performLayered";
 import { aSkip as skipOnKnees } from "../../../internal/workout-planning/aSkip";
 import { floorWorkoutHold } from "../../../internal/workout-planning/floorWorkoutHold";
 import { jumpRope as skipRope } from "../../../internal/workout-planning/jumpRope";
@@ -30,7 +31,6 @@ import { repeatStance } from "../../../internal/workout-planning/repeatStance";
 import { STANDING_WORKOUT_ROWS } from "../../../internal/workout-planning/standing-workout/STANDING_WORKOUT_ROWS";
 import { standingExercise } from "../../../internal/workout-planning/standingExercise";
 import { wallSit } from "../../../internal/workout-planning/wallSit";
-import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -632,10 +632,6 @@ export namespace AutoMovieMotionHumanWorkout {
   }
 }
 
-let machineRideMotion:
-  | ReturnType<typeof AutoMovieMotionCompiler.human<string, string>>
-  | undefined;
-
 function performMachineRide(
   context: IAutoMovieMotionHumanActionContext<
     IAutoMovieMotionHumanGymMachine.ISites & { ready: number }
@@ -651,18 +647,7 @@ function performMachineRide(
   IAutoMovieMotionHumanPrepared | null
 > {
   const { on, seat, feet, hands, ready } = context.params;
-  machineRideMotion ??= AutoMovieMotionCompiler.human<string, string>({
-    type: "human",
-    timing: { type: "input" },
-    base: { type: "entered", props: {} },
-    parts: [
-      { type: "inputs", index: 0, over: [0] },
-      { type: "inputs", index: 1, over: [0, 1] },
-      { type: "inputs", index: 2, over: [0, 1, 2] },
-    ],
-    policy: {},
-  });
-  return machineRideMotion(context, {
+  return performLayered<string>(context, {
     decisive: plan.decisive,
     timing: {
       phases: [
@@ -671,30 +656,30 @@ function performMachineRide(
         ...plan.phases.map((phase) => ({ ...phase, fixed: true })),
       ],
     },
-    groups: [
-      [
-        AutoMovieMotionHumanBase.ride<string>({
-          site: { type: "site", entity: on, site: seat },
-          posture: "seat",
-          feet: {
-            left: { type: "site", entity: on, site: feet.left },
-            right: { type: "site", entity: on, site: feet.right },
-          },
-        }),
-      ],
-      (["left", "right"] as const).map((side) =>
-        AutoMovieMotionHumanGrip.on<string>({
-          side,
-          target: { type: "site", entity: on, site: hands[side] },
-          time: "ready",
-          take: false,
-        }),
-      ),
-      plan.joints.map((joint) => ({
-        type: "drive" as const,
+    body: [
+      AutoMovieMotionHumanBase.ride<string>({
+        site: { type: "site", entity: on, site: seat },
+        posture: "seat",
+        feet: {
+          left: { type: "site", entity: on, site: feet.left },
+          right: { type: "site", entity: on, site: feet.right },
+        },
+      }),
+    ],
+    limbs: (["left", "right"] as const).map((side) =>
+      AutoMovieMotionHumanGrip.on<string>({
+        side,
+        target: { type: "site", entity: on, site: hands[side] },
+        time: "ready",
+        take: false,
+      }),
+    ),
+    effects: plan.joints.map(
+      (joint): IAutoMovieMotionHumanOperand<string> => ({
+        type: "drive",
         props: { prop: on, ...joint },
-      })),
-    ] as readonly (readonly IAutoMovieMotionHumanOperand[])[],
+      }),
+    ),
   });
 }
 

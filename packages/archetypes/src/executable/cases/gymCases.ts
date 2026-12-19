@@ -181,6 +181,38 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "extent", parts: ["head-left"], along: "z" },
         least: { read: { type: "extent", parts: ["handle"], along: "z" } },
       },
+      {
+        name: "each head carries half the mass the handle leaves",
+        read: { type: "mass", parts: ["head-left"] },
+        equals: {
+          read: { type: "mass" },
+          times: 0.5,
+          plus: { read: { type: "mass", parts: ["handle"] }, times: -0.5 },
+        },
+        within: 1e-9,
+      },
+      {
+        name: "the left head starts at the handle's +X end",
+        read: {
+          type: "distance",
+          from: { parts: ["handle"], align: { x: "max" } },
+          to: { parts: ["head-left"], align: { x: "min" } },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the right head starts at the handle's -X end",
+        read: {
+          type: "distance",
+          from: { parts: ["handle"], align: { x: "min" } },
+          to: { parts: ["head-right"], align: { x: "max" } },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
     ],
   },
   "gym-kettlebell": {
@@ -217,6 +249,40 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("y", "height"),
       spans("z", "length"),
       atHeight("surface", dimension("height")),
+      spans("x", "sectionWidth", ["beam"]),
+      spans("y", "sectionDepth", ["beam"]),
+      {
+        name: "the walked surface is the beam's top width",
+        read: { type: "size", site: "surface", of: "width" },
+        equals: dimension("width"),
+        within: 1e-9,
+      },
+      ...(["front", "back"] as const).flatMap((name): IArchetypePromise[] => [
+        {
+          name: `the ${name} foot stands on the floor`,
+          read: {
+            type: "distance",
+            from: { at: {} },
+            to: { parts: [`foot-${name}`], align: { y: "min" } },
+            along: "y",
+          },
+          equals: 0,
+          within: 1e-9,
+        },
+        {
+          name: `the ${name} stand rises from its foot to the beam's underside`,
+          read: {
+            type: "distance",
+            from: { parts: [`foot-${name}`], align: { y: "max" } },
+            to: { parts: ["beam"], align: { y: "min" } },
+            along: "y",
+          },
+          equals: {
+            read: { type: "extent", along: "y", parts: [`stand-${name}`] },
+          },
+          within: 1e-9,
+        },
+      ]),
     ],
   },
   "gym-balance-pole": {
@@ -577,6 +643,91 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
       FLOOR,
       spans("x", "span", ["wire"]),
       atHeight("bar", dimension("height")),
+      {
+        name: "the wire is centred on the origin",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["wire"], align: { x: "center" } },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the left post stands just outside the wire's +X end, touching it",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["post-left"], align: { x: "min" } },
+          along: "x",
+        },
+        within: 1e-9,
+        equals: {
+          read: {
+            type: "distance",
+            from: { at: {} },
+            to: { parts: ["wire"], align: { x: "max" } },
+            along: "x",
+          },
+        },
+      },
+      {
+        name: "the right post stands just outside the wire's -X end, touching it",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["post-right"], align: { x: "max" } },
+          along: "x",
+        },
+        within: 1e-9,
+        equals: {
+          read: {
+            type: "distance",
+            from: { at: {} },
+            to: { parts: ["wire"], align: { x: "min" } },
+            along: "x",
+          },
+        },
+      },
+      ...(["post-left", "post-right"] as const).flatMap(
+        (post): IArchetypePromise[] => [
+          {
+            name: `the ${post} stands on the floor`,
+            read: {
+              type: "distance",
+              from: { at: {} },
+              to: { parts: [post], align: { y: "min" } },
+              along: "y",
+            },
+            equals: 0,
+            within: 1e-9,
+          },
+          {
+            name: `the ${post} rises above the wire`,
+            read: {
+              type: "distance",
+              from: { at: {} },
+              to: { parts: [post], align: { y: "max" } },
+              along: "y",
+            },
+            least: {
+              read: {
+                type: "distance",
+                from: { at: {} },
+                to: { parts: ["wire"], align: { y: "max" } },
+                along: "y",
+              },
+            },
+          },
+        ],
+      ),
+      {
+        name: "the bar is walked over the whole span",
+        read: { type: "size", site: "bar", of: "length" },
+        equals: dimension("span"),
+        within: 1e-9,
+      },
     ],
   },
   "gym-trampoline": {

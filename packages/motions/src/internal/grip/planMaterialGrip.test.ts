@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSoftTextile,
 } from "@automovie/interface";
 
 import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
@@ -24,6 +25,7 @@ describe("planMaterialGrip particle admission", () => {
   function run(
     soft: IAutoMovieMotionHumanProp.ISoftDomain,
     particle: number,
+    anchored?: boolean,
   ) {
     const prop: IAutoMovieMotionHumanProp = {
       subject: "soft",
@@ -45,7 +47,12 @@ describe("planMaterialGrip particle admission", () => {
       phases,
       side: "right",
       time: "start",
-      target: { type: "material", entity: "soft", particle },
+      target: {
+        type: "material",
+        entity: "soft",
+        particle,
+        ...(anchored === undefined ? {} : { anchored }),
+      },
     });
   }
   const domains: readonly [string, IAutoMovieMotionHumanProp.ISoftDomain, number][] = [
@@ -82,4 +89,33 @@ describe("planMaterialGrip particle admission", () => {
       const admitted = readMotionFinding(run(soft, count - 1));
       assert.equal(admitted.axis, "stages");
     });
+
+  test("an anchored grip refuses loose material and admits a fixed eyelet or a hung cord", () => {
+    const loose = {
+      type: "textile",
+      columns: 1,
+      rows: 3,
+    } as IAutoMovieMotionHumanProp.ISoftDomain;
+    const refused = readMotionFinding(run(loose, 2, true));
+    assert.equal(refused.kind, "affordance");
+    assert.equal(refused.axis, "target.anchored");
+    assert.equal(readMotionFinding(run(loose, 2)).axis, "stages");
+    const eyelet: Pick<
+      IAutoMovieMotionHumanSoftTextile,
+      "type" | "columns" | "rows" | "anchors"
+    > = {
+      type: "textile",
+      columns: 1,
+      rows: 3,
+      anchors: [{ id: "eye", particle: 0, position: null }],
+    };
+    assert.equal(
+      readMotionFinding(
+        run(eyelet as IAutoMovieMotionHumanProp.ISoftDomain, 2, true),
+      ).axis,
+      "stages",
+    );
+    const cord = { type: "cord", links: 4 } as IAutoMovieMotionHumanProp.ISoftDomain;
+    assert.equal(readMotionFinding(run(cord, 2, true)).axis, "stages");
+  });
 });

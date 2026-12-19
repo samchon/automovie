@@ -1,12 +1,10 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Bear a load from two planted feet, walking first when a route is given. */
 export const WORK_LOAD_CARRY: ReturnType<
   typeof AutoMovieMotionCompiler.human<"carry" | "carried">
-> = prepareBuiltinMotion<"carry" | "carried">(() =>
-  AutoMovieMotionCompiler.human<"carry" | "carried">({
+> = AutoMovieMotionCompiler.human<"carry" | "carried">({
     type: "human",
     timing: { type: "input" },
     base: {
@@ -30,5 +28,4 @@ export const WORK_LOAD_CARRY: ReturnType<
         ],
       }),
     },
-  }),
-);
+  });

@@ -20,7 +20,11 @@ export function prepareMotionObservations(
   generation: number,
   allocate: () => number,
 ): IMotionObservations {
-  const identities: WeakMap<object, number> = new WeakMap();
+  // An input token interns to one identity for the activation, as Salsa's
+  // interner returns the existing `Id` for a key it already holds
+  // (salsa-rs/salsa, MIT or Apache-2.0, `src/interned.rs`
+  // `IngredientImpl::intern_id`); the activation holds the table.
+  const identities: Map<object, number> = new Map();
   const inputs: Map<string, IMotionObservation> = new Map();
   const slots: Map<number, IMotionObservation> = new Map();
   let inactive: Map<number, "miss" | "refused"> | undefined;

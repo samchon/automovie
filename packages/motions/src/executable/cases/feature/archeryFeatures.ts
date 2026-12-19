@@ -13,12 +13,37 @@ import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/han
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**
- * An archer takes an arrow, lays it on the string of the bow in the other hand,
+ * An archer takes an arrow between the fingertips while the other hand keeps
+ * the bow, lays it on the string of the bow in the other hand,
  * draws and looses: the arrow's nock meets the string's nock, the drawing hand
  * meets the string at full draw, and the arrow leaves the hand at the release.
  */
 export function archeryFeatures(): readonly IMotionFeatureCase[] {
   return [
+    {
+      name: "archery-quiver-draw",
+      performers: [{ subject: "a", body: "m-average" }],
+      props: [bow(), arrow()],
+      composition: ready().node,
+      promises: [
+        {
+          type: "contact",
+          part: "rightHand",
+          kind: "grip",
+          with: "arrow",
+          open: true,
+          during: { type: "at", instants: [at("quiverDraw", "drawn")] },
+        },
+        {
+          type: "contact",
+          part: "leftHand",
+          kind: "grip",
+          with: "bow",
+          open: true,
+          during: { type: "at", instants: [at("quiverDraw", "drawn")] },
+        },
+      ],
+    },
     {
       name: "archery-nock",
       performers: [{ subject: "a", body: "m-average" }],

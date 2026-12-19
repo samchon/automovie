@@ -101,14 +101,6 @@ describe("timePressSites", () => {
       ),
     );
     assert.equal(timedAfter.axis, "length.operation.contacts[0].after");
-    const negativeAfter = readMotionFinding(
-      timePressSites(
-        context,
-        "length.operation",
-        props([{ target: POINT, after: -0.1 }]),
-      ),
-    );
-    assert.equal(negativeAfter.axis, "length.operation.contacts[0].after");
     const negativeHold = readMotionFinding(
       timePressSites(
         context,
@@ -117,14 +109,6 @@ describe("timePressSites", () => {
       ),
     );
     assert.equal(negativeHold.axis, "length.operation.contacts[0].hold");
-    const nonFinite = readMotionFinding(
-      timePressSites(
-        context,
-        "length.operation",
-        props([{ target: POINT, time: Number.NaN }]),
-      ),
-    );
-    assert.equal(nonFinite.axis, "length.operation.contacts[0].time");
     const negativeTouch = readMotionFinding(
       timePressSites(
         context,

@@ -4,11 +4,9 @@ import { describe, it } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
 import type {
   IAutoMovieCompiledEnvironment,
-  IAutoMovieEnvironmentContent,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentMass,
-  IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
   IAutoMovieError,
   IAutoMovieModel,
@@ -21,7 +19,6 @@ import { compileEnvironment } from "./compileEnvironment";
 import { createEnvironmentMemory } from "./createEnvironmentMemory";
 import { layEnvironmentPlate } from "./layEnvironmentPlate";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
-import { sharedModelForms } from "../model-compiler/sharedModelForms";
 
 describe("compileEnvironment", (): void => {
   it("places an entry as on * offset * turn * inverse(by)", (): void => {
@@ -108,7 +105,7 @@ describe("compileEnvironment", (): void => {
   });
 
   it("reuses unchanged model forms across environment edits", (): void => {
-    const before: number = sharedModelForms.size;
+    const memory = createEnvironmentMemory();
     const object = (width: number): IAutoMovieEnvironmentObject => ({
       type: "object",
       model: {
@@ -134,10 +131,17 @@ describe("compileEnvironment", (): void => {
         },
       },
     });
-    compile([{ id: "one", content: object(0.37) }]);
-    assert.equal(sharedModelForms.size - before, 2);
-    compile([{ id: "one", content: object(0.41) }]);
-    assert.equal(sharedModelForms.size - before, 3);
+    const edit = (width: number): void => {
+      const result = compileEnvironment(
+        { id: "yard", entries: [{ id: "one", content: object(width) }] },
+        memory,
+      );
+      assert.ok(result.success);
+    };
+    edit(0.37);
+    assert.equal(memory.forms.size, 2);
+    edit(0.41);
+    assert.equal(memory.forms.size, 3);
   });
 
   it("puts a stated frame in the place of the model's own", (): void => {
@@ -285,29 +289,6 @@ describe("compileEnvironment", (): void => {
     );
   });
 
-  it("refuses unknown content and model source branches", (): void => {
-    const errors = refuse([
-      {
-        id: "content",
-        content: { type: "bogus" } as unknown as IAutoMovieEnvironmentContent,
-      },
-      {
-        id: "source",
-        content: {
-          type: "object",
-          model: { type: "bogus" } as unknown as IAutoMovieEnvironmentModelSource,
-        },
-      },
-    ]);
-    assert.deepEqual(
-      errors.map(({ path, value }) => [path, value]),
-      [
-        ["entries.content.content.type", "bogus"],
-        ["entries.source.content.model.type", "bogus"],
-      ],
-    );
-  });
-
   it("re-places entries after an environment frame edit while sharing their drafts", (): void => {
     const memory = createEnvironmentMemory();
     const declaration = (
@@ -338,6 +319,39 @@ describe("compileEnvironment", (): void => {
     );
   });
 
+  it("drafts equal contents once whatever order they state their keys in", (): void => {
+    const memory = createEnvironmentMemory();
+    const result = compileEnvironment(
+      {
+        id: "yard",
+        entries: [
+          {
+            id: "one",
+            content: {
+              type: "mass",
+              outline: { type: "rectangle", x: 0, z: 0, width: 2, depth: 2 },
+              height: 2,
+              finish: { color: "#808080" },
+            },
+          },
+          {
+            id: "two",
+            content: {
+              finish: { color: "#808080" },
+              height: 2,
+              outline: { depth: 2, width: 2, z: 0, x: 0, type: "rectangle" },
+              type: "mass",
+            },
+            place: { offset: { x: 4, y: 0, z: 0 } },
+          },
+        ],
+      },
+      memory,
+    );
+    assert.ok(result.success);
+    assert.equal(memory.drafts.size, 1);
+  });
+
   it("computes and prepares the public compiler with the same result", (): void => {
     const prepared = AutoMovieCoreEnvironmentCompiler.prepare();
     const declaration = (x: number): IAutoMovieEnvironmentDeclaration => ({
@@ -359,14 +373,14 @@ describe("compileEnvironment", (): void => {
   });
 
   it("computes after an edit only what the edit reaches", (): void => {
-    const memory = createEnvironmentMemory();
+    const prepared = AutoMovieCoreEnvironmentCompiler.prepare();
     const entries = (x: number, height: number): IAutoMovieEnvironmentEntry[] => [
       { id: "base", content: object(TOP), place: { offset: { x, y: 0, z: 0 } } },
       { id: "cup", content: object({}), place: { on: "base/top" } },
       { id: "block", content: mass(height) },
     ];
     const run = (x: number, height: number): IAutoMovieCompiledEnvironment => {
-      const result = compileEnvironment({ id: "yard", entries: entries(x, height) }, memory);
+      const result = prepared({ id: "yard", entries: entries(x, height) });
       assert.ok(result.success);
       return result.value;
     };
@@ -381,6 +395,56 @@ describe("compileEnvironment", (): void => {
       first.runtime.models[0]!.parts,
     );
     assert.deepEqual(grown, compile(entries(4, 3)));
+  });
+
+  it("recomputes a replaced model and keeps the one it was given", (): void => {
+    const prepared = AutoMovieCoreEnvironmentCompiler.prepare();
+    const declaration = (model: IAutoMovieModel): IAutoMovieEnvironmentDeclaration => ({
+      id: "yard",
+      entries: [
+        { id: "base", content: { ...object(TOP), model: { type: "compiled", model } } },
+        { id: "cup", content: object({}), place: { on: "base/top" } },
+      ],
+    });
+    const run = (model: IAutoMovieModel): IAutoMovieCompiledEnvironment => {
+      const result = prepared(declaration(model));
+      assert.ok(result.success);
+      return result.value;
+    };
+    const first = run(MODEL);
+    const kept = run(MODEL);
+    assert.equal(kept.runtime.models[0]!.parts, first.runtime.models[0]!.parts);
+    assert.equal(kept.anchors.cup, first.anchors.cup);
+    const taller: IAutoMovieModel = block(2);
+    const replaced = run(taller);
+    assert.notEqual(
+      replaced.runtime.models[0]!.parts,
+      first.runtime.models[0]!.parts,
+    );
+    const direct = AutoMovieCoreEnvironmentCompiler.compile(declaration(taller));
+    assert.ok(direct.success);
+    assert.deepEqual(replaced, direct.value);
+  });
+
+  it("states no dependency by the order of its entries", (): void => {
+    const base: IAutoMovieEnvironmentEntry = {
+      id: "base",
+      content: object(TOP),
+      place: { offset: { x: 2, y: 0, z: 0 } },
+    };
+    const cup: IAutoMovieEnvironmentEntry = {
+      id: "cup",
+      content: object({}),
+      place: { on: "base/top" },
+    };
+    const after = compile([base, cup]);
+    const before = compile([cup, base]);
+    assert.ok(vclose(before.anchors.cup!.translation, { x: 2, y: 1, z: 0 }));
+    assert.deepEqual(before.anchors, after.anchors);
+    assert.deepEqual(
+      before.stage.set.map(({ node }): string => node),
+      ["yard/cup", "yard/base"],
+    );
   });
 });
 
@@ -406,7 +470,7 @@ const BOX: IAutoMovieModelDeclaration = {
   physics: { material: "wood", mass: 1 },
 };
 
-function block(): IAutoMovieModel {
+function block(height: number = 1): IAutoMovieModel {
   const region = triangulateRegion(
     [
       { x: -0.5, y: -0.5 },
@@ -419,7 +483,7 @@ function block(): IAutoMovieModel {
   );
   assert.ok(region.success);
   return buildEnvironmentSolid("block", "block", { color: "#808080" }, [
-    layEnvironmentPlate("solid", region.value, 0, 1),
+    layEnvironmentPlate("solid", region.value, 0, height),
   ]);
 }
 
@@ -451,10 +515,11 @@ function compile(
   entries: IAutoMovieEnvironmentEntry[],
   rest: Partial<IAutoMovieEnvironmentDeclaration> = {},
 ): IAutoMovieCompiledEnvironment {
-  const result = compileEnvironment(
-    { id: "yard", entries, ...rest },
-    createEnvironmentMemory(),
-  );
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries,
+    ...rest,
+  });
   if (!result.success)
     assert.fail(result.errors.map(({ reason }): string => reason).join("\n"));
   return result.value;
@@ -463,10 +528,10 @@ function compile(
 function refuse(
   entries: IAutoMovieEnvironmentEntry[],
 ): readonly IAutoMovieError[] {
-  const result = compileEnvironment(
-    { id: "yard", entries },
-    createEnvironmentMemory(),
-  );
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries,
+  });
   assert.ok(!result.success);
   return result.errors;
 }

@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns an IAutoMovieMotionHumanPartOf declaration { type: "of", props } or prepares the repeated stroke through src/internal/motion-compiler/timing/prepareRepeatedStroke.ts#prepareRepeatedStroke for the Motion compiler.
+Motion primitive. Returns the IAutoMovieMotionHumanPartOf declaration { type: "of", props } of a repeated stroke; the Motion compiler's repeat operation places the cycles, their events and the return to the start when AutoMovieMotionCompiler.human compiles the action.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanRepeat.of either builds the literal of-operation or delegates the prepared form to the Motion compiler's prepareRepeatedStroke service, leaving envelope, cycle and event timing to the compiler.
+AutoMovieMotionHumanRepeat.of wraps the stroke, count, pace and instants under the of tag; it times no cycle and writes no joint.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanRepeat.of declares a repeated stroke part or prepares numbered strokes and decisive events on the occurrence clock. The public SDK test 'declares and prepares a repeated joint swing with numbered decisive events' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanRepeat.test.ts verifies the declared and prepared turn events, their ordering, joint motion between them, deterministic replay, and refusals for reversed windows and zero count.
+AutoMovieMotionHumanRepeat.of repeats a stroke over a window. The public SDK test packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanRepeat.test.ts ("of declares a repeated joint swing that compiles to numbered decisive events, returns to its start and replays the same") compiles two half-second cycles of a +12 degree neck swing as the base and asserts the events turn1 and turn2 fall inside the first and second cycle, the neck flexes past its start at turn1 and is back at its start angles at 1 s, a second compile reads the same posture at turn1, and the small female body gets the same events at the same instants. The test "of is refused through the compiler for a window that ends before it starts" asserts a window from end to start is a parameter finding whose path ends in end.
