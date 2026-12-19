@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
 
 test("takes the Kar 98k's printed length and barrel whole", (): void => {
@@ -11,6 +12,16 @@ test("takes the Kar 98k's printed length and barrel whole", (): void => {
   const sight = gun.affordance("sight").frame.translation;
   assert.ok(nclose(muzzle.z, 43.5 * 0.0254, 1e-9));
   assert.ok(nclose(muzzle.z - sight.z, 23.4 * 0.0254, 1e-9));
+});
+
+test("ends every receiver where the barrel starts, the barrel its drawn length to the muzzle", (): void => {
+  for (const kind of AutoMovieArchetypeLongGun.KINDS) {
+    const gun = requireArchetypeFixture(AutoMovieArchetypeLongGun.create({ kind }, 4));
+    const receiver = archetypeExtent(gun, "z", ["receiver"]);
+    const barrel = archetypeExtent(gun, "z", ["barrel"]);
+    assert.ok(nclose(receiver.high, barrel.low, 1e-9), `${kind} receiver`);
+    assert.ok(nclose(gun.affordance("muzzle").frame.translation.z - barrel.low, gun.dimensions.barrel!, 1e-9), `${kind} barrel`);
+  }
 });
 
 test("draws a musket's ramrod out of its front pipe", (): void => {

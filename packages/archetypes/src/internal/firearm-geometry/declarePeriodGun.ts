@@ -25,6 +25,8 @@ export function declarePeriodGun<Id extends string>(
   const { overall, barrel, depth, width, radius, pull, mass } = profile;
   const breech: number = overall - barrel;
   const wrist: number = pull - 0.12;
+  // The barrel's rear end, read in the model's axes.
+  const rear = { part: "barrel", align: { y: "min" }, axes: "model" } as const;
   return {
     id,
     name: profile.name,
@@ -50,7 +52,7 @@ export function declarePeriodGun<Id extends string>(
           type: "strut",
           radius: 0.018,
           from: { part: null, offset: { y: -0.02, z: wrist } },
-          to: { part: null, offset: { y: -0.01, z: breech } },
+          to: { ...rear, offset: { y: -0.01 } },
         },
       },
       {
@@ -87,7 +89,7 @@ export function declarePeriodGun<Id extends string>(
         child: { part: "stock", align: { y: "max", z: "min" } },
       },
       {
-        parent: { part: null, offset: { y: -0.02, z: breech } },
+        parent: { ...rear, offset: { y: -0.02 } },
         child: { part: "fore-stock", align: { z: "min" } },
       },
       {

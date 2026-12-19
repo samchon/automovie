@@ -86,6 +86,13 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     }
   });
 
+  test("closes the breech from behind with the cascabel, the base ring 60 in from the muzzle's face (p. 19)", (): void => {
+    const breech = archetypeExtent(gun(), "z", ["tube/breech"]);
+    const cascabel = archetypeExtent(gun(), "z", ["tube/cascabel"]);
+    near(cascabel.high, breech.low, "cascabel against the base ring");
+    near(gun().affordance("muzzle").frame.translation.z - breech.low, 60 * INCH, "ring to face");
+  });
+
   test("sets every wheel's spokes on its outer face, the one away from the carriage", (): void => {
     for (const wheel of ["wheel-left", "wheel-right"]) {
       const disc = archetypeExtent(gun(), "x", [`${wheel}/disc`]);

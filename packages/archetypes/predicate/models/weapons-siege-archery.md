@@ -52,7 +52,7 @@ The `AutoMovieArchetypeCannon.create` has no body work beyond `createCannonArche
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCannon.create` builds a field gun on its carriage or a mortar on its bed. `AutoMovieArchetypeCannon.test.ts` checks the 6-pdr field gun against the 1862 Ordnance Manual: trunnions 43.1 in up and 0.5 in behind the axle on 57 in wheels 60 in apart, and a vent through the breech's top at 80 degrees. It also checks elevation from 8 degrees down to 12 up and no further (p. 74), the screw's head kept under the base ring, a lanyard drawn 12 ft behind the primer, and each mortar weighing its piece and bed. `implementCases.ts` case "implement-cannon-field-gun" checks the gun standing on wheels and trail with its muzzle forward along +Z at rest.
+The `AutoMovieArchetypeCannon.create` builds a field gun on its carriage or a mortar on its bed. `AutoMovieArchetypeCannon.test.ts` checks the 6-pdr field gun against the 1862 Ordnance Manual: trunnions 43.1 in up and 0.5 in behind the axle on 57 in wheels 60 in apart, and a vent through the breech's top at 80 degrees. It also checks elevation from 8 degrees down to 12 up and no further (p. 74), the screw's head kept under the base ring, the cascabel closing the breech from behind with the base ring 60 in from the muzzle's face (p. 19), the muzzle 5.91 in ahead of the wheels and the trail on the ground, every wheel's spokes on its outer face, a lanyard drawn 12 ft behind the primer, and each mortar weighing its piece and bed. `implementCases.ts` case "implement-cannon-field-gun" checks the gun standing on wheels and trail with its muzzle forward along +Z at rest.
 
 # src/models/weapons/AutoMovieArchetypeClub.ts#AutoMovieArchetypeClub.create
 
@@ -192,7 +192,7 @@ For `AutoMovieArchetypeLongGun.create`, the `createLongGunArchetype(params, seed
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLongGun.create` builds a rifle, carbine, musket or shotgun lying from its butt to its muzzle. `AutoMovieArchetypeLongGun.test.ts` checks that a Kar 98k takes its printed length and barrel whole, that a musket's ramrod draws out of its front pipe, and that a carbine's butt and a shotgun's fore-end ride their slides. `implementCases.ts` case "implement-long-gun-carbine" checks the butt plate at the origin and the muzzle at the gun's length facing +Z.
+The `AutoMovieArchetypeLongGun.create` builds a rifle, carbine, musket or shotgun lying from its butt to its muzzle. `AutoMovieArchetypeLongGun.test.ts` checks that a Kar 98k takes its printed length and barrel whole, that every kind's receiver ends where its barrel starts and the barrel runs its drawn length to the muzzle, that a musket's ramrod draws out of its front pipe, and that a carbine's butt and a shotgun's fore-end ride their slides. `implementCases.ts` case "implement-long-gun-carbine" checks the butt plate at the origin and the muzzle at the gun's length facing +Z.
 
 # src/models/weapons/AutoMovieArchetypeMagazine.ts#AutoMovieArchetypeMagazine.create
 
@@ -332,7 +332,7 @@ The `AutoMovieArchetypeStageBayonet.create` has no body work beyond `createStage
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageBayonet.create` builds a socket bayonet that slides over a musket's barrel. `AutoMovieArchetypeStageBayonet.test.ts` checks that the inner face of each socket slab clears the musket's barrel radius by half a millimetre all round. `implementCases.ts` case "implement-stage-bayonet" checks that the tip stands a blade length above the shoulder at the origin and runs out along +Y.
+The `AutoMovieArchetypeStageBayonet.create` builds a socket bayonet that slides over a musket's barrel. `AutoMovieArchetypeStageBayonet.test.ts` checks that the inner face of each socket slab clears the musket's barrel radius by half a millimetre all round, and that the socket opens at the crank's rear end, hangs from the crank's top and is held at its middle. `implementCases.ts` case "implement-stage-bayonet" checks that the tip stands a blade length above the shoulder at the origin and runs out along +Y.
 
 # src/models/weapons/AutoMovieArchetypeStageBladeCarrier.ts#AutoMovieArchetypeStageBladeCarrier.create
 
@@ -430,7 +430,7 @@ The implementation of `AutoMovieArchetypeStageMatchlock.create` reaches only `cr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageMatchlock.create` builds a stage matchlock whose burning match hangs over its pan. `AutoMovieArchetypeStageMatchlock.test.ts` checks that the match's burning end lies within the pan's footprint and above its socket. `implementCases.ts` case "implement-stage-matchlock" checks that it runs from its butt at the origin, facing back along -Z, to its muzzle at its length, facing out along +Z.
+The `AutoMovieArchetypeStageMatchlock.create` builds a stage matchlock whose burning match hangs over its pan. `AutoMovieArchetypeStageMatchlock.test.ts` checks that the match's burning end lies within the pan's footprint and above its socket, and that the fore-stock starts under the barrel's rear while the barrel runs its length to the muzzle. `implementCases.ts` case "implement-stage-matchlock" checks that it runs from its butt at the origin, facing back along -Z, to its muzzle at its length, facing out along +Z.
 
 # src/models/weapons/AutoMovieArchetypeStagePercussionRifle.ts#AutoMovieArchetypeStagePercussionRifle.create
 
@@ -444,7 +444,7 @@ The `AutoMovieArchetypeStagePercussionRifle.create` has no body work beyond `cre
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStagePercussionRifle.create` builds a stage percussion rifle with a cap seated on its nipple. `AutoMovieArchetypeStagePercussionRifle.test.ts` checks that the cap's socket stands on the nipple's top and a centimetre ahead of the breech, at the `length` less the `barrel` plus 0.01 m. `implementCases.ts` case "implement-stage-percussion-rifle" checks that it runs from its butt at the origin to its muzzle at its length, facing out along +Z.
+The `AutoMovieArchetypeStagePercussionRifle.create` builds a stage percussion rifle with a cap seated on its nipple. `AutoMovieArchetypeStagePercussionRifle.test.ts` checks that the cap's socket stands on the nipple's top and a centimetre ahead of the breech, at the `length` less the `barrel` plus 0.01 m, and that the fore-stock starts under the barrel's rear while the barrel runs its length to the muzzle. `implementCases.ts` case "implement-stage-percussion-rifle" checks that it runs from its butt at the origin to its muzzle at its length, facing out along +Z.
 
 # src/models/weapons/AutoMovieArchetypeStagePouch.ts#AutoMovieArchetypeStagePouch.create
 
