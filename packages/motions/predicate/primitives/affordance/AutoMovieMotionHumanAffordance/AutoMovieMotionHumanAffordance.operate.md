@@ -6,7 +6,7 @@ Motion primitive. It returns the Motion compiler's prepared action for a hand wo
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It calls `src/internal/affordance/prepareHumanOperation.ts#prepareHumanOperation`, which selects the insert path or builds the operate phases and operands from `strikeTarget`, `declareHumanMechanism`, `declareHumanOperateClock`, `bindHumanOperateBalance` and the compiled `OPERATE` declaration (prepared through `src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`). These helpers only map authored kind, target and timing data into declarations; no measurement or fit is calculated here.
+It calls `src/internal/affordance/prepareHumanOperation.ts#prepareHumanOperation`, which selects the insert path or builds the operate phases and operands from `strikeTarget`, `declareHumanMechanism`, `declareHumanOperateClock`, `bindHumanOperateBalance` and the `OPERATE` module constant, which holds the `AutoMovieMotionCompiler.human` declaration directly. These helpers only map authored kind, target and timing data into declarations; no measurement or fit is calculated here.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
