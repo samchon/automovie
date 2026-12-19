@@ -21,6 +21,6 @@ The test requires:
 - the performer as its own partner is refused on `groups[0][0].props.partner`;
 - `compliance` on a `lead` is refused on `groups[0][0].props.compliance`.
 
-The three refusals hold for both bodies at HEAD. The played link fails for both bodies. The reaching arm's path passes through `b`, and the palm keeps 3.8 to 4.2 cm off `kidneyLeft` instead of meeting it. This is the open #5460.
+The three refusals hold for both bodies at HEAD. The played link fails for both bodies. The reaching arm's path passes through `b`. For `f-small`, a finger is 69 mm in `b`'s spine at 0.71 s; for `m-average`, one is 111 mm in `b`'s hips at 0.50 s. At `held` the palm is 37.6 mm (`f-small`) and 42.3 mm (`m-average`) off `kidneyLeft` instead of meeting it. This is the open #5460.
 
 The test does not measure a `follow` role, `anchor`, `delay`, a compliant follower, a grip hold, or a link through a walk.
