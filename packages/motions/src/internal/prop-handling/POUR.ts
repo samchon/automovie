@@ -1,5 +1,4 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /**
  * A pour: the holding arm's reach about the vessel's lip over the entered
@@ -9,10 +8,7 @@ export const POUR: ReturnType<
   typeof AutoMovieMotionCompiler.human<
     "approachStart" | "tipStart" | "flowStart" | "flowEnd" | "retreatStart"
   >
-> = prepareBuiltinMotion<
-  "approachStart" | "tipStart" | "flowStart" | "flowEnd" | "retreatStart"
->(() =>
-  AutoMovieMotionCompiler.human<
+> = AutoMovieMotionCompiler.human<
     "approachStart" | "tipStart" | "flowStart" | "flowEnd" | "retreatStart"
   >({
     type: "human",
@@ -23,5 +19,4 @@ export const POUR: ReturnType<
       { type: "input", operation: "custodyCarry", index: 1 },
     ],
     policy: { decisive: "flowStart" },
-  }),
-);
+  });

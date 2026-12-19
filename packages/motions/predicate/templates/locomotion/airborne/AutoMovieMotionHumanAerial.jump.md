@@ -6,7 +6,7 @@ Runs a two-foot vertical or spot jump through aerialJump, combining AutoMovieMot
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-aerialJump calls aerialCourse, which only packages the authored apex and optional spot into a course record, passes authored push, depth and arms to Flight.takeoff and compiles through prepareBuiltinMotion; the compiler plans the launch, flight and touchdown timing.
+aerialJump calls aerialCourse, which only packages the authored apex and optional spot into a course record, passes authored push, depth and arms to Flight.takeoff and binds them to its module-constant AutoMovieMotionCompiler.human composition; the compiler plans the launch, flight and touchdown timing.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

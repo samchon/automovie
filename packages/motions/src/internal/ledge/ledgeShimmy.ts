@@ -5,7 +5,6 @@ import type {
 
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import type { AutoMovieMotionHumanLedge } from "../../templates/locomotion/climbing/AutoMovieMotionHumanLedge";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { GRIP } from "./GRIP";
 import { LEDGE_SHIMMY_CUTS } from "./LEDGE_SHIMMY_CUTS";
 import { OTHER_SIDE } from "./OTHER_SIDE";
@@ -37,8 +36,7 @@ export function ledgeShimmy(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<Phase>> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<Phase>> =
     AutoMovieMotionCompiler.human<Phase>({
       type: "human",
       timing: {
@@ -60,4 +58,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<Phase>> =
         decisive: "arrived",
         interrupts: LEDGE_SHIMMY_CUTS,
       },
-    }));
+    });

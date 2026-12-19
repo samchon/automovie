@@ -6,7 +6,7 @@ Runs an in-place surface bout through aquaticSwim, passing the authored water, c
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-surfaceInPlace only renames the authored kind field to stroke beside the remaining bout params and calls aquaticSwim, which builds the swim declaration and compiles through prepareBuiltinMotion; the compiler resolves the stroke technique, rhythm and immersed body.
+surfaceInPlace only renames the authored kind field to stroke beside the remaining bout params and calls aquaticSwim, which builds the swim declaration and binds it to its module-constant AutoMovieMotionCompiler.human composition; the compiler resolves the stroke technique, rhythm and immersed body.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

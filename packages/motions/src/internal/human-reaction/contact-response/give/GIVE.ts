@@ -1,6 +1,5 @@
 import { AutoMovieMotionCompiler } from "../../../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanCut } from "../../../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
-import { prepareBuiltinMotion } from "../../../motion-compiler/prepareBuiltinMotion";
 import type { ContactResponsePhase } from "../ContactResponsePhase";
 
 /**
@@ -8,7 +7,6 @@ import type { ContactResponsePhase } from "../ContactResponsePhase";
  * action can cut in from the stroke and any reflex at any time.
  */
 export const GIVE: ReturnType<typeof AutoMovieMotionCompiler.human<ContactResponsePhase>> =
-  prepareBuiltinMotion<ContactResponsePhase>(() =>
     AutoMovieMotionCompiler.human<ContactResponsePhase>({
       type: "human",
       timing: { type: "input" },
@@ -27,5 +25,4 @@ export const GIVE: ReturnType<typeof AutoMovieMotionCompiler.human<ContactRespon
           rows: [{ target: "any", window: "anytime", blend: "reflex" }],
         }),
       },
-    }),
-  );
+    });

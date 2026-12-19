@@ -1,10 +1,8 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Move the held spoon through its loading pose and lift it, any food mounted on it. */
 export const SCOOP: ReturnType<typeof AutoMovieMotionCompiler.human<"loading" | "scooped" | "lifted">> =
-  prepareBuiltinMotion<"loading" | "scooped" | "lifted">(() =>
     AutoMovieMotionCompiler.human<"loading" | "scooped" | "lifted">({
       type: "human",
       timing: {
@@ -41,5 +39,4 @@ export const SCOOP: ReturnType<typeof AutoMovieMotionCompiler.human<"loading" | 
           ],
         }),
       },
-    }),
-  );
+    });

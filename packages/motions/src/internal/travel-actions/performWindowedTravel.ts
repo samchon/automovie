@@ -6,7 +6,6 @@ import type {
 
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import type { AutoMovieMotionHumanLocomotion } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 
 /** Wait, travel within the window and hold the stance reached. */
@@ -36,14 +35,12 @@ const prepareLocomotion: ReturnType<typeof windowed> = windowed("stepLocomote");
 /** The composition whose base is the travel operation. */
 function windowed(
   operation: "travel" | "stepLocomote",
-): ReturnType<typeof prepareBuiltinMotion<"wait" | "move" | "hold">> {
-  return prepareBuiltinMotion(() =>
-    AutoMovieMotionCompiler.human<"wait" | "move" | "hold">({
-      type: "human",
-      timing: { type: "input" },
-      base: { type: "input", operation, index: 0 },
-      parts: [],
-      policy: { decisive: "arrive", interrupts: TRAVEL_STAND_AT_END },
-    }),
-  );
+): ReturnType<typeof AutoMovieMotionCompiler.human<"wait" | "move" | "hold">> {
+  return AutoMovieMotionCompiler.human<"wait" | "move" | "hold">({
+    type: "human",
+    timing: { type: "input" },
+    base: { type: "input", operation, index: 0 },
+    parts: [],
+    policy: { decisive: "arrive", interrupts: TRAVEL_STAND_AT_END },
+  });
 }

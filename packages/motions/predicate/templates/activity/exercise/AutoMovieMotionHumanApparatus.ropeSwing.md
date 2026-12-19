@@ -6,7 +6,7 @@ Swings from a rope, releases and lands through apparatusRopeSwing, combining Aut
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-apparatusRopeSwing only packages authored anchor, rope, landing, release and seconds data into literal grip, swing, arc, landing and phase declarations and compiles through prepareBuiltinMotion; the compiler computes swing velocity, release flight and touchdown.
+apparatusRopeSwing only packages authored anchor, rope, landing, release and seconds data into literal grip, swing, arc, landing and phase declarations and binds them to its module-constant AutoMovieMotionCompiler.human composition; the compiler computes swing velocity, release flight and touchdown.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

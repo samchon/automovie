@@ -1,13 +1,11 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { WARDROBE_RECOVERY_CUTS } from "./WARDROBE_RECOVERY_CUTS";
 import type { WardrobeOverheadPhase } from "./WardrobeOverheadPhase";
 
 /** Bring a shell or a loop over a head with both hands, on the entered support. */
 export const WARDROBE_OVERHEAD: ReturnType<
   typeof AutoMovieMotionCompiler.human<WardrobeOverheadPhase, "relax">
-> = prepareBuiltinMotion<WardrobeOverheadPhase, "relax">(() =>
-  AutoMovieMotionCompiler.human<WardrobeOverheadPhase, "relax">({
+> = AutoMovieMotionCompiler.human<WardrobeOverheadPhase, "relax">({
     type: "human",
     timing: { type: "input" },
     base: { type: "entered", props: {} },
@@ -17,5 +15,4 @@ export const WARDROBE_OVERHEAD: ReturnType<
       decisive: "release",
       interrupts: WARDROBE_RECOVERY_CUTS,
     },
-  }),
-);
+  });

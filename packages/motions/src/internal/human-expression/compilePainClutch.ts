@@ -1,5 +1,4 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { CLUTCH_REACH } from "./CLUTCH_REACH";
 import { CLUTCH_RETURN } from "./CLUTCH_RETURN";
 import { RELEASE_CUTS } from "./RELEASE_CUTS";
@@ -12,8 +11,7 @@ export function compilePainClutch(
 ): ReturnType<
   typeof AutoMovieMotionCompiler.human<"prepare" | "clutch" | "unwind">
 > {
-  return prepareBuiltinMotion<"prepare" | "clutch" | "unwind">(() =>
-    AutoMovieMotionCompiler.human<"prepare" | "clutch" | "unwind">({
+  return AutoMovieMotionCompiler.human<"prepare" | "clutch" | "unwind">({
       type: "human",
       timing: {
         type: "sequence",
@@ -54,6 +52,5 @@ export function compilePainClutch(
         decisive: "grip",
         interrupts: RELEASE_CUTS,
       },
-    }),
-  );
+    });
 }

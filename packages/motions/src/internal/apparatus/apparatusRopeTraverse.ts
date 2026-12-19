@@ -4,7 +4,6 @@ import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler"
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 type Phase = "traverse" | "settle";
 
@@ -31,8 +30,7 @@ export function apparatusRopeTraverse(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<Phase>> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<Phase>> =
     AutoMovieMotionCompiler.human<Phase>({
       type: "human",
       timing: { type: "input" },
@@ -51,4 +49,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<Phase>> =
           ],
         }),
       },
-    }));
+    });

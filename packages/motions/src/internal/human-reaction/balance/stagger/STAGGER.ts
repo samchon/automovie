@@ -1,6 +1,5 @@
 import { AutoMovieMotionCompiler } from "../../../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanCut } from "../../../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
-import { prepareBuiltinMotion } from "../../../motion-compiler/prepareBuiltinMotion";
 import { PUSH_INTERRUPTS } from "../PUSH_INTERRUPTS";
 import type { StaggerPhase } from "./StaggerPhase";
 
@@ -9,7 +8,6 @@ import type { StaggerPhase } from "./StaggerPhase";
  * at `caught`; it accepts any reflex cut.
  */
 export const STAGGER: ReturnType<typeof AutoMovieMotionCompiler.human<StaggerPhase>> =
-  prepareBuiltinMotion<StaggerPhase>(() =>
     AutoMovieMotionCompiler.human<StaggerPhase>({
       type: "human",
       timing: { type: "input" },
@@ -23,5 +21,4 @@ export const STAGGER: ReturnType<typeof AutoMovieMotionCompiler.human<StaggerPha
           rows: [{ target: "any", window: "anytime", blend: "reflex" }],
         }),
       },
-    }),
-  );
+    });

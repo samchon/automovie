@@ -1,12 +1,10 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Walk a route with the hands on a load, which they keep after the walk. */
 export const LOADED_WALK: ReturnType<
   typeof AutoMovieMotionCompiler.human<"lift" | "held">
-> = prepareBuiltinMotion<"lift" | "held">(() =>
-  AutoMovieMotionCompiler.human<"lift" | "held">({
+> = AutoMovieMotionCompiler.human<"lift" | "held">({
     type: "human",
     timing: { type: "input" },
     base: { type: "input", operation: "travel", index: 0 },
@@ -32,5 +30,4 @@ export const LOADED_WALK: ReturnType<
         ],
       }),
     },
-  }),
-);
+  });

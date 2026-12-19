@@ -6,7 +6,7 @@ Runs apparatus swinging through apparatusSwing, which composes the authored ente
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-apparatusSwing maps grip sides and targets to grip holds, passes the authored amplitude into the Base.swing primitive and compiles through prepareBuiltinMotion with a grip-keeping cut; the compiler computes the pendular motion and contacts.
+apparatusSwing maps grip sides and targets to grip holds, passes the authored amplitude into the Base.swing primitive and binds it to its module-constant AutoMovieMotionCompiler.human composition with a grip-keeping cut; the compiler computes the pendular motion and contacts.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

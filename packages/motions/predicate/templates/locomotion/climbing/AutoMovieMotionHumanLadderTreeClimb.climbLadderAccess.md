@@ -6,7 +6,7 @@ Delegates ladder access climbing to climbCourse with a ladder route built from t
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-climbLadderAccess only constructs the literal ladder route record and passes it to climbCourse, which declares a climb operand over the authored seconds parameter and compiles through prepareBuiltinMotion; each rung, rail and edge contact is solved by the compiler.
+climbLadderAccess only constructs the literal ladder route record and passes it to climbCourse, which binds a climb operand to its module-constant AutoMovieMotionCompiler.human composition over the authored seconds parameter; each rung, rail and edge contact is solved by the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

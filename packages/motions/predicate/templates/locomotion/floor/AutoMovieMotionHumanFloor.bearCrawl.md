@@ -6,7 +6,7 @@ Calls floorCrawl with the authored floor-crawl context and the bear kind, compos
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-bearCrawl forwards the context and literal bear kind to floorCrawl, which builds the Base.crawl and phase declarations and compiles through prepareBuiltinMotion; the compiler solves the hands-and-feet gait and balance.
+bearCrawl forwards the context and literal bear kind to floorCrawl, which builds the Base.crawl and phase declarations and binds them to its module-constant AutoMovieMotionCompiler.human composition; the compiler solves the hands-and-feet gait and balance.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

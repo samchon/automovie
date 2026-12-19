@@ -6,7 +6,7 @@ Crawls the authored cycles through floorCrawl, which composes an AutoMovieMotion
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-floorCrawl builds literal crawl and phase declarations from kind, count and manner, adds balance through declareEverydayBalance and compiles via prepareBuiltinMotion; the compiler resolves the alternating limb gait and any balance correction.
+floorCrawl builds literal crawl and phase declarations from kind, count and manner, adds balance through declareEverydayBalance and binds them to its module-constant AutoMovieMotionCompiler.human composition; the compiler resolves the alternating limb gait and any balance correction.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

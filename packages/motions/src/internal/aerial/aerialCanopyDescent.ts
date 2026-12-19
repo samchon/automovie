@@ -6,7 +6,6 @@ import type {
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import type { AutoMovieMotionHumanAerial } from "../../templates/locomotion/airborne/AutoMovieMotionHumanAerial";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Falls free from an airborne entry, then under the opened canopy. */
 export function aerialCanopyDescent(
@@ -37,12 +36,11 @@ export function aerialCanopyDescent(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"fall" | "deploy" | "full">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"fall" | "deploy" | "full">> =
     AutoMovieMotionCompiler.human<"fall" | "deploy" | "full">({
       type: "human",
       timing: { type: "input" },
       base: { type: "entered", props: { require: { base: "airborne" } } },
       parts: [{ type: "input", operation: "flightFall", index: 0, over: [0] }],
       policy: { decisive: "touchdown" },
-    }));
+    });

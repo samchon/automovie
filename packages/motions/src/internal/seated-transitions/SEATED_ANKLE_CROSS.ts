@@ -1,17 +1,13 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Cross one leg over the stationary seat, open once the foot is down. */
 export const SEATED_ANKLE_CROSS: ReturnType<
   typeof AutoMovieMotionCompiler.human<
     "lift" | "ankleContact" | "ankleRelease" | "footDown"
   >
-> = prepareBuiltinMotion<
-  "lift" | "ankleContact" | "ankleRelease" | "footDown"
->(() =>
-  AutoMovieMotionCompiler.human<
+> = AutoMovieMotionCompiler.human<
     "lift" | "ankleContact" | "ankleRelease" | "footDown"
   >({
     type: "human",
@@ -34,5 +30,4 @@ export const SEATED_ANKLE_CROSS: ReturnType<
         ],
       }),
     },
-  }),
-);
+  });

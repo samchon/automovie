@@ -1,11 +1,9 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { DropPhase } from "./DropPhase";
 
 /** A held prop leaves the hand, which then relaxes, on the entered stance. */
 export const PROP_DROP: ReturnType<typeof AutoMovieMotionCompiler.human<DropPhase>> =
-  prepareBuiltinMotion<DropPhase>(() =>
     AutoMovieMotionCompiler.human<DropPhase>({
       type: "human",
       timing: {
@@ -32,5 +30,4 @@ export const PROP_DROP: ReturnType<typeof AutoMovieMotionCompiler.human<DropPhas
         { type: "input", operation: "handShape", index: 1 },
       ],
       policy: { decisive: "dropped", interrupts: HOUSEHOLD_END_CUT },
-    }),
-  );
+    });

@@ -6,7 +6,7 @@ Runs a medium-aware level walk through performMediumWalk, which orders the autho
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-performMediumWalk only maps authored to and via points into a path array, selects the walk clock and settled arrived name, and compiles with prepareBuiltinMotion using MEDIUM_WALK_CUTS and TRAVERSE_YIELDS; the compiler computes pace, posture and terrain contacts.
+performMediumWalk only maps authored to and via points into a path array, selects the walk clock and settled arrived name, and binds them to its module-constant AutoMovieMotionCompiler.human composition with MEDIUM_WALK_CUTS and TRAVERSE_YIELDS; the compiler computes pace, posture and terrain contacts.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

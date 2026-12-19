@@ -1,6 +1,5 @@
 import { AutoMovieMotionCompiler } from "../../../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanCut } from "../../../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
-import { prepareBuiltinMotion } from "../../../motion-compiler/prepareBuiltinMotion";
 import type { ContactResponsePhase } from "../ContactResponsePhase";
 
 /**
@@ -9,8 +8,7 @@ import type { ContactResponsePhase } from "../ContactResponsePhase";
  */
 export const FLINCH: ReturnType<
   typeof AutoMovieMotionCompiler.human<ContactResponsePhase>
-> = prepareBuiltinMotion<ContactResponsePhase>(() =>
-  AutoMovieMotionCompiler.human<ContactResponsePhase>({
+> = AutoMovieMotionCompiler.human<ContactResponsePhase>({
     type: "human",
     timing: { type: "input" },
     base: { type: "entered", props: {} },
@@ -40,5 +38,4 @@ export const FLINCH: ReturnType<
         rows: [{ target: "any", window: "anytime", blend: "reflex" }],
       }),
     },
-  }),
-);
+  });

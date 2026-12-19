@@ -1,6 +1,5 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { SIT_INTERRUPTS } from "./SIT_INTERRUPTS";
 
 /** Sit down and stay seated, leaving the upper body to overlays. */
@@ -8,10 +7,7 @@ export const EVERYDAY_SIT: ReturnType<
   typeof AutoMovieMotionCompiler.human<
     "descent" | "forward" | "seatContact" | "seated" | "crossed"
   >
-> = prepareBuiltinMotion<
-  "descent" | "forward" | "seatContact" | "seated" | "crossed"
->(() =>
-  AutoMovieMotionCompiler.human<
+> = AutoMovieMotionCompiler.human<
     "descent" | "forward" | "seatContact" | "seated" | "crossed"
   >({
     type: "human",
@@ -23,5 +19,4 @@ export const EVERYDAY_SIT: ReturnType<
       interrupts: SIT_INTERRUPTS,
       yields: UPPER_BODY_YIELDS,
     },
-  }),
-);
+  });

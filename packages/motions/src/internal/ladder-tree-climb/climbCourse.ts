@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Climbs a route in the action's own `seconds`. */
 export function climbCourse(
@@ -16,8 +15,7 @@ export function climbCourse(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"climb">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"climb">> =
     AutoMovieMotionCompiler.human<"climb">({
       type: "human",
       timing: {
@@ -36,4 +34,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<"climb">> =
       base: { type: "input", operation: "climb", index: 0 },
       parts: [],
       policy: {},
-    }));
+    });

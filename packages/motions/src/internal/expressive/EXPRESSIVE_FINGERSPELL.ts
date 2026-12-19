@@ -1,12 +1,10 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { recoveryCuts } from "./recoveryCuts";
 
 /** Spell with one hand on the entered body and leave once the spelling ends. */
 export const EXPRESSIVE_FINGERSPELL: ReturnType<
   typeof AutoMovieMotionCompiler.human<string>
-> = prepareBuiltinMotion<string>(() =>
-  AutoMovieMotionCompiler.human<string>({
+> = AutoMovieMotionCompiler.human<string>({
     type: "human",
     timing: { type: "input" },
     base: { type: "entered", props: {} },
@@ -15,5 +13,4 @@ export const EXPRESSIVE_FINGERSPELL: ReturnType<
       family: "fingerspell",
       interrupts: recoveryCuts("spellingEnded"),
     },
-  }),
-);
+  });

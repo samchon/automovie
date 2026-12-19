@@ -1,11 +1,9 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
 import type { HumanSnipPhase } from "./HumanSnipPhase";
 
 /** Open the held scissors with the thumb ring, hold and close them. */
 export const SNIP: ReturnType<typeof AutoMovieMotionCompiler.human<HumanSnipPhase>> =
-  prepareBuiltinMotion<HumanSnipPhase>(() =>
     AutoMovieMotionCompiler.human<HumanSnipPhase>({
       type: "human",
       timing: {
@@ -42,5 +40,4 @@ export const SNIP: ReturnType<typeof AutoMovieMotionCompiler.human<HumanSnipPhas
         family: "snip",
         interrupts: prepareRepeatGripCut("snip"),
       },
-    }),
-  );
+    });

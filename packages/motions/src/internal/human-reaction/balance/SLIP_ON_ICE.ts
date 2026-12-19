@@ -1,5 +1,4 @@
 import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../../motion-compiler/prepareBuiltinMotion";
 
 /**
  * One heel loses traction on level ground: the trunk leans back while the heel
@@ -7,8 +6,7 @@ import { prepareBuiltinMotion } from "../../motion-compiler/prepareBuiltinMotion
  */
 export const SLIP_ON_ICE: ReturnType<
   typeof AutoMovieMotionCompiler.human<"slipped" | "caught", "recovered">
-> = prepareBuiltinMotion<"slipped" | "caught", "recovered">(() =>
-  AutoMovieMotionCompiler.human<"slipped" | "caught", "recovered">({
+> = AutoMovieMotionCompiler.human<"slipped" | "caught", "recovered">({
     type: "human",
     timing: { type: "input" },
     base: { type: "enteredStanding", props: {} },
@@ -17,5 +15,4 @@ export const SLIP_ON_ICE: ReturnType<
       { type: "input", operation: "footSlide", index: 1 },
     ],
     policy: { decisive: "slipped" },
-  }),
-);
+  });

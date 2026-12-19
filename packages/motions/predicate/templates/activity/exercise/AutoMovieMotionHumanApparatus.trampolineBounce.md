@@ -6,7 +6,7 @@ Bounces on a trampoline through apparatusTrampolineBounce, which builds repeated
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-apparatusTrampolineBounce maps authored bed, stiffness, keep, push, apex, count and seconds data into literal spring, rebound, takeoff, arc and landing declarations and compiles through prepareBuiltinMotion; the compiler computes bounce timing, contact and flight.
+apparatusTrampolineBounce maps authored bed, stiffness, keep, push, apex, count and seconds data into literal spring, rebound, takeoff, arc and landing declarations and binds them to its module-constant AutoMovieMotionCompiler.human composition; the compiler computes bounce timing, contact and flight.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

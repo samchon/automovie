@@ -6,7 +6,7 @@ Runs a pull-up or chin-up set through overhead and barSet, declaring hand grips 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-pullUp chooses the literal underhand grip width and cited BAR_POSES posture row, then overhead and barSet only build bar-offset targets, phase names and support contacts before performLayered compiles with prepareBuiltinMotion; no pull pose, elbow flare or bar contact is calculated here.
+pullUp chooses the literal underhand grip width and cited BAR_POSES posture row, then overhead and barSet only build bar-offset targets, phase names and support contacts before performLayered binds them to one of its four module-constant compiled compositions; no pull pose, elbow flare or bar contact is calculated here.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

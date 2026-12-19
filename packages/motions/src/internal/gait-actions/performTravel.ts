@@ -7,7 +7,6 @@ import type {
 
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { GAIT_YIELDS } from "../locomotion/GAIT_YIELDS";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Carry the body along a travel on the travel's own clock. */
 export function performTravel(
@@ -26,13 +25,11 @@ export function performTravel(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"travel">> =
-  prepareBuiltinMotion(() =>
-    AutoMovieMotionCompiler.human<"travel">({
-      type: "human",
-      timing: { type: "input" },
-      base: { type: "input", operation: "travel", index: 0 },
-      parts: [],
-      policy: { decisive: "arrive" },
-    }),
-  );
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"travel">> =
+  AutoMovieMotionCompiler.human<"travel">({
+    type: "human",
+    timing: { type: "input" },
+    base: { type: "input", operation: "travel", index: 0 },
+    parts: [],
+    policy: { decisive: "arrive" },
+  });

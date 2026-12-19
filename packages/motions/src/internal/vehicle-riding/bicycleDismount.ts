@@ -6,7 +6,6 @@ import type {
 
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { declareLineSide } from "./declareLineSide";
 
 type Phase = "prepare" | "seatOff";
@@ -47,13 +46,11 @@ export function bicycleDismount(
 }
 
 const prepare: ReturnType<
-  typeof prepareBuiltinMotion<Phase, "dismountLinePlant">
-> = prepareBuiltinMotion(() =>
-  AutoMovieMotionCompiler.human<Phase, "dismountLinePlant">({
+  typeof AutoMovieMotionCompiler.human<Phase, "dismountLinePlant">
+> = AutoMovieMotionCompiler.human<Phase, "dismountLinePlant">({
     type: "human",
     timing: { type: "input" },
     base: { type: "input", operation: "standUp", index: 0 },
     parts: [{ type: "input", operation: "keepClear", index: 1, over: [0] }],
     policy: { decisive: "dismountLinePlant" },
-  }),
-);
+  });

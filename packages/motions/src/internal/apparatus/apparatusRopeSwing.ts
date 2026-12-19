@@ -8,7 +8,6 @@ import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locom
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 type Phase = "swing" | "release" | "land";
 
@@ -54,8 +53,7 @@ export function apparatusRopeSwing(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<Phase, "relax">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<Phase, "relax">> =
     AutoMovieMotionCompiler.human<Phase, "relax">({
       type: "human",
       timing: { type: "input" },
@@ -78,4 +76,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<Phase, "relax">> =
           ],
         }),
       },
-    }));
+    });

@@ -1,6 +1,5 @@
 import { AutoMovieMotionCompiler } from "../../../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanCut } from "../../../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
-import { prepareBuiltinMotion } from "../../../motion-compiler/prepareBuiltinMotion";
 import type { KnockdownPhase } from "./KnockdownPhase";
 
 /**
@@ -9,8 +8,7 @@ import type { KnockdownPhase } from "./KnockdownPhase";
  */
 export const KNOCKDOWN: ReturnType<
   typeof AutoMovieMotionCompiler.human<KnockdownPhase, "stroke" | "relax">
-> = prepareBuiltinMotion<KnockdownPhase, "stroke" | "relax">(() =>
-  AutoMovieMotionCompiler.human<KnockdownPhase, "stroke" | "relax">({
+> = AutoMovieMotionCompiler.human<KnockdownPhase, "stroke" | "relax">({
     type: "human",
     timing: { type: "input" },
     base: { type: "input", operation: "lieDown", index: 0 },
@@ -23,5 +21,4 @@ export const KNOCKDOWN: ReturnType<
         rows: [{ target: "any", window: "anytime", blend: "reflex" }],
       }),
     },
-  }),
-);
+  });

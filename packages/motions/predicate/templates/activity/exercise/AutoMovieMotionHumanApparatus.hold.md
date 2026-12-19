@@ -6,7 +6,7 @@ Settles onto two fixed gymnastics contacts and retains them through apparatusHol
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-apparatusHold reads the cited APPARATUS_SUPPORT data for effector, kind, ends and cuts, packs the authored left and right targets and optional preference into a Base.support declaration and compiles via prepareBuiltinMotion; the compiler resolves the supported pose and contacts.
+apparatusHold reads the cited APPARATUS_SUPPORT data for effector, kind, ends and cuts, packs the authored left and right targets and optional preference into a Base.support declaration and binds it to its module-constant AutoMovieMotionCompiler.human composition; the compiler resolves the supported pose and contacts.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

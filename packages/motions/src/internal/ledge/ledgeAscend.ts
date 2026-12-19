@@ -5,7 +5,6 @@ import type {
 
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import type { AutoMovieMotionHumanLedge } from "../../templates/locomotion/climbing/AutoMovieMotionHumanLedge";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { GRIP } from "./GRIP";
 import { OTHER_SIDE } from "./OTHER_SIDE";
 
@@ -52,8 +51,7 @@ export function ledgeAscend(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<Phase>> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<Phase>> =
     AutoMovieMotionCompiler.human<Phase>({
       type: "human",
       timing: {
@@ -71,4 +69,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<Phase>> =
       base: { type: "input", operation: "support", index: 0 },
       parts: [],
       policy: { decisive: "bothFeetDown" },
-    }));
+    });

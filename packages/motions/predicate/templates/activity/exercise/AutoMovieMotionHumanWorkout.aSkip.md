@@ -6,7 +6,7 @@ Runs A-skips through skipOnKnees, composing alternating knee drives, support con
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-the aSkip helper only lists numbered phases and raised sides from authored count, lead and timing, writes footPlaces, drive-shape and flight declarations with literal angle shares, and compiles through performLayered and prepareBuiltinMotion; the compiler solves each skip, landing and arm swing.
+the aSkip helper only lists numbered phases and raised sides from authored count, lead and timing, writes footPlaces, drive-shape and flight declarations with literal angle shares, and binds them through performLayered to one of its module-constant compiled compositions; the compiler solves each skip, landing and arm swing.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

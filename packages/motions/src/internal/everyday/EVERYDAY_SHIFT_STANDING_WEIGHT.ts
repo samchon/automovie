@@ -1,7 +1,6 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Shift the weight in the entered stance, leaving the upper body to overlays. */
 export const EVERYDAY_SHIFT_STANDING_WEIGHT: ReturnType<
@@ -9,8 +8,7 @@ export const EVERYDAY_SHIFT_STANDING_WEIGHT: ReturnType<
     "transfer" | "shifted" | "release",
     "returned"
   >
-> = prepareBuiltinMotion<"transfer" | "shifted" | "release", "returned">(() =>
-  AutoMovieMotionCompiler.human<
+> = AutoMovieMotionCompiler.human<
     "transfer" | "shifted" | "release",
     "returned"
   >({
@@ -25,5 +23,4 @@ export const EVERYDAY_SHIFT_STANDING_WEIGHT: ReturnType<
         rows: [{ target: "any", window: { start: "shifted", end: 1 } }],
       }),
     },
-  }),
-);
+  });

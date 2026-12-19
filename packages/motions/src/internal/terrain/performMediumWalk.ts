@@ -7,7 +7,6 @@ import type {
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import type { AutoMovieMotionHumanTerrain } from "../../templates/locomotion/terrain/AutoMovieMotionHumanTerrain";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { MEDIUM_WALK_CUTS } from "./MEDIUM_WALK_CUTS";
 import { TRAVERSE_YIELDS } from "./TRAVERSE_YIELDS";
 
@@ -32,8 +31,7 @@ export function performMediumWalk(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"travel", "arrived">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"travel", "arrived">> =
     AutoMovieMotionCompiler.human<"travel", "arrived">({
       type: "human",
       timing: { type: "input" },
@@ -45,5 +43,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<"travel", "arrived">> =
         interrupts: MEDIUM_WALK_CUTS,
         yields: TRAVERSE_YIELDS,
       },
-    }),
-  );
+    });

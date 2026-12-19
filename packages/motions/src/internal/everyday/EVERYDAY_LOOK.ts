@@ -1,12 +1,10 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Look from any support or carrier, free to leave at any time. */
 export const EVERYDAY_LOOK: ReturnType<
   typeof AutoMovieMotionCompiler.human<"react" | "turn" | "track">
-> = prepareBuiltinMotion<"react" | "turn" | "track">(() =>
-  AutoMovieMotionCompiler.human<"react" | "turn" | "track">({
+> = AutoMovieMotionCompiler.human<"react" | "turn" | "track">({
     type: "human",
     timing: { type: "input" },
     base: { type: "entered", props: {} },
@@ -21,5 +19,4 @@ export const EVERYDAY_LOOK: ReturnType<
         ],
       }),
     },
-  }),
-);
+  });

@@ -1,11 +1,9 @@
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
 import type { HumanCutWithKnifeAndForkPhase } from "./HumanCutWithKnifeAndForkPhase";
 
 /** Hold the food with the fork while the blade follows its course. */
 export const CUT_WITH_KNIFE_AND_FORK: ReturnType<typeof AutoMovieMotionCompiler.human<HumanCutWithKnifeAndForkPhase>> =
-  prepareBuiltinMotion<HumanCutWithKnifeAndForkPhase>(() =>
     AutoMovieMotionCompiler.human<HumanCutWithKnifeAndForkPhase>({
       type: "human",
       timing: {
@@ -32,5 +30,4 @@ export const CUT_WITH_KNIFE_AND_FORK: ReturnType<typeof AutoMovieMotionCompiler.
         family: "cutWithKnifeAndFork",
         interrupts: prepareRepeatGripCut("cutWithKnifeAndFork"),
       },
-    }),
-  );
+    });

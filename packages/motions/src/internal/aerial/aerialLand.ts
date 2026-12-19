@@ -3,7 +3,6 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import type { AutoMovieMotionHumanAerial } from "../../templates/locomotion/airborne/AutoMovieMotionHumanAerial";
-import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Absorbs the touchdown over the recovery. */
 export function aerialLand(
@@ -19,8 +18,7 @@ export function aerialLand(
   });
 }
 
-const prepare: ReturnType<typeof prepareBuiltinMotion<"absorb">> =
-  prepareBuiltinMotion(() =>
+const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"absorb">> =
     AutoMovieMotionCompiler.human<"absorb">({
       type: "human",
       timing: {
@@ -34,4 +32,4 @@ const prepare: ReturnType<typeof prepareBuiltinMotion<"absorb">> =
       base: { type: "input", operation: "flightLand", index: 0 },
       parts: [],
       policy: { decisive: "touchdown" },
-    }));
+    });
