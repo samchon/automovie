@@ -139,10 +139,17 @@ export async function test_e2e_export_browser(): Promise<void> {
           nearest(received, followed.neck) <= 1e-6,
           JSON.stringify({ format, rewrite, received, neck: followed.neck }),
         );
-        const below: number = [1, 4, 7].filter(
-          (y: number): boolean => received[y]! < followed.neck[1]!,
-        ).length;
-        assert.equal(below, 2, JSON.stringify({ format, rewrite, received }));
+        for (const index of [3, 6]) {
+          const point: number[] = followed.vertices.slice(index, index + 3);
+          const matched: readonly [number, number, number] = nearestVertex(
+            received,
+            point,
+          );
+          assert.ok(
+            matched[1] < followed.neck[1]!,
+            JSON.stringify({ format, rewrite, matched, point, neck: followed.neck }),
+          );
+        }
       }
       files = edited;
       const times: number[] = [0.75, 0.125, 0.5, 0, 0.75, 1];
@@ -290,12 +297,42 @@ function skinError(source: number[], imported: number[]): number {
 
 /** The distance from a point to the nearest of a flat list of points. */
 function nearest(points: readonly number[], point: readonly number[]): number {
+  return Math.hypot(
+    ...subtract(nearestVertex(points, point), point),
+  );
+}
+
+/** The nearest of a flat list of points, in its own coordinate order. */
+function nearestVertex(
+  points: readonly number[],
+  point: readonly number[],
+): readonly [number, number, number] {
   let least: number = Infinity;
-  for (let i: number = 0; i < points.length; i += 3)
-    least = Math.min(least, Math.hypot(
-      points[i]! - point[0]!, points[i + 1]! - point[1]!, points[i + 2]! - point[2]!,
-    ));
-  return least;
+  let found: readonly [number, number, number] = [0, 0, 0];
+  for (let i: number = 0; i < points.length; i += 3) {
+    const candidate: readonly [number, number, number] = [
+      points[i]!,
+      points[i + 1]!,
+      points[i + 2]!,
+    ];
+    const distance: number = Math.hypot(...subtract(candidate, point));
+    if (distance < least) {
+      least = distance;
+      found = candidate;
+    }
+  }
+  return found;
+}
+
+function subtract(
+  point: readonly number[],
+  origin: readonly number[],
+): [number, number, number] {
+  return [
+    point[0]! - origin[0]!,
+    point[1]! - origin[1]!,
+    point[2]! - origin[2]!,
+  ];
 }
 
 /** Compare a browser SDK, a Node SDK and the production command on one input. */
