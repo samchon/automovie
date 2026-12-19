@@ -3,6 +3,9 @@ import { polynomialUnitRoots } from "../exact-polynomials/polynomialUnitRoots";
 type Point = readonly [number, number, number];
 type TimeInterval = readonly [number, number];
 
+/** Cross-product norm below which CTCD.cpp treats two edge directions as parallel. */
+const PARALLEL_CROSS: number = 1e-8;
+
 /**
  * Earliest time at which a moving point and triangle reach the given distance.
  *
@@ -212,90 +215,112 @@ function edgeEdgeInteriorTime(
     minDistance * minDistance,
     raw,
   );
-  const coplane: TimeInterval[] = [];
-  const parallel: TimeInterval[] = [];
-  const parallelAt = (time: number): boolean => {
-    const first = add(subtract(q0, p0), scale(subtract(vq0, vp0), time));
-    const second = add(subtract(q1, p1), scale(subtract(vq1, vp1), time));
-    return length(cross(first, second)) < 1e-8;
-  };
-  for (const interval of raw) {
-    const middle: number = (interval[0] + interval[1]) / 2;
-    if (parallelAt(middle)) parallel.push(interval);
-    else coplane.push(interval);
-  }
-
+  if (raw.length === 0) return null;
+  let parallel: TimeInterval[] | undefined;
   let earliest: number | null = null;
-  if (coplane.length > 0) {
-    const a0: TimeInterval[] = [];
-    const a1: TimeInterval[] = [];
-    const b0: TimeInterval[] = [];
-    const b1: TimeInterval[] = [];
-    const x10 = subtract(p1, q1);
-    const v10 = subtract(vp1, vq1);
-    barycentricPoly3D(
-      x10,
-      subtract(p0, q0),
-      subtract(q0, q1),
-      v10,
-      subtract(vp0, vq0),
-      subtract(vq0, vq1),
-      a0,
-    );
-    if (a0.length > 0) {
-      barycentricPoly3D(
-        x10,
-        subtract(q0, p0),
-        subtract(p0, q1),
-        v10,
-        subtract(vq0, vp0),
-        subtract(vp0, vq1),
-        a1,
-      );
-    }
-    if (a1.length > 0) {
-      const x20 = subtract(p1, q1);
-      const v20 = subtract(vp1, vq1);
-      const x30 = subtract(q1, q0);
-      const v30 = subtract(vq1, vq0);
-      const x00 = subtract(p0, q0);
-      const v00 = subtract(vp0, vq0);
-      barycentricPoly3D(x00, x20, x30, v00, v20, v30, b0);
-      if (b0.length > 0) {
-        barycentricPoly3D(
-          x00,
-          subtract(q1, p1),
-          subtract(p1, q0),
-          v00,
-          subtract(vq1, vp1),
-          subtract(vp1, vq0),
-          b1,
-        );
-      }
-    }
-    if (a0.length > 0 && a1.length > 0 && b0.length > 0 && b1.length > 0) {
-      for (const coplanar of coplane)
-        for (const first of a0)
-          for (const second of a1)
-            for (const third of b0)
-              for (const fourth of b1) {
-                const overlap: TimeInterval | null = intersectIntervals([
-                  coplanar,
-                  first,
-                  second,
-                  third,
-                  fourth,
-                ]);
-                if (overlap === null) continue;
-                if (parallel.some((interval) => overlaps(interval, overlap))) continue;
-                // Parallel directions make the barycentric inequalities equal at
-                // their boundary; the endpoint features own those contacts.
-                if (parallelAt(overlap[0]) || parallelAt(overlap[1])) continue;
-                earliest = earliest === null ? overlap[0] : Math.min(earliest, overlap[0]);
-              }
-    }
-  }
+  const a0: TimeInterval[] = [];
+  const a1: TimeInterval[] = [];
+  const b0: TimeInterval[] = [];
+  const b1: TimeInterval[] = [];
+  const x10 = subtract(p1, q1);
+  const v10 = subtract(vp1, vq1);
+  barycentricPoly3D(
+    x10,
+    subtract(p0, q0),
+    subtract(q0, q1),
+    v10,
+    subtract(vp0, vq0),
+    subtract(vq0, vq1),
+    a0,
+  );
+  if (a0.length === 0) return null;
+  barycentricPoly3D(
+    x10,
+    subtract(q0, p0),
+    subtract(p0, q1),
+    v10,
+    subtract(vq0, vp0),
+    subtract(vp0, vq1),
+    a1,
+  );
+  if (a1.length === 0) return null;
+  const x20 = subtract(p1, q1);
+  const v20 = subtract(vp1, vq1);
+  const x30 = subtract(q1, q0);
+  const v30 = subtract(vq1, vq0);
+  const x00 = subtract(p0, q0);
+  const v00 = subtract(vp0, vq0);
+  barycentricPoly3D(x00, x20, x30, v00, v20, v30, b0);
+  if (b0.length === 0) return null;
+  barycentricPoly3D(
+    x00,
+    subtract(q1, p1),
+    subtract(p1, q0),
+    v00,
+    subtract(vq1, vp1),
+    subtract(vp1, vq0),
+    b1,
+  );
+  if (b1.length === 0) return null;
+  for (const coplanar of raw)
+    for (const first of a0)
+      for (const second of a1)
+        for (const third of b0)
+          for (const fourth of b1) {
+            const overlap: TimeInterval | null = intersectIntervals([
+              coplanar,
+              first,
+              second,
+              third,
+              fourth,
+            ]);
+            if (overlap === null) continue;
+            parallel ??= parallelIntervals(q0, p0, q1, p1, q0End, p0End, q1End, p1End);
+            if (parallel.some((interval) => overlaps(interval, overlap))) continue;
+            earliest = earliest === null ? overlap[0] : Math.min(earliest, overlap[0]);
+          }
   return earliest;
+}
+
+/**
+ * Time intervals where the two edge directions are parallel by CTCD's cross
+ * norm threshold.
+ *
+ * CTCD.cpp tests its parallel criterion at one raw interval midpoint; testing
+ * the same criterion over the whole linear motion avoids accepting the
+ * degenerate barycentric equalities of a parallel endpoint.
+ */
+function parallelIntervals(
+  q0: Point,
+  p0: Point,
+  q1: Point,
+  p1: Point,
+  q0End: Point,
+  p0End: Point,
+  q1End: Point,
+  p1End: Point,
+): TimeInterval[] {
+  const a0 = subtract(p0, q0);
+  const b0 = subtract(p1, q1);
+  const a1 = subtract(subtract(p0End, q0End), a0);
+  const b1 = subtract(subtract(p1End, q1End), b0);
+  const c0 = cross(a0, b0);
+  const c1 = add(cross(a1, b0), cross(a0, b1));
+  const c2 = cross(a1, b1);
+  const result: TimeInterval[] = [];
+  findIntervals(
+    [
+      dot(c2, c2),
+      2 * dot(c2, c1),
+      dot(c1, c1) + 2 * dot(c2, c0),
+      2 * dot(c1, c0),
+      dot(c0, c0) - PARALLEL_CROSS * PARALLEL_CROSS,
+    ],
+    4,
+    false,
+    result,
+  );
+  return result;
 }
 
 function vertexVertexTime(
@@ -321,7 +346,10 @@ function vertexVertexTime(
     2 * dot(firstStart, secondStart) - minDistance * minDistance;
   const intervals: TimeInterval[] = [];
   findIntervals([a, b, c], 2, false, intervals);
-  return intervals.length > 0 ? intervals[0]![0] : null;
+  let earliest: number | null = null;
+  for (const [lower] of intervals)
+    earliest = earliest === null ? lower : Math.min(earliest, lower);
+  return earliest;
 }
 
 function vertexEdgeTime(
@@ -495,6 +523,9 @@ function distancePoly3D(
  * Polynomial coefficients descend by degree as in CTCD.cpp's `findIntervals`,
  * with `rpoly` replaced by the core's unit-interval root solver. The source's
  * sign bound skips polynomials that cannot take the requested sign on [0, 1].
+ * Closed equality intervals sit at every root, including tangencies and the
+ * endpoints; the source forms them from duplicate quadratic roots and its
+ * `checkInterval(t, t, ...)`.
  */
 function findIntervals(
   polynomial: readonly number[],
@@ -521,10 +552,11 @@ function findIntervals(
   }
   if (!couldHaveSign(reduced, reducedDegree, positive)) return;
   const ascending: readonly number[] = reduced.slice().reverse();
-  const roots: readonly number[] = polynomialUnitRoots(ascending).filter(
+  const roots: readonly number[] = polynomialUnitRoots(ascending);
+  const inner: number[] = roots.filter(
     (root: number): boolean => root > 0 && root < 1,
   );
-  const cuts: number[] = [0, ...roots, 1];
+  const cuts: number[] = [0, ...inner, 1];
   for (let i: number = 0; i + 1 < cuts.length; ++i) {
     const lower: number = cuts[i]!;
     const upper: number = cuts[i + 1]!;
@@ -532,6 +564,8 @@ function findIntervals(
     const value: number = evaluate(reduced, reducedDegree, (lower + upper) / 2);
     if ((positive && value >= 0) || (!positive && value <= 0)) result.push([lower, upper]);
   }
+  for (const root of roots)
+    if (root >= 0 && root <= 1) result.push([root, root]);
 }
 
 function couldHaveSign(

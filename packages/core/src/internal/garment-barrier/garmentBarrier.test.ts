@@ -6,6 +6,7 @@ import { advanceGarmentPair } from "./advanceGarmentPair";
 import { classifyGarmentPair } from "./classifyGarmentPair";
 import { differentiateGarmentCross } from "./differentiateGarmentCross";
 import { differentiateGarmentPair } from "./differentiateGarmentPair";
+import { garmentEdgeEdgeTime, garmentPointTriangleTime } from "./garmentPairCcd";
 import { measureGarmentPair } from "./measureGarmentPair";
 import { prepareGarmentBarrier } from "./prepareGarmentBarrier";
 import { projectSemidefinite } from "./projectSemidefinite";
@@ -172,6 +173,13 @@ describe("garmentBarrier", () => {
             assert.ok(row >= column);
             blocks.set(`${row}:${column}`, [...values]);
           });
+          const gradientOnly: Float64Array = new Float64Array(12);
+          assert.ok(barrier.differentiate(pairs, points, (i, x, y, z): void => {
+            gradientOnly[3 * i]! += x;
+            gradientOnly[3 * i + 1]! += y;
+            gradientOnly[3 * i + 2]! += z;
+          }));
+          assert.deepEqual(gradientOnly, force);
           assert.ok(at(0, 0) > 0, `${edges} ${type} ${parallel}: ${at(0, 0)}`);
           for (let i: number = 0; i < 12; ++i)
             assert.ok(nclose(force[i]!, (at(i, h) - at(i, -h)) / (2 * h), 1e-7), `${edges} ${type} ${i}`);
@@ -217,6 +225,169 @@ describe("garmentBarrier", () => {
     const near: readonly number[] = [0.2, 0.100000001, 0.2, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     const along: readonly number[] = [0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     assert.equal(advanceGarmentPair(false, FIRST, near, along, 0.1, 1), 1);
+  });
+
+  it("keeps equality contacts at tangencies and endpoints", () => {
+    // A point path tangent to the vertex at the origin: distance^2 = 1/2 + (t-1/2)^2.
+    const tangent = garmentPointTriangleTime(
+      Float64Array.of(-0.5, -0.5, -0.5, 0, 0, 0, 1, 0, 0, 0, 1, 0),
+      Float64Array.of(-0.5, -0.5, 0.5, 0, 0, 0, 1, 0, 0, 0, 1, 0),
+      Math.sqrt(0.5),
+    );
+    assert.ok(tangent !== null && nclose(tangent, 0.5, 1e-6), String(tangent));
+    // A point path tangent to edge t0-t1: distance^2 = 1/4 + (t-1/2)^2.
+    const edgeTangent = garmentPointTriangleTime(
+      Float64Array.of(0.5, -0.5, -0.5, 0, 0, 0, 2, 0, 0, 0, 2, 0),
+      Float64Array.of(0.5, -0.5, 0.5, 0, 0, 0, 2, 0, 0, 0, 2, 0),
+      0.5,
+    );
+    assert.ok(edgeTangent !== null && nclose(edgeTangent, 0.5, 1e-6), String(edgeTangent));
+    // Equality at the interval endpoints: the point reaches the origin vertex at t=1 or t=0.
+    const atEnd = garmentPointTriangleTime(
+      Float64Array.of(-0.5, -1, -1, 0, 0, 0, 0, 1, 0, 0, 0, 1),
+      Float64Array.of(-0.5, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1),
+      0.5,
+    );
+    assert.ok(atEnd !== null && nclose(atEnd, 1, 1e-12), String(atEnd));
+    const atStart = garmentPointTriangleTime(
+      Float64Array.of(-0.5, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1),
+      Float64Array.of(-0.5, -1, -1, 0, 0, 0, 0, 1, 0, 0, 0, 1),
+      0.5,
+    );
+    assert.ok(atStart !== null && nclose(atStart, 0, 1e-12), String(atStart));
+    // Parallel edges reach their offset equality only at the endpoint t=1.
+    const edgeEnd = garmentEdgeEdgeTime(
+      Float64Array.of(-1, 0, 0, 1, 0, 0, -0.5, 1, 0, 0.5, 1, 0),
+      Float64Array.of(-1, 0, 0, 1, 0, 0, -0.5, 0.5, 0, 0.5, 0.5, 0),
+      0.5,
+    );
+    assert.ok(edgeEnd !== null && nclose(edgeEnd, 1, 1e-12), String(edgeEnd));
+    // Non-collinear edges 1e-8 off parallel reach minDistance 1/2 when their
+    // parallel separation falls from 1 to 1/2, at the interior t=1/2.
+    const nearParallel = garmentEdgeEdgeTime(
+      Float64Array.of(-1, 0, 0, 1, 0, 0, -1, 1, -1e-8, 1, 1, 1e-8),
+      Float64Array.of(-1, 0, 0, 1, 0, 0, -1, 0, -1e-8, 1, 0, 1e-8),
+      0.5,
+    );
+    assert.ok(nearParallel !== null && nclose(nearParallel, 0.5, 1e-6), String(nearParallel));
+  });
+
+  it("retries a time below one microsecond against the offset and scales it", () => {
+    const point: readonly number[] = [0.2, 0.1000001, 0.2, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    const fall: readonly number[] = [0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const time: number = advanceGarmentPair(false, FIRST, point, fall, 0.1, 1);
+    assert.ok(time > 0 && time < 1e-7, String(time));
+    assert.ok(nclose(time, 9e-8, 1e-12), String(time));
+  });
+
+  it("matches independent sampled distances on seeded random pairs", () => {
+    let seed: number = 0x5eed1234;
+    const rnd = (): number => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const point = (): number[] => [(rnd() - 0.5) * 0.4, (rnd() - 0.5) * 0.4, (rnd() - 0.5) * 0.4];
+    const sub = (a: readonly number[], b: readonly number[]): number[] =>
+      [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+    const dot = (a: readonly number[], b: readonly number[]): number =>
+      a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+    const length = (a: readonly number[]): number => Math.sqrt(dot(a, a));
+    const add = (a: readonly number[], b: readonly number[], scale: number): number[] =>
+      [a[0]! + scale * b[0]!, a[1]! + scale * b[1]!, a[2]! + scale * b[2]!];
+    const pointTriangle = (p: readonly number[], a: readonly number[], b: readonly number[], c: readonly number[]): number => {
+      const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a);
+      const d1 = dot(ab, ap), d2 = dot(ac, ap);
+      if (d1 <= 0 && d2 <= 0) return length(ap);
+      const bp = sub(p, b), d3 = dot(ab, bp), d4 = dot(ac, bp);
+      if (d3 >= 0 && d4 <= d3) return length(bp);
+      const vc = d1 * d4 - d3 * d2;
+      if (vc <= 0 && d1 >= 0 && d3 <= 0) return length(sub(p, add(a, ab, d1 / (d1 - d3))));
+      const cp = sub(p, c), d5 = dot(ab, cp), d6 = dot(ac, cp);
+      if (d6 >= 0 && d5 <= d6) return length(cp);
+      const vb = d5 * d2 - d1 * d6;
+      if (vb <= 0 && d2 >= 0 && d6 <= 0) return length(sub(p, add(a, ac, d2 / (d2 - d6))));
+      const va = d3 * d6 - d5 * d4;
+      if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0)
+        return length(sub(p, add(b, sub(c, b), (d4 - d3) / ((d4 - d3) + (d5 - d6)))));
+      const sum = 1 / (va + vb + vc);
+      return length(sub(p, add(add(a, ab, vb * sum), ac, vc * sum)));
+    };
+    const segment = (p1: readonly number[], q1: readonly number[], p2: readonly number[], q2: readonly number[]): number => {
+      const d1 = sub(q1, p1), d2 = sub(q2, p2), r = sub(p1, p2);
+      const a = dot(d1, d1), e = dot(d2, d2), f = dot(d2, r);
+      let s = 0, t = 0;
+      if (!(a <= 1e-30 && e <= 1e-30)) {
+        if (a <= 1e-30) t = Math.max(0, Math.min(1, f / e));
+        else {
+          const c = dot(d1, r);
+          if (e <= 1e-30) s = Math.max(0, Math.min(1, -c / a));
+          else {
+            const b = dot(d1, d2), den = a * e - b * b;
+            s = den > 0 ? Math.max(0, Math.min(1, (b * f - c * e) / den)) : 0;
+            t = (b * s + f) / e;
+            if (t < 0) { t = 0; s = Math.max(0, Math.min(1, -c / a)); }
+            else if (t > 1) { t = 1; s = Math.max(0, Math.min(1, (b - c) / a)); }
+          }
+        }
+      }
+      return length(sub(add(p1, d1, s), add(p2, d2, t)));
+    };
+    const distance = (edges: boolean, vertices: readonly number[], positions: readonly number[], steps: readonly number[], time: number): number => {
+      const at = (k: number): number[] => {
+        const i = vertices[k]!;
+        return [
+          positions[3 * i]! + time * steps[3 * i]!,
+          positions[3 * i + 1]! + time * steps[3 * i + 1]!,
+          positions[3 * i + 2]! + time * steps[3 * i + 2]!,
+        ];
+      };
+      return edges
+        ? segment(at(0), at(1), at(2), at(3))
+        : pointTriangle(at(0), at(1), at(2), at(3));
+    };
+    const vertices = [0, 1, 2, 3];
+    for (let iter: number = 0; iter < 160; ++iter) {
+      const edges: boolean = iter % 2 === 0;
+      const start: number[] = new Array<number>(12).fill(0);
+      const steps: number[] = new Array<number>(12).fill(0);
+      for (let i: number = 0; i < 4; ++i) {
+        const p = point();
+        for (let k: number = 0; k < 3; ++k) {
+          start[3 * i + k] = p[k]!;
+          steps[3 * i + k] = (rnd() - 0.5) * 0.1;
+        }
+      }
+      if (edges && iter % 10 === 0) {
+        // Start with nearly parallel, non-collinear directions and let them open.
+        for (let k: number = 0; k < 3; ++k) {
+          start[3 + k] = start[k]! + (k === 0 ? 0.18 : 0);
+          start[9 + k] = start[6 + k]! + start[3 + k]! - start[k]! + (k === 1 ? 0.01 : 0);
+        }
+      }
+      const offset: number = [0.0005, 0.001, 0.002, 0.005, 0.02][Math.floor(rnd() * 5)]!;
+      const limit: number = rnd() < 0.5 ? 1 : rnd();
+      const d0: number = distance(edges, vertices, start, steps, 0);
+      if (!(d0 > offset)) continue;
+      const target: number = offset + 0.1 * (d0 - offset);
+      const time: number = advanceGarmentPair(edges, vertices, start, steps, offset, limit);
+      assert.ok(time >= 0 && time <= limit);
+      const tolerance: number = 1e-8 * Math.max(1, target);
+      for (let sample: number = 0; sample <= 64; ++sample) {
+        const sampleTime: number = time * sample / 64;
+        assert.ok(distance(edges, vertices, start, steps, sampleTime) >= target - tolerance,
+          `overshoot at ${iter} t=${sampleTime} time=${time}`);
+      }
+      if (time < limit) {
+        assert.ok(distance(edges, vertices, start, steps, time) <= target + 1e-6,
+          `missed root at ${iter} time=${time}`);
+      } else {
+        for (let sample: number = 0; sample <= 64; ++sample) {
+          const sampleTime: number = limit * sample / 64;
+          assert.ok(distance(edges, vertices, start, steps, sampleTime) >= target - tolerance,
+            `missed contact at ${iter} t=${sampleTime}`);
+        }
+      }
+    }
   });
 
   it("stops a moving pair before its offset and admits a clear path", () => {
