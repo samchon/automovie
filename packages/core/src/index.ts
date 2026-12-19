@@ -7,7 +7,6 @@ export * from "./constants";
 export * from "./drawing";
 export * from "./effectRuntime";
 export * from "./entity";
-export * from "./environment";
 export * from "./fluid";
 export * from "./garment";
 export * from "./geometry";
