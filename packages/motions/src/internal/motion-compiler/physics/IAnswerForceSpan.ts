@@ -19,6 +19,9 @@ export interface IAnswerForceSpan {
   /** The push's action second. */
   push: number;
 
+  /** The pendulum's rate the span runs at, per second (IHMC's omega0). */
+  omega: number;
+
   /** The defaults it read. */
   defaults: IAutoMovieMotionHumanDefault.IUse[];
 }

@@ -114,10 +114,27 @@ describe("prepareAnswerForce", () => {
     refused(answer({ push: { speed: 30 } }), "props.outcome");
   });
 
-  test("answers the film's impulses that land at its start as their sum", () => {
-    const stated = requireMotionValue(
-      answer({ impulse: { x: 80, y: 0, z: 0 }, outcome: "step" }),
-    );
+  test("the time law refuses a push the body settles from as it lands, with the least that it does not", () => {
+    // A level speed within IHMC's standing error times omega settles at once.
+    for (const [props, field, push] of [
+      [{ push: { speed: 0.05 } }, "push.speed", (least: number) => ({ push: { speed: least } })],
+      [{ impulse: { x: 0, y: 0, z: 5 } }, "impulse", (least: number) => ({ impulse: { x: 0, y: 0, z: least } })],
+    ] as const) {
+      const time = (extra: Partial<IAutoMovieMotionHumanForce.IRespond>) =>
+        timeAnswerForce(context, { start: "start", end: "end", ...extra }, "answer");
+      const settled = time(props);
+      assert.ok(!settled.success);
+      const finding: IAutoMovieMotionError = settled.errors[0]!;
+      assert.equal(finding.axis, `answer.props.${field}`);
+      assert.ok(finding.feasible?.kind === "range" && finding.feasible.open === "minimum");
+      const least: number = finding.feasible.minimum!;
+      // The bound is the span's own: just above it the answer lasts, just below it does not.
+      assert.ok(requireMotionValue(time(push(least * (1 + 1e-9)))).seconds > 0);
+      assert.ok(!time(push(least * (1 - 1e-9))).success);
+    }
+  });
+
+  test("answers the film's impulses by their landing second, summed on one second", () => {
     const hit = (time: number, x: number): IAutoMovieMotionHumanImpulse => ({
       kind: "impulse",
       subject: "a",
@@ -125,21 +142,66 @@ describe("prepareAnswerForce", () => {
       time,
       impulse: { x, y: 0, z: 0 },
     });
+    // The force reader of a performance: film seconds, its span holding its start.
     const film = (
+      offset: number,
       impulses: readonly IAutoMovieMotionHumanImpulse[],
     ): IAutoMovieMotionHumanActionContext => ({
-      ...context,
+      ...motionActionContext(body, {}, { offset }),
       forces: (start: number, end: number) =>
-        impulses.filter(({ time }) => start <= time && time < end),
+        impulses.filter(({ time }) => offset + start <= time && time < offset + end),
     });
+    const stated = requireMotionValue(
+      answer({ impulse: { x: 80, y: 0, z: 0 }, outcome: "step" }),
+    );
+    // Two impulses landing together at the start answer as their sum, and a
+    // later one is left to a later answer.
     const landed = requireMotionValue(
-      answer({ outcome: "step" }, film([hit(0, 30), hit(0, 50), hit(1, -500)])),
+      answer({ outcome: "step" }, film(0, [hit(0, 30), hit(0, 50), hit(1, -500)])),
     );
     assert.deepEqual(landed.events, stated.events);
     assert.deepEqual(posture(landed)(END), posture(stated)(END));
-    // An impulse that lands after the start is not this answer's push.
-    refused(answer({ outcome: "step" }, film([hit(0.5, 80)])), "props.impulse");
+    // One landing after the start is met where it lands.
+    const later = requireMotionValue(
+      answer({ outcome: "step" }, film(0, [hit(0.5, 80)])),
+    );
+    shifted(later, stated, 0.5);
+    // An answer opening at 0.1 + 0.2 = 0.30000000000000004 film seconds meets
+    // the impulse authored at 0.3, which the sum puts just before it.
+    const opened = film(0.1, [hit(0.3, 80)]);
+    const waited = requireMotionValue(
+      prepareAnswerForce(
+        opened,
+        requireMotionValue(
+          prepareAuthoredHumanPhaseSequenceResult(opened, {
+            phases: [
+              { name: "wait", length: 0.2, fixed: true, event: false },
+              { name: "answer", length: END, fixed: true, event: false },
+            ],
+          }),
+        ),
+        { start: "wait", end: "end", outcome: "step" },
+        "answer",
+      ),
+    );
+    shifted(waited, stated, 0.2);
+    refused(answer({ outcome: "step" }, film(0, [])), "props.impulse");
   });
+
+  /** The same events as another answer's, later by a push's delay. */
+  function shifted(
+    part: IAutoMovieMotionHumanPreparedPart,
+    stated: IAutoMovieMotionHumanPreparedPart,
+    delay: number,
+  ): void {
+    assert.deepEqual(
+      part.events.map(({ name }) => name),
+      stated.events.map(({ name }) => name),
+    );
+    part.events.forEach(({ time }, i) =>
+      assert.ok(Math.abs(time - delay - stated.events[i]!.time) < 1e-12, `${time} s`),
+    );
+  }
 
   function answer(
     props: Partial<IAutoMovieMotionHumanForce.IRespond<"start" | "end">>,

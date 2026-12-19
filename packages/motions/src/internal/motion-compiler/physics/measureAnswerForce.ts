@@ -13,7 +13,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanForce,
-  IAutoMovieMotionHumanImpulse,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieResolvedBones,
@@ -46,9 +45,8 @@ import type { IAnswerForceSpan } from "./IAnswerForceSpan";
  * and Gear 1966) from where it stood. The leg's reach from its hip is not
  * stated: the span reads it at the hip's height when the foot lands, which
  * the stepping body lowers, and the standing height would leave a nearly
- * straight leg no reach at all. The push is the stated impulse, or the sum
- * of the film's impulses that land at the answer's start, over the mass, or
- * the stated speed away from what pushes; the vertical part leaves
+ * straight leg no reach at all. The push is the impulse (`readAnswerPush`)
+ * over the mass, or the stated speed away from what pushes; the vertical part leaves
  * the pendulum's height unchanged and is not read. The body stood before it,
  * so the authored capture point is the centre at the push, at rest.
  *
@@ -84,30 +82,13 @@ export function measureAnswerForce(
       },
       context.offset + at,
     );
-  if (props.impulse !== undefined && props.push !== undefined)
-    return refuse(
-      "push",
-      props.push,
-      "an answer takes one push, stated as an impulse or as a speed",
-      "state either the impulse or the push",
-    );
-  // Unstated, the push is the film's impulses that land at the answer's start.
-  const landed: number = context.offset + at;
-  const impulse: IAutoMovieVector3 | undefined =
-    props.impulse ?? (props.push !== undefined ? undefined : (context.forces?.(at, Infinity) ?? [])
-      .filter((force: IAutoMovieMotionHumanForce): force is IAutoMovieMotionHumanImpulse =>
-        force.kind === "impulse" && force.time === landed)
-      .reduce<IAutoMovieVector3 | undefined>(
-        (sum: IAutoMovieVector3 | undefined, force: IAutoMovieMotionHumanImpulse): IAutoMovieVector3 =>
-          sum === undefined ? force.impulse : AutoMovieCoreVector3.add(sum, force.impulse),
-        undefined,
-      ));
-  if (impulse === undefined && props.push === undefined)
+  const { impulse, push } = props;
+  if (impulse === undefined && push === undefined)
     return refuse(
       "impulse",
       undefined,
-      "no push is stated and no impulse of the film lands on the body at the answer's start",
-      "state the impulse or the push speed, or start the answer when the film's impulse lands",
+      "an answer meets an impulse or a push",
+      "state the impulse or the push speed",
     );
   if (
     props.push !== undefined &&
@@ -266,7 +247,7 @@ export function measureAnswerForce(
     });
   return {
     success: true,
-    value: { span, center, ankles, push: at, defaults: [step.use] },
+    value: { span, center, ankles, push: at, omega, defaults: [step.use] },
   };
 }
 
