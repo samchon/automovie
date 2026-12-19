@@ -36,7 +36,7 @@ The `AutoMovieArchetypeCandle.create` builds a taper candle with its wick at the
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeChopsticks.create` builds a pair of chopsticks whose upper stick closes on the lower. `AutoMovieArchetypeChopsticks.test.ts` checks that the lower stick lies along +Z and is held a third along its length, and that after its whole travel the upper stick's tip closes onto the lower's beside it at the tips socket. `pocketCases.ts` case "pocket-chopsticks" checks the lower stick spanning the length and the grip a third along it.
+The `AutoMovieArchetypeChopsticks.create` builds a pair of chopsticks whose upper stick closes on the lower. `AutoMovieArchetypeChopsticks.test.ts` checks that the lower stick lies along +Z and is held a third along its length, and that after its whole travel the upper stick's tip closes onto the lower's beside it at the tips socket, and that the index pad's contact lies on the upper stick's surface a third along it, away from the lower stick, riding the pinch hinge, which declares its travel. `pocketCases.ts` case "pocket-chopsticks" checks the lower stick spanning the length and the grip a third along it.
 
 # src/models/props/household/AutoMovieArchetypeCleaning.ts#AutoMovieArchetypeCleaning.create
 
