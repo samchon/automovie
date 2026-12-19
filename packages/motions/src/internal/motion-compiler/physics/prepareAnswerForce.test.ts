@@ -134,7 +134,7 @@ describe("prepareAnswerForce", () => {
     }
   });
 
-  test("answers the film's impulses by their landing second, summed on one second", () => {
+  test("answers the film's first impulse within the answer where it lands, summed on one second", () => {
     const hit = (time: number, x: number): IAutoMovieMotionHumanImpulse => ({
       kind: "impulse",
       subject: "a",
@@ -166,25 +166,27 @@ describe("prepareAnswerForce", () => {
       answer({ outcome: "step" }, film(0, [hit(0.5, 80)])),
     );
     shifted(later, stated, 0.5);
-    // An answer opening at 0.1 + 0.2 = 0.30000000000000004 film seconds meets
-    // the impulse authored at 0.3, which the sum puts just before it.
-    const opened = film(0.1, [hit(0.3, 80)]);
-    const waited = requireMotionValue(
-      prepareAnswerForce(
-        opened,
-        requireMotionValue(
-          prepareAuthoredHumanPhaseSequenceResult(opened, {
-            phases: [
-              { name: "wait", length: 0.2, fixed: true, event: false },
-              { name: "answer", length: END, fixed: true, event: false },
-            ],
-          }),
-        ),
-        { start: "wait", end: "end", outcome: "step" },
-        "answer",
+    // The reader decides once, on film seconds, which span an impulse lands
+    // in: one at an action's offset lands at its start.
+    shifted(requireMotionValue(answer({ outcome: "step" }, film(0.1, [hit(0.1, 80)]))), stated, 0);
+    // An impulse that lands while the body waits is not met a second later.
+    const waiting = film(0, [hit(0.1, 80)]);
+    const waited = prepareAnswerForce(
+      waiting,
+      requireMotionValue(
+        prepareAuthoredHumanPhaseSequenceResult(waiting, {
+          phases: [
+            { name: "wait", length: 1, fixed: true, event: false },
+            { name: "answer", length: END, fixed: true, event: false },
+          ],
+        }),
       ),
+      { start: "answer", end: "end", outcome: "step" },
+      "answer",
     );
-    shifted(waited, stated, 0.2);
+    refused(waited, "props.impulse");
+    assert.ok(!waited.success);
+    assert.equal(waited.errors[0]!.value, 0.1);
     refused(answer({ outcome: "step" }, film(0, [])), "props.impulse");
   });
 
