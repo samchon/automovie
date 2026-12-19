@@ -234,29 +234,11 @@ export function prepareCloseHumanGrip(
       const neighbour = prior[proximal];
       if (row.overlap !== undefined && neighbour !== undefined)
         prior[proximal] = { ...neighbour, restOverlap: row.overlap };
-      // A phalanx stops on whatever it first touches (the auto-grasp stopping
-      // rule). A digit yet to close still moves every phalanx but its
-      // knuckle, the root it turns about, so no closing digit folds through
-      // that knuckle (a ring finger through the little finger's). The next
-      // finger's knuckle keeps the neutral tissue it shares with this one.
-      const waiting: IAutoMovieCurlChainUntilContact.ICollider[] = rows
-        .slice(place + 1)
-        .flatMap((later: IRow, at: number): IAutoMovieCurlChainUntilContact.ICollider[] => {
-          const radius: number = later.chain.radii[0]! -
-            (at === 0 && row.ahead !== undefined ? row.ahead.depth : 0);
-          return radius > 0 ? [knuckleOf(later, radius)] : [];
-        });
-      const around: readonly IAutoMovieCurlChainUntilContact.ICollider[] =
-        waiting.length === 0 ? fixed : [...fixed, ...waiting];
-      const aroundBar: readonly IAutoMovieCurlChainUntilContact.ICollider[] | undefined =
-        barFixed === undefined || waiting.length === 0
-          ? barFixed
-          : [...barFixed, ...waiting];
       const result: IAutoMovieCurlChainUntilContact.IResult = row.close(
         joints,
-        around,
+        fixed,
         prior,
-        aroundBar,
+        barFixed,
         hasBar,
         sphere,
       );
@@ -277,7 +259,7 @@ export function prepareCloseHumanGrip(
           const neutral: IAutoMovieMotionHumanPosture["joints"] = {
             ...before, [base]: [at[0], 0, at[2]],
           };
-          const curled = row.close(neutral, around, prior, aroundBar, hasBar);
+          const curled = row.close(neutral, fixed, prior, barFixed, hasBar);
           if (curled.chains[0]!.gap >= 0) {
             const posed = written(neutral, curled.pose);
             const resolved = row.placement.frames(posed);
@@ -325,7 +307,7 @@ export function prepareCloseHumanGrip(
               ...before,
               [start.bone]: [start.flexion ?? 0, start.abduction ?? 0, start.twist ?? 0],
             };
-            const closed = row.close(initial, around, prior);
+            const closed = row.close(initial, fixed, prior);
             if (closed.chains[0]!.gap < 0) return undefined;
             const posed = written(initial, closed.pose);
             const resolved = row.placement!.frames(posed);
@@ -395,6 +377,10 @@ function prepareRows(
       chain: chainOf(digit),
     }),
   );
+  const solids: ReturnType<typeof prepareHumanGripFrames>[] = chained.map(
+    ({ chain }: IChained): ReturnType<typeof prepareHumanGripFrames> =>
+      prepareHumanGripFrames(body, chain.bones),
+  );
   return chained.map(({ digit, chain }: IChained, place: number): IRow => {
     const last: IChained | undefined = chained[place - 1];
     const previous: IAutoMovieCurlChainUntilContact.IChain | undefined =
@@ -407,8 +393,26 @@ function prepareRows(
         : prepareHumanGripRestOverlap(chain, previous)(neutral);
     const grips: boolean = place < closing.length;
     const next: IChained | undefined = chained[place + 1];
-    const solid: ReturnType<typeof prepareHumanGripFrames> =
-      prepareHumanGripFrames(body, chain.bones);
+    const solid: ReturnType<typeof prepareHumanGripFrames> = solids[place]!;
+    // A phalanx stops on whatever it first touches (the auto-grasp stopping
+    // rule). A digit yet to close still moves every phalanx but its knuckle,
+    // the root it turns about in the rest hand's frame, so no closing digit
+    // folds through that knuckle (a ring finger through the little finger's).
+    // The next finger's knuckle keeps the neutral tissue it shares with this
+    // one.
+    const ahead: IAutoMovieCurlChainUntilContact.IRestOverlap | undefined =
+      next === undefined || neighbourOf(next.digit) !== digit
+        ? undefined
+        : prepareHumanGripRestOverlap(chain, next.chain)(neutral);
+    const waiting: IAutoMovieCurlChainUntilContact.ICollider[] = chained
+      .slice(place + 1)
+      .flatMap((later: IChained, at: number): IAutoMovieCurlChainUntilContact.ICollider[] => {
+        const radius: number = later.chain.radii[0]! -
+          (at === 0 && ahead !== undefined ? ahead.depth : 0);
+        return radius > 0
+          ? [knuckleOf(later.chain, solids[place + 1 + at]!, radius)]
+          : [];
+      });
     const curl: Curl = prepareCurl(body, chain);
     let cup: ReturnType<typeof prepareCuppedFinger> | undefined;
     const missed: Missed =
@@ -425,14 +429,6 @@ function prepareRows(
       digit,
       chain,
       overlap,
-      ahead:
-        next === undefined || neighbourOf(next.digit) !== digit
-          ? undefined
-          : prepareHumanGripRestOverlap(chain, next.chain)(neutral),
-      // The first digit to close never waits for another.
-      knuckle: place === 0
-        ? undefined
-        : solid.frames({})[AutoMovieCoreBoneIndex[chain.bones[0]!]]!.worldPosition,
       // A tucked digit supplies only obstacles. The last tucked digit
       // has no consumer of its closed pose.
       placement: grips || place + 1 < chained.length ? solid : undefined,
@@ -447,6 +443,7 @@ function prepareRows(
       ): IAutoMovieCurlChainUntilContact.IResult => {
         let colliders: IAutoMovieCurlChainUntilContact.ICollider[] = [
           ...fixed,
+          ...waiting,
           ...priorPhalanges,
         ];
         const start = sphere === undefined || digit === "Thumb" ? joints
@@ -480,6 +477,7 @@ function prepareRows(
           if (blockedByBody) {
             const barColliders: IAutoMovieCurlChainUntilContact.ICollider[] = [
               ...barFixed,
+              ...waiting,
               ...priorPhalanges,
             ];
             let onBar: IAutoMovieCurlChainUntilContact.IResult = curl(
@@ -609,12 +607,13 @@ function prepareCurl(
  * capsule, at the joint, at a radius.
  */
 function knuckleOf(
-  row: IRow,
+  chain: IAutoMovieCurlChainUntilContact.IChain,
+  solid: ReturnType<typeof prepareHumanGripFrames>,
   radius: number,
 ): IAutoMovieCurlChainUntilContact.ICollider {
   return {
     shape: {
-      id: `${row.chain.bones[0]!}:knuckle`,
+      id: `${chain.bones[0]!}:knuckle`,
       material: "skin",
       transform: {
         position: { x: 0, y: 0, z: 0 },
@@ -624,7 +623,7 @@ function knuckleOf(
       radius,
     },
     frame: {
-      position: row.knuckle!,
+      position: solid.frames({})[AutoMovieCoreBoneIndex[chain.bones[0]!]]!.worldPosition,
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
   };
@@ -1465,13 +1464,6 @@ interface IRow {
   digit: IAutoMovieMotionHumanGrip.Digit;
   chain: IAutoMovieCurlChainUntilContact.IChain;
   overlap: IAutoMovieCurlChainUntilContact.IRestOverlap | undefined;
-  /** The neutral tissue it shares with the next finger, which closes after it. */
-  ahead: IAutoMovieCurlChainUntilContact.IRestOverlap | undefined;
-  /**
-   * The joint its first phalanx turns about, in the rest hand's frame, which
-   * no angle of its own moves; none for the digit that closes first.
-   */
-  knuckle: IAutoMovieVector3 | undefined;
   placement: ReturnType<typeof prepareHumanGripFrames> | undefined;
   gap: ReturnType<typeof prepareObjectGap> | undefined;
   close: (
