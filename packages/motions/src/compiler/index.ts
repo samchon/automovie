@@ -8,6 +8,7 @@ export * from "./AutoMovieMotionLayerCompiler";
 export * from "./AutoMovieMotionObjectCompiler";
 export * from "./AutoMovieMotionPlaybackCompiler";
 export * from "./AutoMovieMotionPoseCompiler";
+export * from "./AutoMovieMotionStyleCompiler";
 export * from "./AutoMovieMotionTimingCompiler";
 export * from "./AutoMovieMotionVariationCompiler";
 export * from "./AutoMovieMotionWalkCompiler";

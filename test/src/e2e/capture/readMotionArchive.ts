@@ -1,15 +1,15 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import { AutoMovieMotionTracks } from "@automovie/motions";
+import { AutoMovieMotionPlaybackCompiler } from "@automovie/motions";
 
 /** Read the Vite module in Chromium, including backwards and absent samples. */
 export async function readMotionArchive(
   url: string,
 ): Promise<readonly (boolean | number)[]> {
-  const entry: { default: AutoMovieMotionTracks.IBaked } = await import(url);
-  const baked: AutoMovieMotionTracks.IBaked = entry.default;
-  const playback: AutoMovieMotionTracks.IPlayback = AutoMovieMotionTracks.hydrate(
-    baked,
-  );
+  const entry: { default: AutoMovieMotionPlaybackCompiler.IBakedTracks } =
+    await import(url);
+  const baked: AutoMovieMotionPlaybackCompiler.IBakedTracks = entry.default;
+  const playback: AutoMovieMotionPlaybackCompiler.ITracksPlayback =
+    AutoMovieMotionPlaybackCompiler.hydrate(baked);
   let missing: boolean = false;
   try {
     playback.time(0.125);

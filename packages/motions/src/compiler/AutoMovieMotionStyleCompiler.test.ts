@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import {
   describe,
   test,
@@ -17,12 +17,12 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanStyle,
   AutoMovieMotionHumanGait,
-} from "../../../index";
+  AutoMovieMotionStyleCompiler,
+} from "../index";
 import {
   humanFixtureBody,
-} from "../../../internal/test/motions/humanFixtureBody";
+} from "../internal/test/motions/humanFixtureBody";
 import {
   nclose,
   vclose,
@@ -39,7 +39,7 @@ const BRISK: IAutoMovieMotionHumanStyle = {
   variation: 0.4,
 };
 
-describe("AutoMovieMotionHumanStyle.reaches", (): void => {
+describe("AutoMovieMotionStyleCompiler.reaches", (): void => {
   // Group actions by the controls their public parameter contracts expose.
   // Test the same preferences before and after the author fixes those controls.
   const full: readonly AutoMovieMotionHumanActionKey[] = [
@@ -56,7 +56,7 @@ describe("AutoMovieMotionHumanStyle.reaches", (): void => {
   test.each(full)("respects free and fixed controls on %s", (family: AutoMovieMotionHumanActionKey): void => {
     const style: IAutoMovieMotionHumanStyle = { ...BRISK, armSwing: 1 };
     const swing: boolean = family === "walk" || family === "run";
-    assert.deepEqual(AutoMovieMotionHumanStyle.reaches(family, {}, style), [
+    assert.deepEqual(AutoMovieMotionStyleCompiler.reaches(family, {}, style), [
       swing
         ? { type: "applied", preference: "armSwing" }
         : { type: "inactive", preference: "armSwing", reason: "unsupported" },
@@ -65,7 +65,7 @@ describe("AutoMovieMotionHumanStyle.reaches", (): void => {
       { type: "applied", preference: "pace" },
       { type: "applied", preference: "variation" },
     ]);
-    assert.deepEqual(AutoMovieMotionHumanStyle.reaches(family, {
+    assert.deepEqual(AutoMovieMotionStyleCompiler.reaches(family, {
       ...(swing ? { armSwing: 0 } : {}),
       manner: { effort: { weight: 0 }, intensity: 0, pace: 1, variation: 0 },
     }, style), [
@@ -81,7 +81,7 @@ describe("AutoMovieMotionHumanStyle.reaches", (): void => {
     "respects the narrower manner on %s",
     (family: string): void => {
       const paced: boolean = family === "step" || family === "defend";
-      assert.deepEqual(AutoMovieMotionHumanStyle.reaches(family, {}, BRISK), [
+      assert.deepEqual(AutoMovieMotionStyleCompiler.reaches(family, {}, BRISK), [
         { type: "inactive", preference: "effort", reason: "unsupported" },
         { type: "inactive", preference: "intensity", reason: "unsupported" },
         paced
@@ -93,7 +93,7 @@ describe("AutoMovieMotionHumanStyle.reaches", (): void => {
   );
 
   test("fills each manner member an action admits and leaves unset", () => {
-    assert.deepEqual(AutoMovieMotionHumanStyle.reaches("sit", {}, BRISK), [
+    assert.deepEqual(AutoMovieMotionStyleCompiler.reaches("sit", {}, BRISK), [
       { type: "applied", preference: "effort" },
       { type: "applied", preference: "intensity" },
       { type: "applied", preference: "pace" },
@@ -103,7 +103,7 @@ describe("AutoMovieMotionHumanStyle.reaches", (): void => {
 
   test("an explicit manner member wins over the style", () => {
     assert.deepEqual(
-      AutoMovieMotionHumanStyle.reaches(
+      AutoMovieMotionStyleCompiler.reaches(
         "sit",
         { manner: { effort: { weight: -1 }, pace: 0.8 } },
         BRISK,
@@ -120,7 +120,7 @@ describe("AutoMovieMotionHumanStyle.reaches", (): void => {
   test("an action whose manner admits a member alone takes only that member", () => {
     // A gesture's own Effort takes the style's; its manner admits variation.
     assert.deepEqual(
-      AutoMovieMotionHumanStyle.reaches("gesture", { kind: "wave" }, BRISK),
+      AutoMovieMotionStyleCompiler.reaches("gesture", { kind: "wave" }, BRISK),
       [
         { type: "applied", preference: "effort" },
         { type: "inactive", preference: "intensity", reason: "unsupported" },
@@ -132,7 +132,7 @@ describe("AutoMovieMotionHumanStyle.reaches", (): void => {
 
   test("an action with no manner and a name outside the vocabulary take none", () => {
     for (const family of ["look", "a-production-law"])
-      assert.deepEqual(AutoMovieMotionHumanStyle.reaches(family, {}, BRISK), [
+      assert.deepEqual(AutoMovieMotionStyleCompiler.reaches(family, {}, BRISK), [
         { type: "inactive", preference: "effort", reason: "unsupported" },
         { type: "inactive", preference: "intensity", reason: "unsupported" },
         { type: "inactive", preference: "pace", reason: "unsupported" },
@@ -233,11 +233,11 @@ describe("perform style", () => {
     };
 
     // 1. The report.
-    assert.deepStrictEqual(AutoMovieMotionHumanStyle.reaches("walk", { armSwing: 0 }, loose), [
+    assert.deepStrictEqual(AutoMovieMotionStyleCompiler.reaches("walk", { armSwing: 0 }, loose), [
         { type: "inactive", preference: "armSwing", reason: "explicit" },
         { type: "applied", preference: "effort" },
       ], "an explicit gait swing does not apply, and the effort reaches the walk's manner");
-    assert.deepStrictEqual(AutoMovieMotionHumanStyle.reaches(
+    assert.deepStrictEqual(AutoMovieMotionStyleCompiler.reaches(
         "gesture",
         { kind: "wave", effort: { time: 0.5 } },
         { effort: { flow: 1 } },

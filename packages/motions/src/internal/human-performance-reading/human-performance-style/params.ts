@@ -4,10 +4,10 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanStyle } from "../../../primitives/human/perform/AutoMovieMotionHumanStyle";
 import type { IEffortParams } from "./IEffortParams";
 import type { IMannerParams } from "./IMannerParams";
 import { preferred as humanPerformanceStylePreferred } from "./preferred";
+import { reaches } from "./reaches";
 
 /*
  * A performer's persistent style and family skill at one placed action. The
@@ -29,7 +29,7 @@ export function params(
 ): object {
   if (style === undefined) return resolved;
   const applied: ReadonlySet<IAutoMovieMotionHumanStyle.Preference> = new Set(
-    AutoMovieMotionHumanStyle.reaches(family, resolved, style)
+    reaches(family, resolved, style)
       .filter(
         (reach: IAutoMovieMotionHumanStyle.IReach): boolean =>
           reach.type === "applied",

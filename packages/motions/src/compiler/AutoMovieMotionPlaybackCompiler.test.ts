@@ -6,13 +6,13 @@ import type {
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
+import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionTracks,
-} from "../../../index";
+  AutoMovieMotionPlaybackCompiler,
+} from "../index";
 
 const ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
 const PROPS: readonly IAutoMovieMotionHumanProp[] = [{
@@ -49,10 +49,10 @@ function performance(): AutoMovieMotionHumanPerformance {
   });
 }
 
-describe("AutoMovieMotionTracks", (): void => {
+describe("AutoMovieMotionPlaybackCompiler tracks", (): void => {
   test("bakes each distinct requested second with cloned poses, prop frames and verdicts", (): void => {
     const source = performance();
-    const baked = AutoMovieMotionTracks.bake({
+    const baked = AutoMovieMotionPlaybackCompiler.bake({
       source: {
         performance: source,
         paths: { a: "scene/a" },
@@ -72,12 +72,12 @@ describe("AutoMovieMotionTracks", (): void => {
     assert.deepEqual(atQuarter.props["marker"], marker);
     assert.notEqual(atQuarter.poses["a"], sourcePose);
     assert.notEqual(atQuarter.props["marker"], marker);
-    (atQuarter.props["marker"] as { position: { x: number } }).position.x = 99;
+    Object.assign(atQuarter.props["marker"]!.position, { x: 99 });
     assert.equal(source.prop("marker")(0.5).position.x, marker.position.x);
     assert.ok(Array.isArray(baked.verdicts.findings));
     assert.ok(baked.verdicts.coverage !== undefined);
     assert.throws(
-      () => AutoMovieMotionTracks.bake({
+      () => AutoMovieMotionPlaybackCompiler.bake({
         source: {
           performance: source,
           paths: { a: "scene/a" },
@@ -93,18 +93,18 @@ describe("AutoMovieMotionTracks", (): void => {
 
   test("hydrates exact sample lookup and refuses duplicate or missing seconds", (): void => {
     const source = performance();
-    const baked = AutoMovieMotionTracks.bake({
+    const baked = AutoMovieMotionPlaybackCompiler.bake({
       source: { performance: source, paths: { a: "scene/a" } },
       times: [0, 0.75],
       props: ["marker"],
     });
-    const playback = AutoMovieMotionTracks.hydrate(baked);
+    const playback = AutoMovieMotionPlaybackCompiler.hydrate(baked);
     assert.deepEqual(playback.verdicts, baked.verdicts);
     assert.equal(playback.time(0), baked.samples[0]);
     assert.deepEqual(playback.time(0.75), baked.samples[1]);
     assert.throws(() => playback.time(0.5), RangeError);
     assert.throws(
-      () => AutoMovieMotionTracks.hydrate({
+      () => AutoMovieMotionPlaybackCompiler.hydrate({
         ...baked,
         samples: [baked.samples[0]!, baked.samples[0]!],
       }),

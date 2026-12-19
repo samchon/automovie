@@ -3,14 +3,14 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionTracks,
+  AutoMovieMotionPlaybackCompiler,
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
 import { motionHumanBody } from "../../../internal/human/motionHumanBody";
 
 /** Bake a real standing performer and a prop that reuses its coordinate buffer. */
-async function prepareTrack(): Promise<AutoMovieMotionTracks.IBaked> {
+async function prepareTrack(): Promise<AutoMovieMotionPlaybackCompiler.IBakedTracks> {
   const buffer: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -39,7 +39,7 @@ async function prepareTrack(): Promise<AutoMovieMotionTracks.IBaked> {
       params: { hold: 1 },
     }).node,
   });
-  const input: AutoMovieMotionTracks.IInput = {
+  const input: AutoMovieMotionPlaybackCompiler.ITracksInput = {
     source: {
       performance,
       paths: { actor: "cast/actor" },
@@ -50,12 +50,11 @@ async function prepareTrack(): Promise<AutoMovieMotionTracks.IBaked> {
     props: ["ball"],
   };
   assert.throws(
-    () => AutoMovieMotionTracks.bake({ ...input, times: [0.26] }),
+    () => AutoMovieMotionPlaybackCompiler.bake({ ...input, times: [0.26] }),
     /outside/u,
   );
-  const result: AutoMovieMotionTracks.IBaked = AutoMovieMotionTracks.bake(
-    input,
-  );
+  const result: AutoMovieMotionPlaybackCompiler.IBakedTracks =
+    AutoMovieMotionPlaybackCompiler.bake(input);
   buffer.position.x = 99;
   assert.deepEqual(
     result.samples[0]!.poses.actor,
@@ -69,5 +68,5 @@ async function prepareTrack(): Promise<AutoMovieMotionTracks.IBaked> {
 }
 
 /** The host must await the archive before serializing its pose and verdict data. */
-const track: Promise<AutoMovieMotionTracks.IBaked> = prepareTrack();
+const track: Promise<AutoMovieMotionPlaybackCompiler.IBakedTracks> = prepareTrack();
 export default track;
