@@ -334,14 +334,14 @@ describe("compileEnvironment", (): void => {
   });
 
   it("computes after an edit only what the edit reaches", (): void => {
-    const memory = createEnvironmentMemory();
+    const prepared = AutoMovieCoreEnvironmentCompiler.prepare();
     const entries = (x: number, height: number): IAutoMovieEnvironmentEntry[] => [
       { id: "base", content: object(TOP), place: { offset: { x, y: 0, z: 0 } } },
       { id: "cup", content: object({}), place: { on: "base/top" } },
       { id: "block", content: mass(height) },
     ];
     const run = (x: number, height: number): IAutoMovieCompiledEnvironment => {
-      const result = compileEnvironment({ id: "yard", entries: entries(x, height) }, memory);
+      const result = prepared({ id: "yard", entries: entries(x, height) });
       assert.ok(result.success);
       return result.value;
     };
@@ -356,6 +356,56 @@ describe("compileEnvironment", (): void => {
       first.runtime.models[0]!.parts,
     );
     assert.deepEqual(grown, compile(entries(4, 3)));
+  });
+
+  it("recomputes a replaced model and keeps the one it was given", (): void => {
+    const prepared = AutoMovieCoreEnvironmentCompiler.prepare();
+    const declaration = (model: IAutoMovieModel): IAutoMovieEnvironmentDeclaration => ({
+      id: "yard",
+      entries: [
+        { id: "base", content: { ...object(TOP), model: { type: "compiled", model } } },
+        { id: "cup", content: object({}), place: { on: "base/top" } },
+      ],
+    });
+    const run = (model: IAutoMovieModel): IAutoMovieCompiledEnvironment => {
+      const result = prepared(declaration(model));
+      assert.ok(result.success);
+      return result.value;
+    };
+    const first = run(MODEL);
+    const kept = run(MODEL);
+    assert.equal(kept.runtime.models[0]!.parts, first.runtime.models[0]!.parts);
+    assert.equal(kept.anchors.cup, first.anchors.cup);
+    const taller: IAutoMovieModel = block(2);
+    const replaced = run(taller);
+    assert.notEqual(
+      replaced.runtime.models[0]!.parts,
+      first.runtime.models[0]!.parts,
+    );
+    const direct = AutoMovieCoreEnvironmentCompiler.compile(declaration(taller));
+    assert.ok(direct.success);
+    assert.deepEqual(replaced, direct.value);
+  });
+
+  it("states no dependency by the order of its entries", (): void => {
+    const base: IAutoMovieEnvironmentEntry = {
+      id: "base",
+      content: object(TOP),
+      place: { offset: { x: 2, y: 0, z: 0 } },
+    };
+    const cup: IAutoMovieEnvironmentEntry = {
+      id: "cup",
+      content: object({}),
+      place: { on: "base/top" },
+    };
+    const after = compile([base, cup]);
+    const before = compile([cup, base]);
+    assert.ok(vclose(before.anchors.cup!.translation, { x: 2, y: 1, z: 0 }));
+    assert.deepEqual(before.anchors, after.anchors);
+    assert.deepEqual(
+      before.stage.set.map(({ node }): string => node),
+      ["yard/cup", "yard/base"],
+    );
   });
 });
 
@@ -381,7 +431,7 @@ const BOX: IAutoMovieModelDeclaration = {
   physics: { material: "wood", mass: 1 },
 };
 
-function block(): IAutoMovieModel {
+function block(height: number = 1): IAutoMovieModel {
   const region = triangulateRegion(
     [
       { x: -0.5, y: -0.5 },
@@ -394,7 +444,7 @@ function block(): IAutoMovieModel {
   );
   assert.ok(region.success);
   return buildEnvironmentSolid("block", "block", { color: "#808080" }, [
-    layEnvironmentPlate("solid", region.value, 0, 1),
+    layEnvironmentPlate("solid", region.value, 0, height),
   ]);
 }
 

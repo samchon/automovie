@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { connectorGeometry } from "../built-connector/connectorGeometry";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { length } from "../vectors/vector3/length";
 import { subtract } from "../vectors/vector3/subtract";
 import { ROUTE_EPSILON } from "./ROUTE_EPSILON";
 import { SLOPE_TOLERANCE } from "./SLOPE_TOLERANCE";
-import { STEP_TOLERANCE } from "./STEP_TOLERANCE";
 import { validateSections } from "./validateSections";
 
 export function validateBuiltConnectorShape(
@@ -119,8 +119,9 @@ export function validateBuiltConnectorShape(
   collector.positive(`${path}.steps.rise`, steps.rise, "step rise");
   collector.positive(`${path}.steps.run`, steps.run, "step run");
   if (collector.items.length !== before || metrics === null) return;
+  // A stated flight and its route agree to the film's position resolution.
   if (
-    Math.abs(steps.count * steps.rise - Math.abs(metrics.rise)) > STEP_TOLERANCE
+    Math.abs(steps.count * steps.rise - Math.abs(metrics.rise)) > FILM_REFINEMENT
   )
     collector.push(
       "range",
@@ -128,7 +129,7 @@ export function validateBuiltConnectorShape(
       `${steps.count} steps of ${steps.rise} m climb ${steps.count * steps.rise} m, but the route climbs ${Math.abs(metrics.rise)} m`,
       steps.rise,
     );
-  if (Math.abs(steps.count * steps.run - metrics.run) > STEP_TOLERANCE)
+  if (Math.abs(steps.count * steps.run - metrics.run) > FILM_REFINEMENT)
     collector.push(
       "range",
       `${path}.steps.run`,
