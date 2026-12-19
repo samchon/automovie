@@ -25,23 +25,22 @@ export function readScatteredFrameTarget(
   context: IAutoMovieMotionHumanActionContext,
   { of, scatter }: IAutoMovieMotionFrameTargetScattered,
 ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
-  if (scatter.type === "region") {
-    const source: ReturnType<typeof motionHumanVariation> =
-      motionHumanVariation(context, scatter.manner);
-    return source.success
-      ? {
-          ...source,
-          value: {
-            type: "surfacePatch",
-            of,
-            placement: {
-              type: "offset",
-              ...humanVariationStrike(source.value, scatter.key, scatter),
-            },
-          },
-        }
-      : source;
-  }
+  if (scatter.type === "region")
+    return {
+      success: true,
+      value: {
+        type: "surfacePatch",
+        of,
+        placement: {
+          type: "offset",
+          ...humanVariationStrike(
+            motionHumanVariation(context, scatter.manner),
+            scatter.key,
+            scatter,
+          ),
+        },
+      },
+    };
   if (scatter.type === "deviation") return draw(scatter);
   const reach: ReturnType<typeof measureFrameTargetDistance> =
     measureFrameTargetDistance(context, "target.scatter.reach", scatter.reach);

@@ -18,11 +18,12 @@ export function varyStrike(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanVariation.IStrikeDraw,
 ): IAutoMovieResult<IAutoMovieMotionHumanVariation.ITangent, IAutoMovieMotionError, null> {
-  const source: ReturnType<typeof motionHumanVariation> = motionHumanVariation(
-    context,
-    props.manner,
-  );
-  return source.success
-    ? { ...source, value: humanVariationStrike(source.value, props.key, props) }
-    : source;
+  return {
+    success: true,
+    value: humanVariationStrike(
+      motionHumanVariation(context, props.manner),
+      props.key,
+      props,
+    ),
+  };
 }
