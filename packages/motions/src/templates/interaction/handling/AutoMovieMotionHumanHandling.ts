@@ -22,10 +22,10 @@ import type {
 
 import { prepareHumanCarrierDraw } from "../../../internal/carrier-draw/prepareHumanCarrierDraw";
 import { prepareHumanPlay } from "../../../internal/instrument-performance/prepareHumanPlay";
+import { bindBySide } from "../../../internal/layered-action/bindBySide";
 import { CARRIER_PICKUP_CUTS } from "../../../internal/pickup/CARRIER_PICKUP_CUTS";
 import { PICKUP_CUTS } from "../../../internal/pickup/PICKUP_CUTS";
 import { prepareHumanPickUp } from "../../../internal/pickup/prepareHumanPickUp";
-import { actWithHolder } from "../../../internal/prop-custody/actWithHolder";
 import { POUR } from "../../../internal/prop-handling/POUR";
 import { prepareHumanSiteBring } from "../../../internal/prop-handling/prepareHumanSiteBring";
 import { PUT_DOWN_CUTS } from "../../../internal/put-down/PUT_DOWN_CUTS";
@@ -86,42 +86,45 @@ export namespace AutoMovieMotionHumanHandling {
       freedom: { type: "fixed" },
       track: "frozen",
     };
-    return POUR(context, {
-      timing: {
-        phases: [
-          { name: "approachStart", length: timing.approach },
-          { name: "tipStart", length: timing.tip },
-          { name: "flowStart", length: timing.flow },
-          { name: "flowEnd", length: timing.right },
-          { name: "retreatStart", length: timing.retreat },
-        ],
-      },
-      groups: [
-        [
-          actWithHolder(source, hand, (side: AutoMovieHumanSide) => ({
-            type: "reachArm",
-            props: {
-              side,
-              stages: [
-                { type: "goal", goal: upright, start: "tipStart" },
-                {
-                  type: "goal",
-                  goal: { ...upright, target: { ...above, pitch: tilt } },
-                  start: "flowStart",
-                  end: "flowEnd",
-                },
-                { type: "goal", goal: upright, start: "retreatStart" },
-              ],
-              back: "end",
+    return POUR(
+      context,
+      bindBySide(hand ?? { type: "holder", prop: source }, (side: AutoMovieHumanSide) => ({
+        timing: {
+          phases: [
+            { name: "approachStart", length: timing.approach },
+            { name: "tipStart", length: timing.tip },
+            { name: "flowStart", length: timing.flow },
+            { name: "flowEnd", length: timing.right },
+            { name: "retreatStart", length: timing.retreat },
+          ],
+        },
+        groups: [
+          [
+            {
+              type: "reachArm",
+              props: {
+                side,
+                stages: [
+                  { type: "goal", goal: upright, start: "tipStart" },
+                  {
+                    type: "goal",
+                    goal: { ...upright, target: { ...above, pitch: tilt } },
+                    start: "flowStart",
+                    end: "flowEnd",
+                  },
+                  { type: "goal", goal: upright, start: "retreatStart" },
+                ],
+                back: "end",
+              },
             },
-          })),
-          actWithHolder(source, hand, (side: AutoMovieHumanSide) => ({
-            type: "custodyCarry",
-            props: { prop: source, sides: [side], start: "start", end: "end" },
-          })),
+            {
+              type: "custodyCarry",
+              props: { prop: source, sides: [side], start: "start", end: "end" },
+            },
+          ],
         ],
-      ],
-    });
+      })),
+    );
   }
 
   /**

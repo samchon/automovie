@@ -39,7 +39,23 @@ export function measurePhaseSplit(
     length.lead,
   );
   if (!lead.success) return withContactWarnings(lead, whole);
-  const cut: number = Math.min(lead.value.duration, most * whole.value.duration);
+  const share: number = most * whole.value.duration;
+  if (length.exact === true && lead.value.duration > share)
+    return refuseHumanMotion({
+      kind: "parameter",
+      performer: context.subject,
+      axis: `${axis}.of`,
+      value: whole.value.duration,
+      feasible: {
+        kind: "range",
+        minimum: lead.value.duration / most,
+        maximum: null,
+        unit: "s",
+      },
+      reason: `the whole of ${whole.value.duration} s is shorter than the ${lead.value.duration} s it contains`,
+      fix: "lengthen the whole or shorten what it contains",
+    }, context.offset);
+  const cut: number = Math.min(lead.value.duration, share);
   return withContactWarnings<IAutoMovieResult<IPhaseTimingMeasured, IAutoMovieMotionError, null>>(
     {
       success: true,

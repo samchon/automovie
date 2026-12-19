@@ -17,9 +17,8 @@ import type {
 import { defineHumanCuts } from "../../../internal/action-cuts/defineHumanCuts";
 import { layOnLine } from "../../../internal/aimed-line/layOnLine";
 import { sightLine } from "../../../internal/aimed-line/sightLine";
-import { actWithHand } from "../../../internal/guard-pose/actWithHand";
 import type { ILayeredAction } from "../../../internal/layered-action/ILayeredAction";
-import { performLayered } from "../../../internal/layered-action/performLayered";
+import { performSided } from "../../../internal/layered-action/performSided";
 import { THEN_OPERAND } from "../../../internal/layered-action/THEN_OPERAND";
 import { RIFLE_BLADED_YAW } from "../../../internal/rifle-drill/RIFLE_BLADED_YAW";
 import { RIFLE_DRILL_POSES } from "../../../internal/rifle-drill/RIFLE_DRILL_POSES";
@@ -180,16 +179,16 @@ export namespace AutoMovieMotionHumanRifle {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return performLayered(
-      context,
+    return performSided(context, trigger(context.params), (hand: AutoMovieHumanSide) =>
       wield(
         context,
+        hand,
         "ready",
         [
           { name: "raise", length: 0.65, event: false },
           { name: "ready", length: context.params.hold ?? 0.5, fixed: true },
         ],
-        (side) => [lay(context.params, side, "ready", "ready")],
+        [lay(context.params, hand, "ready", "ready")],
       ),
     );
   }
@@ -210,16 +209,16 @@ export namespace AutoMovieMotionHumanRifle {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return performLayered(
-      context,
+    return performSided(context, trigger(context.params), (hand: AutoMovieHumanSide) =>
       wield(
         context,
+        hand,
         "presented",
         [
           { name: "aim", length: 0.6, event: false },
           { name: "presented", length: context.params.hold ?? 1, fixed: true },
         ],
-        (side) => [lay(context.params, side, "aim", "presented")],
+        [lay(context.params, hand, "aim", "presented")],
       ),
     );
   }
@@ -247,27 +246,29 @@ export namespace AutoMovieMotionHumanRifle {
     const outcome: FireOutcome | IAutoMovieMotionHumanChance =
       context.params.outcome ?? "fire";
     if (outcome === "misfire") return misfireRifle(context);
-    const fired: ILayeredAction<string> = discharge(context);
-    if (outcome === "fire") return performLayered(context, fired);
-    return performLayered(context, {
-      ...fired,
-      instead: {
-        when:
-          outcome === "seeded"
-            ? {
-                type: "rate",
-                key: "rifle.misfire",
-                rate: context.params.misfireRate ?? 0.05,
-                source: {
-                  type: "cited",
-                  citation:
-                    "US Ordnance percussion cap reliability trials (~5% misfire rate; Bilby 1996, Civil War Firearms)",
-                },
-              }
-            : outcome,
-        play: fail(context),
-      },
-    });
+    return performSided(context, trigger(context.params), (hand: AutoMovieHumanSide) =>
+      outcome === "fire"
+        ? discharge(context, hand)
+        : {
+            ...discharge(context, hand),
+            instead: {
+              when:
+                outcome === "seeded"
+                  ? {
+                      type: "rate",
+                      key: "rifle.misfire",
+                      rate: context.params.misfireRate ?? 0.05,
+                      source: {
+                        type: "cited",
+                        citation:
+                          "US Ordnance percussion cap reliability trials (~5% misfire rate; Bilby 1996, Civil War Firearms)",
+                      },
+                    }
+                  : outcome,
+              play: fail(context, hand),
+            },
+          },
+    );
   }
 
   /**
@@ -285,7 +286,9 @@ export namespace AutoMovieMotionHumanRifle {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return performLayered(context, fail(context));
+    return performSided(context, trigger(context.params), (hand: AutoMovieHumanSide) =>
+      fail(context, hand),
+    );
   }
 
   /**
@@ -321,6 +324,7 @@ export namespace AutoMovieMotionHumanRifle {
   /** A press that fires. */
   function discharge(
     context: IAutoMovieMotionHumanActionContext<IFireRifle>,
+    hand: AutoMovieHumanSide,
   ): ILayeredAction<string> {
     const p: IFireRifle = context.params;
     const lock: number = p.shot?.lock ?? 0;
@@ -328,6 +332,7 @@ export namespace AutoMovieMotionHumanRifle {
     const held: boolean = (p.hold ?? 0) > 0;
     const action: ILayeredAction<string> = wield(
       context,
+      hand,
       "break",
       [
         { name: "press", length: 0.12, event: false },
@@ -336,10 +341,10 @@ export namespace AutoMovieMotionHumanRifle {
         { name: "risen", length: 0.28, fixed: true },
         ...(held ? [{ name: "recovered", length: p.hold!, fixed: true }] : []),
       ],
-      (side) => [
-        lay(p, side, "aim", "break", leaves),
-        lay(p, side, "recoil", "risen"),
-        lay(p, side, "aim", held ? "recovered" : "end"),
+      [
+        lay(p, hand, "aim", "break", leaves),
+        lay(p, hand, "recoil", "risen"),
+        lay(p, hand, "aim", held ? "recovered" : "end"),
       ],
     );
     if (p.shot === undefined) return action;
@@ -360,17 +365,19 @@ export namespace AutoMovieMotionHumanRifle {
   /** A press that fails. */
   function fail(
     context: IAutoMovieMotionHumanActionContext<IMisfireRifle>,
+    hand: AutoMovieHumanSide,
   ): ILayeredAction<string> {
     const p: IMisfireRifle = context.params;
     return wield(
       context,
+      hand,
       "misfire",
       [
         { name: "press", length: 0.12, event: false },
         { name: "misfire", length: 0.36, fixed: true },
         { name: "held", length: p.hold ?? 0, fixed: true, event: false },
       ],
-      (side) => [lay(p, side, "misfire", "misfire"), lay(p, side, "aim", "end")],
+      [lay(p, hand, "misfire", "misfire"), lay(p, hand, "aim", "end")],
     );
   }
 
@@ -400,70 +407,67 @@ export namespace AutoMovieMotionHumanRifle {
   /** Both hands on the rifle and the trunk bladed while the rifle is laid. */
   function wield(
     context: IAutoMovieMotionHumanActionContext<IRifleAction>,
+    hand: AutoMovieHumanSide,
     decisive: string,
     phases: ILayeredAction<string>["timing"]["phases"],
-    stages: (
-      hand: AutoMovieHumanSide,
-    ) => readonly IAutoMovieMotionHumanReachGoalStage<string>[],
+    stages: readonly IAutoMovieMotionHumanReachGoalStage<string>[],
   ): ILayeredAction<string> {
     const { rifle }: IRifleAction = context.params;
-    const trigger: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule =
-      context.params.hand ?? { type: "dominant", limb: "hand" };
+    const support: AutoMovieHumanSide = hand === "right" ? "left" : "right";
     return {
       decisive,
       interrupts: CUTS,
       yields: ["head"],
       timing: { phases },
       body: [
-        actWithHand<string>(trigger, (hand) =>
-          AutoMovieMotionHumanTrunk.turn({
-            start: "start",
-            end: "end",
-            rise: { start: "start", end: decisive },
-            fall: 0,
-            by: {
-              type: "yaw",
-              degrees: hand === "right" ? -RIFLE_BLADED_YAW : RIFLE_BLADED_YAW,
-              from: "hips",
-            },
-            righting: true,
-          })),
-      ],
-      limbs: [
-        actWithHand<string>(trigger, (hand) =>
-          AutoMovieMotionHumanReach.arm({ side: hand, stages: stages(hand) })),
-      ],
-      effects: [
-        actWithHand<string>(trigger, (hand) =>
-          AutoMovieMotionHumanCustody.prepareCarry({
-            prop: rifle,
-            sides: [hand],
-            start: "start",
-            end: "end",
-          })),
-        actWithHand<string>(trigger, (hand) => {
-          const support: AutoMovieHumanSide = hand === "right" ? "left" : "right";
-          return {
-            type: "holdsProp",
-            side: support,
-            prop: rifle,
-            [THEN_OPERAND]: AutoMovieMotionHumanCustody.prepareCarry({
-              prop: rifle,
-              sides: [support],
-              start: "start",
-              end: "end",
-            }),
-            otherwise: AutoMovieMotionHumanGrip.on({
-              side: support,
-              target: { type: "site", entity: rifle, site: "foreEnd" },
-              along: "nearest",
-              time: decisive,
-              take: false,
-            }),
-          };
+        AutoMovieMotionHumanTrunk.turn({
+          start: "start",
+          end: "end",
+          rise: { start: "start", end: decisive },
+          fall: 0,
+          by: {
+            type: "yaw",
+            degrees: hand === "right" ? -RIFLE_BLADED_YAW : RIFLE_BLADED_YAW,
+            from: "hips",
+          },
+          righting: true,
         }),
       ],
+      limbs: [AutoMovieMotionHumanReach.arm({ side: hand, stages })],
+      effects: [
+        AutoMovieMotionHumanCustody.prepareCarry({
+          prop: rifle,
+          sides: [hand],
+          start: "start",
+          end: "end",
+        }),
+        {
+          type: "holdsProp",
+          side: support,
+          prop: rifle,
+          [THEN_OPERAND]: AutoMovieMotionHumanCustody.prepareCarry({
+            prop: rifle,
+            sides: [support],
+            start: "start",
+            end: "end",
+          }),
+          otherwise: AutoMovieMotionHumanGrip.on({
+            side: support,
+            target: { type: "site", entity: rifle, site: "foreEnd" },
+            along: "nearest",
+            time: decisive,
+            take: false,
+          }),
+        },
+      ],
     };
+  }
+
+  /** The trigger hand: the named one, or the dominant hand. */
+  function trigger(
+    p: IRifleAction,
+  ): AutoMovieHumanSide | IAutoMovieMotionHumanSideRule {
+    return p.hand ?? { type: "dominant", limb: "hand" };
   }
 
   const CUTS: ReturnType<typeof defineHumanCuts> = defineHumanCuts({

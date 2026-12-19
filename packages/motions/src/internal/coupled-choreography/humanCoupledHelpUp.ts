@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
+import { bySide } from "../layered-action/bySide";
+import type { ISided } from "../layered-action/ISided";
 
 /**
  * Seconds of each of the four stances: a quarter of a trained young adult's
@@ -33,21 +35,33 @@ export function humanCoupledHelpUp(): IAutoMovieMotionHumanMutual<
       params: IAutoMovieMotionHumanCoupled.IHelpUp,
       cast: Readonly<Record<IAutoMovieMotionHumanSupport.AssistRole, string>>,
     ): IAutoMovieMotionHumanMutual.IAct => {
-      const hand: AutoMovieHumanSide = params?.hand ?? "right";
       const helped: boolean = role === "helped";
       const partner: string = helped ? cast.helper : cast.helped;
-      const grip: IAutoMovieMotionHumanSupport.IContact = {
-        part: `${hand}Hand`,
-        kind: "grip",
-        target: {
-          kind: "person",
-          subject: partner,
-          region: hand === "left" ? "palmLeft" : "palmRight",
-        },
-      };
+      const sided:
+        | IAutoMovieMotionHumanBase.ISupportStances
+        | ISided<IAutoMovieMotionHumanBase.ISupportStances> = bySide(
+        params?.hand ?? { type: "dominant", limb: "hand", of: cast.helper },
+        stances,
+      );
       return {
         name: "support",
-        params: {
+        params: "by" in sided ? { sided } : sided,
+      };
+
+      /** The four stances, clasped by one hand of each. */
+      function stances(
+        hand: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanBase.ISupportStances {
+        const grip: IAutoMovieMotionHumanSupport.IContact = {
+          part: `${hand}Hand`,
+          kind: "grip",
+          target: {
+            kind: "person",
+            subject: partner,
+            region: hand === "left" ? "palmLeft" : "palmRight",
+          },
+        };
+        return {
           assist: { role, partner, hand },
           stances: [
             {
@@ -80,8 +94,8 @@ export function humanCoupledHelpUp(): IAutoMovieMotionHumanMutual<
             },
           ],
           ends: { kind: "standing" },
-        } satisfies IAutoMovieMotionHumanBase.ISupportStances,
-      };
+        };
+      }
     },
   };
 }

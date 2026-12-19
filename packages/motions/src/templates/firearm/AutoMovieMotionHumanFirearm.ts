@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanPartCustodyCarry,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionHumanWeaponPresent,
   IAutoMovieMotionTarget,
   IAutoMovieResult,
@@ -15,6 +16,7 @@ import { layOnLine } from "../../internal/aimed-line/layOnLine";
 import { sightLine } from "../../internal/aimed-line/sightLine";
 import { FIREARM_POSES } from "../../internal/firearm/FIREARM_POSES";
 import { performLayered } from "../../internal/layered-action/performLayered";
+import { performSided } from "../../internal/layered-action/performSided";
 import { HUMAN_FIREARM_DRAW } from "../../internal/staged-motion/prop-poses/presets/HUMAN_FIREARM_DRAW";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
@@ -37,7 +39,10 @@ export namespace AutoMovieMotionHumanFirearm {
     /** The gun in hand. */
     gun: string;
 
-    /** The shooting hand, which holds the gun; `right` when absent. */
+    /**
+     * The shooting hand, which holds the gun; the hand that holds it when
+     * absent, or the dominant hand when not one alone does.
+     */
     hand?: AutoMovieHumanSide;
 
     /**
@@ -134,31 +139,34 @@ export namespace AutoMovieMotionHumanFirearm {
     IAutoMovieMotionHumanPrepared | null
   > {
     const p: IPresent = context.params;
-    const hand: AutoMovieHumanSide = p.hand ?? "right";
-    return performLayered<"start" | "raise" | "presented" | "end">(context, {
-      decisive: "presented",
-      yields: freed(hand),
-      timing: {
-        phases: [
-          { name: "raise", length: 0.7, event: false },
-          { name: "presented", length: p.hold ?? 1, fixed: true },
-        ],
-      },
-      limbs: [
-        AutoMovieMotionHumanReach.arm({
-          side: hand,
-          stages: [
-            layOnLine(
-              sights(p.gun),
-              sightLine(`${hand}Eye`, p.target),
-              FIREARM_POSES[p.carriage ?? "aim"],
-              "presented",
-            ),
+    return performSided<"start" | "raise" | "presented" | "end">(
+      context,
+      p.hand ?? shooting(p.gun),
+      (hand: AutoMovieHumanSide) => ({
+        decisive: "presented",
+        yields: freed(hand),
+        timing: {
+          phases: [
+            { name: "raise", length: 0.7, event: false },
+            { name: "presented", length: p.hold ?? 1, fixed: true },
           ],
-        }),
-      ],
-      effects: [keep(p.gun, hand)],
-    });
+        },
+        limbs: [
+          AutoMovieMotionHumanReach.arm({
+            side: hand,
+            stages: [
+              layOnLine(
+                sights(p.gun),
+                sightLine(`${hand}Eye`, p.target),
+                FIREARM_POSES[p.carriage ?? "aim"],
+                "presented",
+              ),
+            ],
+          }),
+        ],
+        effects: [keep(p.gun, hand)],
+      }),
+    );
   }
 
   /**
@@ -182,49 +190,51 @@ export namespace AutoMovieMotionHumanFirearm {
     IAutoMovieMotionHumanPrepared | null
   > {
     const p: IFire = context.params;
-    const hand: AutoMovieHumanSide = p.hand ?? "right";
     const lock: number = p.shot?.lock ?? 0;
     const leaves: "break" | "launch" = lock > 0 ? "launch" : "break";
     const gun: IAutoMovieMotionHumanEffectorHeld = sights(p.gun);
-    const line: ReturnType<typeof sightLine> = sightLine(`${hand}Eye`, p.target);
-    return performLayered<"press" | "break" | "launch" | "risen" | "start" | "end">(
+    return performSided<"press" | "break" | "launch" | "risen" | "start" | "end">(
       context,
-      {
-        decisive: "break",
-        yields: freed(hand),
-        timing: {
-          phases: [
-            { name: "press", length: 0.1, event: false },
-            ...(lock > 0
-              ? [{ name: "break" as const, length: lock, fixed: true }]
-              : []),
-            { name: leaves, length: 0.07 },
-            { name: "risen", length: 0.25 },
-          ],
-        },
-        limbs: [
-          AutoMovieMotionHumanReach.arm({
-            side: hand,
-            stages: [
-              layOnLine(gun, line, FIREARM_POSES.aim, "break", leaves),
-              layOnLine(gun, line, FIREARM_POSES.recoil, "risen"),
-              layOnLine(gun, line, FIREARM_POSES.aim, "end"),
+      p.hand ?? shooting(p.gun),
+      (hand: AutoMovieHumanSide) => {
+        const line: ReturnType<typeof sightLine> = sightLine(`${hand}Eye`, p.target);
+        return {
+          decisive: "break",
+          yields: freed(hand),
+          timing: {
+            phases: [
+              { name: "press", length: 0.1, event: false },
+              ...(lock > 0
+                ? [{ name: "break" as const, length: lock, fixed: true }]
+                : []),
+              { name: leaves, length: 0.07 },
+              { name: "risen", length: 0.25 },
             ],
-          }),
-        ],
-        effects: [
-          keep(p.gun, hand),
-          ...(p.shot === undefined
-            ? []
-            : [
-                AutoMovieMotionHumanCustody.loose({
-                  prop: p.shot.prop,
-                  time: leaves,
-                  line: { type: "mouth", prop: p.gun, site: "muzzle" },
-                  speed: p.shot.speed,
-                }),
-              ]),
-        ],
+          },
+          limbs: [
+            AutoMovieMotionHumanReach.arm({
+              side: hand,
+              stages: [
+                layOnLine(gun, line, FIREARM_POSES.aim, "break", leaves),
+                layOnLine(gun, line, FIREARM_POSES.recoil, "risen"),
+                layOnLine(gun, line, FIREARM_POSES.aim, "end"),
+              ],
+            }),
+          ],
+          effects: [
+            keep(p.gun, hand),
+            ...(p.shot === undefined
+              ? []
+              : [
+                  AutoMovieMotionHumanCustody.loose({
+                    prop: p.shot.prop,
+                    time: leaves,
+                    line: { type: "mouth", prop: p.gun, site: "muzzle" },
+                    speed: p.shot.speed,
+                  }),
+                ]),
+          ],
+        };
       },
     );
   }
@@ -312,6 +322,15 @@ export namespace AutoMovieMotionHumanFirearm {
       start: "start",
       end: "end",
     });
+  }
+
+  /** The hand that holds the gun, or the dominant one when not one alone does. */
+  function shooting(gun: string): IAutoMovieMotionHumanSideRule {
+    return {
+      type: "holder",
+      prop: gun,
+      otherwise: { type: "dominant", limb: "hand" },
+    };
   }
 
   /** The head and the arm that does not shoot. */

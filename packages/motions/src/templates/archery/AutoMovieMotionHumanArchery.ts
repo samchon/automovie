@@ -18,9 +18,7 @@ import type {
 
 import { sightLine } from "../../internal/aimed-line/sightLine";
 import { sightTarget } from "../../internal/aimed-line/sightTarget";
-import { performLayered } from "../../internal/layered-action/performLayered";
-import { actWithSide } from "../../internal/prop-custody/actWithSide";
-import { lastWithSide } from "../../internal/prop-custody/lastWithSide";
+import { performSided } from "../../internal/layered-action/performSided";
 import { armLengths } from "../../internal/throwing/armLengths";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
@@ -52,7 +50,10 @@ export namespace AutoMovieMotionHumanArchery {
     /** The bow the other hand keeps; that arm stays free when absent. */
     bow?: string;
 
-    /** The drawing hand; `right` when absent. */
+    /**
+     * The drawing hand; when absent, the one not holding the bow, or the
+     * dominant hand without a bow.
+     */
     hand?: AutoMovieHumanSide;
 
     /** The arrow's site the hand takes; `nockGrip` when absent. */
@@ -197,8 +198,7 @@ export namespace AutoMovieMotionHumanArchery {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const { arrow, bow, quiver, hand = "right", lift }: IQuiverDraw =
-      context.params;
+    const { arrow, bow, quiver, lift }: IQuiverDraw = context.params;
     const site: IAutoMovieMotionFrameTargetSite & {
       entity: string;
       site: string;
@@ -207,89 +207,87 @@ export namespace AutoMovieMotionHumanArchery {
       entity: arrow,
       site: context.params.site ?? "nockGrip",
     };
-    const clear: IAutoMovieMotionFrameTarget =
-      quiver === undefined
-        ? { type: "place", name: "carry", side: hand }
-        : {
-            type: "proportional",
-            of: { type: "site", entity: quiver, site: "socket" },
-            y:
-              lift === undefined
-                ? { metres: 1, factor: { type: "default", key: "lift.height" } }
-                : { metres: lift },
-          };
     const lifted: boolean = lift !== 0;
-    return performLayered<"reach" | "gripClosed" | "liftOff" | "start" | "end">(
+    return performSided<"reach" | "gripClosed" | "liftOff" | "start" | "end">(
       context,
-      {
-        overlay: true,
-        decisive: "gripClosed",
-        yields:
-          bow !== undefined
-            ? ["head"]
-            : hand === "right"
-              ? ["head", "leftArm", "leftHand"]
-              : ["head", "rightArm", "rightHand"],
-        timing: {
-          phases: [
-            {
-              name: "reach",
-              length: {
-                type: "aimed",
-                reach: AutoMovieMotionHumanReach.travel({
-                  limb: `${hand}Arm`,
-                  side: hand,
-                  target: site,
-                }),
-                target: { type: "grip", target: site, side: hand },
+      context.params.hand ?? (bow === undefined ? DOMINANT : drawing(bow)),
+      (hand: AutoMovieHumanSide) => {
+        const clear: IAutoMovieMotionFrameTarget =
+          quiver === undefined
+            ? { type: "place", name: "carry", side: hand }
+            : {
+                type: "proportional",
+                of: { type: "site", entity: quiver, site: "socket" },
+                y:
+                  lift === undefined
+                    ? { metres: 1, factor: { type: "default", key: "lift.height" } }
+                    : { metres: lift },
+              };
+        return {
+          overlay: true,
+          decisive: "gripClosed",
+          yields: bow !== undefined ? ["head"] : ["head", ...arm(opposite(hand))],
+          timing: {
+            phases: [
+              {
+                name: "reach",
+                length: {
+                  type: "aimed",
+                  reach: AutoMovieMotionHumanReach.travel({
+                    limb: `${hand}Arm`,
+                    side: hand,
+                    target: site,
+                  }),
+                  target: { type: "grip", target: site, side: hand },
+                },
+                event: false,
               },
-              event: false,
-            },
-            {
-              name: "gripClosed",
-              length: { type: "default", key: "grip.load" },
-              still: true,
-              event: false,
-            },
-            ...(lifted
-              ? [
-                  {
-                    name: "liftOff" as const,
-                    length: {
-                      type: "aimed" as const,
-                      reach: { type: "frames" as const, from: site, to: clear },
-                      target: 0,
+              {
+                name: "gripClosed",
+                length: { type: "default", key: "grip.load" },
+                still: true,
+                event: false,
+              },
+              ...(lifted
+                ? [
+                    {
+                      name: "liftOff" as const,
+                      length: {
+                        type: "aimed" as const,
+                        reach: { type: "frames" as const, from: site, to: clear },
+                        target: 0,
+                      },
                     },
-                  },
-                ]
-              : []),
+                  ]
+                : []),
+            ],
+            names: { end: "drawn" },
+          },
+          limbs: [
+            AutoMovieMotionHumanGrip.on({
+              target: site,
+              side: hand,
+              grip: "precision",
+              time: "gripClosed",
+              take: true,
+              stages: lifted
+                ? [
+                    {
+                      type: "goal",
+                      goal: {
+                        effector: { type: "held", prop: arrow, site: site.site },
+                        target: clear,
+                        align: "frame",
+                      },
+                      start: "end",
+                    },
+                  ]
+                : [],
+              carrierRecourse: ["turn"],
+            }),
           ],
-          names: { end: "drawn" },
-        },
-        limbs: [
-          AutoMovieMotionHumanGrip.on({
-            target: site,
-            side: hand,
-            grip: "precision",
-            time: "gripClosed",
-            take: true,
-            stages: lifted
-              ? [
-                  {
-                    type: "goal",
-                    goal: {
-                      effector: { type: "held", prop: arrow, site: site.site },
-                      target: clear,
-                      align: "frame",
-                    },
-                    start: "end",
-                  },
-                ]
-              : [],
-            carrierRecourse: ["turn"],
-          }),
-        ],
-        effects: bow === undefined ? [] : [keep(bow, hand)],
+          effects: bow === undefined ? [] : [keep(bow, hand)],
+        };
       },
     );
   }
@@ -312,119 +310,113 @@ export namespace AutoMovieMotionHumanArchery {
     IAutoMovieMotionHumanPrepared | null
   > {
     const { bow, arrow, duration, hold }: INock = context.params;
-    const hand: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule =
-      context.params.hand ?? { type: "holder", prop: arrow };
-    function place(side: AutoMovieHumanSide): IAutoMovieMotionFrameTargetProportional {
-      return {
-        type: "proportional",
-        of: { type: "link", link: "chest" },
-        x: armLengths(side === "right" ? 0.08 : -0.08),
-        y: armLengths(0.04),
-        z: armLengths(0.34),
-      };
-    }
     const shaft: IAutoMovieMotionHumanEffectorHeld = {
       type: "held",
       prop: arrow,
       site: "nock",
       axis: { from: "nock", to: "tip" },
     };
-    return performLayered<"approach" | "nocked" | "release" | "start" | "end">(
+    return performSided<"approach" | "nocked" | "release" | "start" | "end">(
       context,
-      {
-        overlay: true,
-        decisive: "nocked",
-        yields: ["head"],
-        timing: {
-          phases: [
-            {
-              name: "approach",
-              length: duration ?? lastWithSide(hand, (side) => ({
-                type: "aimed",
-                reach: AutoMovieMotionHumanReach.travel({
-                  limb: `${side}Arm`,
-                  side,
-                  effector: shaft,
-                  target: place(side),
-                }),
-                target: 0,
-              })),
-              event: false,
-            },
-            {
-              name: "nocked",
-              length: hold ?? { type: "default", key: "grip.load" },
-              fixed: true,
-            },
-            {
-              name: "release",
-              length: { type: "default", key: "grip.open" },
-              fixed: true,
-            },
-          ],
-        },
-        limbs: [
-          actWithSide(hand, (side) => AutoMovieMotionHumanReach.arm({
-            side: opposite(side),
-            stages: [
+      context.params.hand ?? { type: "holder", prop: arrow },
+      (hand: AutoMovieHumanSide) => {
+        const place: IAutoMovieMotionFrameTargetProportional = {
+          type: "proportional",
+          of: { type: "link", link: "chest" },
+          x: armLengths(hand === "right" ? 0.08 : -0.08),
+          y: armLengths(0.04),
+          z: armLengths(0.34),
+        };
+        return {
+          overlay: true,
+          decisive: "nocked",
+          yields: ["head"],
+          timing: {
+            phases: [
               {
-                type: "goal",
-                goal: {
-                  effector: { type: "held", prop: bow, site: "nock" },
-                  target: {
-                    ...place(side),
-                    facing: {
-                      z: { x: -1, y: 0, z: 0 },
-                      y: { x: 0, y: 0, z: -1 },
+                name: "approach",
+                length: duration ?? {
+                  type: "aimed",
+                  reach: AutoMovieMotionHumanReach.travel({
+                    limb: `${hand}Arm`,
+                    side: hand,
+                    effector: shaft,
+                    target: place,
+                  }),
+                  target: 0,
+                },
+                event: false,
+              },
+              {
+                name: "nocked",
+                length: hold ?? { type: "default", key: "grip.load" },
+                fixed: true,
+              },
+              {
+                name: "release",
+                length: { type: "default", key: "grip.open" },
+                fixed: true,
+              },
+            ],
+          },
+          limbs: [
+            AutoMovieMotionHumanReach.arm({
+              side: opposite(hand),
+              stages: [
+                {
+                  type: "goal",
+                  goal: {
+                    effector: { type: "held", prop: bow, site: "nock" },
+                    target: {
+                      ...place,
+                      facing: {
+                        z: { x: -1, y: 0, z: 0 },
+                        y: { x: 0, y: 0, z: -1 },
+                      },
                     },
+                    align: "frame",
+                    track: "live",
                   },
-                  align: "frame",
-                  track: "live",
+                  start: "nocked",
+                  end: "end",
                 },
-                start: "nocked",
-                end: "end",
-              },
-            ],
-            carrierRecourse: [],
-          })),
-          actWithSide(hand, (side) => AutoMovieMotionHumanReach.arm({
-            side,
-            stages: [
-              {
-                type: "goal",
-                goal: {
-                  effector: shaft,
-                  target: place(side),
-                  align: "frame",
-                  track: "live",
+              ],
+              carrierRecourse: [],
+            }),
+            AutoMovieMotionHumanReach.arm({
+              side: hand,
+              stages: [
+                {
+                  type: "goal",
+                  goal: { effector: shaft, target: place, align: "frame", track: "live" },
+                  start: "nocked",
+                  end: "release",
                 },
-                start: "nocked",
-                end: "release",
-              },
-            ],
-            carrierRecourse: [],
-          })),
-        ],
-        effects: [
-          actWithSide(hand, (side) => keep(bow, side)),
-          actWithSide(hand, (side) => AutoMovieMotionHumanCustody.prepareCarry({
-            prop: arrow,
-            sides: [side],
-            start: "start",
-            end: "release",
-          })),
-          AutoMovieMotionHumanCustody.transfer({
-            prop: arrow,
-            to: { type: "mount", entity: bow, site: "nock" },
-            time: "release",
-          }),
-          actWithSide(hand, (side) => AutoMovieMotionHumanHand.shape<"release" | "end">({
-            side,
-            shape: "relaxed",
-            start: "release",
-            end: "end",
-          })),
-        ],
+              ],
+              carrierRecourse: [],
+            }),
+          ],
+          effects: [
+            keep(bow, hand),
+            AutoMovieMotionHumanCustody.prepareCarry({
+              prop: arrow,
+              sides: [hand],
+              start: "start",
+              end: "release",
+            }),
+            AutoMovieMotionHumanCustody.transfer({
+              prop: arrow,
+              to: { type: "mount", entity: bow, site: "nock" },
+              time: "release",
+            }),
+            AutoMovieMotionHumanHand.shape<"release" | "end">({
+              side: hand,
+              shape: "relaxed",
+              start: "release",
+              end: "end",
+            }),
+          ],
+        };
       },
     );
   }
@@ -446,11 +438,10 @@ export namespace AutoMovieMotionHumanArchery {
   > {
     const { bow, target }: IDrawBow = context.params;
     const { draw = 1, hold = 0.5, drawTravel }: IDrawBow = context.params;
-    const hand: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule =
-      context.params.hand ?? { type: "holder", prop: bow, other: true };
-    return performLayered<"raise" | "draw" | "drawn" | "start" | "end">(
+    return performSided<"raise" | "draw" | "drawn" | "start" | "end">(
       context,
-      {
+      context.params.hand ?? drawing(bow),
+      (hand: AutoMovieHumanSide) => ({
         overlay: true,
         decisive: "drawn",
         timing: {
@@ -460,23 +451,20 @@ export namespace AutoMovieMotionHumanArchery {
             { name: "drawn", length: hold, fixed: true },
           ],
         },
-        body: [
-          actWithSide(hand, (side) => sideOn(side, target, "draw")),
-          actWithSide(hand, (side) => sight(side, target, "draw")),
-        ],
-        limbs: [actWithSide(hand, (side) => aimBow(bow, side, target, "draw"))],
+        body: [sideOn(hand, target, "draw"), sight(hand, target, "draw")],
+        limbs: [aimBow(bow, hand, target, "draw")],
         effects: [
-          actWithSide(hand, (side) => keep(bow, side)),
-          actWithSide(hand, (side) => AutoMovieMotionHumanGrip.drive({
+          keep(bow, hand),
+          AutoMovieMotionHumanGrip.drive({
             target: { type: "site", entity: bow, site: "string" },
-            effector: { type: "hand", side, surface: "grip" },
+            effector: { type: "hand", side: hand, surface: "grip" },
             mechanism: {
               type: "slide",
               travel: drawTravel ?? {
                 to: {
                   type: "proportional",
-                  of: sightLine(`${side}Eye`, target),
-                  x: armLengths(side === "right" ? 0.14 : -0.14),
+                  of: sightLine(`${hand}Eye`, target),
+                  x: armLengths(hand === "right" ? 0.14 : -0.14),
                   y: armLengths(0.08),
                   z: armLengths(-0.14),
                 },
@@ -486,16 +474,16 @@ export namespace AutoMovieMotionHumanArchery {
             time: "draw",
             holdEnd: "drawn",
             release: "end",
-          })),
-          actWithSide(hand, (side) => AutoMovieMotionHumanHand.shape<"draw" | "end">({
-            side,
+          }),
+          AutoMovieMotionHumanHand.shape<"draw" | "end">({
+            side: hand,
             shape: "relaxed",
             curl: 55,
             start: "draw",
             end: "end",
-          })),
+          }),
         ],
-      },
+      }),
     );
   }
 
@@ -515,11 +503,9 @@ export namespace AutoMovieMotionHumanArchery {
     IAutoMovieMotionHumanPrepared | null
   > {
     const { bow, arrow, speed, target }: ILoose = context.params;
-    const hand: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule =
-      context.params.hand ?? { type: "holder", prop: bow, other: true };
-    return performLayered<
+    return performSided<
       "aim" | "release" | "followThrough" | "start" | "end"
-    >(context, {
+    >(context, context.params.hand ?? drawing(bow), (hand: AutoMovieHumanSide) => ({
       overlay: true,
       decisive: "release",
       timing: {
@@ -538,24 +524,21 @@ export namespace AutoMovieMotionHumanArchery {
           },
         ],
       },
-      body: [
-        actWithSide(hand, (side) => sideOn(side, target, "release")),
-        actWithSide(hand, (side) => sight(side, target, "release")),
-      ],
+      body: [sideOn(hand, target, "release"), sight(hand, target, "release")],
       limbs: [
-        actWithSide(hand, (side) => aimBow(bow, side, target, "release")),
-        actWithSide(hand, (side) => AutoMovieMotionHumanReach.arm({
-          side,
+        aimBow(bow, hand, target, "release"),
+        AutoMovieMotionHumanReach.arm({
+          side: hand,
           start: "release",
           stages: [
             {
               type: "goal",
               goal: {
-                effector: { type: "hand", side },
+                effector: { type: "hand", side: hand },
                 target: {
                   type: "proportional",
-                  of: sightLine(`${side}Eye`, target),
-                  x: armLengths(side === "right" ? 0.16 : -0.16),
+                  of: sightLine(`${hand}Eye`, target),
+                  x: armLengths(hand === "right" ? 0.16 : -0.16),
                   y: { ...armLengths(0.08), metres: -0.08 },
                   z: armLengths(-0.14),
                 },
@@ -566,17 +549,17 @@ export namespace AutoMovieMotionHumanArchery {
             },
           ],
           carrierRecourse: [],
-        })),
+        }),
       ],
       effects: [
-        actWithSide(hand, (side) => keep(bow, side)),
-        actWithSide(hand, (side) => AutoMovieMotionHumanCustody.loose({
+        keep(bow, hand),
+        AutoMovieMotionHumanCustody.loose({
           prop: arrow,
-          side,
+          side: hand,
           time: "release",
           line: { type: "own", from: "nock", to: "tip" },
           speed,
-        })),
+        }),
         {
           type: "drive",
           props: {
@@ -588,14 +571,14 @@ export namespace AutoMovieMotionHumanArchery {
             ],
           },
         },
-        actWithSide(hand, (side) => AutoMovieMotionHumanHand.shape<"release" | "end">({
-          side,
+        AutoMovieMotionHumanHand.shape<"release" | "end">({
+          side: hand,
           shape: "flat",
           start: "release",
           end: "end",
-        })),
+        }),
       ],
-    });
+    }));
   }
 
   /** The bow hand keeps the bow through the act. */
@@ -684,8 +667,23 @@ export namespace AutoMovieMotionHumanArchery {
     });
   }
 
+  /** The hand that does not hold the bow, or the dominant one when not one alone does. */
+  function drawing(bow: string): IAutoMovieMotionHumanSideRule {
+    return { type: "holder", prop: bow, other: true, otherwise: DOMINANT };
+  }
+
+  /** The dominant hand. */
+  const DOMINANT: IAutoMovieMotionHumanSideRule = { type: "dominant", limb: "hand" };
+
   /** The other side. */
   function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {
     return side === "right" ? "left" : "right";
+  }
+
+  /** An arm with its hand. */
+  function arm(
+    side: AutoMovieHumanSide,
+  ): ["leftArm", "leftHand"] | ["rightArm", "rightHand"] {
+    return side === "left" ? ["leftArm", "leftHand"] : ["rightArm", "rightHand"];
   }
 }

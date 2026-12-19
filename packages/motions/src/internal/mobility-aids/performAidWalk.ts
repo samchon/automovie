@@ -4,11 +4,14 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBinding,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { bindBySide } from "../layered-action/bindBySide";
 import { floorPoint } from "../locomotion/floorPoint";
 import type { IAidStation } from "./IAidStation";
 import { declareAidStation } from "./declareAidStation";
@@ -24,69 +27,79 @@ export function performAidWalk(
 ): ReturnType<typeof prepare> {
   const { params }: typeof context = context;
   const { prop, origin, stations }: IAutoMovieMotionHumanAidWalk = params;
-  const holding: AutoMovieHumanSide =
-    params.kind === "walker" ? "right" : (params.hand ?? "right");
-  const trail: AutoMovieHumanSide = holding;
-  const lead: AutoMovieHumanSide = holding === "left" ? "right" : "left";
   const route: readonly IAidStation[] = stations.map((station, index) =>
     declareAidStation(params.kind, station, index + 1),
   );
   const about: IAutoMovieMotionFrameTarget =
     origin === undefined ? { type: "root" } : floorPoint(origin);
-
-  return prepare(context, {
-    timing: {
-      phases: [
-        {
-          name: "reach",
-          length: { type: "part", of: stations[0]!.duration, share: 0.25 },
-          fixed: true,
-          event: false,
-        },
-        ...route.flatMap(({ phases }) => phases),
-      ],
-      names: {
-        [route[0]!.lift]: "aidReady",
-        ...Object.fromEntries(
-          route.flatMap(({ rest }, index) => [
-            ...(stations[index]!.brace === undefined
-              ? []
-              : [[rest ?? next(index), `aidUnload${index + 1}`]]),
-            ...(rest === undefined
-              ? []
-              : [[next(index), `aidResume${index + 1}`]]),
-          ]),
-        ),
+  const timing: IAutoMovieMotionHumanPhases.ISequence<string, string> = {
+    phases: [
+      {
+        name: "reach",
+        length: { type: "part", of: stations[0]!.duration, share: 0.25 },
+        fixed: true,
+        event: false,
       },
+      ...route.flatMap(({ phases }) => phases),
+    ],
+    names: {
+      [route[0]!.lift]: "aidReady",
+      ...Object.fromEntries(
+        route.flatMap(({ rest }, index) => [
+          ...(stations[index]!.brace === undefined
+            ? []
+            : [[rest ?? next(index), `aidUnload${index + 1}`]]),
+          ...(rest === undefined
+            ? []
+            : [[next(index), `aidResume${index + 1}`]]),
+        ]),
+      ),
     },
-    operands: [
-      AutoMovieMotionHumanBase.support<string>({
-        contacts: [
-          ...foot(lead, ({ lead: leave }) => leave, ({ trail: land }) => land),
-          ...foot(
-            trail,
-            ({ trail: leave }) => leave,
-            ({ rest }, index) => rest ?? next(index),
-          ),
-          ...windows(
-            {
-              effector: { type: "held", prop, site: "tip" },
-              lift: 0.04,
-            },
-            { type: "site", entity: prop, site: "tip" },
-            ({ lift }) => lift,
-            ({ plant }) => plant,
-          ),
-        ],
-        ends: "standing",
-      }),
-    ],
-    groups: [
-      params.kind === "walker"
-        ? [grip("left", "leftGrip"), grip("right", "rightGrip")]
-        : [grip(holding, "grip")],
-    ],
-  });
+  };
+  // The foot behind trails and the hand on its side holds a one-handed aid.
+  return prepare(
+    context,
+    bindBySide(
+      (params.kind === "walker" ? undefined : params.hand) ??
+        { type: "stance", foot: "rear" },
+      bind,
+    ),
+  );
+
+  /** The walk with the trailing foot on a side. */
+  function bind(trail: AutoMovieHumanSide): IAutoMovieMotionHumanBinding<string, string> {
+    const lead: AutoMovieHumanSide = trail === "left" ? "right" : "left";
+    return {
+      timing,
+      operands: [
+        AutoMovieMotionHumanBase.support<string>({
+          contacts: [
+            ...foot(lead, ({ lead: leave }) => leave, ({ trail: land }) => land),
+            ...foot(
+              trail,
+              ({ trail: leave }) => leave,
+              ({ rest }, index) => rest ?? next(index),
+            ),
+            ...windows(
+              {
+                effector: { type: "held", prop, site: "tip" },
+                lift: 0.04,
+              },
+              { type: "site", entity: prop, site: "tip" },
+              ({ lift }) => lift,
+              ({ plant }) => plant,
+            ),
+          ],
+          ends: "standing",
+        }),
+      ],
+      groups: [
+        params.kind === "walker"
+          ? [grip("left", "leftGrip"), grip("right", "rightGrip")]
+          : [grip(trail, "grip")],
+      ],
+    };
+  }
 
   /** The instant after a station and its pause. */
   function next(index: number): string {

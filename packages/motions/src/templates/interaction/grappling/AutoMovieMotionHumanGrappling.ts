@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAgreedRole,
@@ -15,6 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import { playClinch } from "../../../internal/clinch/playClinch";
+import { bySide } from "../../../internal/layered-action/bySide";
+import type { IMutualAction } from "../../../internal/layered-action/IMutualAction";
 import { performMutual } from "../../../internal/layered-action/performMutual";
 import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -106,7 +109,6 @@ export namespace AutoMovieMotionHumanGrappling {
         },
       };
     };
-    const body = grappleSettle(blocking[role], p.side ?? "right");
     const limbs: readonly IAutoMovieMotionHumanOperand<GrappleInstant>[] =
       contact === undefined || shared === undefined
         ? []
@@ -138,21 +140,32 @@ export namespace AutoMovieMotionHumanGrappling {
               shape: "flat",
             }),
           ];
-    return performMutual<GrappleInstant>(context, {
-      timing: {
-        act: "grapple",
-        role,
-        roles: {
-          initiator: timed("initiator"),
-          receiver: timed("receiver"),
-        },
+    const timing: IMutualAction<GrappleInstant>["timing"] = {
+      act: "grapple",
+      role,
+      roles: {
+        initiator: timed("initiator"),
+        receiver: timed("receiver"),
       },
-      family: "grapple",
-      decisive: "accent",
-      partners: [{ role: other, subject: partner }],
-      body,
-      limbs,
-    });
+    };
+    return performMutual<GrappleInstant>(
+      context,
+      bySide<IMutualAction<GrappleInstant>>(
+        p.side ?? {
+          type: "dominant",
+          limb: "hand",
+          of: role === "initiator" ? context.subject : partner,
+        },
+        (side: AutoMovieHumanSide) => ({
+          timing,
+          family: "grapple",
+          decisive: "accent",
+          partners: [{ role: other, subject: partner }],
+          body: grappleSettle(blocking[role], side),
+          limbs,
+        }),
+      ),
+    );
   }
 
   /**

@@ -8,38 +8,54 @@ import type {
 import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { prepareCarrierBinding } from "../motion-compiler/prepareCarrierBinding";
 import type { ILayeredAction } from "./ILayeredAction";
+import type { LayeredBySide } from "./LayeredBySide";
 
 /**
  * Perform an action whose parameters decide its clock and its operations.
  *
  * The feet and the trunk act on the entered body, the limbs act on what they
- * carry and the last layer acts on the limbs.
+ * carry and the last layer acts on the limbs. An action stated for each side
+ * plays the side its rule picks; every side plays over or alone, as the
+ * leftmost one does.
  */
 export function performLayered<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  action: ILayeredAction<Instant>,
+  action: LayeredBySide<Instant>,
   carried?: readonly [string, Omit<ILayeredAction<Instant>, "overlay" | "chained">],
 ): ReturnType<ReturnType<typeof declare>> {
-  const { overlay = false, chained = false, ...bound }: typeof action = action;
+  const { overlay = false, chained = false }: ILayeredAction<Instant> = leftmost(action);
   const prepare: ReturnType<typeof declare> =
     DECLARED[Number(overlay) * 2 + Number(chained)]!;
   return carried === undefined
-    ? prepare(context, bind(bound))
-    : prepareCarrierBinding(prepare, context, bind(bound), carried[0], bind(carried[1]));
+    ? prepare(context, bind(action))
+    : prepareCarrierBinding(prepare, context, bind(action), carried[0], bind(carried[1]));
+}
+
+/** The action of the left side of every rule. */
+function leftmost<Instant extends string>(
+  action: LayeredBySide<Instant>,
+): ILayeredAction<Instant> {
+  return "by" in action ? leftmost(action.left) : action;
 }
 
 /** Bind an action's clock and layers, with what may happen instead. */
 function bind<Instant extends string>(
-  action: Omit<ILayeredAction<Instant>, "overlay" | "chained">,
+  action: LayeredBySide<Instant>,
 ): IAutoMovieMotionHumanBinding<string, string> {
+  if ("by" in action)
+    return {
+      sided: { by: action.by, left: bind(action.left), right: bind(action.right) },
+    };
   const {
+    overlay: _overlay,
+    chained: _chained,
     timing,
     body = [],
     limbs = [],
     effects = [],
     instead,
     ...policy
-  }: typeof action = action;
+  }: ILayeredAction<Instant> = action;
   return {
     ...policy,
     timing: timing as IAutoMovieMotionHumanPhases.ISequence<string, string>,

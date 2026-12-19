@@ -76,7 +76,7 @@ export namespace IAutoMovieMotionHumanCoupled {
   export interface IHelpUp {
     /**
      * The hand both hold by, the helper's and the helped's alike, as a
-     * handshake takes them; `right` when absent.
+     * handshake takes them; the helper's dominant hand when absent.
      */
     hand?: "left" | "right";
   }

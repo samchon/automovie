@@ -1,5 +1,6 @@
 import type { IAutoMovieQuaternion } from "../../../geometry/primitive/IAutoMovieQuaternion";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionHumanSideRule } from "../../command/IAutoMovieMotionHumanSideRule";
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanBalance } from "../balance/IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanFitGoals } from "../templates/interaction/IAutoMovieMotionHumanFitGoals";
@@ -93,6 +94,24 @@ export namespace IAutoMovieMotionHumanSupport {
      * trajectory.
      */
     assist?: IAssist;
+  }
+
+  /**
+   * Parameters stated for each side, of which the compiler plays the side its
+   * rule picks as the action is entered, such as the hand a clasp is taken by.
+   */
+  export interface ISided<Params extends IParams = IParams> {
+    /** The rule and the parameters of each side. */
+    sided: {
+      /** What decides the side. */
+      by: IAutoMovieMotionHumanSideRule;
+
+      /** The parameters when the left side acts. */
+      left: Params;
+
+      /** The parameters when the right side acts. */
+      right: Params;
+    };
   }
 
   /** The paired support's role in an assisted rise. */

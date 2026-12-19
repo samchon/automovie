@@ -91,7 +91,9 @@ export namespace IAutoMovieMotionHumanAidWalk {
     settle: number;
 
     /**
-     * Positive seconds of the first step. The second step takes the rest of the station.
+     * Positive seconds of the first step, taken by the foot across from the
+     * holding hand, and on a walker by the foot ahead as the walk is entered.
+     * The second step takes the rest of the station.
      *
      * @exclusiveMinimum 0
      */

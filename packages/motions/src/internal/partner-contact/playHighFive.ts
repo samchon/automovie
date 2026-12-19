@@ -16,8 +16,9 @@ import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/cu
 import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { bySide } from "../layered-action/bySide";
+import type { IMutualAction } from "../layered-action/IMutualAction";
 import { performMutual } from "../layered-action/performMutual";
-import { actWithSide } from "../prop-custody/actWithSide";
 import { lastWithSide } from "../prop-custody/lastWithSide";
 import { HIGH_FIVE_INTERRUPTS } from "./HIGH_FIVE_INTERRUPTS";
 import { HIGH_FIVE_KINDS } from "./HIGH_FIVE_KINDS";
@@ -77,64 +78,68 @@ export function playHighFive(
   const strikes: boolean =
     prop !== undefined || kind !== "low" || role === "responder";
 
-  return performMutual<Instant>(context, {
-    family: "highFive",
-    decisive: "meet",
-    interrupts: HIGH_FIVE_INTERRUPTS,
-    timing: {
-      act: "highFive",
-      role,
-      roles: { initiator: timed("initiator"), responder: timed("responder") },
-    },
-    partners: [{ role: other, subject: p.partner }],
-    limbs: [
-      actWithSide<Instant>(side, (acting) => prop === undefined && kind === "high"
-        ? AutoMovieMotionHumanReach.openPalmReturn<Instant>({
-            side: acting,
-            target,
-            setback: STRETCH,
-            time: "meet",
-            holdEnd: "rebound",
-          })
-        : AutoMovieMotionHumanReach.arm<Instant>({
-            side: acting,
-            stages: [
-              {
-                type: "goal",
-                goal: {
-                  effector: effector(acting),
-                  target,
-                  align: "frame",
-                  approach:
-                    prop === undefined
-                      ? { x: 0, y: 1, z: 0 }
-                      : { x: 0, y: 0, z: 1 },
-                  ...(strikes ? { setback: STRETCH, retreat: STRETCH } : {}),
+  const timing: IMutualAction<Instant>["timing"] = {
+    act: "highFive",
+    role,
+    roles: { initiator: timed("initiator"), responder: timed("responder") },
+  };
+  return performMutual<Instant>(
+    context,
+    bySide<IMutualAction<Instant>>(side, (acting: AutoMovieHumanSide) => ({
+      family: "highFive",
+      decisive: "meet",
+      interrupts: HIGH_FIVE_INTERRUPTS,
+      timing,
+      partners: [{ role: other, subject: p.partner }],
+      limbs: [
+        prop === undefined && kind === "high"
+          ? AutoMovieMotionHumanReach.openPalmReturn<Instant>({
+              side: acting,
+              target,
+              setback: STRETCH,
+              time: "meet",
+              holdEnd: "rebound",
+            })
+          : AutoMovieMotionHumanReach.arm<Instant>({
+              side: acting,
+              stages: [
+                {
+                  type: "goal",
+                  goal: {
+                    effector: effector(acting),
+                    target,
+                    align: "frame",
+                    approach:
+                      prop === undefined
+                        ? { x: 0, y: 1, z: 0 }
+                        : { x: 0, y: 0, z: 1 },
+                    ...(strikes ? { setback: STRETCH, retreat: STRETCH } : {}),
+                  },
+                  start: "meet",
+                  end: "rebound",
+                  touch: true,
                 },
-                start: "meet",
-                end: "rebound",
-                touch: true,
-              },
-            ],
-            back: "end",
-          })),
-    ],
-    effects: [
-      actWithSide<Instant>(side, (acting) => prop === undefined
-        ? AutoMovieMotionHumanHand.shape<Instant>({
-            side: acting,
-            shape: kind === "fist" ? "fist" : "flat",
-            start: "meet",
-            end: "rebound",
-          })
-        : AutoMovieMotionHumanCustody.prepareCarry<Instant>({
-            prop,
-            sides: [acting],
-            start: "start",
-            end: "end",
-          })),
-    ],
-  });
+              ],
+              back: "end",
+            }),
+      ],
+      effects: [
+        prop === undefined
+          ? AutoMovieMotionHumanHand.shape<Instant>({
+              side: acting,
+              shape: kind === "fist" ? "fist" : "flat",
+              start: "meet",
+              end: "rebound",
+            })
+          : AutoMovieMotionHumanCustody.prepareCarry<Instant>({
+              prop,
+              sides: [acting],
+              start: "start",
+              end: "end",
+            }),
+      ],
+    })),
+  );
 
   /** A role's own phases, read from that role's body. */
   function timed(name: Role): IAutoMovieMotionHumanAgreedRole<Phase, string> {

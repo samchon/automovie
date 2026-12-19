@@ -10,16 +10,18 @@ import type {
 
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
+import { preserveHumanSettlement } from "../../part-composition/preserveHumanSettlement";
 import { decideHumanChance } from "../occurrence/decideHumanChance";
 import { prepareDefaults } from "../occurrence/prepareDefaults";
 import type { IHumanOccurrence } from "./IHumanOccurrence";
 import { entersOneFooted } from "./entersOneFooted";
 import { humanOperandPath } from "./humanOperandPath";
+import { readHumanSide } from "./readHumanSide";
 
 /**
- * Decide what an occurrence performs before its clock is read: a chance picks
- * its inputs, and the defaults those inputs replace hold for every length and
- * operation after them.
+ * Decide what an occurrence performs before its clock is read: a side rule,
+ * then a chance picks its inputs and parameters, and the defaults those
+ * inputs replace hold for every length and operation after them.
  *
  * @param program The composition, whose parts name the rows that can hold a
  *   replaced default.
@@ -45,6 +47,21 @@ export function prepareHumanOccurrence<Phase extends string, Alias extends strin
   ): IAutoMovieResult<IHumanOccurrence<Phase, Alias>, IAutoMovieMotionError, null> => {
     const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [];
     let path: string = "instead";
+    for (
+      let sided: IAutoMovieMotionHumanBinding<Phase, Alias>["sided"] = binding?.sided;
+      sided !== undefined;
+      sided = binding?.sided
+    ) {
+      const side: ReturnType<typeof readHumanSide> = readHumanSide(
+        context,
+        sided.by,
+        "sided.by",
+      );
+      if (!side.success) return side;
+      binding = sided[side.value];
+    }
+    if (binding?.params !== undefined)
+      context = preserveHumanSettlement(context, { ...context, params: binding.params });
     for (
       let instead: IAutoMovieMotionHumanBinding["instead"] = binding?.instead;
       instead !== undefined;

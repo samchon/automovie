@@ -4,6 +4,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionTarget,
   IAutoMovieResult,
@@ -47,7 +48,10 @@ export function readHumanSide(
       return picked(other.value.dominance[rule.limb], rule.other);
     }
     case "holder": {
-      const { holds }: typeof context.entry = context.entry;
+      const holds: Partial<Record<AutoMovieHumanSide, string>> =
+        rule.of === undefined || rule.of === context.subject
+          ? context.entry.holds
+          : holding(context, rule.prop, rule.of);
       const left: boolean = holds.left === rule.prop;
       const right: boolean = holds.right === rule.prop;
       if (left === right && rule.otherwise !== undefined)
@@ -63,8 +67,8 @@ export function readHumanSide(
           kind: "participant",
           axis: `${path}.prop`,
           value: rule.prop,
-          reason: `neither hand holds ${rule.prop} as the action is entered`,
-          fix: "take the prop into a hand before the action",
+          reason: `neither hand of ${rule.of ?? context.subject} holds ${rule.prop} as the action is entered`,
+          fix: "take the prop into a hand of the holder before the action",
         }, context.offset);
       return picked(side, rule.other);
     }
@@ -130,6 +134,18 @@ function picked(
     success: true,
     value: other ? (side === "left" ? "right" : "left") : side,
   };
+}
+
+/** The hand of another person that the prop's displayed holder names. */
+function holding(
+  context: Pick<IAutoMovieMotionHumanActionContext, "prop" | "offset">,
+  prop: string,
+  of: string,
+): Partial<Record<AutoMovieHumanSide, string>> {
+  const holder: IAutoMovieMotionHumanPropReader.IHolder | undefined = context
+    .prop(prop)
+    .holderAt?.(context.offset);
+  return holder?.subject === of ? { [holder.side]: prop } : {};
 }
 
 /** The foot that leads the entered stance. */
