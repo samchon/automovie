@@ -106,6 +106,57 @@ test("exercise shapes stated by joints and lift move the entry root by the lift"
   assert.ok(Math.abs(root(0.2) - still - 2 * (root(0.1) - still)) < AutoMovieCoreFilmTolerance.SITE);
 });
 
+test("added wrist angles reach the requested clinical value while the body holds", async () => {
+  const { body, context } = await standing();
+  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const phases = requireMotionValue(
+    prepareAuthoredHumanPhaseSequenceResult(context, {
+      phases: [
+        { name: "raise", length: 0.5, fixed: true, event: false },
+        { name: "hold", length: 0.5, fixed: true },
+      ],
+    }),
+  );
+  const part = requireMotionValue(
+    AutoMovieMotionHumanPose.add(context, {
+      phases,
+      start: "start",
+      end: "end",
+      angles: { leftHand: [25, -10, 0] },
+    }),
+  );
+  const read = evaluatorPrepareRead(body, { ...preparedMotion.of(part.tracks), end: 1 });
+  const shown = read(0.75, [], undefined, entry);
+  const hold = entry.joints.leftHand ?? [0, 0, 0];
+  assert.ok(Math.abs((shown.joints.leftHand?.[0] ?? 0) - (hold[0]! + 25)) < 1e-6, "wrist flexion");
+  assert.ok(Math.abs((shown.joints.leftHand?.[1] ?? 0) - (hold[1]! - 10)) < 1e-6, "wrist abduction");
+});
+
+test("added ankle angles reach the requested clinical value while the body holds", async () => {
+  const { body, context } = await standing();
+  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const phases = requireMotionValue(
+    prepareAuthoredHumanPhaseSequenceResult(context, {
+      phases: [
+        { name: "lower", length: 0.5, fixed: true, event: false },
+        { name: "hold", length: 0.5, fixed: true },
+      ],
+    }),
+  );
+  const part = requireMotionValue(
+    AutoMovieMotionHumanPose.add(context, {
+      phases,
+      start: "start",
+      end: "end",
+      angles: { leftFoot: [8, 0, 0] },
+    }),
+  );
+  const read = evaluatorPrepareRead(body, { ...preparedMotion.of(part.tracks), end: 1 });
+  const shown = read(0.75, [], undefined, entry);
+  const hold = entry.joints.leftFoot ?? [0, 0, 0];
+  assert.ok(Math.abs((shown.joints.leftFoot?.[0] ?? 0) - (hold[0]! + 8)) < 1e-6, "ankle flexion");
+});
+
 test("the baseline pose readers stay callable beside the declared form", (): void => {
   const turned = AutoMovieMotionHumanPose.heading({ yaw: 90, pitch: 0, roll: 0 });
   const ahead = AutoMovieCoreQuaternion.rotateVector(turned, { x: 0, y: 0, z: 1 });
