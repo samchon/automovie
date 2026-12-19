@@ -25,7 +25,7 @@ export function admitEnvironmentFinish(
       axis: path,
       value: finish,
       reason: error.message,
-      fix: "state a swatch such as #c0c0c0, a metallic and roughness of 0 to 1 and a known material",
+      fix: "state a swatch such as #c0c0c0, a metallic factor and roughness from 0 to 1, and a known material",
     });
     return false;
   }

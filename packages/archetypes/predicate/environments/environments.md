@@ -284,4 +284,4 @@ The `declareEnvironmentRide` path for `AutoMovieArchetypeEnvironmentRide.tracked
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-The source function `AutoMovieArchetypeEnvironmentRide.trackedRide` declares a path, car model source, rest distance, stops, steel rail finish, platforms and station finish; `AutoMovieArchetypeEnvironmentRide.test.ts` checks rest placement along the path, the declared steel rail finish, stop anchors at the held car's boarding threshold, one platform per stop, refusal of a missing boarding surface, and carrier, seat and stop anchors on a longer track.
+The source function `AutoMovieArchetypeEnvironmentRide.trackedRide` declares a path, car model source, rest distance, stops, steel rail finish with metallic 0.55, platforms and station finish; `AutoMovieArchetypeEnvironmentRide.test.ts` checks rest placement along the path, the declared steel rail finish and its compiled metallic and acoustic material, stop anchors at the held car's boarding threshold, one platform per stop, refusal of a missing boarding surface, and carrier, seat and stop anchors on a longer track.

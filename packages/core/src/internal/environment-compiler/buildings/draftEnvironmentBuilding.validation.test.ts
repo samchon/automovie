@@ -237,6 +237,40 @@ describe("draftEnvironmentBuilding validation", (): void => {
     assert.match(errors[0]!.reason, /sRGB color/);
   });
 
+  it("refuses metallic finishes outside 0 to 1 at building and wall paths", (): void => {
+    const base = building([room("a")]);
+    const whole = refuse({
+      ...base,
+      finish: { color: "#c0c0c0", metallic: 1.1 },
+    });
+    assert.deepEqual(
+      whole.map(({ path }) => path),
+      ["entries.house.content.finish"],
+    );
+    assert.match(whole[0]!.reason, /metallic of 1\.1 lies outside 0 to 1/);
+    const wall = refuse({
+      ...base,
+      levels: [
+        {
+          ...base.levels[0]!,
+          walls: [
+            {
+              from: "a",
+              to: null,
+              edge: { from: { x: 0, z: 0 }, to: { x: 4, z: 0 } },
+              finish: { color: "#c0c0c0", metallic: -0.1 },
+            },
+          ],
+        },
+      ],
+    });
+    assert.deepEqual(
+      wall.map(({ path }) => path),
+      ["entries.house.content.levels.ground.walls.0.finish"],
+    );
+    assert.match(wall[0]!.reason, /metallic of -0\.1 lies outside 0 to 1/);
+  });
+
   it("refuses invalid void and model opening fills and invalid fill branches", (): void => {
     const south = {
       from: { x: 0, z: 0 },

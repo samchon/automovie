@@ -9,6 +9,7 @@ import type {
   IAutoMovieEnvironmentRideCar,
   IAutoMovieEnvironmentStation,
   IAutoMovieError,
+  IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -123,6 +124,128 @@ describe("draftEnvironmentRide", (): void => {
     assert.deepEqual(
       errors.map(({ path: where }) => where),
       ["entries.coaster.content.stations.finish"],
+    );
+    const metallic = refuse([
+      {
+        id: "coaster",
+        content: ride({
+          path,
+          stations: [
+            start,
+            { ...finish, finish: { ...GATE.finish, metallic: 0.55 } },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      metallic.map(({ path: where }) => where),
+      ["entries.coaster.content.stations.finish"],
+    );
+  });
+
+  it("paints metallic rail finishes, keeps an absent metallic at zero and shares equal materials", (): void => {
+    const base = {
+      color: "#696f7d",
+      roughness: 0.52,
+      material: "steel",
+    } as const;
+    const material = (metallic?: number): IAutoMovieMaterial => {
+      const placed = compile([
+        {
+          id: "coaster",
+          content: ride({
+            rail: {
+              ...RAIL,
+              finish: {
+                ...base,
+                ...(metallic === undefined ? {} : { metallic }),
+              },
+            },
+          }),
+        },
+      ]);
+      const track = placed.stage.set.find(
+        ({ node }) => node === "yard/coaster/track",
+      )!;
+      const model = placed.runtime.models.find(
+        ({ id }) => id === track.model,
+      )!;
+      return model.materials[0]!;
+    };
+    const omitted = material();
+    const zero = material(0);
+    const one = material(1);
+    const metal = material(0.55);
+    assert.equal(omitted.metallic, 0);
+    assert.deepEqual(zero, omitted);
+    assert.equal(one.metallic, 1);
+    assert.match(one.id, /-metal1(?:-|$)/);
+    assert.notEqual(one.id, omitted.id);
+    assert.equal(metal.metallic, 0.55);
+    assert.match(metal.id, /-metal0\.55(?:-|$)/);
+    assert.notEqual(metal.id, omitted.id);
+  });
+
+  it("refuses invalid metallic finish factors with truthful paths and no live result", (): void => {
+    for (const metallic of [
+      -0.1,
+      1.1,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+    ]) {
+      const finish = { ...RAIL.finish, metallic };
+      const content = ride({ rail: { ...RAIL, finish } });
+      const snapshot = structuredClone(content);
+      const memory = createEnvironmentMemory();
+      const result = compileEnvironment(
+        { id: "yard", entries: [{ id: "coaster", content }] },
+        memory,
+      );
+      assert.ok(!result.success);
+      assert.equal(result.value, null);
+      assert.deepEqual(content, snapshot);
+      assert.deepEqual(
+        result.errors.map(({ path }) => path),
+        ["entries.coaster.content.rail.finish"],
+      );
+      assert.deepEqual(result.errors[0]!.value, finish);
+      assert.ok(
+        result.errors[0]!.reason.includes(
+          `its metallic of ${metallic} lies outside 0 to 1`,
+        ),
+        result.errors[0]!.reason,
+      );
+      const valid = compileEnvironment(
+        {
+          id: "yard",
+          entries: [{ id: "coaster", content: ride({}) }],
+        },
+        memory,
+      );
+      assert.ok(valid.success, JSON.stringify(valid));
+    }
+    const station = refuse([
+      {
+        id: "coaster",
+        content: ride({
+          stations: [
+            {
+              ...GATE,
+              finish: { ...GATE.finish, metallic: -0.1 },
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      station.map(({ path }) => path),
+      ["entries.coaster.content.stations.gate.finish"],
+    );
+    assert.ok(
+      station[0]!.reason.includes(
+        "its metallic of -0.1 lies outside 0 to 1",
+      ),
+      station[0]!.reason,
     );
   });
 

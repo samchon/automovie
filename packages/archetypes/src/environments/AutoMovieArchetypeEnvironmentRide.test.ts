@@ -87,11 +87,25 @@ describe("a tracked ride with the coaster car", (): void => {
       rest: 5,
       stops: { entry: 5, exit: 25 },
     });
-    assert.equal(content.rail.finish.material, "steel");
+    assert.deepEqual(content.rail.finish, {
+      color: "#696f7d",
+      metallic: 0.55,
+      roughness: 0.52,
+      material: "steel",
+    });
     const place = compile(content);
     const anchors: string[] = Object.keys(place.anchors);
     for (const id of ["stops/entry", "stops/exit", "carrier", "carrier/seat"])
       assert.ok(anchors.includes(`ride/${id}`), anchors.join(", "));
+    const track = place.stage.set.find(
+      ({ node }) => node === "park/ride/track",
+    )!;
+    const rails = place.runtime.models.find(
+      ({ id }) => id === track.model,
+    )!;
+    assert.equal(rails.acoustic, "metal");
+    assert.equal(rails.materials[0]!.metallic, 0.55);
+    assert.equal(rails.materials[0]!.roughness, 0.52);
   });
 
   test("anchors a stop at the boarding threshold of the car held there", (): void => {

@@ -28,7 +28,8 @@ const PLATFORM_THICKNESS: number = 0.18;
  *
  * The rails and the platforms have the sizes of `createTrackedRide` of automovie
  * `aae68a6b2c` (`track-construction/createTrackedRide.ts`), whose platforms were
- * surfaces without a body.
+ * surfaces without a body. The rail finish is that of `createTrackedRails` of
+ * the same commit (`track-construction/createTrackedRails.ts`).
  *
  * @param input Path, car, rest distance, stops and gauge.
  */
@@ -54,7 +55,12 @@ export function declareEnvironmentRide({
         width: 0.1,
         height: 0.12,
         segments: 32,
-        finish: { color: "#696f7d", metallic: 0.55, roughness: 0.52, material: "steel" },
+        finish: {
+          color: "#696f7d",
+          metallic: 0.55,
+          roughness: 0.52,
+          material: "steel",
+        },
       },
       cars: [
         {

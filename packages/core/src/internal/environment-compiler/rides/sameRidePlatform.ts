@@ -18,6 +18,7 @@ export function sameRidePlatform(a: IRidePlatform, b: IRidePlatform): boolean {
   if (
     thickness !== b.station.thickness ||
     one.color !== other.color ||
+    one.metallic !== other.metallic ||
     one.roughness !== other.roughness ||
     one.material !== other.material
   )
