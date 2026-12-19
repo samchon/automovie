@@ -220,4 +220,4 @@ The `AutoMovieArchetypeWashingMachine.create` path through `createWashingMachine
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeWashingMachine.create` builds the front-loading washer with door, drum aperture, load opening and seat; `applianceCases.ts`'s "appliance-washing-machine-door" checks the 160-degree door travel, and `archetypeFamilies.test.ts` checks default, bands and refusals.
+The source function `AutoMovieArchetypeWashingMachine.create` builds the front-loading washer with door, drum aperture, load opening and seat; `applianceCases.ts`'s "appliance-washing-machine-door" checks the 160-degree door travel and the hinge on the door ring's -X edge, "appliance-washing-machine-door-square" checks that the door opened 90 degrees stands out by its own width, and `archetypeFamilies.test.ts` checks default, bands and refusals.
