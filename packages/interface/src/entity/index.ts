@@ -10,7 +10,6 @@ export type * from "./IAutoMovieJointCouplingRatio";
 export type * from "./IAutoMovieJointCouplingTable";
 export type * from "./IAutoMovieJointFixed";
 export type * from "./IAutoMovieJointInterlock";
-export type * from "./IAutoMovieJointLimit";
 export type * from "./IAutoMovieJointLimitClinical";
 export type * from "./IAutoMovieJointLimitCone";
 export type * from "./IAutoMovieJointLimitFree";
