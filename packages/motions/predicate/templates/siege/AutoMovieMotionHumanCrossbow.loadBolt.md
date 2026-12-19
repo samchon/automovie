@@ -7,3 +7,7 @@ Composes placing the held bolt onto the crossbow nock and releasing it through t
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 Packs authored bolt, hand and crossbow fields into a literal socket putDown request naming nock point and via, without computing bolt geometry.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The source function `AutoMovieMotionHumanCrossbow.loadBolt` keeps its promise: Composes placing the held bolt onto the crossbow nock and releasing it through the handling template's put-down; the compiler solves the bolt placement. The namespace SDK cases in `packages/motions/src/executable/cases/feature/crossbowFeatures.ts` (crossbow-aim, crossbow-shoot) exercise the shared template behavior and motion bounds of joint limits, clearance, continuity and determinism; no dedicated case yet drives this function's own options.

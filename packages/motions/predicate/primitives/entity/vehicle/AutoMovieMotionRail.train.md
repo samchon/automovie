@@ -7,3 +7,7 @@ Returns a group movement declaring coupled spacing for a train along the authore
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Constructs the literal coupled group record from the path, run and member car list without measuring track arc lengths.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+The source function `AutoMovieMotionRail.train` keeps its promise: Returns a group movement declaring coupled spacing for a train along the authored track path and run; the compiler places each car. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.

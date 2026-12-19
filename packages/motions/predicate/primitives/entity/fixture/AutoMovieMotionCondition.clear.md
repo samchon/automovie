@@ -7,3 +7,7 @@ Returns a finished-film clearance condition requiring passing bodies to stay apa
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Constructs the literal clear condition token from the authored props, without measuring body distance.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+The source function `AutoMovieMotionCondition.clear` keeps its promise: Returns a finished-film clearance condition requiring passing bodies to stay apart by their margins; the compiler checks separation. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.

@@ -7,3 +7,7 @@ Motion primitive. It declares an instrument score as `pressSites` contacts at th
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It calls `src/internal/hand/declareHumanVoicedContacts.ts#declareHumanVoicedContacts`, which expands authored notes into key, string and fret contact records using only the note's pitch, time and instrument data. No hand angle, string choice or performance timing is computed here.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+The source function `AutoMovieMotionHumanHand.voice` keeps its promise: Motion primitive. It declares an instrument score as `pressSites` contacts at the notes' seconds; the Motion compiler chooses hands, digits and fingerings and solves the key or string contacts. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.

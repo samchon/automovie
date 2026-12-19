@@ -7,3 +7,7 @@ Returns legged breath parameters naming ribcage and nostrils with rest, gait-cou
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Returns the literal cited rates 12 and 90, depths 0.004 and 0.012, widen 0.6, gait list, leftFore effector and optional efforts list, without computing ribcage motion.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+The source function `AutoMovieMotionEquineRide.breathe` keeps its promise: Returns legged breath parameters naming ribcage and nostrils with rest, gait-coupled and flare rates and depths; the compiler drives breathing. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.

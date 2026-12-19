@@ -7,3 +7,7 @@ Returns a facing figure summary aligning the opposite hind behind the side's for
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Picks literal effector and behind limb names from the requested side and forwards the window fields, without computing hoof tracks.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+The source function `AutoMovieMotionEquineRide.shoulderIn` keeps its promise: Returns a facing figure summary aligning the opposite hind behind the side's fore to describe shoulder-in; the compiler solves the bent-track movement. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.

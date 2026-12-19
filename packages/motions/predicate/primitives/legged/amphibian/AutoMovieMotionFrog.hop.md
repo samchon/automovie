@@ -7,3 +7,7 @@ Returns an entity movement declaring a repeated spring-mass hop course; the comp
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Wraps the authored hop parameters in a literal course record, performing no spring or ballistic computation.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+The source function `AutoMovieMotionFrog.hop` keeps its promise: Returns an entity movement declaring a repeated spring-mass hop course; the compiler publishes each touchdown, takeoff and apex and solves the frog's motion. No dedicated valid SDK test in the checkout yet exercises this frog hop through the public SDK; its promise remains a reported blocker.
