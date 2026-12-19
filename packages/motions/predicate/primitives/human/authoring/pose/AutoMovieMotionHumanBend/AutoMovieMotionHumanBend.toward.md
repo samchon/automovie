@@ -10,4 +10,4 @@ AutoMovieMotionHumanBend.toward copies its frame target into the literal pole de
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanBend.toward declares: Returns the IAutoMovieMotionHumanReachPole declaration { type: "pole", target } that tells the Motion compiler which frame the elbow or knee bends toward. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanBend.toward declares: Returns a pole elbow declaration carrying the authored frame target for the Motion compiler to bend the elbow toward. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanBend.test.ts ("toward bends the elbow toward the authored pole frame") checks toward returns a pole declaration carrying the supplied world target, compiles a right-arm reach with that pole to a world goal and checks the palm lands within 6 cm, and checks a repeated compile places the elbow identically.

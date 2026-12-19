@@ -5,7 +5,12 @@ import {
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { test } from "vitest";
 
 import { evaluatorPrepareRead } from "../../../../internal/evaluator/evaluatorPrepareRead";
@@ -13,7 +18,10 @@ import { preparedMotion } from "../../../../internal/test/motions/preparedMotion
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../../../internal/phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";
+import { readMotionFinding } from "../../../../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
+import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanPhases } from "../timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 
 /** The average man standing, the context every prepared reader is bound to. */
@@ -180,4 +188,196 @@ test("the baseline pose readers stay callable beside the declared form", (): voi
   const supine = AutoMovieMotionHumanPose.heading(AutoMovieMotionHumanPose.lying({ yaw: 0, turn: 0 }));
   const along = AutoMovieCoreQuaternion.rotateVector(supine, { x: 0, y: 1, z: 0 });
   assert.ok(Math.abs(along.y) < 1e-9);
+});
+
+/** A prepared motion over a part's tracks for the evaluator. */
+function partMotion(
+  part: IAutoMovieMotionHumanPreparedPart,
+  end: number,
+): Parameters<typeof AutoMovieMotionHumanEvaluator.prepareRead>[1] {
+  return { ...preparedMotion.part(), tracks: part.tracks, end, interrupts: {} };
+}
+
+test("keys and root hold authored values at their instants and stay deterministic", async (): Promise<void> => {
+  const { body, context } = await standing();
+  const phases = requireMotionValue(
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
+      phases: [{ name: "move", length: 1, fixed: true, event: false }],
+    }),
+  );
+  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const first: IAutoMovieMotionHumanPosture = {
+    ...entry,
+    root: { ...entry.root, x: 0, y: entry.root.y, z: 0 },
+    yaw: 0,
+    joints: { ...entry.joints, head: [0, 0, 0] },
+  };
+  const second: IAutoMovieMotionHumanPosture = {
+    ...entry,
+    root: { ...entry.root, x: 0.4, y: entry.root.y + 0.1, z: 0 },
+    yaw: 30,
+    joints: { ...entry.joints, head: [20, 0, 0] },
+  };
+  const keys = AutoMovieMotionHumanPose.keys(context, {
+    phases,
+    keys: [
+      { time: "start", posture: first },
+      { time: "end", posture: second },
+    ],
+  });
+  const part = requireMotionValue(keys);
+  const readStart = AutoMovieMotionHumanEvaluator.prepareRead(body, partMotion(part, 1));
+  const startRoot = readStart(0, [], undefined, entry).root;
+  const startHead = readStart(0, [], undefined, entry).joints.head?.[0] ?? 0;
+  const endRoot = readStart(1, [], undefined, entry).root;
+  const endView = readStart(1, [], undefined, entry);
+  const endHead = endView.joints.head?.[0] ?? 0;
+  assert.ok(Math.abs(startRoot.x) < 1e-9 && Math.abs(endRoot.x - 0.4) < 1e-9);
+  assert.ok(Math.abs(endRoot.y - (entry.root.y + 0.1)) < 1e-9);
+  assert.ok(Math.abs(endView.yaw - 30) < 1e-9);
+  assert.ok(Math.abs(startHead) < 1e-9 && Math.abs(endHead - 20) < 1e-9);
+
+  const again = AutoMovieMotionHumanPose.keys(context, {
+    phases,
+    keys: [
+      { time: "start", posture: first },
+      { time: "end", posture: second },
+    ],
+  });
+  const readAgain = AutoMovieMotionHumanEvaluator.prepareRead(body, partMotion(requireMotionValue(again), 1));
+  for (const time of [0, 0.25, 0.5, 0.75, 1]) {
+    const a = readStart(time, [], undefined, entry);
+    const b = readAgain(time, [], undefined, entry);
+    assert.ok(AutoMovieCoreVector3.distance(a.root, b.root) < 1e-12, `${time} s root`);
+    assert.ok(Math.abs(a.yaw - b.yaw) < 1e-12, `${time} s yaw`);
+  }
+  const near = readStart(0.5, [], undefined, entry).root;
+  const next = readStart(0.5001, [], undefined, entry).root;
+  assert.ok(AutoMovieCoreVector3.distance(near, next) < 1e-3);
+
+  for (const [props, path] of [
+    [{ phases, keys: [{ time: "start" as const, posture: first }] }, "keys"],
+    [{
+      phases,
+      keys: [
+        { time: "start" as const, posture: first },
+        { time: "start" as const, posture: second },
+      ],
+    }, "keys[1].time"],
+    [{
+      phases,
+      keys: [
+        { time: "start" as const, posture: first },
+        {
+          time: "end" as const,
+          posture: {
+            ...second,
+            limbs: {
+              ...second.limbs,
+              leftArm: {
+                point: { x: 0.3, y: 1.1, z: 0.3 },
+                bend: { x: 0.35, y: 1.1, z: 0.1 },
+              },
+            },
+          },
+        },
+      ],
+    }, "keys[1].posture.limbs"],
+    [{
+      phases,
+      keys: [
+        { time: "start" as const, posture: first },
+        {
+          time: "end" as const,
+          posture: {
+            ...second,
+            joints: { ...second.joints, head: [200, 0, 0] },
+          },
+        },
+      ],
+    }, "keys[1].posture"],
+  ] as const) {
+    const finding = readMotionFinding(AutoMovieMotionHumanPose.keys(context, props));
+    assert.equal(finding.kind, "parameter");
+    assert.equal(finding.axis, path);
+  }
+
+  const identity = { x: 0, y: 0, z: 0, w: 1 };
+  const rootPart = requireMotionValue(
+    AutoMovieMotionHumanPose.root(context, {
+      phases,
+      frame: "world",
+      keys: [
+        { time: "start", root: { position: { x: 0, y: 1, z: 0 }, rotation: identity } },
+        {
+          time: "end",
+          root: { position: { x: 0, y: 1, z: 1 }, rotation: identity },
+        },
+      ],
+    }),
+  );
+  const readRoot = AutoMovieMotionHumanEvaluator.prepareRead(body, partMotion(rootPart, 1));
+  const root0 = readRoot(0, [], undefined, entry).root;
+  const root1 = readRoot(1, [], undefined, entry).root;
+  assert.ok(Math.abs(root0.z) < 1e-9 && Math.abs(root0.y - 1) < 1e-9);
+  assert.ok(Math.abs(root1.z - 1) < 1e-9 && Math.abs(root1.y - 1) < 1e-9);
+  const shifted = requireMotionValue(
+    AutoMovieMotionHumanPose.root(context, {
+      phases,
+      frame: "world",
+      keys: [
+        {
+          time: "start",
+          root: { position: { x: 0, y: 1, z: 0 }, rotation: identity },
+          velocity: { x: 0, y: 0, z: 3 },
+        },
+        { time: "end", root: { position: { x: 0, y: 1, z: 1 }, rotation: identity } },
+      ],
+    }),
+  );
+  const readShifted = AutoMovieMotionHumanEvaluator.prepareRead(body, partMotion(shifted, 1));
+  assert.ok(readShifted(0.01, [], undefined, entry).root.z > readRoot(0.01, [], undefined, entry).root.z);
+
+  for (const [keys, path] of [
+    [{ phases, keys: [{ time: "start" as const, root: { position: { x: 0, y: 1, z: 0 }, rotation: identity } }] }, "keys"],
+    [{
+      phases,
+      keys: [
+        { time: "start" as const, root: { position: { x: 0, y: 1, z: 0 }, rotation: identity } },
+        { time: "start" as const, root: { position: { x: 0, y: 1, z: 1 }, rotation: identity } },
+      ],
+    }, "keys[1].time"],
+  ] as const) {
+    const finding = readMotionFinding(AutoMovieMotionHumanPose.root(context, keys));
+    assert.equal(finding.kind, "parameter");
+    assert.equal(finding.axis, path);
+  }
+});
+
+test("prepareRest reads the support height under the posture and follows the support frame", async (): Promise<void> => {
+  const { context } = await standing();
+  const identity = { x: 0, y: 0, z: 0, w: 1 };
+  const support = (y: number) => ({
+    type: "world" as const,
+    transform: { position: { x: 0, y, z: 0 }, rotation: identity },
+  });
+  const rest = requireMotionValue(
+    AutoMovieMotionHumanPose.prepareRest(context, { support: support(0) }),
+  );
+  const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const height = rest(posture);
+  assert.ok(Number.isFinite(height));
+  const ignoredRoot = rest({ ...posture, root: { ...posture.root, y: posture.root.y + 10 } });
+  assert.ok(Math.abs(ignoredRoot - height) < 1e-12);
+  const raised = requireMotionValue(
+    AutoMovieMotionHumanPose.prepareRest(context, { support: support(0.5) }),
+  );
+  assert.ok(Math.abs(raised(posture) - height - 0.5) < 1e-12);
+  assert.ok(Math.abs(rest(posture) - height) < 1e-12);
+  const missing = AutoMovieMotionHumanPose.prepareRest(context, {
+    support: { type: "site", entity: "missing", site: "top" },
+  });
+  assert.equal(missing.success, false);
+  assert.equal(missing.value, null);
+  assert.ok(missing.errors.length > 0);
 });

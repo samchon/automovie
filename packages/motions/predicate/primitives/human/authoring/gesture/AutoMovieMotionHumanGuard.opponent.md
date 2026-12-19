@@ -10,4 +10,4 @@ Constructs the literal surfacePatch target with a none-face descriptor and zero 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanGuard.opponent` keeps its promise: Returns a surfacePatch frame target for a virtual opponent at the given height line and range; the compiler places it relative to the performer. No dedicated valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanGuard.opponent declares: Places a virtual opponent as a surface-patch frame target at the authored height line and range, using the middle line at the blow's own range when absent. The public SDK test packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGuard.test.ts ("opponent places a surface patch on a virtual target and keeps the authored line and range") calls opponent with defaults and with line "high" and range 0.6, checks each is a fresh surfacePatch with zero offset placement and virtual centre kind none, and checks the authored line and range are carried or absent as supplied.

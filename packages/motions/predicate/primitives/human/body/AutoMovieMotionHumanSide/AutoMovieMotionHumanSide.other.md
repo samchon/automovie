@@ -10,4 +10,4 @@ AutoMovieMotionHumanSide.other calls compiler-shared oppositeHumanSide, a two-br
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanSide.other declares: Returns the opposite anatomical side through src/internal/body-kinematics/oppositeHumanSide.ts#oppositeHumanSide, swapping left and right labels for mirrored outcomes. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanSide.other declares: Returns the opposite anatomical side through src/internal/body-kinematics/oppositeHumanSide.ts#oppositeHumanSide, swapping left and right labels for mirrored outcomes. The public SDK test packages/motions/src/primitives/human/body/AutoMovieMotionHumanSide.test.ts ("other swaps a side with its opposite and is an involution") calls other on both sides, checks left maps to right and right maps to left, and checks applying other twice returns the original side.

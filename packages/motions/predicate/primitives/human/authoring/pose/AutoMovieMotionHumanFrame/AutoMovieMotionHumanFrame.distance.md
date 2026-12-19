@@ -10,4 +10,4 @@ AutoMovieMotionHumanFrame.distance sends the measure and share to the frame comp
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanFrame.distance declares: Converts a stature, hand or arm share to metres through src/compiler/AutoMovieMotionFrameCompiler.ts#AutoMovieMotionFrameCompiler.compile distance on the occurrence; the Motion compiler reads the entered body. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanFrame.distance declares: Converts a stature, hand or arm share to metres through AutoMovieMotionFrameCompiler.compile distance on the occurrence; the Motion compiler reads the entered body. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanFrame.test.ts ("distance and armOffset scale body lengths and mirror the lateral offset by side") calls distance on a fixture body, checks stature at share 1 equals body.measure.stature and halves with share, checks arm and hand lengths stay positive, and checks doubling each share doubles its measured length.

@@ -10,4 +10,4 @@ AutoMovieMotionHumanFrame.prepareLevel delegates the target to the frame compile
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanFrame.prepareLevel declares: Prepares a reader asking whether a target's +Y points straight up within the film angle refinement through src/compiler/AutoMovieMotionFrameCompiler.ts#AutoMovieMotionFrameCompiler.compile level; the Motion compiler evaluates the target. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanFrame.prepareLevel declares: Prepares a reader asking whether a target's +Y points straight up within the film angle refinement through AutoMovieMotionFrameCompiler.compile level. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanFrame.test.ts ("prepareDistance, prepareLevel, prepareFace and prepareRelative read frames at seconds") prepares level tests for a world frame tilted slightly and one tilted beyond twice REFINEMENT_ANGLE, and checks the reader returns true inside the tolerance and false beyond it.

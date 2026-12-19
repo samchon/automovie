@@ -10,4 +10,4 @@ AutoMovieMotionHumanMeasure.prepareJoint calls AutoMovieMotionBodyCompiler.compi
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanMeasure.prepareJoint declares: Prepares the rest-position reader of the hips or named joint through src/compiler/AutoMovieMotionBodyCompiler.ts#AutoMovieMotionBodyCompiler.compile for the joint query on the body's rest source. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanMeasure.prepareJoint declares: Prepares the rest-position reader of the hips or named joint through AutoMovieMotionBodyCompiler.compile for the joint query on the body's rest source. The public SDK test packages/motions/src/primitives/human/body/AutoMovieMotionHumanMeasure.test.ts ("prepareJoint places the hips and a named joint from the root and attitude alone") calls prepareJoint for hips and head on a fixture body, checks each result equals the posture root plus the rotated rest offset at a placed and rotated posture, and checks authored joint angles leave the result unchanged.

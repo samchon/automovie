@@ -10,4 +10,4 @@ AutoMovieMotionHumanFrame.surfacePatch copies its props into the literal surface
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanFrame.surfacePatch declares: Returns the IAutoMovieMotionFrameTargetSurfacePatch declaration { type: "surfacePatch", ...props } with the caller's surface and placement; the Motion compiler evaluates the patch. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanFrame.surfacePatch declares: Returns the IAutoMovieMotionFrameTargetSurfacePatch declaration { type: "surfacePatch", ...props } with the caller's surface and placement. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanFrame.test.ts ("surfacePatch carries the caller's surface placement and of frame") calls surfacePatch with a site target and offset placement, checks the returned declaration has type surfacePatch, preserves of and placement, and is a fresh object.

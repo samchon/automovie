@@ -10,4 +10,4 @@ Returns the literal stance side-rule object with the given foot unchanged, perfo
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanGuard.stance` keeps its promise: Returns a side rule naming the stance foot; the compiler resolves which side the rule denotes for the entered performer. No dedicated valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanGuard.stance declares: Names a lead or rear foot as a stance side rule. The public SDK test packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGuard.test.ts ("stance names the lead or rear foot as a stance side rule") calls stance for lead and rear, checks each returns a fresh { type: "stance", foot } declaration carrying that foot.

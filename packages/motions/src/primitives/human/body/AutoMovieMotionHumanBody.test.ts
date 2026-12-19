@@ -1,12 +1,89 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreKinematics } from "@automovie/core";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMoviePose } from "@automovie/interface";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreDefaultHumanoidRom,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
+import type {
+  IAutoMovieBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { humanFixture } from "../../../internal/test/human/fixtures/humanFixture";
 import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../internal/test/motions/motionActionContext";
+import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
 import { AutoMovieMotionHumanPose } from "../authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanBody } from "./AutoMovieMotionHumanBody";
+
+test("create and createResult prepare a body from a canonical rig and carry supplied identity", async (): Promise<void> => {
+  const rig = humanFixture.rig("m-average");
+  const created: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
+    rig.skeleton,
+    rig.profile,
+    rig.anthropometry,
+    "female",
+  );
+  const result: IAutoMovieMotionHumanBody = requireMotionValue(
+    AutoMovieMotionHumanBody.createResult(rig.skeleton, rig.profile, rig.anthropometry, "female"),
+  );
+  assert.equal(created.sex, "female");
+  assert.equal(result.sex, "female");
+  assert.equal(created.skeleton.bones.length, rig.skeleton.bones.length);
+  assert.equal(Object.keys(created.measure).length, Object.keys(result.measure).length);
+  for (const key of Object.keys(created.measure) as (keyof typeof created.measure)[])
+    assert.ok(Math.abs(created.measure[key] - result.measure[key]) < 1e-12, key);
+  assert.ok(created.colliders.segments.length > 0);
+  assert.ok(Object.values(created.rest).some((point) => point !== undefined));
+  const again: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
+    rig.skeleton,
+    rig.profile,
+    rig.anthropometry,
+    "female",
+  );
+  assert.notEqual(created, again);
+  for (const bone of ["hips", "head", "leftHand"] as const)
+    assert.ok(
+      Math.abs(again.rest[AutoMovieCoreBoneIndex[bone]]!.y - created.rest[AutoMovieCoreBoneIndex[bone]]!.y) < 1e-12,
+      bone,
+    );
+});
+
+test("createResult refuses unreachable shoulder abduction and create throws its reason", (): void => {
+  const rig = humanFixture.rig("m-average");
+  const skeleton: IAutoMovieSkeleton = {
+    ...rig.skeleton,
+    bones: rig.skeleton.bones.map(
+      (bone): IAutoMovieBone =>
+        bone.bone === "leftUpperArm"
+          ? {
+              ...bone,
+              constraint: {
+                ...(bone.constraint ?? AutoMovieCoreDefaultHumanoidRom.leftUpperArm!),
+                abduction: null,
+                swingDeg: null,
+                swingTwist: null,
+              },
+            }
+          : bone,
+    ),
+  };
+  const refused: ReturnType<typeof AutoMovieMotionHumanBody.createResult> =
+    AutoMovieMotionHumanBody.createResult(skeleton, rig.profile, rig.anthropometry);
+  assert.equal(refused.success, false);
+  assert.equal(refused.value, null);
+  assert.equal(refused.errors[0]?.kind, "base");
+  assert.equal(refused.errors[0]?.axis, "leftUpperArm.abduction");
+  assert.throws(
+    () => AutoMovieMotionHumanBody.create(skeleton, rig.profile, rig.anthropometry),
+    (error: unknown): boolean =>
+      error instanceof RangeError && error.message === refused.errors[0]?.reason,
+  );
+});
 
 test("a narrowed body holds a joint inside its narrowed range and leaves the rest free", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

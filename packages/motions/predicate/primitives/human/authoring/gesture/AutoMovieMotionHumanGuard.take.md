@@ -10,4 +10,4 @@ Delegates to declareGuardStance, which only builds proportional footfall targets
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanGuard.take` keeps its promise: Returns the footwork, pose and trunk-turn operand declarations for taking a fighting stance; the compiler solves feet, posture and contacts. No dedicated valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanGuard.take declares: Returns the feet, head and trunk operands taking and holding the fighting stance for the authored lead and facing. The public SDK test packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGuard.test.ts ("take returns footwork, a chin tuck and a trunk turn in order for the authored lead and facing") calls take for right and left leads, checks three operands in order: a footwork step list moving left then right with proportional stance targets toward the authored facing, an add operation with neck angles, and a righting trunk turn whose yaw changes with the lead, and checks repeated calls match.

@@ -10,4 +10,4 @@ AutoMovieMotionHumanFrame.heading calls humanFrameHeading, an input-only angle c
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanFrame.heading declares: Returns the floor heading of a rotation by calling src/internal/reference-frames/humanFrameHeading.ts#humanFrameHeading, which projects its +Z axis with AutoMovieCoreQuaternion.rotateVector; no occurrence is read. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanFrame.heading declares: Returns the floor heading of a rotation by calling src/internal/reference-frames/humanFrameHeading.ts#humanFrameHeading, which projects its +Z axis with AutoMovieCoreQuaternion.rotateVector; no occurrence is read. The public SDK test packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanFrame.test.ts ("floor converts world and local points and heading projects the forward axis") calls heading on identity, positive and negative yaw rotations and a pitched rotation, checks 0, 90, -45 and 0 degrees respectively.
