@@ -154,4 +154,16 @@ describe("a lift of the stock elevator", (): void => {
     assert.ok(paths.some((path) => path.endsWith("gap")), paths.join(", "));
     assert.ok(paths.length >= 2, paths.join(", "));
   });
+
+  test("refuses an impossible car and builds nothing", (): void => {
+    const result = AutoMovieArchetypeEnvironment.lift({
+      stops: { lobby: 0, roof: 8, deck: 4 },
+      rest: { stop: "roof", doors: "open" },
+      gap: 0.05,
+      landingDepth: 1.5,
+      car: { door: -1 } as never,
+    });
+    assert.ok(!result.success);
+    assert.ok(result.errors.length > 0);
+  });
 });

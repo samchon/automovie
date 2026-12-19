@@ -324,3 +324,56 @@ describe("the trees of a wood, each its own", (): void => {
     }
   });
 });
+
+describe("one terrain name shared by a path, trees, a wood and an amenity", (): void => {
+  test("publishes each feature under its own kind with one shared name", (): void => {
+    const recipe: IAutoMovieTerrainRecipe = {
+      size: { width: 40, depth: 40 },
+      relief: { kind: "level" },
+      paths: {
+        copse: {
+          points: [
+            { type: "local", x: 2, z: 34 },
+            { type: "local", x: 38, z: 34 },
+          ],
+          width: 2,
+        },
+      },
+      trees: { copse: { center: { x: 32, z: 8 }, radius: 5, count: 2 } },
+      woods: {
+        copse: {
+          outline: box(2, 2, 12, 12),
+          spacing: 3,
+        },
+      },
+      amenities: { copse: { x: 26, z: 26 } },
+    };
+    const place = compile(recipe, 3);
+    const anchors = Object.keys(place.anchors);
+    for (const id of ["paths/copse/start", "paths/copse/end", "amenities/copse"])
+      assert.ok(anchors.includes(`land/${id}`), anchors.join(", "));
+    assert.deepEqual(
+      place.runtime.world.instanceSets.map(({ id }) => id),
+      ["yard/land/trees/copse", "yard/land/woods/copse"],
+    );
+  });
+
+  test("grades a pad at its height, with its shoulder and slope options changing the falloff", (): void => {
+    const recipe = (pad: IAutoMovieTerrainRecipe.IPad): IAutoMovieTerrainRecipe => ({
+      size: { width: 40, depth: 40 },
+      relief: { kind: "level" },
+      pads: { yard: pad },
+    });
+    const heightAt = (pad: IAutoMovieTerrainRecipe.IPad, x: number) => {
+      const place = compile(recipe(pad));
+      return AutoMovieCoreSpace.prepareHeightAt(place.stage.space!)(x, 20)!;
+    };
+    const pad = { height: 0.5, outline: box(18, 18, 4, 4) };
+    assert.ok(nclose(heightAt(pad, 20), 0.5, 1e-6), "pad centre at its height");
+    const wide = { ...pad, shoulder: 4, slope: 4 };
+    assert.ok(
+      heightAt(wide, 23.5) > heightAt(pad, 23.5),
+      "a wider shoulder carries the grade farther out",
+    );
+  });
+});

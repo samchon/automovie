@@ -99,4 +99,30 @@ describe("a tracked ride with the coaster car", (): void => {
       JSON.stringify(errors),
     );
   });
+
+  test("anchors the carrier, its seat and each stop along a longer track", (): void => {
+    const place = compile(
+      declare({
+        path: {
+          points: [
+            { x: 0, y: 0, z: 0 },
+            { x: 0, y: 0, z: 30 },
+          ],
+          join: "straight",
+        },
+        rest: 5,
+        stops: { entry: 5, exit: 25 },
+      }),
+    );
+    for (const id of [
+      "stops/entry",
+      "stops/exit",
+      "carrier",
+      "carrier/seat",
+    ])
+      assert.ok(
+        place.anchors[`ride/${id}`] !== undefined,
+        `ride/${id} in ${Object.keys(place.anchors).join(", ")}`,
+      );
+  });
 });

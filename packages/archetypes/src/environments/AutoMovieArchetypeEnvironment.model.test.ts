@@ -5,10 +5,10 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
-import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
-import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
+import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
+import { AutoMovieArchetypeEnvironmentRide } from "./AutoMovieArchetypeEnvironmentRide";
+import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 
 const DECLARATION: IAutoMovieModelDeclaration = {
   name: "box",
@@ -36,7 +36,7 @@ function declared(id: string): IAutoMovieEnvironmentModelSourceDeclared {
   };
 }
 
-describe("declareEnvironmentModel", (): void => {
+describe("AutoMovieArchetypeEnvironment.model", (): void => {
   test("passes a declared source through and shares its compiled model across entries", (): void => {
     const one = declared("first");
     const two = declared("second");
@@ -48,7 +48,6 @@ describe("declareEnvironmentModel", (): void => {
     );
     assert.deepEqual(first.model, one);
     assert.deepEqual(second.model, two);
-
     const place = requireArchetypeFixture(
       AutoMovieArchetypeEnvironment.create({
         id: "site",
@@ -100,5 +99,23 @@ describe("declareEnvironmentModel", (): void => {
       }),
     );
     assert.deepEqual(ride.cars[0]?.model, source);
+  });
+
+  test("refuses a scaled authored anchor by its path", (): void => {
+    const result = AutoMovieArchetypeEnvironment.model({
+      model: declared("scaled"),
+      anchors: {
+        top: {
+          translation: { x: 0, y: 1, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 2, y: 1, z: 1 },
+        },
+      },
+    });
+    assert.ok(!result.success);
+    assert.ok(
+      result.errors.some(({ path }) => path.includes("anchors.top")),
+      JSON.stringify(result.errors),
+    );
   });
 });

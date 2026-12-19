@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { qclose, vclose } from "@automovie/config";
+import { nclose, qclose, vclose } from "@automovie/config";
 import {
   AutoMovieCoreArchitecture,
   AutoMovieCoreBuiltEnvironment,
@@ -382,6 +382,132 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
       );
     });
   }
+
+  test("refuses a door family option and a turn past the hinge", (): void => {
+    const base = {
+      type: "levels" as const,
+      levels: [
+        {
+          id: "ground",
+          rooms: {
+            hall: {
+              type: "rectangle" as const,
+              value: { x: 0, z: 0, width: 6, depth: 4 },
+            },
+          },
+          openings: [
+            {
+              id: "door",
+              kind: "door" as const,
+              between: { from: "hall", to: null },
+              edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } },
+            },
+          ],
+        },
+      ],
+    };
+    const family = AutoMovieArchetypeEnvironment.building({
+      ...base,
+      levels: [
+        {
+          ...base.levels[0]!,
+          openings: [
+            {
+              ...base.levels[0]!.openings[0]!,
+              door: { hardware: "lever", latchTurn: -1 },
+            },
+          ],
+        },
+      ],
+    }, 5);
+    assert.ok(!family.success);
+    assert.ok(
+      family.errors.some(({ archetype }) => archetype === "door"),
+      JSON.stringify(family.errors),
+    );
+    const far = compose([
+      {
+        id: "house",
+        content: declare({
+          ...base,
+          levels: [
+            {
+              ...base.levels[0]!,
+              openings: [
+                { ...base.levels[0]!.openings[0]!, open: 179 },
+              ],
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.ok(!far.success);
+    assert.match(
+      far.errors[0]!.path,
+      /^entries\.house\.content\.levels\.ground\.openings\.door\./,
+    );
+  });
+
+  test("keeps a polygon footprint's hole and stands an exterior as one closed mass", (): void => {
+    const ring = (low: number, high: number) => [
+      { x: low, z: low },
+      { x: high, z: low },
+      { x: high, z: high },
+      { x: low, z: high },
+    ];
+    const content = declare({
+      type: "exterior",
+      footprint: {
+        type: "polygon",
+        value: { vertices: ring(0, 9), holes: [ring(3, 6)] },
+      },
+      height: 7,
+    });
+    const placed = compose([{ id: "house", content }]);
+    assert.ok(placed.success, placed.success ? "" : JSON.stringify(placed.errors));
+    assert.deepEqual(
+      placed.value.stage.set.map(({ node }) => node),
+      ["town/house/facade"],
+    );
+  });
+
+  test("stands a window anchor on its wall at the stated offset", (): void => {
+    const office = {
+      type: "levels" as const,
+      levels: [
+        {
+          id: "ground",
+          rooms: {
+            office: {
+              type: "rectangle" as const,
+              value: { x: 6, z: 1, width: 3, depth: 2 },
+            },
+          },
+          openings: [
+            {
+              id: "view",
+              kind: "window" as const,
+              between: { from: "office", to: null },
+              edge: { from: { x: 9, z: 1 }, to: { x: 9, z: 3 } },
+              offset: 0.25,
+              width: 1,
+              height: 1.2,
+              sill: 0.9,
+            },
+          ],
+        },
+      ],
+    };
+    const placed = compose([{ id: "house", content: declare(office) }]);
+    assert.ok(placed.success, placed.success ? "" : JSON.stringify(placed.errors));
+    const view = placed.value.anchors["house/ground/view"]!.translation;
+    assert.ok(
+      nclose(view.x, 9, 1e-9) &&
+        nclose(view.y, 0.9, 1e-9) &&
+        nclose(view.z, 1.75, 1e-9),
+      JSON.stringify(view),
+    );
+  });
 
   test("admits an exterior block turned about the vertical", (): void => {
     const turned = compose([

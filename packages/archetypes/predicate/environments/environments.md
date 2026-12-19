@@ -8,6 +8,8 @@
 
 The `AutoMovieArchetypeEnvironment.create` path reaches only the genuine `AutoMovieCoreEnvironmentCompiler.compile` service; no helper hides a moved calculation, local solver or cache.
 
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironment.create` forwards a list of entries to the Environment compiler and returns the admitted environment; `AutoMovieArchetypeEnvironment.building.test.ts`'s "states a valid built environment", `AutoMovieArchetypeEnvironment.passage.test.ts`'s "spans two landings as a deck, a slope or steps", `AutoMovieArchetypeEnvironmentLift.test.ts`'s lift travel and landing tests, and `AutoMovieArchetypeEnvironment.model.test.ts`'s "passes a declared source through and shares its compiled model across entries" exercise the assembled public entry, while `AutoMovieArchetypeEnvironment.test.ts` checks its station views.
+
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.building
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary Layout data only in the building module declaration.
@@ -17,6 +19,8 @@ The `AutoMovieArchetypeEnvironment.create` path reaches only the genuine `AutoMo
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation Only genuine compiler services are reached for a building.
 
 The `declareEnvironmentBuilding` path for `AutoMovieArchetypeEnvironment.building` reaches only the genuine Environment compiler for layout and the model compiler for door declarations; no helper hides a moved calculation, local solver or cache.
+
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironment.building` declares the levels, rooms, openings, stairs and exterior mass for the compiler; `AutoMovieArchetypeEnvironment.building.test.ts` checks the open and closed leaf sweeps, window cut from its sill, threshold walking and room joins, refuses impossible openings and turns past the hinge by name, keeps a polygon hole, stands an exterior as one closed mass and admits a turned block, and `AutoMovieArchetypeEnvironment.route.test.ts` plans through the stock building.
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.lift
 
@@ -28,6 +32,8 @@ The `declareEnvironmentBuilding` path for `AutoMovieArchetypeEnvironment.buildin
 
 The `declareEnvironmentLift` path for `AutoMovieArchetypeEnvironment.lift` reaches only the genuine Environment compiler for layout and the model compiler through the elevator family declarations; stop-height validation is left to the Environment compiler and no helper hides a calculation.
 
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironment.lift` declares stop, rest, gap, landing, shaft and door data for the elevator car; `AutoMovieArchetypeEnvironmentLift.test.ts` checks one door set per stop, middle landing fractions, only the rest stop's doors held open, sills on the shaft axis with approach along the turned +Z, gaps under the car leaf's depth and stops closer than a doorway, reported together, and an impossible car refused without building.
+
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.passage
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary Layout data only in the passage module declaration.
@@ -37,6 +43,8 @@ The `declareEnvironmentLift` path for `AutoMovieArchetypeEnvironment.lift` reach
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation Only genuine compiler services are reached for a passage.
 
 The `declareEnvironmentPassage` path for `AutoMovieArchetypeEnvironment.passage` only maps authored endpoints and dimensions to layout data; no helper hides a calculation, and the Environment compiler computes every span result.
+
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironment.passage` declares endpoints, fitted ends, span form, width, headroom and finish; `AutoMovieArchetypeEnvironment.passage.test.ts` checks the deck, slope and steps span, 2-to-`AutoMovieArchetypeStairs.STEPS` flight counts and refusal of others with that range, square opening meetings with oblique approach refusal, slope limit admission, plain and opening anchor landing, and refusal of an opening end whose anchor is no opening.
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.model
 
@@ -48,6 +56,8 @@ The `declareEnvironmentPassage` path for `AutoMovieArchetypeEnvironment.passage`
 
 The `declareEnvironmentModel` path for `AutoMovieArchetypeEnvironment.model` only admits unit-scale anchors through `declareRigidFrame` and copies declaration data; no helper hides a calculation, and the Environment compiler is the sole placement path.
 
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironment.model` passes a declared model source or authored anchor data to the compiler; `AutoMovieArchetypeEnvironment.model.test.ts` checks that a shared source compiles once across entries, that a prop, furnished piece and ride car keep their declared source, and that a scaled authored anchor is refused by its path.
+
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.terrain
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary Layout data only in the terrain module declaration.
@@ -57,6 +67,8 @@ The `declareEnvironmentModel` path for `AutoMovieArchetypeEnvironment.model` onl
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation Only genuine compiler services are reached for terrain.
 
 The `declareEnvironmentTerrain` path for `AutoMovieArchetypeEnvironment.terrain` reaches only genuine services: the Environment compiler for terrain layout, the model compiler through tree declarations, `AutoMovieCoreRandom.deriveNumericSeed` via `deriveArchetypeSeed` for per-planting seeds, and `AutoMovieCoreMath.linearColorToSrgbHex` for finish color conversion.
+
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironment.terrain` declares extent, relief, pads, paths, water, regions, holes, amenities and planting records; `AutoMovieArchetypeEnvironmentTerrain.test.ts` checks ground and path walking, route width and grounded ends, point sampling and water refusal, conflicting heights and steep ways refused by name, tree placement, species, seed repeat and capacity, every tree's bands, clearing and lean, shared names, and pad grading with shoulder and slope options.
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.prop
 
@@ -68,6 +80,8 @@ The `declareEnvironmentTerrain` path for `AutoMovieArchetypeEnvironment.terrain`
 
 The `createEnvironmentProp` path for `AutoMovieArchetypeEnvironmentFurnishing.prop` only reads the supplied model or model source and copies prop data; no helper hides a calculation, and the Environment compiler computes every staged result.
 
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironmentFurnishing.prop` declares a model source and its prop claims without layout; `AutoMovieArchetypeEnvironment.model.test.ts` checks a declared source kept on a prop and on a furnished piece, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks that a prop publishes each model affordance as an anchor under its occurrence and leaves unstated articulation null.
+
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.cafeKit
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary Layout data only in the cafe-kit module declaration.
@@ -77,6 +91,8 @@ The `createEnvironmentProp` path for `AutoMovieArchetypeEnvironmentFurnishing.pr
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation Only genuine compiler services are reached for the cafe kit.
 
 The `createCafeKit` path for `AutoMovieArchetypeEnvironmentFurnishing.cafeKit` reaches only the model compiler through table and seat declarations plus the Environment compiler for layout and `AutoMovieCoreModelCompiler.fits` admissions in `declareFurnishing`; no helper hides a calculation.
+
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironmentFurnishing.cafeKit` declares the room size, counter, tables, chairs and repeated rows for the compiler; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` checks the kit's documented roles, compiler furnishing, refusals of sizeless rooms or gaps, override range and capacity naming the fitting table count, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks the counter on -z, each chair's front against its table, group approach clearance and capacity refusal.
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.officeKit
 
@@ -88,6 +104,8 @@ The `createCafeKit` path for `AutoMovieArchetypeEnvironmentFurnishing.cafeKit` r
 
 The `createOfficeKit` path for `AutoMovieArchetypeEnvironmentFurnishing.officeKit` reaches only the model compiler through table, seat and storage declarations plus the Environment compiler for layout and `AutoMovieCoreModelCompiler.fits` admissions in `declareFurnishing`; no helper hides a calculation.
 
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironmentFurnishing.officeKit` declares the room, filing cabinet, bookcase, desks and chairs; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` checks its roles, compiler furnishing and refusals, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks each chair facing its desk, the filing cabinet's clear floor holding no chair, wall placement and refusal of too many desks.
+
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.bedroomKit
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary Layout data only in the bedroom-kit module declaration.
@@ -97,6 +115,8 @@ The `createOfficeKit` path for `AutoMovieArchetypeEnvironmentFurnishing.officeKi
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation Only genuine compiler services are reached for the bedroom kit.
 
 The `createBedroomKit` path for `AutoMovieArchetypeEnvironmentFurnishing.bedroomKit` reaches only the model compiler through bed and storage declarations, `AutoMovieCoreModelCompiler.fits` for parameter admission, and the Environment compiler for layout; no helper hides a calculation.
+
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironmentFurnishing.bedroomKit` declares the bed, wardrobe, chest and their wall relations and clearances; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` checks the roles, furnishing and refusals, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks the bed's head centred on -z, wardrobe then chest on +z with `chestGap`, the bed-width capacity boundary and its refusal.
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom
 
@@ -108,6 +128,8 @@ The `createBedroomKit` path for `AutoMovieArchetypeEnvironmentFurnishing.bedroom
 
 The `createFurnishedRoom` path for `AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom` reaches the genuine `AutoMovieCoreEnvironmentCompiler.checkRelations` service for active relations and `AutoMovieCoreModelCompiler.fits` for dimension and row admission; `declareFurnishing` only maps relations, clearances, overrides and rows to layout data and hides no check or calculation.
 
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom` declares named pieces, relations, clearances, overrides and kept-clear areas; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` checks kept relations and clearances, refused intrusions and out-of-range overrides, a quarter-turned room carrying its furniture, override clearance origins and unknown piece names, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks the room meeting all four walls inward.
+
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.gymKit
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary Layout data only in the gym-kit module declaration.
@@ -117,6 +139,8 @@ The `createFurnishedRoom` path for `AutoMovieArchetypeEnvironmentFurnishing.furn
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation Only genuine compiler services are reached for the gym kit.
 
 The `createGymKit` path for `AutoMovieArchetypeEnvironmentFurnishing.gymKit` reaches only the model compiler through load-model declarations plus the Environment compiler for layout and `AutoMovieCoreModelCompiler.fits` admissions in `declareFurnishing`; no helper hides a calculation.
+
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironmentFurnishing.gymKit` declares repeated bench and dumbbell station rows; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` checks the kit's roles, furnishing and refusals, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks a dumbbell on each side of the bench on the floor and refusal of more stations than fit.
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.kitchenKit
 
@@ -128,6 +152,8 @@ The `createGymKit` path for `AutoMovieArchetypeEnvironmentFurnishing.gymKit` rea
 
 The `createKitchenKit` path for `AutoMovieArchetypeEnvironmentFurnishing.kitchenKit` reaches only the model compiler through appliance and table declarations plus the Environment compiler for layout and `AutoMovieCoreModelCompiler.fits` admissions in `declareFurnishing`; no helper hides a calculation.
 
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironmentFurnishing.kitchenKit` declares the refrigerator, counters, range and work-aisle clearances; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` checks one or two cooks accepted and any other count refused, the roles, furnishing and refusals, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks the range top level with its counters across seeds and the work-aisle cook capacity boundary.
+
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary Layout data only in the living-room-kit module declaration.
@@ -137,6 +163,8 @@ The `createKitchenKit` path for `AutoMovieArchetypeEnvironmentFurnishing.kitchen
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation Only genuine compiler services are reached for the living-room kit.
 
 The `createLivingRoomKit` path for `AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit` reaches only the model compiler through seat, table and storage declarations, `AutoMovieCoreModelCompiler.fits` for parameter admission, and the Environment compiler for layout; no helper hides a calculation.
+
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit` declares the sofa, coffee table, armchairs and bookcase with wall and beside relations; `AutoMovieArchetypeEnvironmentFurnishing.test.ts` checks the roles, compiler furnishing including both armchairs about the table, refusals and override isolation, and `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` checks the bookcase centred on -x, both table gaps, sofa reseeding and armchair spacing.
 
 # src/environments/AutoMovieArchetypeEnvironmentRide.ts#AutoMovieArchetypeEnvironmentRide.coasterCar
 
@@ -148,6 +176,8 @@ The `createLivingRoomKit` path for `AutoMovieArchetypeEnvironmentFurnishing.livi
 
 The `coasterCarEnvironmentRideArchetype` path for `AutoMovieArchetypeEnvironmentRide.coasterCar` only assembles the car declaration and calls genuine model-compiler draw and compile services; no compiler-owned calculation is hidden locally.
 
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironmentRide.coasterCar` builds the ride's coaster car model used by a tracked ride; `AutoMovieArchetypeEnvironmentRide.test.ts` reads its boarding surface threshold to anchor a stop at the held car, checks refusal of a missing boarding surface, and check station anchors on a longer track.
+
 # src/environments/AutoMovieArchetypeEnvironmentRide.ts#AutoMovieArchetypeEnvironmentRide.trackedRide
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary Layout data only in the tracked-ride module declaration.
@@ -157,3 +187,5 @@ The `coasterCarEnvironmentRideArchetype` path for `AutoMovieArchetypeEnvironment
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation Only genuine compiler services are reached for a tracked ride.
 
 The `declareEnvironmentRide` path for `AutoMovieArchetypeEnvironmentRide.trackedRide` only copies the authored path, car, stops and layout defaults into layout data; the Environment compiler is the sole path that computes placement, rails, platforms and support, and no helper hides a calculation.
+
+## @evidence .agents/skills/contracts/environments.md#feature-promise-test `AutoMovieArchetypeEnvironmentRide.trackedRide` declares a path, car model source, rest distance, stops, rail defaults, platforms and finish; `AutoMovieArchetypeEnvironmentRide.test.ts` checks rest placement along the path, stop anchors at the held car's boarding threshold, one platform per stop, refusal of a missing boarding surface, and carrier, seat and stop anchors on a longer track.

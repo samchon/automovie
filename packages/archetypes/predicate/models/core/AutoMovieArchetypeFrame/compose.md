@@ -1,9 +1,7 @@
 # src/models/core/AutoMovieArchetypeFrame.ts#AutoMovieArchetypeFrame.compose
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+## @evidence .agents/skills/contracts/models.md#feature-promise-test `AutoMovieArchetypeFrame.compose` expresses a child frame in its parent's rotated and translated space while keeping the child's scale; `AutoMovieArchetypeFrame.test.ts` checks the composed origin and preserved scale of the child.
 
-Delegates parent-child frame composition to `AutoMovieCoreTransform.compose`.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary Delegates parent-child frame composition to `AutoMovieCoreTransform.compose`.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-The method only forwards the two frames to the core transform service.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The method only forwards the two frames to the core transform service.
