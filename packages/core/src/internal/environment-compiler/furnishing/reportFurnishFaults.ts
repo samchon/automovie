@@ -14,14 +14,13 @@ import { findFurnishFaults } from "./findFurnishFaults";
  * A piece that states its own origin learns where it may go, as
  * `claimFurnishingRect` of automovie `aae68a6b2c` (`room-furnishing`) tells it:
  * the range of each coordinate that leaves a rectangular room, and otherwise the
- * nearest clear origin. As there, a finding on a stated origin names the field
- * the author wrote it in, such as `overrides.<role>` and `overrides.<role>.x`.
+ * nearest clear origin.
  *
  * @param placed The piece.
  * @param others The pieces that stand already.
  * @param floor The room's floor.
- * @param stated Where the content states the piece's parts, whether it states
- *   the origin itself, and the author's field for that origin.
+ * @param stated Where the content states the piece's parts, and whether it
+ *   states the origin itself.
  * @param report Takes the findings.
  */
 export function reportFurnishFaults(
@@ -31,7 +30,6 @@ export function reportFurnishFaults(
   stated: {
     path: (part: string) => string;
     origin: boolean;
-    axis?: string;
   },
   report: (finding: IEnvironmentFinding) => void,
 ): void {
@@ -52,12 +50,9 @@ export function reportFurnishFaults(
       continue;
     }
     fix ??= stated.origin ? advise() : "move one of them or take a larger room";
-    const path: string = stated.path(part);
     report({
       kind: "site",
-      axis:
-        part === "relation" && stated.axis !== undefined ? stated.axis : path,
-      path,
+      axis: stated.path(part),
       value,
       reason,
       fix,
@@ -93,11 +88,7 @@ export function reportFurnishFaults(
       )
         report({
           kind: "site",
-          axis:
-            stated.axis === undefined
-              ? `${stated.path("relation")}.at.${name}`
-              : `${stated.axis}.${name}`,
-          path: `${stated.path("relation")}.at.${name}`,
+          axis: `${stated.path("relation")}.at.${name}`,
           value,
           reason,
           fix: fits

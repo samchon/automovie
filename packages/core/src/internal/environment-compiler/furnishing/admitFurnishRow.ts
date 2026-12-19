@@ -3,22 +3,24 @@ import type { IAutoMovieEnvironmentPieceRow } from "@automovie/interface";
 import type { IEnvironmentDraftContext } from "../IEnvironmentDraftContext";
 import type { IEnvironmentFinding } from "../IEnvironmentFinding";
 import { admitEnvironmentNumber } from "../admitEnvironmentNumber";
+import type { IFurnishMove } from "./IFurnishMove";
 import type { IFurnishPlaced } from "./IFurnishPlaced";
 import type { IFurnishRow } from "./IFurnishRow";
 import type { IFurnishSet } from "./IFurnishSet";
 import { admitFurnishPieces } from "./admitFurnishPieces";
 import { findFurnishMeetings } from "./findFurnishMeetings";
-import { nameFurnishMember } from "./nameFurnishMember";
 import { placeFurnishSet } from "./placeFurnishSet";
 
 /**
  * Check a row and stand the pieces of one group in the group's own frame.
  *
  * @param row The row.
+ * @param moves Its pieces that overrides stand elsewhere, already checked.
  * @param context Reads the models and takes the findings.
  */
 export function admitFurnishRow(
   row: IAutoMovieEnvironmentPieceRow,
+  moves: readonly IFurnishMove[],
   context: IEnvironmentDraftContext,
 ): IFurnishRow | null {
   const path: string = `rows.${row.id}`;
@@ -27,7 +29,7 @@ export function admitFurnishRow(
     refused = true;
     context.report(finding);
   };
-  const counted: boolean = admitEnvironmentNumber(
+  admitEnvironmentNumber(
     `${path}.count`,
     row.count,
     { minimum: 1, maximum: null, unit: "", whole: true },
@@ -63,69 +65,6 @@ export function admitFurnishRow(
       fix: "name one of the group's pieces",
       feasible: { kind: "alternatives", values: names },
     });
-  const moved: Set<string> = new Set();
-  for (const [at, { number, piece, relation }] of (row.moves ?? []).entries()) {
-    const axis: string = `${path}.moves.${at}`;
-    if (counted)
-      admitEnvironmentNumber(
-        `${axis}.number`,
-        number,
-        { minimum: 1, maximum: row.count, unit: "", whole: true },
-        report,
-      );
-    const moveType: unknown = relation.type;
-    if (moveType !== "at") {
-      report({
-        kind: "parameter",
-        axis: `${axis}.relation.type`,
-        value: moveType,
-        reason: `"${String(moveType)}" is no move relation`,
-        fix: 'state an "at" relation',
-      });
-      continue;
-    }
-    if (relation.at === undefined) {
-      report({
-        kind: "parameter",
-        axis: `${axis}.relation.at`,
-        value: null,
-        reason: "the move states no point",
-        fix: "state its x and z",
-      });
-      continue;
-    }
-    for (const [name, value, minimum] of [
-      ["at.x", relation.at.x, null],
-      ["at.z", relation.at.z, null],
-      ["heading", relation.heading ?? 0, null],
-      ["elevation", relation.elevation ?? 0, 0],
-    ] as const)
-      admitEnvironmentNumber(
-        `${axis}.relation.${name}`,
-        value,
-        { minimum, maximum: null, unit: name === "heading" ? "deg" : "m" },
-        report,
-      );
-    const key: string = nameFurnishMember(row, number, piece);
-    if (!names.includes(piece))
-      report({
-        kind: "parameter",
-        axis: `${axis}.piece`,
-        value: piece,
-        reason: `the group has no piece "${piece}"`,
-        fix: "name one of the group's pieces",
-        feasible: { kind: "alternatives", values: names },
-      });
-    else if (moved.has(key))
-      report({
-        kind: "parameter",
-        axis,
-        value: key,
-        reason: `two moves place "${key}"`,
-        fix: "state one place for it",
-      });
-    moved.add(key);
-  }
   if (refused || set === null) return null;
   const group: IFurnishPlaced[] = placeFurnishSet(set, new Map(), report);
   for (const [at, piece] of group.entries())
@@ -140,5 +79,5 @@ export function admitFurnishRow(
         reason,
         fix: "move one of them in the group",
       });
-  return refused ? null : { stated: row, set, group };
+  return refused ? null : { stated: row, set, group, moves };
 }

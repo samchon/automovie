@@ -9,6 +9,7 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 
+import { AutoMovieCoreEnvironmentCompiler } from "../../../environment/AutoMovieCoreEnvironmentCompiler";
 import { compileEnvironment } from "../compileEnvironment";
 import { createEnvironmentMemory } from "../createEnvironmentMemory";
 
@@ -373,10 +374,10 @@ function building(
 }
 
 function refuse(content: IAutoMovieEnvironmentBuilding) {
-  const result = compileEnvironment(
-    { id: "yard", entries: [{ id: "house", content }] },
-    createEnvironmentMemory(),
-  );
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries: [{ id: "house", content }],
+  });
   assert.ok(!result.success);
   return result.errors;
 }

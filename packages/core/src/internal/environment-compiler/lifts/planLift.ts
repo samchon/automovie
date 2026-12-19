@@ -369,9 +369,11 @@ export function planLift(
         fix: "put the model's origin at the middle of the plate's back",
       });
     if (site === undefined || placed.includes(false)) return null;
-    // Midway between the doors and the wall's end, the share of 0.5 across the
-    // front return that `createElevatorArchetype` of automovie `aae68a6b2c`
-    // stated as an estimate (`ESTIMATES.across`); no source read places it.
+    // Midway between the doors and the front wall's end, as `landingPanelX =
+    // (shaftWidth + doorWidth) / 4` of pascalorg/editor `d1a23f1`
+    // (`packages/nodes/src/elevator/renderer.tsx`, MIT, Copyright (c) 2026
+    // Pascal Group Inc.) centres the landing call panel on the jamb between
+    // `doorWidth / 2` and `shaftWidth / 2`, the front wall's end there.
     const x: number | undefined =
       content.call.x ??
       (housing === null

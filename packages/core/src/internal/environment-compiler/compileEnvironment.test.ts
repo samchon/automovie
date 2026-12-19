@@ -451,10 +451,11 @@ function compile(
   entries: IAutoMovieEnvironmentEntry[],
   rest: Partial<IAutoMovieEnvironmentDeclaration> = {},
 ): IAutoMovieCompiledEnvironment {
-  const result = compileEnvironment(
-    { id: "yard", entries, ...rest },
-    createEnvironmentMemory(),
-  );
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries,
+    ...rest,
+  });
   if (!result.success)
     assert.fail(result.errors.map(({ reason }): string => reason).join("\n"));
   return result.value;
@@ -463,10 +464,10 @@ function compile(
 function refuse(
   entries: IAutoMovieEnvironmentEntry[],
 ): readonly IAutoMovieError[] {
-  const result = compileEnvironment(
-    { id: "yard", entries },
-    createEnvironmentMemory(),
-  );
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries,
+  });
   assert.ok(!result.success);
   return result.errors;
 }

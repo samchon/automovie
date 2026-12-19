@@ -17,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { modelRestExtent } from "../../model-rest-geometry/modelRestExtent";
+import { AutoMovieCoreEnvironmentCompiler } from "../../../environment/AutoMovieCoreEnvironmentCompiler";
 import { AutoMovieCoreSpace } from "../../../space/AutoMovieCoreSpace";
 import { buildEnvironmentSolid } from "../buildEnvironmentSolid";
 import { compileEnvironment } from "../compileEnvironment";
@@ -796,10 +797,10 @@ function extent(place: IAutoMovieCompiledEnvironment, element: string) {
 function compile(
   entries: IAutoMovieEnvironmentEntry[],
 ): IAutoMovieCompiledEnvironment {
-  const result = compileEnvironment(
-    { id: "yard", entries },
-    createEnvironmentMemory(),
-  );
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries,
+  });
   if (!result.success)
     assert.fail(
       result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
@@ -810,10 +811,10 @@ function compile(
 function refuse(
   entries: IAutoMovieEnvironmentEntry[],
 ): readonly IAutoMovieError[] {
-  const result = compileEnvironment(
-    { id: "yard", entries },
-    createEnvironmentMemory(),
-  );
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries,
+  });
   assert.ok(!result.success);
   return result.errors;
 }

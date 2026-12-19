@@ -50,7 +50,7 @@ export function placeFurnishPiece(
   walls: ReadonlyMap<string, IFurnishWall>,
   report: (finding: IEnvironmentFinding) => void,
 ): IFurnishPlaced | null {
-  const { box, bounds, path } = piece;
+  const { box, bounds, place } = piece;
   const lowest: number = bounds.min.y;
   /** A piece stands on the floor, or where its own frame holds it above that. */
   const raise = (elevation: number = Math.max(lowest, 0)): number =>
@@ -71,7 +71,7 @@ export function placeFurnishPiece(
       if (wall === undefined) {
         report({
           kind: "parameter",
-          axis: `${path}.relation.wall`,
+          axis: `${place}.wall`,
           value: relation.wall,
           reason: `the room has no edge "${relation.wall}"`,
           fix: "name one of its edges",
@@ -158,7 +158,7 @@ export function placeFurnishPiece(
         const label: string = `"${relation.piece}/${relation.site}"`;
         report({
           kind: "site",
-          axis: `${path}.relation`,
+          axis: place,
           value: margin,
           reason:
             margin === Number.NEGATIVE_INFINITY

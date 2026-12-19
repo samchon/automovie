@@ -16,8 +16,7 @@ import type {
 
 import { AutoMovieCoreMotionPath } from "../../../motion/trajectory/AutoMovieCoreMotionPath";
 import { AutoMovieCoreSpace } from "../../../space/AutoMovieCoreSpace";
-import { compileEnvironment } from "../compileEnvironment";
-import { createEnvironmentMemory } from "../createEnvironmentMemory";
+import { AutoMovieCoreEnvironmentCompiler } from "../../../environment/AutoMovieCoreEnvironmentCompiler";
 
 describe("draftEnvironmentRide", (): void => {
   it("stands cars and platforms on the path that motions read in the world", (): void => {
@@ -196,11 +195,11 @@ describe("draftEnvironmentRide", (): void => {
       const finish = { ...RAIL.finish, metallic };
       const content = ride({ rail: { ...RAIL, finish } });
       const snapshot = structuredClone(content);
-      const memory = createEnvironmentMemory();
-      const result = compileEnvironment(
-        { id: "yard", entries: [{ id: "coaster", content }] },
-        memory,
-      );
+      const prepared = AutoMovieCoreEnvironmentCompiler.prepare();
+      const result = prepared({
+        id: "yard",
+        entries: [{ id: "coaster", content }],
+      });
       assert.ok(!result.success);
       assert.equal(result.value, null);
       assert.deepEqual(content, snapshot);
@@ -215,13 +214,10 @@ describe("draftEnvironmentRide", (): void => {
         ),
         result.errors[0]!.reason,
       );
-      const valid = compileEnvironment(
-        {
-          id: "yard",
-          entries: [{ id: "coaster", content: ride({}) }],
-        },
-        memory,
-      );
+      const valid = prepared({
+        id: "yard",
+        entries: [{ id: "coaster", content: ride({}) }],
+      });
       assert.ok(valid.success, JSON.stringify(valid));
     }
     const station = refuse([
@@ -675,10 +671,10 @@ function at(
 function compile(
   entries: IAutoMovieEnvironmentEntry[],
 ): IAutoMovieCompiledEnvironment {
-  const result = compileEnvironment(
-    { id: "yard", entries },
-    createEnvironmentMemory(),
-  );
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries,
+  });
   if (!result.success)
     assert.fail(
       result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
@@ -689,10 +685,10 @@ function compile(
 function refuse(
   entries: IAutoMovieEnvironmentEntry[],
 ): readonly IAutoMovieError[] {
-  const result = compileEnvironment(
-    { id: "yard", entries },
-    createEnvironmentMemory(),
-  );
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries,
+  });
   assert.ok(!result.success);
   return result.errors;
 }

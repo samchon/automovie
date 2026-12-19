@@ -1,5 +1,4 @@
 import type { IAutoMovieEnvironmentPiece } from "./IAutoMovieEnvironmentPiece";
-import type { IAutoMovieEnvironmentPieceMove } from "./IAutoMovieEnvironmentPieceMove";
 
 /**
  * A group that stands many times in rows, such as a table with its chairs.
@@ -43,7 +42,4 @@ export interface IAutoMovieEnvironmentPieceRow {
    * name after the group's.
    */
   lead?: string;
-
-  /** Pieces of single groups that stand elsewhere in the room. */
-  moves?: readonly IAutoMovieEnvironmentPieceMove[];
 }

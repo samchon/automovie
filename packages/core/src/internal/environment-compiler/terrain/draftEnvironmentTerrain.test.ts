@@ -21,8 +21,7 @@ import type {
 
 import { AutoMovieCoreSpace } from "../../../space/AutoMovieCoreSpace";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
-import { compileEnvironment } from "../compileEnvironment";
-import { createEnvironmentMemory } from "../createEnvironmentMemory";
+import { AutoMovieCoreEnvironmentCompiler } from "../../../environment/AutoMovieCoreEnvironmentCompiler";
 import { TERRAIN_CELL_LIMIT } from "./TERRAIN_CELL_LIMIT";
 import { TERRAIN_PLANT_LIMIT } from "./TERRAIN_PLANT_LIMIT";
 
@@ -1537,10 +1536,11 @@ function compile(
   entries: IAutoMovieEnvironmentEntry[],
   seed?: number,
 ): IAutoMovieCompiledEnvironment {
-  const result = compileEnvironment(
-    { id: "yard", entries, ...(seed === undefined ? {} : { seed }) },
-    createEnvironmentMemory(),
-  );
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries,
+    ...(seed === undefined ? {} : { seed }),
+  });
   if (!result.success)
     assert.fail(
       result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
@@ -1551,10 +1551,10 @@ function compile(
 function refuse(
   entries: IAutoMovieEnvironmentEntry[],
 ): readonly IAutoMovieError[] {
-  const result = compileEnvironment(
-    { id: "yard", entries },
-    createEnvironmentMemory(),
-  );
+  const result = AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries,
+  });
   assert.ok(!result.success);
   return result.errors;
 }

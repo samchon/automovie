@@ -15,6 +15,12 @@ export interface IFurnishPiece {
   /** Where the content states it, such as `pieces.sofa`. */
   readonly path: string;
 
+  /**
+   * Where the content states the relation that places it, such as
+   * `pieces.sofa.relation`, or `overrides.sofa` when an override replaces it.
+   */
+  readonly place: string;
+
   /** Its model at rest. */
   readonly model: IAutoMovieModel;
 

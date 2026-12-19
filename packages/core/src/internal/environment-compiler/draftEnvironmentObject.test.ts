@@ -7,10 +7,9 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 
+import { AutoMovieCoreEnvironmentCompiler } from "../../environment/AutoMovieCoreEnvironmentCompiler";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { buildEnvironmentSolid } from "./buildEnvironmentSolid";
-import { compileEnvironment } from "./compileEnvironment";
-import { createEnvironmentMemory } from "./createEnvironmentMemory";
 import { layEnvironmentPlate } from "./layEnvironmentPlate";
 
 describe("draftEnvironmentObject", (): void => {
@@ -20,10 +19,10 @@ describe("draftEnvironmentObject", (): void => {
       model: { type: "compiled", model: MODEL },
       space: { id: "floor", surfaces: [], walkable: ["missing"] },
     };
-    const result = compileEnvironment(
-      { id: "yard", entries: [{ id: "room", content }] },
-      createEnvironmentMemory(),
-    );
+    const result = AutoMovieCoreEnvironmentCompiler.compile({
+      id: "yard",
+      entries: [{ id: "room", content }],
+    });
     assert.ok(!result.success);
     assert.deepEqual(
       result.errors.map(({ path }) => path),
@@ -53,22 +52,19 @@ describe("draftEnvironmentObject", (): void => {
         walkable: ["deck"],
       },
     };
-    const result = compileEnvironment(
-      {
-        id: "yard",
-        entries: [
-          {
-            id: "room",
-            content,
-            place: {
-              offset: { x: 2, y: 3, z: 4 },
-              turn: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-            },
+    const result = AutoMovieCoreEnvironmentCompiler.compile({
+      id: "yard",
+      entries: [
+        {
+          id: "room",
+          content,
+          place: {
+            offset: { x: 2, y: 3, z: 4 },
+            turn: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
           },
-        ],
-      },
-      createEnvironmentMemory(),
-    );
+        },
+      ],
+    });
     assert.ok(result.success, JSON.stringify(result));
     const space = result.value.stage.space!;
     const deck = space.surfaces.find(
@@ -92,10 +88,10 @@ describe("draftEnvironmentObject", (): void => {
         },
       },
     };
-    const result = compileEnvironment(
-      { id: "yard", entries: [{ id: "room", content }] },
-      createEnvironmentMemory(),
-    );
+    const result = AutoMovieCoreEnvironmentCompiler.compile({
+      id: "yard",
+      entries: [{ id: "room", content }],
+    });
     assert.ok(!result.success);
     assert.deepEqual(
       result.errors.map(({ path }) => path),
@@ -115,10 +111,10 @@ describe("draftEnvironmentObject", (): void => {
           seat: { position: { x: 0, y: 0, z: 0 }, rotation },
         },
       };
-      const result = compileEnvironment(
-        { id: "yard", entries: [{ id: "room", content }] },
-        createEnvironmentMemory(),
-      );
+      const result = AutoMovieCoreEnvironmentCompiler.compile({
+        id: "yard",
+        entries: [{ id: "room", content }],
+      });
       assert.ok(!result.success);
       assert.deepEqual(
         result.errors.map(({ path }) => path),
@@ -137,13 +133,10 @@ describe("draftEnvironmentObject", (): void => {
       { x: 0, y: 0, z: 0, w: 2 },
       { x: Number.NaN, y: 0, z: 0, w: 1 },
     ]) {
-      const result = compileEnvironment(
-        {
-          id: "yard",
-          entries: [{ id: "room", content, place: { turn } }],
-        },
-        createEnvironmentMemory(),
-      );
+      const result = AutoMovieCoreEnvironmentCompiler.compile({
+        id: "yard",
+        entries: [{ id: "room", content, place: { turn } }],
+      });
       assert.ok(!result.success);
       assert.deepEqual(
         result.errors.map(({ path }) => path),

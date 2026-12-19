@@ -12,8 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { compileEnvironment } from "../compileEnvironment";
-import { createEnvironmentMemory } from "../createEnvironmentMemory";
+import { AutoMovieCoreEnvironmentCompiler } from "../../../environment/AutoMovieCoreEnvironmentCompiler";
 
 describe("draftEnvironmentPassage", (): void => {
   it("bridges two doors at the middle of their clear passages", (): void => {
@@ -361,10 +360,10 @@ function entries(
 }
 
 function run(content: IAutoMovieEnvironmentPassage) {
-  return compileEnvironment(
-    { id: "yard", entries: entries(content) },
-    createEnvironmentMemory(),
-  );
+  return AutoMovieCoreEnvironmentCompiler.compile({
+    id: "yard",
+    entries: entries(content),
+  });
 }
 
 function compile(
