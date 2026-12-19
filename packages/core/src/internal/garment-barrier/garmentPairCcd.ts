@@ -127,9 +127,13 @@ function garmentVertexFaceTime(
     length(subtract(v0, v2)),
     length(subtract(v0, v3)),
   );
-  // Skip added to the source: a point of the triangle moves as a convex
-  // combination of its corners, so the distance falls by at most `speed`
-  // over the step and a pair farther than that cannot reach `minDistance`.
+  // Skip added to CTCD: the same source's additive CCD bounds the distance's
+  // fall by the displacement (Codim-IPC 9c6cbe3a, `Math/Distance/CCD.h:290-297`,
+  // `maxDispMag = |dp| + max |dt|` about the mean motion). Here a point of the
+  // triangle moves as a convex combination of its corners, so the distance
+  // falls by at most the largest relative travel of the point against a
+  // corner, which never exceeds that sum; a pair farther than `minDistance`
+  // plus that travel cannot reach it.
   if (pointTriangleDistance(q0, q1, q2, q3) > minDistance + speed) return null;
   const e1: TimeInterval[] = [];
   sidePoly3D(
@@ -307,7 +311,8 @@ function vertexVertexTime(
   const v1 = subtract(firstEnd, firstStart);
   const v2 = subtract(secondEnd, secondStart);
   const relative = subtract(v1, v2);
-  // Skip added to the source: the distance falls by at most the relative travel.
+  // Skip added to CTCD after the additive CCD's displacement bound
+  // (`CCD.h:290-297`): the distance falls by at most the relative travel.
   if (length(subtract(firstStart, secondStart)) > minDistance + length(relative))
     return null;
   const a: number =
@@ -346,7 +351,8 @@ function vertexEdgeTime(
   const vac = subtract(v0, v1);
   const vcb = subtract(v2, v0);
   const speed: number = Math.max(length(vac), length(subtract(v0, v2)));
-  // Skip added to the source, bounded as for the triangle by the edge's ends.
+  // Skip added to CTCD after the additive CCD's displacement bound
+  // (`CCD.h:290-297`), bounded as for the triangle by the edge's ends.
   if (pointSegmentDistance(q0start, q1start, q2start) > minDistance + speed) return null;
   const e1: TimeInterval[] = [];
   findIntervals(
