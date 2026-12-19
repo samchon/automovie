@@ -8,7 +8,9 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanStageFight } from "../../../templates/activity/striking/AutoMovieMotionHumanStageFight";
 import { AutoMovieMotionHumanReaction } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
+import { FamilyCaseKit } from "../FamilyCaseKit";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
 /**
  * A staged blow lands where it is aimed: the hand's own skin meets the region
@@ -60,7 +62,9 @@ export function stageFightFeatures(): readonly IMotionFeatureCase[] {
       region: "sternum",
     }),
     // The staged versions stay clear of the partner: the stage slap passes the
-    // jaw, and the palm strike and the headbutt stop short of the target.
+    // jaw half the striker's hand length off it, and the palm strike and the
+    // headbutt stop short of the target at a share of their delivery, which
+    // states no distance, so they promise only that they never touch.
     clear("stage-slap", {
       blow: row(AutoMovieMotionHumanStageFight.stageSlap, {
         target: on("b", "jawLeft"),
@@ -70,6 +74,7 @@ export function stageFightFeatures(): readonly IMotionFeatureCase[] {
       distance: SLAP,
       from: "ready",
       to: "strokeEnd",
+      pass: FamilyCaseKit.body("m-average").body.measure.hand / 2,
     }),
     clear("stage-palm-strike", {
       blow: row(AutoMovieMotionHumanStageFight.stagePalmStrike, {
@@ -97,6 +102,9 @@ export function stageFightFeatures(): readonly IMotionFeatureCase[] {
 /**
  * One staged blow that never touches: from one of its events to another, the
  * striking skin stays more than the site tolerance from the partner's region.
+ * A blow that passes the region a stated distance off it stays at least that
+ * far, less the site tolerance, and passes within the site tolerance of it at
+ * its first event, where a landing blow would touch.
  */
 function clear(
   name: string,
@@ -107,6 +115,7 @@ function clear(
     distance: number;
     from: string;
     to: string;
+    pass?: number;
   },
 ): IMotionFeatureCase {
   const event = (event: string): IMotionFeatureCase.IEvent => ({
@@ -115,6 +124,8 @@ function clear(
     event,
     action: name,
   });
+  const a: IMotionFeaturePoint = { type: "region", subject: "a", region: staged.hand };
+  const b: IMotionFeaturePoint = { type: "region", subject: "b", region: staged.region };
   return {
     name: `stagefight-${name}`,
     performers: [
@@ -125,11 +136,25 @@ function clear(
     promises: [
       {
         type: "apart",
-        a: { type: "region", subject: "a", region: staged.hand },
-        b: { type: "region", subject: "b", region: staged.region },
+        a,
+        b,
         during: { type: "between", from: event(staged.from), to: event(staged.to) },
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum:
+          staged.pass === undefined
+            ? AutoMovieCoreFilmTolerance.SITE
+            : staged.pass - AutoMovieCoreFilmTolerance.SITE,
       },
+      ...(staged.pass === undefined
+        ? []
+        : [
+            {
+              type: "apart",
+              a,
+              b,
+              during: { type: "at", instants: [event(staged.from)] },
+              maximum: staged.pass + AutoMovieCoreFilmTolerance.SITE,
+            } as const,
+          ]),
     ],
   };
 }

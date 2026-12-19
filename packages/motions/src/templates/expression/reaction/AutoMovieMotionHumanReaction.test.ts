@@ -203,8 +203,9 @@ describe("sport balance recovery plan", () => {
  *    with the least impulse the answer can show, as a range.
  * 2. A push of twice that least impulse, landing at the start, is absorbed
  *    over both planted feet, which keep their two plants.
- * 3. Asking that push for a fall refuses `parameter` on `outcome` with the
- *    impulse range that falls.
+ * 3. Asking that push for a fall refuses `parameter` on the declared
+ *    `outcome` of the answer's timing operation, with the impulse range that
+ *    falls.
  */
 describe("reaction perturbation plan", () => {
   test("A small push is absorbed over the planted feet, and a fall it cannot produce refuses", async () => {
@@ -240,7 +241,7 @@ describe("reaction perturbation plan", () => {
     const refusal = refused.errors[0];
     assert.deepStrictEqual(
       [refusal?.kind, refusal?.axis, refusal?.feasible?.kind],
-      ["parameter", "outcome", "range"],
+      ["parameter", "phases[0].length.operation.props.outcome", "range"],
       "a fall the push cannot produce",
     );
   });
