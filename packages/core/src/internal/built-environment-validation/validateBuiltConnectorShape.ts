@@ -8,10 +8,10 @@ import type {
 
 import { connectorGeometry } from "../built-connector/connectorGeometry";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { ANGULAR } from "../model-compiler/shapes/ANGULAR";
 import { length } from "../vectors/vector3/length";
 import { subtract } from "../vectors/vector3/subtract";
 import { ROUTE_EPSILON } from "./ROUTE_EPSILON";
-import { SLOPE_TOLERANCE } from "./SLOPE_TOLERANCE";
 import { validateSections } from "./validateSections";
 
 export function validateBuiltConnectorShape(
@@ -97,7 +97,7 @@ export function validateBuiltConnectorShape(
       );
     else if (
       metrics !== null &&
-      Math.abs(connector.slope - metrics.slope) > SLOPE_TOLERANCE
+      Math.abs(connector.slope - metrics.slope) > ANGULAR
     )
       collector.push(
         "range",

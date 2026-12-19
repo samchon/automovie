@@ -137,6 +137,29 @@ describe("draftEnvironmentPassage", (): void => {
     }
   });
 
+  it("meets a wall square to the angular precision", (): void => {
+    // The far house slides 0.05 mm along x, which turns the deck 1e-5 radians.
+    const errors = refuse(
+      span("east/ground/door", "west/ground/door", { type: "bridge", thickness: 0.2 }),
+      { x: 5e-5, y: 0, z: 8 },
+    );
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      ["entries.span.content.from", "entries.span.content.to"],
+    );
+    for (const { value } of errors)
+      assert.ok(nclose(value as number, (1e-5 * 180) / Math.PI, 1e-12), `${value}`);
+  });
+
+  it("takes two ends within the confusion distance for one place", (): void => {
+    const [error, ...rest] = refuse(
+      span("low", "beside", { type: "bridge", thickness: 0.2 }),
+    );
+    assert.equal(error!.path, "entries.span.content.to");
+    assert.match(error!.reason, /lie at one place of the plan/);
+    assert.equal(rest.length, 0);
+  });
+
   it("fits only the ends it is told to, and refuses a fitted end at no opening", (): void => {
     const wide = {
       ...span("east/ground/door", "east", { type: "bridge", thickness: 0.2 }),
@@ -290,29 +313,41 @@ function house(z: 0 | 3): IAutoMovieEnvironmentBuilding {
   };
 }
 
-/** Two houses that face each other, and two bare anchors 3 m apart. */
+/**
+ * Two houses that face each other, two bare anchors 3 m apart, and one bare
+ * anchor 50 nm from the lower.
+ */
 function entries(
   content: IAutoMovieEnvironmentPassage,
+  west: IAutoMovieVector3,
 ): IAutoMovieEnvironmentEntry[] {
-  const mark = (height: number): IAutoMovieEnvironmentMass => ({
+  const mark = (height: number, x: number = 20): IAutoMovieEnvironmentMass => ({
     type: "mass",
-    outline: { type: "rectangle", x: 20, z: 0, width: 1, depth: 1 },
+    outline: { type: "rectangle", x, z: 0, width: 1, depth: 1 },
     height,
     finish: { color: "#808080" },
   });
   return [
     { id: "east", content: house(3) },
-    { id: "west", content: house(0), place: { offset: { x: 0, y: 0, z: 8 } } },
+    { id: "west", content: house(0), place: { offset: west } },
     { id: "low", content: mark(1), place: { offset: { x: 10, y: 0, z: 0 } } },
     { id: "high", content: mark(2), place: { offset: { x: 10, y: 1, z: 3 } } },
+    {
+      id: "beside",
+      content: mark(1, 40),
+      place: { offset: { x: 10, y: 0, z: 5e-8 } },
+    },
     { id: "span", content },
   ];
 }
 
-function run(content: IAutoMovieEnvironmentPassage) {
+function run(
+  content: IAutoMovieEnvironmentPassage,
+  west: IAutoMovieVector3 = { x: 0, y: 0, z: 8 },
+) {
   return AutoMovieCoreEnvironmentCompiler.compile({
     id: "yard",
-    entries: entries(content),
+    entries: entries(content, west),
   });
 }
 
@@ -329,8 +364,9 @@ function compile(
 
 function refuse(
   content: IAutoMovieEnvironmentPassage,
+  west?: IAutoMovieVector3,
 ): readonly IAutoMovieError[] {
-  const result = run(content);
+  const result = run(content, west);
   assert.ok(!result.success);
   return result.errors;
 }

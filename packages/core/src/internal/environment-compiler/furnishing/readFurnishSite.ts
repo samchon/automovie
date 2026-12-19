@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareConvexHull2D } from "../../convex-hull/hullQueries/prepareConvexHull2D";
+import { ANGULAR } from "../../model-compiler/shapes/ANGULAR";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
-import { ENVIRONMENT_TOUCH } from "../ENVIRONMENT_TOUCH";
 import type { IEnvironmentFinding } from "../IEnvironmentFinding";
 import type { IFurnishSite } from "./IFurnishSite";
 
@@ -58,7 +58,8 @@ export function readFurnishSite(
     y: 1,
     z: 0,
   });
-  if (Math.hypot(up.x, up.z) > ENVIRONMENT_TOUCH || up.y < 0)
+  // The sine of the site's tilt from the vertical.
+  if (Math.hypot(up.x, up.z) > ANGULAR || up.y < 0)
     return refuse(
       `the site "${relation.site}" of "${relation.piece}" is not level`,
       `name a level site, or state an entry of its own on the anchor "${relation.piece}/${relation.site}"`,
