@@ -10,7 +10,7 @@ The `AutoMovieArchetypeArmour.create` route through `createWornArmour<Dimension>
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeArmour.create` builds a piece of armour of the chosen kind, worn at a socket on the model origin. `personalCases.ts` case "personal-armour-cuirass" builds a cuirass from seed 1 and checks that its wear socket sits at the model origin. `archetypeFamilies.test.ts` checks that each banded armour dimension at its band's extremes builds and outside its band is refused.
+The `AutoMovieArchetypeArmour.create` builds a piece of armour of the chosen kind, worn at a socket on the model origin. `personalCases.ts` case "personal-armour-cuirass" builds a cuirass from seed 1 and checks that its wear socket sits at the model origin. `archetypeFamilies.test.ts` checks that each banded armour dimension at its band's extremes builds and outside its band is refused. `AutoMovieArchetypeArmour.fit.test.ts` checks that an unfitted cuirass keeps Met 22359's envelope and weight, that a fitted closed helmet reports twice the head radius, three-quarter-inch pad and plate as its width and depth with its plate outside that radius, that a fitted cuirass spans the chest by its plate and the waist to the shoulders, that a vambrace and a greave touch their limb's radius plus the plate along the covered length, and that a mail shirt keeps Met 34324's length with one wall all round the chest.
 
 # src/models/weapons/AutoMovieArchetypeArmour.ts#AutoMovieArchetypeArmour.bone
 
@@ -556,7 +556,7 @@ The `AutoMovieArchetypeWeaponLoop.create` has no body work beyond `createWeaponL
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeWeaponLoop.create` builds a loop that carries a weapon on the wearer. `carriedCases.ts` case "carried-weapon-loop" checks that a belt loop's opening stands at its top facing up and that its belt faces the wearer on -X.
+The `AutoMovieArchetypeWeaponLoop.create` builds a loop that carries a weapon on the wearer. `carriedCases.ts` case "carried-weapon-loop" checks that a belt loop's opening stands at its top facing up and that its belt faces the wearer on -X. `AutoMovieArchetypeWeaponLoop.test.ts` checks that Rothco's ring opens 1.5 in between its four walls standing on the origin, under a strap whose top holds the belt hook facing the wearer, that every back sleeve opens wider than the 2.61 in bat of the Official Baseball Rules, and that a back sleeve's strap and belt sit at its middle inside its length.
 
 # src/models/weapons/AutoMovieArchetypeWeaponRack.ts#AutoMovieArchetypeWeaponRack.create
 
@@ -570,7 +570,7 @@ Around `AutoMovieArchetypeWeaponRack.create`, the path through `createWeaponRack
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeWeaponRack.create` builds a floor rack of six slots under a notched rail. `strikingCases.ts` case "weapon-rack" checks that the rack stands on the floor with its rail topping it at its height, that the six slots run in order along +X facing up, that each rail notch faces +Z, and that `rail1` stands over `slot1`.
+The `AutoMovieArchetypeWeaponRack.create` builds a floor rack of six slots under a notched rail. `strikingCases.ts` case "weapon-rack" checks that the rack stands on the floor with its rail topping it at its height, that the six slots run in order along +X facing up, that each rail notch faces +Z, and that `rail1` stands over `slot1`. `AutoMovieArchetypeWeaponRack.test.ts` checks that Medieval Extreme's and Gladney's stands stand on the floor at their makers' width, depth and height, and that their six slots share the length between the posts evenly on the base's top, each under a notch in the rail's front facing +Z.
 
 # src/models/siege/AutoMovieArchetypeTrebuchet.ts#AutoMovieArchetypeTrebuchet.create
 
