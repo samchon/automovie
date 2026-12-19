@@ -209,17 +209,32 @@ describe("prepareMovementCourse", () => {
     }));
     assert.equal(root.span, null);
     assert.deepEqual(root.instants, []);
-    for (const t of [-1, 0, 1, 2]) {
+    // Positions by hand: the start frame plus 0.4 m/s along X and -0.2 m/s
+    // along Z, the height unchanged.
+    const expected: readonly [number, IAutoMovieVector3][] = [
+      [-1, { x: 0.6, y: 0.5, z: 2.2 }],
+      [0, { x: 1, y: 0.5, z: 2 }],
+      [1, { x: 1.4, y: 0.5, z: 1.8 }],
+      [2, { x: 1.8, y: 0.5, z: 1.6 }],
+    ];
+    for (const [t, position] of expected) {
       const sample: IAutoMovieMotionFrameSample = root.rate(t)!;
-      assert.deepEqual(
-        sample.transform.position,
-        AutoMovieCoreVector3.addScaled(frame.position, velocity, t),
+      assert.ok(AutoMovieCoreVector3.distance(sample.transform.position, position) < 1e-12);
+      assert.ok(
+        Math.abs(AutoMovieCoreQuaternion.dot(sample.transform.rotation, frame.rotation)) >
+          1 - 1e-12,
+        "the rotation stays fixed",
       );
-      assert.deepEqual(sample.transform.rotation, frame.rotation);
-      assert.deepEqual(sample.velocity, velocity);
-      assert.deepEqual(sample.angularVelocity, ZERO);
-      assert.deepEqual(sample.acceleration, ZERO);
+      assert.ok(AutoMovieCoreVector3.distance(sample.velocity, velocity) < 1e-12);
+      assert.ok(AutoMovieCoreVector3.length(sample.angularVelocity) < 1e-12);
+      assert.ok(AutoMovieCoreVector3.length(sample.acceleration) < 1e-12);
     }
+    // The published rate is the displacement over a second.
+    const moved: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      root.at(2).position,
+      root.at(1).position,
+    );
+    assert.ok(AutoMovieCoreVector3.distance(moved, velocity) < 1e-12);
   });
 });
 

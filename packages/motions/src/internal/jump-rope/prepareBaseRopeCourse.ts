@@ -99,6 +99,10 @@ export function prepareBaseRopeCourse(
     return ropeCourseRefusal(action, "affordance", "route.line", route.line,
       "the moving bar has no proven rigid horizontal translation",
       "keep the bar still or give its prop the motion from Base.ropeTranslation");
+  if (velocity !== undefined && velocity.y !== 0)
+    return ropeCourseRefusal(action, "affordance", "route.line", velocity,
+      "the moving bar rises or sinks; a rope course rides only a horizontal translation",
+      "give Base.ropeTranslation a velocity with a zero Y component");
   if (velocity !== undefined && standing)
     return ropeCourseRefusal(action, "base", "base", entry.base.kind,
       "a translating bar requires an already established foot lock and grip",
