@@ -738,7 +738,7 @@ The implementation of `AutoMovieArchetypePoolEdge.create` reaches only `createPo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePoolEdge.create` builds a pool's deck edge and wall. `fieldCases.ts` case "field-pool-edge-deck" checks that the water line is 0.3 m below the deck and that the wall drops 1.35 m past the water to the pool's floor. `archetypeFamilies.test.ts` checks that the edge builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
+The `AutoMovieArchetypePoolEdge.create` builds a pool's deck edge and wall. `fieldCases.ts` case "field-pool-edge-deck" checks that the water line is 0.3 m below the deck and that the wall drops 1.35 m past the water to the pool's floor. `AutoMovieArchetypePoolEdge.test.ts` checks against World Aquatics FR 2.3 to 2.7 that the rest ledge tops 1.2 m under the water and stands its width out from the wall, that only a starting platform has a platform, front and backstroke grip, that the front lies on the 10 degree top half its 0.5 m size ahead of the platform's middle inside the wall's line, that the pedestal's top middle meets the top's underside, and that the grip hangs at its height above the water within the wall. `archetypeFamilies.test.ts` checks that the edge builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/field/AutoMovieArchetypePoolWater.ts#AutoMovieArchetypePoolWater.create
 
@@ -752,7 +752,7 @@ The `AutoMovieArchetypePoolWater.create` has no body work beyond `createPoolWate
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePoolWater.create` builds a pool's water sheet. `AutoMovieArchetypePoolWater.test.ts` checks that the one-part sheet lays its water surface at local Y zero with the given width and length, that a seed draws both spans inside their bands and keeps the given id, and that a width of 0 or a length of 100 m is refused; `archetypeFamilies.test.ts` checks the band extremes and the seeded default.
+The `AutoMovieArchetypePoolWater.create` builds a pool's water sheet. `AutoMovieArchetypePoolWater.test.ts` checks that the one-part sheet lays its water surface at local Y zero with the given width and length, that a seed draws both spans inside their bands and keeps the given id, that the measured sheet lies level, the given width by the given length centred on the origin, every triangle facing up, under a translucent blended material, and that a width of 0 or a length of 100 m is refused; `archetypeFamilies.test.ts` checks the band extremes and the seeded default.
 
 # src/models/sport/field/AutoMovieArchetypePuttingGreen.ts#AutoMovieArchetypePuttingGreen.create
 
@@ -766,7 +766,7 @@ Around `AutoMovieArchetypePuttingGreen.create`, the path through `createPuttingG
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePuttingGreen.create` builds a putting green with its cup. `fieldCases.ts` case "field-putting-green" checks that the cup bottoms 4 in below the green and that the hole is 4.25 in across.
+The `AutoMovieArchetypePuttingGreen.create` builds a putting green with its cup. `fieldCases.ts` case "field-putting-green" checks that the cup bottoms 4 in below the green and that the hole is 4.25 in across. `AutoMovieArchetypePuttingGreen.test.ts` checks that the measured turf lies level with the green, the drawn side square, and that the green's surface has that size.
 
 # src/models/sport/field/AutoMovieArchetypeRaceRail.ts#AutoMovieArchetypeRaceRail.create
 
@@ -836,7 +836,7 @@ For `AutoMovieArchetypeWaterPoloGoal.create`, the `createWaterPoloGoalArchetype(
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeWaterPoloGoal.create` builds a floating water polo goal with its net. `fieldCases.ts` case "field-water-polo-goal" checks that the mouth is 3 m between the posts and that the bar stands 0.90 m above the water. `archetypeFamilies.test.ts` checks that the goal builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
+The `AutoMovieArchetypeWaterPoloGoal.create` builds a floating water polo goal with its net. `fieldCases.ts` case "field-water-polo-goal" checks that the mouth is 3 m between the posts and that the bar stands 0.90 m above the water. `AutoMovieArchetypeWaterPoloGoal.test.ts` checks against World Aquatics 20.4.2 that the posts and bar are 0.075 m square, that the mouth's aperture is 3 m by 0.90 m, that the frame's front lies on the goal line with the pocket at least 0.30 m behind it, and that each post's float spans the water line. `archetypeFamilies.test.ts` checks that the goal builds the same sound body from seeds 1 to 3, builds at its band extremes and refuses each dimension outside its band by name.
 
 # src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.IProducers.iceHockey
 
