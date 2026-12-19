@@ -16,8 +16,8 @@ import type {
 
 /**
  * The frame a destination names, for the hand's goal and for measuring the
- * reach to it: a resting frame as given, a worn prop's bone or region with
- * the authored offset, a mount's receiving socket.
+ * reach to it: a resting frame as given, a worn prop's seat, or its bone or
+ * region with the authored offset, a mount's receiving socket.
  */
 export function humanCustodyFrame(
   destination: IAutoMovieMotionHumanCustody.IDestination,
@@ -26,13 +26,17 @@ export function humanCustodyFrame(
     case "rest":
       return destination.on;
     case "wear":
-      return destination.offset === undefined
-        ? destination.on
-        : {
-            type: "offset",
-            of: destination.on,
-            transform: destination.offset,
-          };
+      // The worn prop rides the bone of `on`; its landing is the seat when
+      // one is stated.
+      return destination.seat !== undefined
+        ? destination.seat
+        : destination.offset === undefined
+          ? destination.on
+          : {
+              type: "offset",
+              of: destination.on,
+              transform: destination.offset,
+            };
     case "mount":
       return {
         type: "site",

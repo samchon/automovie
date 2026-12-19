@@ -21,8 +21,9 @@ import { defaulted } from "./defaulted";
  * The goal that sets a gripped prop down on its destination, as
  * `AutoMovieMotionHumanCustody.place` sets a held one down: the prop's `via`
  * site (its origin when absent) laid on the destination's frame, opposed to a
- * worn region's surface when no offset is given and free to spin on it, with
- * the `place.setback` default's straight last stretch and the same retreat.
+ * worn region's surface when neither a seat nor an offset is given and free to
+ * spin on it, with the `place.setback` default's straight last stretch and the
+ * same retreat.
  */
 export function prepareLaid(
   context: IAutoMovieMotionHumanActionContext,
@@ -34,8 +35,10 @@ export function prepareLaid(
     context,
     "place.setback",
   );
+  // A stated seat or offset is the socket's own frame, met frame to frame.
   const flat: boolean =
-    place.target.type === "wear" && place.target.offset === undefined;
+    place.target.type === "wear" && place.target.offset === undefined &&
+    place.target.seat === undefined;
   const goal: IAutoMovieMotionHumanEffectorGoal = {
     effector: {
       type: "held",
