@@ -128,10 +128,20 @@ export function judgeAnswerForce(
 /**
  * The range of the push, in its stated measure, over which the planted feet
  * absorb it, a step catches it, or the body falls: each boundary is the least
- * push of that direction the same span answers past it, bisected to the
+ * push of that direction the same span answers past it, searched to the
  * capture point's refinement (`AutoMovieCoreFilmTolerance.REFINEMENT` of the
  * capture point is `omega` times that in speed). None for another outcome, or
  * for a push of no level speed, which has no direction to grow along.
+ *
+ * No source finds this boundary in closed form. IHMC's
+ * `OneStepCaptureRegionCalculator.calculateCaptureRegion`
+ * (ihmc-open-robotics-software 4d2cfccb, Apache-2.0) gives the capture region
+ * of one state in closed form, but not the push at which the outcome changes.
+ * The span decides that boundary through its fall test, a capture-point error
+ * threshold, a glitch filter and a reaction delay, then through the region
+ * reachable at the trigger. Restating those here would make a second law of
+ * the outcome, so the boundary is searched on the span itself: the push is
+ * doubled until the body falls, and each boundary is then bisected.
  */
 function readOutcomeRange(
   measured: IAnswerForceSpan,
@@ -144,26 +154,28 @@ function readOutcomeRange(
     return null;
   const { spanAt, stated } = measured;
   const tolerance: number = AutoMovieCoreFilmTolerance.REFINEMENT * measured.omega;
+  const absorbs = (speed: number): boolean =>
+    readOutcome(spanAt(speed)) === "absorb";
+  const caught = (speed: number): boolean =>
+    readOutcome(spanAt(speed)) !== "fall";
+  // A push past every push of the outcome asked, to bracket its last one.
+  const within: (speed: number) => boolean =
+    outcome === "absorb" ? absorbs : caught;
   let high: number = Math.max(measured.speed, tolerance);
-  while (readOutcome(spanAt(high)) !== "fall") high *= 2;
-  const falls: number = AutoMovieCoreMath.bracketedBisection(
-    (speed: number): boolean => readOutcome(spanAt(speed)) !== "fall",
-    0,
-    high,
-    tolerance,
-  );
-  const steps: number = AutoMovieCoreMath.bracketedBisection(
-    (speed: number): boolean => readOutcome(spanAt(speed)) === "absorb",
-    0,
-    falls,
-    tolerance,
-  );
+  while (within(high)) high *= 2;
+  // Both ends are included, so each is a push the span answers with the
+  // outcome asked: the side of each bracket that gives it.
+  const edge = (
+    holds: (speed: number) => boolean,
+    end: "lower" | "upper",
+  ): number =>
+    AutoMovieCoreMath.bracketedBisection(holds, 0, high, tolerance, end);
   const [minimum, maximum]: readonly [number, number | null] =
     outcome === "absorb"
-      ? [0, steps]
+      ? [0, edge(absorbs, "lower")]
       : outcome === "step"
-        ? [steps, falls]
-        : [falls, null];
+        ? [edge(absorbs, "upper"), edge(caught, "lower")]
+        : [edge(caught, "upper"), null];
   return {
     kind: "range",
     minimum: minimum * stated.per,

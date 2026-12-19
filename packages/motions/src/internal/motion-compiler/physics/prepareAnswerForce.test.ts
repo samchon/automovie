@@ -121,17 +121,23 @@ describe("prepareAnswerForce", () => {
     const fall = range({ push: { speed: 0.05 }, outcome: "fall" });
     assert.equal(step.unit, "m/s");
     assert.ok(0.05 < step.minimum && step.maximum !== null && step.minimum < step.maximum);
-    assert.equal(fall.minimum, step.maximum);
+    assert.ok(step.maximum < fall.minimum);
     assert.equal(fall.maximum, null);
-    // The boundaries are the answer's own: just inside each, it gives that outcome.
-    requireMotionValue(answer({ push: { speed: step.minimum * 1.01 }, outcome: "step" }));
-    requireMotionValue(answer({ push: { speed: step.minimum * 0.99 }, outcome: "absorb" }));
+    // Both bounds are included, so each is a push that gives the outcome
+    // asked, and the push just past it gives the next one.
+    // A push near the step's end settles longer than this answer lasts, so
+    // what is read is the outcome, not the clock.
+    gives(answer({ push: { speed: step.minimum }, outcome: "step" }));
+    gives(answer({ push: { speed: step.maximum }, outcome: "step" }));
+    refused(answer({ push: { speed: fall.minimum }, outcome: "step" }), "props.outcome");
+    gives(answer({ push: { speed: step.minimum * 0.99 }, outcome: "absorb" }));
     // A hard push steps: the feet absorb only up to where a step begins, in
     // the impulse's own unit when an impulse is stated.
     const absorbed = range({ impulse: { x: 0, y: 0, z: 80 }, outcome: "absorb" });
     assert.equal(absorbed.unit, "N s");
     assert.equal(absorbed.minimum, 0);
     assert.ok(absorbed.maximum !== null && 0 < absorbed.maximum && absorbed.maximum < 80);
+    gives(answer({ impulse: { x: 0, y: 0, z: absorbed.maximum }, outcome: "absorb" }));
   });
 
   test("refuses a push it cannot answer", () => {
@@ -267,6 +273,17 @@ describe("prepareAnswerForce", () => {
     const track: IAutoMovieMotionHumanPreparedTrack = part.tracks[0]!;
     assert.equal(track.type, "posture");
     return (t: number) => (track as Extract<typeof track, { type: "posture" }>).read(t);
+  }
+
+  /** The push gives the outcome asked: nothing refuses the outcome. */
+  function gives(result: ReturnType<typeof prepareAnswerForce>): void {
+    if (result.success) return;
+    assert.deepEqual(
+      result.errors.filter(
+        (error: IAutoMovieMotionError): boolean => error.axis === "answer.props.outcome",
+      ),
+      [],
+    );
   }
 
   function refused(result: ReturnType<typeof prepareAnswerForce>, axis: string): void {
