@@ -8,7 +8,6 @@ export type * from "./AutoMovieHumanUpperUnderwear";
 export type * from "./IAutoMovieGarmentWearer";
 export type * from "./IAutoMovieHumanAcne";
 export type * from "./IAutoMovieHumanFreckles";
-export type * from "./IAutoMovieHumanHandSkinTargets";
 export type * from "./IAutoMovieHumanMaterialCoordinate";
 export type * from "./IAutoMovieHumanMoles";
 export type * from "./IAutoMovieHumanPigmentation";

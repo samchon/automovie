@@ -19,7 +19,6 @@ export type * from "./IAutoMovieHumanCanonicalSolids";
 export type * from "./IAutoMovieHumanChestWall";
 export type * from "./IAutoMovieHumanTrunkAssembly";
 export type * from "./IAutoMovieHumanTrunkAxis";
-export type * from "./IAutoMovieHumanTrunkChains";
 export type * from "./IAutoMovieHumanTrunkClosure";
 export type * from "./IAutoMovieHumanTrunkColumn";
 export type * from "./IAutoMovieHumanTrunkContext";

@@ -9,7 +9,6 @@ export type * from "./IAutoMovieHumanEyelidProfile";
 export type * from "./IAutoMovieHumanFace";
 export type * from "./IAutoMovieHumanFacePlan";
 export type * from "./IAutoMovieHumanHeadEyeOpening";
-export type * from "./IAutoMovieHumanHeadNose";
 export type * from "./IAutoMovieHumanHeadNoseBase";
 export type * from "./IAutoMovieHumanHeadNoseFrame";
 export type * from "./IAutoMovieHumanHeadTapeBrow";

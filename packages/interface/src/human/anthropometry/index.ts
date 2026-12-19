@@ -11,7 +11,6 @@ export type * from "./IAutoMovieHumanFootToeBreadth";
 export type * from "./IAutoMovieHumanHandMeasures";
 export type * from "./IAutoMovieHumanHeadAttachmentLandmarks";
 export type * from "./IAutoMovieHumanHeadLandmarks";
-export type * from "./IAutoMovieHumanHeadMassPart";
 export type * from "./IAutoMovieHumanHeadMassSource";
 export type * from "./IAutoMovieHumanLegMassPrior";
 export type * from "./IAutoMovieHumanMassPart";
