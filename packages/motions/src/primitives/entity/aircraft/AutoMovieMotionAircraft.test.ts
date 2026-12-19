@@ -1,5 +1,8 @@
 import { AutoMovieArchetypeAircraft } from "@automovie/archetypes";
-import { AutoMovieCoreEntity } from "@automovie/core";
+import {
+  AutoMovieCoreEntity,
+  AutoMovieCoreMotionTrajectoryPlanner,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -61,4 +64,32 @@ test("the flight takes the stock aircraft archetype off the runway", (): void =>
   );
   assert.ok(plan.pose(plan.end).root.position.y > 10);
   assert.deepEqual(plan.pose(plan.end).travels, {});
+});
+
+/** A powered aircraft flies its timed trajectory at cruise power and banks in the turn. */
+test("along carries the aircraft along its trajectory at cruise propeller speed", (): void => {
+  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(
+    requireArchetypeFixture(AutoMovieArchetypeAircraft.create()),
+  );
+  const planned = AutoMovieCoreMotionTrajectoryPlanner.plan({
+    start: { x: 0, z: -10, heading: 0 },
+    time: 0,
+    cruise: 8,
+    startSpeed: 8,
+    endSpeed: 8,
+    legs: [{ kind: "turn", radius: 16, angle: 65 }],
+  });
+  assert.ok(planned.success, JSON.stringify(planned));
+  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+    AutoMovieMotionAircraft.along({
+      entity,
+      propeller: "propeller",
+      plan: planned.value,
+      bank: 30,
+    }),
+  );
+  const start: IAutoMovieVector3 = plan.pose(0).root.position;
+  const later: IAutoMovieVector3 = plan.pose(2).root.position;
+  assert.ok(Math.hypot(later.x - start.x, later.z - start.z) > 10);
+  assert.ok(Math.abs(plan.pose(2).travels.propeller ?? 0) > 1);
 });

@@ -9,7 +9,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionMachine } from "./AutoMovieMotionMachine";
-import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { movementRig } from "../../../internal/test/motions/movementRig";
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 
 // The stock folded map's one hinge stands for a motor joint.
@@ -62,4 +63,44 @@ test("a clock steps its motor through each tick", (): void => {
   );
   assert.ok(Math.abs(plan.pose(1.5).travels.fold! - 30) <= 1e-6);
   assert.ok(Math.abs(plan.pose(3).travels.fold! - 60) <= 1e-6);
+});
+
+/** A crane takes its payload at grip, carries it and lets go at release. */
+test("pickAndPlace takes the load at grip, carries it and releases it", (): void => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const xAxis = { x: 1, y: 0, z: 0 };
+  const yAxis = { x: 0, y: 1, z: 0 };
+  const machine = movementRig.entity("crane", [
+    movementRig.bone("base", null, zero, { type: "fixed" }),
+    movementRig.bone("trolley", "base", zero, movementRig.prismatic(xAxis, 0, 2)),
+    movementRig.bone("hoist", "trolley", zero, movementRig.prismatic(yAxis, 0, 2)),
+  ]);
+  const load = movementRig.entity("parcel", [
+    movementRig.bone("base", null, zero, { type: "fixed" }),
+  ]);
+  const moved = playMovement(
+    AutoMovieMotionMachine.pickAndPlace({
+      entity: machine,
+      placement: { position: zero, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      load,
+      loadPlacement: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      holder: "hoist",
+      start: 0,
+      approach: { end: 1, moves: [{ link: "hoist", from: 2, to: 1 }] },
+      carry: [
+        { end: 2, moves: [{ link: "hoist", from: 1, to: 2 }] },
+        { end: 3, moves: [{ link: "trolley", from: 0, to: 2 }] },
+        { end: 4, moves: [{ link: "hoist", from: 2, to: 1 }] },
+      ],
+      retreat: { end: 5, moves: [{ link: "hoist", from: 1, to: 2 }] },
+    }),
+  );
+  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+  assert.equal(moved.value.bodies.length, 2);
+  const names = moved.value.bodies[0]!.instants.map(({ name }) => name);
+  assert.ok(names.includes("grip") && names.includes("release"), `${names}`);
+  assert.notDeepEqual(
+    moved.value.bodies[1]!.pose(0).root,
+    moved.value.bodies[1]!.pose(3).root,
+  );
 });

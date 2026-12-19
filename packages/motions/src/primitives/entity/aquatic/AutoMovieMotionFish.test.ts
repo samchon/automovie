@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionFish } from "./AutoMovieMotionFish";
-import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 
 /**
@@ -86,4 +86,24 @@ test("the body-and-tail pose swims the stock fish archetype on its own hinges", 
   assert.ok(swung, "no hinge swings with the wave");
   assert.deepEqual(plan.pose(0), plan.pose(1));
   assert.deepEqual(plan.pose(5), plan.pose(4));
+});
+
+/** An unrigged body-and-tail drives a lateral wave that grows toward the tail. */
+test("bodyTail swims a linked chain as a transverse wave", (): void => {
+  const moved = playMovement(
+    AutoMovieMotionFish.bodyTail({
+      links: [0.5, 0.5, 0.5],
+      amplitudes: [0, 0.1, 0.15, 0.2],
+      wavelength: 1.5,
+      frequency: 2,
+    }),
+  );
+  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+  assert.ok(moved.value.bodies.length >= 1);
+  assert.ok(
+    moved.value.bodies.some(
+      (part) => JSON.stringify(part.pose(0).root) !== JSON.stringify(part.pose(0.125).root),
+    ),
+    "no link moves with the wave",
+  );
 });

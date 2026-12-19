@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieFluidDomain,
   IAutoMovieMotionMoved,
   IAutoMovieWaterSurfaceGerstner,
 } from "@automovie/interface";
@@ -51,4 +52,53 @@ test("an ocean wave moves the water within its amplitude about the level", (): v
   }
   assert.ok(Math.max(...heights) - level > amplitude / 2, "no crest passes");
   assert.ok(level - Math.min(...heights) > amplitude / 2, "no trough passes");
+});
+
+const DOMAIN: IAutoMovieFluidDomain = {
+  version: 1,
+  id: "basin",
+  units: "meter",
+  grid: {
+    columns: 2,
+    rows: 2,
+    cellX: 0.5,
+    cellZ: 0.5,
+    origin: { x: 0, y: 0, z: 0 },
+  },
+  solver: {
+    fixedStepDuration: 1 / 240,
+    gravity: 9.80665,
+    drag: 0.02,
+    dryDepth: 0,
+    referenceDepth: 1,
+    maxSteps: 2000,
+  },
+  boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
+  bed: [0, 0, 0, 0],
+  depth: [1, 1, 1, 1],
+  solid: [false, false, false, false],
+  sources: [],
+  drains: [],
+  sprays: [{
+    id: "nozzle",
+    column: 0,
+    row: 0,
+    rate: 100,
+    lifetime: 0.78,
+    speed: 3.6,
+    direction: { x: 0.18, y: 1, z: 0.1 },
+    spread: 0.17,
+    size: 0.027,
+    seed: 129,
+    maxParticles: 100,
+    lodDistance: 35,
+  }],
+};
+
+/** A spray emitter throws water above the placed patch from its authored start. */
+test("spray advances the authored fluid domain with its spray emitter", (): void => {
+  const moved = playMovement(AutoMovieMotionWave.spray({ domain: DOMAIN, start: 0.5 }));
+  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+  assert.ok(moved.value.spray !== undefined);
+  assert.ok(moved.value.spray(1) !== null);
 });

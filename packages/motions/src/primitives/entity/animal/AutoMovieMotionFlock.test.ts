@@ -106,3 +106,96 @@ test("the swarm carries stock honey bee archetypes on its member frames", (): vo
         );
     }
 });
+
+/** A steered flock turns toward its goal and stays apart over its window. */
+test("plan steers a flock toward its goal course", (): void => {
+  const moved = playMovement(
+    AutoMovieMotionFlock.plan({
+      agents: AGENTS,
+      repulsion: 0.14,
+      orientation: 0.4,
+      attraction: 0.9,
+      speed: SPEED,
+      turn: 360,
+      vision: 360,
+      noise: 10,
+      seed: "flock-plan",
+      goal: {
+        type: "placement",
+        placement: {
+          position: { x: 0, y: 1.5, z: 6 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      start: 0,
+      end: 2,
+    }),
+  );
+  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+  assert.equal(moved.value.bodies.length, AGENTS.length);
+  assert.ok(
+    AutoMovieCoreVector3.distance(
+      moved.value.bodies[0]!.pose(2).root.position,
+      AGENTS[0]!.at,
+    ) > AutoMovieCoreFilmTolerance.SITE,
+  );
+});
+
+/** Birds following a guide course start at their places and advance along it. */
+test("birds follows a guide course with one body per authored bird", (): void => {
+  const moved = playMovement(
+    AutoMovieMotionFlock.birds({
+      agents: AGENTS,
+      repulsion: 0.14,
+      orientation: 0.4,
+      attraction: 0.9,
+      speed: SPEED,
+      turn: 360,
+      vision: 360,
+      noise: 10,
+      seed: "guided-flock",
+      guide: {
+        type: "flight",
+        start: { time: 0, position: { x: 0, y: 1.5, z: -3 }, heading: 0, climb: 0, speed: 2 },
+        legs: [{ type: "climb", length: 6, angle: 0, speed: 2 }],
+        acceleration: 2,
+        deceleration: 2,
+      },
+    }),
+  );
+  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+  assert.equal(moved.value.bodies.length, AGENTS.length);
+  assert.ok(
+    AutoMovieCoreVector3.distance(
+      moved.value.bodies[0]!.pose(2.5).root.position,
+      AGENTS[0]!.at,
+    ) > AutoMovieCoreFilmTolerance.SITE,
+  );
+});
+
+/** A fish school stays between its bottom and surface throughout its window. */
+test("school keeps every fish between its floor and ceiling", (): void => {
+  const moved = playMovement(
+    AutoMovieMotionFlock.school({
+      agents: AGENTS,
+      repulsion: 0.14,
+      orientation: 0.4,
+      attraction: 0.9,
+      speed: SPEED,
+      turn: 360,
+      vision: 360,
+      noise: 10,
+      seed: "fish-school",
+      bottom: 1,
+      surface: 2,
+      start: 0,
+      end: 4,
+    }),
+  );
+  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+  for (const body of moved.value.bodies)
+    for (const t of [0, 1, 2, 3, 4]) {
+      const y = body.pose(t).root.position.y;
+      assert.ok(y >= 1 - 1e-6 && y <= 2 + 1e-6, `fish y=${y} at ${t} s`);
+    }
+});

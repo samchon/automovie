@@ -140,3 +140,41 @@ test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s
     assert.ok(planted > 0, `${foot} never stands on the ground`);
   }
 });
+
+/** Binding wings to a prepared flight course beats both shoulders over that course. */
+test("bindWings plays the authored wingbeat over a supplied course", (): void => {
+  const bird = requireArchetypeFixture(AutoMovieArchetypeBird.create());
+  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(bird);
+  const span: number = bird.dimensions.span ?? Number.NaN;
+  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+    AutoMovieMotionBird.bindWings(
+      {
+        entity,
+        wings: {
+          mode: "flapBound",
+          mass: bird.dimensions.mass ?? Number.NaN,
+          span,
+          area: 0.064 * (span / 0.647) ** 2,
+          frequency: 2,
+          amplitude: 80,
+          duty: 0.5,
+          shoulders: { left: "leftShoulder", right: "rightShoulder" },
+          folds: {
+            left: { link: "leftWrist", folded: 60 },
+            right: { link: "rightWrist", folded: 60 },
+          },
+        },
+      },
+      {
+        type: "flight",
+        start: { time: 10, position: { x: 0, y: 3, z: 0 }, heading: 0, climb: 0, speed: 4 },
+        legs: [{ type: "climb", length: 5.5, angle: 0, speed: 4 }],
+        acceleration: 2,
+        deceleration: 2,
+      },
+    ),
+  );
+  const bottom: IAutoMovieMotionPose<string> = plan.pose(10.25);
+  assert.ok(Math.abs((bottom.travels.leftShoulder ?? 0) + 40) <= 1e-9);
+  assert.ok(Math.abs((bottom.travels.rightShoulder ?? 0) + 40) <= 1e-9);
+});

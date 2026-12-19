@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
-import { AutoMovieCoreEntity } from "@automovie/core";
+import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionSail } from "./AutoMovieMotionSail";
-import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 
 /** On a beam reach a hull makes way along its heading and drifts to leeward. */
@@ -44,4 +44,72 @@ test("a hull on a beam reach sails ahead and makes leeway downwind", (): void =>
   assert.ok(to.z - from.z > 1, `it makes ${to.z - from.z} m ahead in 5 s`);
   assert.ok(to.x - from.x >= 0, "it drifts to windward");
   assert.ok(to.x - from.x < to.z - from.z, "it drifts more than it sails");
+});
+
+const HULL = {
+  mass: 150,
+  length: 3.8,
+  beam: 1.4,
+  wetted: 3,
+  metacentre: 0.8,
+  keel: 0.25,
+  depth: 0.5,
+  vanishing: 90,
+};
+
+/** A tack turns a sailing hull toward the new heading through the wind. */
+test("a sail turn brings the hull around to the authored heading", (): void => {
+  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(
+    requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create()),
+  );
+  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+    AutoMovieMotionSail.turn({
+      entity,
+      start: 0,
+      end: 6,
+      hull: HULL,
+      sails: [{ area: 6, height: 2 }],
+      wind: { x: 0, y: 0, z: 4 },
+      heading: 135,
+      turn: { heading: 225, start: 1, rate: 30, acceleration: 45 },
+    }),
+  );
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    plan.pose(6).root.rotation,
+    { x: 0, y: 0, z: 1 },
+  );
+  assert.ok(forward.z < -0.5, `the hull still points (${forward.x}, ${forward.y}, ${forward.z})`);
+});
+
+/** A planing hull runs ahead on its plane and rises onto its trim. */
+test("a planing hull advances at its authored speed and rises onto the plane", (): void => {
+  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(
+    requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create()),
+  );
+  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+    AutoMovieMotionSail.plane({
+      entity,
+      start: 0,
+      end: 3,
+      mass: 146,
+      beam: 1.4,
+      deadrise: 12,
+      draft: 0.2,
+      centre: 1.65,
+      speed: 4.8,
+    }),
+  );
+  assert.ok(plan.pose(3).root.position.z - plan.pose(0).root.position.z > 10);
+  assert.ok(plan.pose(3).root.position.y > 0);
+});
+
+/** A wake rises behind a hull and fades ahead of it. */
+test("a prepared wake raises the bow crest behind the moving hull", (): void => {
+  const moved = playMovement(
+    AutoMovieMotionSail.prepareWake({ speed: 4.8, length: 3.8, height: 0.08 }),
+  );
+  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+  assert.ok(moved.value.surface !== undefined);
+  const at = moved.value.surface.at(0);
+  assert.ok(at(0, -1).height > at(0, 20).height);
 });
