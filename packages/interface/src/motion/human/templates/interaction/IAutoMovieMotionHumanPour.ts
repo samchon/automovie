@@ -17,7 +17,7 @@ export namespace IAutoMovieMotionHumanPour {
      * rim.
      */
     target: string;
-    /** The hand already holding the source. Defaults to right. */
+    /** The hand already holding the source; whichever hand holds it when absent. */
     hand?: AutoMovieHumanSide;
     /**
      * Maximum tilt away from upright, degrees in [35, 90].

@@ -7,6 +7,6 @@ export const CARRIER_DRAW: ReturnType<
     type: "human",
     timing: { type: "input" },
     base: { type: "entered", props: {} },
-    parts: [{ type: "input", operation: "custodyMove", index: 0 }],
+    parts: [{ type: "inputs", index: 0 }],
     policy: { decisive: "drawn" },
   });

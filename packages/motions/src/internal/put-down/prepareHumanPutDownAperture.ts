@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
@@ -6,13 +7,14 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
+import { actWithHolder } from "../prop-custody/actWithHolder";
 import { PUT_DOWN } from "./PUT_DOWN";
 
 /** Pass a held prop through a receptacle's opening onto its seat. */
 export function prepareHumanPutDownAperture(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCustody.IPutDownAperture>,
 ): ReturnType<typeof PUT_DOWN> {
-  const { prop, hand = "right", onto }: IAutoMovieMotionHumanCustody.IPutDownAperture =
+  const { prop, hand, onto }: IAutoMovieMotionHumanCustody.IPutDownAperture =
     context.params;
   const { approach = [], aperture, insertion = [], point, via }: typeof onto = onto;
   // The sites in the order the prop passes them, each named by the instant it is
@@ -48,11 +50,11 @@ export function prepareHumanPutDownAperture(
       ],
     },
     groups: [[
-      {
+      actWithHolder(prop, hand, (side: AutoMovieHumanSide) => ({
         type: "custodyPlace",
         props: {
           prop,
-          side: hand,
+          side,
           target: { type: "mount", entity: onto.prop, site: point },
           ...(via === undefined ? {} : { via }),
           stages: stops.map(({ name, at }: IStop): IAutoMovieMotionHumanReach.IStage<string> => ({
@@ -72,7 +74,7 @@ export function prepareHumanPutDownAperture(
           time: "placed",
           end: "end",
         },
-      },
+      })),
     ]],
   });
 

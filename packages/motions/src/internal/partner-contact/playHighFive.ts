@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanHighFive,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
@@ -16,6 +17,8 @@ import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/gr
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { performMutual } from "../layered-action/performMutual";
+import { actWithSide } from "../prop-custody/actWithSide";
+import { lastWithSide } from "../prop-custody/lastWithSide";
 import { HIGH_FIVE_INTERRUPTS } from "./HIGH_FIVE_INTERRUPTS";
 import { HIGH_FIVE_KINDS } from "./HIGH_FIVE_KINDS";
 
@@ -44,15 +47,17 @@ export function playHighFive(
   const p: IAutoMovieMotionHumanHighFive.IParams = context.params;
   const { prop, window }: typeof p = p;
   const kind: IAutoMovieMotionHumanHighFive.Kind = p.kind ?? "high";
-  const side: AutoMovieHumanSide = p.hand ?? "right";
   // Both partners name the same cast: the earlier subject initiates.
   const leads: boolean = context.subject < p.partner;
   const role: Role = leads ? "initiator" : "responder";
   const other: Role = leads ? "responder" : "initiator";
+  const initiator: string = leads ? context.subject : p.partner;
+  const side: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule =
+    p.hand ?? { type: "dominant", limb: "hand", of: initiator };
   const shared: IAutoMovieMotionHumanMeeting.IShared = AutoMovieMotionHumanMeeting.share({
     kind: prop === undefined ? HIGH_FIVE_KINDS[kind] : "toast",
     roles: [
-      { name: "initiator", subject: leads ? context.subject : p.partner, side },
+      { name: "initiator", subject: initiator, side },
       { name: "responder", subject: leads ? p.partner : context.subject, side },
     ],
     ...(p.at === undefined
@@ -68,10 +73,6 @@ export function playHighFive(
         }),
   });
   const target: IAutoMovieMotionFrameTarget = shared.frames[role]!;
-  const effector: IAutoMovieMotionHumanEffector =
-    prop === undefined
-      ? { type: "hand", side, surface: kind === "fist" ? "fist" : "palm" }
-      : { type: "held", prop, site: p.point ?? "lip" };
   // A low five's initiator holds its palm up; only the responder strikes it.
   const strikes: boolean =
     prop !== undefined || kind !== "low" || role === "responder";
@@ -87,21 +88,21 @@ export function playHighFive(
     },
     partners: [{ role: other, subject: p.partner }],
     limbs: [
-      prop === undefined && kind === "high"
+      actWithSide<Instant>(side, (acting) => prop === undefined && kind === "high"
         ? AutoMovieMotionHumanReach.openPalmReturn<Instant>({
-            side,
+            side: acting,
             target,
             setback: STRETCH,
             time: "meet",
             holdEnd: "rebound",
           })
         : AutoMovieMotionHumanReach.arm<Instant>({
-            side,
+            side: acting,
             stages: [
               {
                 type: "goal",
                 goal: {
-                  effector,
+                  effector: effector(acting),
                   target,
                   align: "frame",
                   approach:
@@ -116,22 +117,22 @@ export function playHighFive(
               },
             ],
             back: "end",
-          }),
+          })),
     ],
     effects: [
-      prop === undefined
+      actWithSide<Instant>(side, (acting) => prop === undefined
         ? AutoMovieMotionHumanHand.shape<Instant>({
-            side,
+            side: acting,
             shape: kind === "fist" ? "fist" : "flat",
             start: "meet",
             end: "rebound",
           })
         : AutoMovieMotionHumanCustody.prepareCarry<Instant>({
             prop,
-            sides: [side],
+            sides: [acting],
             start: "start",
             end: "end",
-          }),
+          })),
     ],
   });
 
@@ -167,24 +168,33 @@ export function playHighFive(
     };
   }
 
+  /** What meets the partner: the acting hand, or the prop it holds. */
+  function effector(acting: AutoMovieHumanSide): IAutoMovieMotionHumanEffector {
+    return prop === undefined
+      ? { type: "hand", side: acting, surface: kind === "fist" ? "fist" : "palm" }
+      : { type: "held", prop, site: p.point ?? "lip" };
+  }
+
   /** The time of a role's movement between its entry and the contact. */
   function length(
     type: "aimed" | "transport",
     name: Role,
   ): IAutoMovieMotionHumanPhases.Length {
-    const reach: ReturnType<typeof AutoMovieMotionHumanReach.travel> =
-      AutoMovieMotionHumanReach.travel({
-        limb: `${side}Arm`,
-        side,
-        target: shared.frames[name]!,
-        // Each glass has its own name, so both roles time the hand that holds it.
-        effector:
-          prop === undefined
-            ? effector
-            : { type: "hand", side, surface: "grip" },
-      });
-    return type === "aimed"
-      ? { type, reach, target: shared.width }
-      : { type, reach };
+    return lastWithSide(side, (acting) => {
+      const reach: ReturnType<typeof AutoMovieMotionHumanReach.travel> =
+        AutoMovieMotionHumanReach.travel({
+          limb: `${acting}Arm`,
+          side: acting,
+          target: shared.frames[name]!,
+          // Each glass has its own name, so both roles time the hand that holds it.
+          effector:
+            prop === undefined
+              ? effector(acting)
+              : { type: "hand", side: acting, surface: "grip" },
+        });
+      return type === "aimed"
+        ? { type, reach, target: shared.width }
+        : { type, reach };
+    });
   }
 }

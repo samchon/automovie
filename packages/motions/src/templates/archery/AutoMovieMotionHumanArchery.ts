@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPartTrunkTurn,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionTarget,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -18,6 +19,8 @@ import type {
 import { sightLine } from "../../internal/aimed-line/sightLine";
 import { sightTarget } from "../../internal/aimed-line/sightTarget";
 import { performLayered } from "../../internal/layered-action/performLayered";
+import { actWithSide } from "../../internal/prop-custody/actWithSide";
+import { lastWithSide } from "../../internal/prop-custody/lastWithSide";
 import { armLengths } from "../../internal/throwing/armLengths";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
@@ -72,7 +75,7 @@ export namespace AutoMovieMotionHumanArchery {
     /** The held arrow. */
     arrow: string;
 
-    /** The hand that holds the arrow; `right` when absent. */
+    /** The hand that holds the arrow; whichever hand holds it when absent. */
     hand?: AutoMovieHumanSide;
 
     /**
@@ -98,7 +101,7 @@ export namespace AutoMovieMotionHumanArchery {
     /** The held bow. */
     bow: string;
 
-    /** The drawing hand; `right` when absent. The other one holds the bow. */
+    /** The drawing hand; the one not holding the bow when absent. The other one holds the bow. */
     hand?: AutoMovieHumanSide;
 
     /** What is aimed at; a point 10 m ahead on the heading when absent. */
@@ -157,7 +160,7 @@ export namespace AutoMovieMotionHumanArchery {
      */
     speed: number;
 
-    /** The drawing hand; `right` when absent. */
+    /** The drawing hand; the one not holding the bow when absent. */
     hand?: AutoMovieHumanSide;
 
     /** What is aimed at; a point 10 m ahead on the heading when absent. */
@@ -308,14 +311,18 @@ export namespace AutoMovieMotionHumanArchery {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const { bow, arrow, duration, hold, hand = "right" }: INock = context.params;
-    const place: IAutoMovieMotionFrameTargetProportional = {
-      type: "proportional",
-      of: { type: "link", link: "chest" },
-      x: armLengths(hand === "right" ? 0.08 : -0.08),
-      y: armLengths(0.04),
-      z: armLengths(0.34),
-    };
+    const { bow, arrow, duration, hold }: INock = context.params;
+    const hand: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule =
+      context.params.hand ?? { type: "holder", prop: arrow };
+    function place(side: AutoMovieHumanSide): IAutoMovieMotionFrameTargetProportional {
+      return {
+        type: "proportional",
+        of: { type: "link", link: "chest" },
+        x: armLengths(side === "right" ? 0.08 : -0.08),
+        y: armLengths(0.04),
+        z: armLengths(0.34),
+      };
+    }
     const shaft: IAutoMovieMotionHumanEffectorHeld = {
       type: "held",
       prop: arrow,
@@ -332,16 +339,16 @@ export namespace AutoMovieMotionHumanArchery {
           phases: [
             {
               name: "approach",
-              length: duration ?? {
+              length: duration ?? lastWithSide(hand, (side) => ({
                 type: "aimed",
                 reach: AutoMovieMotionHumanReach.travel({
-                  limb: `${hand}Arm`,
-                  side: hand,
+                  limb: `${side}Arm`,
+                  side,
                   effector: shaft,
-                  target: place,
+                  target: place(side),
                 }),
                 target: 0,
-              },
+              })),
               event: false,
             },
             {
@@ -357,15 +364,15 @@ export namespace AutoMovieMotionHumanArchery {
           ],
         },
         limbs: [
-          AutoMovieMotionHumanReach.arm({
-            side: opposite(hand),
+          actWithSide(hand, (side) => AutoMovieMotionHumanReach.arm({
+            side: opposite(side),
             stages: [
               {
                 type: "goal",
                 goal: {
                   effector: { type: "held", prop: bow, site: "nock" },
                   target: {
-                    ...place,
+                    ...place(side),
                     facing: {
                       z: { x: -1, y: 0, z: 0 },
                       y: { x: 0, y: 0, z: -1 },
@@ -379,15 +386,15 @@ export namespace AutoMovieMotionHumanArchery {
               },
             ],
             carrierRecourse: [],
-          }),
-          AutoMovieMotionHumanReach.arm({
-            side: hand,
+          })),
+          actWithSide(hand, (side) => AutoMovieMotionHumanReach.arm({
+            side,
             stages: [
               {
                 type: "goal",
                 goal: {
                   effector: shaft,
-                  target: place,
+                  target: place(side),
                   align: "frame",
                   track: "live",
                 },
@@ -396,27 +403,27 @@ export namespace AutoMovieMotionHumanArchery {
               },
             ],
             carrierRecourse: [],
-          }),
+          })),
         ],
         effects: [
-          keep(bow, hand),
-          AutoMovieMotionHumanCustody.prepareCarry({
+          actWithSide(hand, (side) => keep(bow, side)),
+          actWithSide(hand, (side) => AutoMovieMotionHumanCustody.prepareCarry({
             prop: arrow,
-            sides: [hand],
+            sides: [side],
             start: "start",
             end: "release",
-          }),
+          })),
           AutoMovieMotionHumanCustody.transfer({
             prop: arrow,
             to: { type: "mount", entity: bow, site: "nock" },
             time: "release",
           }),
-          AutoMovieMotionHumanHand.shape<"release" | "end">({
-            side: hand,
+          actWithSide(hand, (side) => AutoMovieMotionHumanHand.shape<"release" | "end">({
+            side,
             shape: "relaxed",
             start: "release",
             end: "end",
-          }),
+          })),
         ],
       },
     );
@@ -437,8 +444,10 @@ export namespace AutoMovieMotionHumanArchery {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const { bow, target, hand = "right" }: IDrawBow = context.params;
+    const { bow, target }: IDrawBow = context.params;
     const { draw = 1, hold = 0.5, drawTravel }: IDrawBow = context.params;
+    const hand: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule =
+      context.params.hand ?? { type: "holder", prop: bow, other: true };
     return performLayered<"raise" | "draw" | "drawn" | "start" | "end">(
       context,
       {
@@ -451,20 +460,23 @@ export namespace AutoMovieMotionHumanArchery {
             { name: "drawn", length: hold, fixed: true },
           ],
         },
-        body: [sideOn(hand, target, "draw"), sight(hand, target, "draw")],
-        limbs: [aimBow(bow, hand, target, "draw")],
+        body: [
+          actWithSide(hand, (side) => sideOn(side, target, "draw")),
+          actWithSide(hand, (side) => sight(side, target, "draw")),
+        ],
+        limbs: [actWithSide(hand, (side) => aimBow(bow, side, target, "draw"))],
         effects: [
-          keep(bow, hand),
-          AutoMovieMotionHumanGrip.drive({
+          actWithSide(hand, (side) => keep(bow, side)),
+          actWithSide(hand, (side) => AutoMovieMotionHumanGrip.drive({
             target: { type: "site", entity: bow, site: "string" },
-            effector: { type: "hand", side: hand, surface: "grip" },
+            effector: { type: "hand", side, surface: "grip" },
             mechanism: {
               type: "slide",
               travel: drawTravel ?? {
                 to: {
                   type: "proportional",
-                  of: sightLine(`${hand}Eye`, target),
-                  x: armLengths(hand === "right" ? 0.14 : -0.14),
+                  of: sightLine(`${side}Eye`, target),
+                  x: armLengths(side === "right" ? 0.14 : -0.14),
                   y: armLengths(0.08),
                   z: armLengths(-0.14),
                 },
@@ -474,14 +486,14 @@ export namespace AutoMovieMotionHumanArchery {
             time: "draw",
             holdEnd: "drawn",
             release: "end",
-          }),
-          AutoMovieMotionHumanHand.shape<"draw" | "end">({
-            side: hand,
+          })),
+          actWithSide(hand, (side) => AutoMovieMotionHumanHand.shape<"draw" | "end">({
+            side,
             shape: "relaxed",
             curl: 55,
             start: "draw",
             end: "end",
-          }),
+          })),
         ],
       },
     );
@@ -502,7 +514,9 @@ export namespace AutoMovieMotionHumanArchery {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const { bow, arrow, speed, target, hand = "right" }: ILoose = context.params;
+    const { bow, arrow, speed, target }: ILoose = context.params;
+    const hand: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule =
+      context.params.hand ?? { type: "holder", prop: bow, other: true };
     return performLayered<
       "aim" | "release" | "followThrough" | "start" | "end"
     >(context, {
@@ -524,21 +538,24 @@ export namespace AutoMovieMotionHumanArchery {
           },
         ],
       },
-      body: [sideOn(hand, target, "release"), sight(hand, target, "release")],
+      body: [
+        actWithSide(hand, (side) => sideOn(side, target, "release")),
+        actWithSide(hand, (side) => sight(side, target, "release")),
+      ],
       limbs: [
-        aimBow(bow, hand, target, "release"),
-        AutoMovieMotionHumanReach.arm({
-          side: hand,
+        actWithSide(hand, (side) => aimBow(bow, side, target, "release")),
+        actWithSide(hand, (side) => AutoMovieMotionHumanReach.arm({
+          side,
           start: "release",
           stages: [
             {
               type: "goal",
               goal: {
-                effector: { type: "hand", side: hand },
+                effector: { type: "hand", side },
                 target: {
                   type: "proportional",
-                  of: sightLine(`${hand}Eye`, target),
-                  x: armLengths(hand === "right" ? 0.16 : -0.16),
+                  of: sightLine(`${side}Eye`, target),
+                  x: armLengths(side === "right" ? 0.16 : -0.16),
                   y: { ...armLengths(0.08), metres: -0.08 },
                   z: armLengths(-0.14),
                 },
@@ -549,17 +566,17 @@ export namespace AutoMovieMotionHumanArchery {
             },
           ],
           carrierRecourse: [],
-        }),
+        })),
       ],
       effects: [
-        keep(bow, hand),
-        AutoMovieMotionHumanCustody.loose({
+        actWithSide(hand, (side) => keep(bow, side)),
+        actWithSide(hand, (side) => AutoMovieMotionHumanCustody.loose({
           prop: arrow,
-          side: hand,
+          side,
           time: "release",
           line: { type: "own", from: "nock", to: "tip" },
           speed,
-        }),
+        })),
         {
           type: "drive",
           props: {
@@ -571,12 +588,12 @@ export namespace AutoMovieMotionHumanArchery {
             ],
           },
         },
-        AutoMovieMotionHumanHand.shape<"release" | "end">({
-          side: hand,
+        actWithSide(hand, (side) => AutoMovieMotionHumanHand.shape<"release" | "end">({
+          side,
           shape: "flat",
           start: "release",
           end: "end",
-        }),
+        })),
       ],
     });
   }

@@ -25,6 +25,7 @@ import { prepareHumanPlay } from "../../../internal/instrument-performance/prepa
 import { CARRIER_PICKUP_CUTS } from "../../../internal/pickup/CARRIER_PICKUP_CUTS";
 import { PICKUP_CUTS } from "../../../internal/pickup/PICKUP_CUTS";
 import { prepareHumanPickUp } from "../../../internal/pickup/prepareHumanPickUp";
+import { actWithHolder } from "../../../internal/prop-custody/actWithHolder";
 import { POUR } from "../../../internal/prop-handling/POUR";
 import { prepareHumanSiteBring } from "../../../internal/prop-handling/prepareHumanSiteBring";
 import { PUT_DOWN_CUTS } from "../../../internal/put-down/PUT_DOWN_CUTS";
@@ -55,7 +56,7 @@ export namespace AutoMovieMotionHumanHandling {
     const {
       source,
       target,
-      hand = "right",
+      hand,
       tilt,
       gap,
       timing,
@@ -95,28 +96,30 @@ export namespace AutoMovieMotionHumanHandling {
           { name: "retreatStart", length: timing.retreat },
         ],
       },
-      operands: [
-        {
-          type: "reachArm",
-          props: {
-            side: hand,
-            stages: [
-              { type: "goal", goal: upright, start: "tipStart" },
-              {
-                type: "goal",
-                goal: { ...upright, target: { ...above, pitch: tilt } },
-                start: "flowStart",
-                end: "flowEnd",
-              },
-              { type: "goal", goal: upright, start: "retreatStart" },
-            ],
-            back: "end",
-          },
-        },
-        {
-          type: "custodyCarry",
-          props: { prop: source, sides: [hand], start: "start", end: "end" },
-        },
+      groups: [
+        [
+          actWithHolder(source, hand, (side: AutoMovieHumanSide) => ({
+            type: "reachArm",
+            props: {
+              side,
+              stages: [
+                { type: "goal", goal: upright, start: "tipStart" },
+                {
+                  type: "goal",
+                  goal: { ...upright, target: { ...above, pitch: tilt } },
+                  start: "flowStart",
+                  end: "flowEnd",
+                },
+                { type: "goal", goal: upright, start: "retreatStart" },
+              ],
+              back: "end",
+            },
+          })),
+          actWithHolder(source, hand, (side: AutoMovieHumanSide) => ({
+            type: "custodyCarry",
+            props: { prop: source, sides: [side], start: "start", end: "end" },
+          })),
+        ],
       ],
     });
   }

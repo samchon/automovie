@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanReachGoalStage,
+  IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionHumanWeaponPresent,
   IAutoMovieMotionTarget,
   IAutoMovieResult,
@@ -16,6 +17,7 @@ import type {
 import { defineHumanCuts } from "../../../internal/action-cuts/defineHumanCuts";
 import { layOnLine } from "../../../internal/aimed-line/layOnLine";
 import { sightLine } from "../../../internal/aimed-line/sightLine";
+import { actWithHand } from "../../../internal/guard-pose/actWithHand";
 import type { ILayeredAction } from "../../../internal/layered-action/ILayeredAction";
 import { performLayered } from "../../../internal/layered-action/performLayered";
 import { THEN_OPERAND } from "../../../internal/layered-action/THEN_OPERAND";
@@ -41,7 +43,7 @@ export namespace AutoMovieMotionHumanRifle {
     /** The held rifle. */
     rifle: string;
 
-    /** The trigger hand, which holds `grip`; `right` when absent. */
+    /** The trigger hand, which holds `grip`; the dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /**
@@ -187,7 +189,7 @@ export namespace AutoMovieMotionHumanRifle {
           { name: "raise", length: 0.65, event: false },
           { name: "ready", length: context.params.hold ?? 0.5, fixed: true },
         ],
-        [lay(context.params, "ready", "ready")],
+        (side) => [lay(context.params, side, "ready", "ready")],
       ),
     );
   }
@@ -217,7 +219,7 @@ export namespace AutoMovieMotionHumanRifle {
           { name: "aim", length: 0.6, event: false },
           { name: "presented", length: context.params.hold ?? 1, fixed: true },
         ],
-        [lay(context.params, "aim", "presented")],
+        (side) => [lay(context.params, side, "aim", "presented")],
       ),
     );
   }
@@ -334,10 +336,10 @@ export namespace AutoMovieMotionHumanRifle {
         { name: "risen", length: 0.28, fixed: true },
         ...(held ? [{ name: "recovered", length: p.hold!, fixed: true }] : []),
       ],
-      [
-        lay(p, "aim", "break", leaves),
-        lay(p, "recoil", "risen"),
-        lay(p, "aim", held ? "recovered" : "end"),
+      (side) => [
+        lay(p, side, "aim", "break", leaves),
+        lay(p, side, "recoil", "risen"),
+        lay(p, side, "aim", held ? "recovered" : "end"),
       ],
     );
     if (p.shot === undefined) return action;
@@ -368,18 +370,18 @@ export namespace AutoMovieMotionHumanRifle {
         { name: "misfire", length: 0.36, fixed: true },
         { name: "held", length: p.hold ?? 0, fixed: true, event: false },
       ],
-      [lay(p, "misfire", "misfire"), lay(p, "aim", "end")],
+      (side) => [lay(p, side, "misfire", "misfire"), lay(p, side, "aim", "end")],
     );
   }
 
   /** The rifle's bore laid at a drill pose from the shooting shoulder. */
   function lay(
     p: IRifleAction,
+    hand: AutoMovieHumanSide,
     pose: keyof (typeof RIFLE_DRILL_POSES)["right"],
     start: string,
     end?: string,
   ): IAutoMovieMotionHumanReachGoalStage<string> {
-    const hand: AutoMovieHumanSide = p.hand ?? "right";
     const bore: IAutoMovieMotionHumanEffectorHeld = {
       type: "held",
       prop: p.rifle,
@@ -400,55 +402,66 @@ export namespace AutoMovieMotionHumanRifle {
     context: IAutoMovieMotionHumanActionContext<IRifleAction>,
     decisive: string,
     phases: ILayeredAction<string>["timing"]["phases"],
-    stages: readonly IAutoMovieMotionHumanReachGoalStage<string>[],
+    stages: (
+      hand: AutoMovieHumanSide,
+    ) => readonly IAutoMovieMotionHumanReachGoalStage<string>[],
   ): ILayeredAction<string> {
-    const { rifle, hand = "right" }: IRifleAction = context.params;
-    const support: AutoMovieHumanSide = hand === "right" ? "left" : "right";
+    const { rifle }: IRifleAction = context.params;
+    const trigger: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule =
+      context.params.hand ?? { type: "dominant", limb: "hand" };
     return {
       decisive,
       interrupts: CUTS,
       yields: ["head"],
       timing: { phases },
       body: [
-        AutoMovieMotionHumanTrunk.turn({
-          start: "start",
-          end: "end",
-          rise: { start: "start", end: decisive },
-          fall: 0,
-          by: {
-            type: "yaw",
-            degrees: hand === "right" ? -RIFLE_BLADED_YAW : RIFLE_BLADED_YAW,
-            from: "hips",
-          },
-          righting: true,
-        }),
-      ],
-      limbs: [AutoMovieMotionHumanReach.arm({ side: hand, stages })],
-      effects: [
-        AutoMovieMotionHumanCustody.prepareCarry({
-          prop: rifle,
-          sides: [hand],
-          start: "start",
-          end: "end",
-        }),
-        {
-          type: "holdsProp",
-          side: support,
-          prop: rifle,
-          [THEN_OPERAND]: AutoMovieMotionHumanCustody.prepareCarry({
-            prop: rifle,
-            sides: [support],
+        actWithHand<string>(trigger, (hand) =>
+          AutoMovieMotionHumanTrunk.turn({
             start: "start",
             end: "end",
-          }),
-          otherwise: AutoMovieMotionHumanGrip.on({
+            rise: { start: "start", end: decisive },
+            fall: 0,
+            by: {
+              type: "yaw",
+              degrees: hand === "right" ? -RIFLE_BLADED_YAW : RIFLE_BLADED_YAW,
+              from: "hips",
+            },
+            righting: true,
+          })),
+      ],
+      limbs: [
+        actWithHand<string>(trigger, (hand) =>
+          AutoMovieMotionHumanReach.arm({ side: hand, stages: stages(hand) })),
+      ],
+      effects: [
+        actWithHand<string>(trigger, (hand) =>
+          AutoMovieMotionHumanCustody.prepareCarry({
+            prop: rifle,
+            sides: [hand],
+            start: "start",
+            end: "end",
+          })),
+        actWithHand<string>(trigger, (hand) => {
+          const support: AutoMovieHumanSide = hand === "right" ? "left" : "right";
+          return {
+            type: "holdsProp",
             side: support,
-            target: { type: "site", entity: rifle, site: "foreEnd" },
-            along: "nearest",
-            time: decisive,
-            take: false,
-          }),
-        },
+            prop: rifle,
+            [THEN_OPERAND]: AutoMovieMotionHumanCustody.prepareCarry({
+              prop: rifle,
+              sides: [support],
+              start: "start",
+              end: "end",
+            }),
+            otherwise: AutoMovieMotionHumanGrip.on({
+              side: support,
+              target: { type: "site", entity: rifle, site: "foreEnd" },
+              along: "nearest",
+              time: decisive,
+              take: false,
+            }),
+          };
+        }),
       ],
     };
   }

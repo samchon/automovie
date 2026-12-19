@@ -8,6 +8,7 @@ import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/cu
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { performLayered } from "../layered-action/performLayered";
+import { actWithHolder } from "../prop-custody/actWithHolder";
 
 type Instant = "waiting" | "gripped" | "released" | "start" | "end";
 
@@ -15,8 +16,7 @@ type Instant = "waiting" | "gripped" | "released" | "start" | "end";
 export function playYieldWeapon(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDisarm.IYield>,
 ): ReturnType<typeof performLayered> {
-  const { of, prop }: IAutoMovieMotionHumanDisarm.IYield = context.params;
-  const side: AutoMovieHumanSide = context.params.armed ?? "right";
+  const { of, prop, armed }: IAutoMovieMotionHumanDisarm.IYield = context.params;
   return performLayered<Instant>(context, {
     family: "yieldWeapon",
     decisive: "released",
@@ -37,29 +37,32 @@ export function playYieldWeapon(
       ],
     },
     limbs: [
-      AutoMovieMotionHumanCustody.prepareCarry<Instant>({
-        prop,
-        sides: [side],
-        start: "start",
-        end: "released",
-      }),
+      actWithHolder(prop, armed, (side: AutoMovieHumanSide) =>
+        AutoMovieMotionHumanCustody.prepareCarry<Instant>({
+          prop,
+          sides: [side],
+          start: "start",
+          end: "released",
+        })),
     ],
     effects: [
       // The forearm's twist is authored, from no study.
-      AutoMovieMotionHumanPose.add<Instant>({
-        start: "gripped",
-        end: "end",
-        angles:
-          side === "left"
-            ? { leftLowerArm: [0, 0, 70] }
-            : { rightLowerArm: [0, 0, -70] },
-      }),
-      AutoMovieMotionHumanHand.shape<Instant>({
-        side,
-        shape: "relaxed",
-        start: "released",
-        end: "end",
-      }),
+      actWithHolder(prop, armed, (side: AutoMovieHumanSide) =>
+        AutoMovieMotionHumanPose.add<Instant>({
+          start: "gripped",
+          end: "end",
+          angles:
+            side === "left"
+              ? { leftLowerArm: [0, 0, 70] }
+              : { rightLowerArm: [0, 0, -70] },
+        })),
+      actWithHolder(prop, armed, (side: AutoMovieHumanSide) =>
+        AutoMovieMotionHumanHand.shape<Instant>({
+          side,
+          shape: "relaxed",
+          start: "released",
+          end: "end",
+        })),
     ],
   });
 }

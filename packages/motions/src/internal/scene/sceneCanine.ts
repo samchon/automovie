@@ -39,7 +39,7 @@ export function sceneCanine<Chain extends AutoMovieMotionHumanChainCore>(
     ? near.play({
         name: "touch",
         template: AutoMovieMotionHumanTouch.touch,
-        params: { target: site, hand: partner.hand ?? "right", kind: "pat" },
+        params: { target: site, hand: partner.hand, kind: "pat" },
         reads: [partner.dog],
       })
     : near;

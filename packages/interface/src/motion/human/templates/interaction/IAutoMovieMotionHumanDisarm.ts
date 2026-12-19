@@ -63,7 +63,7 @@ export namespace IAutoMovieMotionHumanDisarm {
     /** The weapon's scene subject id, held by this performer. */
     prop: string;
 
-    /** The hand that holds the weapon; the right when absent. */
+    /** The hand that holds the weapon; whichever hand holds it when absent. */
     armed?: AutoMovieHumanSide;
   }
 }

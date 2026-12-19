@@ -14,9 +14,6 @@ export const POUR: ReturnType<
     type: "human",
     timing: { type: "input" },
     base: { type: "entered", props: {} },
-    parts: [
-      { type: "input", operation: "reachArm", index: 0 },
-      { type: "input", operation: "custodyCarry", index: 1 },
-    ],
+    parts: [{ type: "inputs", index: 0 }],
     policy: { decisive: "flowStart" },
   });

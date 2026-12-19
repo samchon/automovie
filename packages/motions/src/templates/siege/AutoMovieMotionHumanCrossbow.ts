@@ -5,12 +5,14 @@ import type {
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionTarget,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { layOnLine } from "../../internal/aimed-line/layOnLine";
 import { sightLine } from "../../internal/aimed-line/sightLine";
+import { actWithHand } from "../../internal/guard-pose/actWithHand";
 import { performLayered } from "../../internal/layered-action/performLayered";
 import { THEN_OPERAND } from "../../internal/layered-action/THEN_OPERAND";
 import { CROSSBOW_POSES } from "../../internal/siege/CROSSBOW_POSES";
@@ -70,7 +72,7 @@ export namespace AutoMovieMotionHumanCrossbow {
     /** The staged crossbow, with its `crank` and, to steady it, `foreEnd`. */
     crossbow: string;
 
-    /** The hand on the crank; `right` when absent. */
+    /** The hand on the crank; the dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /**
@@ -243,11 +245,11 @@ export namespace AutoMovieMotionHumanCrossbow {
     IAutoMovieMotionHumanPrepared | null
   > {
     const p: ISpanCranequin = context.params;
-    const hand: AutoMovieHumanSide = p.hand ?? "right";
+    const hand: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule = p.hand ?? {
+      type: "dominant",
+      limb: "hand",
+    };
     const angle: number = p.angle ?? 360;
-    const support: readonly IAutoMovieMotionHumanOperand<
-      "start" | "wind" | "spanned" | "end"
-    >[] = steady(context, opposite(hand));
     return performLayered(context, {
       decisive: "spanned",
       yields: ["head"],
@@ -272,16 +274,20 @@ export namespace AutoMovieMotionHumanCrossbow {
         ],
       },
       limbs: [
-        ...support,
-        AutoMovieMotionHumanGrip.drive({
-          target: { type: "site", entity: p.crossbow, site: "crank" },
-          effector: { type: "hand", side: hand, surface: "grip" },
-          mechanism: { type: "turn", angle },
-          start: "start",
-          time: "wind",
-          holdEnd: "spanned",
-          end: "end",
-        }),
+        actWithHand(hand, (side: AutoMovieHumanSide) =>
+          steady(context, opposite(side)),
+        ),
+        actWithHand(hand, (side: AutoMovieHumanSide) =>
+          AutoMovieMotionHumanGrip.drive({
+            target: { type: "site", entity: p.crossbow, site: "crank" },
+            effector: { type: "hand", side, surface: "grip" },
+            mechanism: { type: "turn", angle },
+            start: "start",
+            time: "wind",
+            holdEnd: "spanned",
+            end: "end",
+          }),
+        ),
       ],
     });
   }
@@ -436,36 +442,32 @@ export namespace AutoMovieMotionHumanCrossbow {
   function steady(
     context: IAutoMovieMotionHumanActionContext<ISpanCranequin>,
     side: AutoMovieHumanSide,
-  ): readonly IAutoMovieMotionHumanOperand<
-    "start" | "wind" | "spanned" | "end"
-  >[] {
+  ): IAutoMovieMotionHumanOperand<"start" | "wind" | "spanned" | "end"> {
     const crossbow: string = context.params.crossbow;
-    return [
-      {
-        type: "holdsProp",
-        side,
+    return {
+      type: "holdsProp",
+      side,
+      prop: crossbow,
+      [THEN_OPERAND]: AutoMovieMotionHumanCustody.prepareCarry({
         prop: crossbow,
-        [THEN_OPERAND]: AutoMovieMotionHumanCustody.prepareCarry({
-          prop: crossbow,
-          sides: [side],
-          start: "start",
-          end: "end",
-        }),
-        ...(context.params.steady !== true
-          ? {}
-          : {
-              otherwise: AutoMovieMotionHumanGrip.on({
-                side,
-                target: { type: "site", entity: crossbow, site: "foreEnd" },
-                start: "start",
-                time: "wind",
-                release: "spanned",
-                back: "end",
-                take: false,
-              }),
+        sides: [side],
+        start: "start",
+        end: "end",
+      }),
+      ...(context.params.steady !== true
+        ? {}
+        : {
+            otherwise: AutoMovieMotionHumanGrip.on({
+              side,
+              target: { type: "site", entity: crossbow, site: "foreEnd" },
+              start: "start",
+              time: "wind",
+              release: "spanned",
+              back: "end",
+              take: false,
             }),
-      },
-    ];
+          }),
+    };
   }
 
   /** The stock's line, from the butt to the rail, held at the grip. */
