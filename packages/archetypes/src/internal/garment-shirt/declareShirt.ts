@@ -463,6 +463,13 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
       above: 0,
       reason: "a measure is positive",
     }),
+    {
+      path: "segments",
+      value: params.segments,
+      minimum: 2,
+      maximum: 4096,
+      reason: "straight pieces are a whole number from 2 to 4096",
+    },
     ...(params.spacing === undefined
       ? []
       : [

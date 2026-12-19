@@ -130,14 +130,14 @@ export function declareJerseyBarrier(
       {
         id: "top",
         kind: "surface",
-        at: { part: "upper", align: { y: "max" } },
+        at: { part: "upper", align: { y: "max", z: "center" } },
         width: length,
         depth: top,
       },
       {
         id: "edge",
         kind: "ledge",
-        at: { part: "upper", align: { y: "max" }, offset: { z: edge(1) } },
+        at: { part: "upper", align: { y: "max", z: "center" }, offset: { z: edge(1) } },
         length,
       },
     ],

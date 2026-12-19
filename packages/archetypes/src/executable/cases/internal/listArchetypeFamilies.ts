@@ -80,6 +80,11 @@ const ALTERNATIVES: Readonly<
 const RECORDS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieArchetypeBow: ["draw"],
   AutoMovieArchetypeCannon: ["ball"],
+  AutoMovieArchetypeDonkey: ["tempo"],
+  "AutoMovieArchetypeDoor/sliding": ["force"],
+  AutoMovieArchetypeHorse: ["tempo"],
+  AutoMovieArchetypeMule: ["tempo"],
+  AutoMovieArchetypePony: ["tempo"],
   AutoMovieArchetypeSiegeEngine: ["armMass", "counterweight", "projectile"],
   AutoMovieArchetypeSpinningRod: ["retrieve"],
   AutoMovieArchetypeTrebuchet: ["armMass", "counterweight", "projectile"],
@@ -180,7 +185,7 @@ export function listArchetypeFamilies(): Readonly<
           );
         },
         consumers: consumerOf(name, value),
-        records: RECORDS[name],
+        records: RECORDS[`${name}/${key}`] ?? RECORDS[name],
         BANDS: (nested ? bands[key] : bands) as Record<
           string,
           IAutoMovieModelBand

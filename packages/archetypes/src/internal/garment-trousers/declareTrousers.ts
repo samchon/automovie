@@ -439,6 +439,13 @@ function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
   const eases = { reason: "an ease is a finite length" };
   return [
     ...garmentLimits("", params, ["rise", "band"], positive),
+    {
+      path: "segments",
+      value: params.segments,
+      minimum: 4,
+      maximum: 64,
+      reason: "straight pieces are a whole number from 4 to 64",
+    },
     { path: "density", value: params.density ?? 1, ...positive },
     ...(params.spacing === undefined
       ? []

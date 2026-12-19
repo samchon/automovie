@@ -229,7 +229,7 @@ export function declareRowingMachine(
           at: {
             part: "handle",
             axes: "model",
-            align: { x: { share: held.share } },
+            align: { y: { share: held.share } },
             facing: grip,
           },
           grip: "power",

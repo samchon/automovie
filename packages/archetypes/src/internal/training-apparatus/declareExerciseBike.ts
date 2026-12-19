@@ -240,7 +240,7 @@ export function declareExerciseBike(
           at: {
             part: "handlebar",
             axes: "model",
-            align: { x: end },
+            align: { y: end },
             offset: { x: -sign * 0.06 },
             facing: upright,
           },
