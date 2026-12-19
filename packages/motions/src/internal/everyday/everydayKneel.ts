@@ -1,10 +1,12 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanKneel,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
+import type { KneelingInstant } from "../base/KneelingInstant";
+import { bindBySide } from "../layered-action/bindBySide";
 import { EVERYDAY_KNEEL } from "./EVERYDAY_KNEEL";
 import { declareEverydayBalance } from "./declareEverydayBalance";
 
@@ -14,23 +16,28 @@ export function everydayKneel(
 ): ReturnType<typeof EVERYDAY_KNEEL> {
   const { balance, ...kneeling }: IAutoMovieMotionHumanKneel.IParams =
     context.params;
-  const {
-    clock,
-    operation,
-  }: ReturnType<typeof AutoMovieMotionHumanBase.prepareKneelTransition> =
-    AutoMovieMotionHumanBase.prepareKneelTransition({
-      ...kneeling,
-      knee: AutoMovieMotionHumanDominance.foot(context, kneeling.knee),
-    });
-  return EVERYDAY_KNEEL(context, {
-    timing: clock,
-    operands: [operation],
-    groups: [
-      declareEverydayBalance<"start" | "end">(balance, {
-        by: "hips",
-        start: "start",
-        end: "end",
-      }),
-    ],
-  });
+  return EVERYDAY_KNEEL(
+    context,
+    bindBySide<KneelingInstant>(
+      kneeling.knee ?? { type: "dominant", limb: "foot" },
+      (knee: AutoMovieHumanSide) => {
+        const {
+          clock,
+          operation,
+        }: ReturnType<typeof AutoMovieMotionHumanBase.prepareKneelTransition> =
+          AutoMovieMotionHumanBase.prepareKneelTransition({ ...kneeling, knee });
+        return {
+          timing: clock,
+          operands: [operation],
+          groups: [
+            declareEverydayBalance<"start" | "end">(balance, {
+              by: "hips",
+              start: "start",
+              end: "end",
+            }),
+          ],
+        };
+      },
+    ),
+  );
 }

@@ -47,6 +47,7 @@ export type * from "./IAutoMovieMotionFlightReader";
 export type * from "./IAutoMovieMotionFrameOutput";
 export type * from "./IAutoMovieMotionGazeAlternation";
 export type * from "./IAutoMovieMotionHold";
+export type * from "./IAutoMovieMotionHumanAgainst";
 export type * from "./IAutoMovieMotionHumanAgreedRole";
 export type * from "./IAutoMovieMotionHumanAgreedTiming";
 export type * from "./IAutoMovieMotionHumanBaseFailure";

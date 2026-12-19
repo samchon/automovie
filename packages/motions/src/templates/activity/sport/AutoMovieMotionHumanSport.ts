@@ -34,7 +34,7 @@ import { playThighTrap } from "../../../internal/ball-sport/playThighTrap";
 import { playBaseballPosition } from "../../../internal/baseball/playBaseballPosition";
 import { playFosburyFlop } from "../../../internal/field-athletics/playFosburyFlop";
 import { playHammerTurn } from "../../../internal/field-athletics/playHammerTurn";
-import { performLayered } from "../../../internal/layered-action/performLayered";
+import { performSided } from "../../../internal/layered-action/performSided";
 import { playCourtStroke } from "../../../internal/racket-stroke/playCourtStroke";
 import { playImplementAddress } from "../../../internal/racket-stroke/playImplementAddress";
 import { playImplementHit } from "../../../internal/racket-stroke/playImplementHit";
@@ -42,7 +42,6 @@ import { playSplitStep } from "../../../internal/racket-stroke/playSplitStep";
 import { playRelayPass } from "../../../internal/relay-pass/playRelayPass";
 import { playSprintStart } from "../../../internal/sprint-start/playSprintStart";
 import { AutoMovieMotionHumanCrossing } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanCrossing";
-import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 
 /**
  * The sport vocabulary's base actions: the acts the sport families' scenes
@@ -220,24 +219,29 @@ export namespace AutoMovieMotionHumanSport {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const { clock, operation } = AutoMovieMotionHumanCrossing.prepareVault({
-      ...context.params,
-      hand: context.params.hand ??
-        AutoMovieMotionHumanDominance.other(AutoMovieMotionHumanDominance.hand(context)),
-    });
-    return performLayered<
+    return performSided<
       | "start"
       | "planting"
       | "palmBearing"
       | "stepBearing"
       | "throughLanded"
       | "end"
-    >(context, {
-      family: "parkourVault",
-      decisive: "vaultStood",
-      timing: { ...clock, names: { end: "vaultStood" } },
-      body: [operation],
-    });
+    >(
+      context,
+      context.params.hand ?? { type: "dominant", limb: "hand", other: true },
+      (hand) => {
+        const { clock, operation } = AutoMovieMotionHumanCrossing.prepareVault({
+          ...context.params,
+          hand,
+        });
+        return {
+          family: "parkourVault",
+          decisive: "vaultStood",
+          timing: { ...clock, names: { end: "vaultStood" } },
+          body: [operation],
+        };
+      },
+    );
   }
 
   /**

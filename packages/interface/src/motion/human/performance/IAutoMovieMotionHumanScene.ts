@@ -147,7 +147,7 @@ export namespace IAutoMovieMotionHumanScene {
      */
     change: number;
 
-    /** The reaching hand; the right when absent. */
+    /** The reaching hand; the dominant hand when absent. */
     hand?: AutoMovieHumanSide;
   }
 
@@ -375,7 +375,7 @@ export namespace IAutoMovieMotionHumanScene {
     /** The text to type. */
     text: string;
 
-    /** The hand that opens the lid; the right when absent. */
+    /** The hand that opens the lid; the dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /** Seconds the sit holds before the lid is reached; 0.3 when absent. */
@@ -419,7 +419,7 @@ export namespace IAutoMovieMotionHumanScene {
     /** Circles; the wipe's default when absent. */
     count?: number;
 
-    /** The wiping hand; the right when absent. */
+    /** The wiping hand; the dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /** Where the item rests afterward. */

@@ -19,6 +19,7 @@ export function rootSources(
         ? undefined
         : [...a, ...b, ...(target.axes === "root" ? [actor] : [])];
     }
+    case "against":
     case "aimed":
     case "held":
     case "link":

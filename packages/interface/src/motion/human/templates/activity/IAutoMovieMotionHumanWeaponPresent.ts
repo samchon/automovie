@@ -43,7 +43,7 @@ export namespace IAutoMovieMotionHumanWeaponPresent {
     /** The held weapon's prop subject id; the bare hand when absent. */
     gun?: string;
 
-    /** The shooting hand; `right` when absent. */
+    /** The shooting hand; the one holding the weapon, else the dominant hand, when absent. */
     hand?: AutoMovieHumanSide;
 
     /** How many hands hold it; 2 when absent. */

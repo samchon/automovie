@@ -16,11 +16,13 @@ import { prepareDefaults } from "../occurrence/prepareDefaults";
 import type { IHumanOccurrence } from "./IHumanOccurrence";
 import { entersOneFooted } from "./entersOneFooted";
 import { humanOperandPath } from "./humanOperandPath";
+import { readHumanAgainst } from "./readHumanAgainst";
 import { readHumanSide } from "./readHumanSide";
 
 /**
- * Decide what an occurrence performs before its clock is read: a side rule,
- * then a chance picks its inputs and parameters, and the defaults those
+ * Decide what an occurrence performs before its clock is read: a side rule or
+ * a fact of another performer's action, then a chance picks its inputs and
+ * parameters, and the defaults those
  * inputs replace hold for every length and operation after them.
  *
  * @param program The composition, whose parts name the rows that can hold a
@@ -47,18 +49,28 @@ export function prepareHumanOccurrence<Phase extends string, Alias extends strin
   ): IAutoMovieResult<IHumanOccurrence<Phase, Alias>, IAutoMovieMotionError, null> => {
     const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [];
     let path: string = "instead";
-    for (
-      let sided: IAutoMovieMotionHumanBinding<Phase, Alias>["sided"] = binding?.sided;
-      sided !== undefined;
-      sided = binding?.sided
-    ) {
-      const side: ReturnType<typeof readHumanSide> = readHumanSide(
-        context,
-        sided.by,
-        "sided.by",
-      );
-      if (!side.success) return side;
-      binding = sided[side.value];
+    for (;;) {
+      if (binding?.sided !== undefined) {
+        const sided: NonNullable<IAutoMovieMotionHumanBinding<Phase, Alias>["sided"]> =
+          binding.sided;
+        const side: ReturnType<typeof readHumanSide> = readHumanSide(
+          context,
+          sided.by,
+          "sided.by",
+        );
+        if (!side.success) return side;
+        binding = sided[side.value];
+      } else if (binding?.against !== undefined) {
+        const against: NonNullable<IAutoMovieMotionHumanBinding<Phase, Alias>["against"]> =
+          binding.against;
+        const holds: ReturnType<typeof readHumanAgainst> = readHumanAgainst(
+          context,
+          against.when,
+          "against.when",
+        );
+        if (!holds.success) return holds;
+        binding = holds.value ? against.then : against.otherwise;
+      } else break;
     }
     if (binding?.params !== undefined)
       context = preserveHumanSettlement(context, { ...context, params: binding.params });

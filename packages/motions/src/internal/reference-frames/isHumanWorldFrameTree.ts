@@ -45,6 +45,7 @@ export function isHumanWorldFrameTree(
         isHumanWorldFrameTree(target.toward) &&
         isHumanWorldFrameTree(target.roll)
       );
+    case "against":
     case "centre":
     case "extended":
     case "held":

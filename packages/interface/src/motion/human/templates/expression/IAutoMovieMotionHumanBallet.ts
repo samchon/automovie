@@ -63,7 +63,7 @@ export namespace IAutoMovieMotionHumanBallet {
 
     /**
      * The working leg: the one in front in a position, raised in a pirouette,
-     * leading a jeté; `right` when absent.
+     * leading a jeté; the dominant foot when absent.
      */
     side?: AutoMovieHumanSide;
 

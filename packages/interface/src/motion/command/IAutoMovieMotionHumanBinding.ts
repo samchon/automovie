@@ -5,6 +5,7 @@ import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMot
 import type { IAutoMovieMotionHumanDefault } from "../human/authoring/IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanPreparedCuts } from "../human/performance/IAutoMovieMotionHumanPreparedCuts";
 import type { IAutoMovieMotionHumanPhases } from "../human/timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanAgainst } from "./IAutoMovieMotionHumanAgainst";
 import type { IAutoMovieMotionHumanChance } from "./IAutoMovieMotionHumanChance";
 import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperand";
 import type { IAutoMovieMotionHumanSideRule } from "./IAutoMovieMotionHumanSideRule";
@@ -38,6 +39,23 @@ export interface IAutoMovieMotionHumanBinding<
 
     /** The inputs when the right side acts. */
     readonly right: IAutoMovieMotionHumanBinding<Phase, Alias>;
+  };
+
+  /**
+   * The inputs for each answer to a fact of another performer's action, of
+   * which the one the fact gives as the action is entered replaces all of
+   * these, such as a parry that meets a blade or closes a line. Read with
+   * `sided`, before `instead`.
+   */
+  readonly against?: {
+    /** The fact that decides. */
+    readonly when: IAutoMovieMotionHumanAgainst;
+
+    /** The inputs when the fact holds. */
+    readonly then: IAutoMovieMotionHumanBinding<Phase, Alias>;
+
+    /** The inputs when it does not. */
+    readonly otherwise: IAutoMovieMotionHumanBinding<Phase, Alias>;
   };
 
   /**

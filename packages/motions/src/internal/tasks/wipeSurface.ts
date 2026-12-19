@@ -12,9 +12,10 @@ import type {
 import { AutoMovieMotionHumanBalance } from "../../primitives/human/authoring/balance/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanTrace } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { performLayered } from "../layered-action/performLayered";
+import type { ILayeredAction } from "../layered-action/ILayeredAction";
+import type { performLayered } from "../layered-action/performLayered";
+import { performSided } from "../layered-action/performSided";
 import { declareHumanTargetFrame } from "../reference-frames/declareHumanTargetFrame";
 
 type Instant = "start" | "reach" | "strokeStart" | "strokeEnd" | "end";
@@ -24,10 +25,11 @@ export function wipeSurface(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWipe.IParams>,
 ): ReturnType<typeof performLayered> {
   const p: IAutoMovieMotionHumanWipe.IParams = context.params;
-  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
-    context,
-    p.hand,
-  );
+  return performSided<Instant>(context, p.hand ?? { type: "dominant", limb: "hand" }, (side) => wipe(p, side));
+}
+
+/** Wipe with the palm of one hand. */
+function wipe(p: IAutoMovieMotionHumanWipe.IParams, side: AutoMovieHumanSide): ILayeredAction<Instant> {
   const palm: IAutoMovieMotionHumanEffectorHand = {
     type: "hand",
     side,
@@ -67,7 +69,7 @@ export function wipeSurface(
     }),
   };
 
-  return performLayered<Instant>(context, {
+  return {
     interrupts: defineHumanCuts({
       rows: (["stand", "walk", "operate"] as const).map((target) => ({
         target,
@@ -133,5 +135,5 @@ export function wipeSurface(
         shape: "flat",
       }),
     ],
-  });
+  };
 }

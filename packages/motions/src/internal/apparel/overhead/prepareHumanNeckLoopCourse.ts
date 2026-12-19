@@ -24,6 +24,7 @@ import { prepareHumanColliderPlacementPlace } from "../../collider-placement/pre
 import { readMotionHumanHeld } from "../../compose/readMotionHumanHeld";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanSide } from "../../motion-compiler/composition/readHumanSide";
 import { requireOtherPerformer } from "../../partner-contact/requireOtherPerformer";
 import { readWardrobeAffordance } from "../hands/readWardrobeAffordance";
 import { wardrobeFinding } from "../hands/wardrobeFinding";
@@ -61,7 +62,16 @@ function course<T>(
     context.offset,
   );
   if (!distinct.success) return distinct;
-  const side: AutoMovieHumanSide = props.side ?? "right";
+  const holding: ReturnType<typeof readHumanSide> =
+    props.side === undefined
+      ? readHumanSide(context, {
+          type: "holder",
+          prop: props.prop,
+          otherwise: { type: "dominant", limb: "hand" },
+        }, "side")
+      : { success: true, value: props.side };
+  if (!holding.success) return holding;
+  const side: AutoMovieHumanSide = holding.value;
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const retained: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
     context,

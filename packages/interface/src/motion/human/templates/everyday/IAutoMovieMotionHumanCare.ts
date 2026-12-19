@@ -37,7 +37,7 @@ export namespace IAutoMovieMotionHumanCare {
     /** The carotid or the radial pulse. */
     site: IPulseSite;
 
-    /** The feeling hand; the right when absent. */
+    /** The feeling hand; the dominant hand when absent. */
     side?: AutoMovieHumanSide;
   }
 

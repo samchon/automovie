@@ -33,6 +33,7 @@ import { prepareSurfacePatchAim } from "./prepareSurfacePatchAim";
 import { prepareSurfacePatchFrameTarget } from "./prepareSurfacePatchFrameTarget";
 import { prepareTurnFrameTarget } from "./prepareTurnFrameTarget";
 import { prepareWornFrameTarget } from "./prepareWornFrameTarget";
+import { readAgainstFrameTarget } from "./readAgainstFrameTarget";
 import { readAlongFrameTargetOffset } from "./readAlongFrameTargetOffset";
 import { readCentreFrameTargetOffset } from "./readCentreFrameTargetOffset";
 import { readHeldFrameTarget } from "./readHeldFrameTarget";
@@ -154,6 +155,8 @@ export function prepareHumanFrameEntity(
       return prepareStationFrameTarget(context, target, stage);
     case "meeting":
       return prepareMeetingFrameTarget(context, target);
+    case "against":
+      return restated(readAgainstFrameTarget(context, target));
     case "ring":
       return restated(readRingFrameTargetOffset(context, target));
     case "within":

@@ -31,11 +31,15 @@ export function performLayered<Instant extends string>(
     : prepareCarrierBinding(prepare, context, bind(action), carried[0], bind(carried[1]));
 }
 
-/** The action of the left side of every rule. */
+/** The action of the left side of every rule and the holding answer of every fact. */
 function leftmost<Instant extends string>(
   action: LayeredBySide<Instant>,
 ): ILayeredAction<Instant> {
-  return "by" in action ? leftmost(action.left) : action;
+  return "by" in action
+    ? leftmost(action.left)
+    : "when" in action
+      ? leftmost(action.then)
+      : action;
 }
 
 /** Bind an action's clock and layers, with what may happen instead. */
@@ -45,6 +49,14 @@ function bind<Instant extends string>(
   if ("by" in action)
     return {
       sided: { by: action.by, left: bind(action.left), right: bind(action.right) },
+    };
+  if ("when" in action)
+    return {
+      against: {
+        when: action.when,
+        then: bind(action.then),
+        otherwise: bind(action.otherwise),
+      },
     };
   const {
     overlay: _overlay,

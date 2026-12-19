@@ -3,13 +3,15 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
+import { bindBySide } from "../layered-action/bindBySide";
 import { HEADWEAR_SITES } from "./HEADWEAR_SITES";
 import { WARDROBE_HEADWEAR } from "./WARDROBE_HEADWEAR";
+import type { WardrobeHeadwearPhase } from "./WardrobeHeadwearPhase";
 import { declareHeadwearPlace } from "./declareHeadwearPlace";
 import { declareHeadwearSteady } from "./declareHeadwearSteady";
 import { declareHeldTravel } from "./declareHeldTravel";
@@ -21,51 +23,34 @@ export function wardrobeHeadwear(
 ): ReturnType<typeof WARDROBE_HEADWEAR> {
   const { prop, hand, manner }: AutoMovieMotionHumanWardrobe.IDressRow =
     context.params;
-  const by: IAutoMovieMotionHumanSideRule = { type: "holder", prop };
-  function carry(side: AutoMovieHumanSide): IAutoMovieMotionHumanPhases.Length {
-    return {
-      type: "transport",
-      reach: declareHeldTravel(side, prop, HEADWEAR_SITES[item], "wear"),
-    };
-  }
-  const travel: IAutoMovieMotionHumanPhases.Length =
-    hand === undefined
-      ? { type: "sided", by, left: carry("left"), right: carry("right") }
-      : carry(hand);
-  return WARDROBE_HEADWEAR(context, {
-    timing: {
-      ...(manner === undefined ? {} : { manner }),
-      phases: [
-        { name: "approach", length: travel, event: false },
-        {
-          name: "strokeStart",
-          length: AutoMovieMotionHumanPhases.pause("beat"),
-        },
-        { name: "stroke", length: AutoMovieMotionHumanPhases.pause("brief") },
-        { name: "relax", length: travel },
-      ],
-      names: { strokeStart: "ready" },
-    },
-    groups: [
-      hand === undefined
-        ? [
-            {
-              type: "sided",
-              by,
-              left: declareHeadwearPlace(item, prop, "left"),
-              right: declareHeadwearPlace(item, prop, "right"),
-            },
-            {
-              type: "sided",
-              by,
-              left: declareHeadwearSteady(item, "right"),
-              right: declareHeadwearSteady(item, "left"),
-            },
-          ]
-        : [
-            declareHeadwearPlace(item, prop, hand),
-            declareHeadwearSteady(item, hand === "left" ? "right" : "left"),
+  return WARDROBE_HEADWEAR(
+    context,
+    bindBySide<WardrobeHeadwearPhase, "ready">(
+      hand ?? { type: "holder", prop },
+      (side: AutoMovieHumanSide) => {
+        const travel: IAutoMovieMotionHumanPhases.Length = {
+          type: "transport",
+          reach: declareHeldTravel(side, prop, HEADWEAR_SITES[item], "wear"),
+        };
+        return {
+          timing: {
+            ...(manner === undefined ? {} : { manner }),
+            phases: [
+              { name: "approach", length: travel, event: false },
+              { name: "strokeStart", length: AutoMovieMotionHumanPhases.pause("beat") },
+              { name: "stroke", length: AutoMovieMotionHumanPhases.pause("brief") },
+              { name: "relax", length: travel },
+            ],
+            names: { strokeStart: "ready" },
+          },
+          groups: [
+            [
+              declareHeadwearPlace(item, prop, side),
+              declareHeadwearSteady(item, AutoMovieMotionHumanDominance.other(side)),
+            ],
           ],
-    ],
-  });
+        };
+      },
+    ),
+  );
 }

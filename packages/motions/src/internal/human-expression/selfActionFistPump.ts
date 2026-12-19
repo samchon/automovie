@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanSelfAction,
@@ -8,7 +9,7 @@ import type {
 
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
+import { bindBySide } from "../layered-action/bindBySide";
 import { SELF_ACTION } from "./SELF_ACTION";
 import { declareRaisedHand } from "./declareRaisedHand";
 
@@ -19,11 +20,21 @@ import { declareRaisedHand } from "./declareRaisedHand";
 export function selfActionFistPump(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelfAction.IParams>,
 ): ReturnType<typeof SELF_ACTION> {
-  const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
+  return SELF_ACTION(
     context,
-    context.params.hand,
+    bindBySide<"prepare" | "lift" | "strokeStart" | "strokeEnd" | "recover" | "lower">(
+      context.params.hand ?? { type: "dominant", limb: "hand" },
+      (side: AutoMovieHumanSide) => pump(context.params, side),
+    ),
   );
-  const count: number = context.params.count ?? 3;
+}
+
+/** Pump the fist of one hand. */
+function pump(
+  params: IAutoMovieMotionHumanSelfAction.IParams,
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanBinding<"prepare" | "lift" | "strokeStart" | "strokeEnd" | "recover" | "lower"> {
+  const count: number = params.count ?? 3;
   const top: IAutoMovieMotionHumanEffectorGoal = declareRaisedHand(
     side,
     "fist",
@@ -61,11 +72,9 @@ export function selfActionFistPump(
     ],
     back: "end",
   });
-  return SELF_ACTION(context, {
+  return {
     timing: {
-      ...(context.params.manner === undefined
-        ? {}
-        : { manner: context.params.manner }),
+      ...(params.manner === undefined ? {} : { manner: params.manner }),
       phases: [
         {
           name: "prepare",
@@ -92,5 +101,5 @@ export function selfActionFistPump(
       ],
     },
     groups: [[arm]],
-  });
+  };
 }

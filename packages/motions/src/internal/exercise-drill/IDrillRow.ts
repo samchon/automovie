@@ -8,5 +8,5 @@ export interface IDrillRow extends IStandingWorkoutRow {
   feet: readonly AutoMovieHumanSide[];
 
   /** The limb whose dominant side works the row when no side is stated. */
-  working: "hand" | "foot";
+  working: NonNullable<IStandingWorkoutRow["working"]>;
 }

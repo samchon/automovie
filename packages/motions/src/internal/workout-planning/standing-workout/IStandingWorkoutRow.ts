@@ -13,4 +13,6 @@ export interface IStandingWorkoutRow {
   steps: readonly [StandingWorkoutStep, ...StandingWorkoutStep[]];
   feet?: readonly AutoMovieHumanSide[];
   point?: "ball";
+  /** The limb whose dominant side works a row authored for the right; both sides work when absent. */
+  working?: "hand" | "foot";
 }

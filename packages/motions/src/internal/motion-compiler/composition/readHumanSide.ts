@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSideRule,
-  IAutoMovieMotionTarget,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -16,6 +15,8 @@ import { reachSide } from "../../reach/reachSide";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
 import { HUMAN_LEVEL_STANCE } from "./HUMAN_LEVEL_STANCE";
+import type { IHumanStruck } from "./IHumanStruck";
+import { readHumanStruck } from "./readHumanStruck";
 
 /**
  * Read the side a rule picks, once, as the action is entered.
@@ -73,24 +74,17 @@ export function readHumanSide(
       return picked(side, rule.other);
     }
     case "incoming": {
-      const placed: ReturnType<typeof context.action> = context.action(
+      const struck: ReturnType<typeof readHumanStruck> = readHumanStruck(
+        context,
         rule.against,
+        `${path}.against`,
       );
-      if (!placed.success) return placed;
-      const { params, motion }: typeof placed.value = placed.value;
-      const { at }: { at?: IAutoMovieMotionTarget } = params;
-      if (at?.kind !== "person" || at.subject !== context.subject)
-        return refuseHumanMotion({
-          kind: "parameter",
-          axis: `${path}.against`,
-          value: rule.against,
-          reason: "the other action strikes nothing of this performer",
-          fix: "name the anchor of an action whose target is this performer",
-        }, context.offset);
-      if (/Left$/.test(at.region)) return picked("left", rule.other);
-      if (/Right$/.test(at.region)) return picked("right", rule.other);
+      if (!struck.success) return struck;
+      const { region, placed }: IHumanStruck = struck.value;
+      if (/Left$/.test(region)) return picked("left", rule.other);
+      if (/Right$/.test(region)) return picked("right", rule.other);
       // On a central region the opponent's left limb comes in on the right.
-      const limb: AutoMovieHumanoidBone | undefined = motion.weapons[0]?.bone;
+      const limb: AutoMovieHumanoidBone | undefined = placed.motion.weapons[0]?.bone;
       return picked(limb?.startsWith("left") ? "right" : "left", rule.other);
     }
     case "lifted": {

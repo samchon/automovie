@@ -51,6 +51,7 @@ export function readSupportOwner(
     case "link":
     case "segment":
       break;
+    case "against":
     case "aimed":
     case "between":
     case "centre":

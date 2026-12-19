@@ -48,7 +48,7 @@ export namespace IAutoMovieMotionHumanDress {
     /** The staged blade and carrier. */
     sheath: IAutoMovieMotionHumanSheath.IStaged;
 
-    /** The drawing hand; `right` when absent. */
+    /** The drawing hand; the dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
     /**
@@ -63,7 +63,7 @@ export namespace IAutoMovieMotionHumanDress {
     /** The staged blade and carrier. */
     sheath: IAutoMovieMotionHumanSheath.IStaged;
 
-    /** The holding hand; `right` when absent. */
+    /** The holding hand; the dominant hand when absent. */
     hand?: AutoMovieHumanSide;
   }
 

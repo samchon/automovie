@@ -17,6 +17,6 @@ export interface IAutoMovieMotionHumanSceneHeldDoorway {
   /** Seconds the helper's opening takes. */
   duration: number;
 
-  /** The helper's hand; the right when absent. */
+  /** The helper's hand; the dominant hand when absent. */
   hand?: AutoMovieHumanSide;
 }

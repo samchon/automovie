@@ -6,7 +6,7 @@ Composes meeting an incoming blade with the forte or closing a line, with option
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Delegates to playBladeParry, which writes literal forte and foible shares, meeting between-blade or drill targets and facing vectors from the opening, without solving blade motion.
+Delegates to playBladeParry, which declares the parry for each blade hand and each answer to whether the anchored attack wields a blade and lets it be taken, with literal forte and foible shares, a drill target or the attack's wielded blade as a target, and facing vectors from the opening; the compiler reads the attack, picks the answers and resolves the blade's point, without the template reading the attack or solving blade motion.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

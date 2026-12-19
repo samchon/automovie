@@ -39,7 +39,7 @@ export namespace IAutoMovieMotionHumanDunk {
 
     /**
      * The dunking hand of a one-hand dunk, and the side the body leads with;
-     * `right` when absent.
+     * the dominant hand when absent.
      */
     hand?: AutoMovieHumanSide;
 

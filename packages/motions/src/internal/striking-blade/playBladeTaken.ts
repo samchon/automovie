@@ -6,21 +6,32 @@ import type {
 
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { actWithHand } from "../guard-pose/actWithHand";
+import { byAgainst } from "../layered-action/byAgainst";
+import type { ILayeredAction } from "../layered-action/ILayeredAction";
 import { performLayered } from "../layered-action/performLayered";
 import { bladeHand } from "./bladeHand";
 import { bladePoint } from "./bladePoint";
 import { readBladeCuts } from "./readBladeCuts";
+
+type Instant = "stroke" | "start" | "end";
 
 /** Keep the stopped blade on the parry that took it until an action ends. */
 export function playBladeTaken(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordParry.ITaken>,
 ): ReturnType<typeof performLayered> {
   const p: IAutoMovieMotionHumanSwordParry.ITaken = context.params;
-  const parry: ReturnType<typeof context.action> = context.action(p.against);
-  if (!parry.success) return parry;
-  const { blade, tip }: IAutoMovieMotionHumanSwordParry.IParry =
-    parry.value.params;
-  return performLayered<"stroke" | "start" | "end">(context, {
+  return performLayered<Instant>(
+    context,
+    byAgainst({ type: "wields", against: p.against }, (wields) => taken(p, wields)),
+  );
+}
+
+/** Hold the foible on the parry's forte, or only wait when it wields no blade. */
+function taken(
+  p: IAutoMovieMotionHumanSwordParry.ITaken,
+  wields: boolean,
+): ILayeredAction<Instant> {
+  return {
     family: "swordTaken",
     decisive: "stroke",
     interrupts: readBladeCuts("stroke"),
@@ -33,32 +44,25 @@ export function playBladeTaken(
         },
       ],
     },
-    limbs:
-      blade === undefined
-        ? []
-        : [
-            actWithHand(bladeHand(p), (side: AutoMovieHumanSide) => AutoMovieMotionHumanReach.arm({
-              side,
-              stages: [
-                {
-                  type: "goal",
-                  goal: {
-                    effector: bladePoint(p, 5 / 6, side),
-                    target: {
-                      type: "between",
-                      a: { type: "site", entity: blade, site: "grip" },
-                      b: { type: "site", entity: blade, site: tip ?? "point" },
-                      share: 1 / 6,
-                      axes: "root",
-                    },
-                    track: "live",
-                  },
-                  start: "stroke",
-                  end: "end",
+    limbs: wields
+      ? [
+          actWithHand(bladeHand(p), (side: AutoMovieHumanSide) => AutoMovieMotionHumanReach.arm({
+            side,
+            stages: [
+              {
+                type: "goal",
+                goal: {
+                  effector: bladePoint(p, 5 / 6, side),
+                  target: { type: "against", against: p.against, part: "wielded", share: 1 / 6 },
+                  track: "live",
                 },
-              ],
-              start: "start",
-            })),
-          ],
-  });
+                start: "stroke",
+                end: "end",
+              },
+            ],
+            start: "start",
+          })),
+        ]
+      : [],
+  };
 }

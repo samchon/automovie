@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionFrameTargetAgainst } from "./IAutoMovieMotionFrameTargetAgainst";
 import type { IAutoMovieMotionFrameTargetAimed } from "./IAutoMovieMotionFrameTargetAimed";
 import type { IAutoMovieMotionFrameTargetBetween } from "./IAutoMovieMotionFrameTargetBetween";
 import type { IAutoMovieMotionFrameTargetCentre } from "./IAutoMovieMotionFrameTargetCentre";
@@ -33,7 +34,8 @@ import type { IAutoMovieMotionFrameTargetWorn } from "./IAutoMovieMotionFrameTar
  * point of a prop a body wears, a place at the performer's own proportions, a
  * seeded offset from another target, the point of a line a limb stretches to,
  * where the performer stands to use a site, a playing place on an instrument's
- * string, or a contact several performers share.
+ * string, a contact several performers share, or a place another performer's
+ * action names.
  *
  * A frame target is a reference, never a copied value: when the thing it names
  * moves, the frame read at a later second moves with it. The entity may be any
@@ -70,6 +72,7 @@ export type IAutoMovieMotionFrameTarget =
   | IAutoMovieMotionFrameTargetStation
   | IAutoMovieMotionFrameTargetString
   | IAutoMovieMotionFrameTargetMeeting
+  | IAutoMovieMotionFrameTargetAgainst
   | IAutoMovieMotionFrameTargetWithin;
 
 /** The variants of {@link IAutoMovieMotionFrameTarget}. */

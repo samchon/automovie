@@ -29,6 +29,7 @@ export const STANDING_WORKOUT_ROWS: Readonly<Record<AutoMovieMotionHumanWorkout.
     first: STANDING_WORKOUT_ARABESQUE,
     steps: [{ leave: "reach", arrive: "reachEnd", seconds: 0, key: STANDING_WORKOUT_ARABESQUE, hold: 3 }],
     feet: ["left"],
+    working: "foot",
   },
   armCircles: {
     approach: 0.3,
@@ -144,6 +145,7 @@ export const STANDING_WORKOUT_ROWS: Readonly<Record<AutoMovieMotionHumanWorkout.
       { leave: "reset", arrive: "stood", seconds: 0.4, key: STANDING_WORKOUT_REST },
     ],
     feet: ["left"],
+    working: "foot",
   },
   lowBlock: standingWorkoutPair(
     0.4, 1, STANDING_WORKOUT_BLOCK_CHAMBER,
@@ -239,6 +241,7 @@ export const STANDING_WORKOUT_ROWS: Readonly<Record<AutoMovieMotionHumanWorkout.
       { leave: "reset", arrive: "stood", seconds: 0.4, key: STANDING_WORKOUT_REST },
     ],
     feet: ["left"],
+    working: "foot",
   },
   tricepsExtension: standingWorkoutPair(
     0.8, 5, standingWorkoutUpright(standingWorkoutArms([172, 0, 0], 135)),

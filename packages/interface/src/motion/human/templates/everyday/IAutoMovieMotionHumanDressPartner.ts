@@ -18,7 +18,10 @@ export interface IAutoMovieMotionHumanDressPartner {
   /** The partner's region the item is worn on. */
   region: AutoMovieHumanoidRegion;
 
-  /** The dressing hand, which holds the item; the right when absent. */
+  /**
+   * The dressing hand, which holds the item; the hand holding it as the act
+   * starts, else the dominant hand, when absent.
+   */
   side?: AutoMovieHumanSide;
 
   /**

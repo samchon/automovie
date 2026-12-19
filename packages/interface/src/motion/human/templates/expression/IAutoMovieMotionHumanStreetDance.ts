@@ -50,7 +50,7 @@ export namespace IAutoMovieMotionHumanStreetDance {
      */
     vary?: number;
 
-    /** The moonwalk's first sliding foot; `right` when absent. */
+    /** The moonwalk's first sliding foot; the dominant foot when absent. */
     side?: AutoMovieHumanSide;
 
     /** A cue track to follow exactly, or regularize when `mode` requests it. */

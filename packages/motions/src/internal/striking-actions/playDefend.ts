@@ -5,12 +5,11 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAgainst,
   IAutoMovieMotionHumanDefend,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionHumanWeapon,
-  IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
@@ -18,33 +17,15 @@ import { AutoMovieMotionHumanWeapon } from "../../primitives/human/authoring/han
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { actBySide } from "../guard-pose/actBySide";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { performLayered } from "../layered-action/performLayered";
+import { byAgainst } from "../layered-action/byAgainst";
+import type { ILayeredAction } from "../layered-action/ILayeredAction";
+import type { LayeredBySide } from "../layered-action/LayeredBySide";
+import type { performLayered } from "../layered-action/performLayered";
+import { performSided } from "../layered-action/performSided";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { placeByHip } from "./placeByHip";
 
 type Instant = IAutoMovieMotionHumanWeapon.DefencePhase | "start" | "end";
-
-/** The head's regions, which a cover meets with the gloves. */
-const HEAD: ReadonlySet<AutoMovieHumanoidRegion> = new Set<AutoMovieHumanoidRegion>([
-  "crown",
-  "forehead",
-  "face",
-  "noseBridge",
-  "nose",
-  "mouth",
-  "chin",
-  "jawLeft",
-  "jawRight",
-  "cheekLeft",
-  "cheekRight",
-  "templeLeft",
-  "templeRight",
-  "earLeft",
-  "earRight",
-  "headBack",
-]);
 
 /**
  * The shapes of the IBA coaching manual, pp. 57 to 67, which gives no measures.
@@ -77,27 +58,43 @@ const CUTS = defineHumanCuts({
   ],
 });
 
-/** Meet or avoid another performer's strike on the region it aims at. */
+/**
+ * Meet or avoid another performer's strike on the region it aims at, on the
+ * side it comes in on; a strike that aims at nothing of the defender is
+ * refused as the side is read.
+ */
 export function playDefend(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDefend.IParams>,
 ): ReturnType<typeof performLayered> {
   const p: IAutoMovieMotionHumanDefend.IParams = context.params;
-  const strike: ReturnType<typeof context.action> = context.action(p.against);
-  if (!strike.success) return strike;
-  const { at }: { at?: IAutoMovieMotionTarget } = strike.value.params;
-  if (at?.kind !== "person" || at.subject !== context.subject)
-    return refuseHumanMotion({
-      kind: "parameter",
-      axis: "against",
-      value: p.against,
-      reason: "a defence answers a strike aimed at the defender's own body",
-      fix: "name the anchor of a strike whose target is this performer",
-    });
-  const incoming: IAutoMovieMotionHumanSideRule = {
-    type: "incoming",
+  const head: IAutoMovieMotionHumanAgainst.IStrikes = {
+    type: "strikes",
     against: p.against,
+    region: "head",
   };
-  return performLayered<Instant>(context, {
+  return performSided<Instant>(
+    context,
+    { type: "incoming", against: p.against },
+    (side): LayeredBySide<Instant> =>
+      p.kind === "cover" || p.kind === "elbowBlock"
+        ? byAgainst(head, (onHead) =>
+            byAgainst({ ...head, region: "median" }, (central) =>
+              defend(p, side, onHead, central)))
+        : defend(p, side, false, false),
+  );
+}
+
+/**
+ * The defence on the incoming side, for a strike that lands on the head or
+ * not, and on a region with no side or not.
+ */
+function defend(
+  p: IAutoMovieMotionHumanDefend.IParams,
+  side: AutoMovieHumanSide,
+  onHead: boolean,
+  central: boolean,
+): ILayeredAction<Instant> {
+  return {
     family: "defend",
     decisive: "set",
     interrupts: CUTS,
@@ -122,16 +119,22 @@ export function playDefend(
               end: "release",
             }),
           ]),
-      ...avoid(p.kind, incoming),
+      ...avoid(p.kind, side),
     ],
-    limbs: meet(p.kind, at.region, incoming),
-  });
+    limbs: meet(
+      p.kind,
+      side,
+      { type: "against", against: p.against, part: "struck" },
+      onHead,
+      central,
+    ),
+  };
 }
 
 /** Carry the head off the strike's line. */
 function avoid(
   kind: IAutoMovieMotionHumanDefend.Kind,
-  incoming: IAutoMovieMotionHumanSideRule,
+  side: AutoMovieHumanSide,
 ): readonly IAutoMovieMotionHumanOperand<Instant>[] {
   function carry(
     place: Pick<IAutoMovieMotionFrameTargetProportional, "x" | "y" | "z">,
@@ -156,10 +159,7 @@ function avoid(
   }
   switch (kind) {
     case "slip":
-      return [
-        actBySide(incoming, (side) =>
-          carry({ x: side === "left" ? CLEAR : CLEAR_AWAY })),
-      ];
+      return [carry({ x: side === "left" ? CLEAR : CLEAR_AWAY })];
     case "sway":
       return [carry({ z: CLEAR_AWAY })];
     case "roll":
@@ -177,80 +177,77 @@ function avoid(
 /** Bring a glove, a forearm, an elbow or a shin where the strike arrives. */
 function meet(
   kind: IAutoMovieMotionHumanDefend.Kind,
-  region: AutoMovieHumanoidRegion,
-  incoming: IAutoMovieMotionHumanSideRule,
+  side: AutoMovieHumanSide,
+  struck: IAutoMovieMotionFrameTarget,
+  onHead: boolean,
+  central: boolean,
 ): readonly IAutoMovieMotionHumanOperand<Instant>[] {
-  const central: boolean = !region.endsWith("Left") && !region.endsWith("Right");
-  const ribs = (side: AutoMovieHumanSide): AutoMovieHumanoidRegion =>
-    side === "left" ? "ribsLeft" : "ribsRight";
+  const ribs: IAutoMovieMotionFrameTarget = own(side === "left" ? "ribsLeft" : "ribsRight");
   switch (kind) {
     case "cover":
-      if (HEAD.has(region) && central)
-        return (["left", "right"] as const).flatMap((side) => [
+      if (onHead && central)
+        return (["left", "right"] as const).flatMap((hand) => [
           arm(
-            side,
-            { type: "hand", side, surface: "handBack" },
-            own(side === "left" ? "cheekLeft" : "cheekRight"),
+            hand,
+            { type: "hand", side: hand, surface: "handBack" },
+            own(hand === "left" ? "cheekLeft" : "cheekRight"),
           ),
-          offer(`${side}Arm`),
+          offer(`${hand}Arm`),
         ]);
-      return byArm(incoming, (side) =>
-        HEAD.has(region)
-          ? [{ type: "hand", side, surface: "handBack" }, own(region)]
-          : [{ type: "elbow", side }, own(central ? ribs(side) : region)]);
+      return byArm(
+        side,
+        onHead
+          ? { type: "hand", side, surface: "handBack" }
+          : { type: "elbow", side },
+        onHead || !central ? struck : ribs,
+      );
     case "elbowBlock":
-      return byArm(incoming, (side) => [
-        { type: "elbow", side },
-        own(HEAD.has(region) || central ? ribs(side) : region),
-      ]);
+      return byArm(side, { type: "elbow", side }, onHead || central ? ribs : struck);
     case "highBlock":
-      return byArm(incoming, (side) => [
+      return byArm(
+        side,
         { type: "forearm", side, at: BLOCK_AT },
         own(side === "left" ? "templeLeft" : "templeRight"),
-      ]);
+      );
     case "parry":
-      return byArm(incoming, (side) => [
-        { type: "hand", side, surface: "palm" },
-        {
-          type: "proportional",
-          of: own(region),
-          y: { shares: { forearm: PARRY_AHEAD } },
-        },
-      ]);
-    case "check":
+      return byArm(side, { type: "hand", side, surface: "palm" }, {
+        type: "proportional",
+        of: struck,
+        y: { shares: { forearm: PARRY_AHEAD } },
+      });
+    case "check": {
+      const yaw: number = side === "left" ? CHECK_OUT : -CHECK_OUT;
       return [
-        actBySide(incoming, (side) => {
-          const yaw: number = side === "left" ? CHECK_OUT : -CHECK_OUT;
-          return AutoMovieMotionHumanReach.leg({
-            side,
-            stages: [
-              {
-                type: "goal",
-                goal: {
-                  effector: { type: "knee", side },
-                  target: placeByHip({ side, ahead: { thigh: 1 }, yaw }),
-                  track: "live",
-                },
-                start: "set",
-                end: "release",
+        AutoMovieMotionHumanReach.leg({
+          side,
+          stages: [
+            {
+              type: "goal",
+              goal: {
+                effector: { type: "knee", side },
+                target: placeByHip({ side, ahead: { thigh: 1 }, yaw }),
+                track: "live",
               },
-            ],
-            knee: {
-              type: "pole",
-              target: placeByHip({
-                side,
-                up: { thigh: 1 },
-                ahead: { thigh: 1 },
-                yaw,
-              }),
+              start: "set",
+              end: "release",
             },
-            fold: CHECK_FOLD,
-            start: "read",
-            back: "end",
-          });
+          ],
+          knee: {
+            type: "pole",
+            target: placeByHip({
+              side,
+              up: { thigh: 1 },
+              ahead: { thigh: 1 },
+              yaw,
+            }),
+          },
+          fold: CHECK_FOLD,
+          start: "read",
+          back: "end",
         }),
-        actBySide(incoming, (side) => offer(`${side}Leg`)),
+        offer(`${side}Leg`),
       ];
+    }
     case "roll":
     case "slip":
     case "sway":
@@ -261,15 +258,11 @@ function meet(
 
 /** Bring the arm the strike comes in on to its place and stop the strike there. */
 function byArm(
-  incoming: IAutoMovieMotionHumanSideRule,
-  place: (
-    side: AutoMovieHumanSide,
-  ) => readonly [IAutoMovieMotionHumanEffector, IAutoMovieMotionFrameTarget],
+  side: AutoMovieHumanSide,
+  effector: IAutoMovieMotionHumanEffector,
+  target: IAutoMovieMotionFrameTarget,
 ): readonly IAutoMovieMotionHumanOperand<Instant>[] {
-  return [
-    actBySide(incoming, (side) => arm(side, ...place(side))),
-    actBySide(incoming, (side) => offer(`${side}Arm`)),
-  ];
+  return [arm(side, effector, target), offer(`${side}Arm`)];
 }
 
 function arm(

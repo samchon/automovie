@@ -18,7 +18,7 @@ export namespace IAutoMovieMotionHumanLungeGrab {
      */
     region?: AutoMovieHumanoidRegion;
 
-    /** The leg that steps into the lunge; the right when absent. */
+    /** The leg that steps into the lunge; the dominant foot when absent. */
     side?: AutoMovieHumanSide;
   }
 }

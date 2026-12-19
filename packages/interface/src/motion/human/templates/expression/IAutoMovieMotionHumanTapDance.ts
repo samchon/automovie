@@ -42,7 +42,7 @@ export namespace IAutoMovieMotionHumanTapDance {
      */
     repeats?: number;
 
-    /** The foot that leads the first repeat; `right` when absent. */
+    /** The foot that leads the first repeat; the dominant foot when absent. */
     side?: AutoMovieHumanSide;
 
     /** A cue track to lock the beats to, as the dance law's. */
