@@ -9,9 +9,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { AutoMovieMotionLayerCompiler } from "../../../../compiler/AutoMovieMotionLayerCompiler";
 import { AFFECT_DISPLAYS } from "../../../../internal/affect-displays/AFFECT_DISPLAYS";
-import { admitAffectLayer } from "../../../../internal/motion-compiler/film/affect/admitAffectLayer";
-import { admitBreathLayer } from "../../../../internal/motion-compiler/film/layers/admitBreathLayer";
 
 /**
  * Declares motion that follows from what the body already does: a limp limb
@@ -57,7 +56,7 @@ export namespace AutoMovieMotionHumanSecondary {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanLayerBreath | null
   > {
-    return admitBreathLayer(options);
+    return AutoMovieMotionLayerCompiler.breath(options);
   }
 
   /**
@@ -78,7 +77,7 @@ export namespace AutoMovieMotionHumanSecondary {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanLayerAffect | null
   > {
-    return admitAffectLayer({
+    return AutoMovieMotionLayerCompiler.affect({
       type: "affect",
       displays: displays.map(
         ({
