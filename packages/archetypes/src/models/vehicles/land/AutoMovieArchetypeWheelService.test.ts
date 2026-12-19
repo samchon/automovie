@@ -28,6 +28,14 @@ describe("AutoMovieArchetypeWheelService", (): void => {
     assert.ok(vclose(axis(mount.frame, "y"), { x: 1, y: 0, z: 0 }, 1e-9));
     assert.ok(vclose(axis(pilot.frame, "y"), { x: 1, y: 0, z: 0 }, 1e-9));
     assert.ok(vclose(axis(lift.frame, "y"), { x: 0, y: -1, z: 0 }, 1e-9));
+    // The pilot runs out of the flange's face on the axle to the fastener mount.
+    const flange = archetypeExtent(hub, "x", ["flange"]);
+    const along = archetypeExtent(hub, "x", ["pilot"]);
+    const height = archetypeExtent(hub, "y", ["pilot"]);
+    assert.ok(Math.abs(along.low - flange.high) <= 1e-9, `${along.low} against ${flange.high}`);
+    assert.ok(Math.abs((height.low + height.high) / 2 - mount.frame.translation.y) <= 1e-9);
+    assert.ok(Math.abs(pilot.frame.translation.x - along.high) <= 1e-9);
+    assert.ok(Math.abs(pilot.frame.translation.y - mount.frame.translation.y) <= 1e-9);
   });
 
   test("builds a wheel resting on the floor with mirrored outward grips and a hub seat", (): void => {
@@ -80,10 +88,16 @@ describe("AutoMovieArchetypeWheelService", (): void => {
     const grip = wrench.affordance("grip");
     assert.ok(vclose(drive.frame.translation, { x: 0, y: 0, z: 0 }, 1e-9));
     assert.ok(vclose(axis(drive.frame, "y"), { x: 1, y: 0, z: 0 }, 1e-9));
-    assert.ok(grip.frame.translation.x > 0);
     assert.ok(vclose(axis(grip.frame, "y"), { x: 1, y: 0, z: 0 }, 1e-9));
     assert.ok(vclose(axis(grip.frame, "x"), { x: 0, y: 1, z: 0 }, 1e-9));
-    assert.ok(Math.abs(grip.aperture! - archetypeExtent(wrench, "z", ["bar"]).size) <= 1e-9 || grip.aperture! > 0);
+    assert.ok(Math.abs(grip.aperture! - archetypeExtent(wrench, "z", ["bar"]).size) <= 1e-9);
+    // The bar rises from the extension's end, and the grip lies on the bar.
+    const bar = archetypeExtent(wrench, "x", ["bar"]);
+    const across: number = (bar.low + bar.high) / 2;
+    assert.ok(Math.abs(across - archetypeExtent(wrench, "x", ["extension"]).high) <= 1e-9);
+    assert.ok(Math.abs(grip.frame.translation.x - across) <= 1e-9);
+    const rise = archetypeExtent(wrench, "y", ["bar"]);
+    assert.ok(grip.frame.translation.y > rise.low && grip.frame.translation.y < rise.high);
   });
 
   test("lifts a jack saddle from the hub underside through one crank turn", (): void => {

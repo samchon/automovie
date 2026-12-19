@@ -290,7 +290,7 @@ The helper holds only declaration rows and stock dimension data and calls the ge
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeWheelService.createHub` builds the stock wheel hub with an axle seat, outward pilot face and underside lift point; `AutoMovieArchetypeWheelService.test.ts` checks its default id, mount and pilot positions and axes, underside lift direction and shared model laws.
+The source function `AutoMovieArchetypeWheelService.createHub` builds the stock wheel hub with an axle seat, outward pilot face and underside lift point; `AutoMovieArchetypeWheelService.test.ts` checks its default id, mount and pilot positions and axes, the underside lift direction, and that the pilot runs out of the flange's face concentric with the mount to the fastener mount at its end.
 
 # src/models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.createWheel
 
@@ -332,7 +332,7 @@ The helper uses stock dimension data to build declaration rows and calls the gen
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeWheelService.createWrench` builds the socket wrench with its drive recess at the origin and a grip on the side-projecting bar; `AutoMovieArchetypeWheelService.test.ts` checks the drive and grip frames, the bar-grip aperture and the shared model laws.
+The source function `AutoMovieArchetypeWheelService.createWrench` builds the socket wrench with its drive recess at the origin and a grip on the side-projecting bar; `AutoMovieArchetypeWheelService.test.ts` checks the drive and grip frames, that the grip's aperture is the bar's width, and that the bar rises from the extension's end with the grip on it.
 
 # src/models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.createJack
 
