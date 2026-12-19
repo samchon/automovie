@@ -5,9 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import { PROJECTILE_DRAG_AREA } from "../stage-prop-geometry/PROJECTILE_DRAG_AREA";
+import { PROJECTILE_FLIGHT } from "../stage-prop-geometry/PROJECTILE_FLIGHT";
 import { PROJECTILE_FUZE } from "../stage-prop-geometry/PROJECTILE_FUZE";
 import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
-import { projectileFlight } from "../stage-prop-geometry/projectileFlight";
 
 /**
  * A ball, a round shot, a throwing stone or a grenade: a sphere on the floor,
@@ -127,8 +128,15 @@ export function declareProjectileBall(
         } as const
       )[kind],
       acoustic: "metal",
-      ...(kind === "ball" ? {} : { rests: surface.surface }),
-      ...projectileFlight(kind, radius),
+      ...(kind === "ball"
+        ? {}
+        : { rests: surface.surface, restitution: PROJECTILE_FLIGHT.ground }),
+      drag: {
+        coefficient: PROJECTILE_FLIGHT.sphere,
+        area: AutoMovieCoreModelCompiler.derive(PROJECTILE_DRAG_AREA, {
+          diameter,
+        }),
+      },
     },
   };
 }

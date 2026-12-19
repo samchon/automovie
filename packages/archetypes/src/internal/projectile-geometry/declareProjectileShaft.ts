@@ -5,10 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import { PROJECTILE_DRAG_AREA } from "../stage-prop-geometry/PROJECTILE_DRAG_AREA";
+import { PROJECTILE_FLIGHT } from "../stage-prop-geometry/PROJECTILE_FLIGHT";
 import { PROJECTILE_STEEL_OVER_ASH } from "../stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
 import { STAGE_SHAFT_TOKEN_PINCH } from "../stage-prop-geometry/STAGE_SHAFT_TOKEN_PINCH";
 import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
-import { projectileFlight } from "../stage-prop-geometry/projectileFlight";
 
 /**
  * An arrow or a crossbow bolt upright on its nock: a wooden shaft, with a steel
@@ -135,7 +136,16 @@ export function declareProjectileShaft(
       material: "composite",
       acoustic: "metal",
       rests: "wood",
-      ...projectileFlight(kind, radius),
+      ...(headed
+        ? {}
+        : {
+            drag: {
+              coefficient: PROJECTILE_FLIGHT.arrow,
+              area: AutoMovieCoreModelCompiler.derive(PROJECTILE_DRAG_AREA, {
+                diameter,
+              }),
+            },
+          }),
     },
   };
 }

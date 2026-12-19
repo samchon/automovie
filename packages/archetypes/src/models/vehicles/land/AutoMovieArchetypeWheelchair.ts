@@ -5,7 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { vehicleWheelchairArchetype } from "../../../internal/vehicle-structures/vehicleWheelchairArchetype";
+import { readArchetypeOperation } from "../../../internal/seeded-parameters/readArchetypeOperation";
+import { WHEELCHAIR_VEHICLE } from "../../../internal/wheeled-carriages/WHEELCHAIR_VEHICLE";
 import { WHEELCHAIR_RECIPE_KINDS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_KINDS";
 import { WHEELCHAIR_RECIPE_MODELS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
 import { WHEELCHAIR_RECIPE_PLATE } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_PLATE";
@@ -260,7 +261,10 @@ export namespace AutoMovieArchetypeWheelchair {
   export function vehicle(
     chair: AutoMovieArchetype<Affordance, Dimension>,
   ): IAutoMovieVehicleDifferential<Affordance> {
-    return vehicleWheelchairArchetype(chair);
+    // The command's type decides the sheet's.
+    return readArchetypeOperation(
+      chair.vehicle(WHEELCHAIR_VEHICLE),
+    ) as IAutoMovieVehicleDifferential<Affordance>;
   }
 
   /**

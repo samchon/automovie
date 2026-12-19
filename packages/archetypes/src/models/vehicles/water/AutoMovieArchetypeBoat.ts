@@ -17,7 +17,8 @@ import { BOAT_RECIPE_THWART } from "../../../internal/watercraft-geometry/BOAT_R
 import { BOAT_RECIPE_TRANSOM } from "../../../internal/watercraft-geometry/BOAT_RECIPE_TRANSOM";
 import { BOAT_RECIPE_UNITS } from "../../../internal/watercraft-geometry/BOAT_RECIPE_UNITS";
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
-import { vehicleBoatArchetype } from "../../../internal/watercraft-geometry/vehicleBoatArchetype";
+import { readArchetypeOperation } from "../../../internal/seeded-parameters/readArchetypeOperation";
+import { BOAT_VEHICLE } from "../../../internal/watercraft-geometry/BOAT_VEHICLE";
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
@@ -353,7 +354,10 @@ export namespace AutoMovieArchetypeBoat {
   export function vehicle(
     boat: AutoMovieArchetype<Affordance, Dimension>,
   ): IAutoMovieVehicleHull<Affordance> {
-    return vehicleBoatArchetype(boat);
+    // The command's type decides the sheet's.
+    return readArchetypeOperation(
+      boat.vehicle(BOAT_VEHICLE),
+    ) as IAutoMovieVehicleHull<Affordance>;
   }
 
   /** The bottom board's estimated size, `bottom` of `ESTIMATES`. */

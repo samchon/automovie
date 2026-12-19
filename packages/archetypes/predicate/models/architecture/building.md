@@ -30,11 +30,11 @@ The source function `AutoMovieArchetypeDoor.create` builds hinged lever, knob an
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The helper `readDoorHingeResistance` checks for the `hinge` affordance and returns `door.jointResistance('hinge', { force, at: 'pull' })`; the compiled-model core service computes inertia and resisting moment from the declared hinge, pull site and force.
+Returns `door.jointResistance('hinge', { force, at: 'pull' })`; the compiled-model core service refuses a door without a turning `hinge` and computes inertia and resisting moment from the declared hinge, pull site and force.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeDoor.hingeResistance` path through `readDoorHingeResistance` has no local inertia or moment formula and reaches only the genuine compiled-model joint-resistance service.
+`AutoMovieArchetypeDoor.hingeResistance` holds no lookup, inertia or moment formula and reaches only the genuine compiled-model joint-resistance service.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

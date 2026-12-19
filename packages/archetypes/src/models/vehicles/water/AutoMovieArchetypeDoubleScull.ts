@@ -8,7 +8,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { DOUBLE_SCULL_BANDS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
 import { DOUBLE_SCULL_UNITS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_UNITS";
 import { createDoubleScullArchetype } from "../../../internal/watercraft-geometry/createDoubleScullArchetype";
-import { vehicleDoubleScullArchetype } from "../../../internal/watercraft-geometry/vehicleDoubleScullArchetype";
+import { readArchetypeOperation } from "../../../internal/seeded-parameters/readArchetypeOperation";
+import { DOUBLE_SCULL_VEHICLE } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_VEHICLE";
 
 /** Constructs the double scull archetype from its recipe. */
 export namespace AutoMovieArchetypeDoubleScull {
@@ -91,7 +92,10 @@ export namespace AutoMovieArchetypeDoubleScull {
   export function vehicle(
     hull: AutoMovieArchetype<Affordance, Dimension>,
   ): IAutoMovieVehicleHull<Affordance> {
-    return vehicleDoubleScullArchetype(hull);
+    // The command's type decides the sheet's.
+    return readArchetypeOperation(
+      hull.vehicle(DOUBLE_SCULL_VEHICLE),
+    ) as IAutoMovieVehicleHull<Affordance>;
   }
   /** Units of the fixed reference dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

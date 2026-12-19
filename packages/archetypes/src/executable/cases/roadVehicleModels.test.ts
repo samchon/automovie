@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -131,7 +132,9 @@ describe("a car", (): void => {
         const label: string = `${kind} ${drive}`;
         const side: number = drive === "left" ? 1 : -1;
         const angle: number =
-          (AutoMovieArchetypeCar.pedalPlane(car.dimensions.seatHeight!) *
+          (AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeCar.PEDAL_PLANE, {
+            seatHeight: car.dimensions.seatHeight!,
+          }) *
             Math.PI) /
           180;
         const pedal = car.affordance("accelerator").frame;

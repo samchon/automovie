@@ -1,14 +1,15 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import { declareBars } from "../vehicle-structures/declareBars";
 import { CAR_LOOKS } from "./CAR_LOOKS";
+import { CAR_SEAT_AFT } from "./CAR_SEAT_AFT";
 import { CAR_RECIPE_BALL } from "./CAR_RECIPE_BALL";
 import { CAR_RECIPE_FOOT } from "./CAR_RECIPE_FOOT";
 import { CAR_RECIPE_WHEEL_AFT } from "./CAR_RECIPE_WHEEL_AFT";
 import { CAR_RECIPE_WHEEL_HEIGHT } from "./CAR_RECIPE_WHEEL_HEIGHT";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
-import { seatAftCarRecipe } from "./seatAftCarRecipe";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
 /**
@@ -25,7 +26,9 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
   // SAE J1516: the ball of foot lies its tool reference distance ahead of the
   // seating reference point, and the heel point 203 mm back down the pedal
   // plane from it.
-  const ball: number = seatAftCarRecipe(l.d.seatHeight);
+  const ball: number = AutoMovieCoreModelCompiler.derive(CAR_SEAT_AFT, {
+    seatHeight: l.d.seatHeight,
+  });
   const ballFloor = shiftCarAnchor(l.at.seat, { z: ball });
   const heel: IAutoMovieModelAnchor = {
     part: null,

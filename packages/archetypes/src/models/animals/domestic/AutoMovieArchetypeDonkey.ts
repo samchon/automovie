@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeDonkey {
    * donkeys (López-Yáñez et al. 2025); its heart girth is that height in the
    * sample's mean proportion, the paper giving no relation between its
    * measures, and its mass follows the two by the equids' one law
-   * (`AutoMovieArchetypeEquine.mass`). Its bones are the horse's fractions of
+   * (`AutoMovieArchetypeEquine.MASS`). Its bones are the horse's fractions of
    * the height, each measured one scaled by the American Mammoth Jackstock's
    * surface measure against the Thoroughbred's, the one donkey breed Brooks et
    * al. 2010 measure in number, standing for the donkey. Its ears' length and

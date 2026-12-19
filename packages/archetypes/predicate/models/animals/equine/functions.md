@@ -12,20 +12,6 @@ Every helper on the path returns profile, tack or option declaration data; compi
 
 The source function `AutoMovieArchetypeEquine.equid` builds an equid from a supplied profile and refuses dimensions outside its profile bands; `AutoMovieArchetypeEquine.test.ts` creates a horse-profile equid through the public entry, checks its shared model laws and refuses an out-of-band withers height.
 
-# src/models/animals/equine/AutoMovieArchetypeEquine.ts#AutoMovieArchetypeEquine.mass
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-The mass relation is declared as an own-dimension law and evaluated by `AutoMovieCoreModelCompiler.derive` from the stated height and girth; the model compiler computes the value, and no geometry or mass integration is computed in the family.
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-The helper holds a declared law and calls the genuine model compiler `derive` service; it does not sum volumes, solve, search or hide a calculation moved into an internal or compiler folder.
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-The source function `AutoMovieArchetypeEquine.mass` returns the warmblood-anchored mass from height and heart girth and scales as the cube when both lengths double; `AutoMovieArchetypeEquine.test.ts` checks the Jensen mean anchor and the doubling law.
-
 # src/models/animals/equine/AutoMovieArchetypeFoal.ts#AutoMovieArchetypeFoal.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -38,35 +24,7 @@ Its helpers only build profile, band, growth and tack data; the age verdict and 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeFoal.create` builds the foal from age, mature height and tack and refuses ages outside birth to weaning; `foal.test.ts` checks its taller-with-age and larger-mature-size bodies and age refusal, while `AutoMovieArchetypeFoal.test.ts` checks the growth and profile inputs it consumes.
-
-# src/models/animals/equine/AutoMovieArchetypeFoal.ts#AutoMovieArchetypeFoal.growth
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-The growth fractions are declared as own-dimension laws from age and the cited birth and weaning values, and `AutoMovieCoreModelCompiler.derive` evaluates them; the family computes no geometry or separate model result.
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-The helper calls only the genuine model compiler `derive` service with a declared law; it holds no solver, curve fit, search or hidden calculation moved into another folder.
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-The source function `AutoMovieArchetypeFoal.growth` returns the withers, distal and trunk growth fractions at an age; `AutoMovieArchetypeFoal.test.ts` checks the 0.6 birth and 0.84 weaning withers fractions, the larger birth distal fraction, the linear midpoint and the trunk growth.
-
-# src/models/animals/equine/AutoMovieArchetypeFoal.ts#AutoMovieArchetypeFoal.profile
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-The function returns a foal profile made of horse and foal proportion declaration data, with bone fractions scaled by own-dimension laws evaluated through `AutoMovieCoreModelCompiler.derive`; the model compiler builds the geometry and mass when the profile is compiled.
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-Its helpers assemble profile records and apply genuine model compiler `derive` laws only; no geometry, placement, volume sum, solver or renamed internal calculation is present on the call path.
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-The source function `AutoMovieArchetypeFoal.profile` returns a foal profile carrying the stated withers height, horse archetype name and bone fractions scaled by each bone's growth over the withers' growth; `AutoMovieArchetypeFoal.test.ts` checks the finished profile's figures, distal and trunk scaling laws.
+The source function `AutoMovieArchetypeFoal.create` builds the foal from age, mature height and tack and refuses ages outside birth to weaning; `foal.test.ts` checks its taller-with-age and larger-mature-size bodies and age refusal.
 
 # src/models/animals/equine/AutoMovieArchetypeGroomingBrush.ts#AutoMovieArchetypeGroomingBrush.create
 

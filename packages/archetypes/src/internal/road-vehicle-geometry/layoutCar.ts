@@ -1,6 +1,8 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import { CAR_BANDS_DATA_SHARED } from "./CAR_BANDS_DATA_SHARED";
+import { CAR_PEDAL_PLANE } from "./CAR_PEDAL_PLANE";
 import { CAR_RECIPE_BACK_DEPTH } from "./CAR_RECIPE_BACK_DEPTH";
 import { CAR_RECIPE_BACK_HEIGHT } from "./CAR_RECIPE_BACK_HEIGHT";
 import { CAR_RECIPE_BACK_OFFSET } from "./CAR_RECIPE_BACK_OFFSET";
@@ -17,7 +19,6 @@ import { CAR_RECIPE_ROCKER } from "./CAR_RECIPE_ROCKER";
 import { CAR_RECIPE_ROW_PITCH } from "./CAR_RECIPE_ROW_PITCH";
 import { CAR_RECIPE_BELT } from "./CAR_RECIPE_BELT";
 import type { ICarLayout } from "./ICarLayout";
-import { pedalPlaneCarRecipe } from "./pedalPlaneCarRecipe";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
 /** The references that a car's dimensions fix, and its stations as faces. */
@@ -103,7 +104,9 @@ export function layoutCar(
     top: d.height,
     driver: side * CAR_RECIPE_OCCUPANT,
     cushion: floor + d.seatHeight - CAR_RECIPE_HIP,
-    pedal: pedalPlaneCarRecipe(d.seatHeight),
+    pedal: AutoMovieCoreModelCompiler.derive(CAR_PEDAL_PLANE, {
+      seatHeight: d.seatHeight,
+    }),
     at: {
       rear,
       hinge,

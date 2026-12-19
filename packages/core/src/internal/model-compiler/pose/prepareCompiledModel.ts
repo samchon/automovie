@@ -14,6 +14,7 @@ import type {
 
 import { prepareCompose } from "../../rigid-transforms/rigidTransform/prepareCompose";
 import { prepareRelative } from "../../rigid-transforms/rigidTransform/prepareRelative";
+import { compose as composeTransform } from "../../rigid-transforms/transform/compose";
 import { createModelError } from "../createModelError";
 import { prepareModelShapes } from "../properties/prepareModelShapes";
 import { frameOfPart } from "./frameOfPart";
@@ -21,6 +22,7 @@ import type { IModelJoints } from "./IModelJoints";
 import { prepareModelJoints } from "./prepareModelJoints";
 import type { ModelLineLayer } from "./ModelLineLayer";
 import { prepareModelLines } from "./prepareModelLines";
+import { readModelVehicle } from "./readModelVehicle";
 
 /** A part, joint or site as it stands on the link that moves it. */
 interface IHung {
@@ -107,6 +109,22 @@ export function prepareCompiledModel<
     const travels: () => ReadonlyMap<string, number> = once(() =>
       joints().travels(state),
     );
+    const affordance = (id: string): Admission<Contact> => {
+      const slot: number | undefined = slots().get(id);
+      if (slot !== undefined) return { success: true, value: affordances[slot]! };
+      return refuse({
+        kind: "affordance",
+        archetype: model.archetype,
+        axis: "affordance",
+        value: id,
+        feasible: {
+          kind: "alternatives",
+          values: affordances.map(({ id }): string => id),
+        },
+        reason: `${model.name} has no affordance "${id}"`,
+        fix: "name one of the affordances this archetype declares",
+      });
+    };
     return {
       get travels(): ReadonlyMap<string, number> {
         return travels();
@@ -127,22 +145,23 @@ export function prepareCompiledModel<
           fix: "name one of the model's articulations",
         });
       },
-      affordance: (id: string): Admission<Contact> => {
-        const slot: number | undefined = slots().get(id);
-        if (slot !== undefined) return { success: true, value: affordances[slot]! };
-        return refuse({
-          kind: "affordance",
-          archetype: model.archetype,
-          axis: "affordance",
-          value: id,
-          feasible: {
-            kind: "alternatives",
-            values: affordances.map(({ id }): string => id),
-          },
-          reason: `${model.name} has no affordance "${id}"`,
-          fix: "name one of the affordances this archetype declares",
-        });
+      affordance,
+      placed: (id, placement): Admission<IAutoMovieTransform> => {
+        const contact: Admission<Contact> = affordance(id);
+        return contact.success
+          ? { success: true, value: composeTransform(placement, contact.value.frame) }
+          : contact;
       },
+      vehicle: (command) =>
+        readModelVehicle<Id>(
+          {
+            archetype: model.archetype,
+            dimensions: model.dimensions,
+            affordance,
+            has: (id: string): boolean => slots().has(id),
+          },
+          command,
+        ),
       line: (id: string): Admission<IAutoMovieCompiledModelPose.ILine> => {
         if (model.spans.some((span): boolean => span.id === id))
           return { success: true, value: { ...states().get(id)! } };

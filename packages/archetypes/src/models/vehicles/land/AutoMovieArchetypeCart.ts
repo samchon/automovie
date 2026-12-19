@@ -10,7 +10,7 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { HORSE_BANDS } from "../../../internal/equine-animation-data/HORSE_BANDS";
 import { createCartArchetype } from "../../../internal/seeded-parameters/createCartArchetype";
-import { towedCartArchetype } from "../../../internal/towing-geometry/towedCartArchetype";
+import { CART_TOWED } from "../../../internal/towing-geometry/CART_TOWED";
 import { CART_HARNESS_LINES } from "../../../internal/wheeled-carriages/CART_HARNESS_LINES";
 import { CART_LINE_LENGTH } from "../../../internal/wheeled-carriages/CART_LINE_LENGTH";
 import type { ICartCarriage } from "../../../internal/wheeled-carriages/ICartCarriage";
@@ -1018,7 +1018,10 @@ export namespace AutoMovieArchetypeCart {
   export function towed(
     cart: AutoMovieArchetype<Affordance, Dimension>,
   ): AutoMovieArchetype.IAdmission<IAutoMovieVehicle.ITowed<Affordance>> {
-    return towedCartArchetype(cart);
+    // The command's type decides the sheet's.
+    return cart.vehicle(CART_TOWED) as AutoMovieArchetype.IAdmission<
+      IAutoMovieVehicle.ITowed<Affordance>
+    >;
   }
 
   /** What one kind's tyres are and what ground they rest on, a `RESTS` entry. */

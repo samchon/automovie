@@ -13,7 +13,8 @@ import { MOTORCYCLE_PEG } from "../../../internal/vehicle-structures/MOTORCYCLE_
 import { MOTORCYCLE_SEAT } from "../../../internal/vehicle-structures/MOTORCYCLE_SEAT";
 import { MOTORCYCLE_UNITS } from "../../../internal/vehicle-structures/MOTORCYCLE_UNITS";
 import { createMotorcycleArchetype } from "../../../internal/vehicle-structures/createMotorcycleArchetype";
-import { vehicleMotorcycleArchetype } from "../../../internal/vehicle-structures/vehicleMotorcycleArchetype";
+import { MOTORCYCLE_VEHICLE } from "../../../internal/vehicle-structures/MOTORCYCLE_VEHICLE";
+import { readArchetypeOperation } from "../../../internal/seeded-parameters/readArchetypeOperation";
 
 /** The canonical producer and authoring contract. */
 export namespace AutoMovieArchetypeMotorcycle {
@@ -146,7 +147,7 @@ export namespace AutoMovieArchetypeMotorcycle {
   /**
    * Each kind's read machines, each whole: its seat height, wheelbase, overall
    * width (taken as the handlebar's), tyres' outer diameters
-   * (`AutoMovieArchetypeUnits.tyre`) and kerb or wet mass. The CB500 Hornet at
+   * (`AutoMovieArchetypeUnits.TYRE`) and kerb or wet mass. The CB500 Hornet at
    * Honda UK's page (the 2026 E-Clutch version: seat 785 mm, wheelbase 1,410,
    * 800 mm wide, 120/70 ZR17 and 160/60 ZR17, 191 kg;
    * https://www.honda.co.uk/motorcycles/range/street/cb500-hornet/specifications-and-price.html);
@@ -200,7 +201,10 @@ export namespace AutoMovieArchetypeMotorcycle {
   export function vehicle(
     machine: AutoMovieArchetype<Affordance, Dimension>,
   ): IAutoMovieVehicleTwoWheel<Affordance> {
-    return vehicleMotorcycleArchetype(machine);
+    // The command's type decides the sheet's.
+    return readArchetypeOperation(
+      machine.vehicle(MOTORCYCLE_VEHICLE),
+    ) as IAutoMovieVehicleTwoWheel<Affordance>;
   }
 
   /** The seat's size, the shape of `SEAT`. */

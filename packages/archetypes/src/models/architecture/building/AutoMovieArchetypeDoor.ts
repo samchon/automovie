@@ -19,7 +19,6 @@ import { DOOR_UNITS } from "../../../internal/building-openings/DOOR_UNITS";
 import type { ICreateDoorMeasuresPlate } from "../../../internal/building-openings/ICreateDoorMeasuresPlate";
 import type { ICreateDoorMeasuresPull } from "../../../internal/building-openings/ICreateDoorMeasuresPull";
 import { createDoorArchetype } from "../../../internal/building-openings/createDoorArchetype";
-import { readDoorHingeResistance } from "../../../internal/building-openings/readDoorHingeResistance";
 
 /** Creates framed doors with articulated leaves and named hand contacts. */
 export namespace AutoMovieArchetypeDoor {
@@ -73,7 +72,10 @@ export namespace AutoMovieArchetypeDoor {
   export function hingeResistance(
     door: AutoMovieArchetype<Affordance, Dimension>,
   ): AutoMovieArchetype.IAdmission<IAutoMovieHingeResistance> {
-    return readDoorHingeResistance(door);
+    return door.jointResistance("hinge", {
+      force: door.dimensions.force!,
+      at: "pull",
+    });
   }
 
   /** Prototype impact threshold in joules for releasing a hinged leaf. */

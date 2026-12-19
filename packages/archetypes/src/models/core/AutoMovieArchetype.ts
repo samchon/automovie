@@ -1,7 +1,6 @@
 import {
   AutoMovieCoreCompiledModel,
   AutoMovieCoreModelCompiler,
-  AutoMovieCoreTransform,
 } from "@automovie/core";
 import type {
   AutoMovieAcousticMaterial,
@@ -21,10 +20,12 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelFriction,
   IAutoMovieModelPart,
+  IAutoMovieModelVehicle,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  IAutoMovieVehicle,
 } from "@automovie/interface";
 
 import { readArchetypeOperation } from "../../internal/seeded-parameters/readArchetypeOperation";
@@ -356,7 +357,21 @@ export class AutoMovieArchetype<
    * @throws {IAutoMovieArchetypeError} For an unknown id.
    */
   public placed(id: Id, placement: IAutoMovieTransform): IAutoMovieTransform {
-    return AutoMovieCoreTransform.compose(placement, this.affordance(id).frame);
+    return readArchetypeOperation(this.#pose.placed(id, placement));
+  }
+
+  /**
+   * The vehicle sheet a family's command reads from this articulation state.
+   *
+   * @param command The sheet's values and where each measured one is read.
+   * @returns The sheet, or the findings on the joints and sites it names.
+   */
+  public vehicle(
+    command: IAutoMovieModelVehicle<Id, Dimension>,
+  ): AutoMovieArchetype.IAdmission<
+    IAutoMovieVehicle<Id> | IAutoMovieVehicle.ITowed<Id>
+  > {
+    return this.#pose.vehicle(command);
   }
 
   /**

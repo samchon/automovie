@@ -1,13 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createFoalArchetype } from "../../../internal/equine-animation-data/createFoalArchetype";
-import { growthFoalArchetype } from "../../../internal/equine-animation-data/growthFoalArchetype";
-import { profileFoalArchetype } from "../../../internal/equine-animation-data/profileFoalArchetype";
 import type { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
-/**
- * Constructs the foal archetype from its recipe, with its types, growth and
- * profile.
- */
+/** Constructs the foal archetype from its recipe, with its types. */
 export namespace AutoMovieArchetypeFoal {
   /**
    * A foal from birth to weaning: the horse's body at a fraction of a mature
@@ -90,30 +85,5 @@ export namespace AutoMovieArchetypeFoal {
 
     /** The trunk's. */
     trunk: number;
-  }
-
-  /**
-   * The growth fractions at an age, linear between birth and weaning.
-   *
-   * @param age Days from birth, 0 to `WEANING`.
-   * @returns The fractions.
-   */
-  export function growth(age: number): IGrowth {
-    return growthFoalArchetype(age);
-  }
-
-  /**
-   * A foal's profile at a height and growth: the horse's body with its bone
-   * fractions scaled by each bone's growth over the height's.
-   *
-   * @param withers The foal's height at the withers, metres.
-   * @param growth Its growth fractions.
-   * @returns The profile.
-   */
-  export function profile(
-    withers: number,
-    growth: IGrowth,
-  ): AutoMovieArchetypeEquine.IProfile {
-    return profileFoalArchetype(withers, growth);
   }
 }

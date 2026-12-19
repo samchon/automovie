@@ -16,11 +16,11 @@ The source function `AutoMovieArchetypeBoat.create` draws the selected rowboat, 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The model compiler has already placed the boat's oarlocks, oar frames and blade sites; this reader reports the finished hull's waterline samples and, for a rowboat, the oar pivots, handles and blade extents from compiled affordance frames, adding no geometry.
+Passes the boat's vehicle command, `BOAT_VEHICLE`, to the compiled model pose's `vehicle`, which computes the waterline samples from the drawn length and beam and, for a hull with oarlocks, reads each oar's pivot, handle and blade from its compiled sites.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers only read compiled affordance frames and declared dimensions and shape the vehicle sheet; they hold no hidden solver, search, loft, sweep, boolean, mass sum or placement routine.
+The family holds only the command data; every measured value of the sheet is computed by the compiled model pose.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -100,11 +100,11 @@ The source function `AutoMovieArchetypeDoubleScull.create` builds the two-statio
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The model compiler has already placed the shell's slides, scull frames and blade sites; this reader reports the finished hull's waterline samples and each station's slide, oar pivots, handles and blade extents from compiled affordance frames, adding no geometry.
+Passes the shell's vehicle command, `DOUBLE_SCULL_VEHICLE`, to the compiled model pose's `vehicle`, which computes the waterline samples from the drawn length and beam and reads each station's oar pivots, handles and blades from their compiled sites.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers only read compiled affordance frames and declared dimensions and shape the vehicle sheet; they hold no hidden solver, search, loft, sweep, boolean, mass sum or placement routine.
+The family holds only the command data; every measured value of the sheet is computed by the compiled model pose.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
