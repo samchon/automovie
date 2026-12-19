@@ -10,4 +10,4 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## Feature promise test
 
-Every environment function has a valid test through the public SDK that checks its layout promise, the options and dimensions that change it, refusal of impossible declarations with their reason, and the applicable shared environment laws: admission, placement, passages, support and clearance. The test checks the public behavior, not the declaration's copied values, an old implementation's output, or an internal calculation.
+Each source function's feature promise is checked by a valid test through the public SDK: the test verifies the environment layout the function promises, the options and dimensions that change it, refusal of impossible declarations with their reason, and the applicable shared environment laws: admission, placement, passages, support and clearance. The test checks the public behavior, not the declaration's copied values, an old implementation's output, or an internal calculation.

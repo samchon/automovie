@@ -10,4 +10,4 @@ No helper on the call path is an old calculation moved into a compiler or intern
 
 ## Feature promise test
 
-Every primitive has a valid test through the public SDK that checks the promise it declares, every input or option that changes its result as stated, other bodies and props where applicable, refusal of impossible inputs with their reason, and the applicable shared motion laws: joint limits, clearance, continuity and determinism. The test checks the public behavior, not the declaration's copied values, an old implementation's output, or an internal calculation.
+Each source function's feature promise is checked by a valid test through the public SDK: the test verifies the outcome the function declares, every input or option that changes its result as stated, other bodies and props where applicable, refusal of impossible inputs with their reason, and the applicable shared motion laws: joint limits, clearance, continuity and determinism. The test checks the public behavior, not the declaration's copied values, an old implementation's output, or an internal calculation.
