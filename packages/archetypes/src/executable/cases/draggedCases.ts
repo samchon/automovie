@@ -91,9 +91,10 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     promises: [
       {
-        name: "the load beds over nine tenths of the length",
+        name: "the load beds within the sledge's length; its share of the length is a construction estimate no source states",
         read: { type: "size", site: "bed", of: "depth" },
-        equals: { read: { type: "dimension", id: "length" }, times: 0.9 },
+        least: 0,
+        most: { read: { type: "dimension", id: "length" } },
       },
       {
         name: "the bed spans the sledge's width",

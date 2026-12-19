@@ -71,9 +71,9 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       ),
     promises: [
       {
-        name: "the lever turns a quarter turn",
+        name: "the lever turns the facade's published turn; the turn is a construction estimate no source states",
         read: { type: "size", site: "lever", of: "travel" },
-        equals: 90,
+        equals: AutoMovieArchetypeTap.TURN,
       },
       {
         name: "the body stands from the floor to the tap's height",

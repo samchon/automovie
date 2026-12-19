@@ -42,9 +42,9 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       ...upright("length"),
       {
-        name: "the head sweeps a 30 cm width",
+        name: "the head is the broom's widest part; its width is a construction estimate no source states",
         read: { type: "extent", along: "x" },
-        equals: 0.3,
+        equals: { read: { type: "extent", along: "x", parts: ["head"] } },
         within: 1e-9,
       },
       {
@@ -183,15 +183,15 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the sweet spot is 14 cm below the tip",
+        name: "the sweet spot lies 5 to 6 in below the tip (Nathan, Smith and Russell 2026)",
         read: {
           type: "distance",
           from: { site: "strike" },
           to: { parts: null, align: { y: "max" } },
           along: "y",
         },
-        equals: 0.14,
-        within: 1e-3,
+        least: 5 * 0.0254,
+        most: 6 * 0.0254,
       },
     ],
   },

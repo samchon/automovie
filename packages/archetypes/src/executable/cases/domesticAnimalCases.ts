@@ -106,13 +106,20 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
         most: 0,
       },
       {
-        name: "the horns and the hind targets are more than half a metre apart",
+        name: "the horns and the hind targets lie at least the head's run ahead of the hind apart",
         read: {
           type: "distance",
           from: { site: "horns" },
           to: { site: "hind" },
         },
-        least: 0.5,
+        least: {
+          read: {
+            type: "distance",
+            from: { site: "hind" },
+            to: { site: "head" },
+            along: "z",
+          },
+        },
       },
     ],
   },
@@ -125,9 +132,9 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeDeer.create({ cohort: "boso-adult-male" }),
     promises: [
       {
-        name: "the left antler stands over the left of the head",
+        name: "the left antler's beam rises more than it spreads, its 48.9 cm curve against half its 26.9 cm tip-to-tip width (Ochiai and Asada 1995)",
         read: { type: "extent", parts: ["leftAntler"], along: "y" },
-        least: 0.01,
+        least: { read: { type: "extent", parts: ["leftAntler"], along: "x" } },
       },
       {
         name: "the right antler is as tall as the left",

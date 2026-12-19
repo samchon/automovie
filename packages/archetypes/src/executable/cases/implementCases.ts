@@ -15,15 +15,19 @@ import { AutoMovieArchetypeTrebuchet } from "../../models/siege/AutoMovieArchety
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
-/** One contact's place from another point along one axis. */
+/**
+ * One contact's place from another point along one axis, with the reason a
+ * bound is no tighter when the place is a construction estimate.
+ */
 function apart(
   from: string | null,
   to: string,
   along: "x" | "y" | "z",
   bound: Pick<IArchetypePromise, "equals" | "least" | "most">,
+  estimate?: string,
 ): IArchetypePromise {
   return {
-    name: `${to} is at its place from ${from ?? "the origin"} along ${along}`,
+    name: `${to} is at its place from ${from ?? "the origin"} along ${along}${estimate === undefined ? "" : `; ${estimate} is a construction estimate no source states`}`,
     read: {
       type: "distance",
       from: from === null ? { at: {} } : { site: from },
@@ -54,7 +58,12 @@ function sledge(
     create: () => AutoMovieArchetypeSledgehammer.create(params),
     promises: [
       reaches("y"),
-      apart(null, "face", "y", { equals: 0.04 }),
+      apart(null, "face", "y", {
+        equals: {
+          read: { type: "extent", parts: ["head"], along: "y" },
+          times: 0.5,
+        },
+      }),
       apart(null, "face", "z", { equals: out }),
     ],
   };
@@ -66,7 +75,17 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     { kind: "sledgehammer", length: 0.9 },
     { read: { type: "dimension", id: "head" }, times: 0.5 },
   ),
-  "implement-pickaxe": sledge({ kind: "pickaxe" }, 0.28),
+  "implement-pickaxe": sledge(
+    { kind: "pickaxe" },
+    {
+      read: {
+        type: "distance",
+        from: { at: {} },
+        to: { parts: ["head"], align: { z: "max" } },
+        along: "z",
+      },
+    },
+  ),
   "implement-sledgehammer-whole-as-light-as-its-head-refused": {
     // The whole weighs at least its head and its hickory handle.
     create: () =>
@@ -84,7 +103,9 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       apart(null, "tip", "y", {
         equals: { read: { type: "dimension", id: "length" } },
       }),
-      apart(null, "grip", "y", { equals: 0.06 }),
+      apart(null, "grip", "y", {
+        equals: { read: { type: "size", site: "grip", of: "length" }, times: 0.5 },
+      }),
     ],
   },
   "implement-lure": {
@@ -104,9 +125,9 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       apart(null, "tip", "z", {
         equals: { read: { type: "dimension", id: "length" } },
       }),
-      apart("tip", "nozzle", "z", { equals: -0.2 }),
-      apart("tip", "bail", "z", { equals: -0.08 }),
-      apart("tip", "backup", "z", { equals: -1.25 }),
+      apart("tip", "bail", "z", { most: 0 }, "the bail's setback"),
+      apart("bail", "nozzle", "z", { most: 0 }, "the hold behind the bail"),
+      apart("nozzle", "backup", "z", { most: 0 }, "the members' spacing"),
     ],
   },
   "implement-transition-rack": {

@@ -55,7 +55,7 @@ function screenPromises(
 
 /**
  * The open laptop's screen is on its tilted lid: in the middle of the lid across
- * the face, and just off the lid's middle toward the typist. The lid's box
+ * the face, and half the lid's thickness off its middle toward the typist. The lid's box
  * centre holds under the tilt, where the sides of a box square to the model do
  * not lie on the lid's faces.
  */
@@ -74,7 +74,17 @@ const LAPTOP_SCREEN: readonly IArchetypePromise[] = (
       along: { site: "screen", axis },
     },
     ...(axis === "y"
-      ? { least: 0.001, most: 0.005 }
+      ? {
+          equals: {
+            read: {
+              type: "extent",
+              parts: ["lid"],
+              along: { site: "screen", axis: "y" },
+            },
+            times: 0.5,
+          },
+          within: 1e-9,
+        }
       : { equals: 0, within: 1e-9 }),
   }),
 );
