@@ -1,1 +1,0 @@
-export const HUMAN_BEARING_BINARY64_GRID_POWER: bigint = 1074n;
