@@ -85,7 +85,76 @@ export function grapplingFeatures(): readonly IMotionFeatureCase[] {
     staged(),
     hostageHeld(),
     hostageDisarmed(),
+    ...hostageRefused(),
   ];
+}
+
+/**
+ * Each hostage action refuses a partner, an anchor or a weapon the scene does
+ * not stage, on the parameter that names it.
+ */
+function hostageRefused(): IMotionFeatureCase[] {
+  return [
+    {
+      name: "grappling-hostage-hold-without-hostage",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "hold",
+        template: AutoMovieMotionHumanHostage.hold,
+        params: { partner: "c" },
+      }).node,
+      promises: [{ type: "refuse", axis: "partner", value: "c" }],
+    },
+    {
+      name: "grappling-hostage-held-without-hold",
+      performers: BEHIND_PAIR,
+      composition: AutoMovieMotionHumanChain.subject("b")
+        .play({
+          name: "held",
+          template: AutoMovieMotionHumanHostage.held,
+          params: { partner: "a", of: "hostageHold" },
+        })
+        .with(standing("a")).node,
+      promises: [{ type: "refuse", axis: "of", value: "hostageHold" }],
+    },
+    {
+      name: "grappling-hostage-yield-without-disarm",
+      performers: FACING_PAIR,
+      props: [armedKnife()],
+      composition: AutoMovieMotionHumanChain.subject("b")
+        .play({
+          name: "yieldWeapon",
+          template: AutoMovieMotionHumanHostage.yieldWeapon,
+          params: { partner: "a", of: "disarm", prop: "knife" },
+        })
+        .with(standing("a")).node,
+      promises: [{ type: "refuse", axis: "of", value: "disarm" }],
+    },
+    {
+      name: "grappling-hostage-disarm-unstaged-knife",
+      performers: FACING_PAIR,
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .play({
+          name: "disarm",
+          template: AutoMovieMotionHumanHostage.disarm,
+          params: { partner: "b", prop: "knife", kind: "knife" },
+        })
+        .with(standing()).node,
+      promises: [{ type: "refuse", axis: "prop", value: "knife" }],
+    },
+  ];
+}
+
+/** A folding knife held at its grip in `b`'s right hand. */
+function armedKnife(): NonNullable<IMotionFeatureCase["props"]>[number] {
+  return {
+    ...AutoMovieMotionHumanObject.prop(
+      "knife",
+      requireArchetypeFixture(AutoMovieArchetypeFoldingKnife.create()),
+      { at: { x: 0, y: 1, z: 0.25 }, yaw: 0, fixed: false },
+    ),
+    held: { subject: "b", side: "right", site: "grip" },
+  };
 }
 
 /**
@@ -150,16 +219,7 @@ function hostageDisarmed(): IMotionFeatureCase {
   return {
     name: "grappling-hostage-disarm",
     performers: FACING_PAIR,
-    props: [
-      {
-        ...AutoMovieMotionHumanObject.prop(
-          "knife",
-          requireArchetypeFixture(AutoMovieArchetypeFoldingKnife.create()),
-          { at: { x: 0, y: 1, z: 0.25 }, yaw: 0, fixed: false },
-        ),
-        held: { subject: "b", side: "right", site: "grip" },
-      },
-    ],
+    props: [armedKnife()],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
         name: "disarm",
@@ -312,8 +372,8 @@ function seized(
 }
 
 /** The partner stands still throughout. */
-function standing(): ReturnType<typeof AutoMovieMotionHumanChain.subject> {
-  return AutoMovieMotionHumanChain.subject("b").play({
+function standing(subject: string = "b"): ReturnType<typeof AutoMovieMotionHumanChain.subject> {
+  return AutoMovieMotionHumanChain.subject(subject).play({
     name: "stand",
     template: AutoMovieMotionHumanEveryday.stand,
     params: { hold: 8 },
