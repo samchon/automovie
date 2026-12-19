@@ -8,7 +8,6 @@ export * from "./drawing";
 export * from "./effectRuntime";
 export * from "./entity";
 export * from "./environment";
-export * from "./film";
 export * from "./fluid";
 export * from "./garment";
 export * from "./geometry";
