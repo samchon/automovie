@@ -12,8 +12,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IGroundFace } from "../../graded-ground/IGroundFace";
+import type { IGradedGround } from "../../graded-ground/IGradedGround";
 import type { IGroundDrawing } from "../../graded-ground/IGroundDrawing";
-import { prepareGroundTriangles } from "../../graded-ground/prepareGroundTriangles";
+import { divideGround } from "../../graded-ground/divideGround";
+import { prepareGradedGround } from "../../graded-ground/prepareGradedGround";
 import { tessellateGround } from "../../graded-ground/tessellateGround";
 import { MODEL_ACOUSTIC } from "../../model-compiler/properties/MODEL_ACOUSTIC";
 import { tessellateSurface } from "../../primitive-meshing/tessellateSurface";
@@ -163,9 +165,11 @@ export function drawTerrain(
     })),
   };
 
+  /** The ground and its triangles, divided once for every area drawn in it. */
   function divide(): IGroundDrawing | null {
     try {
-      return prepareGroundTriangles(rule);
+      const ground: IGradedGround = prepareGradedGround(rule);
+      return { ground, triangles: divideGround(ground) };
     } catch (error) {
       if (!(error instanceof Error)) throw error;
       report({
