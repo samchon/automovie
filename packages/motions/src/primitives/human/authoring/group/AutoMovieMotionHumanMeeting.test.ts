@@ -27,6 +27,7 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanMeeting,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanReach,
 } from "../../../../index";
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
@@ -216,14 +217,26 @@ describe("AutoMovieMotionHumanMeeting", () => {
       ],
       composition: playHumanOperand.compose({
         phases: [{ name: "reach", length: 0.8 }, { name: "held", length: 0.8, event: true }],
-        declare: () => [AutoMovieMotionHumanMeeting.link<string>({
-          partner: "b",
-          holds: [{ effector: { type: "hand", side: "right" }, on: { type: "site", entity: "b", site: "kidneyLeft" }, kind: "bear" }],
-          role: "lead",
-          start: "held",
-          end: "end",
-          ...change,
-        })],
+        // The link keeps a hand already there: the arm lays the palm on the waist by `held`.
+        declare: () => [
+          AutoMovieMotionHumanMeeting.link<string>({
+            partner: "b",
+            holds: [{ effector: { type: "hand", side: "right" }, on: { type: "site", entity: "b", site: "kidneyLeft" }, kind: "bear" }],
+            role: "lead",
+            start: "held",
+            end: "end",
+            ...change,
+          }),
+          AutoMovieMotionHumanReach.arm<string>({
+            side: "right",
+            stages: [{
+              type: "goal",
+              start: "held",
+              goal: { effector: { type: "hand", side: "right", surface: "palm" }, target: { type: "site", entity: "b", site: "kidneyLeft" }, align: "contact" },
+            }],
+            start: "start",
+          }),
+        ],
         alongside: [AutoMovieMotionHumanChain.subject("b").play({ name: "stand", template: STAND, params: {} })],
       }),
       promises,
@@ -501,22 +514,4 @@ function refusal(errors: readonly { axis: string; reason: string }[]): string {
   return errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n");
 }
 
-/**
- * Require each played case to keep its promises and each stated outcome to be
- * as expected, judging all of them together so one failure hides no other.
- */
-function keeps(
-  cases: readonly IMotionFeatureCase[],
-  stated: Readonly<Record<string, readonly [actual: unknown, expected: unknown]>> = {},
-): void {
-  assert.deepEqual(
-    {
-      stated: Object.fromEntries(Object.entries(stated).map(([name, [actual]]) => [name, actual])),
-      played: Object.fromEntries(cases.map((feature) => [feature.name, playHumanOperand.feature(feature)])),
-    },
-    {
-      stated: Object.fromEntries(Object.entries(stated).map(([name, [, expected]]) => [name, expected])),
-      played: Object.fromEntries(cases.map(({ name }) => [name, []])),
-    },
-  );
-}
+const { keeps } = playHumanOperand;

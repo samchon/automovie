@@ -10,7 +10,7 @@ It calls no helper and returns the literal `meetingLink` operation from the supp
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanMeeting.link keeps a hand, an elbow, a forearm or the chest on a partner while both move. The public SDK test "link keeps the stated hand on the partner's waist through its window, and refuses no holds, the performer itself as partner, or compliance on the lead, for any body", in `packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.test.ts`, plays `m-average` and `f-small` pairs. Performer `b` stands 0.5 m to `a`'s right, both facing +Z. On phases `reach` 0.8 s and `held` 0.8 s, `a` declares a `lead` link with its right hand bearing on `b`'s `kidneyLeft` from `held` to the end.
+AutoMovieMotionHumanMeeting.link keeps a hand, an elbow, a forearm or the chest on a partner while both move. The public SDK test "link keeps the stated hand on the partner's waist through its window, and refuses no holds, the performer itself as partner, or compliance on the lead, for any body", in `packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.test.ts`, plays `m-average` and `f-small` pairs. Performer `b` stands 0.5 m to `a`'s right, both facing +Z. On phases `reach` 0.8 s and `held` 0.8 s, `a` declares a `lead` link with its right hand bearing on `b`'s `kidneyLeft` from `held` to the end. The link keeps a hand already there, so the same action lays the right palm on that site by `held` with a `AutoMovieMotionHumanReach.arm` `contact` goal.
 
 The test requires:
 
@@ -21,6 +21,6 @@ The test requires:
 - the performer as its own partner is refused on `groups[0][0].props.partner`;
 - `compliance` on a `lead` is refused on `groups[0][0].props.compliance`.
 
-The three refusals hold for both bodies at HEAD. The played link fails for both bodies. The hand jumps 0.466 to 0.468 m in one frame at `held`, the upper arm turns 78.5 to 82.2 degrees in that frame, and the thumb passes 50.8 to 58.1 mm into `b`'s spine. Nothing brings the hand to its hold. A grip on `b`'s `palmLeft` in the same staging is refused for exceeding the wrist's reach margin. This is the open #5421.
+The three refusals hold for both bodies at HEAD. The played link fails for both bodies. The reaching arm's path passes through `b`, and the palm keeps 3.8 to 4.2 cm off `kidneyLeft` instead of meeting it. This is the open #5460.
 
 The test does not measure a `follow` role, `anchor`, `delay`, a compliant follower, a grip hold, or a link through a walk.
