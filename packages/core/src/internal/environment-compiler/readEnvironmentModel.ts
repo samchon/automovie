@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IModelCompilation } from "../model-compiler/IModelCompilation";
-import type { IModelForm } from "../model-compiler/IModelForm";
+import type { ModelFormCache } from "../model-compiler/ModelFormCache";
 import { compileModelDeclaration } from "../model-compiler/compileModelDeclaration";
 import { publishCompiledModel } from "../model-compiler/publishCompiledModel";
 import { modelRestParts } from "../model-rest-geometry/modelRestParts";
@@ -29,7 +29,7 @@ import { internEnvironmentValue } from "./internEnvironmentValue";
 export function readEnvironmentModel(
   models: IEnvironmentTable<IEnvironmentModeled>,
   used: IEnvironmentModelUse[],
-  forms: Map<string, IModelForm>,
+  forms: ModelFormCache,
   source: IAutoMovieEnvironmentModelSource,
 ): IEnvironmentModeled {
   // The entry gives the id, so declarations that differ in it alone are equal.
@@ -53,7 +53,7 @@ export function readEnvironmentModel(
 
 function compile(
   declaration: IAutoMovieModelDeclaration,
-  forms: Map<string, IModelForm>,
+  forms: ModelFormCache,
 ): IEnvironmentModeled {
   const compiled: IAutoMovieResult<
     IModelCompilation,
