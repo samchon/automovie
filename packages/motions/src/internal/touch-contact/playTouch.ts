@@ -272,7 +272,7 @@ export function playTouch(
           length: still
             ? 0
             : seconds !== undefined
-              ? count * seconds
+              ? { type: "part", of: seconds, share: count }
               : timed((side) =>
                   AutoMovieMotionHumanRepeat.length(
                     AutoMovieMotionHumanRepeat.of({

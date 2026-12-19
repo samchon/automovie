@@ -342,13 +342,22 @@ function grappleMeet(
 function grappleStage(
   duration: number,
 ): readonly IAutoMovieMotionHumanPhases.IPhase<GrapplePhase>[] {
-  const quarter: number = duration / 4;
+  const quarter: IAutoMovieMotionHumanPhases.Length = {
+    type: "part",
+    of: duration,
+    share: 0.25,
+  };
+  const eighth: IAutoMovieMotionHumanPhases.Length = {
+    type: "part",
+    of: duration,
+    share: 0.125,
+  };
   return [
     { name: "prepare", length: quarter, fixed: true, event: false },
     { name: "accent", length: quarter, fixed: true },
     { name: "seat", length: quarter, fixed: true, event: false },
-    { name: "back", length: quarter / 2, fixed: true, event: false },
-    { name: "settled", length: quarter / 2, fixed: true },
+    { name: "back", length: eighth, fixed: true, event: false },
+    { name: "settled", length: eighth, fixed: true },
   ];
 }
 

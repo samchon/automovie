@@ -20,10 +20,9 @@ export function crossDock(
     to,
     landing = { x: 0, z: 0 },
     lead,
-    duration,
   }: IAutoMovieMotionHumanSupportTransfer = context.params;
-  function until(share: number): IAutoMovieMotionHumanPhases.Length {
-    return { type: "at", time: share * duration };
+  function part(share: number): IAutoMovieMotionHumanPhases.Length {
+    return { type: "part", of: { type: "parameter", name: "duration" }, share };
   }
   function land(
     sole: "soleLeft" | "soleRight",
@@ -46,11 +45,11 @@ export function crossDock(
   return CARRIER_BOARDING(context, {
     timing: {
       phases: [
-        { name: "shift", length: until(0.18), event: false },
-        { name: "leadToeOff", length: until(0.44) },
-        { name: "leadContact", length: until(0.55) },
-        { name: "trailToeOff", length: until(0.82) },
-        { name: "trailContact", length: until(1) },
+        { name: "shift", length: part(0.18), fixed: true, event: false },
+        { name: "leadToeOff", length: part(0.26), fixed: true },
+        { name: "leadContact", length: part(0.11), fixed: true },
+        { name: "trailToeOff", length: part(0.27), fixed: true },
+        { name: "trailContact", length: part(0.18), fixed: true },
       ],
     },
     operands: [

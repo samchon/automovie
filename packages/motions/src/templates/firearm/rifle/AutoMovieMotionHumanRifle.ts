@@ -365,7 +365,8 @@ export namespace AutoMovieMotionHumanRifle {
       "misfire",
       [
         { name: "press", length: 0.12, event: false },
-        { name: "misfire", length: 0.36 + (p.hold ?? 0), fixed: true },
+        { name: "misfire", length: 0.36, fixed: true },
+        { name: "held", length: p.hold ?? 0, fixed: true, event: false },
       ],
       [lay(p, "misfire", "misfire"), lay(p, "aim", "end")],
     );

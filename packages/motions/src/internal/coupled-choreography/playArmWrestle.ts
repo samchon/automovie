@@ -67,16 +67,20 @@ export function playArmWrestle(
         { name: "approach", length: timing.approach, event: false },
         { name: "set", length: timing.ready, fixed: true },
         // One sway to either side: its turns lie a quarter and three quarters in.
-        { name: "go", length: timing.struggle / 4, fixed: true },
+        {
+          name: "go",
+          length: { type: "part", of: timing.struggle, share: 0.25 },
+          fixed: true,
+        },
         {
           name: "gain",
-          length: timing.struggle / 2,
+          length: { type: "part", of: timing.struggle, share: 0.5 },
           fixed: true,
           event: false,
         },
         {
           name: "yield",
-          length: timing.struggle / 4,
+          length: { type: "part", of: timing.struggle, share: 0.25 },
           fixed: true,
           event: false,
         },
