@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFishingRod } from "../../models/props/tool/AutoMovieArchetypeFishingRod";
+import { combine } from "../model-laws/combine";
 import { LONG_IMPLEMENT_DRAW_ROD_GRIP } from "./LONG_IMPLEMENT_DRAW_ROD_GRIP";
 import { drawLongImplement } from "./drawLongImplement";
 
@@ -49,7 +50,7 @@ export function createFishingRodArchetype(
         at: {
           part: "rod",
           align: { y: "min" },
-          offset: { y: LONG_IMPLEMENT_DRAW_ROD_GRIP / 2 },
+          offset: { y: combine([0.5, LONG_IMPLEMENT_DRAW_ROD_GRIP]) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "power",

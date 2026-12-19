@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
 import { THROWERS_ESTIMATES } from "../handheld-accessories/THROWERS_ESTIMATES";
+import { combine } from "../model-laws/combine";
 
 /**
  * A sling hung folded from the hand. Two taut cords of equal length run from the
@@ -85,12 +86,12 @@ export function declareStageSling(
       {
         id: "loop",
         color: wool,
-        shape: { type: "sphere", radius: loop / 2 },
+        shape: { type: "sphere", radius: combine([0.5, loop]) },
       },
       {
         id: "knot",
         color: wool,
-        shape: { type: "sphere", radius: knot / 2 },
+        shape: { type: "sphere", radius: combine([0.5, knot]) },
       },
     ],
     connections: [

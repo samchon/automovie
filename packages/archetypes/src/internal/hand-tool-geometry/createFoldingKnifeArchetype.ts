@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
+import { combine } from "../model-laws/combine";
 import { FOLDING_KNIFE_SIZE } from "./FOLDING_KNIFE_SIZE";
 
 /**
@@ -39,7 +40,12 @@ export function createFoldingKnifeArchetype(
       },
       {
         id: "blade",
-        shape: { type: "box", width: 0.002, height: width * 0.7, depth: blade },
+        shape: {
+          type: "box",
+          width: 0.002,
+          height: combine([0.7, width]),
+          depth: blade,
+        },
         color: "#c9ccd0",
       },
     ],

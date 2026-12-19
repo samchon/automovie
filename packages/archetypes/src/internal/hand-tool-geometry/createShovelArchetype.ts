@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeShovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
+import { combine } from "../model-laws/combine";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_BLADE_WIDTH } from "./LONG_IMPLEMENT_DRAW_BLADE_WIDTH";
 import { LONG_IMPLEMENT_DRAW_D_GRIP } from "./LONG_IMPLEMENT_DRAW_D_GRIP";
@@ -73,11 +74,11 @@ export function createShovelArchetype(
           radius,
           from: {
             part: null,
-            offset: { x: -LONG_IMPLEMENT_DRAW_D_GRIP / 2, y: bar },
+            offset: { x: combine([-0.5, LONG_IMPLEMENT_DRAW_D_GRIP]), y: bar },
           },
           to: {
             part: null,
-            offset: { x: LONG_IMPLEMENT_DRAW_D_GRIP / 2, y: bar },
+            offset: { x: combine([0.5, LONG_IMPLEMENT_DRAW_D_GRIP]), y: bar },
           },
         },
         color: "#b98d5b",

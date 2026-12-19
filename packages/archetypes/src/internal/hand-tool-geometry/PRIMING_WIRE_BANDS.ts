@@ -1,16 +1,20 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { combine } from "../model-laws/combine";
 import { PRIMING_WIRE } from "./PRIMING_WIRE";
 import { TOOL_PRIMING_SOURCE } from "./TOOL_PRIMING_SOURCE";
+
+/** The field wire's ring and stem together, metres. */
+const LENGTH: number = combine([1, PRIMING_WIRE.ring], [1, PRIMING_WIRE.field]);
 
 /** The field wire's read length and its derived weight. */
 export const PRIMING_WIRE_BANDS: Readonly<
   Record<"length" | "mass", IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
-    PRIMING_WIRE.ring + PRIMING_WIRE.field,
-    PRIMING_WIRE.ring + PRIMING_WIRE.field,
+    LENGTH,
+    LENGTH,
     `${TOOL_PRIMING_SOURCE}: the 2 in ring and the 8 in field stem`,
   ),
   mass: AutoMovieArchetypeBand.of(

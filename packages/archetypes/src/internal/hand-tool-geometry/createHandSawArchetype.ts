@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeHandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
+import { combine } from "../model-laws/combine";
 import { HAND_TOOL_DRAW_BLADE_DEPTH } from "./HAND_TOOL_DRAW_BLADE_DEPTH";
 import { HAND_TOOL_DRAW_GRIP } from "./HAND_TOOL_DRAW_GRIP";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
@@ -108,7 +109,13 @@ export function createHandSawArchetype(
           to: {
             part: "blade",
             align: { y: "min" as const },
-            offset: { y: cheek, z: (side * HAND_TOOL_DRAW_BLADE_DEPTH) / 3 },
+            offset: {
+              y: cheek,
+              z: AutoMovieCoreModelCompiler.derive(
+                { terms: [{ factor: 1 / 3, powers: { side: 1, depth: 1 } }] },
+                { side, depth: HAND_TOOL_DRAW_BLADE_DEPTH },
+              ),
+            },
           },
         },
         color: wood,
@@ -124,7 +131,11 @@ export function createHandSawArchetype(
           part: null,
           offset: { y: heel },
           facing: {
-            out: { x: 0, y: -HAND_TOOL_DRAW_BLADE_DEPTH / 2, z: reach },
+            out: {
+              x: 0,
+              y: combine([-0.5, HAND_TOOL_DRAW_BLADE_DEPTH]),
+              z: reach,
+            },
           },
         },
         child: { part: "handle" },

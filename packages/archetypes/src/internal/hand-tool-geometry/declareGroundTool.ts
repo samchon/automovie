@@ -5,6 +5,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { combine } from "../model-laws/combine";
+
 /**
  * The head that stands on the ground and the round shaft two hands hold above
  * it, as a broom, a mop and a shovel share them.
@@ -82,7 +84,7 @@ export function declareGroundTool(
         },
         grip: "two-hand",
         aperture: values.shaftDiameter,
-        length: short(drop + height),
+        length: short(combine([1, drop], [1, height])),
       },
     ],
   };
