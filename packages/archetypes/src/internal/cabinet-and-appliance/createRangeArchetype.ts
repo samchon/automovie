@@ -11,6 +11,7 @@ import type {
 import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { HALF } from "../model-laws/HALF";
 import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 import { drawAppliance } from "./drawAppliance";
 
@@ -163,8 +164,22 @@ function declareRange(
           color: dark,
           shape: {
             type: "sheet",
-            outline: [ring(diameter / 2)],
-            holes: [[ring(diameter / 2 - RING)]],
+            outline: [ring(AutoMovieCoreModelCompiler.derive(HALF, { a: diameter }))],
+            holes: [
+              [
+                ring(
+                  AutoMovieCoreModelCompiler.derive(
+                    {
+                      terms: [
+                        { factor: 0.5, powers: { diameter: 1 } },
+                        { factor: -RING },
+                      ],
+                    },
+                    { diameter },
+                  ),
+                ),
+              ],
+            ],
           },
         }),
       ),
@@ -219,12 +234,24 @@ function declareRange(
             align: { y: "max" },
             offset: { x: across(x), z: along(z) },
           },
-          extent: [
-            { x: -diameter / 2, y: 0, z: -diameter / 2 },
-            { x: diameter / 2, y: 0, z: -diameter / 2 },
-            { x: diameter / 2, y: 0, z: diameter / 2 },
-            { x: -diameter / 2, y: 0, z: diameter / 2 },
-          ],
+          extent: (
+            [
+              [-1, -1],
+              [1, -1],
+              [1, 1],
+              [-1, 1],
+            ] as const
+          ).map(([sx, sz]) => ({
+            x: AutoMovieCoreModelCompiler.derive(
+              { terms: [{ factor: 0.5 * sx, powers: { diameter: 1 } }] },
+              { diameter },
+            ),
+            y: 0,
+            z: AutoMovieCoreModelCompiler.derive(
+              { terms: [{ factor: 0.5 * sz, powers: { diameter: 1 } }] },
+              { diameter },
+            ),
+          })),
         }),
       ),
     ],

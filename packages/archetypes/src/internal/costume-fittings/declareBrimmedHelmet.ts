@@ -1,6 +1,10 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import { DIFFERENCE } from "../model-laws/DIFFERENCE";
+import { HALF } from "../model-laws/HALF";
+import { SUM } from "../model-laws/SUM";
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import type { IArmourShell } from "./IArmourShell";
 
@@ -28,17 +32,31 @@ export function declareBrimmedHelmet(
   const ball: number | undefined =
     measure === undefined
       ? undefined
-      : measure.headRadius + pad + thickness;
+      : AutoMovieCoreModelCompiler.derive(
+          {
+            terms: [
+              { factor: 1, powers: { head: 1 } },
+              { factor: 1, powers: { pad: 1 } },
+              { factor: 1, powers: { thickness: 1 } },
+            ],
+          },
+          { head: measure.headRadius, pad, thickness },
+        );
+  const bowl = (size: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: BOWL / 2, powers: { size: 1 } }] },
+      { size },
+    );
+  const under = (radius: number): number =>
+    AutoMovieCoreModelCompiler.derive(DIFFERENCE, { a: radius, b: thickness });
   const radii =
     ball === undefined
-      ? {
-          x: (BOWL / 2) * width,
-          y: height - thickness,
-          z: (BOWL / 2) * depth,
-        }
+      ? { x: bowl(width), y: under(height), z: bowl(depth) }
       : { x: ball, y: ball, z: ball };
-  const under = (radius: number): number => radius - thickness;
   const base = { x: under(radii.x), z: under(radii.z) };
+  const halfDepth: number = AutoMovieCoreModelCompiler.derive(HALF, {
+    a: depth,
+  });
   return {
     parts: [
       {
@@ -63,8 +81,8 @@ export function declareBrimmedHelmet(
               segments: 16,
               radii: "face",
               stations: [
-                { y: 0, outer: 0.5 * depth, inner: base.x },
-                { y: thickness, outer: 0.5 * depth, inner: base.x },
+                { y: 0, outer: halfDepth, inner: base.x },
+                { y: thickness, outer: halfDepth, inner: base.x },
               ],
             }
           : {
@@ -73,8 +91,8 @@ export function declareBrimmedHelmet(
               outer: [0, thickness].map((y) => ({
                 y,
                 radius: {
-                  x: 0.5 * width,
-                  z: 0.5 * depth,
+                  x: AutoMovieCoreModelCompiler.derive(HALF, { a: width }),
+                  z: halfDepth,
                 },
                 segments: 16,
               })),
@@ -91,7 +109,12 @@ export function declareBrimmedHelmet(
         ? []
         : [
             {
-              parent: { part: null, offset: { y: 0.5 * height } },
+              parent: {
+                part: null,
+                offset: {
+                  y: AutoMovieCoreModelCompiler.derive(HALF, { a: height }),
+                },
+              },
               child: { part: "bowl", align: { y: "max" } },
             } as const,
           ]),
@@ -102,7 +125,10 @@ export function declareBrimmedHelmet(
     ],
     derived: fitted
       ? {
-          height: radii.y + thickness,
+          height: AutoMovieCoreModelCompiler.derive(SUM, {
+            a: radii.y,
+            b: thickness,
+          }),
           width: depth,
         }
       : {},

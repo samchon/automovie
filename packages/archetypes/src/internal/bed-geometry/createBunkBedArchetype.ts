@@ -9,6 +9,7 @@ import type {
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
+import { HALF } from "../model-laws/HALF";
 import { BED_BANDS } from "./BED_BANDS";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { declareBedSites } from "./declareBedSites";
@@ -105,7 +106,7 @@ function declareBunkBed(
     id: part,
     shape: {
       type: "strut",
-      radius: BAR / 2,
+      radius: AutoMovieCoreModelCompiler.derive(HALF, { a: BAR }),
       from: { part: head, align: { y: "min" }, offset: { y: guard } },
       to: {
         part: foot,

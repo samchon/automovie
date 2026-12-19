@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -5,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { PRODUCT } from "../model-laws/PRODUCT";
 import { BOWLING_PIN_CROWN } from "./BOWLING_PIN_CROWN";
 import { BOWLING_PIN_PROFILE } from "./BOWLING_PIN_PROFILE";
 
@@ -15,8 +17,14 @@ export function declareBowlingPin(
 ): IAutoMovieModelDeclaration<"base" | "belly", "mass"> {
   const stations = [...BOWLING_PIN_PROFILE, ...BOWLING_PIN_CROWN].map(
     ([height, diameter]) => ({
-      y: height * AutoMovieArchetypeUnits.INCH,
-      outer: (diameter * AutoMovieArchetypeUnits.INCH) / 2,
+      y: AutoMovieCoreModelCompiler.derive(PRODUCT, {
+        a: height,
+        b: AutoMovieArchetypeUnits.INCH,
+      }),
+      outer: AutoMovieCoreModelCompiler.derive(
+        { terms: [{ factor: 0.5, powers: { diameter: 1, inch: 1 } }] },
+        { diameter, inch: AutoMovieArchetypeUnits.INCH },
+      ),
     }),
   );
   return {
@@ -41,7 +49,12 @@ export function declareBowlingPin(
         kind: "socket",
         at: {
           part: null,
-          offset: { y: 4.5 * AutoMovieArchetypeUnits.INCH },
+          offset: {
+            y: AutoMovieCoreModelCompiler.derive(PRODUCT, {
+              a: 4.5,
+              b: AutoMovieArchetypeUnits.INCH,
+            }),
+          },
         },
       },
     ],

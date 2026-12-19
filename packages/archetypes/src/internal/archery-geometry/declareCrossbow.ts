@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -7,6 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import { DIFFERENCE } from "../model-laws/DIFFERENCE";
+import { HALF } from "../model-laws/HALF";
+import { PRODUCT } from "../model-laws/PRODUCT";
+import { QUOTIENT } from "../model-laws/QUOTIENT";
+import { SUM } from "../model-laws/SUM";
 import { BOW_CROSSBOW } from "../stage-prop-geometry/BOW_CROSSBOW";
 import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
 
@@ -31,9 +37,22 @@ export function declareCrossbow(
     Record<AutoMovieArchetypeBow.Dimension, number>
   >;
   const top: number = BOW_CROSSBOW.fore;
-  const bow: number = BOW_CROSSBOW.rest + brace;
-  const middle: number = 0.5 * bow;
-  const turn: number = BOW_CROSSBOW.turns * 360;
+  const bow: number = AutoMovieCoreModelCompiler.derive(SUM, {
+    a: BOW_CROSSBOW.rest,
+    b: brace,
+  });
+  const middle: number = AutoMovieCoreModelCompiler.derive(HALF, { a: bow });
+  const turn: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 360, powers: { turns: 1 } }] },
+    { turns: BOW_CROSSBOW.turns },
+  );
+  const thickness: number = AutoMovieCoreModelCompiler.derive(HALF, {
+    a: BOW_CROSSBOW.thickness,
+  });
+  const trigger: number = AutoMovieCoreModelCompiler.derive(HALF, {
+    a: BOW_CROSSBOW.triggerDiameter,
+  });
+  const tip: number = AutoMovieCoreModelCompiler.derive(HALF, { a: length });
   const iron = { color: "#55595f", surface: "steel" } as const;
   const stock = { color: "#7a5230", surface: "wood" } as const;
   // The nut stands where the butt-stock meets the fore-stock.
@@ -62,7 +81,10 @@ export function declareCrossbow(
           type: "box",
           width: depth,
           height: top,
-          depth: BOW_CROSSBOW.stock - BOW_CROSSBOW.nut,
+          depth: AutoMovieCoreModelCompiler.derive(DIFFERENCE, {
+            a: BOW_CROSSBOW.stock,
+            b: BOW_CROSSBOW.nut,
+          }),
         },
       },
       {
@@ -81,7 +103,7 @@ export function declareCrossbow(
           ...iron,
           shape: {
             type: "strut",
-            radius: BOW_CROSSBOW.thickness / 2,
+            radius: thickness,
             from: {
               part: "stock",
               align: { x: limb.face, y: "max", z: "max" },
@@ -89,7 +111,12 @@ export function declareCrossbow(
             },
             to: {
               part: "nockingPoint",
-              offset: { x: limb.side * 0.5 * length },
+              offset: {
+                x: AutoMovieCoreModelCompiler.derive(PRODUCT, {
+                  a: limb.side,
+                  b: tip,
+                }),
+              },
             },
           },
         }),
@@ -104,7 +131,7 @@ export function declareCrossbow(
         ...iron,
         shape: {
           type: "strut",
-          radius: BOW_CROSSBOW.triggerDiameter / 2,
+          radius: trigger,
           from: { part: "stock", align: { y: "min", z: "max" } },
           to: {
             part: "stock",
@@ -119,7 +146,7 @@ export function declareCrossbow(
         shape: {
           type: "box",
           width: BOW_CROSSBOW.stirrup,
-          height: BOW_CROSSBOW.thickness / 2,
+          height: thickness,
           depth: BOW_CROSSBOW.stirrup,
         },
       },
@@ -169,7 +196,10 @@ export function declareCrossbow(
         follows: {
           type: "ratio",
           id: "crank",
-          ratio: BOW_CROSSBOW.travel / turn,
+          ratio: AutoMovieCoreModelCompiler.derive(QUOTIENT, {
+            a: BOW_CROSSBOW.travel,
+            b: turn,
+          }),
         },
       },
       ...limbs.map(
@@ -195,7 +225,7 @@ export function declareCrossbow(
         at: {
           part: "trigger",
           axes: "model",
-          offset: { y: -BOW_CROSSBOW.triggerDiameter / 2 },
+          offset: { y: -trigger },
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
         travel: BOW_CROSSBOW.release,

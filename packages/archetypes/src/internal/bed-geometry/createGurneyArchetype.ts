@@ -7,6 +7,7 @@ import type {
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeGurney } from "../../models/furniture/AutoMovieArchetypeGurney";
+import { HALF } from "../model-laws/HALF";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
@@ -16,7 +17,7 @@ import { drawBed } from "./drawBed";
  * cm)"
  * (https://www.stryker.com/content/dam/stryker/acute-care/products/primeseries/resources/Prime%20Series%20Spec%20Sheet%20Mkt%20Lit-369.pdf).
  */
-const CASTER: number = 0.2 / 2;
+const CASTER: number = AutoMovieCoreModelCompiler.derive(HALF, { a: 0.2 });
 
 /**
  * A stretcher with four casters, a litter and a mattress. No source read gives

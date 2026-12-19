@@ -105,7 +105,13 @@ function declareFishBasket(width: number, depth: number, height: number): Body {
         const side = (share: number, y: number): IAutoMovieModelRoundSection => ({
           ...section(share, y),
           segments: 1,
-          arc: { from: panel * 45, to: (panel + 1) * 45 },
+          arc: {
+            from: scaled(panel, 45),
+            to: AutoMovieCoreModelCompiler.derive(
+              { terms: [{ factor: 45, powers: { panel: 1 } }, { factor: 45 }] },
+              { panel },
+            ),
+          },
         });
         return {
           id: `willow-panel-${panel}`,

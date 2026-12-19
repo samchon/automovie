@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieModelElement,
@@ -5,6 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import { DIFFERENCE } from "../model-laws/DIFFERENCE";
+import { HALF } from "../model-laws/HALF";
+import { TWICE } from "../model-laws/TWICE";
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import { HELMET_COVER } from "./HELMET_COVER";
 import type { IArmourShell } from "./IArmourShell";
@@ -14,6 +18,12 @@ const FACET: number = 22.5;
 
 /** Facets round the head. */
 const FACETS: number = 16;
+
+/**
+ * The bowl's height over its rise: the courses end 45 degrees below the widest
+ * level, sqrt(1/2) of the bowl's rise under it.
+ */
+const COURSED: number = 1 + Math.SQRT1_2;
 
 /**
  * An open or a closed helmet: a bowl over the head and two courses below it,
@@ -34,17 +44,39 @@ export function declareHelmet(
   const ball: number | undefined =
     measure === undefined
       ? undefined
-      : measure.headRadius + pad + thickness;
+      : AutoMovieCoreModelCompiler.derive(
+          {
+            terms: [
+              { factor: 1, powers: { head: 1 } },
+              { factor: 1, powers: { pad: 1 } },
+              { factor: 1, powers: { thickness: 1 } },
+            ],
+          },
+          { head: measure.headRadius, pad, thickness },
+        );
   const radii =
     ball === undefined
       ? {
-          x: 0.5 * width,
-          // The courses end 45 degrees below the widest level, sqrt(1/2) of the bowl's rise under it.
-          y: height / (1 + Math.SQRT1_2),
-          z: 0.5 * depth,
+          x: AutoMovieCoreModelCompiler.derive(HALF, { a: width }),
+          y: AutoMovieCoreModelCompiler.derive(
+            { terms: [{ factor: 1, powers: { height: { power: 1, per: COURSED } } }] },
+            { height },
+          ),
+          z: AutoMovieCoreModelCompiler.derive(HALF, { a: depth }),
         }
       : { x: ball, y: ball, z: ball };
   const cover = HELMET_COVER[model];
+  /** The facets an arc of degrees spans. */
+  const facets = (span: { from: number; to: number }): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 1, powers: { arc: { power: 1, per: FACET } } }] },
+      {
+        arc: AutoMovieCoreModelCompiler.derive(DIFFERENCE, {
+          a: span.to,
+          b: span.from,
+        }),
+      },
+    );
   const course = (
     id: string,
     latitude: { from: number; to: number },
@@ -57,8 +89,8 @@ export function declareHelmet(
       radii,
       wall: thickness,
       latitude,
-      latitudes: (latitude.to - latitude.from) / FACET,
-      longitudes: arc === null ? FACETS : (arc.to - arc.from) / FACET,
+      latitudes: facets(latitude),
+      longitudes: arc === null ? FACETS : facets(arc),
       ...(arc === null ? {} : { arc }),
       touch: ball === undefined ? "vertex" : "face",
     },
@@ -73,7 +105,12 @@ export function declareHelmet(
       ...(ball === undefined
         ? [
             {
-              parent: { part: null, offset: { y: 0.5 * height } },
+              parent: {
+                part: null,
+                offset: {
+                  y: AutoMovieCoreModelCompiler.derive(HALF, { a: height }),
+                },
+              },
               child: { part: "bowl", align: { y: "max" } },
             } as const,
           ]
@@ -85,9 +122,12 @@ export function declareHelmet(
       ball === undefined
         ? {}
         : {
-            height: (1 + Math.SQRT1_2) * ball,
-            width: 2 * ball,
-            depth: 2 * ball,
+            height: AutoMovieCoreModelCompiler.derive(
+              { terms: [{ factor: COURSED, powers: { ball: 1 } }] },
+              { ball },
+            ),
+            width: AutoMovieCoreModelCompiler.derive(TWICE, { a: ball }),
+            depth: AutoMovieCoreModelCompiler.derive(TWICE, { a: ball }),
           },
   };
 }

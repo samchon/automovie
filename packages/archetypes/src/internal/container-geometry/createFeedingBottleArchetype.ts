@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
+import { TWICE } from "../model-laws/TWICE";
 import { FEEDING_BOTTLE_BANDS } from "./FEEDING_BOTTLE_BANDS";
 import { FEEDING_BOTTLE_UNITS } from "./FEEDING_BOTTLE_UNITS";
 
@@ -67,7 +68,7 @@ export function createFeedingBottleArchetype(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",
-        aperture: 2 * BARREL,
+        aperture: AutoMovieCoreModelCompiler.derive(TWICE, { a: BARREL }),
         length: barrel,
       },
       {

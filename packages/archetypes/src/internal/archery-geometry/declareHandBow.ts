@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -8,6 +9,10 @@ import type {
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import type { AutoMovieArchetypeStageHandBowProp } from "../../models/weapons/AutoMovieArchetypeStageHandBowProp";
+import { DIFFERENCE } from "../model-laws/DIFFERENCE";
+import { HALF } from "../model-laws/HALF";
+import { PRODUCT } from "../model-laws/PRODUCT";
+import { SUM } from "../model-laws/SUM";
 import { BOW_BRACE } from "../stage-prop-geometry/BOW_BRACE";
 import { BOW_DRAW_LENGTH } from "../stage-prop-geometry/BOW_DRAW_LENGTH";
 import { BOW_RISER } from "../stage-prop-geometry/BOW_RISER";
@@ -32,14 +37,31 @@ export function declareHandBow(
   const { length, depth, nockHeight, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeBow.Dimension, number>
   >;
-  const brace: number = dimensions.values.brace ?? BOW_BRACE * length;
-  const radius: number = 0.5 * depth;
+  const brace: number =
+    dimensions.values.brace ??
+    AutoMovieCoreModelCompiler.derive(PRODUCT, { a: BOW_BRACE, b: length });
+  const radius: number = AutoMovieCoreModelCompiler.derive(HALF, { a: depth });
   // The string stands the brace height beyond the stave's face.
-  const string: number = 0.5 * depth + brace;
+  const string: number = AutoMovieCoreModelCompiler.derive(SUM, {
+    a: radius,
+    b: brace,
+  });
   const longbow: boolean = kind === "longbow";
-  const hinge: number = longbow ? 0 : (BOW_RISER / 2) * length;
-  const riser: number = 0.55 * depth;
-  const draw: number = BOW_DRAW_LENGTH[kind] - string;
+  const hinge: number = longbow
+    ? 0
+    : AutoMovieCoreModelCompiler.derive(
+        { terms: [{ factor: 0.5, powers: { riser: 1, length: 1 } }] },
+        { riser: BOW_RISER, length },
+      );
+  const riser: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.55, powers: { depth: 1 } }] },
+    { depth },
+  );
+  const draw: number = AutoMovieCoreModelCompiler.derive(DIFFERENCE, {
+    a: BOW_DRAW_LENGTH[kind],
+    b: string,
+  });
+  const tip: number = AutoMovieCoreModelCompiler.derive(HALF, { a: length });
   const wood = longbow ? ({ surface: "wood" } as const) : {};
   const lowerHinge: number = -hinge;
   const limbs = [
@@ -79,7 +101,12 @@ export function declareHandBow(
             from: { part: "grip", offset: { y: limb.hinge } },
             to: {
               part: "nockingPoint",
-              offset: { y: limb.side * 0.5 * length },
+              offset: {
+                y: AutoMovieCoreModelCompiler.derive(PRODUCT, {
+                  a: limb.side,
+                  b: tip,
+                }),
+              },
             },
           },
         }),

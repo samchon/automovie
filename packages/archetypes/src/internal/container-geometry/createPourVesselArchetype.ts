@@ -145,7 +145,7 @@ function declarePourVessel(
     ],
     { rim },
   );
-  const rise: number = loop / 2 + bar;
+  const rise: number = summed(scaled(loop, 0.5), bar);
   const middle: number = scaled(height, 0.5);
   const lipped: number = summed(height, floor, -1);
   const inside: number = summed(rim, wall, -1);
@@ -202,7 +202,7 @@ function declarePourVessel(
                 stop: "exit",
               },
               axes: "model",
-              offset: { z: wall / 2 },
+              offset: { z: scaled(wall, 0.5) },
             },
             to: { part: null, offset: { y, z: back } },
           },
@@ -239,7 +239,7 @@ function declarePourVessel(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "hook",
-        aperture: 2 * bar,
+        aperture: scaled(bar, 2),
         length: loop,
       },
       {

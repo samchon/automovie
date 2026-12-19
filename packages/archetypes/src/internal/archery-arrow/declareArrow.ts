@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
+import { HALF } from "../model-laws/HALF";
 import { PROJECTILE_DRAG_AREA } from "../stage-prop-geometry/PROJECTILE_DRAG_AREA";
 import { PROJECTILE_FLIGHT } from "../stage-prop-geometry/PROJECTILE_FLIGHT";
 import { STAGE_SHAFT_TOKEN_PINCH } from "../stage-prop-geometry/STAGE_SHAFT_TOKEN_PINCH";
@@ -25,7 +26,9 @@ export function declareArrow(
     along: { x: 0, y: 1, z: 0 },
   } as const;
   const head = { part: "shaft", align: { y: "max" } } as const;
-  const radius: number = 0.5 * diameter;
+  const radius: number = AutoMovieCoreModelCompiler.derive(HALF, {
+    a: diameter,
+  });
   return {
     id,
     name: "arrow",

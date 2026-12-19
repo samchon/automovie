@@ -8,6 +8,8 @@ import type {
 import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { HALF } from "../model-laws/HALF";
+import { TWICE } from "../model-laws/TWICE";
 import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 import { drawAppliance } from "./drawAppliance";
 
@@ -108,6 +110,15 @@ function declareWashingMachine(
     { factor: -0.5, powers: { diameter: 1 } },
     { factor: -PANEL },
   ]);
+  const seat: number = law([
+    { factor: 0.5, powers: { height: 1 } },
+    { factor: -0.5, powers: { diameter: 1 } },
+    { factor: -PANEL - DRUM.floor },
+  ]);
+  const grip: number = AutoMovieCoreModelCompiler.derive(HALF, {
+    a: HANDLE.length,
+  });
+  const dial: number = AutoMovieCoreModelCompiler.derive(HALF, { a: PANEL });
   // The lip's opening, round the hole's centre, at its front and back faces.
   const mouth = { part: "lip", align: { z: "max" }, offset: { y: hole } } as const;
   const entry = { part: "lip", align: { z: "min" }, offset: { y: hole } } as const;
@@ -191,11 +202,11 @@ function declareWashingMachine(
           // Upright at the door's free edge, standing proud of its face.
           from: {
             ...face,
-            offset: { x: free, y: -HANDLE.length / 2, z: HANDLE.radius },
+            offset: { x: free, y: -grip, z: HANDLE.radius },
           },
           to: {
             ...face,
-            offset: { x: free, y: HANDLE.length / 2, z: HANDLE.radius },
+            offset: { x: free, y: grip, z: HANDLE.radius },
           },
         },
         color: dark,
@@ -208,12 +219,12 @@ function declareWashingMachine(
           from: {
             part: "lip",
             align: { x: "max", y: "max", z: "max" },
-            offset: { x: -0.1, y: -PANEL / 2 },
+            offset: { x: -0.1, y: -dial },
           },
           to: {
             part: "lip",
             align: { x: "max", y: "max", z: "max" },
-            offset: { x: -0.1, y: -PANEL / 2, z: 0.03 },
+            offset: { x: -0.1, y: -dial, z: 0.03 },
           },
         },
         color: metal,
@@ -260,7 +271,7 @@ function declareWashingMachine(
         },
         grip: "power",
         length: HANDLE.length,
-        aperture: 2 * HANDLE.radius,
+        aperture: AutoMovieCoreModelCompiler.derive(TWICE, { a: HANDLE.radius }),
       },
       {
         id: "drumAperture",
@@ -283,7 +294,7 @@ function declareWashingMachine(
         id: "drumSeat",
         kind: "socket",
         // On the drum's floor, below the opening's centre.
-        at: { ...entry, offset: { y: hole - DRUM.floor } },
+        at: { ...entry, offset: { y: seat } },
       },
       {
         id: "top",

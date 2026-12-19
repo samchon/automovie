@@ -10,12 +10,13 @@ import type {
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeHospitalBed } from "../../models/furniture/AutoMovieArchetypeHospitalBed";
+import { HALF } from "../model-laws/HALF";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
 
 /** Caster radius, metres: half the GoBed II sheet's 6 in (15.2 cm) casters. */
-const CASTER: number = 0.152 / 2;
+const CASTER: number = AutoMovieCoreModelCompiler.derive(HALF, { a: 0.152 });
 
 /**
  * Where the casters stand across the bed from the centre, as a share of the

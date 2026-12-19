@@ -6,6 +6,7 @@ import type {
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
+import { HALF } from "../model-laws/HALF";
 import { VESSEL_COLORS } from "./VESSEL_COLORS";
 import { VESSEL_GRIP } from "./VESSEL_GRIP";
 import { VESSEL_HANDLE } from "./VESSEL_HANDLE";
@@ -42,6 +43,16 @@ const ARMS = [
   { id: "Front", end: 1 },
   { id: "Back", end: -1 },
 ] as const;
+/** A rod's radius, half the grip. */
+const GRIP_RADIUS: number = AutoMovieCoreModelCompiler.derive(HALF, {
+  a: VESSEL_GRIP,
+});
+/** A share of a measure on one side: `side` times `share` of `of`. */
+const sided = (side: number, share: number, of: number): number =>
+  AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: share, powers: { side: 1, of: 1 } }] },
+    { side, of },
+  );
 
 /** An open steel saucepan with a long handle, or a stockpot with two. */
 export function createCookingPotArchetype(
@@ -79,7 +90,7 @@ const SAUCEPAN_HANDLE: Declared = {
       id: "handle",
       shape: {
         type: "strut",
-        radius: VESSEL_GRIP / 2,
+        radius: GRIP_RADIUS,
         from: {
           part: "wallLeft",
           align: { x: "max", y: "max" },
@@ -123,32 +134,52 @@ const STOCKPOT_HANDLES: Declared = {
         id: side.id,
         shape: {
           type: "strut",
-          radius: VESSEL_GRIP / 2,
+          radius: GRIP_RADIUS,
           from: {
             ...at,
-            offset: { x: side.out * STAND, y: -VESSEL_GRIP, z: -BAR / 2 },
+            offset: {
+              x: sided(side.out, 1, STAND),
+              y: -VESSEL_GRIP,
+              z: sided(-1, 0.5, BAR),
+            },
           },
           to: {
             ...at,
-            offset: { x: side.out * STAND, y: -VESSEL_GRIP, z: BAR / 2 },
+            offset: {
+              x: sided(side.out, 1, STAND),
+              y: -VESSEL_GRIP,
+              z: sided(1, 0.5, BAR),
+            },
           },
         },
         color: BLACK,
       },
       ...ARMS.map((arm): IAutoMovieModelElement => {
-        const z: number = arm.end * (BAR / 2 - VESSEL_GRIP / 2);
+        const z: number = AutoMovieCoreModelCompiler.derive(
+          {
+            terms: [
+              { factor: 0.5, powers: { end: 1, bar: 1 } },
+              { factor: -0.5, powers: { end: 1, grip: 1 } },
+            ],
+          },
+          { end: arm.end, bar: BAR, grip: VESSEL_GRIP },
+        );
         return {
           id: `${side.id}${arm.id}`,
           shape: {
             type: "strut",
-            radius: VESSEL_GRIP / 2,
+            radius: GRIP_RADIUS,
             from: {
               ...at,
-              offset: { x: (-side.out * VESSEL_WALL) / 2, y: -VESSEL_GRIP, z },
+              offset: {
+                x: sided(side.out, -0.5, VESSEL_WALL),
+                y: -VESSEL_GRIP,
+                z,
+              },
             },
             to: {
               ...at,
-              offset: { x: side.out * STAND, y: -VESSEL_GRIP, z },
+              offset: { x: sided(side.out, 1, STAND), y: -VESSEL_GRIP, z },
             },
           },
           color: BLACK,

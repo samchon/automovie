@@ -1,6 +1,8 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import { HALF } from "../model-laws/HALF";
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import type { IArmourShell } from "./IArmourShell";
 import { armourSleeve } from "./armourSleeve";
@@ -24,7 +26,17 @@ export function declareLimbGuard(
         : { radius: measure.forearmRadius, height: measure.forearm };
   const { thickness } = values;
   const across: number | null =
-    fit === null ? null : 2 * fit.radius + 2 * thickness;
+    fit === null
+      ? null
+      : AutoMovieCoreModelCompiler.derive(
+          {
+            terms: [
+              { factor: 2, powers: { radius: 1 } },
+              { factor: 2, powers: { thickness: 1 } },
+            ],
+          },
+          { radius: fit.radius, thickness },
+        );
   const size =
     fit === null || across === null
       ? values
@@ -36,8 +48,8 @@ export function declareLimbGuard(
         ...ARMOUR_PLATE,
         shape: armourSleeve(
           size.height,
-          0.5 * size.width,
-          0.5 * size.depth,
+          AutoMovieCoreModelCompiler.derive(HALF, { a: size.width }),
+          AutoMovieCoreModelCompiler.derive(HALF, { a: size.depth }),
           thickness,
           fit !== null,
         ),
@@ -45,7 +57,12 @@ export function declareLimbGuard(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: -0.5 * size.height } },
+        parent: {
+          part: null,
+          offset: {
+            y: -AutoMovieCoreModelCompiler.derive(HALF, { a: size.height }),
+          },
+        },
         child: { part: "guard" },
       },
     ],

@@ -1,9 +1,11 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
+import { TWICE } from "../model-laws/TWICE";
 import { STILT_PLATFORM } from "./STILT_PLATFORM";
 import { STILT_POLE } from "./STILT_POLE";
 
@@ -18,6 +20,9 @@ export function declareStilt(
   const { height, length, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeStilt.Dimension, number>
   >;
+  const tip: number = AutoMovieCoreModelCompiler.derive(TWICE, {
+    a: STILT_POLE,
+  });
   return {
     id,
     name: "stilt",
@@ -62,8 +67,8 @@ export function declareStilt(
         id: "tip",
         kind: "surface",
         at: { part: null },
-        width: 2 * STILT_POLE,
-        depth: 2 * STILT_POLE,
+        width: tip,
+        depth: tip,
       },
     ],
     physics: { mass, material: "wood" },

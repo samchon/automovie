@@ -6,6 +6,8 @@ import type {
 
 import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
+import { PRODUCT } from "../model-laws/PRODUCT";
+import { TWICE } from "../model-laws/TWICE";
 import { BOX_BANDS } from "./BOX_BANDS";
 import { BOX_UNITS } from "./BOX_UNITS";
 
@@ -70,7 +72,9 @@ export function createBoxArchetype(
                 symmetry: "round",
                 at: { part: `${side.id}-handle`, axes: "model", facing },
                 grip: "power",
-                aperture: 2 * BAR_RADIUS,
+                aperture: AutoMovieCoreModelCompiler.derive(TWICE, {
+                  a: BAR_RADIUS,
+                }),
                 length: BAR_LENGTH,
               }
             : {
@@ -118,7 +122,16 @@ export function createBoxArchetype(
 /** One side's round bar at half height and its two mounts to the wall. */
 function declareBar(side: (typeof SIDES)[number]): IAutoMovieModelElement[] {
   const wall = { part: "box", align: { x: side.edge } } as const;
-  const x: number = side.out * BAR_STAND;
+  const x: number = AutoMovieCoreModelCompiler.derive(PRODUCT, {
+    a: side.out,
+    b: BAR_STAND,
+  });
+  /** The bar's end on one side of its middle. */
+  const along = (end: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 0.5, powers: { end: 1, length: 1 } }] },
+      { end, length: BAR_LENGTH },
+    );
   return [
     {
       id: `${side.id}-handle`,
@@ -126,13 +139,13 @@ function declareBar(side: (typeof SIDES)[number]): IAutoMovieModelElement[] {
         type: "strut",
         radius: BAR_RADIUS,
         round: true,
-        from: { ...wall, offset: { x, z: -BAR_LENGTH / 2 } },
-        to: { ...wall, offset: { x, z: BAR_LENGTH / 2 } },
+        from: { ...wall, offset: { x, z: along(-1) } },
+        to: { ...wall, offset: { x, z: along(1) } },
       },
       color: BAR,
     },
     ...ENDS.map((end): IAutoMovieModelElement => {
-      const z: number = (end * BAR_LENGTH) / 2;
+      const z: number = along(end);
       return {
         id: `${side.id}-handle-mount-${end}`,
         shape: {

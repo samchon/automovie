@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import { DIFFERENCE } from "../model-laws/DIFFERENCE";
+import { HALF } from "../model-laws/HALF";
 import { ARMOUR_PALM_SHARE } from "./ARMOUR_PALM_SHARE";
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import type { IArmourShell } from "./IArmourShell";
@@ -28,15 +30,42 @@ export function declareGauntlet(
   const width: number =
     measure === undefined
       ? values.width
-      : 2 * measure.forearmRadius + 2 * thickness;
+      : AutoMovieCoreModelCompiler.derive(
+          {
+            terms: [
+              { factor: 2, powers: { forearm: 1 } },
+              { factor: 2, powers: { thickness: 1 } },
+            ],
+          },
+          { forearm: measure.forearmRadius, thickness },
+        );
   const depth: number = measure === undefined ? values.depth : width;
-  const cuff: number = height / 3;
-  const fingers: number = (1 - ARMOUR_PALM_SHARE) * height;
-  const palm: number = (3 / 4) * depth;
-  const thumb: number = (1 / 4) * depth;
-  const back: number = height - cuff - fingers;
+  /** A share of the hand's height or depth. */
+  const share = (of: number, factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { of: 1 } }] },
+      { of },
+    );
+  const cuff: number = share(height, 1 / 3);
+  const fingers: number = share(height, 1 - ARMOUR_PALM_SHARE);
+  const palm: number = share(depth, 3 / 4);
+  const thumb: number = share(depth, 1 / 4);
+  const back: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { height: 1 } },
+        { factor: -1, powers: { cuff: 1 } },
+        { factor: -1, powers: { fingers: 1 } },
+      ],
+    },
+    { height, cuff, fingers },
+  );
   /** A length short of one wall. */
-  const short = (length: number): number => length - thickness;
+  const short = (length: number): number =>
+    AutoMovieCoreModelCompiler.derive(DIFFERENCE, { a: length, b: thickness });
+  const halfWidth: number = AutoMovieCoreModelCompiler.derive(HALF, {
+    a: width,
+  });
   return {
     parts: [
       {
@@ -44,8 +73,8 @@ export function declareGauntlet(
         ...ARMOUR_PLATE,
         shape: armourSleeve(
           cuff,
-          0.5 * width,
-          0.5 * depth,
+          halfWidth,
+          AutoMovieCoreModelCompiler.derive(HALF, { a: depth }),
           thickness,
           measure !== undefined,
         ),
@@ -57,13 +86,13 @@ export function declareGauntlet(
         ...ARMOUR_PLATE,
         shape: { type: "box", width, height: thickness, depth: palm },
       },
-      box("thumb", 0.5 * width, short(cuff), thumb, thickness),
+      box("thumb", halfWidth, short(cuff), thumb, thickness),
       {
         id: "thumb-tip",
         ...ARMOUR_PLATE,
         shape: {
           type: "box",
-          width: 0.5 * width,
+          width: halfWidth,
           height: thickness,
           depth: thumb,
         },
@@ -71,14 +100,14 @@ export function declareGauntlet(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: 0.5 * height } },
+        parent: { part: null, offset: { y: share(height, 0.5) } },
         child: { part: "cuff", align: { y: "max" } },
       },
       {
         parent: {
           part: "cuff",
           align: { y: "min" },
-          offset: { z: -0.5 * thumb },
+          offset: { z: share(thumb, -0.5) },
         },
         child: { part: "hand", align: { y: "max" } },
       },
