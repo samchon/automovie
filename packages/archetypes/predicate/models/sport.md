@@ -178,7 +178,7 @@ The implementation of `AutoMovieArchetypeBaseballBat.create` reaches only `creat
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBaseballBat.create` builds a baseball bat of a read model. `swungCases.ts` case "swung-baseball-bat" checks that the default s154 bat is 35.2 in long with its sweet spot 14 cm below the tip. `AutoMovieArchetypeClub.test.ts` checks that the club selector's `bat` kind builds the same body from seeds 1 and 7.
+The `AutoMovieArchetypeBaseballBat.create` builds a baseball bat of a read model. `swungCases.ts` case "swung-baseball-bat" checks that the default s154 bat is 35.2 in long with its sweet spot within Nathan, Smith and Russell's 5 to 6 in below the tip. `AutoMovieArchetypeClub.test.ts` checks that the club selector's `bat` kind builds the same body from seeds 1 and 7.
 
 # src/models/sport/equipment/AutoMovieArchetypeBowlingPin.ts#AutoMovieArchetypeBowlingPin.create
 
@@ -402,7 +402,7 @@ The implementation of `AutoMovieArchetypeLacrosseCrosse.create` reaches only `cr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLacrosseCrosse.create` builds a lacrosse crosse standing on its scoop. `carriedCases.ts` case "carried-lacrosse-crosse" checks that the scoop is on the floor and that the shaft's foot stands at the head's 0.254 m. `AutoMovieArchetypeStick.test.ts` checks that the stick selector's `lacrosse` kind builds the same body from seeds 1 and 7.
+The `AutoMovieArchetypeLacrosseCrosse.create` builds a lacrosse crosse standing on its scoop. `carriedCases.ts` case "carried-lacrosse-crosse" checks that the scoop is on the floor and that the shaft's foot stands at the head's own length, its `head` dimension. `AutoMovieArchetypeStick.test.ts` checks that the stick selector's `lacrosse` kind builds the same body from seeds 1 and 7.
 
 # src/models/sport/equipment/AutoMovieArchetypeLandingMat.ts#AutoMovieArchetypeLandingMat.create
 
@@ -430,7 +430,7 @@ Around `AutoMovieArchetypeLariat.create`, the path through `createLariatArchetyp
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLariat.create` builds a lariat whose loop runs through its hondo to the swinging hand. `carriedCases.ts` case "carried-lariat" checks that, for a 1.6 m loop and 1.2 m spoke, the hondo knot sits 0.8 m out at the loop's far side. It also checks that the spoke runs from the hondo to the swinging hand 0.8 + 0.06 + 1.2 m away.
+The `AutoMovieArchetypeLariat.create` builds a lariat whose loop runs through its hondo to the swinging hand. `carriedCases.ts` case "carried-lariat" checks that, for a 1.6 m loop and 1.2 m spoke, the hondo knot sits 0.8 m out at the loop's far side. It also checks that the spoke's end at the swinging hand lies the `spoke` dimension past the hondo's far face.
 
 # src/models/sport/equipment/AutoMovieArchetypeOvalBall.ts#AutoMovieArchetypeOvalBall.create
 
@@ -878,7 +878,7 @@ The `AutoMovieArchetypeStick.IProducers.lacrosse` declaration is callable type m
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStick.IProducers.lacrosse` producer resolves to `AutoMovieArchetypeLacrosseCrosse.create`. `AutoMovieArchetypeStick.test.ts` checks that the `lacrosse` kind builds the same body as that family from seeds 1 and 7 and refuses its banded dimensions at twice their maxima, and `carriedCases.ts` case "carried-lacrosse-crosse" checks that the scoop lies on the floor and the shaft's foot stands at the head's 0.254 m.
+The `AutoMovieArchetypeStick.IProducers.lacrosse` producer resolves to `AutoMovieArchetypeLacrosseCrosse.create`. `AutoMovieArchetypeStick.test.ts` checks that the `lacrosse` kind builds the same body as that family from seeds 1 and 7 and refuses its banded dimensions at twice their maxima, and `carriedCases.ts` case "carried-lacrosse-crosse" checks that the scoop lies on the floor and the shaft's foot stands at the head's own length, its `head` dimension.
 
 # src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.IProducers.cricketBat
 

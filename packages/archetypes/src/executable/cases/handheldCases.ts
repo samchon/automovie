@@ -70,12 +70,9 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING,
       spans("the card is 63.5 mm wide", "x", 0.0635),
       spans("the card is 88.9 mm long", "z", 0.0889),
-      {
-        name: "another card stacks on its upper face; its thickness is a construction estimate no source states",
-        read: { type: "distance", from: { at: {} }, to: { site: "top" }, along: "y" },
-        equals: { read: { type: "extent", along: "y" } },
-        within: 1e-9,
-      },
+      // The facade states the card 0.0003 m thick.
+      spans("the card is 0.3 mm thick", "y", 0.0003),
+      stands("another card stacks one thickness up", "top", "y", 0.0003),
     ],
   },
   "handheld-chess-board": {
@@ -85,30 +82,12 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     }),
     promises: [
       RESTING,
-      {
-        name: "the board holds eight of FIDE's 5.5 cm squares across inside its border; the border is a construction estimate no source states",
-        read: { type: "extent", along: "x" },
-        least: 8 * 0.055,
-      },
-      {
-        name: "the board is as deep as it is wide",
-        read: { type: "extent", along: "z" },
-        equals: { read: { type: "extent", along: "x" } },
-        within: 1e-9,
-      },
+      // The facade states a 0.48 m square board, its playing surface 0.015 m up.
+      spans("the board is 48 cm wide", "x", 0.48),
+      spans("the board is 48 cm deep", "z", 0.48),
       stands("e4 is half a square right of the centre", "e4", "x", 0.0275),
       stands("e4 is half a square on the white side", "e4", "z", -0.0275),
-      {
-        name: "a piece stands on the playing surface, the board's top; the board's thickness is a construction estimate no source states",
-        read: {
-          type: "distance",
-          from: { parts: null, align: { y: "max" } },
-          to: { site: "e4" },
-          along: "y",
-        },
-        equals: 0,
-        within: 1e-9,
-      },
+      stands("a piece stands on the playing surface", "e4", "y", 0.015),
       stands("a1 is three and a half squares to the left", "a1", "x", -0.1925),
     ],
   },
@@ -129,15 +108,15 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING,
       spans("the default remote is 13.9 cm high", "y", 0.139),
       {
-        name: "the button is on the upper half, under the thumb of the hand holding the lower case; its exact station is a construction estimate no source states",
+        name: "the button is three quarters of the way up, as the facade states",
         read: {
           type: "distance",
           from: { at: {} },
           to: { site: "button" },
           along: "y",
         },
-        least: { read: { type: "dimension", id: "height" }, times: 0.5 },
-        most: { read: { type: "dimension", id: "height" } },
+        equals: { read: { type: "dimension", id: "height" }, times: 0.75 },
+        within: 1e-9,
       },
     ],
   },

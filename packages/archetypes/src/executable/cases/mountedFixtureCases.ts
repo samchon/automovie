@@ -194,6 +194,33 @@ function level(
   });
 }
 
+/** A site lies on a drawn part's middle along one axis. */
+function onPart(
+  site: string,
+  part: string,
+  along: "x" | "y" | "z",
+): IArchetypePromise {
+  return {
+    name: `${site} lies on ${part}'s middle along ${along}`,
+    read: {
+      type: "distance",
+      from: {
+        parts: [part],
+        align:
+          along === "x"
+            ? { x: "center" }
+            : along === "y"
+              ? { y: "center" }
+              : { z: "center" },
+      },
+      to: { site },
+      along,
+    },
+    equals: 0,
+    within: 1e-9,
+  };
+}
+
 const DUMPSTER_FRONT: number = (40 + 15 / 16) * INCH;
 const DUMPSTER_BACK: number = (45 + 1 / 4) * INCH;
 const DUMPSTER_DEPTH: number = (39 + 3 / 4) * INCH;
@@ -235,17 +262,25 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       facing("rearSeat", "z", "z", 0),
       facing("frontSeat", "y", "y", 0),
       facing("rearSeat", "y", "y", 0),
-      // Each handle stands inboard of its seat and above it, to the rider's own
-      // left and right.
+      // Each hand's place lies on its end's handle bar, which stands inboard of
+      // the seat and above it; the hands take the rider's own left and right.
+      ...(
+        [
+          ["frontLeftHandle", "frontHandleBar"],
+          ["frontRightHandle", "frontHandleBar"],
+          ["rearLeftHandle", "rearHandleBar"],
+          ["rearRightHandle", "rearHandleBar"],
+        ] as const
+      ).flatMap(([handle, bar]) => [onPart(handle, bar, "y"), onPart(handle, bar, "z")]),
       relative(
-        `the front handles stand inboard of the front seat; how far ${ESTIMATE}`,
+        `the front handle bar stands inboard of the front seat; how far ${ESTIMATE}`,
         "frontSeat",
         "frontLeftHandle",
         "z",
         { most: 0 },
       ),
       relative(
-        `the front handles stand above the front seat; how far ${ESTIMATE}`,
+        `the front handle bar stands above the front seat; how far ${ESTIMATE}`,
         "frontSeat",
         "frontLeftHandle",
         "y",
@@ -255,14 +290,10 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         most: 0,
       }),
       mirrors("frontRightHandle", "frontLeftHandle", "x"),
-      level("frontRightHandle", "frontLeftHandle", "y"),
-      level("frontRightHandle", "frontLeftHandle", "z"),
       mirrors("rearLeftHandle", "frontLeftHandle", "x"),
       mirrors("rearLeftHandle", "frontLeftHandle", "z"),
       level("rearLeftHandle", "frontLeftHandle", "y"),
       mirrors("rearRightHandle", "rearLeftHandle", "x"),
-      level("rearRightHandle", "rearLeftHandle", "y"),
-      level("rearRightHandle", "rearLeftHandle", "z"),
     ],
   },
   "swing-seat-chains": {
@@ -299,13 +330,18 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   "roundabout-disc-bars": {
     create: disc,
     promises: [
-      // Four grab bars a quarter turn apart from +Z toward +X, inboard of the
-      // 1.5 m rim and over the 0.2 m platform, whose contact faces out along
-      // its radius with its line upright.
+      // Four grab bars a quarter turn apart from +Z toward +X, each hold on its
+      // upright post's axis inboard of the 1.5 m rim and over the 0.2 m
+      // platform, whose contact faces out along its radius with its line
+      // upright.
       ...placedAt("bar0", { x: 0 }),
       ...placedAt("bar1", { z: 0 }),
       ...placedAt("bar2", { x: 0 }),
       ...placedAt("bar3", { z: 0 }),
+      ...[0, 1, 2, 3].flatMap((k) => [
+        onPart(`bar${k}`, `bar${k}Post`, "x"),
+        onPart(`bar${k}`, `bar${k}Post`, "z"),
+      ]),
       relative(`bar0 stands inboard of the rim; how far ${ESTIMATE}`, null, "bar0", "z", {
         least: 0,
         most: 1.5,

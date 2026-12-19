@@ -91,9 +91,14 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     promises: [
       {
-        name: "the load beds within the sledge's length; its share of the length is a construction estimate no source states",
+        name: "the load beds over the whole drawn bed; its share of the sledge's length is a construction estimate no source states",
         read: { type: "size", site: "bed", of: "depth" },
-        least: 0,
+        equals: { read: { type: "extent", parts: ["bed"], along: "z" } },
+        within: 1e-9,
+      },
+      {
+        name: "the bed lies inside the sledge's length",
+        read: { type: "extent", parts: ["bed"], along: "z" },
         most: { read: { type: "dimension", id: "length" } },
       },
       {

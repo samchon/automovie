@@ -15,19 +15,15 @@ import { AutoMovieArchetypeTrebuchet } from "../../models/siege/AutoMovieArchety
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
-/**
- * One contact's place from another point along one axis, with the reason a
- * bound is no tighter when the place is a construction estimate.
- */
+/** One contact's place from another point along one axis. */
 function apart(
   from: string | null,
   to: string,
   along: "x" | "y" | "z",
   bound: Pick<IArchetypePromise, "equals" | "least" | "most">,
-  estimate?: string,
 ): IArchetypePromise {
   return {
-    name: `${to} is at its place from ${from ?? "the origin"} along ${along}${estimate === undefined ? "" : `; ${estimate} is a construction estimate no source states`}`,
+    name: `${to} is at its place from ${from ?? "the origin"} along ${along}`,
     read: {
       type: "distance",
       from: from === null ? { at: {} } : { site: from },
@@ -125,9 +121,11 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       apart(null, "tip", "z", {
         equals: { read: { type: "dimension", id: "length" } },
       }),
-      apart("tip", "bail", "z", { most: 0 }, "the bail's setback"),
-      apart("bail", "nozzle", "z", { most: 0 }, "the hold behind the bail"),
-      apart("nozzle", "backup", "z", { most: 0 }, "the members' spacing"),
+      // The facade states the nozzle hold 0.2 m, the bail 8 cm and the backup
+      // 1.25 m behind the tip.
+      apart("tip", "nozzle", "z", { equals: -0.2 }),
+      apart("tip", "bail", "z", { equals: -0.08 }),
+      apart("tip", "backup", "z", { equals: -1.25 }),
     ],
   },
   "implement-transition-rack": {

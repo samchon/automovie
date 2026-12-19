@@ -192,18 +192,15 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("x", "width"),
       spans("z", "depth"),
       {
-        name: "the thumb holds the board in from its edge, inside the band the working face leaves; its inset is a construction estimate no source states",
+        name: "the thumb holds the board 4 cm in from its -X edge, as the facade states",
         read: {
           type: "distance",
           from: { parts: null, align: { x: "min" } },
           to: { site: "hold" },
           along: "x",
         },
-        least: 0,
-        most: {
-          read: { type: "extent", along: "x" },
-          plus: { read: { type: "size", site: "face", of: "width" }, times: -1 },
-        },
+        equals: 0.04,
+        within: 1e-9,
       },
     ],
   },

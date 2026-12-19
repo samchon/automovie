@@ -116,7 +116,7 @@ The `AutoMovieArchetypeFork.create` builds a table fork that touches food with i
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLadle.create` builds a ladle with a round bowl on its handle. `tablewareCases.ts` case "tableware-ladle" checks that the bowl is as wide as its diameter, that the handle runs up to the bowl, and that the bowl's face opens along +Z.
+The `AutoMovieArchetypeLadle.create` builds a ladle with a round bowl on its handle. `tablewareCases.ts` case "tableware-ladle" checks that the bowl is as wide as its diameter, that the handle runs up to the bowl, and that the bowl's face opens along +Z. `AutoMovieArchetypeLadle.test.ts` checks that the unseeded ladle is Rösle's hook ladle, 320 mm overall with a 9 cm bowl at 0.218 kg, the bowl beyond the handle with its far side at the overall length, and that the face sits on the bowl's top opening along +Z while the precision grip faces -Z.
 
 # src/models/props/household/AutoMovieArchetypeLight.ts#AutoMovieArchetypeLight.create
 
@@ -236,7 +236,7 @@ The `AutoMovieArchetypeServingTray.create` builds a flat serving tray. `carrierC
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSpoon.create` builds a table spoon. `tablewareCases.ts` case "tableware-spoon" checks a default spoon 15 cm long whose handle runs up to the bowl and whose bowl's face opens along +Z. Case "tableware-spoon-overlong-refused" checks that a 1 m spoon is refused.
+The `AutoMovieArchetypeSpoon.create` builds a table spoon. `tablewareCases.ts` case "tableware-spoon" checks a default spoon 15 cm long whose handle runs up to the bowl and whose bowl's face opens along +Z. Case "tableware-spoon-overlong-refused" checks that a 1 m spoon is refused. `AutoMovieArchetypeSpoon.test.ts` checks for seeds 0 to 3 that the bowl's outer rim ends at the drawn length, that the handle runs from the origin up to the bowl at the `gripDiameter`, and that the spoon weighs its `mass`. It checks that the face lies on the bowl's top over its middle facing +Z and that the grip is a precision grip.
 
 # src/models/props/household/AutoMovieArchetypeStandingLamp.ts#AutoMovieArchetypeStandingLamp.create
 
@@ -276,7 +276,7 @@ The `AutoMovieArchetypeTissue.create` builds a facial tissue sheet laid flat. `A
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTray.create` selects a serving tray or a carry basket by `kind`. `AutoMovieArchetypeTray.test.ts` checks that each kind, at seeds 1 and 7, builds the same measured body as its own family, and that each kind's banded dimension at twice its maximum is refused with a finding naming it. `containerCases.ts` case "container-tray-smula" checks IKEA's SMULA tray at 520 by 350 by 30 mm. Case "container-basket-handle" checks a basket's walls on the floor and its handle bar 120 mm over the rim, midway between the front and back walls.
+The `AutoMovieArchetypeTray.create` selects a serving tray or a carry basket by `kind`. `AutoMovieArchetypeTray.test.ts` checks that each kind, at seeds 1 and 7, builds the same measured body as its own family, and that each kind's banded dimension at twice its maximum is refused with a finding naming it. `containerCases.ts` case "container-tray-smula" checks IKEA's SMULA tray at 520 by 350 by 30 mm. Case "container-basket-handle" checks a basket's walls on the floor and its handle bar's underside at least NIOSH 94-110's 5 cm hand clearance over the rim, midway between the front and back walls.
 
 # src/models/props/household/AutoMovieArchetypeTray.ts#AutoMovieArchetypeTray.IProducers.tray
 

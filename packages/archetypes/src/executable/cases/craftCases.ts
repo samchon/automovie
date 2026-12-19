@@ -4,18 +4,14 @@ import { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieAr
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
-/**
- * One contact's place from the origin along one axis, with the reason a bound
- * is no tighter when the place is a construction estimate.
- */
+/** One contact's place from the origin along one axis. */
 function placed(
   site: string,
   along: "x" | "y" | "z",
   bound: Pick<IArchetypePromise, "equals" | "least" | "most">,
-  estimate?: string,
 ): IArchetypePromise {
   return {
-    name: `the ${site} contact is at its place along ${along}${estimate === undefined ? "" : `; ${estimate} is a construction estimate no source states`}`,
+    name: `the ${site} contact is at its place along ${along}`,
     read: { type: "distance", from: { at: {} }, to: { site }, along },
     ...bound,
     within: 1e-9,
@@ -56,15 +52,15 @@ function footwear(
     create: () => AutoMovieArchetypeStageFootwear.create(params),
     promises: [
       {
-        name: "the heel seat lies inside the clear length behind the opening's toe end; its inset from the heel wall is a construction estimate no source states",
+        name: "the heel seat is the clear length behind the opening's toe end, 15 mm ahead of the heel wall as the facade states",
         read: {
           type: "distance",
           from: { site: "wear" },
           to: { site: "opening" },
           along: "z",
         },
-        least: 0,
-        most: { read: { type: "dimension", id: "length" } },
+        equals: { read: { type: "dimension", id: "length" }, plus: -0.015 },
+        within: 1e-9,
       },
       {
         name: "the heel holds pinch the walls on the heel seat's line",
@@ -98,15 +94,10 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
   "craft-needle": craft("needle"),
   "craft-knitting-needle": craft(
     "knittingNeedle",
-    placed(
-      "stitch",
-      "z",
-      {
-        least: { read: { type: "size", site: "grip", of: "length" } },
-        most: { read: { type: "dimension", id: "length" } },
-      },
-      "its inset from the tip",
-    ),
+    // The facade states the stitch flat 2 cm behind the tip.
+    placed("stitch", "z", {
+      equals: { read: { type: "dimension", id: "length" }, plus: -0.02 },
+    }),
     placed("stitch", "y", {
       equals: { read: { type: "dimension", id: "radius" } },
     }),

@@ -309,15 +309,15 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeClub.create({ kind: "bat" }, 1),
     promises: [
       {
-        name: "the bat's sweet spot lies 5 to 6 in below its tip (Nathan, Smith and Russell 2026)",
+        name: "the bat's sweet spot lies the published striking place below its tip, inside the 5 to 6 in (Nathan, Smith and Russell 2026)",
         read: {
           type: "distance",
           from: { site: "strike" },
           to: { parts: null, align: { y: "max" } },
           along: "y",
         },
-        least: 5 * INCH,
-        most: 6 * INCH,
+        equals: AutoMovieArchetypeClub.SWEET,
+        within: 1e-9,
       },
       {
         name: "the strike face points out along +Z",

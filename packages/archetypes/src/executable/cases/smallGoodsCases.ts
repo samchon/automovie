@@ -82,15 +82,15 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
       measures("y", "thickness"),
       measures("z", "length"),
       {
-        name: "the near pinch lies inside the near edge, short of the middle; its inset is a construction estimate no source states",
+        name: "the near pinch is 2 cm in from the near edge, as the facade states",
         read: {
           type: "distance",
           from: { site: "grip" },
           to: { parts: null, align: { z: "max" } },
           along: "z",
         },
-        least: 0,
-        most: { read: { type: "dimension", id: "length" }, times: 0.5 },
+        equals: 0.02,
+        within: 1e-9,
       },
     ],
   },

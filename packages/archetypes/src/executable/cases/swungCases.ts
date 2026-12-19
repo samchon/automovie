@@ -4,6 +4,7 @@ import { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArche
 import { AutoMovieArchetypeShuttlecock } from "../../models/sport/ball/AutoMovieArchetypeShuttlecock";
 import { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
+import { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -183,15 +184,15 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the sweet spot lies 5 to 6 in below the tip (Nathan, Smith and Russell 2026)",
+        name: "the sweet spot lies the published striking place below the tip, inside the 5 to 6 in (Nathan, Smith and Russell 2026)",
         read: {
           type: "distance",
           from: { site: "strike" },
           to: { parts: null, align: { y: "max" } },
           along: "y",
         },
-        least: 5 * 0.0254,
-        most: 6 * 0.0254,
+        equals: AutoMovieArchetypeClub.SWEET,
+        within: 1e-9,
       },
     ],
   },

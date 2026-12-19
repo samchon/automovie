@@ -38,7 +38,7 @@ Around `AutoMovieArchetypeInstrument.create`, the path through `createInstrument
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeInstrument.create` selects the instrument family by `kind`. `AutoMovieArchetypeInstrument.test.ts` checks that the piano, guitar, violin, side drum and bugle, at seeds 1 and 7, each build the same measured body as their own family. It also checks that every kind's banded dimension at twice its maximum is refused with a finding that names it. `instrumentCases.ts` case "instrument-dispatch-violin" checks that the selected violin weighs its mass dimension and its first and fourth strings lie apart across the neck.
+The `AutoMovieArchetypeInstrument.create` selects the instrument family by `kind`. `AutoMovieArchetypeInstrument.test.ts` checks that the piano, guitar, violin, side drum and bugle, at seeds 1 and 7, each build the same measured body as their own family. It also checks that every kind's banded dimension at twice its maximum is refused with a finding that names it, that every kind weighs the mass it drew and draws the same dimensions again from the same seed, that a guitar keeps an author's scale, and that a guitar given the piano's key height is refused with a finding naming `keyHeight`. `instrumentCases.ts` case "instrument-dispatch-violin" checks that the selected violin weighs its mass dimension and its first and fourth strings lie apart across the neck.
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createCymbal
 
@@ -52,7 +52,7 @@ For `AutoMovieArchetypeInstrument.createCymbal`, the `createCymbalImplementation
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeInstrument.createCymbal` builds the fixed 16-inch crash cymbal on a tripod stand, taking only a scene ID. `AutoMovieArchetypeInstrument.test.ts` checks that the plate spans 16 in, tops at 0.85 m over a stand on the floor, and carries the given id "crash". It also checks that the rim's edge contact lies 8 in out along -Z and that the bell sits centred and higher, both facing up, and that the shared model laws hold. `instrumentCases.ts` case "instrument-cymbal" checks the same plate, stand, edge and bell from its readings.
+The `AutoMovieArchetypeInstrument.createCymbal` builds the fixed 16-inch crash cymbal on a tripod stand, taking only a scene ID. `AutoMovieArchetypeInstrument.test.ts` checks that the plate spans 16 in and rests on the mast's top of a stand on the floor, its height being a scenic setting no source states, and carries the given id "crash". It also checks that the rim's edge contact lies 8 in out along -Z and that the bell sits centred and higher, both facing up, and that the shared model laws hold. `instrumentCases.ts` case "instrument-cymbal" checks the same plate, stand, edge and bell from its readings.
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.createDrumstick
 
@@ -94,7 +94,7 @@ Around `AutoMovieArchetypeMicrophone.create`, the path through `createMicrophone
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeMicrophone.create` builds a microphone of the chosen kind. `swungCases.ts` case "swung-handheld-microphone" builds the `handheld` kind and checks that the singing tip lies one microphone length from the tail. `AutoMovieArchetypeMicrophone.test.ts` checks that the handheld lies on the floor at its head and tail diameters, its handle and grille together one length long, and that the grip sits at the handle's middle, as long as the handle and as wide; that the boom stand stands on three legs on the floor, one straight back from the boom and the front two mirrored, each foot on the spread's circle; and that the height slider raises the upper tube, the boom and the clip from the lowest height to the highest while the lower tube stays, the clip on the boom's end. `archetypeFamilies.test.ts` checks that each banded dimension at its band's extremes builds and outside its band is refused.
+The `AutoMovieArchetypeMicrophone.create` builds a microphone of the chosen kind. `swungCases.ts` case "swung-handheld-microphone" builds the `handheld` kind and checks that the singing tip lies one microphone length from the tail. `AutoMovieArchetypeMicrophone.test.ts` checks that the handheld lies on the floor at its head and tail diameters, its handle and grille together one length long, and that the grip sits at the handle's middle, as long as the handle and as wide; that the boom stand stands on three legs on the floor, one straight back from the boom and the front two mirrored, each foot on the spread's circle; and that the height slider raises the upper tube, the boom and the clip from the lowest height to the highest while the lower tube stays, the clip on the boom's end. It sweeps 200 seeds and checks that the handheld's measured length, head, tail and weight and the stand's measured lowest and highest clip height, boom reach and weight cover their stated `BANDS`, and that a handheld length beyond its band is refused naming it. `archetypeFamilies.test.ts` checks that each banded dimension at its band's extremes builds and outside its band is refused.
 
 # src/models/music/AutoMovieArchetypeSideDrum.ts#AutoMovieArchetypeSideDrum.create
 

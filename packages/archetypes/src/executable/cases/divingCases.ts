@@ -62,24 +62,10 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
         least: { read: { type: "dimension", id: "width" } },
       },
       {
-        name: `the face seats behind the lens; how far ${ESTIMATE}`,
-        read: {
-          type: "distance",
-          from: { parts: ["lens"], align: { z: "min" } },
-          to: { site: "wear" },
-          along: "z",
-        },
-        most: 0,
-      },
-      {
-        name: `the face seats in front of the strap round the head; how far ${ESTIMATE}`,
-        read: {
-          type: "distance",
-          from: { parts: ["strap"], align: { z: "max" } },
-          to: { site: "wear" },
-          along: "z",
-        },
-        least: 0,
+        name: "the face seats 2 cm behind the lens, as the facade states",
+        read: { type: "distance", from: { at: {} }, to: { site: "wear" }, along: "z" },
+        equals: -0.02,
+        within: 1e-9,
       },
     ],
   },
@@ -131,14 +117,16 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       // The set hangs behind the diver: the jacket seats on the back.
       onFace("the jacket's back seats on the diver", "wear", "jacket", "z", "min"),
       {
-        name: `the mouth takes the second stage above the cylinder's middle; how far ${ESTIMATE}`,
-        read: {
-          type: "distance",
-          from: { parts: ["cylinder"], align: { y: "center" } },
-          to: { site: "regulator" },
-          along: "y",
-        },
-        least: 0,
+        name: "the jacket's inside is 6 cm behind the plate, as the facade states",
+        read: { type: "distance", from: { at: {} }, to: { site: "wear" }, along: "z" },
+        equals: -0.06,
+        within: 1e-9,
+      },
+      {
+        name: "the mouth takes the second stage 5 cm above half the cylinder's length, as the facade states",
+        read: { type: "distance", from: { at: {} }, to: { site: "regulator" }, along: "y" },
+        equals: { read: { type: "dimension", id: "length" }, times: 0.5, plus: 0.05 },
+        within: 1e-9,
       },
     ],
   },

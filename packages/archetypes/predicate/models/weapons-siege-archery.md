@@ -66,7 +66,7 @@ Around `AutoMovieArchetypeClub.create`, the path through `createClubArchetype(pa
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeClub.create` selects a baseball bat or a practice baton by `kind`. `AutoMovieArchetypeClub.test.ts` checks that each kind, at seeds 1 and 7, builds the same measured body as its own family, and that each kind's banded dimension at twice its maximum is refused with a finding naming it. `strikingCases.ts` case "weapon-club-bat" checks that the selected bat's sweet spot lies 14 cm below its tip and its strike face points out along +Z.
+The `AutoMovieArchetypeClub.create` selects a baseball bat or a practice baton by `kind`. `AutoMovieArchetypeClub.test.ts` checks that each kind, at seeds 1 and 7, builds the same measured body as its own family, and that each kind's banded dimension at twice its maximum is refused with a finding naming it. `strikingCases.ts` case "weapon-club-bat" checks that the selected bat's sweet spot lies within Nathan, Smith and Russell's 5 to 6 in below its tip and its strike face points out along +Z.
 
 # src/models/weapons/AutoMovieArchetypeCostumeCuirass.ts#AutoMovieArchetypeCostumeCuirass.create
 
@@ -612,7 +612,7 @@ The `AutoMovieArchetypeClub.IProducers.bat` signature contains no function body,
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeClub.IProducers.bat` names `AutoMovieArchetypeBaseballBat.create` as the bat's producer. `AutoMovieArchetypeClub.test.ts` checks that `AutoMovieArchetypeClub.create({ kind: "bat" })` builds the same body as that producer from seeds 1 and 7. `swungCases.ts` case "swung-baseball-bat" checks that the producer's default s154 bat is 35.2 in long with its sweet spot 14 cm below the tip.
+The `AutoMovieArchetypeClub.IProducers.bat` names `AutoMovieArchetypeBaseballBat.create` as the bat's producer. `AutoMovieArchetypeClub.test.ts` checks that `AutoMovieArchetypeClub.create({ kind: "bat" })` builds the same body as that producer from seeds 1 and 7. `swungCases.ts` case "swung-baseball-bat" checks that the producer's default s154 bat is 35.2 in long with its sweet spot within Nathan, Smith and Russell's 5 to 6 in below the tip.
 
 # src/models/weapons/AutoMovieArchetypeClub.ts#AutoMovieArchetypeClub.IProducers.baton
 

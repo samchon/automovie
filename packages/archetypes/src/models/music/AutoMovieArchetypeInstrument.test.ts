@@ -52,14 +52,34 @@ describe("AutoMovieArchetypeInstrument.create", (): void => {
       [],
     );
   });
+
+  test("weighs each kind at the mass it drew, draws the same instrument for the same seed and keeps an author's value", (): void => {
+    for (const kind of AutoMovieArchetypeInstrument.KINDS) {
+      const drawn = requireArchetypeFixture(AutoMovieArchetypeInstrument.create({ kind }, 5));
+      assert.equal(drawn.body.mass, drawn.dimensions.mass, kind);
+      assert.deepEqual(requireArchetypeFixture(AutoMovieArchetypeInstrument.create({ kind }, 5)).dimensions, drawn.dimensions, kind);
+    }
+    const scale: number | undefined = requireArchetypeFixture(AutoMovieArchetypeInstrument.create({ kind: "guitar" }, 2)).dimensions.scale;
+    assert.ok(scale !== undefined, "a guitar draws its scale");
+    assert.equal(requireArchetypeFixture(AutoMovieArchetypeInstrument.create({ kind: "guitar", scale }, 3)).dimensions.scale, scale);
+  });
+
+  test("refuses a dimension only another kind draws, naming it", (): void => {
+    const keyHeight: number | undefined = requireArchetypeFixture(AutoMovieArchetypeInstrument.create({ kind: "uprightPiano" }, 1)).dimensions.keyHeight;
+    assert.ok(keyHeight !== undefined, "the piano draws its key height");
+    const built = AutoMovieArchetypeInstrument.create({ kind: "guitar", keyHeight } as AutoMovieArchetypeInstrument.IParams, 1);
+    assert.ok(!built.success);
+    assert.match(JSON.stringify(built.errors), /keyHeight/);
+  });
 });
 
 describe("AutoMovieArchetypeInstrument.createCymbal", (): void => {
   const cymbal = requireArchetypeFixture(AutoMovieArchetypeInstrument.createCymbal({ id: "crash" }));
 
-  test("mounts a 16-inch crash plate 0.85 m up on a tripod standing on the floor", (): void => {
+  test("mounts a 16-inch crash plate on the mast's top of a tripod standing on the floor", (): void => {
     assert.ok(Math.abs(archetypeExtent(cymbal, "x", ["plate"]).size - 16 * INCH) <= 1e-9);
-    assert.ok(Math.abs(archetypeExtent(cymbal, "y", ["plate"]).high - 0.85) <= 1e-12);
+    // The plate's height is a scenic setting no source states; the mast carries it.
+    assert.ok(Math.abs(archetypeExtent(cymbal, "y", ["plate"]).low - archetypeExtent(cymbal, "y", ["mast"]).high) <= 1e-12);
     assert.ok(Math.abs(archetypeExtent(cymbal, "y").low) <= 1e-12);
     assert.equal(cymbal.id, "crash");
   });

@@ -304,7 +304,7 @@ The `AutoMovieArchetypeRoundabout.disc` path through `discRoundaboutArchetype` o
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeRoundabout.disc` compiles the turning disc with four quarter-turn grab bars around the platform; `mountedFixtureCases.ts`'s "roundabout-disc-bars" checks each bar's position and facing, its upright axis, the bar heights and the platform contact, and `listArchetypeCases.test.ts` checks the case's model laws.
+The source function `AutoMovieArchetypeRoundabout.disc` compiles the turning disc with four quarter-turn grab bars around the platform; `mountedFixtureCases.ts`'s "roundabout-disc-bars" checks each bar's position and facing, a quarter turn apart and mirrored round the axis, its upright axis, the bars standing above the platform and level with each other, and the platform contact, the bars' reach and height being provisional construction estimates no source states, and `listArchetypeCases.test.ts` checks the case's model laws.
 
 # src/models/architecture/structure/AutoMovieArchetypeSandbag.ts#AutoMovieArchetypeSandbag.create
 
@@ -346,7 +346,7 @@ The `AutoMovieArchetypeSeesaw.beam` path through `beamSeesawArchetype` only read
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeSeesaw.beam` compiles the rocking beam with opposed seats and four handles; `mountedFixtureCases.ts`'s "seesaw-beam-seats" checks the front and rear seats at 1.2 m either side, their opposed facings and the four handle positions, and `listArchetypeCases.test.ts` checks the case's model laws.
+The source function `AutoMovieArchetypeSeesaw.beam` compiles the rocking beam with opposed seats and four handles; `mountedFixtureCases.ts`'s "seesaw-beam-seats" checks the front seat inboard of the beam's end, ahead of the pivot and above the beam, the rear seat mirroring it, their opposed facings, and the four handles inboard of and above the seats, mirrored and level in pairs, the stations themselves being provisional construction estimates no source states, and `listArchetypeCases.test.ts` checks the case's model laws.
 
 # src/models/architecture/structure/AutoMovieArchetypeSignPost.ts#AutoMovieArchetypeSignPost.create
 

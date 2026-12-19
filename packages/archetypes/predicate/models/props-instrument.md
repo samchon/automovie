@@ -10,7 +10,7 @@ The implementation of `AutoMovieArchetypeCamera.create` reaches only `createCame
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCamera.create` builds a compact camera whose screen is on the back of its body. `deviceCases.ts` cases "device-camera-grIII-screen" and "device-camera-x100vi-screen" check, for both models, that the screen lies on the body's back face, that its normal points out along the model's minus z, and that its top is the model's up.
+The `AutoMovieArchetypeCamera.create` builds a compact camera whose screen is on the back of its body. `deviceCases.ts` cases "device-camera-grIII-screen" and "device-camera-x100vi-screen" check, for both models, that the screen lies on the body's back face, that its normal points out along the model's minus z, and that its top is the model's up. `AutoMovieArchetypeCamera.test.ts` checks that Ricoh's GR III and Fujifilm's X100VI are built whole at their makers' width, height, lens-free thickness and weight with and without a seed, the lens standing before the body, that no seed builds the first model, and that the power grip takes the whole grip bar beside the body at -X with the shutter atop it while the support braces the body's +X edge from below across its height.
 
 # src/models/props/instrument/AutoMovieArchetypeDesktopKeyboard.ts#AutoMovieArchetypeDesktopKeyboard.create
 
@@ -24,7 +24,7 @@ The `AutoMovieArchetypeDesktopKeyboard.create` has no body work beyond `createDe
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeDesktopKeyboard.create` builds a desktop keyboard whose keys lie on a staggered key-pitch grid. `keyboardCases.ts` case "keyboard-desktop-keys" checks that each key is a pitch square, that a row's neighbours lie one pitch apart, and that the Tab, Shift and digit rows are staggered by a quarter, a half and three quarters of a pitch. It also checks the 1.5-key backslash and the space bar two pitches toward the typist.
+The `AutoMovieArchetypeDesktopKeyboard.create` builds a desktop keyboard whose keys lie on a staggered key-pitch grid. `keyboardCases.ts` case "keyboard-desktop-keys" checks that each key is a pitch square, that a row's neighbours lie one pitch apart, and that the Tab, Shift and digit rows are staggered by a quarter, a half and three quarters of a pitch. It also checks the 1.5-key backslash and the space bar two pitches toward the typist. `AutoMovieArchetypeDesktopKeyboard.test.ts` checks that both Magic Keyboards are built whole at Apple's 41.87 by 1.09 by 11.49 cm and 0.39 or 0.369 kg with and without a seed, and that the key field lies on the top, centred across, five 19.05 mm rows deep behind the same margin at the front and the sides, with the ten-key, one-key-deep home row centred in its third row.
 
 # src/models/props/instrument/AutoMovieArchetypeDevice.ts#AutoMovieArchetypeDevice.create
 
@@ -66,7 +66,7 @@ The implementation of `AutoMovieArchetypeLaptop.create` reaches only `createLapt
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeLaptop.create` builds a laptop whose lid closes over its deck on a `hinge`. `deviceCases.ts` cases "device-laptop-air13-screen" and "device-laptop-air15-screen" check that the open screen is centred on the tilted lid and 1 to 5 mm off its middle toward the typist. Case "device-laptop-air13-closed" checks that at 110 degrees the screen lies on the deck's top over its middle and the lid's grasp at the deck's front edge. Case "device-laptop-air13-past-travel" checks that 111 degrees is refused, and `keyboardCases.ts` case "keyboard-laptop-keys" checks the deck's key grid.
+The `AutoMovieArchetypeLaptop.create` builds a laptop whose lid closes over its deck on a `hinge`. `deviceCases.ts` cases "device-laptop-air13-screen" and "device-laptop-air15-screen" check that the open screen is centred on the tilted lid and half the lid's thickness off its middle toward the typist. Case "device-laptop-air13-closed" checks that at 110 degrees the screen lies on the deck's top over its middle and the lid's grasp at the deck's front edge. Case "device-laptop-air13-past-travel" checks that 111 degrees is refused, and `keyboardCases.ts` case "keyboard-laptop-keys" checks the deck's key grid. `AutoMovieArchetypeLaptop.test.ts` checks that each Air's deck has Apple's footprint and weight with and without a seed, that the open screen leans back by the hinge's whole travel and faces the typist with its centre on the lid's face plane half a deck depth up from the hinge, as tall as the deck is deep and as wide, and that the hinge runs along X on the deck's rear top edge and closing it moves the screen down without moving the keys, the home row or any key.
 
 # src/models/props/instrument/AutoMovieArchetypePhone.ts#AutoMovieArchetypePhone.create
 
@@ -80,7 +80,7 @@ The `AutoMovieArchetypePhone.create` has no body work beyond `createPhoneArchety
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypePhone.create` builds a phone whose screen is on the front of its body. `deviceCases.ts` case "device-phone-screen" checks that the screen lies on the body's front face, that its normal points out along the model's plus z, and that its top is the model's up.
+The `AutoMovieArchetypePhone.create` builds a phone whose screen is on the front of its body. `deviceCases.ts` case "device-phone-screen" checks that the screen lies on the body's front face, that its normal points out along the model's plus z, and that its top is the model's up. `AutoMovieArchetypePhone.test.ts` sweeps 200 seeds and checks that the measured width, height, thickness and weight cover Apple's stated phone `BANDS`, and that no seed builds each at its band's middle. It checks that the glass is centred on the front inside its edges and the lens sits high on the back looking out of it, and that the power grip takes the thickness on the back up the lower case from the bottom while the lateral pinch spans the width across the thickness below the grip's middle.
 
 # src/models/props/instrument/AutoMovieArchetypeRadio.ts#AutoMovieArchetypeRadio.create
 
@@ -94,7 +94,7 @@ Around `AutoMovieArchetypeRadio.create`, the path through `createRadioArchetype(
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeRadio.create` builds a handheld radio whose depth follows its battery model. `handheldCases.ts` case "handheld-radio" checks that the default NiMH radio rests at height zero and is 42 mm deep. Case "handheld-radio-light-battery" checks that the 1600 mAh lithium-ion model is 39 mm deep.
+The `AutoMovieArchetypeRadio.create` builds a handheld radio whose depth follows its battery model. `handheldCases.ts` case "handheld-radio" checks that the default NiMH radio rests at height zero and is 42 mm deep. Case "handheld-radio-light-battery" checks that the 1600 mAh lithium-ion model is 39 mm deep. `AutoMovieArchetypeRadio.test.ts` checks that the CP200d on each of its four batteries is built at Motorola's width, height, depth and weight with and without a seed, and that the speaker covers the whole front sounding out of it while the power grip takes the whole back across the thickness and the height.
 
 # src/models/props/instrument/AutoMovieArchetypeRemote.ts#AutoMovieArchetypeRemote.create
 
@@ -108,7 +108,7 @@ For `AutoMovieArchetypeRemote.create`, the `createRemoteArchetype(params, seed)`
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeRemote.create` builds a remote control with a button for the thumb. `handheldCases.ts` case "handheld-remote" checks that the default remote rests at height zero, is 13.9 cm high, and has its button three quarters of the way up.
+The `AutoMovieArchetypeRemote.create` builds a remote control with a button for the thumb. `handheldCases.ts` case "handheld-remote" checks that the default remote rests at height zero, is 13.9 cm high, the middle of its stated height band, and has its button on the upper half. `AutoMovieArchetypeRemote.test.ts` sweeps 200 seeds and checks that the measured width, height, thickness and weight cover the stated remote `BANDS`, that an author's width inside the band is kept while one beyond it is refused naming it, and that the button lies on the front face pressed into it above the power grip, which takes the thickness on the back, while the pinch spans the width across the thickness.
 
 # src/models/props/instrument/AutoMovieArchetypeTablet.ts#AutoMovieArchetypeTablet.create
 
@@ -122,7 +122,7 @@ The implementation of `AutoMovieArchetypeTablet.create` reaches only `createTabl
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTablet.create` builds a Wi-Fi or cellular tablet whose screen fills its front. `deviceCases.ts` cases "device-tablet-wifi-screen" and "device-tablet-cellular-screen" check, for both models, that the screen lies on the body's front face, that its normal points out along the model's plus z, and that its top is the model's up.
+The `AutoMovieArchetypeTablet.create` builds a Wi-Fi or cellular tablet whose screen fills its front. `deviceCases.ts` cases "device-tablet-wifi-screen" and "device-tablet-cellular-screen" check, for both models, that the screen lies on the body's front face, that its normal points out along the model's plus z, and that its top is the model's up. `AutoMovieArchetypeTablet.test.ts` checks that both iPads are built at Apple's size and weight standing on Y zero with and without a seed, and that the screen covers the whole front while the power grip takes the whole back at the case's middle across the thickness and the height.
 
 # src/models/props/instrument/AutoMovieArchetypeWatch.ts#AutoMovieArchetypeWatch.create
 
@@ -178,7 +178,7 @@ The `AutoMovieArchetypeDevice.IProducers.remote` member is callable type metadat
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeDevice.IProducers.remote` names `AutoMovieArchetypeRemote.create` as the remote's producer. `AutoMovieArchetypeDevice.test.ts` checks that `AutoMovieArchetypeDevice.create({ kind: "remote" })` builds the same body as that producer from seeds 1 and 7. `handheldCases.ts` case "handheld-remote" checks the producer's button three quarters of the way up.
+The `AutoMovieArchetypeDevice.IProducers.remote` names `AutoMovieArchetypeRemote.create` as the remote's producer. `AutoMovieArchetypeDevice.test.ts` checks that `AutoMovieArchetypeDevice.create({ kind: "remote" })` builds the same body as that producer from seeds 1 and 7. `handheldCases.ts` case "handheld-remote" checks the producer's button on the case's upper half, its exact station being a construction estimate no source states.
 
 # src/models/props/instrument/AutoMovieArchetypeDevice.ts#AutoMovieArchetypeDevice.IProducers.tablet
 
@@ -234,4 +234,4 @@ The `AutoMovieArchetypeKeyboard.IProducers.laptop` declaration has no implementa
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeKeyboard.IProducers.laptop` names `AutoMovieArchetypeLaptop.create` as the laptop's producer. `AutoMovieArchetypeKeyboard.test.ts` checks that the selector's `laptop` kind, at seeds 1 and 7, keeps that producer's body and properties. It also checks that the producer's lid rides a `hinge` of `AutoMovieArchetypeKeyboard.LID` travel, which the selector's laptop leaves out to stand open. `keyboardCases.ts` case "keyboard-laptop-keys" checks the producer's key grid.
+The `AutoMovieArchetypeKeyboard.IProducers.laptop` names `AutoMovieArchetypeLaptop.create` as the laptop's producer. `AutoMovieArchetypeKeyboard.test.ts` checks that the selector's `laptop` kind, at seeds 1 and 7, keeps that producer's body and properties. It also checks that the producer's lid rides a `hinge` that closes it, which the selector's laptop leaves out to stand open. `keyboardCases.ts` case "keyboard-laptop-keys" checks the producer's key grid.

@@ -38,7 +38,7 @@ Around `AutoMovieArchetypeBarbell.create`, the path through `createBarbellArchet
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBarbell.create` builds a men's or women's barbell loaded with discs on its sleeves. `gymCases.ts` cases "gym-barbell-loaded" and "gym-barbell-womens-bare" check that a men's bar with 12.5 kg a side weighs 45 kg and a bare women's bar 15 kg. Case "gym-barbell-grip" checks that each hand at a 0.8 m grip closes on a shaft piece centred on it, and case "gym-barbell-heaviest-side" checks that 100 kg of discs a side end on the sleeve, never past it.
+The `AutoMovieArchetypeBarbell.create` builds a men's or women's barbell loaded with discs on its sleeves. `gymCases.ts` cases "gym-barbell-loaded" and "gym-barbell-womens-bare" check that a men's bar with 12.5 kg a side weighs 45 kg and a bare women's bar 15 kg. Case "gym-barbell-grip" checks that each hand at a 0.8 m grip closes on a shaft piece centred on it, and case "gym-barbell-heaviest-side" checks that 100 kg of discs a side end on the sleeve, never past it. `AutoMovieArchetypeBarbell.test.ts` checks that each IWF bar is built at its 2.2 or 2.01 m length and weighs its 20 or 15 kg with both loads together, that the discs of 10 kg and of the band's heaviest load a side start at each inner collar's outer face and stay on the sleeves, that an empty bar carries no discs, and that a grip beyond its band is refused naming it.
 
 # src/models/gym/AutoMovieArchetypeBench.ts#AutoMovieArchetypeBench.create
 
@@ -52,7 +52,7 @@ For `AutoMovieArchetypeBench.create`, the `createBenchArchetype(params, seed)` d
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBench.create` builds a weight bench whose legs carry its pad. `gymCases.ts` case "gym-bench-flat" checks that a flat bench drawn from seed 7 has a leg standing on the floor and reaching the pad's underside.
+The `AutoMovieArchetypeBench.create` builds a weight bench whose legs carry its pad. `gymCases.ts` case "gym-bench-flat" checks that a flat bench drawn from seed 7 has a leg standing on the floor and reaching the pad's underside. `AutoMovieArchetypeBench.test.ts` checks for seeds 0, 1 and 7 that the pad's top is at the `height` dimension and that each of the four legs runs from the floor to the pad's underside inside the pad's footprint. It checks that the seat lies on the pad's top with its front edge at the pad's front end, and that the surface spans the whole pad.
 
 # src/models/gym/AutoMovieArchetypeBoxingGlove.ts#AutoMovieArchetypeBoxingGlove.create
 
@@ -178,7 +178,7 @@ The implementation of `AutoMovieArchetypeKettlebell.create` reaches only `create
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeKettlebell.create` builds a kettlebell with a handle over its bell. `gymCases.ts` case "gym-kettlebell" checks that the bell drawn from seed 4 rests on the floor and that its handle tops out at its `height` dimension.
+The `AutoMovieArchetypeKettlebell.create` builds a kettlebell with a handle over its bell. `gymCases.ts` case "gym-kettlebell" checks that the bell drawn from seed 4 rests on the floor and that its handle tops out at its `height` dimension. `AutoMovieArchetypeKettlebell.test.ts` checks for seeds 0 and 4 that the bell rests on the floor, that the handle tops out at the `height` dimension and that the grip lies on the handle's axis with an aperture equal to the handle's thickness. It checks for seeds 1 and 3 that each horn stands just outside the grip's length and reaches down to the bell's middle.
 
 # src/models/gym/AutoMovieArchetypeParallelBars.ts#AutoMovieArchetypeParallelBars.create
 
@@ -234,7 +234,7 @@ The implementation of `AutoMovieArchetypeRack.create` reaches only `createRack` 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeRack.create` builds a squat rack whose hooks hold a bar. `gymCases.ts` case "gym-rack-squat" checks that a 1.1 m rack rests the bar's axis at the stated 1.3 m `rest` height with an upright on the floor. It also checks that its hooks reach toward the lifter at -Z, past the uprights' front.
+The `AutoMovieArchetypeRack.create` builds a squat rack whose hooks hold a bar. `gymCases.ts` case "gym-rack-squat" checks that a 1.1 m rack rests the bar's axis at the stated 1.3 m `rest` height with an upright on the floor. It also checks that its hooks reach toward the lifter at -Z, past the uprights' front. `AutoMovieArchetypeRack.test.ts` checks that a 1.1 m rack with a 1.3 m `rest` sets its uprights' middles that width apart and the rest at that height and width, and that each hook sits centred on its upright, below the bar's axis and toward -Z. It checks for seeds 2 and 5 that each upright stands on the floor up to the `height` dimension.
 
 # src/models/gym/AutoMovieArchetypeRhythmicBall.ts#AutoMovieArchetypeRhythmicBall.create
 

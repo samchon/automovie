@@ -10,7 +10,7 @@ The implementation of `AutoMovieArchetypeBroom.create` reaches only `createBroom
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeBroom.create` builds an upright broom whose head sweeps the floor. `swungCases.ts` case "swung-broom" checks that the broom rests at height zero, stands as tall as its `length` dimension, sweeps a 30 cm width, and has its sweeping face at the origin; that the face sweeps the head's full width; and that the shaft site spans the bare shaft from the head's top to the shaft's end.
+The `AutoMovieArchetypeBroom.create` builds an upright broom whose head sweeps the floor. `swungCases.ts` case "swung-broom" checks that the broom rests at height zero, stands as tall as its `length` dimension, is widest at its head, whose width is a construction estimate no source states, and has its sweeping face at the origin; that the face sweeps the head's full width; and that the shaft site spans the bare shaft from the head's top to the shaft's end.
 
 # src/models/props/tool/AutoMovieArchetypeCraftTool.ts#AutoMovieArchetypeCraftTool.create
 
@@ -24,7 +24,7 @@ The `AutoMovieArchetypeCraftTool.create` has no body work beyond `createCraftToo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCraftTool.create` builds a paintbrush, conductor's baton, sewing needle or knitting needle running from its butt to its working tip. `craftCases.ts` cases "craft-paintbrush", "craft-baton", "craft-needle" and "craft-knitting-needle" check that each tool reaches its `length` dimension from butt to tip. They check that its grip sits at the middle of its held run, 12, 4, 1 and 10 cm long, and that the knitting needle's stitch lies 2 cm short of the tip, one radius up.
+The `AutoMovieArchetypeCraftTool.create` builds a paintbrush, conductor's baton, sewing needle or knitting needle running from its butt to its working tip. `craftCases.ts` cases "craft-paintbrush", "craft-baton", "craft-needle" and "craft-knitting-needle" check that each tool reaches its `length` dimension from butt to tip. They check that its grip sits at half its own length from the butt, and that the knitting needle's stitch lies between the grip's far end and the tip, one radius up. `AutoMovieArchetypeCraftTool.test.ts` checks for every kind that the shaft starts at the origin with a diameter of twice its `radius` dimension and weighs its `mass` dimension. It checks that only the baton takes a power grip and every other kind a precision grip, that each grip's aperture and tip disc match the shaft, and that the grip runs from the butt. It checks that only the knitting needle has a stitch surface, that only the sewing needle is steel, and that the id is the kind unless a scene id is given.
 
 # src/models/props/tool/AutoMovieArchetypeFishingRod.ts#AutoMovieArchetypeFishingRod.create
 
@@ -38,7 +38,7 @@ Around `AutoMovieArchetypeFishingRod.create`, the path through `createFishingRod
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFishingRod.create` builds an upright fishing rod held at its butt. `implementCases.ts` case "implement-fishing-rod" checks that the rod spans its `length` dimension upward, that its tip stands that length above the origin, and that its grip is 6 cm up from the butt.
+The `AutoMovieArchetypeFishingRod.create` builds an upright fishing rod held at its butt. `implementCases.ts` case "implement-fishing-rod" checks that the rod spans its `length` dimension upward, that its tip stands that length above the origin, and that its grip is centred half its run up from the butt. `AutoMovieArchetypeFishingRod.test.ts` checks that each of the seven Daiwa Ninja X Spin models stands on its butt at Daiwa's specified length and weight. It checks that the grip is a power grip round the shaft's diameter centred half its run above the butt, and that the tip sits at the rod's end facing along it.
 
 # src/models/props/tool/AutoMovieArchetypeFoldingKnife.ts#AutoMovieArchetypeFoldingKnife.create
 
@@ -52,7 +52,7 @@ For `AutoMovieArchetypeFoldingKnife.create`, the `createFoldingKnifeArchetype(pa
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeFoldingKnife.create` builds a folding knife whose blade turns out of its handle. `workshopCases.ts` case "workshop-folding-knife" checks that the blade hinge travels its full 180 degrees and that the power grip closes across the 22 mm handle.
+The `AutoMovieArchetypeFoldingKnife.create` builds a folding knife whose blade turns out of its handle. `workshopCases.ts` case "workshop-folding-knife" checks that the blade hinge travels its full 180 degrees and that the power grip closes across the handle from below. `AutoMovieArchetypeFoldingKnife.test.ts` checks that the handle runs its `handle` dimension from the butt and that the folded blade lies wholly inside it, its `blade` length back from the pivot within the handle, at the stated mass. It checks that the hinge turns the blade 180 degrees about X at the pivot on the handle's axis with the point and the stud riding it, and that the opened blade puts the point its length beyond the pivot along +Z. It checks that the grip takes the handle's whole length from its underside at its middle.
 
 # src/models/props/tool/AutoMovieArchetypeForestAxe.ts#AutoMovieArchetypeForestAxe.create
 
@@ -66,7 +66,7 @@ The implementation of `AutoMovieArchetypeForestAxe.create` reaches only `createF
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeForestAxe.create` builds an upright forest axe whose head strikes forward. `workshopCases.ts` case "workshop-forest-axe" checks that the axe drawn from seed 2 rests at height zero, spans its `length` dimension upward, and that its striking face looks out along +Z.
+The `AutoMovieArchetypeForestAxe.create` builds an upright forest axe whose head strikes forward. `workshopCases.ts` case "workshop-forest-axe" checks that the axe drawn from seed 2 rests at height zero, spans its `length` dimension upward, and that its striking face looks out along +Z. `AutoMovieArchetypeForestAxe.test.ts` sweeps 200 seeds and checks that the measured length, head length, edge, head mass from the balance and whole mass stay inside the bands cited from Gränsfors Bruk's Scandinavian Forest Axe 430, The Axe Book and a retailer's measurement. It checks that the handle's diameter is that of hickory weighing the whole less the head over the bare handle above it, that the poll stands flush with the handle's back, that the edge lies a head's length ahead facing +Z, and that a fixed head weight is taken as given.
 
 # src/models/props/tool/AutoMovieArchetypeHammer.ts#AutoMovieArchetypeHammer.create
 
@@ -94,7 +94,7 @@ Around `AutoMovieArchetypeHandSaw.create`, the path through `createHandSawArchet
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeHandSaw.create` builds an upright hand saw whose blade runs up from its heel grip. `workshopCases.ts` case "workshop-hand-saw" checks that the blade's top is the saw's `length` dimension above the floor and that the blade spans its `blade` dimension upward; that the grip sits at the middle of the heel below the blade and closes round the `gripDiameter`; that both heel cheeks reach the blade's root; and that the tooth line lies on the blade's +Z edge, looks out along +Z and runs the `blade` length.
+The `AutoMovieArchetypeHandSaw.create` builds an upright hand saw whose blade runs up from its heel grip. `workshopCases.ts` case "workshop-hand-saw" checks that the blade's top is the saw's `length` dimension above the floor and that the blade spans its `blade` dimension upward; that the grip sits at the middle of the heel below the blade and closes round the `gripDiameter`; that both heel cheeks reach the blade's root; and that the tooth line lies on the blade's +Z edge, looks out along +Z and runs the `blade` length. `AutoMovieArchetypeHandSaw.test.ts` checks for seeds 0 to 2 that the blade runs its `blade` length up to the `length` at the stated mass, that the power grip sits at the heel's middle square to the line to the tooth line's middle and is taken from the side, and that the tooth line lies at the blade's middle on its +Z edge, facing +Z over the blade's length.
 
 # src/models/props/tool/AutoMovieArchetypeLongTool.ts#AutoMovieArchetypeLongTool.create
 
@@ -122,7 +122,7 @@ The implementation of `AutoMovieArchetypeMop.create` reaches only `createMopArch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeMop.create` builds an upright mop held at two places on its shaft. `workshopCases.ts` case "workshop-mop" checks that the mop rests at height zero, spans its `length` dimension upward, and that its upper hand place is at least 10 cm above its lower.
+The `AutoMovieArchetypeMop.create` builds an upright mop held at two places on its shaft. `workshopCases.ts` case "workshop-mop" checks that the mop rests at height zero, spans its `length` dimension upward, and that its upper hand place is at least 10 cm above its lower. `AutoMovieArchetypeMop.test.ts` checks for seeds 0 to 2 that the pad stands on the ground and wipes with its underside facing down at the origin, that the shaft reaches the drawn length at the stated mass, and that the two-hand shaft and both power grips close round the `shaftDiameter`, the grips on the shaft's axis above the pad facing -Z with the upper above the lower.
 
 # src/models/props/tool/AutoMovieArchetypeRake.ts#AutoMovieArchetypeRake.create
 
@@ -136,7 +136,7 @@ The `AutoMovieArchetypeRake.create` has no body work beyond `createRakeArchetype
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeRake.create` builds a garden rake or a hoe on a long handle. `workshopCases.ts` case "workshop-garden-rake" checks that the rake rests at height zero, spans its `length` dimension upward, and that its head spans its `width` dimension, with the tines' working face looking out along +Z across the head's width. Case "workshop-hoe" checks that the hoe's handle reaches its length above the floor and that its tines span its width.
+The `AutoMovieArchetypeRake.create` builds a garden rake or a hoe on a long handle. `workshopCases.ts` case "workshop-garden-rake" checks that the rake rests at height zero, spans its `length` dimension upward, and that its head spans its `width` dimension, with the tines' working face looking out along +Z across the head's width. Case "workshop-hoe" checks that the hoe's handle reaches its length above the floor and that its tines span its width. `AutoMovieArchetypeRake.test.ts` sweeps 200 seeds and checks that the measured length, head width and weight cover the rake's stated `BANDS`. It checks that the tines' working line lies at their far edge facing +Z with +X up across the head's width, that both kinds hold the handle above the head in a two-hand grip round the handle's own thickness, and that a hoe stands on its blade's lower edge, the blade reaching below the head and topping out with it.
 
 # src/models/props/tool/AutoMovieArchetypeScissors.ts#AutoMovieArchetypeScissors.create
 
@@ -150,7 +150,7 @@ Around `AutoMovieArchetypeScissors.create`, the path through `createScissorsArch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeScissors.create` builds a pair of scissors lying along +Z with their blades forward. `pocketCases.ts` case "pocket-scissors" checks that the scissors span their `length` dimension along z and that their tip lies the `blade` dimension forward from the origin.
+The `AutoMovieArchetypeScissors.create` builds a pair of scissors lying along +Z with their blades forward. `pocketCases.ts` case "pocket-scissors" checks that the scissors span their `length` dimension along z and that their tip lies the `blade` dimension forward from the origin. `AutoMovieArchetypeScissors.test.ts` checks that the scissors span their stated `length` with the blades' tips their stated `blade` beyond the pivot at the origin and cut at mid-blade, and that the finger and thumb holds sit at their rings' centres and open across them, only the thumb's riding the pivot, under the given scene id.
 
 # src/models/props/tool/AutoMovieArchetypeScrewdriver.ts#AutoMovieArchetypeScrewdriver.create
 
@@ -164,7 +164,7 @@ For `AutoMovieArchetypeScrewdriver.create`, the `createScrewdriverArchetype(para
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeScrewdriver.create` builds an upright screwdriver gripped round its handle. `workshopCases.ts` case "workshop-screwdriver" checks that the screwdriver rests at height zero and spans its `length` dimension upward, that the shank rises from the handle's top, and that the working face sits at the tip, the `length` up, pointing out along +Y. `AutoMovieArchetypeTool.test.ts` checks that the tool selector's `screwdriver` kind builds the same body from seeds 1 and 7.
+The `AutoMovieArchetypeScrewdriver.create` builds an upright screwdriver gripped round its handle. `workshopCases.ts` case "workshop-screwdriver" checks that the screwdriver rests at height zero and spans its `length` dimension upward, that the shank rises from the handle's top, and that the working face sits at the tip, the `length` up, pointing out along +Y. `AutoMovieArchetypeTool.test.ts` checks that the tool selector's `screwdriver` kind builds the same body from seeds 1 and 7. `AutoMovieArchetypeScrewdriver.test.ts` checks that the unseeded screwdriver is Klein Tools' 603-4, its 4 in shank running from the handle's top to the 8.25 in overall length at 4 oz, and that the face points out of the tip along +Y while the power grip wraps the handle's `gripDiameter` facing -Z.
 
 # src/models/props/tool/AutoMovieArchetypeShavingRazor.ts#AutoMovieArchetypeShavingRazor.create
 
@@ -178,7 +178,7 @@ The implementation of `AutoMovieArchetypeShavingRazor.create` reaches only `crea
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeShavingRazor.create` builds a cartridge razor of a read model. `workshopCases.ts` case "workshop-shaving-razor" checks that the Edwin Jagger model spans its `length` dimension along z, and that its cartridge's working surface is 40 by 15 mm and points up. `AutoMovieArchetypeCareItem.test.ts` checks that the care-item selector's `razor` kind builds the same body from seeds 1 and 7.
+The `AutoMovieArchetypeShavingRazor.create` builds a cartridge razor of a read model. `workshopCases.ts` case "workshop-shaving-razor" checks that the Edwin Jagger model spans its `length` dimension along z, and that its cartridge's working surface covers the head's top and points up. `AutoMovieArchetypeCareItem.test.ts` checks that the care-item selector's `razor` kind builds the same body from seeds 1 and 7. `AutoMovieArchetypeShavingRazor.test.ts` checks that Edwin Jagger's and Gillette Mach3's razors are each built whole at their read length and weight, ending in a head that lies across the handle.
 
 # src/models/props/tool/AutoMovieArchetypeShovel.ts#AutoMovieArchetypeShovel.create
 
@@ -192,7 +192,7 @@ The `AutoMovieArchetypeShovel.create` has no body work beyond `createShovelArche
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeShovel.create` builds an upright shovel standing on its blade's cutting edge. `handheldCases.ts` case "handheld-shovel" checks that the shovel rests at height zero, has its cutting edge at the origin, and is as long as its `length` dimension; that the blade stands on the ground; that the yoke rises from the shaft's end to the grip bar's underside; and that the hand holds the D grip across the bar's length, closing round the `shaftDiameter`. Case "handheld-shovel-negative-shaft-refused" checks that a -0.03 m shaft diameter is refused.
+The `AutoMovieArchetypeShovel.create` builds an upright shovel standing on its blade's cutting edge. `handheldCases.ts` case "handheld-shovel" checks that the shovel rests at height zero, has its cutting edge at the origin, and is as long as its `length` dimension; that the blade stands on the ground; that the yoke rises from the shaft's end to the grip bar's underside; and that the hand holds the D grip across the bar's length, closing round the `shaftDiameter`. Case "handheld-shovel-negative-shaft-refused" checks that a -0.03 m shaft diameter is refused. `AutoMovieArchetypeShovel.test.ts` checks for seeds 0 to 2 that the blade stands on the ground cutting down from the origin across its whole width, that the D grip tops the drawn length at the stated mass, that the two-hand shaft runs from the blade's top to the yoke round the `shaftDiameter`, and that the power grip lies on the axis of the D grip's bar and takes its whole run along X.
 
 # src/models/props/tool/AutoMovieArchetypeSpinningRod.ts#AutoMovieArchetypeSpinningRod.create
 
@@ -206,7 +206,7 @@ Around `AutoMovieArchetypeSpinningRod.create`, the path through `createSpinningR
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeSpinningRod.create` builds an upright spinning rod gripped round its handle. `workshopCases.ts` case "workshop-spinning-rod" checks that the rod drawn from seed 2 rests at height zero, spans its `length` dimension upward, has its tip that length above the butt, and that its grip closes round the 25 mm handle.
+The `AutoMovieArchetypeSpinningRod.create` builds an upright spinning rod gripped round its handle. `workshopCases.ts` case "workshop-spinning-rod" checks that the rod drawn from seed 2 rests at height zero, spans its `length` dimension upward, has its tip that length above the butt, and that its grip closes round the butt grip it holds, which sheathes the blank for the grip's length up from the butt. `AutoMovieArchetypeSpinningRod.test.ts` checks that a 2.1 m, 0.4 kg rod reaches its tip at that length with a grip shorter than the blank centred on its run up from the butt, that a length past the band is refused, and that at 45 and 55 mm cranks the knob riding the crank swings the crank radius below the hub on the arm and knob, with the reel clear of the grip.
 
 # src/models/props/tool/AutoMovieArchetypeStageHammerProp.ts#AutoMovieArchetypeStageHammerProp.create
 
@@ -234,7 +234,7 @@ The implementation of `AutoMovieArchetypeTableKnife.create` reaches only `create
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeTableKnife.create` builds an upright table knife held by its handle. `textileCases.ts` case "textile-table-knife" checks that the knife rests at height zero and spans its `length` dimension upward, that the blade runs its `blade` length up from the handle's top, and that the cutting edge lies on the blade's +Z edge at its middle, looks out along +Z and runs the `blade` length. `AutoMovieArchetypeTool.test.ts` checks that the tool selector's `knife` kind builds the same body from seeds 1 and 7.
+The `AutoMovieArchetypeTableKnife.create` builds an upright table knife held by its handle. `textileCases.ts` case "textile-table-knife" checks that the knife rests at height zero and spans its `length` dimension upward, that the blade runs its `blade` length up from the handle's top, and that the cutting edge lies on the blade's +Z edge at its middle, looks out along +Z and runs the `blade` length. `AutoMovieArchetypeTool.test.ts` checks that the tool selector's `knife` kind builds the same body from seeds 1 and 7. `AutoMovieArchetypeTableKnife.test.ts` checks that Eichenlaub's Altdeutsch and Robert Welch's Malvern table knives are each built whole at their read length, blade, blade width and weight with the blade beyond the handle, and that each cutting edge lies on the blade's +Z side at mid-blade, facing +Z along the blade over its length, with a precision grip.
 
 # src/models/props/tool/AutoMovieArchetypeTool.ts#AutoMovieArchetypeTool.create
 

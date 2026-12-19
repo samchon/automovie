@@ -130,6 +130,19 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
         least: 0,
         most: { read: { type: "dimension", id: "length" }, times: 0.5 },
       },
+      ...(["bow", "stroke"] as const).map(
+        (station): IArchetypePromise => ({
+          name: `the ${station} slide stands at the catch under the middle of the seat it carries`,
+          read: {
+            type: "distance",
+            from: { parts: [`${station}-seat`], align: { z: "center" } },
+            to: { site: `${station}Slide` },
+            along: "z",
+          },
+          equals: 0,
+          within: 1e-9,
+        }),
+      ),
       {
         name: `the stroke seat is behind amidships, inside the hull; its station ${ESTIMATE}`,
         read: { type: "distance", from: { at: {} }, to: { site: "strokeSlide" }, along: "z" },

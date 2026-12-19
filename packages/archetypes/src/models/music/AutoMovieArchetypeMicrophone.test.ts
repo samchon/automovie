@@ -1,9 +1,50 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
 import { AutoMovieArchetypeMicrophone } from "./AutoMovieArchetypeMicrophone";
+
+type Microphone = Extract<ReturnType<typeof AutoMovieArchetypeMicrophone.create>, IAutoMovieResult.ISuccess<unknown>>["value"];
+
+test("draws the handheld's measured length, head, tail and weight across their stated bands over 200 seeds, refusing a length beyond them", (): void => {
+  const { length, head, tail, mass } = AutoMovieArchetypeMicrophone.BANDS.handheld;
+  assert.ok(length !== undefined && head !== undefined && tail !== undefined && mass !== undefined);
+  assert.deepEqual(
+    archetypeBandSweep.measure(
+      [
+        { name: "length", minimum: length.minimum, maximum: length.maximum, source: length.source, measure: (microphone: Microphone): number => archetypeExtent(microphone, "x").size },
+        { name: "head", minimum: head.minimum, maximum: head.maximum, source: head.source, measure: (microphone: Microphone): number => archetypeExtent(microphone, "y", ["grille"]).size },
+        { name: "tail", minimum: tail.minimum, maximum: tail.maximum, source: tail.source, measure: (microphone: Microphone): number => archetypeExtent(microphone, "z", ["handle"]).size },
+        { name: "mass", minimum: mass.minimum, maximum: mass.maximum, source: mass.source, measure: (microphone: Microphone): number => microphone.body.mass },
+      ],
+      (seed: number): Microphone => requireArchetypeFixture(AutoMovieArchetypeMicrophone.create({ kind: "handheld" }, seed)),
+    ),
+    [],
+  );
+  assertArchetypeRefused(AutoMovieArchetypeMicrophone.create({ kind: "handheld", length: length.maximum + 0.02 }, 1), { axis: "length" });
+});
+
+test("draws the stand's measured lowest and highest clip, boom and weight across their stated bands over 200 seeds", (): void => {
+  const { minHeight, maxHeight, boom, mass } = AutoMovieArchetypeMicrophone.BANDS.boomStand;
+  assert.ok(minHeight !== undefined && maxHeight !== undefined && boom !== undefined && mass !== undefined);
+  const raised = (stand: Microphone): Microphone => requireArchetypeFixture(stand.articulate({ height: stand.affordance("height").travel! }));
+  assert.deepEqual(
+    archetypeBandSweep.measure(
+      [
+        { name: "lowest clip", minimum: minHeight.minimum, maximum: minHeight.maximum, source: minHeight.source, measure: (stand: Microphone): number => stand.affordance("clip").frame.translation.y },
+        { name: "highest clip", minimum: maxHeight.minimum, maximum: maxHeight.maximum, source: maxHeight.source, measure: (stand: Microphone): number => raised(stand).affordance("clip").frame.translation.y },
+        { name: "boom", minimum: boom.minimum, maximum: boom.maximum, source: boom.source, measure: (stand: Microphone): number => stand.affordance("clip").frame.translation.z },
+        { name: "mass", minimum: mass.minimum, maximum: mass.maximum, source: mass.source, measure: (stand: Microphone): number => stand.body.mass },
+      ],
+      (seed: number): Microphone => requireArchetypeFixture(AutoMovieArchetypeMicrophone.create({ kind: "boomStand" }, seed)),
+    ),
+    [],
+  );
+});
 
 function near(actual: number, expected: number, label: string): void {
   assert.ok(
