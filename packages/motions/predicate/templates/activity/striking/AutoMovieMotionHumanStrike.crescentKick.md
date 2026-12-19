@@ -10,4 +10,4 @@ Spreads the literal STRIKE_ROWS.crescentKick.params crescent rear preset onto th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStrike.crescentKick: Composes the rear outer crescent sweep through the foot-strike template with its row preset; the compiler solves the sole arc and support. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.lexicon.test.ts` ("strike row %s prepares its named blow and reports the hit events", row `crescentKick`) exercises `AutoMovieMotionHumanStrike.crescentKick` directly and asserts that strike row crescentKick prepares its named blow and reports the hit events.
+AutoMovieMotionHumanStrike.crescentKick: Composes the rear outer crescent sweep through the foot-strike template with its row preset; the compiler solves the sole arc and support. The feature case `strike-row-crescentKick` in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` kicks the abdomen of a partner 1 m ahead and requires `launch`, `impact` and `recovered` in that order, the right sole on the abdomen at `impact`, and the right foot off the floor there.

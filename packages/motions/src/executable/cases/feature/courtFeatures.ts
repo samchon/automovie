@@ -1,3 +1,4 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanTemplate,
   IAutoMovieVector3,
@@ -5,8 +6,10 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
+import { AutoMovieMotionHumanGait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 /**
  * A shooter holding the ball shoots it at the rim, off two feet in a jump shot
@@ -17,7 +20,175 @@ export function courtFeatures(): readonly IMotionFeatureCase[] {
   return [
     shot("court-jump-shot", "jumpShot", AutoMovieMotionHumanCourt.jumpShot),
     shot("court-layup", "layup", AutoMovieMotionHumanCourt.layup),
+    {
+      name: "court-rebound",
+      performers: [PERFORMER],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "rebound",
+        template: AutoMovieMotionHumanCourt.rebound,
+        params: { at: BOARD },
+      }).node,
+      promises: [
+        {
+          type: "order",
+          instants: ["gather", "takeoff", "grab", "touchdown", "secure"],
+        },
+        {
+          type: "height",
+          bones: ["leftFoot", "rightFoot"],
+          during: { type: "at", instants: ["grab"] },
+          minimum: 0,
+        },
+        // Both hands grab high overhead, then bring the ball under the chin.
+        ...(["palmLeft", "palmRight"] as const).map(
+          (socket): IMotionFeaturePromise => ({
+            type: "travel",
+            point: { type: "socket", socket },
+            from: "grab",
+            to: "secure",
+            measure: "height",
+            maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+          }),
+        ),
+      ],
+    },
+    {
+      name: "court-high-hand-contest",
+      performers: [PERFORMER],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "contest",
+        template: AutoMovieMotionHumanCourt.highHandContest,
+        params: { at: BOARD },
+      }).node,
+      promises: [
+        { type: "order", instants: ["ready", "stroke", "strokeEnd", "relax"] },
+        // The palms rise to `stroke` and come back to their entry placement.
+        ...(["palmLeft", "palmRight"] as const).flatMap(
+          (socket): IMotionFeaturePromise[] => [
+            {
+              type: "travel",
+              point: { type: "socket", socket },
+              from: { type: "film", bound: "start" },
+              to: "stroke",
+              measure: "height",
+              minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+            },
+            {
+              type: "travel",
+              point: { type: "socket", socket },
+              from: { type: "film", bound: "start" },
+              to: { type: "film", bound: "end" },
+              maximum: AutoMovieCoreFilmTolerance.SITE,
+            },
+          ],
+        ),
+      ],
+    },
+    {
+      name: "court-box-out",
+      performers: [PERFORMER],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "boxOut",
+        template: AutoMovieMotionHumanCourt.boxOut,
+        params: { hold: 0.5 },
+      }).node,
+      promises: [
+        { type: "order", instants: ["ready", "relax"] },
+        sinks("ready"),
+        // With its default rise the seal stands back up after `relax`.
+        {
+          type: "travel",
+          point: { type: "joint", bone: "hips" },
+          from: "relax",
+          to: { type: "film", bound: "end" },
+          measure: "height",
+          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
+        ...planted("ready", "relax"),
+      ],
+    },
+    {
+      name: "court-ready",
+      performers: [PERFORMER],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "ready",
+        template: AutoMovieMotionHumanCourt.ready,
+        params: { hold: 0.6 },
+      }).node,
+      promises: [
+        { type: "order", instants: ["ready", "relax"] },
+        // Without `relax` seconds the stance stays crouched to the end.
+        sinks({ type: "film", bound: "end" }),
+        ...planted("ready", { type: "film", bound: "end" }),
+      ],
+    },
+    {
+      name: "court-guard",
+      performers: [
+        PERFORMER,
+        { subject: "b", body: "m-average", at: ATTACKER, yaw: 180 },
+      ],
+      composition: AutoMovieMotionHumanChain.together([
+        {
+          chain: AutoMovieMotionHumanChain.subject("b"),
+          playing: {
+            name: "drive",
+            template: AutoMovieMotionHumanGait.walk,
+            params: { to: DRIVE },
+          },
+        },
+        {
+          chain: AutoMovieMotionHumanChain.subject("a"),
+          playing: {
+            name: "guard",
+            template: AutoMovieMotionHumanCourt.guard,
+            params: { opponent: "b", protect: BASKET, gap: GAP, seconds: 3 },
+          },
+        },
+      ] as const).node,
+      promises: [
+        // Settled, the defender stands the requested gap from the attacker.
+        {
+          type: "apart",
+          a: { type: "joint", subject: "a", bone: "hips" },
+          b: { type: "joint", subject: "b", bone: "hips" },
+          during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+          on: "floor",
+          minimum: GAP - AutoMovieCoreFilmTolerance.SITE,
+          maximum: GAP + AutoMovieCoreFilmTolerance.SITE,
+        },
+      ],
+    },
   ];
+}
+
+/** The hips sit lower at an instant than where they entered. */
+function sinks(to: IMotionFeatureCase.Instant): IMotionFeaturePromise {
+  return {
+    type: "travel",
+    point: { type: "joint", bone: "hips" },
+    from: { type: "film", bound: "start" },
+    to,
+    measure: "height",
+    maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+  };
+}
+
+/** Both soles stay where they stand between two instants. */
+function planted(
+  from: IMotionFeatureCase.Instant,
+  to: IMotionFeatureCase.Instant,
+): IMotionFeaturePromise[] {
+  return (["soleLeft", "soleRight"] as const).map(
+    (socket): IMotionFeaturePromise => ({
+      type: "travel",
+      point: { type: "socket", socket },
+      from,
+      to,
+      measure: "floor",
+      maximum: AutoMovieCoreFilmTolerance.SLIP,
+    }),
+  );
 }
 
 /** One shot at the rim from quiet standing with the ball in the right hand. */
@@ -66,3 +237,19 @@ function shot(
 
 /** The rim's centre, world metres: 3.05 m high (FIBA Official Basketball Rules), 4 m ahead. */
 const RIM: IAutoMovieVector3 = { x: 0, y: 3.05, z: 4 };
+
+/** A rebound off the board, above and just ahead of the player. */
+const BOARD: IAutoMovieVector3 = { x: 0, y: 2.7, z: 0.8 };
+
+/** The one player, or the defender. */
+const PERFORMER: IMotionFeatureCase.IPerformer = { subject: "a", body: "m-average" };
+
+/** The basket the defender protects, behind it. */
+const BASKET: IAutoMovieVector3 = { x: 0, y: 0, z: -3 };
+
+/** Where the attacker starts, facing the defender, and where it drives. */
+const ATTACKER: IAutoMovieVector3 = { x: 0, y: 0, z: 3 };
+const DRIVE: IAutoMovieVector3 = { x: 1, y: 0, z: 1.8 };
+
+/** The requested separation from the attacker, metres. */
+const GAP: number = 1;

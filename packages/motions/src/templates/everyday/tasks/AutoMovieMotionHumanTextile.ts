@@ -224,6 +224,7 @@ export namespace AutoMovieMotionHumanTextile {
         { name: "cinched", ...context.params.cinch },
       ],
       "cinched",
+      true,
     );
   }
 }

@@ -2,6 +2,7 @@ import {
   AutoMovieArchetypeBox,
   AutoMovieArchetypeTray,
 } from "@automovie/archetypes";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
@@ -13,6 +14,7 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionHumanCarrying";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
 /**
  * A rigid load held in both hands stays held through its carry, its lift and
@@ -36,7 +38,7 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
             arrival: { position: ARRIVAL, rotation: UPRIGHT },
           },
         }).node,
-      promises: holding("carryBox"),
+      promises: carried("carryBox"),
     },
     {
       name: "carry-tray",
@@ -54,7 +56,26 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
             arrival: { position: ARRIVAL, rotation: UPRIGHT },
           },
         }).node,
-      promises: holding("carryTray"),
+      promises: carried("carryTray"),
+    },
+    {
+      name: "carry-generic-box",
+      performers: [{ subject: "a", body: "m-average" }],
+      props: [box()],
+      composition: take("left", "right")
+        .play({
+          name: "carry",
+          template: AutoMovieMotionHumanCarrying.carry,
+          params: {
+            type: "box",
+            prop: "load",
+            leftSite: "left",
+            rightSite: "right",
+            to: WALK,
+            arrival: { position: ARRIVAL, rotation: UPRIGHT },
+          },
+        }).node,
+      promises: carried("carry"),
     },
     {
       name: "carry-lift-two-hand",
@@ -72,7 +93,10 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
             seconds: 1,
           },
         }).node,
-      promises: holding("liftTwoHand"),
+      promises: [
+        ...holding("liftTwoHand"),
+        ...vertical("liftTwoHand", RAISED - HELD.y),
+      ],
     },
     {
       name: "carry-set-down-two-hand",
@@ -91,6 +115,7 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
           },
         }).node,
       promises: [
+        ...vertical("setDownTwoHand", LOWERED - HELD.y),
         {
           type: "contact",
           part: "leftHand",
@@ -159,6 +184,49 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
   ];
 }
 
+/**
+ * The walk ends on its floor point as the last foot lands, and the load, held
+ * in both hands, has moved with it from its staged place to its arrival.
+ */
+function carried(action: string): IMotionFeatureCase["promises"] {
+  const point: IMotionFeaturePoint = { type: "site", prop: "load", site: "left" };
+  const from: IMotionFeatureCase.Instant = { type: "film", bound: "start" };
+  const arrive: IMotionFeatureCase.Instant = {
+    type: "event",
+    subject: "a",
+    event: "arrive",
+    action,
+  };
+  return [
+    ...holding(action),
+    {
+      type: "meet",
+      a: { type: "root", subject: "a" },
+      b: { type: "world", point: WALK },
+      during: { type: "at", instants: [arrive] },
+      on: "floor",
+    },
+    {
+      type: "travel",
+      point,
+      from,
+      to: arrive,
+      measure: "floor",
+      minimum: ARRIVAL.z - HELD.z - AutoMovieCoreFilmTolerance.SITE,
+      maximum: ARRIVAL.z - HELD.z + AutoMovieCoreFilmTolerance.SITE,
+    },
+    {
+      type: "travel",
+      point,
+      from,
+      to: arrive,
+      measure: "height",
+      minimum: ARRIVAL.y - HELD.y - AutoMovieCoreFilmTolerance.SITE,
+      maximum: ARRIVAL.y - HELD.y + AutoMovieCoreFilmTolerance.SITE,
+    },
+  ];
+}
+
 /** Both hands hold the load at the action's `arrive`. */
 function holding(action: string): IMotionFeatureCase["promises"] {
   const at: IMotionFeatureCase.Span = {
@@ -181,6 +249,40 @@ function holding(action: string): IMotionFeatureCase["promises"] {
       with: "load",
       open: true,
       during: at,
+    },
+  ];
+}
+
+/**
+ * The load moves straight up or down by `by` metres from where it is staged to
+ * the action's `arrive`, without drifting across the floor.
+ */
+function vertical(action: string, by: number): IMotionFeatureCase["promises"] {
+  const point: IMotionFeaturePoint = { type: "site", prop: "load", site: "left" };
+  const from: IMotionFeatureCase.Instant = { type: "film", bound: "start" };
+  const to: IMotionFeatureCase.Instant = {
+    type: "event",
+    subject: "a",
+    event: "arrive",
+    action,
+  };
+  return [
+    {
+      type: "travel",
+      point,
+      from,
+      to,
+      measure: "height",
+      minimum: by - AutoMovieCoreFilmTolerance.SITE,
+      maximum: by + AutoMovieCoreFilmTolerance.SITE,
+    },
+    {
+      type: "travel",
+      point,
+      from,
+      to,
+      measure: "floor",
+      maximum: AutoMovieCoreFilmTolerance.SITE,
     },
   ];
 }

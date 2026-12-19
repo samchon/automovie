@@ -10,4 +10,4 @@ apparatusHold reads the cited APPARATUS_SUPPORT data for effector, kind, ends an
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanApparatus.hold declares: Settles onto two fixed gymnastics contacts and retains them through apparatusHold, which builds the authored apparatus support contacts and compiles approach, supported and held phases to return the prepared hold. The public SDK feature cases in packages/motions/src/executable/cases/feature/apparatusFeatures.ts ("apparatus-hold-bar", "hold", "apparatus-ring-hang") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+The source function `AutoMovieMotionHumanApparatus.hold` takes the apparatus with both hands at `supported` and keeps them to `held`, hanging. The case `apparatus-hold-bar` in `packages/motions/src/executable/cases/feature/apparatusFeatures.ts` plays it on a gym bar after a pull-up that stays hung and promises `supported` before `held` at least the authored 2 s apart, both hands gripping the bar throughout and a hanging base at the end.

@@ -10,4 +10,4 @@ Spreads the literal STRIKE_ROWS.stomp.params stomp rear preset over the authored
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStrike.stomp: Composes the rear sole downward stomp through the foot-strike template with its row preset; the compiler solves the sole drive and support. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.lexicon.test.ts` ("strike row %s prepares its named blow and reports the hit events", row `stomp`) exercises `AutoMovieMotionHumanStrike.stomp` directly and asserts that strike row stomp prepares its named blow and reports the hit events.
+AutoMovieMotionHumanStrike.stomp: Composes the rear sole downward stomp through the foot-strike template with its row preset; the compiler solves the sole drive and support. The feature case `strike-row-stomp` in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` stamps on the left foot of a partner 0.55 m ahead and requires `launch`, `impact` and `recovered` in that order, and the right sole on that foot's top at `impact`, lower there than at `launch`.

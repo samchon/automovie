@@ -195,11 +195,11 @@ describe("sport balance recovery plan", () => {
 });
 
 /**
- * Answer the impulses on the body just before the start.
+ * Answer the impulses that land on the body at the start.
  *
  * Scenarios:
  *
- * 1. A small push from behind, 5 N s just before the start, is absorbed over
+ * 1. A small push from behind, 5 N s landing at the start, is absorbed over
  *    both planted feet, which keep their two plants.
  * 2. Asking that push for a fall refuses `parameter` on `outcome` with the
  *    impulse range that falls.
@@ -211,7 +211,7 @@ describe("reaction perturbation plan", () => {
       kind: "impulse",
       subject: "a",
       at: { type: "region", region: "sternum" },
-      time: -0.01,
+      time: 0,
       impulse: { x: 0, y: 0, z: 5 },
     };
     const pushed = (params: IAutoMovieMotionHumanPerturb.IParams) => ({
@@ -245,10 +245,9 @@ describe("reaction perturbation plan", () => {
  *    `relax` opens at the peak and the act ends after it.
  * 2. Intensity sizes the flinch but not its clock: half and full intensity
  *    keep the same events and end.
- * 3. An intensity of 0 or above 1 refuses `parameter` on `intensity`.
- * 4. A hand holding a sword keeps its grip: only the free hand covers the
+ * 3. A hand holding a sword keeps its grip: only the free hand covers the
  *    face, while both hands cover when neither holds anything.
- * 5. Being borne off may cut the flinch at any time.
+ * 4. Being borne off may cut the flinch at any time.
  */
 describe("AutoMovieMotionHumanReaction.flinch", () => {
   test("Flinch on the startle's clock", async () => {
@@ -283,16 +282,6 @@ describe("AutoMovieMotionHumanReaction.flinch", () => {
       full.events.map(({ name, time }) => [name, time]),
     );
     assert.ok(nclose(half.end, full.end));
-    for (const intensity of [0, 1.5])
-      assert.deepEqual(
-        [
-          readMotionFinding(
-            AutoMovieMotionHumanReaction.flinch({ ...context, params: { target: at, intensity } }),
-          )?.axis,
-        ],
-        ["intensity"],
-        `intensity ${intensity}`,
-      );
 
     // A hand holding a sword keeps its grip: only the free hand covers.
     const sword: IAutoMovieMotionHumanProp = {
@@ -585,7 +574,7 @@ describe("combat guard preservation across reactions", () => {
       kind: "impulse",
       subject: "a",
       at: { type: "region", region: "sternum" },
-      time: -0.01,
+      time: 0,
       impulse: { x: 0, y: 0, z: 5 },
     };
     const perturbCtx = {

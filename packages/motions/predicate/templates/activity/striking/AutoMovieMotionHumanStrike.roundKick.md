@@ -10,4 +10,4 @@ Spreads the literal STRIKE_ROWS.roundKick.params round preset over the authored 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStrike.roundKick: Composes the rear shin round kick through the kick template with its row preset; the compiler solves the chamber, shin arc and support pivot. The public SDK test `packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.lexicon.test.ts` ("strike row %s prepares its named blow and reports the hit events", row `roundKick`) exercises `AutoMovieMotionHumanStrike.roundKick` directly and asserts that strike row roundKick prepares its named blow and reports the hit events.
+AutoMovieMotionHumanStrike.roundKick: Composes the rear shin round kick through the kick template with its row preset; the compiler solves the chamber, shin arc and support pivot. The feature case `strike-row-roundKick` in `packages/motions/src/executable/cases/feature/strikeFeatures.ts` kicks the abdomen of a partner 1 m ahead and requires `launch`, `impact` and `recovered` in that order and the right foot off the floor at `impact`.
