@@ -56,6 +56,7 @@ export function prepareHumanTrunkStatedLean(
       opening,
       influence.start,
       props.toward.type === "heading" ? props.toward.azimuth : 0,
+      "toward",
     );
   if (!oriented.success) return withContactWarnings(oriented, initial);
   const direction: IAuthoredHumanTrunkDirection = oriented.value;

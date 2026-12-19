@@ -89,6 +89,23 @@ export function hold(
           from < segment.entryTime - 1e-9)
       )
         continue;
+      const hand: "leftHand" | "rightHand" =
+        hold.side === "left" ? "leftHand" : "rightHand";
+      let gripEnd: number | undefined;
+      for (const contact of motion.contacts) {
+        if (
+          contact.part !== hand ||
+          contact.kind !== "grip" ||
+          contact.support.kind !== "prop" ||
+          contact.support.carries === false ||
+          contact.support.subject !== hold.prop
+        )
+          continue;
+        const start: number = segment.offset + gripSecond(motion, contact.start);
+        const end: number = segment.offset + gripSecond(motion, contact.end);
+        if (start <= from + 1e-9 && from <= end + 1e-9)
+          gripEnd = Math.max(gripEnd ?? -Infinity, end);
+      }
       person.holds.push({
         side: hold.side,
         prop: hold.prop,
@@ -101,7 +118,9 @@ export function hold(
         start: from,
         ...(hold.caught === undefined ? {} : { caught: hold.caught }),
         ...(hold.rebound === undefined ? {} : { rebound: hold.rebound }),
-        end: Infinity,
+        end: gripEnd !== undefined && gripEnd < segment.end - 1e-9
+          ? gripEnd
+          : Infinity,
       });
     }
   }

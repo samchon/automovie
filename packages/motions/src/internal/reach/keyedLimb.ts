@@ -205,6 +205,8 @@ export function keyedLimb(
             placed: trajectory.placedAt?.(humanOutgoingTrackSecond(key.time, props.end)) ?? [],
           }
         : {}),
+      // Only an authored contact key takes the fitted wrist from the contact
+      // fit (`ITrajectory.contactKeys`); every other key keeps its own wrist.
       ...(props.observation === undefined &&
       goal.contact !== undefined &&
       trajectory.contactKeys?.has(key.time) === true

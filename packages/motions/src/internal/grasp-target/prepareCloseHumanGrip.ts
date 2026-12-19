@@ -271,25 +271,34 @@ export function prepareCloseHumanGrip(
             }
           }
         }
-        // Only a failed closure with opposing fingers already in place
-        // needs another thumb start. A side wall is an obstacle, never
-        // evidence that the thumb reached the bar across the palm.
-        // The coupled digit projection solves opposition and aperture along
-        // the approach. An isolated contact may start it on the wrong side
-        // of the handle, with no path from the open hand.
-        // A cupped ball can be within the site tolerance and still miss
-        // the opposing pad. Use the saddle joint's remaining turn for
-        // this local correction, keeping the wrist and four fingers fixed.
+        // A precision grip closes the thumb first and its pad must oppose the
+        // finger pads (`AutoMovieGripKind`: "the thumb pad opposes the finger
+        // pads, palm clear"), so no opposing digit is in place yet when the
+        // thumb fails. A thumb that starts opened and still ends deeper in
+        // any part than the candidate contact give
+        // (`HUMAN_GRIP_CANDIDATES_CONTACT`), or misses the gripped bar, needs
+        // the saddle joint's remaining turn before the wrist changes. For a
+        // grip whose fingers close first, a side wall is an obstacle, never
+        // evidence that the thumb reached the bar across the palm, so another
+        // thumb start is needed only when the opposing fingers are already in
+        // place and clear of the object. A cupped ball can be within the site
+        // tolerance and still miss the opposing pad. Use the local
+        // correction, keeping the wrist and every other digit fixed.
+        const failed: boolean = hasBar
+          ? gap < -HUMAN_GRIP_CANDIDATES_CONTACT || gap > AutoMovieCoreFilmTolerance.SITE
+          : gap < -HUMAN_GRIP_CANDIDATES_CONTACT ||
+            (sphere !== undefined &&
+              gap <= AutoMovieCoreFilmTolerance.SITE &&
+              gap > AutoMovieCoreVector3.length(row.chain.tip) * AutoMovieCoreRomTolerance * Math.PI / 180);
+        const opposed: boolean = gaps.length === 0 ||
+          (gaps.every(([, distance]) => distance >= 0) &&
+            gaps.some(([, distance]) => distance <= AutoMovieCoreFilmTolerance.SITE));
         if (purpose === "contact" && row.digit === "Thumb" &&
-            (hasBar
-              ? gap < -HUMAN_GRIP_CANDIDATES_CONTACT || gap > AutoMovieCoreFilmTolerance.SITE
-              : sphere !== undefined && gap <= AutoMovieCoreFilmTolerance.SITE &&
-                gap > AutoMovieCoreVector3.length(row.chain.tip) * AutoMovieCoreRomTolerance * Math.PI / 180) &&
-            gaps.every(([, distance]) => distance >= 0) &&
-            gaps.some(([, distance]) => distance <= AutoMovieCoreFilmTolerance.SITE) &&
+            failed && opposed &&
             row.chain.bones.every((bone) => from[bone] === undefined)) {
-          const surfaces = sphere !== undefined ? solids
-            : solids.filter((_, i) => barColliders.includes(moved[i]!));
+          const surfaces = hasBar
+            ? solids.filter((_, i) => barColliders.includes(moved[i]!))
+            : solids;
           const contact = (oppose ??= prepareThumbOpposition(body, row.chain))((
             start,
             arc,

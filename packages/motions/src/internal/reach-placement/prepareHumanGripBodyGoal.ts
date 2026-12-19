@@ -30,6 +30,7 @@ import { humanValidationFailure } from "../human-refusal-diagnostics/humanValida
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareFitHumanLimbKeyContact } from "../prepared-tracks/prepareFitHumanLimbKeyContact";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
+import { prepareGripBodyOffset } from "../motion-compiler/reach/prepareGripBodyOffset";
 import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
 import { observeHumanReach } from "./observeHumanReach";
 import { BODY_ROLLS } from "./prepare-human-grip-body-goal/BODY_ROLLS";
@@ -51,20 +52,18 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   const on: AutoMovieHumanoidBone | undefined =
     humanReachTrajectoryOwn(context, props.target);
-  if (props.offset?.type === "shift")
-    return humanValidationFailure(context, [{
-      kind: "parameter",
-      axis: "offset",
-      value: props.offset,
-      reason: "a surface patch needs a resolved site offset",
-      fix: "give a surface offset in metres",
-    }], time);
+  const preparedOffset: ReturnType<typeof prepareGripBodyOffset> =
+    prepareGripBodyOffset(context, props.target, props.offset, time);
+  if (!preparedOffset.success) return preparedOffset;
+  const offset = preparedOffset.value;
+  const offsetWarnings: readonly IAutoMovieMotionError[] =
+    preparedOffset.warnings ?? [];
   const base: IAutoMovieMotionHumanEffectorGoal = {
     effector: { type: "hand", side, surface: "palm" },
     target:
-      props.offset === undefined
+      offset === undefined
         ? props.target
-        : { type: "surfacePatch", of: props.target, placement: props.offset },
+        : { type: "surfacePatch", of: props.target, placement: offset },
     align: "contact",
     freedom: props.freedom ?? { type: "fixed" },
   };
@@ -111,7 +110,10 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
   const normalLimit: number = Math.cos(
     (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
   );
-  const warnings: IAutoMovieMotionError[] = [...(observed.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...offsetWarnings,
+    ...(observed.warnings ?? []),
+  ];
   let first: IAutoMovieMotionError | undefined;
   for (const turn of BODY_ROLLS) {
     const goal: IAutoMovieMotionHumanEffectorGoal =

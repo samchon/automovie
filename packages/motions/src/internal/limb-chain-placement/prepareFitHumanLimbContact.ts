@@ -210,12 +210,18 @@ function prepareContacted(
   // A current orientation changes the offset point; keep its best actual contact if mixing does not close.
     for (let i: number = 0; i < PASSES; ++i) {
       const reached: IAutoMovieQuaternion =
-      frame?.rotation ?? fitter.rotation(fitted.pose);
-      const aim: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-        anchor,
+        frame?.rotation ?? fitter.rotation(fitted.pose);
+      const position: IAutoMovieVector3 = frame?.position() ??
+        fitter.effector(fitted.pose).worldPosition;
+      const socket: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        position,
         AutoMovieCoreQuaternion.rotateVector(reached, contact),
       );
-      const miss: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(aim, point);
+      const miss: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+        anchor,
+        socket,
+      );
+      const aim: IAutoMovieVector3 = AutoMovieCoreVector3.add(point, miss);
       const missSize: number = AutoMovieCoreVector3.length(miss);
       if (missSize < nearestMiss) {
         nearest = fitted;

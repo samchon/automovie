@@ -63,6 +63,8 @@ export function prepareTrunkTurn<Instant extends string>(
       props.by.type === "yaw" ? undefined : props.by,
       opening,
       influence.start,
+      0,
+      "by",
     );
   if (!oriented.success) return withContactWarnings(oriented, timed, initial);
   const direction: IAuthoredHumanTrunkDirection = oriented.value;

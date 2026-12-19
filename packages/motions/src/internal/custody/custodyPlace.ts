@@ -1,4 +1,7 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import {
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -8,8 +11,10 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieResult,
   IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { handShape } from "../hand/handShape";
@@ -27,6 +32,9 @@ import { custodySiteExtent } from "../prop-custody/custodySiteExtent";
 import { humanCustodyFrame } from "../prop-custody/humanCustodyFrame";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { prepareHumanCustodyPlaced } from "../prop-custody/prepareHumanCustodyPlaced";
+import { measureFrameTargetDistance } from "../reference-frames/measureFrameTargetDistance";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
+import { settleHumanNumber } from "../seeded-variation/settleHumanNumber";
 import { defaulted } from "./defaulted";
 
 /**
@@ -52,20 +60,65 @@ export function custodyPlace<Instant extends string>(
       reason: "only a worn prop keeps a tie after it is placed",
       fix: "wear the prop to tie it, or drop the bond",
     }]);
-  if ((props.setback !== undefined && typeof props.setback !== "number") ||
-      (props.retreat !== undefined && typeof props.retreat !== "number")) {
-    const axis: "setback" | "retreat" =
-      typeof props.setback === "object" ? "setback" : "retreat";
-    return humanValidationFailure(context, [{
-      kind: "parameter",
-      axis,
-      value: props[axis],
-      reason: "the placement path needs a resolved distance",
-      fix: "give the distance in metres",
-    }]);
+  const extraWarnings: IAutoMovieMotionError[] = [];
+  const uses: IAutoMovieMotionHumanVariation.IUse[] = [];
+  function stretch(
+    axis: "setback" | "retreat",
+    stated: IAutoMovieMotionHumanCustody.Stretch | undefined,
+  ): IAutoMovieResult<number | undefined, IAutoMovieMotionError, null> {
+    if (stated === undefined || typeof stated === "number")
+      return { success: true, value: stated };
+    if ("type" in stated) {
+      const settled: ReturnType<typeof settleHumanNumber> = settleHumanNumber(
+        context,
+        axis,
+        stated,
+      );
+      if (!settled.success) return settled;
+      uses.push(...settled.value.uses);
+      if (settled.warnings !== undefined) extraWarnings.push(...settled.warnings);
+      return { success: true, value: settled.value.value };
+    }
+    const measured: ReturnType<typeof measureFrameTargetDistance> =
+      measureFrameTargetDistance(context, axis, stated);
+    if (!measured.success) return measured;
+    if (measured.warnings !== undefined) extraWarnings.push(...measured.warnings);
+    let metres: number = measured.value;
+    if (stated.from !== undefined) {
+      const at: number = props.phases.time(props.time);
+      const destination: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+        prepareReferenceFrameAt(context, {
+          target: humanCustodyFrame(props.target),
+        })(at);
+      if (!destination.success)
+        return withContactWarnings(destination, measured);
+      const from: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+        prepareReferenceFrameAt(context, { target: stated.from })(at);
+      if (!from.success)
+        return withContactWarnings(from, measured, destination);
+      const approach: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        props.approach ?? { x: 0, y: -1, z: 0 },
+      );
+      const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        destination.value.rotation,
+        approach,
+      );
+      metres += AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(
+          destination.value.position,
+          from.value.position,
+        ),
+        along,
+      );
+    }
+    return withContactWarnings({ success: true, value: metres }, measured);
   }
+  const setbackRead: ReturnType<typeof stretch> = stretch("setback", props.setback);
+  if (!setbackRead.success) return setbackRead;
+  const retreatRead: ReturnType<typeof stretch> = stretch("retreat", props.retreat);
+  if (!retreatRead.success) return retreatRead;
   const read: IAutoMovieMotionHumanDefault.INumbered | undefined =
-    props.setback === undefined
+    setbackRead.value === undefined
       ? defaulted(context, "place.setback")
       : undefined;
   const laid: boolean =
@@ -80,7 +133,7 @@ export function custodyPlace<Instant extends string>(
   const clearance: number = wearable !== undefined && socket !== undefined
     ? custodySiteExtent(wearable, socket, "above")
     : 0;
-  const setback: number = props.setback ?? Math.max(read!.value, clearance);
+  const setback: number = setbackRead.value ?? Math.max(read!.value, clearance);
   const bearing: ReturnType<ReturnType<typeof readHumanHeldPoint>> | undefined = laid && props.freedom === undefined && props.via !== undefined
     ? readHumanHeldPoint(held)(
         props.via,
@@ -98,7 +151,7 @@ export function custodyPlace<Instant extends string>(
     align: laid ? "contact" : "frame",
     ...(props.approach === undefined ? {} : { approach: props.approach }),
     setback,
-    retreat: props.retreat ?? setback,
+    retreat: retreatRead.value ?? setback,
     track: "frozen",
     ...(props.freedom === "preferred"
       ? {}
@@ -229,6 +282,7 @@ export function custodyPlace<Instant extends string>(
         },
       );
   const warnings: readonly IAutoMovieMotionError[] = [
+    ...extraWarnings,
     ...placedWarnings,
     ...(supporting?.warnings ?? []),
   ];
@@ -252,6 +306,7 @@ export function custodyPlace<Instant extends string>(
     prepareHumanPart({
       contacts: [humanCustodyGrip(held.side, props.prop, 0, end / motionEnd)],
       defaults: read === undefined ? [] : [read.use],
+      variations: uses,
       ...placed.value,
     }),
   ]);

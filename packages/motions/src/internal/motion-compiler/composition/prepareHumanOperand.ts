@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartHoldsProp,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { admitHumanEntryHeld } from "../../action-entry/admitHumanEntryHeld";
@@ -57,6 +59,8 @@ import { handDriveHeld } from "../../hand/handDriveHeld";
 import { handShape } from "../../hand/handShape";
 import { prepareAuthoredHumanHeadPlacement } from "../../head-placement/prepareAuthoredHumanHeadPlacement";
 import { prepareHumanReachFace } from "../../held-prop/prepareHumanReachFace";
+import { measureFrameTargetDistance } from "../../reference-frames/measureFrameTargetDistance";
+import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanMeetingLinkPart } from "../../linked-meeting/readHumanMeetingLinkPart";
@@ -110,6 +114,7 @@ import { prepareAnswerForce } from "../physics/prepareAnswerForce";
 import { prepareBalanceKeep } from "../physics/prepareBalanceKeep";
 import { prepareBalanceLeanInto } from "../physics/prepareBalanceLeanInto";
 import { prepareFollow } from "../physics/prepareFollow";
+import { prepareTumble } from "../physics/prepareTumble";
 import { prepareAim } from "../reach/prepareAim";
 import { entersOneFooted } from "./entersOneFooted";
 import { holdsEntryProp } from "./holdsEntryProp";
@@ -280,20 +285,23 @@ export function prepareHumanOperand<Instant extends string>(
         return footBounce(context, { ...operand.props, phases });
       case "reachOpenPalmReturn": {
         const { target, setback, ...palm } = operand.props;
-        if (target.type !== "world" || typeof setback === "object")
-          return refuseHumanMotion({
-            kind: "parameter",
-            axis: path,
-            value: operand.props,
-            reason: "the open-palm service requires a world frame and a setback in metres",
-            fix: "give a world target and a numeric setback",
-          }, context.offset);
-        return prepareHumanOpenPalmReturn(context, {
+        const ready: number = phases.time(palm.time);
+        const frame: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+          prepareReferenceFrameAt(context, { target })(ready);
+        if (!frame.success) return frame;
+        const distance: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+          setback === undefined
+            ? { success: true, value: 0 }
+            : typeof setback === "number"
+              ? { success: true, value: setback }
+              : measureFrameTargetDistance(context, `${path}.setback`, setback);
+        if (!distance.success) return withContactWarnings(distance, frame);
+        return withContactWarnings(prepareHumanOpenPalmReturn(context, {
           ...palm,
-          frame: target.transform,
-          ...(setback === undefined ? {} : { setback }),
+          frame: frame.value,
+          ...(setback === undefined ? {} : { setback: distance.value }),
           phases,
-        });
+        }), frame, distance);
       }
       case "stand":
         return baseStand(context, { ...operand.props, phases });
@@ -546,6 +554,8 @@ export function prepareHumanOperand<Instant extends string>(
         return prepareGripDrive(context, { ...operand.props, phases });
       case "handBack":
         return gripHandBack(context, { ...operand.props, phases });
+      case "tumble":
+        return prepareTumble(context, { ...operand.props, phases });
       case "bearPerson":
       case "coast":
       case "crawl":
@@ -562,7 +572,6 @@ export function prepareHumanOperand<Instant extends string>(
       case "stepLunge":
       case "strike":
       case "together":
-      case "tumble":
       default:
         return refuseHumanMotion({
           kind: "parameter",
