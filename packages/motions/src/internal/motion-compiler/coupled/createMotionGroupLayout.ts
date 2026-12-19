@@ -1,6 +1,7 @@
 import type { IHumanSequentialConvexRow } from "./IHumanSequentialConvexRow";
 import type { IMotionGroupMember } from "./IMotionGroupMember";
 import type { IMotionGroupLayout } from "./IMotionGroupLayout";
+import { prepareMotionIterateCache } from "./prepareMotionIterateCache";
 
 /**
  * Lay a group's variables out as one vector: every member's values at every
@@ -55,12 +56,18 @@ export function createMotionGroupLayout(
     const first: number = row * width + offsets[member]!;
     return x.slice(first, first + members[member]!.low.length);
   };
-  // `CollisionEvaluator` keeps its contacts by the values they were read at;
-  // here every term that reads one iterate shares its placements.
-  const placed: WeakMap<
-    readonly number[],
-    Map<number, readonly IMotionGroupMember.IPlacement[]>
-  > = new WeakMap();
+  // `CollisionEvaluator` keeps what it read at its last two iterates by their
+  // values (`prepareMotionIterateCache`); here each step keeps its members'
+  // placements so, and every term at the step shares them.
+  const placed: ReadonlyMap<
+    number,
+    ReturnType<typeof prepareMotionIterateCache<readonly IMotionGroupMember.IPlacement[]>>
+  > = new Map(
+    start.map((_: unknown, step: number) => [
+      step,
+      prepareMotionIterateCache<readonly IMotionGroupMember.IPlacement[]>(),
+    ]),
+  );
   return {
     free,
     at,
@@ -69,20 +76,15 @@ export function createMotionGroupLayout(
       x: readonly number[],
       step: number,
     ): readonly IMotionGroupMember.IPlacement[] => {
-      const steps: Map<number, readonly IMotionGroupMember.IPlacement[]> =
-        placed.get(x) ?? new Map();
-      placed.set(x, steps);
-      const known: readonly IMotionGroupMember.IPlacement[] | undefined =
-        steps.get(step);
-      if (known !== undefined) return known;
-      const made: IMotionGroupMember.IPlacement[] = members.map(
-        (
-          member: IMotionGroupMember,
-          i: number,
-        ): IMotionGroupMember.IPlacement => member.place(read(x, step, i)),
-      );
-      steps.set(step, made);
-      return made;
+      const make = (): readonly IMotionGroupMember.IPlacement[] =>
+        members.map(
+          (
+            member: IMotionGroupMember,
+            i: number,
+          ): IMotionGroupMember.IPlacement => member.place(read(x, step, i)),
+        );
+      const kept = placed.get(step);
+      return kept === undefined ? make() : kept(x, make);
     },
     slopes: (
       step: number,

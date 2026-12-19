@@ -6,6 +6,7 @@ import type { IMotionGroupMember } from "./IMotionGroupMember";
 import type { IMotionGroupTerm } from "./IMotionGroupTerm";
 import { MOTION_CLEARANCE_COEFFICIENT } from "./MOTION_CLEARANCE_COEFFICIENT";
 import type { IMotionGroupLayout } from "./IMotionGroupLayout";
+import { prepareMotionIterateCache } from "./prepareMotionIterateCache";
 
 /**
  * State shapes that keep a margin at one step as one constraint.
@@ -26,19 +27,17 @@ export function hatchGroupClear(
   step: number,
   layout: IMotionGroupLayout,
 ): IHumanSequentialConvexConstraint {
-  const seen: WeakMap<readonly number[], readonly IMotionGroupTerm.IContact[]> =
-    new WeakMap();
+  // The value and the convexification of one iterate read its contacts once,
+  // as `CollisionEvaluator::GetContactResultCached` does.
+  const seen: ReturnType<
+    typeof prepareMotionIterateCache<readonly IMotionGroupTerm.IContact[]>
+  > = prepareMotionIterateCache<readonly IMotionGroupTerm.IContact[]>();
   function contacts(
     x: readonly number[],
   ): readonly IMotionGroupTerm.IContact[] {
-    const known: readonly IMotionGroupTerm.IContact[] | undefined = seen.get(x);
-    if (known !== undefined) return known;
-    const made: readonly IMotionGroupTerm.IContact[] = term.closest(
-      layout.place(x, step),
-      step,
+    return seen(x, (): readonly IMotionGroupTerm.IContact[] =>
+      term.closest(layout.place(x, step), step),
     );
-    seen.set(x, made);
-    return made;
   }
   function lacking({ distance }: IMotionGroupTerm.IContact): number {
     return MOTION_CLEARANCE_COEFFICIENT * (term.margin - distance);
