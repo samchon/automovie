@@ -97,6 +97,24 @@ describe("AutoMovieMotionHumanCue", () => {
     );
   });
 
+  test("times a section wave by its speed and refuses a section out of order, a speed that is not positive or no section", () => {
+    assert.equal(
+      listed(requireMotionValue(AutoMovieMotionHumanCue.sectionWave({ type: "metres", distances: [0, 2], start: 1, speed: 4 }))),
+      "section@1 section@1.5",
+    );
+    const reversed = AutoMovieMotionHumanCue.sectionWave({ type: "metres", distances: [0, 4, 2], start: 1, speed: 2 });
+    assert.ok(!reversed.success);
+    assert.equal(readMotionFinding(reversed).path, "distances[2]");
+    assert.equal(listed(reversed.value ?? []), "section@1 section@3");
+    const still = AutoMovieMotionHumanCue.sectionWave({ type: "metres", distances: [0, 2], start: 1, speed: 0 });
+    assert.ok(!still.success);
+    assert.equal(readMotionFinding(still).path, "speed");
+    assert.equal(still.value, null);
+    const empty = AutoMovieMotionHumanCue.sectionWave({ type: "seconds", times: [] });
+    assert.ok(!empty.success);
+    assert.equal(readMotionFinding(empty).path, "times");
+  });
+
   test("places dialogue cues across lines, with id-local twins before later lines", () => {
     const lines = [
       { id: "answer", start: 3, end: 5, accents: [4], phrases: [4.5], marks: [{ name: "turn", time: 3.75 }] },
