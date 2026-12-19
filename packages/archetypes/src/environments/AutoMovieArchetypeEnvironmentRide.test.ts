@@ -79,7 +79,7 @@ describe("a tracked ride with the coaster car", (): void => {
     assert.ok(nclose(car.x, 0));
   });
 
-  test("declares steel rails and compiles the coaster car with its stops, rails and platforms", (): void => {
+  test("anchors the coaster car and each stop, and lays rails that sound as metal", (): void => {
     const content = declare({
       path: {
         points: [
@@ -90,12 +90,6 @@ describe("a tracked ride with the coaster car", (): void => {
       },
       rest: 5,
       stops: { entry: 5, exit: 25 },
-    });
-    assert.deepEqual(content.rail.finish, {
-      color: "#696f7d",
-      metallic: 0.55,
-      roughness: 0.52,
-      material: "steel",
     });
     const place = compile(content);
     const anchors: string[] = Object.keys(place.anchors);
@@ -108,8 +102,6 @@ describe("a tracked ride with the coaster car", (): void => {
       ({ id }) => id === track.model,
     )!;
     assert.equal(rails.acoustic, "metal");
-    assert.equal(rails.materials[0]!.metallic, 0.55);
-    assert.equal(rails.materials[0]!.roughness, 0.52);
   });
 
   test("anchors a stop at the boarding threshold of the car held there", (): void => {

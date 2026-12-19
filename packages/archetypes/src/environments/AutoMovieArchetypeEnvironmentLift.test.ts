@@ -273,9 +273,12 @@ describe("a lift of the stock elevator", (): void => {
       rest: { stop: "roof", doors: "open" },
       gap: 0.05,
       landingDepth: 1.5,
-      car: { door: -1 } as never,
+      car: { door: -1 },
     });
     assert.ok(!result.success);
-    assert.ok(result.errors.length > 0);
+    assert.ok(
+      result.errors.some(({ path, value }) => /door/.test(path) && value === -1),
+      JSON.stringify(result.errors),
+    );
   });
 });

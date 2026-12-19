@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { nclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieEnvironmentModelSourceDeclared,
   IAutoMovieModelDeclaration,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -96,6 +98,87 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
     assert.deepEqual(
       place.runtime.props.map(({ node }) => node),
       ["site/block"],
+    );
+  });
+
+  test("stands a stated space with its entry, shifted and turned, and refuses one on a leaning frame", (): void => {
+    const content = requireArchetypeFixture(
+      AutoMovieArchetypeEnvironment.model({
+        model: declared("deck"),
+        space: {
+          id: "deck",
+          surfaces: [
+            {
+              id: "top",
+              kind: "platform",
+              polygon: [
+                { x: 0, y: 0, z: 0 },
+                { x: 2, y: 0, z: 0 },
+                { x: 2, y: 0, z: 1 },
+                { x: 0, y: 0, z: 1 },
+              ],
+              anchor: { x: 0, y: 1, z: 0 },
+            },
+          ],
+          walkable: ["top"],
+        },
+      }),
+    );
+    const about = (axis: IAutoMovieVector3, degrees: number) =>
+      AutoMovieCoreQuaternion.prepareAxisAngle(axis)(degrees);
+    const place = requireArchetypeFixture(
+      AutoMovieArchetypeEnvironment.create({
+        id: "site",
+        entries: [
+          {
+            id: "deck",
+            place: {
+              offset: { x: 3, y: 0, z: 4 },
+              turn: about({ x: 0, y: 1, z: 0 }, 90),
+            },
+            content,
+          },
+        ],
+      }),
+    );
+    const piece = place.stage.set[0]!;
+    const world = (local: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieCoreVector3.add(
+        piece.position,
+        AutoMovieCoreQuaternion.rotateVector(piece.rotation!, local),
+      );
+    const surfaces = place.stage.space!.surfaces;
+    assert.equal(surfaces.length, 1);
+    const top = surfaces[0]!;
+    assert.deepEqual(place.stage.space!.walkable, [top.id]);
+    const corners = content.space!.surfaces[0]!.polygon;
+    assert.equal(top.polygon.length, corners.length);
+    top.polygon.forEach((vertex, i): void => {
+      const expected = world(corners[i]!);
+      assert.ok(
+        nclose(vertex.x, expected.x, 1e-9) && nclose(vertex.z, expected.z, 1e-9),
+        JSON.stringify([vertex, expected]),
+      );
+    });
+    // The quarter turn carries the deck's +X edge onto world -Z.
+    assert.ok(nclose(top.polygon[1]!.z, 2, 1e-9), JSON.stringify(top.polygon));
+    assert.ok(
+      vclose(top.anchor!, world({ x: 0, y: 1, z: 0 }), 1e-9),
+      JSON.stringify(top.anchor),
+    );
+
+    const leaning = AutoMovieArchetypeEnvironment.create({
+      id: "site",
+      entries: [
+        { id: "deck", place: { turn: about({ x: 1, y: 0, z: 0 }, 10) }, content },
+      ],
+    });
+    assert.ok(!leaning.success);
+    assert.ok(
+      leaning.errors.some(
+        ({ path, reason }) => path.startsWith("entries.deck") && /leans/.test(reason),
+      ),
+      JSON.stringify(leaning.errors),
     );
   });
 

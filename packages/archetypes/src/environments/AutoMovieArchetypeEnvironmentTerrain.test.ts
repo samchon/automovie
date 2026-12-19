@@ -458,28 +458,21 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
     );
   });
 
-  test("takes one in two where the author states no slope, and theirs where they do", (): void => {
-    const declared = requireArchetypeFixture(
-      AutoMovieArchetypeEnvironment.terrain({
-        size: { width: 40, depth: 40 },
-        relief: { kind: "level" },
-        pads: {
-          first: { height: 0.5, outline: box(18, 18, 4, 4) },
-          second: {
-            height: 0.5,
-            outline: box(18, 18, 4, 4),
-            shoulder: 3,
-            slope: 1.5,
-          },
-        },
-      }),
-    );
-    assert.deepEqual(
-      declared.pads!.map(({ grade }) => grade),
-      [
-        { shoulder: 1, cut: 0.5, fill: 0.5 },
-        { shoulder: 3, cut: 1.5, fill: 1.5 },
-      ],
-    );
+  test("returns the ground one in two past the level half of a one-metre shoulder where the author states neither, and as they state where they do", (): void => {
+    const heightAt = (pad: IAutoMovieTerrainRecipe.IPad, x: number) =>
+      AutoMovieCoreSpace.prepareHeightAt(
+        compile({
+          size: { width: 40, depth: 40 },
+          relief: { kind: "level" },
+          pads: { yard: pad },
+        }).stage.space!,
+      )(x, 20)!;
+    // The pad's +X edge stands at x = 22.
+    const plain = { height: 0.5, outline: box(18, 18, 4, 4) };
+    assert.ok(nclose(heightAt(plain, 22.5), 0.5, 1e-6), "level half of 1 m");
+    assert.ok(nclose(heightAt(plain, 23), 0.25, 1e-6), "0.5 m on at one in two");
+    const stated = { ...plain, shoulder: 3, slope: 1.5 };
+    assert.ok(nclose(heightAt(stated, 23.5), 0.5, 1e-6), "level half of 3 m");
+    assert.ok(nclose(heightAt(stated, 23.7), 0.2, 1e-6), "0.2 m on at 1.5 in 1");
   });
 });

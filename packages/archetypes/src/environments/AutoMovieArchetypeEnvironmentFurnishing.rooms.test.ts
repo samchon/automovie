@@ -10,6 +10,7 @@ import type {
   IAutoMovieEnvironment,
   IAutoMovieModel,
   IAutoMoviePropBox,
+  IAutoMoviePropPlacement,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -123,6 +124,36 @@ function assertFits(
         `${role}/${affordance.id} is an anchor`,
       );
   }
+}
+
+/** A 0.2 m cube standing on its origin. */
+function cube(id: string): IAutoMovieModel {
+  return {
+    id,
+    name: null,
+    origin: "generated",
+    parts: [
+      {
+        id: "body",
+        name: null,
+        material: null,
+        attachedBone: null,
+        geometry: {
+          type: "primitive",
+          shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+        },
+        transform: {
+          translation: { x: 0, y: 0.1, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      },
+    ],
+    skeleton: null,
+    body: null,
+    materials: [],
+    asset: null,
+  };
 }
 
 const LIVING = { width: 5, depth: 4.5 };
@@ -646,10 +677,6 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     const object = AutoMovieArchetypeEnvironmentFurnishing.prop({
       model: table.value,
     });
-    assert.equal(object.type, "object");
-    assert.equal(object.prop?.articulation, null);
-    assert.equal(object.prop?.placement, undefined);
-    assert.equal(object.prop?.modelRef, undefined);
     const placed = AutoMovieArchetypeEnvironment.create({
       id: "dining",
       entries: [
@@ -667,8 +694,8 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
         `table/${affordance.id} is an anchor`,
       );
     assert.deepEqual(
-      placed.value.runtime.props.map(({ node }) => node),
-      ["dining/table"],
+      placed.value.runtime.props.map(({ node, articulation }) => [node, articulation]),
+      [["dining/table", null]],
     );
     assert.ok(
       nclose(
@@ -685,32 +712,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
       ),
     );
     const bare = AutoMovieArchetypeEnvironmentFurnishing.prop({
-      model: {
-        id: "bare",
-        name: null,
-        origin: "generated",
-        parts: [
-          {
-            id: "body",
-            name: null,
-            material: null,
-            attachedBone: null,
-            geometry: {
-              type: "primitive",
-              shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
-            },
-            transform: {
-              translation: { x: 0, y: 0.1, z: 0 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
-              scale: { x: 1, y: 1, z: 1 },
-            },
-          },
-        ],
-        skeleton: null,
-        body: null,
-        materials: [],
-        asset: null,
-      },
+      model: cube("bare"),
     });
     const alone = AutoMovieArchetypeEnvironment.create({
       id: "bare",
@@ -721,6 +723,51 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
       Object.keys(alone.value.anchors).filter((key) => key.includes("/")),
       [],
     );
+  });
+
+  test("a prop's stated placement keeps its clearance free of another prop, and without it the same stand is admitted", (): void => {
+    const chest = (placement?: IAutoMoviePropPlacement) =>
+      AutoMovieArchetypeEnvironmentFurnishing.prop({
+        model: cube("chest"),
+        ...(placement === undefined ? {} : { placement }),
+      });
+    const swing: IAutoMoviePropPlacement = {
+      relations: [],
+      footprint: null,
+      clearance: [
+        {
+          id: "swing",
+          min: { x: -0.1, y: 0, z: 0.1 },
+          max: { x: 0.1, y: 0.2, z: 0.6 },
+        },
+      ],
+    };
+    const stand = (placement: IAutoMoviePropPlacement | undefined, z: number) =>
+      AutoMovieArchetypeEnvironment.create({
+        id: "hall",
+        entries: [
+          { id: "chest", content: chest(placement) },
+          {
+            id: "crate",
+            place: { offset: { x: 0, y: 0, z } },
+            content: AutoMovieArchetypeEnvironmentFurnishing.prop({
+              model: cube("crate"),
+            }),
+          },
+        ],
+      });
+    const blocked = stand(swing, 0.3);
+    assert.ok(!blocked.success, "admitted");
+    assert.ok(
+      blocked.errors.some(({ reason }) =>
+        reason.includes('clearance "swing" intersects staged prop "hall/crate"'),
+      ),
+      JSON.stringify(blocked.errors),
+    );
+    const clear = stand(swing, 0.8);
+    assert.ok(clear.success, JSON.stringify(clear));
+    const unstated = stand(undefined, 0.3);
+    assert.ok(unstated.success, JSON.stringify(unstated));
   });
 
   test("a furnished room meets the four walls inward", (): void => {

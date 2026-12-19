@@ -14,9 +14,9 @@ The `AutoMovieArchetypeEnvironment.create` path reaches only the genuine `AutoMo
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-Public SDK tests check the assembled environment's placement and refusal paths.
+Public SDK tests check the assembled environment's references, refusals and door clearances.
 
-`AutoMovieArchetypeEnvironment.create` promises one compiled environment from a list of placed entries, with each entry's anchors carried by its placement and each refusal named by its entry path. `AutoMovieArchetypeEnvironment.model.test.ts` "publishes an authored anchor under its entry, carried by the placement, and a stated prop as a runtime prop" checks an anchor 3 m and 4 m off by the entry offset under `block/top`, and "shares one compiled model across entries of equal declared sources" checks both entries staged with the first entry's single runtime model; `AutoMovieArchetypeEnvironment.passage.test.ts` "refuses … at its …" checks each refusal at the exact `entries.span.content.<field>` path.
+`AutoMovieArchetypeEnvironment.create` promises one compiled environment from a list of placed entries: an entry stands on the anchor it names, even one declared after it, a reference that cannot be met is refused at the entry that makes it, and every staged piece a door leaf meets in its swing is reported with the travel at which the leaf first touches it. `AutoMovieArchetypeEnvironment.create.test.ts` "places an entry on the anchor of one declared after it, and keeps the source order" checks the cup staged at `table/top` ahead of the table, "refuses an anchor no entry has, naming the anchors there are" checks `entries.cup.place.on` offering `table/top`, "refuses entries that stand on each other, naming the circle once" checks a single refusal for two entries placed on each other, "meets a crate in the leaf's swing exactly where the turned leaf first touches it" checks that the leaf turned to each reported exact travel touches its crate and is clear just before, the nearer angle first, and "reports no crate beyond the leaf's reach" checks that a crate past the leaf's width is not reported; `AutoMovieArchetypeEnvironment.model.test.ts` "shares one compiled model across entries of equal declared sources" checks both entries staged with one runtime model.
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.building
 
@@ -56,7 +56,7 @@ The `declareEnvironmentLift` path for `AutoMovieArchetypeEnvironment.lift` reach
 
 Public SDK tests check the lift's stops, doors and refusals.
 
-`AutoMovieArchetypeEnvironment.lift` promises an elevator that stops at numeric, tagged-height or named-sill stops with only the rest stop's doors open. `AutoMovieArchetypeEnvironmentLift.test.ts` checks it in "travels the whole rise, each middle landing at its fraction", "holds only the rest stop's doors open", "reads a tagged height stop as the bare height", "stops at a named sill on its shaft axis and refuses one off the axis by its distance" (a sill 0.2 m off +X refused at `stops.deck.at.anchor`), "refuses two stops closer than a doorway is high, naming the upper stop and the one below" (`stops.roof.at`), "refuses a gap under the car leaf's depth" and "refuses an impossible car and builds nothing".
+`AutoMovieArchetypeEnvironment.lift` promises an elevator that stops at numeric, tagged-height or named-sill stops with only the rest stop's doors open. `AutoMovieArchetypeEnvironmentLift.test.ts` checks it in "travels the whole rise, each middle landing at its fraction", "holds only the rest stop's doors open", "reads a tagged height stop as the bare height", "stops at a named sill on its shaft axis and refuses one off the axis by its distance" (a sill 0.2 m off +X refused at `stops.deck.at.anchor`), "refuses two stops closer than a doorway is high, naming the upper stop and the one below" (`stops.roof.at`), "refuses a gap under the car leaf's depth" and "refuses an impossible car and builds nothing" (a negative car `door` refused at its path).
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.passage
 
@@ -76,7 +76,7 @@ The `declareEnvironmentPassage` path for `AutoMovieArchetypeEnvironment.passage`
 
 Public SDK tests check each span form and each refused field.
 
-`AutoMovieArchetypeEnvironment.passage` promises a bridge, ramp or flight between two named landings that meets an opening square. `AutoMovieArchetypeEnvironment.passage.test.ts` "spans two landings as a deck, a slope or steps" checks each form, "takes one flight of 2 to AutoMovieArchetypeStairs.STEPS steps and refuses others with that range" checks the flight count, "refuses … at its …" refuses an unlevel bridge, a steep or slopeless ramp, level or miscounted stairs and a deck without width, thickness or headroom each at its own field, and "meets an opening square and refuses an oblique approach" refuses an approach degrees off square at `from`.
+`AutoMovieArchetypeEnvironment.passage` promises a bridge, ramp or flight between two named landings that meets an opening square. `AutoMovieArchetypeEnvironment.passage.test.ts` "spans two landings as a deck, a slope or steps" checks each form, "takes one flight of 2 to AutoMovieArchetypeStairs.STEPS steps and refuses others with that range" checks the flight count, "refuses a bridge between unlevel landings at its to", "refuses a ramp steeper than its maximum slope at its form.maximumSlope", "refuses stairs between level landings at its to", "refuses stairs of one step at its form.steps.count", "refuses a deck of no width at its width", "refuses a deck of no thickness at its form.thickness" and "refuses a deck of no headroom at its headroom" check each refusal at that one `entries.span.content` field, "fits an opening named as one and lands a plain anchor as it stands" checks both end forms, and "meets an opening square and refuses an oblique approach" refuses an approach degrees off square at `from`.
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.model
 
@@ -94,9 +94,9 @@ The `declareEnvironmentModel` path for `AutoMovieArchetypeEnvironment.model` onl
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-Public SDK tests check the model entry's anchors, sharing and refusal.
+Public SDK tests check the model entry's anchors, space, sharing and refusals.
 
-`AutoMovieArchetypeEnvironment.model` promises a model entry whose authored anchors and prop facts the compiler publishes, and refuses an anchor that scales. `AutoMovieArchetypeEnvironment.model.test.ts` "publishes an authored anchor under its entry, carried by the placement, and a stated prop as a runtime prop" checks the anchor at the entry offset plus its own and the runtime prop `site/block`, "shares one compiled model across entries of equal declared sources" checks one runtime model staged for two entries, and "refuses a scaled authored anchor by its path" checks the refusal.
+`AutoMovieArchetypeEnvironment.model` promises a model entry whose authored anchors, standable space and prop facts the compiler publishes where the entry stands, and refuses an anchor that scales. `AutoMovieArchetypeEnvironment.model.test.ts` "publishes an authored anchor under its entry, carried by the placement, and a stated prop as a runtime prop" checks the anchor at the entry offset plus its own and the runtime prop `site/block`, "stands a stated space with its entry, shifted and turned, and refuses one on a leaning frame" checks the walkable surface and its height anchor carried by the entry's staged frame and a space on a tilted entry refused, "shares one compiled model across entries of equal declared sources" checks one runtime model staged for two entries, and "refuses a scaled authored anchor by its path" checks the refusal.
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.terrain
 
@@ -116,7 +116,7 @@ The `declareEnvironmentTerrain` path for `AutoMovieArchetypeEnvironment.terrain`
 
 Public SDK tests check the terrain's ground, grading and planting.
 
-`AutoMovieArchetypeEnvironment.terrain` promises walkable ground shaped by its relief, holes, pads, paths and water, with trees planted inside their outlines. `AutoMovieArchetypeEnvironmentTerrain.test.ts` "stands a plane relief at its height plus its rise along X and Z" checks the ground height against the plane, "supports nothing inside a hole or a cut pad and the ground around both" checks the holes, "grades a pad at its height, with its shoulder and slope options changing the falloff" and "takes one in two where the author states no slope, and theirs where they do" check grading, "refuses more trees than the disk holds with the number that fits, and that number stands" checks tree capacity, and "refuses a lane and a pond that ask for different heights, naming both" checks a refusal.
+`AutoMovieArchetypeEnvironment.terrain` promises walkable ground shaped by its relief, holes, pads, paths and water, with trees planted inside their outlines. `AutoMovieArchetypeEnvironmentTerrain.test.ts` "stands a plane relief at its height plus its rise along X and Z" checks the ground height against the plane, "supports nothing inside a hole or a cut pad and the ground around both" checks the holes, "grades a pad at its height, with its shoulder and slope options changing the falloff" and "returns the ground one in two past the level half of a one-metre shoulder where the author states neither, and as they state where they do" check the graded heights, "refuses more trees than the disk holds with the number that fits, and that number stands" checks tree capacity, and "refuses a lane and a pond that ask for different heights, naming both" checks a refusal.
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.prop
 
@@ -134,9 +134,9 @@ The `createEnvironmentProp` path for `AutoMovieArchetypeEnvironmentFurnishing.pr
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
-Public SDK tests check the prop's anchors and support.
+Public SDK tests check the prop's anchors, placement claims and support.
 
-`AutoMovieArchetypeEnvironmentFurnishing.prop` promises a placed prop whose model affordances become anchors under its occurrence. `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` "a prop publishes each model affordance as an anchor under its occurrence and leaves unstated articulation null" checks those anchors and the null articulation, and `AutoMovieArchetypeEnvironment.support.test.ts` "leaves no stock interior or outdoor piece floating or sunk" stands a rock and a bench prop on terrain amenities without floating or sinking, while "hangs a mirror placed by a wall relation on that wall, and floats it 0.1 m off by coordinates" reports a mirror prop placed 0.1 m off the wall as floating.
+`AutoMovieArchetypeEnvironmentFurnishing.prop` promises a placed prop whose model affordances become anchors under its occurrence and whose stated placement the compiler holds other props to. `AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts` "a prop publishes each model affordance as an anchor under its occurrence and leaves unstated articulation null" checks those anchors and the runtime prop's null articulation, "a prop's stated placement keeps its clearance free of another prop, and without it the same stand is admitted" checks a crate in the `swing` clearance refused by name, the crate further off admitted, and the same stand admitted without the placement, and `AutoMovieArchetypeEnvironment.support.test.ts` "leaves no stock interior or outdoor piece floating or sunk" stands a rock and a bench prop on terrain amenities without floating or sinking, while "hangs a mirror placed by a wall relation on that wall, and floats it 0.1 m off by coordinates" reports a mirror prop placed 0.1 m off the wall as floating.
 
 # src/environments/AutoMovieArchetypeEnvironmentFurnishing.ts#AutoMovieArchetypeEnvironmentFurnishing.cafeKit
 
