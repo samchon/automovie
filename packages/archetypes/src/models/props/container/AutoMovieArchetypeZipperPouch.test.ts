@@ -14,6 +14,11 @@ describe("AutoMovieArchetypeZipperPouch", (): void => {
     const stem = archetypeExtent(pouch, "x", ["slider-stem"]);
     assert.ok(Math.abs(archetypeExtent(pouch, "x", ["stop--1"]).high - stem.low) <= 1e-12);
     assert.ok(Math.abs(archetypeExtent(pouch, "x", ["stop-1"]).low - (stem.high + travel)) <= 1e-12);
+    // The slider runs from the stem's foot, on the seam's top.
+    const at = zipper.frame.translation;
+    assert.ok(Math.abs(at.x - (stem.low + stem.high) / 2) <= 1e-12);
+    assert.ok(Math.abs(at.y - archetypeExtent(pouch, "y", ["slider-stem"]).low) <= 1e-12);
+    assert.ok(Math.abs(at.y - archetypeExtent(pouch, "y", ["seam-end-1"]).high) <= 1e-12);
   });
 
   test("closes the top between the seam ends with lips that open only once the stem's rear face has passed their far edge", (): void => {
