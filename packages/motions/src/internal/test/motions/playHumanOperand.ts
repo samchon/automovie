@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
 
 import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { checkMotionFeatureCase } from "../../../executable/cases/feature/checkMotionFeatureCase";
@@ -60,6 +61,30 @@ export namespace playHumanOperand {
           findings.push(`determinism: ${performer.id} differs between two plays at ${time} s`);
     });
     return findings;
+  }
+
+  /**
+   * Require each played case to keep its promises and each stated outcome to
+   * be as expected, judging all of them together so one failure hides no
+   * other.
+   *
+   * @param cases The cases to play, each judged by {@link feature}.
+   * @param stated Outcomes read off a film, each with the value it must have.
+   */
+  export function keeps(
+    cases: readonly IMotionFeatureCase[],
+    stated: Readonly<Record<string, readonly [actual: unknown, expected: unknown]>> = {},
+  ): void {
+    assert.deepEqual(
+      {
+        stated: Object.fromEntries(Object.entries(stated).map(([name, [actual]]) => [name, actual])),
+        played: Object.fromEntries(cases.map((played) => [played.name, feature(played)])),
+      },
+      {
+        stated: Object.fromEntries(Object.entries(stated).map(([name, [, expected]]) => [name, expected])),
+        played: Object.fromEntries(cases.map(({ name }) => [name, []])),
+      },
+    );
   }
 
   /**

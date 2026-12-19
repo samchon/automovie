@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanPartTravel,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
 import {
@@ -155,22 +154,4 @@ function own(subject: string, event: string): IMotionFeatureCase.IEvent {
   return { type: "event", subject, event, action: "keep" };
 }
 
-/**
- * Require each played case to keep its promises and each stated outcome to be
- * as expected, judging all of them together so one failure hides no other.
- */
-function keeps(
-  cases: readonly IMotionFeatureCase[],
-  stated: Readonly<Record<string, readonly [actual: unknown, expected: unknown]>> = {},
-): void {
-  assert.deepEqual(
-    {
-      stated: Object.fromEntries(Object.entries(stated).map(([name, [actual]]) => [name, actual])),
-      played: Object.fromEntries(cases.map((feature) => [feature.name, playHumanOperand.feature(feature)])),
-    },
-    {
-      stated: Object.fromEntries(Object.entries(stated).map(([name, [, expected]]) => [name, expected])),
-      played: Object.fromEntries(cases.map(({ name }) => [name, []])),
-    },
-  );
-}
+const { keeps } = playHumanOperand;
