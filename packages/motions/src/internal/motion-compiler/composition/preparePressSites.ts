@@ -600,7 +600,7 @@ function prepareDrives(
     const declared = reader.prop.affordances?.find(
       (item) => item.id === articulation,
     )?.travel;
-    if (typeof declared !== "number")
+    if (declared === undefined)
       return refuseHumanMotion({
         kind: "affordance",
         axis: `${path}.props.contacts[${assignment.index}].drive`,
