@@ -19,6 +19,7 @@ import { describe, test } from "vitest";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPerformance } from "../../../primitives/human/perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { requireArchetypeFixture } from "../../object-affordances/requireArchetypeFixture";
@@ -96,6 +97,43 @@ describe("prepareHumanThreadSleeve", async () => {
         AutoMovieCoreRigidTransform.prepareCompose(frame(t))(socket).position;
       const gap = (t: number): number => AutoMovieCoreVector3.distance(seat(t), collar(t));
       if (gap(film.end) <= AutoMovieCoreFilmTolerance.SITE) return [];
+      // The same seat read on the active posture, before any layer: the hand
+      // carries the jacket with the offset it had while held at 1 s.
+      const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+      const hand = (read: IAutoMovieResolvedBones): IAutoMovieRigidTransform => {
+        const bone = read[AutoMovieCoreBoneIndex.leftHand]!;
+        return { position: bone.worldPosition, rotation: bone.worldRotation };
+      };
+      const grip: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(
+        hand(bones(1)),
+      )(frame(1));
+      const planned = (t: number): { seat: IAutoMovieVector3; collar: IAutoMovieVector3 } => {
+        const read: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+          display(film.posture("a")(t)),
+        );
+        return {
+          seat: AutoMovieCoreRigidTransform.prepareCompose(
+            AutoMovieCoreRigidTransform.prepareCompose(hand(read))(grip),
+          )(socket).position,
+          collar: AutoMovieCoreVector3.add(
+            AutoMovieCoreVector3.prepareLerp(
+              read[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
+              read[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
+            )(0.5),
+            COAT_PARTNER_COLLAR,
+          ),
+        };
+      };
+      const window: number[] = Array.from({ length: 81 }, (_, i) => 1.5 + i * 0.01);
+      const best: number = window.reduce((a, t) => {
+        const p = planned(t);
+        const q = planned(a);
+        return AutoMovieCoreVector3.distance(p.seat, p.collar) < AutoMovieCoreVector3.distance(q.seat, q.collar) ? t : a;
+      });
+      const plannedAt = planned(best);
+      const shownGrip: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(
+        hand(bones(best)),
+      )(frame(best));
       const samples: number[] = Array.from({ length: 401 }, (_, i) => (film.end * i) / 400);
       const nearest: number = samples.reduce((best, t) => (gap(t) < gap(best) ? t : best));
       return [
@@ -105,6 +143,10 @@ describe("prepareHumanThreadSleeve", async () => {
           `; at nearest turned ${(AutoMovieCoreQuaternion.angle(AutoMovieCoreRigidTransform.prepareCompose(frame(nearest))(socket).rotation, AutoMovieCoreQuaternion.identity()) * 180 / Math.PI).toFixed(1)} deg` +
           `; socket - collar ${JSON.stringify(AutoMovieCoreVector3.subtract(seat(film.end), collar(film.end)))}, yaw ${film.posture("a")(film.end).yaw}` +
           `; socket turned ${(AutoMovieCoreQuaternion.angle(AutoMovieCoreRigidTransform.prepareCompose(frame(film.end))(socket).rotation, AutoMovieCoreQuaternion.identity()) * 180 / Math.PI).toFixed(1)} deg from the collar`,
+        `  on the active posture the seat comes nearest the collar at ${best.toFixed(2)} s: ${(AutoMovieCoreVector3.distance(plannedAt.seat, plannedAt.collar) * 1000).toFixed(1)} mm; ` +
+          `displayed hand ${(AutoMovieCoreVector3.distance(hand(bones(best)).position, hand(body.poseResolution.resolveMap(display(film.posture("a")(best)))).position) * 1000).toFixed(1)} mm from the posture's hand; ` +
+          `grip offset drift ${(AutoMovieCoreVector3.distance(shownGrip.position, grip.position) * 1000).toFixed(1)} mm; ` +
+          `released seat vs earlier collars: ${Array.from({ length: 21 }, (_, i) => (best * i) / 20).map((t) => `${t.toFixed(2)}:${(AutoMovieCoreVector3.distance(plannedAt.seat, planned(t).collar) * 1000).toFixed(0)}`).join(" ")}`,
         ...(played.warnings ?? []).map((warning) => `  warning ${warning.axis}: ${warning.reason}`),
       ];
     });
