@@ -381,6 +381,14 @@ function prepareRows(
     ({ chain }: IChained): ReturnType<typeof prepareHumanGripFrames> =>
       prepareHumanGripFrames(body, chain.bones),
   );
+  // The joint each digit's first phalanx turns about, in the rest hand's
+  // frame; none for the first digit to close, which never waits for another.
+  const knuckles: (IAutoMovieVector3 | undefined)[] = chained.map(
+    ({ chain }: IChained, place: number): IAutoMovieVector3 | undefined =>
+      place === 0
+        ? undefined
+        : solids[place]!.frames({})[AutoMovieCoreBoneIndex[chain.bones[0]!]]!.worldPosition,
+  );
   return chained.map(({ digit, chain }: IChained, place: number): IRow => {
     const last: IChained | undefined = chained[place - 1];
     const previous: IAutoMovieCurlChainUntilContact.IChain | undefined =
@@ -410,7 +418,7 @@ function prepareRows(
         const radius: number = later.chain.radii[0]! -
           (at === 0 && ahead !== undefined ? ahead.depth : 0);
         return radius > 0
-          ? [knuckleOf(later.chain, solids[place + 1 + at]!, radius)]
+          ? [knuckleOf(later.chain, knuckles[place + 1 + at]!, radius)]
           : [];
       });
     const curl: Curl = prepareCurl(body, chain);
@@ -608,7 +616,7 @@ function prepareCurl(
  */
 function knuckleOf(
   chain: IAutoMovieCurlChainUntilContact.IChain,
-  solid: ReturnType<typeof prepareHumanGripFrames>,
+  position: IAutoMovieVector3,
   radius: number,
 ): IAutoMovieCurlChainUntilContact.ICollider {
   return {
@@ -623,7 +631,7 @@ function knuckleOf(
       radius,
     },
     frame: {
-      position: solid.frames({})[AutoMovieCoreBoneIndex[chain.bones[0]!]]!.worldPosition,
+      position,
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
   };
