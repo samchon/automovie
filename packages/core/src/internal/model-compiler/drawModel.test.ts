@@ -38,7 +38,41 @@ const ROPE: IAutoMovieModelDraw<"length" | "reach" | "separation"> = {
   ],
 };
 
+/** A pane whose breaking energy only the author may give, above zero. */
+const PANE: IAutoMovieModelDraw<"width" | "fracture"> = {
+  family: "pane",
+  units: { width: "m", fracture: "J" },
+  bands: { width: band(0.4, 1.2) },
+  limits: {
+    fracture: { minimum: 0, maximum: null, open: "minimum", unit: "J", source: "test" },
+  },
+};
+
 describe("drawModel", () => {
+  it("admits a limited author value under its own name and never draws it", () => {
+    for (const seed of SEEDS.slice(0, 20)) {
+      const absent = drawModel({ ...PANE, seed });
+      assert.ok(absent.success, `seed ${seed}`);
+      assert.equal(Object.hasOwn(absent.value.values, "fracture"), false);
+      const given = drawModel({ ...PANE, seed, fixed: { fracture: 2.5 } });
+      assert.ok(given.success, `seed ${seed}`);
+      assert.equal(given.value.values.fracture, 2.5);
+    }
+    for (const fracture of [0, -1]) {
+      const refused = drawModel({ ...PANE, fixed: { fracture } });
+      assert.ok(!refused.success);
+      assert.deepEqual(refused.errors.map(({ axis }) => axis), ["fracture"]);
+      assert.deepEqual(refused.errors[0]!.feasible, {
+        kind: "range", minimum: 0, maximum: null, unit: "J", open: "minimum",
+      });
+    }
+  });
+
+  it("refuses a limit that disagrees with the declared unit or a band of the same dimension", () => {
+    assert.throws(() => drawModel({ ...PANE, units: { width: "m", fracture: "N" } }));
+    assert.throws(() => drawModel({ ...PANE, bands: { ...PANE.bands, fracture: band(1, 2) } }));
+  });
+
   it("meets rows that share dimensions for every seed", () => {
     for (const seed of SEEDS) {
       const result = drawModel({ ...ROPE, seed });
