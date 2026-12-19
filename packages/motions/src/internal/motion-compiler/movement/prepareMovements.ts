@@ -10,6 +10,7 @@ import { prepareGroupMovement } from "./group/prepareGroupMovement";
 import { prepareEntityMovement } from "./prepareEntityMovement";
 import { prepareLeggedMovement } from "./prepareLeggedMovement";
 import { refuseMovement } from "./refuseMovement";
+import { prepareRigidMovement } from "./rigid/prepareRigidMovement";
 
 /**
  * Prepare the movements of one compiled program.
@@ -50,6 +51,8 @@ export function prepareMovements(): PrepareMovement {
         return prepareLeggedMovement(movement);
       case "group":
         return prepareGroupMovement(movement, prepare);
+      case "rigid":
+        return prepareRigidMovement(movement);
       case "clothFollow":
         // The performance solves followed cloth from its wearer's displayed
         // bones; a film binds it to its prop's soft body before this service.
@@ -73,7 +76,6 @@ export function prepareMovements(): PrepareMovement {
       case "line":
       case "mate":
       case "recurring":
-      case "rigid":
       case "surface":
       case "vehicle":
       default:
