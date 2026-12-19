@@ -29,7 +29,7 @@ export function prepareObstacleBlocking(
     )
     .map(
       (obstacle: IAutoMovieMotionHumanObstacle): IHumanObstacleSolid => ({
-        enters: prepareHumanObstacleEntry(obstacle.footprint),
+        enters: prepareHumanObstacleEntry(obstacle.footprint, need.breadth),
         judged:
           obstacle.bottom > 0
             ? (
