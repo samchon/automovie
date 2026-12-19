@@ -10,5 +10,4 @@ AutoMovieMotionHumanPerformance.prototype.prop returns the compiled playback's p
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-
-AutoMovieMotionHumanPerformance.prototype.prop declares reading a placed prop's displayed frame at a film second. The public SDK feature cases for apparatus, floor, handling and street props in packages/motions/src/executable/cases/feature/ read their prop frames through performance.prop() while the harness checks contact and clearance verdicts.
+AutoMovieMotionHumanPerformance.prototype.prop returns a placed prop's world frame reader at film seconds. The public SDK tests 'returns a placed prop's rest frame, attachments, articulated state and named sites' and 'reads a launched prop's flight, ball play, hit record and fracture plan' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts verify a marker's rest frame, a held ball's finite frame and the flying ball matching its flight frame.

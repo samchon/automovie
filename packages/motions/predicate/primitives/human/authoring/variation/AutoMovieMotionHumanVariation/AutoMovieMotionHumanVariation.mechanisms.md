@@ -10,4 +10,4 @@ AutoMovieMotionHumanVariation.mechanisms clones the authored mechanism table onl
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.mechanisms declares: Returns fresh copies of the generic skill mechanisms and reaction ranges by structuredClone of src/internal/seeded-variation/HUMAN_VARIATION_MECHANISMS.ts#HUMAN_VARIATION_MECHANISMS. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanVariation.mechanisms returns fresh copies of the generic skill mechanism ranges and reaction bands. The public SDK test 'returns isolated copies of every generic mechanism range and reaction band' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts verifies every mechanism key, unit, source and axis metadata, every reaction sense band, and that mutating one copy leaves the next call unchanged.

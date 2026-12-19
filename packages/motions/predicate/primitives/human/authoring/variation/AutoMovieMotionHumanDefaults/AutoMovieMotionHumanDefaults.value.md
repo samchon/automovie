@@ -10,4 +10,4 @@ AutoMovieMotionHumanDefaults.value calls compiler-shared defaultsValue, which se
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanDefaults.value declares: Reads one default for the occurrence through src/internal/defaults/defaultsValue.ts#defaultsValue, returning the value and its use record for the key from HUMAN_DEFAULT_ENTRIES. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanDefaults.value reads one default for an occurrence and reports its use record. The public SDK test 'scales body and load defaults and reports the derivation' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanDefaults.test.ts verifies that body-scaled defaults scale with stature, unscaled defaults ignore load, and the use record reports derivation and override state; the override test reads the overridden value and cited source through the same function.

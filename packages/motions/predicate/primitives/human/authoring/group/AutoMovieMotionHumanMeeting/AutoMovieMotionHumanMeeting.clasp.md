@@ -10,4 +10,4 @@ It calls no helper; it builds the literal `handClose` props and selects the part
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanMeeting.clasp` keeps its promise: Motion primitive. It declares one hand closing round a partner's same-side hand as a `handClose` operation; the Motion compiler fits the closed fingers to the partner's palm. No valid SDK test in the checkout currently exercises this function's own promise; it remains a reported test blocker.
+AutoMovieMotionHumanMeeting.clasp closes a hand on the partner's same-side palm as a handClose operation. The public SDK tests 'closes the named hand on the partner's same-side palm and compiles as a handClose part' and 'meeting clasp closes the hand on the partner's same-side palm' in packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.test.ts verify the palm target for each side, the operation type and compiled preparation.

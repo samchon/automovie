@@ -10,4 +10,4 @@ AutoMovieMotionHumanPhases.pause delegates to readHumanPhasePause, a constant ta
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPhases.pause declares: Returns the named pause seconds none, brief, beat or long from src/internal/phase-clock/readHumanPhasePause.ts#readHumanPhasePause by selecting the cited HUMAN_TIMING_PAUSES value. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+AutoMovieMotionHumanPhases.pause returns the named none, brief, beat or long pause seconds. The public SDK test 'reads the elapsed span between named instants and the named pauses' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts verifies none is zero, every pause is finite and nonnegative, the order is strictly increasing and the lookup is repeatable.

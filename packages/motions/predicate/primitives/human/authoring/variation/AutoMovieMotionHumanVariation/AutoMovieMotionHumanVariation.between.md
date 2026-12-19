@@ -10,4 +10,4 @@ AutoMovieMotionHumanVariation.between constructs the literal between declaration
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.between declares: Returns an IAutoMovieMotionHumanQuantityBetween declaration { type: "between", ...props } or draws the occurrence value between authored bounds through src/internal/motion-compiler/variation/varyBetween.ts#varyBetween. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanVariation.between declares a ranged quantity declaration or draws a seeded value between authored bounds. The public SDK test 'draws a bounded quantity evenly between its bounds and refuses inverted bounds' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts verifies that the settled value lies within its bounds, repeats deterministically with its report use, and refuses inverted bounds.

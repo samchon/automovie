@@ -10,4 +10,4 @@ AutoMovieMotionHumanDominance.other is a two-branch label switch with no helper 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanDominance.other declares: Returns the contralateral side label for the supplied handedness, left for right and right for left; the Motion compiler performs any mirrored motion. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+AutoMovieMotionHumanDominance.other returns the contralateral side for a supplied handedness. The public SDK test 'returns the contralateral side and restores the original when applied twice' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanDominance.test.ts verifies that right becomes left, left becomes right, and applying the function twice restores the original side.

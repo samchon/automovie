@@ -10,4 +10,4 @@ AutoMovieMotionHumanPerformance.prototype.propAttachments reads the compiled pla
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPerformance.prototype.propAttachments declares: Motion playback reader. Returns the settled bone-attachment spans for a prop from this.playback.propAttachments(subject). No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanPerformance.prototype.propAttachments returns a prop's non-overlapping settled bone-attachment spans in film order. The public SDK test 'returns a placed prop's rest frame, attachments, articulated state and named sites' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts verifies the held ball's spans are nonempty, ordered by time end and include the performer's right-hand bone.

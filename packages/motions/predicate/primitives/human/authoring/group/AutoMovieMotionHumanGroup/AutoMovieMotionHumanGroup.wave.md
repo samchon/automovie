@@ -10,4 +10,4 @@ AutoMovieMotionHumanGroup.wave delegates to groupWave, which maps each member to
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanGroup.wave declares: Returns one passing cue declaration per member from src/internal/group/groupWave.ts#groupWave using the authored direction, start, cited 12 m/s speed and 9 m width; the compiler places the cues. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanGroup.wave places each seated member's wave rise, peak and down times from the front, direction, start, speed and width. The public SDK test 'places each member's wave rise, peak and down time from the front, direction, start, speed and width' in packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.test.ts verifies member cue tracks and arrival order; the group performance tests resolve their rise instants through the public performance.

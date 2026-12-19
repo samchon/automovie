@@ -10,4 +10,4 @@ AutoMovieMotionHumanGroup.borne calls humanCarriedBorne, which uses declareHuman
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanGroup.borne declares: Prepares the carried performer through src/internal/assisted-transitions/humanCarriedBorne.ts#humanCarriedBorne, declaring the carried role on the shared bearer clock for the Motion compiler. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanGroup.borne prepares the carried role on the bearer's shared clock. The public SDK test 'prepares the carried role on the shared bearer clock' in packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.test.ts compiles the carried role and currently receives the compiler finding 'the compiler has no service for bearPerson yet' at groups[0][0].

@@ -10,4 +10,4 @@ AutoMovieMotionHumanPhases.preparePaced forwards the callback unchanged to AutoM
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPhases.preparePaced declares: Binds the template's prepare callback to the Motion compiler's pacing service through src/compiler/AutoMovieMotionTimingCompiler.ts#AutoMovieMotionTimingCompiler.paced and returns the occurrence result. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanPhases.preparePaced binds an occurrence's tempo and pacing scale to a template callback. The public SDK test 'scales prepared seconds by the occurrence tempo and returns the callback refusal' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts verifies the callback receives the context and tempo, scales authored seconds by the tempo, and returns a callback refusal unchanged.

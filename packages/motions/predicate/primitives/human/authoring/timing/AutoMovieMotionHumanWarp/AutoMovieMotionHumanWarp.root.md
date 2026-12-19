@@ -10,4 +10,4 @@ AutoMovieMotionHumanWarp.root either constructs the literal root warp declaratio
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanWarp.root declares: Returns an IAutoMovieMotionHumanPartWarpRoot declaration { type: "warpRoot", props } or prepares it through src/internal/motion-compiler/path/prepareWarpRoot.ts#prepareWarpRoot over the parts beneath the context. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanWarp.root declares or prepares a root warp that lands the root on its target over the authored window. The public SDK test 'declares and prepares a root warp that lands the root on its target over the window' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanWarp.test.ts verifies the declaration, root travel toward the target and the prepared end position.

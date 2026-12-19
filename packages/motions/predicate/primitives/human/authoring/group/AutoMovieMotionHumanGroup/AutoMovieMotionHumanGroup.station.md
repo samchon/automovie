@@ -10,4 +10,4 @@ AutoMovieMotionHumanGroup.station calls groupStation, which selects the group or
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanGroup.station declares: Returns the member station declaration or a parameter refusal from src/internal/group/groupStation.ts#groupStation for the named exploration formation; the Motion compiler places the member. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanGroup.station resolves one member's station or refuses a group with no formation. The public SDK test 'names a member's station or refuses a group with no formation' in packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.test.ts verifies the formation path refusal, slot, end, dressed bound range in metres and an overriding formation.

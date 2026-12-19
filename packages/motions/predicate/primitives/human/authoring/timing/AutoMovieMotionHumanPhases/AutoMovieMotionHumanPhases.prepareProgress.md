@@ -10,4 +10,4 @@ AutoMovieMotionHumanPhases.prepareProgress delegates directly to AutoMovieMotion
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPhases.prepareProgress declares: Prepares a scalar span progress reader through src/compiler/AutoMovieMotionTimingCompiler.ts#AutoMovieMotionTimingCompiler.progress for the authored ends and profile; the Motion compiler returns the progress function or coincidence refusal. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanPhases.prepareProgress prepares a clamped scalar progress reader with linear or minimum-jerk shape between two ends. The public SDK test 'reads scalar progress clamped at the ends with linear and minimum-jerk profiles' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts verifies both profiles, end clamping, reversed direction, symmetry and refusal of equal ends at the to path.

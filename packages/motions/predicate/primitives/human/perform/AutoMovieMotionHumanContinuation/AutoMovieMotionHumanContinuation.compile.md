@@ -10,4 +10,4 @@ AutoMovieMotionHumanContinuation.compile dispatches to the public compiler film 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanContinuation.compile declares: Compiles a replacement continuation on the prepared film through src/compiler/AutoMovieMotionCompiler.ts#AutoMovieMotionCompiler.film(input).continue with the saved source second, retained outer groups and suffix composition, returning the compiler outcome. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanContinuation.compile rebuilds a take with a replacement after complete leading action groups. The public SDK tests 'keeps every source frame before the join and plays the replacement after it' and 'refuses a join without a head, a tail, a replacement or a valid saved second and keeps the source' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanContinuation.test.ts verify the join second, retained prefix poses, replacement schedule and refusals at the retainedParts, sourceTime and suffix paths while the source reader remains available.

@@ -10,5 +10,4 @@ AutoMovieMotionHumanPerformance.prototype.pose returns the compiled playback's p
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-
-AutoMovieMotionHumanPerformance.prototype.pose declares reading a performer's displayed whole-body pose at a film second. The public SDK test in test/src/fixtures/e2e-template-sdk/test_sdk_motion_run.ts and the feature harness checkMotionFeatureCase.test.ts read displayed poses through it and check the shared joint-range, clearance and continuity verdicts.
+AutoMovieMotionHumanPerformance.prototype.pose returns a performer's displayed canonical pose reader at film seconds. The public SDK test 'reads a performer's pose, bones, posture, segments and overlays from the placed film' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts verifies the cached reader, skeleton identity, non-null root and repeated deep equality at a film second.

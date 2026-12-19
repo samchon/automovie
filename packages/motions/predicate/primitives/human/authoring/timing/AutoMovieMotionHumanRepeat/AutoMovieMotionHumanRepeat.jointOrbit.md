@@ -10,4 +10,4 @@ AutoMovieMotionHumanRepeat.jointOrbit constructs only the literal orbit stroke d
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanRepeat.jointOrbit declares: Returns the IAutoMovieMotionHumanRepeatOrbit declaration { type: "orbit", ...props } carrying the caller's bone names and signed clinical shares; the Motion compiler repeats the orbit. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+AutoMovieMotionHumanRepeat.jointOrbit returns an orbit stroke declaration carrying the nominated bones and signed flexion and abduction shares. The public SDK test 'declares a joint orbit and repeats it as clinical joint motion when compiled' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanRepeat.test.ts checks the orbit declaration and its compilation as clinical joint motion, and the repeat preparation currently returns the finding 'effector: a orbit stroke needs the point that strokes' for that orbit stroke.

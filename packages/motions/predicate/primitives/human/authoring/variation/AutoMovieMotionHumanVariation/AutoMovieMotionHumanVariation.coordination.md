@@ -10,4 +10,4 @@ AutoMovieMotionHumanVariation.coordination builds the literal query or dispatche
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.coordination declares: Declares a chain coordination query { type: "coordination", props } or binds it through src/compiler/AutoMovieMotionVariationCompiler.ts#AutoMovieMotionVariationCompiler.compile for the occurrence's skill. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanVariation.coordination declares a chain coordination query or binds its settled value for an occurrence's skill and discipline. The public SDK test 'binds and declares chain coordination from skill and discipline mechanisms, refusing invalid chains' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts verifies skill- and discipline-driven coordination, deterministic replay, and refusal of invalid chains.

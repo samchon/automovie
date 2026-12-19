@@ -28,4 +28,15 @@ describe("AutoMovieMotionHumanDominance", () => {
     assert.equal(AutoMovieMotionHumanDominance.hand(partner), "left");
     assert.equal(AutoMovieMotionHumanDominance.foot(partner), "right");
   });
+
+  test("returns the contralateral side and restores the original when applied twice", () => {
+    for (const [side, opposite] of [
+      ["left", "right"],
+      ["right", "left"],
+    ] as const) {
+      assert.equal(AutoMovieMotionHumanDominance.other(side), opposite);
+      assert.equal(AutoMovieMotionHumanDominance.other(opposite), side);
+      assert.equal(AutoMovieMotionHumanDominance.other(side), AutoMovieMotionHumanDominance.other(side));
+    }
+  });
 });

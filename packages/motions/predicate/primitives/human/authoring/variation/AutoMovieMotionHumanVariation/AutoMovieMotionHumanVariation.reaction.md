@@ -10,4 +10,4 @@ AutoMovieMotionHumanVariation.reaction builds the literal latency declaration or
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.reaction declares: Returns an IAutoMovieMotionHumanQuantityReaction declaration { type: "latency", ...props } or settles the reaction latency through src/internal/motion-compiler/variation/varyReaction.ts#varyReaction for the occurrence. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+AutoMovieMotionHumanVariation.reaction declares a latency quantity declaration or settles a seeded reaction for its sense and stimulus. The public SDK test 'reads a seeded reaction for its sense and stimulus and reports the selected mechanism' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts verifies sense- and stimulus-dependent latency, reproducible selection and the reported mechanism use.

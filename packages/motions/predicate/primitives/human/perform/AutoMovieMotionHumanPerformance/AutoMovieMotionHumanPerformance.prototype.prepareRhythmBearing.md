@@ -10,4 +10,4 @@ AutoMovieMotionHumanPerformance.prototype.prepareRhythmBearing delegates to the 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPerformance.prototype.prepareRhythmBearing declares: Motion playback reader. Returns the rhythm bearing reader of upper-body support and prop custody for the named person from this.playback.prepareRhythmBearing(subject). No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanPerformance.prototype.prepareRhythmBearing returns the upper-body support and prop-custody reader for a named person. The public SDK test 'returns the rhythm bearing of held custody and prepares target aims' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts verifies both hands report custody for left and right held props, the trunk reports no seat or chest support, and repeat reads agree.

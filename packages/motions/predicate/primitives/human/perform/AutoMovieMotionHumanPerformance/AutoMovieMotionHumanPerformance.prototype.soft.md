@@ -10,4 +10,4 @@ AutoMovieMotionHumanPerformance.prototype.soft forwards to the compiled playback
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPerformance.prototype.soft declares: Motion playback reader. Returns the named soft prop's particle-position reader result from this.playback.soft(subject). No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanPerformance.prototype.soft returns a soft prop's solved particle-position reader by film seconds. The public SDK test 'solves soft particle positions, named rims and gripping hand loads' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts verifies a hand-anchored indexed cloth returns twelve finite world coordinates at rest and later seconds and that the state changes over time.

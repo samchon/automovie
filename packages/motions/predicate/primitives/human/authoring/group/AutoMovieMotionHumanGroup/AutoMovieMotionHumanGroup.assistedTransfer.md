@@ -10,4 +10,4 @@ AutoMovieMotionHumanGroup.assistedTransfer calls assistedTransferMutual, which c
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanGroup.assistedTransfer declares: Returns the mutual role declaration from src/internal/assisted-transitions/assistedTransferMutual.ts#assistedTransferMutual naming helper and helped roles and their assistedTransferBody act. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanGroup.assistedTransfer declares the mutual helper and helped roles and their partner assignment on one shared action. The public SDK test 'assigns the helper and helped roles to each other's partner on one shared action' in packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.test.ts verifies roles, shared action name, role parameters, partner mapping and fresh instances per call.

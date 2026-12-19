@@ -10,4 +10,4 @@ AutoMovieMotionHumanEvaluator.prepareSample calls evaluatorPrepareSample, which 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanEvaluator.prepareSample declares: Motion playback reader. Returns the prepared sample reader from src/internal/evaluator/evaluatorPrepareSample.ts#evaluatorPrepareSample for the body, compiled motion and still flag, exposing posture and closed goals at action seconds. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanEvaluator.prepareSample returns a sample reader exposing a prepared motion's posture and closed goals at an action second. The public SDK test 'returns the posture and closed goals of a prepared motion at an action second' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanEvaluator.prepareSample.test.ts compiles a brace motion and verifies the posture, slot-zero closed goals, plants, seeds, weight and repeatable reads with the still flag both true and false.

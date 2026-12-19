@@ -10,4 +10,4 @@ AutoMovieMotionHumanPerformance.prototype.softLoad delegates to the compiled pla
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPerformance.prototype.softLoad declares: Motion playback reader. Returns the reader of force a soft prop exerts on a gripping hand from this.playback.softLoad(subject, person, side). No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanPerformance.prototype.softLoad returns the world-frame force on a gripping hand from a solved soft prop. The public SDK test 'solves soft particle positions, named rims and gripping hand loads' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts verifies the right hand reports a finite nonzero vertical bearing force from the anchored cloth and the unengaged left hand reports the zero vector.

@@ -10,4 +10,4 @@ AutoMovieMotionHumanCut.phase delegates to defineHumanPhaseCut, which copies par
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanCut.phase declares: Returns a phase-cut row through src/internal/action-cuts/defineHumanPhaseCut.ts#defineHumanPhaseCut with the authored target, marker, window, blend and keep values and defaults; the Motion compiler resolves cuts. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanCut.phase builds a phase cut with its default marker, blend and keep behavior while admitting authored overrides. The public SDK test 'builds a phase cut with its default marker, blend and keep, admitting overrides' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanCut.test.ts verifies defaults, kind tagging and overrides on the returned cut.

@@ -10,4 +10,4 @@ AutoMovieMotionHumanPerformance.prototype.simulations forwards to the compiled p
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPerformance.prototype.simulations declares: Motion playback reader. Returns the windows baked into the film in bake order from this.playback.simulations(). No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanPerformance.prototype.simulations returns the windows baked into the performance in bake order. The public SDK test 'bakes a kinematic simulation window and reports it from simulations' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts verifies the baked performance reports the asked window and mode, the original performance reports no baked windows and a refused bake reports none.

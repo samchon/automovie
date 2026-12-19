@@ -10,4 +10,4 @@ AutoMovieMotionHumanVariation.submovements delegates directly to the Motion comp
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.submovements declares: Splits an aimed movement into submovements at the occurrence's skill through src/internal/motion-compiler/variation/varySubmovements.ts#varySubmovements and returns the compiler's movement or refusal. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanVariation.submovements splits an aimed movement into ordered submovements at the occurrence's skill. The public SDK test 'splits an aimed movement into ordered submovements that start at zero, end at one and refuse invalid inputs' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts verifies ordered boundaries starting at zero and ending at one, deterministic replay and refusals of invalid inputs.

@@ -10,4 +10,4 @@ AutoMovieMotionHumanCut.row calls defineHumanCutRow, which translates window and
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanCut.row declares: Returns an interrupt row through src/internal/action-cuts/defineHumanCutRow.ts#defineHumanCutRow, resolving named windows from HUMAN_CUT_WINDOWS and named blends from the defaults table while preserving authored values. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanCut.row resolves one cut row's named window and blend while preserving authored overrides. The public SDK test 'resolves a named window and blend in a row while keeping authored overrides' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanCut.test.ts verifies default resolution and that explicit window or blend values remain as authored.

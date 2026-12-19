@@ -10,4 +10,4 @@ AutoMovieMotionHumanPhases.beatSequence uses declareHumanBeatSequence to name be
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPhases.beatSequence declares: Returns a declared IAutoMovieMotionHumanPhases.IBeatSequenceTiming from src/internal/beat-clock/declareHumanBeatSequence.ts#declareHumanBeatSequence or prepares the timed sequence through The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+AutoMovieMotionHumanPhases.beatSequence declares and prepares a beat sequence timing with fixed beat and hold times. The public SDK test 'declares and prepares beat sequences with fixed beat and hold times' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts verifies the sequence timing declaration and that the prepared clock keeps each beat and hold at its authored second.

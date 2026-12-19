@@ -10,5 +10,4 @@ AutoMovieMotionHumanPerformance.prototype.bones forwards the subject to the comp
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-
-AutoMovieMotionHumanPerformance.prototype.bones declares reading the displayed bones of a performer at a film second. The public SDK test in packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts ("records both feet and the seat's witness at the knockdown landing") reads the displayed feet and seat witnesses through this reader, and the feature harness checkMotionFeatureCase.test.ts reads the same published pose data for its shared verdicts.
+AutoMovieMotionHumanPerformance.prototype.bones returns the compiled playback's world-bone reader for a named person at film seconds. The public SDK test 'reads a performer's pose, bones, posture, segments and overlays from the placed film' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts verifies the cached reader, a resolved left-foot bone with finite world height and repeated deep equality; the reaction test also reads foot and seat witnesses through it.

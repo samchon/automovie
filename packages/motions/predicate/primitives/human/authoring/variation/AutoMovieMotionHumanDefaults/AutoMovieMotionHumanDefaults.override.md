@@ -10,4 +10,4 @@ AutoMovieMotionHumanDefaults.override emits the literal defaults part for compos
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanDefaults.override declares: Returns an IAutoMovieMotionHumanPartDefaults declaration { type: "defaults", props } or prepares the override part through src/internal/motion-compiler/occurrence/prepareDefaults.ts#prepareDefaults, reporting every finding. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanDefaults.override declares the defaults operand or prepares cited overrides for an occurrence. The public SDK tests 'applies the latest override part over scaling and reports its citation' and 'declares overrides as a compiler operand and refuses malformed overrides' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanDefaults.test.ts verify that the latest override wins with a cited source and that unknown keys, blank citations, nonfinite values, mistyped values, out-of-range values and duplicate keys are refused at their paths.

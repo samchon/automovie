@@ -10,4 +10,4 @@ AutoMovieMotionHumanRepeat.start delegates directly to the compiler's readRepeat
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanRepeat.start declares: Reads the stroke's first point or frame through src/internal/motion-compiler/timing/readRepeatStart.ts#readRepeatStart for the authored repeated stroke; the Motion compiler supplies the frame or the parameter refusal. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanRepeat.start reads the first point or frame where a repeated stroke begins. The public SDK test 'reports where each repeated stroke starts and refuses a stroke that starts where the hand already is' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanRepeat.test.ts verifies start readings for between, slide, pivot and trace strokes and the refusal when a stroke starts at the hand's existing place.

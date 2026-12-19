@@ -10,4 +10,4 @@ AutoMovieMotionHumanPhases.of delegates to the phase-clock timing engine: declar
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPhases.of declares: Returns a reach sequence timing declaration from src/internal/phase-clock/declareHumanReachPhases.ts#declareHumanReachPhases or prepares the timed clock through src/internal/phase-clock/prepareAuthoredHumanPhase.ts#prepareAuthoredHumanPhase for the Motion No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanPhases.of declares a reach sequence timing and prepares its delay, approach, hold and release clock. The public SDK test 'declares and prepares one reach with delay, hold and release on one clock' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts verifies the declaration, the prepared event times and end, the occurrence-bound result, and refusals at spec.approach, spec and duplicate name paths.

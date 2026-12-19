@@ -10,4 +10,4 @@ AutoMovieMotionHumanPerformance.prototype.play forwards the ball subject to the 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPerformance.prototype.play declares: Motion playback reader. Returns the named ball's holds, launches and contacts from this.playback.play(subject). No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanPerformance.prototype.play returns a ball's holds, launches and contacts in film order. The public SDK test 'reads a launched prop's flight, ball play, hit record and fracture plan' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts verifies the ball play identity, a launch event, a prop contact event and an empty event list for a ball that is never held or launched.

@@ -10,4 +10,4 @@ AutoMovieMotionHumanPerformance.prototype.fracture delegates to the compiled pla
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPerformance.prototype.fracture declares: Motion playback reader. Stages a recorded hit's replacement through this.playback.fracture(request), returning the compiler-prepared replacement plan or null. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanPerformance.prototype.fracture stages a breakaway replacement plan from a recorded hit and budget. The public SDK test 'reads a launched prop's flight, ball play, hit record and fracture plan' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts verifies the plan contact at the hit second, null before the hit, placed fragments and remainder at and after it, and null for an intact budget or missing hit.

@@ -10,4 +10,4 @@ AutoMovieMotionHumanCut.blend calls readHumanCutBlendSeconds, a direct lookup in
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanCut.blend declares: Returns the named blend's default seconds through src/internal/action-cuts/readHumanCutBlendSeconds.ts#readHumanCutBlendSeconds, which selects the cut.<name> value from HUMAN_DEFAULT_ENTRIES. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+AutoMovieMotionHumanCut.blend orders named blend preferences from reflex through ordinary to deliberate and returns each blend's default seconds. The public SDK test 'orders named blends from reflex to deliberate and reads each default' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanCut.test.ts verifies the ordered names, the explicit blend defaults and the lookup for a named blend.

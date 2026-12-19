@@ -10,4 +10,4 @@ AutoMovieMotionHumanPerformance.prototype.softRim returns the compiled playback'
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPerformance.prototype.softRim declares: Motion playback reader. Returns the named opening rim's particle reader from this.playback.softRim(subject, name). No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanPerformance.prototype.softRim samples a named material rim's world positions in cyclic particle order. The public SDK test 'solves soft particle positions, named rims and gripping hand loads' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts verifies the hem rim returns its four vertices matching the soft particle positions and that an unknown rim is refused at the rim axis with a null frame.

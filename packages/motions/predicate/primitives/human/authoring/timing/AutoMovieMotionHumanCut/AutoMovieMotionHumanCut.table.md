@@ -10,4 +10,4 @@ AutoMovieMotionHumanCut.table delegates to defineHumanCuts and defineHumanCutRow
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanCut.table declares: Groups authored cut rows by target into an action-law interrupts table through src/internal/action-cuts/defineHumanCuts.ts#defineHumanCuts and its defineHumanCutRow helper. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+AutoMovieMotionHumanCut.table groups cut rows by target in authored order with each row resolved. The public SDK test 'groups rows by target in authored order with each row resolved' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanCut.test.ts verifies target grouping order, row resolution and preservation of authored row content.

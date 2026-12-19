@@ -10,4 +10,4 @@ AutoMovieMotionHumanPerformance.prototype.prepareAim returns the compiled playba
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPerformance.prototype.prepareAim declares: Motion playback reader. Prepares a target aim reader through this.playback.prepareAim(target, own) for the aiming person's body and bones at film seconds. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanPerformance.prototype.prepareAim prepares a target and aiming-person reader resolving world points and normals at film seconds. The public SDK test 'returns the rhythm bearing of held custody and prepares target aims' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts verifies a world point with normalized normal, a self sternum target on the performer's bones and refusal of an unknown region with a null frame.

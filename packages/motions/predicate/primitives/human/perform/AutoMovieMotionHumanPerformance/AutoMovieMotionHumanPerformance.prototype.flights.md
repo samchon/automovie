@@ -10,4 +10,4 @@ AutoMovieMotionHumanPerformance.prototype.flights only forwards the subject look
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPerformance.prototype.flights declares: Motion playback reader. Returns the prop's recorded flights from this.playback.flights(subject), the compiler-prepared launch and impact record. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanPerformance.prototype.flights returns a prop's recorded launch flights in film order. The public SDK test 'reads a launched prop's flight, ball play, hit record and fracture plan' in packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts verifies the ball's single flight, launch second, published velocity, prop identity, wall contact and the shared displayed prop frame during flight.

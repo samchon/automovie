@@ -10,4 +10,4 @@ AutoMovieMotionHumanVariation.transport emits the literal transport declaration 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.transport declares: Returns an IAutoMovieMotionHumanPhasesTransport declaration { type: "transport", ...props } or settles the free movement time through src/internal/motion-compiler/variation/varyTransport.ts#varyTransport. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanVariation.transport declares a free-movement phase declaration or settles its Fitts-law transport time to the free tolerance. The public SDK test 'times a free movement by Fitts's law to the free tolerance with no scatter' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts verifies the duration formula, zero scatter, skill ordering and refusal of negative distance.

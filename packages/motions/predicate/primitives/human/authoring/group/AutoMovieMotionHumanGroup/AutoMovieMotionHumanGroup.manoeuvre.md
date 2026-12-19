@@ -10,4 +10,4 @@ AutoMovieMotionHumanGroup.manoeuvre delegates to groupManoeuvre, which resolves 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanGroup.manoeuvre declares: Returns member frames from src/internal/group/groupManoeuvre.ts#groupManoeuvre, declaring the drill rule, formations, gait and cited wheel/interval data for the Motion compiler. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanGroup.manoeuvre declares one part per member with the chosen drill or authored rule, gait, pivot, timing, room and arrival rule. The public SDK test 'declares a manoeuvre per member with its named or authored drill, gait, pivot and arrival rule' in packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.test.ts verifies the square drill, custom rule, landing arrival, member frames and deterministic repeats.

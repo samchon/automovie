@@ -10,4 +10,4 @@ AutoMovieMotionHumanPhases.fit calls fitHumanPhaseDuration, which evaluates Math
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPhases.fit declares: Returns an opening and remaining duration from src/internal/phase-clock/fitHumanPhaseDuration.ts#fitHumanPhaseDuration using the caller's total, opening and optional minimum under the cited OpenTimelineIO clamp. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanPhases.fit splits a total duration into an opening duration and remaining tail around the requested minimum. The public SDK test 'fits an opening inside the total and keeps at least the minimum tail' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts verifies clamping the opening to the total, the minimum tail and the ordinary split.

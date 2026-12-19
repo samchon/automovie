@@ -10,4 +10,4 @@ AutoMovieMotionHumanPhases.repeat delegates to declareRepeatedHumanPhases for ph
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanPhases.repeat declares: Returns repeated leg declarations and keys from src/internal/phase-clock/declareRepeatedHumanPhases.ts#declareRepeatedHumanPhases or prepares them through src/internal/phase-clock/repeatHumanPhases.ts#repeatHumanPhases for the Motion compiler. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+AutoMovieMotionHumanPhases.repeat declares or prepares numbered repeated phase legs with advancing keys and fixed or stationary steps. The public SDK test 'declares and prepares numbered repeated legs, keeping only advancing keys and refusing impossible counts' in packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts verifies emitted keys and prepared times, the occurrence-bound form, and refusals at the count and hold paths.

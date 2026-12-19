@@ -10,4 +10,4 @@ AutoMovieMotionHumanVariation.fault copies its props into the literal fault quan
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.fault declares: Returns the IAutoMovieMotionHumanQuantityFault declaration { type: "fault", ...props } naming a discipline or skill fault quantity; the Motion compiler settles the fault strength. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+AutoMovieMotionHumanVariation.fault declares a discipline or skill fault quantity and settles its strength. The public SDK test 'declares a fault quantity settled by the discipline and refuses an undeclared fault' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts verifies the discipline-settled declaration, reported use and refusal of an undeclared fault.

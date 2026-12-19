@@ -10,4 +10,4 @@ AutoMovieMotionHumanSecondary.affect uses AFFECT_DISPLAYS as authored display da
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanSecondary.affect declares: Admits shown-affect displays by mapping each kind through AFFECT_DISPLAYS defaults and passing the pulses to src/internal/motion-compiler/film/affect/admitAffectLayer.ts#admitAffectLayer for the Motion compiler's layer service. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanSecondary.affect admits shown-affect displays with defaults and explicit duration, amplitude and seed. The public SDK tests 'admits every affect kind with its defaults and keeps explicit duration and amplitude' and 'refuses invalid affect displays, keeps the admitted ones and reports their film time' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanSecondary.test.ts verify all nine kinds, deterministic replay, and refusals at the duration and amplitude paths with film time while admitted displays stay in the value.

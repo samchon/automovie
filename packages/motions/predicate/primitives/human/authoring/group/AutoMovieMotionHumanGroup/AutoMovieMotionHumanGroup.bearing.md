@@ -10,4 +10,4 @@ AutoMovieMotionHumanGroup.bearing delegates to humanCarriedBearing with declareH
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanGroup.bearing declares: Prepares the bearer role through src/internal/assisted-transitions/humanCarriedBearing.ts#humanCarriedBearing, declaring which performer bears whom and the shared carry clock for the Motion compiler. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanGroup.bearing prepares the bearing role on the bearer's shared clock. The public SDK test 'prepares the bearing role on the shared bearer clock' in packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.test.ts compiles the bearing role and currently receives the compiler finding 'the compiler has no service for bearPerson yet' at groups[0][0].

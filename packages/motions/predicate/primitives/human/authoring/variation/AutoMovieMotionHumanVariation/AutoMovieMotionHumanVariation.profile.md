@@ -10,4 +10,4 @@ AutoMovieMotionHumanVariation.profile returns the literal profile query or dispa
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanVariation.profile declares: Declares a variation profile query { type: "profile", props } or binds the cohort profile through src/compiler/AutoMovieMotionVariationCompiler.ts#AutoMovieMotionVariationCompiler.compile for the occurrence's body. No valid public SDK feature-promise test currently exercises this function, so its promise and shared-law checks remain open.
+AutoMovieMotionHumanVariation.profile declares a variation profile query or binds a cohort profile for an occurrence's body. The public SDK test 'binds and declares a cohort profile, including its gait and refusal of unmeasured cohorts' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts verifies cohort selection, gait and reported mechanism use plus refusal of an unmeasured cohort.
