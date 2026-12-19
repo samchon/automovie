@@ -123,6 +123,7 @@ import { prepareEnteredStandingBase } from "./prepareEnteredStandingBase";
 import { prepareHumanClosure } from "./prepareHumanClosure";
 import { prepareHumanDriveKeys } from "./prepareHumanDriveKeys";
 import { prepareImmersed } from "./prepareImmersed";
+import { preparePressSites } from "./preparePressSites";
 import { readHumanSide } from "./readHumanSide";
 
 /**
@@ -559,6 +560,8 @@ export function prepareHumanOperand<Instant extends string>(
         return prepareTumble(context, { ...operand.props, phases });
       case "immersed":
         return prepareImmersed(context, phases, operand.props);
+      case "pressSites":
+        return preparePressSites(context, phases, operand.props, path);
       case "bearPerson":
       case "coast":
       case "crawl":
@@ -567,7 +570,6 @@ export function prepareHumanOperand<Instant extends string>(
       case "intercept":
       case "lower":
       case "nestle":
-      case "pressSites":
       case "seatCycle":
       case "seatKeys":
       case "settle":

@@ -22,6 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { ATTENDED_FIELD } from "../../../internal/everyday/ATTENDED_FIELD";
+import { HUMAN_GAZE_SHARES } from "../../../internal/gaze/HUMAN_GAZE_SHARES";
 import { everydayBrace } from "../../../internal/everyday/everydayBrace";
 import { everydayCrouch } from "../../../internal/everyday/everydayCrouch";
 import { everydayGesture } from "../../../internal/everyday/everydayGesture";
@@ -104,10 +105,13 @@ export namespace AutoMovieMotionHumanEveryday {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return everydayLook({
-      ...context,
-      params: { ...context.params, recruit: "trunk" },
-    });
+    return everydayLook(
+      {
+        ...context,
+        params: { ...context.params, recruit: "trunk" },
+      },
+      HUMAN_GAZE_SHARES.eyes + HUMAN_GAZE_SHARES.head + HUMAN_GAZE_SHARES.trunk,
+    );
   }
 
   /** An environmental support and the timing of a standing lean onto it. */

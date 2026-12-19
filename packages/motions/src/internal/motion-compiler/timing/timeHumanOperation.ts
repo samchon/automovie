@@ -36,6 +36,7 @@ import { timeHumanStepOver } from "./timeHumanStepOver";
 import { timeHumanStrokes } from "./timeHumanStrokes";
 import { timeHumanSwim } from "./timeHumanSwim";
 import { timeHumanSwing } from "./timeHumanSwing";
+import { timeHumanPressSites } from "./timePressSites";
 import { timeHumanThread } from "./timeHumanThread";
 import { timeHumanTrace } from "./timeHumanTrace";
 
@@ -172,6 +173,8 @@ export function timeHumanOperation(
       return timeHumanSwing(context, operation.props);
     case "swim":
       return timeHumanSwim(context, operation.props);
+    case "pressSites":
+      return timeHumanPressSites(context, axis, operation.props);
     case "flightFall":
       return measureFlightFall(context, operation.props, props);
     case "flightLeap":
@@ -281,7 +284,6 @@ export function timeHumanOperation(
     case "nestle":
     case "offerLimb":
     case "poseKeys":
-    case "pressSites":
     case "reachOpenPalmReturn":
     case "reachOverHead":
     case "reachStrike":

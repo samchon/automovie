@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
+import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { WARDROBE_ZIP } from "./WARDROBE_ZIP";
 import type { WardrobeZipPhase } from "./WardrobeZipPhase";
 
@@ -16,6 +17,11 @@ export function wardrobeZip(
 ): ReturnType<typeof WARDROBE_ZIP> {
   const { kind, prop, side }: AutoMovieMotionHumanWardrobe.IZip =
     context.params;
+  const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(
+    context,
+    { side, axis: "side" },
+  );
+  if (!free.success) return free;
   const target: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: prop,

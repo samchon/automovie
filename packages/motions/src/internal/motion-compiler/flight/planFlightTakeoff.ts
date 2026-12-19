@@ -85,12 +85,12 @@ export function planFlightTakeoff(
       reason: "the compiler has no service yet for a push off one foot",
       fix: "push off both feet",
     }, context.offset + start);
-  if (props.give !== undefined || props.support !== undefined)
+  if (props.give !== undefined)
     return refuseHumanMotion({
       kind: "parameter",
-      axis: `${path}.${props.give !== undefined ? "give" : "support"}`,
+      axis: `${path}.give`,
       value: undefined,
-      reason: "the compiler has no service yet for a push off a named or giving support",
+      reason: "the compiler has no service yet for a push off a giving support",
       fix: "push off the rigid support the feet stand on",
     }, context.offset + start);
   const seconds: number = time - start;
