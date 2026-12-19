@@ -10,4 +10,4 @@ AutoMovieMotionHumanWardrobe.bindPartner calls prepareBindPartner, a declaration
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The public SDK test `dressPartner, bindPartner and coatPartner reach the partner region and transfer on their cue` in `packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts` drives `AutoMovieMotionHumanWardrobe.bindPartner` with held handcuffs and a partner plan, verifying stroke decisiveness, restraint wear and binding contacts, and refusal of an absent partner.
+The source function `AutoMovieMotionHumanWardrobe.bindPartner` lays a held restraint on a partner's named region and ties it to a second region or target within the declared slack, transferring wear at stroke and keeping binding contacts while refusing an absent partner; its test `dressPartner, bindPartner and coatPartner reach the partner region and transfer on their cue` in `packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts` verifies stroke decisiveness, restraint wear, binding contacts and the absent-partner refusal.

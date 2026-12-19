@@ -10,4 +10,4 @@ AutoMovieMotionHumanTextile.shakeSheet calls handleTextile to declare both grips
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The public SDK test `opens, snaps and catches a sheet on its three authored keys` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTextile.test.ts` drives `AutoMovieMotionHumanTextile.shakeSheet` across open, snap and catch keys, expecting opened/snapped/caught/released times at 0.5, 0.75, 1 and 1.25 s and a slower snap lengthening the phrase; the compiler currently stops at `target: a material particle has no named grip site`.
+The source function `AutoMovieMotionHumanTextile.shakeSheet` opens a soft sheet, snaps it through the unsupported span and checks it at the catch pose before release through `opened`, `snapped`, `caught` and `released`; its test `opens, snaps and catches a sheet on its three authored keys` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTextile.test.ts` specifies those cue times and a slower snap lengthening the phrase, while recording the compiler diagnostic `target: a material particle has no named grip site`.
