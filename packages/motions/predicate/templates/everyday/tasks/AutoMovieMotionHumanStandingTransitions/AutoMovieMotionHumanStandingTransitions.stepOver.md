@@ -10,4 +10,5 @@ AutoMovieMotionHumanStandingTransitions.stepOver calls standingStepOver, which e
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStandingTransitions.stepOver declares: Returns the prepared step over a fixed obstacle from src/internal/standing-transitions/standingStepOver.ts#standingStepOver for the entered standing performer, obstacle, lead choice, manner and optional landing surface. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+
+AutoMovieMotionHumanStandingTransitions.stepOver declares stepping over a fixed kerb or hurdle and settling both feet beyond it with leadToeOff, leadContact, trailToeOff and trailContact events; no valid public SDK feature-promise test currently exercises it, so its promise and shared-law checks remain open.

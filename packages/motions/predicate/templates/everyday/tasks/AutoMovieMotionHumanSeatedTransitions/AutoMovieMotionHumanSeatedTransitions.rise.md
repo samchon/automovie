@@ -10,4 +10,5 @@ AutoMovieMotionHumanSeatedTransitions.rise delegates to seatedRise, which compos
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanSeatedTransitions.rise declares: Returns the prepared seated rise from src/internal/seated-transitions/seatedRise.ts#seatedRise for the seated entry, push preference and authored seatOff, standing and total seconds. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+
+AutoMovieMotionHumanSeatedTransitions.rise declares rising from a stationary seat onto grounded feet with authored seatOff and standing seconds and optional push preference; no valid public SDK feature-promise test currently exercises it, so its promise and shared-law checks remain open.

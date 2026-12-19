@@ -10,4 +10,5 @@ AutoMovieMotionHumanSeatedTransitions.sitCarried delegates to everydaySit with t
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanSeatedTransitions.sitCarried declares: Returns the prepared high or astride seat mount from src/internal/everyday/everydaySit.ts#everydaySit for the performer, seat, optional carrier and seated hold, carrying the seat bearing over the named carrier. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+
+AutoMovieMotionHumanSeatedTransitions.sitCarried declares mounting a high or astride seat, including a moving carrier seat, and ending seated; no valid public SDK feature-promise test currently exercises it, so its promise and shared-law checks remain open.

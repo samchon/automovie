@@ -10,4 +10,5 @@ AutoMovieMotionHumanEveryday.typeText calls everydayTypeText, which emits the au
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanEveryday.typeText declares: Returns the prepared two-handed typing action from src/internal/everyday/everydayTypeText.ts#everydayTypeText for the keyboard home row, text and optional pause, composing both hands and key events for the compiler. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+
+AutoMovieMotionHumanEveryday.typeText declares typing the authored text on a staged keyboard from the entry posture with skill-driven key events and an optional pause; no valid public SDK feature-promise test currently exercises it, so its promise and shared-law checks remain open.

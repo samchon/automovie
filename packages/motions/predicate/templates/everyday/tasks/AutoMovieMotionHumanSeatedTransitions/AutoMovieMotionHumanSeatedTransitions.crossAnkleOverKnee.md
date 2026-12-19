@@ -10,4 +10,5 @@ AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee calls seatedAnkleCross,
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee declares: Returns the prepared seated ankle cross and return from src/internal/seated-transitions/seatedAnkleCross.ts#seatedAnkleCross for the seated entry, raised side and authored hold seconds, composing the foot lift, knee contact and return declarations for the The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+
+AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee declares resting one ankle across the opposite knee and returning it to the floor while the seat and opposite foot keep their supports; no valid public SDK feature-promise test currently exercises it, so its promise and shared-law checks remain open.

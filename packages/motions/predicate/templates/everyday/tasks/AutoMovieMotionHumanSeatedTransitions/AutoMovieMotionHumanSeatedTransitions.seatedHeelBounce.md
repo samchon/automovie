@@ -10,4 +10,5 @@ AutoMovieMotionHumanSeatedTransitions.seatedHeelBounce calls seatedHeelBounce, w
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanSeatedTransitions.seatedHeelBounce declares: Returns the prepared seated heel raise-and-return beats from src/internal/seated-transitions/seatedHeelBounce.ts#seatedHeelBounce for the authored foot, count, cadence and rocker angle. The public SDK feature harness in packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts compiles the public templates that reach it and judges the shared joint-range, clearance, continuity and balance laws.
+
+AutoMovieMotionHumanSeatedTransitions.seatedHeelBounce declares raising and returning one heel for a stated beat count while seated and keeping the other foot planted; no valid public SDK feature-promise test currently exercises it, so its promise and shared-law checks remain open.
