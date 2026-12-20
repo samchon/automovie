@@ -1,0 +1,51 @@
+import type { IAutoMovieMotionFrameTarget as Target } from "@automovie/interface";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { handSite } from "./handSite";
+
+export function goalSites(actions: readonly IHumanAction[], id: string): readonly string[] {
+  const sites: Set<string> = new Set();
+  function visit(target: Target, owner: string): void {
+    switch (target.type) {
+      case "site":
+        if ((target.entity ?? owner) === id) sites.add(target.site);
+        break;
+      case "offset":
+      case "extended":
+        visit(target.of, owner);
+        break;
+      case "proportional":
+        visit(target.of, owner);
+        for (const other of [target.toward, target.x?.from, target.y?.from, target.z?.from])
+          if (other) visit(other, owner);
+        break;
+      case "meeting":
+        if (target.meeting.kind === "highFive" && target.meeting.at)
+          visit(target.meeting.at, target.meeting.roles[0]!.subject);
+        break;
+    }
+  }
+  for (const { row, parts } of actions) {
+    for (const part of parts) {
+      if (part.type === "limb" && part.props.on) visit(part.props.on, row.performer);
+      if (part.type === "reachArm") {
+        if (part.props.elbow?.type === "pole") visit(part.props.elbow.target, row.performer);
+        for (const stage of part.props.stages) {
+          if (stage.type !== "goal") continue;
+          const { effector, target } = stage.goal;
+          if (row.performer === id && effector.type === "hand")
+            sites.add(handSite(effector.side, effector.surface));
+          visit(target, row.performer);
+        }
+      }
+      if (part.type === "meetingLink") {
+        for (const { effector, on } of part.props.holds) {
+          if (row.performer === id && effector.type === "hand")
+            sites.add(handSite(effector.side, effector.surface));
+          visit(on, part.props.partner);
+        }
+      }
+    }
+  }
+  return [...sites];
+}
