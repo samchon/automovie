@@ -20,17 +20,38 @@ const rounded = (values: object) =>
     ]),
   );
 
-describe("a plant drawn without a seed", (): void => {
+describe("a plant drawn within its species' bands", (): void => {
+  const compiler = new AutoMovieCompiler();
+  afterAll(() => compiler.close());
+  const location = {
+    file: "src/executable/cases/natureModels.test.ts",
+    line: 25,
+    column: 18,
+  } as const;
+
   // NC State's extension pages, Stutz et al. and Go Botany give the bands.
-  test("takes its species' band middles and hinges each stem a quarter turn either way", (): void => {
-    for (const [plant, dimensions, hinges] of [
+  test("admits its species' band middles and hinges each stem a quarter turn either way", (): void => {
+    for (const [declaration, dimensions, hinges] of [
       [
-        requireArchetypeFixture(AutoMovieArchetypeFlower.create({})),
+        AutoMovieArchetypeFlower.create({
+          location,
+          height: 0.6096,
+          bloom: 0.0381,
+          leaf: 0.1143,
+          mass: 0.00213,
+        }),
         { height: 0.6096, bloom: 0.0381, leaf: 0.1143, mass: 0.00213 },
         ["stem"],
       ],
       [
-        requireArchetypeFixture(AutoMovieArchetypeGrass.create({})),
+        AutoMovieArchetypeGrass.create({
+          location,
+          height: 0.9144,
+          width: 0.6858,
+          blade: 0.27,
+          bladeWidth: 0.00525,
+          mass: 0.2445,
+        }),
         {
           height: 0.9144,
           width: 0.6858,
@@ -41,11 +62,26 @@ describe("a plant drawn without a seed", (): void => {
         ["culm0", "culm1", "culm2", "culm3", "culm4"],
       ],
       [
-        requireArchetypeFixture(AutoMovieArchetypeShrub.create({})),
+        AutoMovieArchetypeShrub.create({
+          location,
+          height: 3.81,
+          width: 3.048,
+          mass: 7.4,
+        }),
         { height: 3.81, width: 3.048, mass: 7.4 },
         ["stem0", "stem1", "stem2"],
       ],
     ] as const) {
+      const publication = requireArchetypeFixture(
+        compiler.model.compile(declaration),
+      );
+      const plant = publication.model;
+      const reader = requireArchetypeFixture(
+        compiler.model.prepare(publication, {
+          tables: ["pose"],
+          sites: plant.affordances.map(({ id }) => id),
+        }),
+      );
       assert.deepEqual(rounded(plant.dimensions), dimensions);
       const found = plant.affordances.filter(({ kind }) => kind === "hinge");
       assert.deepEqual(
@@ -54,9 +90,18 @@ describe("a plant drawn without a seed", (): void => {
       );
       for (const hinge of hinges) {
         for (const travel of [-90, 90])
-          assert.ok(plant.articulate({ [hinge]: travel }).success, hinge);
-        assert.ok(!plant.articulate({ [hinge]: 91 }).success, `${hinge} +91`);
-        assert.ok(!plant.articulate({ [hinge]: -91 }).success, `${hinge} -91`);
+          assert.ok(
+            reader.read({ type: "pose", state: { [hinge]: [travel] } }).success,
+            hinge,
+          );
+        assert.ok(
+          !reader.read({ type: "pose", state: { [hinge]: [91] } }).success,
+          `${hinge} +91`,
+        );
+        assert.ok(
+          !reader.read({ type: "pose", state: { [hinge]: [-91] } }).success,
+          `${hinge} -91`,
+        );
       }
     }
   });

@@ -1,11 +1,23 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
 import { FLOWER_PROPORTIONS } from "./FLOWER_PROPORTIONS";
+
+type Dimension = AutoMovieArchetypeFlower.Dimension;
+type Expr =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
+const scale = (factor: number, right: Expr): Expr => ({
+  operator: "*",
+  left: factor,
+  right,
+});
 
 /**
  * An upright stem to a bloom of rays under a disc, tilted 45 degrees toward
@@ -13,18 +25,10 @@ import { FLOWER_PROPORTIONS } from "./FLOWER_PROPORTIONS";
  * foot.
  */
 export function declareFlower(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeFlower.Dimension,
-    object
-  >,
+  draw: IAutoMovieModelDraw<Dimension>,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeFlower.Affordance,
-  AutoMovieArchetypeFlower.Dimension
-> {
-  const { height, bloom, leaf, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeFlower.Dimension, number>
-  >;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeFlower.Affordance, Dimension> {
   const {
     leaves,
     disc,
@@ -36,27 +40,25 @@ export function declareFlower(
     leafWidest,
     leafRise,
   } = FLOWER_PROPORTIONS;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive({ terms }, { height, bloom, leaf });
-  const half: number = law([
-    { factor: 0.5 * leafWidth, powers: { leaf: 1 } },
-  ]);
-  const mirrored: number = law([
-    { factor: -0.5 * leafWidth, powers: { leaf: 1 } },
-  ]);
-  const widest: number = law([{ factor: leafWidest, powers: { leaf: 1 } }]);
-  const radius: number = law([{ factor: 0.5, powers: { bloom: 1 } }]);
-  const centre: number = law([{ factor: 0.5 * disc, powers: { bloom: 1 } }]);
-  const stem: number = law([
-    { factor: 1, powers: { height: 1 } },
-    { factor: -0.5 * Math.SQRT1_2, powers: { bloom: 1 } },
-  ]);
+  const height: Expr = { dimension: "height" };
+  const bloom: Expr = { dimension: "bloom" };
+  const leaf: Expr = { dimension: "leaf" };
+  const half: Expr = scale(0.5 * leafWidth, leaf);
+  const mirrored: Expr = scale(-0.5 * leafWidth, leaf);
+  const widest: Expr = scale(leafWidest, leaf);
+  const radius: Expr = scale(0.5, bloom);
+  const centre: Expr = scale(0.5 * disc, bloom);
+  const stem: Expr = {
+    operator: "-",
+    left: height,
+    right: scale(0.5 * Math.SQRT1_2, bloom),
+  };
   return {
-    id,
+    type: "model",
+    location,
+    id: id ?? "flower",
     name: "flower",
-    dimensions,
+    draw,
     parts: [
       {
         id: "stem",
@@ -131,6 +133,10 @@ export function declareFlower(
         reverse: 90,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "soft" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "soft",
+    },
   };
 }

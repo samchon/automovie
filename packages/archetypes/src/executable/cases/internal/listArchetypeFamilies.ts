@@ -246,6 +246,7 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeDinghy: WATERCRAFT_INPUTS.dinghy,
   AutoMovieArchetypeTorch: TORCH_INPUTS,
   AutoMovieArchetypeWeaponRack: COSTUME_INPUTS.weaponRack,
+  AutoMovieArchetypeFlower: { mass: 0.00213 },
 };
 
 function byKind(inputs: Readonly<Record<string, Readonly<Record<string, unknown>>>>) {

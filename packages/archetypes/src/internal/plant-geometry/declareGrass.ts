@@ -1,11 +1,23 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
 import { GRASS_PROPORTIONS } from "./GRASS_PROPORTIONS";
+
+type Dimension = AutoMovieArchetypeGrass.Dimension;
+type Expr =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
+const scale = (factor: number, right: Expr): Expr => ({
+  operator: "*",
+  left: factor,
+  right,
+});
 
 /**
  * Leaf blades that lean out from the crown's edge and narrow to their tips, and
@@ -13,19 +25,10 @@ import { GRASS_PROPORTIONS } from "./GRASS_PROPORTIONS";
  * width, each topped by its raceme.
  */
 export function declareGrass(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeGrass.Dimension,
-    object
-  >,
+  draw: IAutoMovieModelDraw<Dimension>,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeGrass.Affordance,
-  AutoMovieArchetypeGrass.Dimension
-> {
-  const { height, width, blade, bladeWidth, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeGrass.Dimension, number>
-    >;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeGrass.Affordance, Dimension> {
   const {
     blades,
     bladeLean,
@@ -36,44 +39,27 @@ export function declareGrass(
     crown: share,
     raceme,
   } = GRASS_PROPORTIONS;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  const crown: number = law([{ factor: 0.5 * share, powers: { width: 1 } }], {
+  const height: Expr = { dimension: "height" };
+  const width: Expr = { dimension: "width" };
+  const blade: Expr = { dimension: "blade" };
+  const bladeWidth: Expr = { dimension: "bladeWidth" };
+  const crown: Expr = scale(0.5 * share, width);
+  const footFactor: number = 0.25 * share;
+  const foot: Expr = scale(footFactor, width);
+  const half: Expr = scale(0.5, bladeWidth);
+  const mirrored: Expr = scale(-0.5, bladeWidth);
+  const shoulder: Expr = scale(1 - raceme, height);
+  const lean: Expr = scale(
+    footFactor + (1 - raceme) * (0.5 - footFactor),
     width,
-  });
-  const foot: number = law([{ factor: 0.5, powers: { crown: 1 } }], { crown });
-  const spread: number = law(
-    [
-      { factor: 0.5, powers: { width: 1 } },
-      { factor: -1, powers: { foot: 1 } },
-    ],
-    { width, foot },
   );
-  const half: number = law([{ factor: 0.5, powers: { bladeWidth: 1 } }], {
-    bladeWidth,
-  });
-  const mirrored: number = law(
-    [{ factor: -0.5, powers: { bladeWidth: 1 } }],
-    { bladeWidth },
-  );
-  const shoulder: number = law(
-    [{ factor: 1 - raceme, powers: { height: 1 } }],
-    { height },
-  );
-  const lean: number = law(
-    [
-      { factor: 1, powers: { foot: 1 } },
-      { factor: 1 - raceme, powers: { spread: 1 } },
-    ],
-    { foot, spread },
-  );
-  const tip: number = law([{ factor: 0.5, powers: { width: 1 } }], { width });
+  const tip: Expr = scale(0.5, width);
   return {
-    id,
+    type: "model",
+    location,
+    id: id ?? "grass",
     name: "grass",
-    dimensions,
+    draw,
     parts: [
       {
         id: "blade",
@@ -146,6 +132,10 @@ export function declareGrass(
         child: { part: "blade", turn: { x: -bladeLean } },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "soft" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "soft",
+    },
   };
 }

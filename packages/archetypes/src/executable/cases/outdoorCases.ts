@@ -59,7 +59,18 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "flower-stem-bends": {
-    create: () => AutoMovieArchetypeFlower.create({}),
+    create: () =>
+      AutoMovieArchetypeFlower.create(
+        {
+          location: {
+            file: "src/executable/cases/outdoorCases.ts",
+            line: 63,
+            column: 7,
+          },
+          mass: 0.00213,
+        },
+        1,
+      ),
     state: { stem: 30 },
     promises: [
       {

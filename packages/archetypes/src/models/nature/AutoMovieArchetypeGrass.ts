@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { GRASS_BANDS } from "../../internal/plant-geometry/GRASS_BANDS";
 import { GRASS_UNITS } from "../../internal/plant-geometry/GRASS_UNITS";
 import { createGrass } from "../../internal/plant-geometry/createGrass";
@@ -20,19 +24,18 @@ export namespace AutoMovieArchetypeGrass {
    * either way. Yaw the clump so that the shot's mean wind runs along its
    * `Z`. The blades ride the root.
    *
-   * @param params The model id and any fixed dimensions.
-   * @param seed A number that draws the dimensions. With no seed, they take
-   *   the middle of their bands.
-   * @returns The articulated grass clump or independent dimensional findings.
+   * @param params Source location, model id and any fixed dimensions.
+   * @param seed A number that draws the unfixed dimensions inside their bands.
+   * @returns The grass clump model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeGrass.IParams | undefined = undefined,
+    params: AutoMovieArchetypeGrass.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeGrass.Affordance,
     AutoMovieArchetypeGrass.Dimension
   > {
-    return createGrass(params ?? {}, seed);
+    return createGrass(params, seed);
   }
 
   /** Each flowering culm's hinge at the ground, carrying the culm and raceme. */
@@ -44,8 +47,11 @@ export namespace AutoMovieArchetypeGrass {
    */
   export type Dimension = "height" | "width" | "blade" | "bladeWidth" | "mass";
 
-  /** The model id and any fixed dimensions. */
+  /** Source location, model id and any fixed dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /** The scene model id, which defaults to grass. */
     id?: string;
   }

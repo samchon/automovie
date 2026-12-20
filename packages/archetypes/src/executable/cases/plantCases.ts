@@ -71,19 +71,65 @@ function stem(
 
 /** Plants that bend in the wind, and the relief tent. */
 export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
-  ...stem("flower-daisy", () => AutoMovieArchetypeFlower.create({}), ["stem"]),
+  ...stem(
+    "flower-daisy",
+    () =>
+      AutoMovieArchetypeFlower.create(
+        {
+          location: {
+            file: "src/executable/cases/plantCases.ts",
+            line: 77,
+            column: 7,
+          },
+          mass: 0.00213,
+        },
+        1,
+      ),
+    ["stem"],
+  ),
   ...stem(
     "grass-bluestem",
-    () => AutoMovieArchetypeGrass.create({}),
+    () =>
+      AutoMovieArchetypeGrass.create(
+        {
+          location: {
+            file: "src/executable/cases/plantCases.ts",
+            line: 92,
+            column: 7,
+          },
+        },
+        1,
+      ),
     ["culm0", "culm1", "culm2", "culm3", "culm4"],
   ),
-  ...stem("shrub", () => AutoMovieArchetypeShrub.create({}), [
-    "stem0",
-    "stem1",
-    "stem2",
-  ]),
+  ...stem(
+    "shrub",
+    () =>
+      AutoMovieArchetypeShrub.create(
+        {
+          location: {
+            file: "src/executable/cases/plantCases.ts",
+            line: 106,
+            column: 7,
+          },
+        },
+        1,
+      ),
+    ["stem0", "stem1", "stem2"],
+  ),
   "flower-daisy-ground": {
-    create: () => AutoMovieArchetypeFlower.create({}),
+    create: () =>
+      AutoMovieArchetypeFlower.create(
+        {
+          location: {
+            file: "src/executable/cases/plantCases.ts",
+            line: 119,
+            column: 7,
+          },
+          mass: 0.00213,
+        },
+        1,
+      ),
     promises: [GROUND],
   },
   "tent-relief-family": {

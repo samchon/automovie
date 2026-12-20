@@ -395,30 +395,95 @@ export function archetypeCaptureCatalog(): Readonly<
     // The daisy upright, and its stem bent 30 degrees toward +Z.
     flower: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        flower: AutoMovieArchetypeFlower.create(),
-        "flower-bent": { declaration: AutoMovieArchetypeFlower.create(), state: { stem: [30] } },
+        flower: AutoMovieArchetypeFlower.create(
+          {
+            location: {
+              file: "src/executable/internal/archetypeCaptureCatalog.ts",
+              line: 382,
+              column: 17,
+            },
+            mass: 0.00213,
+          },
+          1,
+        ),
+        "flower-bent": {
+          declaration: AutoMovieArchetypeFlower.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureCatalog.ts",
+                line: 394,
+                column: 24,
+              },
+              mass: 0.00213,
+            },
+            1,
+          ),
+          state: { stem: [30] },
+        },
       }),
     // The bluestem clump, and its culms bent 30 degrees toward +Z.
     grass: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        grass: AutoMovieArchetypeGrass.create(),
-        "grass-bent": { declaration: AutoMovieArchetypeGrass.create(), state: {
-          culm0: [30],
-          culm1: [30],
-          culm2: [30],
-          culm3: [30],
-          culm4: [30],
-        } },
+        grass: AutoMovieArchetypeGrass.create(
+          {
+            location: {
+              file: "src/executable/internal/archetypeCaptureCatalog.ts",
+              line: 410,
+              column: 16,
+            },
+          },
+          1,
+        ),
+        "grass-bent": {
+          declaration: AutoMovieArchetypeGrass.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureCatalog.ts",
+                line: 421,
+                column: 24,
+              },
+            },
+            1,
+          ),
+          state: {
+            culm0: [30],
+            culm1: [30],
+            culm2: [30],
+            culm3: [30],
+            culm4: [30],
+          },
+        },
       }),
     // The boxwood, and its stems bent 10 degrees toward +Z.
     shrub: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        shrub: AutoMovieArchetypeShrub.create(),
-        "shrub-bent": { declaration: AutoMovieArchetypeShrub.create(), state: {
-          stem0: [10],
-          stem1: [10],
-          stem2: [10],
-        } },
+        shrub: AutoMovieArchetypeShrub.create(
+          {
+            location: {
+              file: "src/executable/internal/archetypeCaptureCatalog.ts",
+              line: 441,
+              column: 16,
+            },
+          },
+          1,
+        ),
+        "shrub-bent": {
+          declaration: AutoMovieArchetypeShrub.create(
+            {
+              location: {
+                file: "src/executable/internal/archetypeCaptureCatalog.ts",
+                line: 452,
+                column: 24,
+              },
+            },
+            1,
+          ),
+          state: {
+            stem0: [10],
+            stem1: [10],
+            stem2: [10],
+          },
+        },
       }),
     // The towel, the sheet and the flag on its staff, and the rope and the lace, each at rest.
     textiles: (): IArchetypeCaptureSubject =>
@@ -553,7 +618,17 @@ export function archetypeCaptureCatalog(): Readonly<
           "tree",
           AutoMovieArchetypeTree.KINDS,
           (kind: AutoMovieArchetypeTree.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeTree.create({ kind }),
+            AutoMovieArchetypeTree.create(
+              {
+                location: {
+                  file: "src/executable/internal/archetypeCaptureCatalog.ts",
+                  line: 580,
+                  column: 13,
+                },
+                kind,
+              },
+              1,
+            ),
         ),
       }),
     ...archetypeCaptureArmoury(),
