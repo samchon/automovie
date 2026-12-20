@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanPartIntercept,
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanCustody,
@@ -160,8 +161,8 @@ export namespace AutoMovieMotionHumanThrowing {
     hand?: AutoMovieHumanSide;
     partner: IAutoMovieMotionPerformance.IActionKey;
     ball: string;
-    /** Requested seconds after launch, or the earliest reachable meeting. */
-    intercept?: number;
+    /** The compiler’s launch-relative contact request. Omit for the earliest reachable meeting. */
+    intercept?: IAutoMovieMotionHumanPartIntercept.IProps<string>["after"];
     /** Seconds spent absorbing the arriving ball. */
     give: number;
   }
