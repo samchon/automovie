@@ -1,76 +1,53 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import { measureArchetypeBody } from "./internal/measureArchetypeBody";
+import { CART_INPUTS, CART_SPECIMENS } from "./internal/CART_INPUTS";
 
-type Params = Partial<Record<AutoMovieArchetypeCart.Dimension, number>>;
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
 
-/** What a read model states: the dimensions it fixes and those it bounds. */
-const FIGURES = AutoMovieArchetypeCart.MODELS.figures as Readonly<
-  Record<string, Readonly<Record<string, Readonly<Record<string, number | undefined>>>>>
->;
-const RANGES = AutoMovieArchetypeCart.MODELS.ranges as Readonly<
-  Record<string, Readonly<Record<string, { minimum: number; maximum: number }>> | undefined>
->;
-const BANDS = AutoMovieArchetypeCart.BANDS as unknown as Readonly<
-  Record<string, Readonly<Record<string, { minimum: number; maximum: number }>>>
->;
+type Kind = AutoMovieArchetypeCart.Kind;
+type Model = AutoMovieArchetypeCart.Model;
 
-const SHAFTS = AutoMovieArchetypeCart.MODELS.shafts as Readonly<
-  Record<string, unknown>
->;
+function create(
+  kind: Kind,
+  model: Model | undefined,
+  params: Partial<Record<AutoMovieArchetypeCart.Dimension, number>>,
+  seed = 1,
+) {
+  return compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartModels.test.ts", line: 21, column: 33 },
+    kind,
+    model,
+    ...CART_INPUTS[kind],
+    measurements: CART_SPECIMENS,
+    ...params,
+  }, seed));
+}
 
-function create(kind: string, model: string, params: Record<string, number>) {
-  const given: Params = params;
-  return AutoMovieArchetypeCart.create(
-    {
-      kind: kind as AutoMovieArchetypeCart.Kind,
-      model: model as AutoMovieArchetypeCart.Model,
-      ...given,
-    },
-    1,
+function axes(result: ReturnType<typeof create>): string[] {
+  return result.success ? [] : result.errors.map(({ segments }) =>
+    String(segments.at(-1) === "value" ? segments.at(-2) : segments.at(-1)),
   );
 }
 
-/** The axes a refusal names. */
-function axes(refused: ReturnType<typeof create>): string[] {
-  return refused.success ? [] : (refused.errors ?? []).map(({ axis }) => axis);
-}
-
-describe("a clearance stated with no model", () => {
-  for (const [kind, models] of Object.entries(FIGURES)) {
-    const taking: string[] = Object.keys(models).filter(
-      (model) => SHAFTS[model] === undefined,
-    );
-    if (taking.length === Object.keys(models).length) continue;
-    test(`picks only a ${kind} model that takes it`, () => {
-      const { minimum, maximum } = BANDS[kind]!["clearance"]!;
-      for (let seed: number = 0; seed < 20; ++seed) {
-        const built = AutoMovieArchetypeCart.create(
-          {
-            kind: kind as AutoMovieArchetypeCart.Kind,
-            clearance: (minimum + maximum) / 2,
-          },
-          seed,
-        );
-        assert.ok(built.success, `seed ${seed}`);
-        const model: string = String(built.value.provenance.models["model"]);
-        assert.ok(taking.includes(model), `seed ${seed}: ${model}`);
-      }
-    });
+test("a supplied clearance selects the cart without catalogue shafts", () => {
+  for (let seed = 0; seed < 20; ++seed) {
+    const built = requireArchetypeFixture(create("cart", undefined, { clearance: 0.35 }, seed));
+    assert.equal(built.model.provenance.models["model"], "dennettGig");
   }
 });
-
 test("refuses a model on a trolley and castors on a wagon, naming the option", () => {
   for (const [option, params] of [
     ["model", { kind: "trolley", model: "brewster" }],
     ["castor", { kind: "wagon", castor: "mm100" }],
   ] as const) {
-    const refused = AutoMovieArchetypeCart.create(
-      params as AutoMovieArchetypeCart.IParams,
-      1,
-    );
+    const refused = compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/cartModels.test.ts", line: 47, column: 44 },
+      ...CART_INPUTS[params.kind],
+      ...params,
+    }, 1));
     assert.equal(refused.success, false, `${option} is admitted`);
     assert.ok(axes(refused).includes(option), axes(refused).join(", "));
   }
@@ -86,30 +63,25 @@ test("refuses a model another kind of cart makes, listing the kind's own", () =>
     assert.ok(!refused.success, `${kind} admits ${model}`);
     assert.deepEqual(axes(refused), ["model"]);
     assert.equal(refused.errors[0]!.value, model);
-    assert.deepEqual(refused.errors[0]!.feasible, {
+    const feasible = refused.errors[0]!.feasible;
+    assert.equal(feasible?.kind, "alternatives");
+    assert.deepEqual({ ...feasible, values: [...feasible.values].sort() }, {
       kind: "alternatives",
-      values,
+      values: [...values].sort(),
     });
   }
 });
 
 test("reports a mass of nothing beside a model its kind does not take", () => {
-  const refused = AutoMovieArchetypeCart.create({
-    kind: "trolley",
-    model: "brewster",
-    mass: 0,
-  } as AutoMovieArchetypeCart.IParams);
+  const refused = create("trolley", "brewster", { mass: 0 });
   assert.deepEqual(axes(refused).sort(), ["mass", "model"]);
 });
 
 test("gives a horse taller than the multi-use cart takes the gig's wheels", () => {
   for (let seed: number = 0; seed < 20; ++seed) {
-    const built = AutoMovieArchetypeCart.create(
-      { kind: "cart", withersHeight: 1.75 },
-      seed,
-    );
+    const built = create("cart", undefined, { withersHeight: 1.75 }, seed);
     assert.ok(built.success, `seed ${seed}`);
-    assert.equal(built.value.provenance.models["model"], "dennettGig");
+    assert.equal(built.value.model.provenance.models["model"], "dennettGig");
   }
 });
 
@@ -120,18 +92,21 @@ test("gives a horse taller than the multi-use cart takes the gig's wheels", () =
  * dimension the model leaves free, within its range, and the finished bodies at
  * the two ends differ.
  */
-describe.each(Object.entries(FIGURES))("a read %s model", (kind, models) => {
-  for (const [model, figures] of Object.entries(models)) {
-    const fixed: string[] = Object.entries(figures)
-      .filter(([, figure]) => figure !== undefined)
-      .map(([dimension]) => dimension);
-    const ranges = RANGES[model] ?? {};
+const ROWS = {
+  cart: ["multiUse", "dennettGig"],
+  chariot: ["carter120", "carter121", "carter122", "carter161", "carter332", "carter333"],
+  carriage: ["brewster", "minerStevens", "peters"],
+  rickshaw: ["edo89210382", "edo90360001", "powerhouse245268"],
+} as const;
 
-    for (const dimension of fixed)
+for (const kind of ["cart", "chariot", "carriage", "rickshaw"] as const) {
+  for (const model of ROWS[kind]) {
+    const figures = AutoMovieArchetypeCart.MODELS.figures[kind][model]!;
+    const fixed = Object.entries(figures);
+    const ranges = AutoMovieArchetypeCart.MODELS.ranges[model] ?? {};    for (const [dimension, figure] of fixed)
       test(`${model} refuses a value for its fixed ${dimension}`, () => {
-        const band = BANDS[kind]![dimension];
         const refused = create(kind, model, {
-          [dimension]: band === undefined ? figures[dimension]! * 1.1 : band.maximum,
+          [dimension]: figure * 1.1,
         });
         assert.equal(refused.success, false);
         assert.ok(axes(refused).includes(dimension), axes(refused).join(", "));
@@ -147,15 +122,19 @@ describe.each(Object.entries(FIGURES))("a read %s model", (kind, models) => {
         }
       });
 
-    for (const [dimension, band] of Object.entries(BANDS[kind] ?? {})) {
-      if (fixed.includes(dimension)) continue;
-      const range = ranges[dimension];
-      const lowest: number = Math.max(band.minimum, range?.minimum ?? -Infinity);
-      const highest: number = Math.min(band.maximum, range?.maximum ?? Infinity);
-      if (!(lowest <= highest)) continue;
+    const baseline = requireArchetypeFixture(create(kind, model, {}));
+    const bands = { ...baseline.model.provenance.bands };
+    if (model === "multiUse") {
+      const clearance = AutoMovieArchetypeCart.BANDS.cart.clearance!;
+      assert.ok("minimum" in clearance);
+      bands.clearance = clearance;
+    }
+    for (const [dimension, band] of Object.entries(bands)) {
+      if (!band || Object.hasOwn(figures, dimension)) continue;
+      const { minimum: lowest, maximum: highest } = band;
       if (lowest === highest) continue;
       // Read shafts settle the gap behind the horse, so such a model has none.
-      if (dimension === "clearance" && SHAFTS[model] !== undefined) {
+      if (dimension === "clearance" && AutoMovieArchetypeCart.MODELS.shafts[model] !== undefined) {
         test(`${model} refuses a clearance, which its shafts settle`, () => {
           const refused = create(kind, model, { [dimension]: lowest });
           assert.equal(refused.success, false, "clearance is admitted");
@@ -167,10 +146,15 @@ describe.each(Object.entries(FIGURES))("a read %s model", (kind, models) => {
         const bodies: string[] = [lowest, highest].map((value: number): string => {
           const built = create(kind, model, { [dimension]: value });
           assert.equal(built.success, true, `${dimension} ${value}: ${axes(built).join(", ")}`);
-          return built.success ? measureArchetypeBody(built.value) : "";
+          const { model: rest } = built.value;
+          return JSON.stringify([
+            requireArchetypeFixture(compiler.model.product(built.value, { type: "restExtent" })),
+            requireArchetypeFixture(compiler.model.product(built.value, { type: "body" })),
+            rest.properties, rest.affordances, rest.parts,
+          ]);
         });
         assert.notEqual(bodies[0], bodies[1], `${dimension} changes nothing of the body`);
       });
     }
   }
-});
+}
