@@ -59,6 +59,46 @@ test("an explicit reference to a nested declaration includes the target owner ch
   assert.equal(result.warnings![0].value, "inner");
 });
 
+test("a changed warning invalidates a reader even when the authored event stays equal", (): void => {
+  const db: IDatabase = createDatabase();
+  let calls: number = 0;
+  let reads: number = 0;
+  const inspect: ReturnType<typeof db.register<string, string[], "range", "content">> =
+    db.register<string, string[], "range", "content">({
+      keying: "content", name: "inspect",
+      execute(ctx, key) {
+        ++calls;
+        const reason: string = ctx.member("program", key.input)!.field("name")!.value!;
+        return { success: true, value: ["start"], warnings: [{
+          kind: "range", severity: "warning", domain: "compiler", producer: "inspect",
+          path: "", sources: [], segments: ["name"], iterations: [], value: null,
+          expected: "An unambiguous label", reason, fix: "Rename the program.",
+        }] };
+      },
+    });
+  const parent: typeof inspect = db.register<string, string[], "range", "content">({
+    keying: "content", name: "events",
+    execute(ctx, key) {
+      ++reads;
+      return inspect(ctx, key);
+    },
+  });
+  for (const enabled of [true, false]) {
+    db.store.enabled = enabled;
+    for (const reason of ["Too short", "Too general"]) {
+      assert.ok(db.submit("", [program("p", reason)]).success);
+      for (let i: number = 0; i < 2; ++i) {
+        const result: ReturnType<IBinding> = db.bind("", [])({ selection: { target: "program", id: "p" } },
+          (ctx) => parent(ctx, { type: "content", input: "p" }));
+        assert.deepEqual(result.value, ["start"]);
+        assert.equal(result.warnings![0].reason, reason);
+      }
+    }
+    assert.equal(calls, enabled ? 2 : 6);
+    assert.equal(reads, calls);
+  }
+});
+
 test("reused warnings and causes follow the active call, reference and iteration", (): void => {
   const db: IDatabase = createDatabase();
   const warn: IAutoMovieCompilerRegistry.IRelative<"range"> = {
