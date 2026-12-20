@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionMovementGait,
   IAutoMovieMotionMovementVehicle,
   IAutoMovieModelProducts,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IJerkProfile } from "../path-timing/IJerkProfile";
@@ -31,6 +32,14 @@ export namespace IEntityClock {
     readonly link: string;
     readonly initial: number;
     readonly moves: readonly IMove[];
+    readonly axis?: IAutoMovieVector3;
+    readonly roll?: IRoll;
+  }
+  export interface IRoll {
+    readonly along: string;
+    readonly start: number;
+    readonly initial: number;
+    readonly scale: number;
   }
   export interface IMove {
     readonly start: number;
@@ -39,6 +48,7 @@ export namespace IEntityClock {
     readonly to: number;
     readonly shape:
       | { type: "linear" | "minimum-jerk" }
+      | { type: "rate"; initial: number; final: number }
       | { type: "jerk-limited"; profile: IJerkProfile }
       | { type: "trapezoid"; ramp: number; peak: number }
       | { type: "braked" }

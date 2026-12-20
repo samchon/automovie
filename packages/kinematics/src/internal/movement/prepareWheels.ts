@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryGravity,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRotationOperations as R,
 } from "@automovie/geometry";
@@ -24,7 +25,7 @@ export function prepareWheels(
       !(gear.rear >= 0) || !gear.wheels.length || (height !== undefined && !Number.isFinite(height))) return null;
   const steering = gear.type === "ackermann" ? gear : null;
   if (steering && (!(steering.ratio > 0 && steering.lock > 0 && steering.wheelbase > 0 &&
-      steering.track >= 0) || steering.suspension || steering.resistance || steering.accelerator || steering.brake))
+      steering.track >= 0) || steering.suspension))
     return null;
   const joints = new Map(rig.entity.rig.bones.map(({ bone, joint }) => [bone, joint]));
   const owned = new Set(independent);
@@ -32,14 +33,35 @@ export function prepareWheels(
   if (steering) {
     if (column?.type !== "revolute" || column.coupling || owned.has(steering.column)) return null;
     owned.add(steering.column);
+    if (steering.resistance && !(steering.resistance.drag >= 0 && steering.resistance.rolling >= 0 &&
+        Number.isFinite(steering.resistance.drag + steering.resistance.rolling))) return null;
+    for (const pedal of [steering.accelerator, steering.brake]) {
+      if (!pedal) continue;
+      const joint = joints.get(pedal.link);
+      if (!(pedal.acceleration > 0 && Number.isFinite(pedal.acceleration)) ||
+          !Number.isFinite(pedal.travel) || !Number.isFinite(pedal.hold ?? 0) ||
+          !joint || (joint.type !== "revolute" && joint.type !== "prismatic") ||
+          joint.coupling || owned.has(pedal.link) ||
+          Math.min(0, pedal.travel, pedal.hold ?? 0) < joint.limit.min ||
+          Math.max(0, pedal.travel, pedal.hold ?? 0) > joint.limit.max) return null;
+      owned.add(pedal.link);
+    }
   }
   const neutral: Pose = { root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() }, links: {}, travels: {} };
   if (gear.wheels.some(({ spin }) => !joints.has(spin))) return null;
   const rest = rig.links!(gear.wheels.map((wheel) => wheel.spin))(neutral);
-  const stations: { spin: string; steer?: string; x: number; z: number; radius: number }[] = [];
+  interface IStation {
+    spin: string;
+    steer?: string;
+    steered: boolean;
+    x: number;
+    z: number;
+    radius: number;
+  }
+  const stations: IStation[] = [];
   for (const { spin, steer, radius, strut } of gear.wheels) {
     const joint = joints.get(spin);
-    if (!rest[spin] || !(radius > 0) || joint?.type !== "continuous" || joint.coupling ||
+    if (!rest[spin] || !(radius > 0 && Number.isFinite(radius)) || joint?.type !== "continuous" || joint.coupling ||
         owned.has(spin) || strut !== undefined) return null;
     owned.add(spin);
     const { x, z } = rest[spin]!.position;
@@ -48,7 +70,8 @@ export function prepareWheels(
       if (!steering || yaw?.type !== "revolute" || owned.has(steer)) return null;
       owned.add(steer);
     }
-    stations.push({ spin, steer: yaw?.type === "revolute" && yaw.coupling ? undefined : steer, x, z, radius });
+    stations.push({ spin, steer: yaw?.type === "revolute" && yaw.coupling ? undefined : steer,
+      steered: steer !== undefined, x, z, radius });
   }
   // PhysX f87feb8a physxvehicle/src/steering/VhSteeringFunctions.cpp:42-64.
   // The path radius is measured at the root. Project onto the rear axle
@@ -79,7 +102,7 @@ export function prepareWheels(
       const lateral: number = k * (wheel.z + gear.rear);
       if (wheel.steer !== undefined)
         angles[wheel.steer] = Math.atan2(lateral, longitudinal) * R.RAD2DEG;
-      const rate: number = sign * (steering && wheel.steer !== undefined
+      const rate: number = sign * (steering && wheel.steered
         ? Math.hypot(longitudinal, lateral) : longitudinal);
       rates.push(rate);
       offsets[i] = offsets[i]! + rate * leg.length;
@@ -108,6 +131,20 @@ export function prepareWheels(
   function pose(t: number, travels: Record<string, number>): Pose {
     const sample = sampleRoute(route, t);
     Object.assign(travels, rows[sample.index]!.angles);
+    if (steering) {
+      // Chrono b9c74569 src/chrono_vehicle/ChChassis.cpp:249-261
+      // and wheeled_vehicle/tire/ChTMeasyTire.cpp:259-261. The sheet
+      // gives rolling force per normal load and drag per mass directly.
+      const { resistance, accelerator, brake } = steering;
+      const load: number = !resistance || sample.speed === 0 ? 0 :
+        resistance.rolling * AutoMovieGeometryGravity.STANDARD + resistance.drag * sample.speed * sample.speed;
+      const demand: number = sample.acceleration + load;
+      const held: boolean = sample.speed === 0 && sample.acceleration === 0;
+      if (accelerator) travels[accelerator.link] = held ? accelerator.hold ?? 0 :
+        accelerator.travel * Math.max(0, Math.min(1, demand / accelerator.acceleration));
+      if (brake) travels[brake.link] = held ? brake.hold ?? 0 :
+        brake.travel * Math.max(0, Math.min(1, -demand / brake.acceleration));
+    }
     for (const [i, wheel] of stations.entries()) travels[wheel.spin] = spinAt(sample, i);
     return { root: place(sample), travels: { ...travels }, links: {} };
   }
@@ -120,7 +157,9 @@ export function prepareWheels(
       phase: (t) => { const angle: number = turns(t); return angle - Math.floor(angle); },
       period: (t) => {
         const sample = sampleRoute(route, t);
-        return 2 * Math.PI * radius / Math.abs(sample.speed * rows[sample.index]!.rates[i]!);
+        const correction: number = route.legs[sample.index]!.profile.type === "cubic"
+          ? stations[i]!.x * sample.yawRate : 0;
+        return 2 * Math.PI * radius / Math.abs(sample.speed * rows[sample.index]!.rates[i]! - correction);
       },
       footfalls: () => [],
     };

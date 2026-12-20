@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
+import { AutoMovieGeometryRotationOperations as Rotation } from "@automovie/geometry";
+import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionTravelRate, IAutoMovieMotionTravelRoll } from "@automovie/interface";
 
 import type { IEntityClock } from "./IEntityClock";
 import type { IRoute } from "./IRoute";
+import { channelValue } from "./channelValue";
 import { prepareMove } from "./prepareMove";
+import { prepareRateChannel } from "./prepareRateChannel";
 import { prepareRoute } from "./prepareRoute";
 
 export function prepareEntityClock(source: Extract<IEntityClock["source"], { type: "entity" }>): IEntityClock | null {
@@ -10,6 +13,8 @@ export function prepareEntityClock(source: Extract<IEntityClock["source"], { typ
   const channels = new Map<string, { link: string; initial: number; moves: IEntityClock.IMove[] }>();
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
   const times = new Map<string, number>();
+  const rates: IAutoMovieMotionTravelRate[] = [];
+  const rolls: IAutoMovieMotionTravelRoll[] = [];
   let first = Infinity;
   let last = -Infinity;
   let path: IEntityClock.IMove | undefined;
@@ -56,6 +61,14 @@ export function prepareEntityClock(source: Extract<IEntityClock["source"], { typ
   if (source.loads?.length) return null;
   for (const travel of source.travels ?? []) {
     switch (travel.type) {
+      case "rate":
+        rates.push(travel);
+        for (const { at } of travel.keys)
+          if (at !== "start" && "time" in at) include(at.time, at.time);
+        break;
+      case "roll":
+        rolls.push(travel);
+        break;
       case "held":
         if (channels.has(travel.link) || !Number.isFinite(travel.value)) return null;
         channels.set(travel.link, { link: travel.link, initial: travel.value, moves: [] });
@@ -110,6 +123,30 @@ export function prepareEntityClock(source: Extract<IEntityClock["source"], { typ
   const start = source.start ?? (first === Infinity ? 0 : first);
   const end = source.end ?? (last === -Infinity ? start : last);
   if (!Number.isFinite(start) || !(end >= start) || source.travels?.length && !source.model) return null;
-  return { start, end, source, channels: [...channels.values()], path, route,
+  const ordered: IEntityClock.IChannel[] = [...channels.values()];
+  const driven = new Set(channels.keys());
+  for (const drive of rates) {
+    if (driven.has(drive.link)) return null;
+    const row = prepareRateChannel(drive, start, end);
+    if (!row) return null;
+    driven.add(drive.link);
+    ordered.push(row);
+  }
+  // Jolt 7f019b73 WheeledVehicleController.cpp:704-713, no slip.
+  // Read the actual slide coordinate at engagement, including mid-ramp.
+  for (const drive of rolls) {
+    const along = channels.get(drive.along);
+    const at: number | undefined = typeof drive.start === "string" ? times.get(drive.start) : drive.start ?? start;
+    const scale: number = 2 * Rotation.RAD2DEG / drive.diameter;
+    if (!along || !drive.links.length || at === undefined || !(at >= start && at <= end) ||
+        !(scale > 0 && Number.isFinite(scale))) return null;
+    const roll = { along: drive.along, start: at, scale, initial: channelValue(along, at) };
+    for (const link of drive.links) {
+      if (driven.has(link)) return null;
+      driven.add(link);
+      ordered.push({ link, initial: 0, moves: [], roll });
+    }
+  }
+  return { start, end, source, channels: ordered, path, route,
     instants: instants.filter((item) => item.time >= start && item.time <= end).sort((a, b) => a.time - b.time) };
 }

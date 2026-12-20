@@ -41,5 +41,7 @@ export namespace IRoute {
     readonly distance: number;
     readonly yaw: number;
     readonly speed: number;
+    readonly acceleration: number;
+    readonly yawRate: number;
   }
 }

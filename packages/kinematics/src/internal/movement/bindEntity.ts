@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IEntityClock } from "./IEntityClock";
+import { channelValue } from "./channelValue";
 import { prepareEntityRig } from "./prepareEntityRig";
 import { prepareStridePose } from "./prepareStridePose";
 import { prepareWheels } from "./prepareWheels";
@@ -35,6 +36,23 @@ export function bindEntity(
   const driven = new Set(channels.map((row) => row.link));
   const rig = entity ? prepareEntityRig(entity, driven) : null;
   if ((entity || channels.length) && !rig) return null;
+  const signs = new Map<string, number>();
+  if (rig && entity) {
+    const joints = new Map(entity.rig.bones.map(({ bone, joint }) => [bone, joint]));
+    for (const { link, axis, roll } of channels) {
+      const joint = joints.get(link);
+      if (roll && (joints.get(roll.along)?.type !== "prismatic" ||
+          (joint?.type !== "continuous" && joint?.type !== "revolute"))) return null;
+      if (!axis) continue;
+      if (joint?.type !== "continuous" || !(V.length(axis) > 0)) return null;
+      const placed = rig.prepared.links!([link])({ root: origin, links: {}, travels: {} })[link]!;
+      const direction = Q.rotateVector(placed.rotation, V.normalize(joint.axis));
+      const unit = V.normalize(axis);
+      // One full turn of binary64 roundoff, as in Geometry's articulated axes.
+      if (!(V.length(V.cross(direction, unit)) <= 2 * Math.PI * Number.EPSILON)) return null;
+      signs.set(link, Math.sign(V.dot(direction, unit)));
+    }
+  }
   const surface = source.type === "vehicle" ? source.guide.surface : undefined;
   const wheels = source.type === "vehicle" && rig && clock.route
     ? prepareWheels(clock.route, rig.prepared, inputs.gear, surface?.type === "plane" ? surface.height : undefined, driven)
@@ -95,15 +113,11 @@ export function bindEntity(
   }
   function values(t: number): Record<string, number> {
     const travels: Record<string, number> = Object.create(null);
-    for (const { link, initial, moves } of channels) {
-      let low = 0;
-      let high = moves.length;
-      while (low < high) {
-        const mid = Math.floor((low + high) / 2);
-        if (moves[mid]!.start <= t) low = mid + 1;
-        else high = mid;
-      }
-      travels[link] = low ? sampleMove(moves[low - 1]!, t).value : initial;
+    for (const row of channels) {
+      const { link, roll } = row;
+      travels[link] = roll ? (t <= roll.start ? 0 : (travels[roll.along]! - roll.initial) * roll.scale)
+        : channelValue(row, t) * (signs.get(link) ?? 1);
+      if (!Number.isFinite(travels[link])) throw new RangeError("Unrepresentable joint travel for " + link);
     }
     return travels;
   }
@@ -113,6 +127,7 @@ export function bindEntity(
     const limits = new Set([start, ...channels.flatMap((channel) =>
       channel.moves.flatMap((move) => [move.start, move.end]))]);
     if (Number.isFinite(end)) limits.add(end);
+    for (const { roll } of channels) if (roll) limits.add(roll.start);
     if (wheels) for (const leg of clock.route!.legs) limits.add(leg.start);
     if (stride) for (const foot of clock.stride!.strides[0]!.footfalls) {
       const period: number = clock.stride!.period;

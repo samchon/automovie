@@ -51,7 +51,11 @@ export function bindMovement(
         if (gear.type === "ackermann" || gear.type === "differential") {
           const bones = new Set(entity?.rig.bones.map((row) => row.bone));
           const drives = new Set(gear.wheels.flatMap((row) => [row.spin, row.steer, row.strut]));
-          if (gear.type === "ackermann") drives.add(gear.column);
+          if (gear.type === "ackermann") {
+            drives.add(gear.column);
+            drives.add(gear.brake?.link);
+            drives.add(gear.accelerator?.link);
+          }
           for (const link of drives) if (link !== undefined && !bones.has(link))
             errors.push(movementFinding(occurrence, "vehicle.wheels", link, "Missing driving link " + link + "."));
           for (const row of source.travels ?? []) if ("link" in row && drives.has(row.link))

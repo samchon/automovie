@@ -15,6 +15,11 @@ export function sampleMove(move: IEntityClock.IMove, time: number): IAutoMovieMo
   const u = dt / duration;
   const delta = to - from;
   switch (shape.type) {
+    case "rate": {
+      const rate: number = (1 - u) * shape.initial + u * shape.final;
+      return { value: from + dt * (shape.initial / 2 + rate / 2), rate,
+        acceleration: (shape.final - shape.initial) / duration };
+    }
     case "linear":
       return { value: (1 - u) * from + u * to, rate: delta / duration, acceleration: 0 };
     case "minimum-jerk": {

@@ -18,6 +18,8 @@ export function sampleRoute(route: IRoute, time: number): IRoute.ISample {
   const dt: number = t - start;
   let distance: number;
   let speed: number;
+  let acceleration: number = 0;
+  let yawRate: number;
   let yaw: number;
   let pitch: number;
   let position: IAutoMovieVector3;
@@ -33,6 +35,11 @@ export function sampleRoute(route: IRoute, time: number): IRoute.ISample {
     yaw = leg.yaw + Math.atan2(Math.sin(angle), Math.cos(angle));
     pitch = -Math.atan2(tangent.y, Math.hypot(tangent.x, tangent.z));
     speed = V.length(tangent) / (end - start);
+    const second = V.addScaled(V.scale(quadratic, 2), cubic, 6 * u);
+    const horizontal: number = Math.hypot(tangent.x, tangent.z);
+    yawRate = ((tangent.z / horizontal) * second.x - (tangent.x / horizontal) * second.z) /
+      horizontal / (end - start);
+    acceleration = V.dot(V.normalize(tangent), second) / (end - start) / (end - start);
   } else {
     const { initial, final, peak, ramp, brake } = profile;
     const left: number = end - t;
@@ -40,9 +47,11 @@ export function sampleRoute(route: IRoute, time: number): IRoute.ISample {
       speed = final;
       distance = length;
     } else if (dt < ramp) {
+      acceleration = (peak - initial) / ramp;
       speed = initial + (peak - initial) * (dt / ramp);
       distance = (initial + speed) / 2 * dt;
     } else if (left < brake) {
+      acceleration = (final - peak) / brake;
       speed = final + (peak - final) * (left / brake);
       distance = length - (final + speed) / 2 * left;
     } else {
@@ -51,10 +60,12 @@ export function sampleRoute(route: IRoute, time: number): IRoute.ISample {
     }
     position = routePoint(leg, distance);
     yaw = leg.yaw + leg.curvature * distance * Math.cos(leg.grade);
+    yawRate = leg.curvature * speed * Math.cos(leg.grade);
     pitch = leg.reverse ? leg.grade : -leg.grade;
   }
   const heading = R.axisAngle({ x: 0, y: 1, z: 0 }, yaw * R.RAD2DEG);
   const rotation = pitch === 0 ? heading :
     Q.multiply(heading, R.axisAngle({ x: 1, y: 0, z: 0 }, pitch * R.RAD2DEG));
-  return { index, distance, yaw, frame: { position, rotation }, speed: time === t ? speed : 0 };
+  return { index, distance, yaw, frame: { position, rotation }, speed: time === t ? speed : 0,
+    acceleration: time === t ? acceleration : 0, yawRate: time === t ? yawRate : 0 };
 }

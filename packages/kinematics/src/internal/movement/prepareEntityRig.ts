@@ -19,10 +19,10 @@ export function prepareEntityRig(entity: IAutoMovieEntity, driven: ReadonlySet<s
     if (error instanceof RangeError) return null;
     throw error;
   }
-  // Empty spatial demand still resolves joint limits, interlocks and couplings.
+  // Resolve interlocks and couplings even without scalar spatial demand.
   // Keep only independent coordinates in the published pose. A derived value
   // submitted again as a drive would conflict with its own leader.
-  const validate = prepared.links!([]);
+  const validate = prepared.links!(entity.effectors.flatMap((effector) => effector.chain));
   function admits(pose: Pose): boolean {
     try {
       validate(pose);
