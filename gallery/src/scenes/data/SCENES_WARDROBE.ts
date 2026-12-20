@@ -145,16 +145,22 @@ export const SCENES_WARDROBE: readonly IScene[] = [
       ]),
     ],
     [
-      object("chair", "createSeat", "office", 0, -0.25, 0, 0, {
-        seatHeight: 0.42,
-        mass: 14,
-        seatWidth: 0.48,
-      }),
-      object("table", "createTable", "desk", 0.62, 0.25, 180, 0, {
-        height: DESK_TOP,
-        length: 1.4,
-        mass: 30,
-      }),
+      {
+        ...object("chair", "createSeat", "office", 0, -0.25, 0, 0, {
+          seatHeight: 0.42,
+          mass: 14,
+          seatWidth: 0.48,
+        }),
+        fixed: true,
+      },
+      {
+        ...object("table", "createTable", "desk", 0.62, 0.25, 180, 0, {
+          height: DESK_TOP,
+          length: 1.4,
+          mass: 30,
+        }),
+        fixed: true,
+      },
       object("jacket", "createStageJacket", undefined, 0, 0.24, 0, 1.06, {
         width: 0.39,
         depth: 0.3,

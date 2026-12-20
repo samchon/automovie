@@ -958,7 +958,7 @@ const FARMER_CARRY: AutoMovieMotionHumanCarrying.IHang = {
     { prop: "bellR", side: "right", pose: { position: { x: -0.28, y: 0.72, z: 0 }, rotation: IDENTITY } },
   ],
   seconds: 0.4,
-  hold: 2.6,
+  hold: 1.8,
 };
 
 const SLED_STEPS = {

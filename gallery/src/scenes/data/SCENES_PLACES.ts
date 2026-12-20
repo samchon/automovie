@@ -155,6 +155,11 @@ export const SCENES_PLACES: readonly IScene[] = [
             prop: "bag",
             hand: "right",
             to: { x: -0.36, y: SceneBuild.COUNTER_TOP, z: 0.42 },
+            carry: 0.45,
+            releaseSeconds: 0.2,
+            release: 0.35,
+            setback: 0.05,
+            retreat: 0.05,
           },
           { anchor: "ll-set" },
         ),
@@ -177,7 +182,17 @@ export const SCENES_PLACES: readonly IScene[] = [
         // fingers have opened.
         act(
           "pickUp",
-          { prop: "bag", handle: "handle", hand: "right", lift: 0.1 },
+          {
+            prop: "bag",
+            handle: "handle",
+            hand: "right",
+            lift: 0.1,
+            reach: 0.45,
+            gripClosed: 0.12,
+            liftOff: 0.2,
+            lifted: 0.35,
+            carry: SceneBuild.carryTarget("right"),
+          },
           {
             sync: {
               of: "ll-set",

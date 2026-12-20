@@ -1743,11 +1743,11 @@ function dinner(): IScene {
       ]),
     ],
     [
-      object("table", "createTable", "dining", 0, 0, 0, 0, { height: table, length: 1.2, mass: 34 }),
-      object("seatA", "createSeat", "dining", -0.36, -0.61, 0, 0, { mass: 5 }),
-      object("seatB", "createSeat", "dining", 0.36, -0.61, 0, 0, { mass: 5 }),
-      object("seatC", "createSeat", "dining", -0.36, 0.66, 180, 0, { mass: 5 }),
-      object("seatD", "createSeat", "dining", 0.36, 0.66, 180, 0, { mass: 5 }),
+      { ...object("table", "createTable", "dining", 0, 0, 0, 0, { height: table, length: 1.2, mass: 34 }), fixed: true },
+      { ...object("seatA", "createSeat", "dining", -0.36, -0.61, 0, 0, { mass: 5 }), fixed: true },
+      { ...object("seatB", "createSeat", "dining", 0.36, -0.61, 0, 0, { mass: 5 }), fixed: true },
+      { ...object("seatC", "createSeat", "dining", -0.36, 0.66, 180, 0, { mass: 5 }), fixed: true },
+      { ...object("seatD", "createSeat", "dining", 0.36, 0.66, 180, 0, { mass: 5 }), fixed: true },
       object("platter", "createTableware", "platter", -0.1, -0.235, -35, table),
       object("plate", "createTableware", "plate", morsel.x, morsel.z, 0, table),
       {

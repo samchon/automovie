@@ -109,7 +109,7 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
         act("walk", { to: to(0.2, 1.55) }),
       ]),
     ],
-    [object("chair", "createSeat", "office", 0, 0, 0, 0, { mass: 14, seatWidth: 0.48 })],
+    [{ ...object("chair", "createSeat", "office", 0, 0, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true }],
   ),
   scene(
     {

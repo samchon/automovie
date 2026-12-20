@@ -679,9 +679,9 @@ export const SCENES_GESTURES: readonly IScene[] = [
       ]),
     ],
     [
-      object("table", "createTable", "dining", 0, 0, 0, 0, { mass: 34 }),
-      object("chairT", "createSeat", "dining", 0, -0.6, 0, 0, { mass: 5 }),
-      object("chairU", "createSeat", "dining", 0, 0.6, 180, 0, { mass: 5 }),
+      { ...object("table", "createTable", "dining", 0, 0, 0, 0, { mass: 34 }), fixed: true },
+      { ...object("chairT", "createSeat", "dining", 0, -0.6, 0, 0, { mass: 5 }), fixed: true },
+      { ...object("chairU", "createSeat", "dining", 0, 0.6, 180, 0, { mass: 5 }), fixed: true },
     ],
     [
       mutual({

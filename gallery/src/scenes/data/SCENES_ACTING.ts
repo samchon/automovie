@@ -86,7 +86,7 @@ export const SCENES_ACTING: readonly IScene[] = [
       ]),
     ],
     [
-      object("chair", "createSeat", "office", 0, 0, 0, 0, { mass: 14, seatWidth: 0.48 }),
+      { ...object("chair", "createSeat", "office", 0, 0, 0, 0, { mass: 14, seatWidth: 0.48 }), fixed: true },
       { ...object("desk", "createTable", "dining", 0, 0.86, 180, 0, { height: 0.736, mass: 34 }), fixed: true },
     ],
   ),
