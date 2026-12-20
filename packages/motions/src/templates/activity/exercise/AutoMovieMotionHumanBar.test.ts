@@ -41,11 +41,17 @@ describe("AutoMovieMotionHumanBar", () => {
         kind: c.kind,
         start: c.start,
         end: c.end,
-        x: c.target?.type === "offset" ? c.target.transform.position.x : null,
+        transform: c.target?.type === "offset" ? c.target.transform : null,
       })),
       [
-        { side: "left", kind: "grip", start: "grip", end: "landed", x: 0.3 },
-        { side: "right", kind: "grip", start: "grip", end: "landed", x: -0.3 },
+        {
+          side: "left", kind: "grip", start: "grip", end: "landed",
+          transform: { position: { x: 0.3, y: 0, z: 0 }, rotation: { x: -0.5, y: -0.5, z: 0.5, w: 0.5 } },
+        },
+        {
+          side: "right", kind: "grip", start: "grip", end: "landed",
+          transform: { position: { x: -0.3, y: 0, z: 0 }, rotation: { x: -0.5, y: 0.5, z: -0.5, w: 0.5 } },
+        },
       ],
     );
     const byTime = new Map((support.props.keys ?? []).map((key) => [key.time, key]));
@@ -98,9 +104,16 @@ describe("AutoMovieMotionHumanBar", () => {
     assert.ok(hangKey && typeof hangKey === "object");
     assert.equal(hangKey.joints?.leftShoulder, undefined);
     assert.deepEqual(
-      plainSupport.props.contacts.map((c) => c.target?.type === "offset" ? c.target.transform.position.x : null),
-      [0.2, -0.2],
+      plainSupport.props.contacts.map((c) => c.target?.type === "offset" ? c.target.transform : null),
+      [
+        { position: { x: 0.2, y: 0, z: 0 }, rotation: { x: 0.5, y: 0.5, z: 0.5, w: 0.5 } },
+        { position: { x: -0.2, y: 0, z: 0 }, rotation: { x: 0.5, y: -0.5, z: -0.5, w: 0.5 } },
+      ],
     );
+    assert.deepEqual(Bar.grips({ bar: BAR, grip: "overhand" }), {
+      left: { type: "offset", of: BAR, transform: { position: { x: 0.3, y: 0, z: 0 }, rotation: { x: -0.5, y: -0.5, z: 0.5, w: 0.5 } } },
+      right: { type: "offset", of: BAR, transform: { position: { x: -0.3, y: 0, z: 0 }, rotation: { x: -0.5, y: 0.5, z: -0.5, w: 0.5 } } },
+    });
 
     for (const play of [elevated, plain]) {
       const [action] = humanPerformer(location, "a", [play]).actions;

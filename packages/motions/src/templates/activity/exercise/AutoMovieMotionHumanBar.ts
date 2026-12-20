@@ -42,6 +42,31 @@ export namespace AutoMovieMotionHumanBar {
     right: IAutoMovieMotionFrameTargetSite;
   }
 
+  /** Paired left and right hand targets on an overhead bar with grip-specific width and orientation. */
+  export function grips(props: {
+    bar: IAutoMovieMotionFrameTargetSite;
+    grip: "overhand" | "underhand";
+  }): Record<"left" | "right", IAutoMovieMotionFrameTarget> {
+    const width: number = props.grip === "underhand" ? 0.4 : 0.6;
+    const overhand: boolean = props.grip === "overhand";
+    return {
+      left: {
+        type: "offset", of: props.bar,
+        transform: {
+          position: { x: width / 2, y: 0, z: 0 },
+          rotation: overhand ? { x: -0.5, y: -0.5, z: 0.5, w: 0.5 } : { x: 0.5, y: 0.5, z: 0.5, w: 0.5 },
+        },
+      },
+      right: {
+        type: "offset", of: props.bar,
+        transform: {
+          position: { x: -width / 2, y: 0, z: 0 },
+          rotation: overhand ? { x: -0.5, y: 0.5, z: -0.5, w: 0.5 } : { x: 0.5, y: -0.5, z: -0.5, w: 0.5 },
+        },
+      },
+    };
+  }
+
   /** Pull to the bar with the elbows flared or forward, then lower to straight arms. */
   export function pullUp(props: IPullUp): IPlay {
     const arm = { flexion: props.shoulder, abduction: props.spread };
@@ -50,12 +75,12 @@ export namespace AutoMovieMotionHumanBar {
         leftUpperArm: arm, rightUpperArm: arm,
         leftLowerArm: { flexion: props.elbow }, rightLowerArm: { flexion: props.elbow },
       },
-    }, props.grip === "underhand" ? 0.4 : 0.6);
+    }, props.grip);
   }
 
   /** Raise both thighs to horizontal in a straight-arm hang. */
   export function hangingKneeRaise(props: IOverhead & { knee: number }): IPlay {
-    return set("hangingKneeRaise", props, "raised", "lowered", knees(props.knee), 0.6);
+    return set("hangingKneeRaise", props, "raised", "lowered", knees(props.knee), "overhand");
   }
 
   /** Lower between the bars to square elbows, then press to straight arms. */
@@ -83,10 +108,13 @@ export namespace AutoMovieMotionHumanBar {
 
   function set(
     name: string, props: IOverhead | IParallel, out: string, back: string,
-    reached: IShape, width?: number,
+    reached: IShape, grip?: "overhand" | "underhand",
   ): IPlay {
     const { mount, exit, count } = props;
     const suspended: boolean = "bar" in props;
+    const stations: Record<"left" | "right", IAutoMovieMotionFrameTarget> = "bar" in props
+      ? grips({ bar: props.bar, grip: grip ?? "overhand" })
+      : { left: props.left, right: props.right };
     const rest: string = suspended ? "hang" : "support";
     const overhead = suspended ? {
       leftUpperArm: { abduction: 180, flexion: 0 },
@@ -139,13 +167,7 @@ export namespace AutoMovieMotionHumanBar {
           bars: AutoMovieMotionHumanBase.support<string>({
             contacts: (["left", "right"] as const).flatMap(
               (side): IAutoMovieMotionHumanBase.ISupportContact<string>[] => {
-                const target: IAutoMovieMotionFrameTarget = "bar" in props ? {
-                  type: "offset", of: props.bar,
-                  transform: {
-                    position: { x: (side === "left" ? width! : -width!) / 2, y: 0, z: 0 },
-                    rotation: { x: 0, y: 0, z: 0, w: 1 },
-                  },
-                } : props[side];
+                const target: IAutoMovieMotionFrameTarget = stations[side];
                 const sole = { type: "foot", side } as const;
                 return [
                   {
