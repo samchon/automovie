@@ -1,0 +1,53 @@
+import {
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
+import type {
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import { rigsOf } from "../performance/retainedRigs";
+import { humanSignature } from "./humanSignature";
+
+export function readSupport(
+  reader: Reader,
+  sample: Reader.ISample,
+  signature: ReturnType<typeof humanSignature>,
+  contact: Reader.IContact,
+) {
+  const { support, socket, part, material } = contact;
+  const side = part === "leftFoot" ? "Left" : "Right";
+  let frame: Frame | undefined;
+  if (support.kind === "ground")
+    frame = support.frame ?? { position: { x: 0, y: support.height ?? 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  else if (support.kind === "prop") {
+    const result = reader.prop(support.subject, { filmSecond: sample.filmSecond }, support.point);
+    if (result.success) frame = result.value;
+  } else {
+    const other = sample.performers.find((s) => s.id === support.subject);
+    if (!other) return null;
+    const peer = humanSignature(other, rigsOf(reader)?.get(other.id));
+    frame = support.bone ? peer.joints.get(support.bone) : peer.site(support.region!);
+  }
+  if (!frame) return null;
+  const local = Rigid.prepareLocalPoint(frame);
+  let point: Vector | undefined;
+  if (contact.region) point = signature.site(contact.region)?.position;
+  else if (part === "leftFoot" || part === "rightFoot") {
+    if (socket === undefined) {
+      const points = signature.sockets(side);
+      if (points) point = points.reduce((a, b) => local(b).y < local(a).y ? b : a);
+    } else if (typeof socket === "string" || socket.type === "named")
+      point = signature.site((typeof socket === "string" ? socket : socket.name) + side)?.position;
+    else {
+      const ankle = signature.joints.get(part);
+      if (ankle) point = Rigid.preparePoint(ankle)(socket.type === "point" ? socket.point : socket);
+    }
+  } else point = signature.site(part)?.position;
+  const world = Rigid.preparePoint(frame);
+  const patch = material?.patch?.length ? material.patch.map(world) :
+    material ? [world(material.point)] : support.kind === "ground" && support.point ? [world(support.point)] :
+    point ? [point] : [];
+  return { frame, point, local: point && local(point), patch };
+}

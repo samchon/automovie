@@ -3,7 +3,10 @@ import type { IAutoMovieCompilerMotion as Motion, IAutoMoviePerformanceReader as
 import { motionFailure } from "../motion/motionFailure";
 import type { installPerformance } from "../performance/installPerformance";
 import { MotionEnvelope } from "../performance/MotionEnvelope";
-import { recordingSchedule } from "../playback/recordingSchedule";
+import { auditCast } from "./auditCast";
+import { continuity } from "./continuity";
+import { prepareRange } from "./prepareRange";
+import { samplePeak } from "./samplePeak";
 import { assess } from "./assess";
 import { compareFrames } from "./compareFrames";
 import { humanInspection } from "./humanInspection";
@@ -12,9 +15,22 @@ import { rigidGap } from "./rigidGap";
 
 export function installAudit(
   performance: Pick<ReturnType<ReturnType<typeof installPerformance>>, "prepare">,
-): Pick<Motion, "boundWindow" | "inspect" | "audit" | "compareFrames" | "humanInspection" | "penetration" | "rigidGap"> {
+): Pick<Motion, "boundWindow" | "inspect" | "audit" | "compareFrames" | "humanInspection" | "penetration" | "rigidGap" |
+  "continuity" | "humanVerdicts" | "rangePeak"> {
   return {
     compareFrames,
+    continuity,
+    rangePeak(reader, subject, sampling) {
+      const measure = prepareRange();
+      return samplePeak("motion.rangePeak", reader, sampling, (sample) => {
+        const row = sample.performers.find((s) => s.id === subject);
+        return row ? measure(row)?.value ?? null : null;
+      });
+    },
+    humanVerdicts(reader, rate, interval = reader.interval) {
+      const result = auditCast(reader, rate, interval, true);
+      return result.success ? { success: true, value: result.value.report } : result;
+    },
     humanInspection,
     penetration,
     rigidGap,
@@ -37,23 +53,24 @@ export function installAudit(
     audit(source, rate) {
       const prepared = performance.prepare(source);
       if (!prepared.success) return prepared;
-      const reader: Reader = prepared.value!;
-      const schedule = recordingSchedule(reader, rate);
-      if (!schedule) return motionFailure("motion.audit", "range", null, "a positive rational rate",
-        "The requested sampling schedule cannot be represented.");
-      const opening = reader.read({ filmSecond: reader.interval.start });
-      if (!opening.success) return opening;
-      const ids = opening.value.performers.map((row) => row.id);
-      const checks: Motion.ICheck[] = [];
-      if (ids.length < 2) return { success: true, value: checks };
-      const shapes = performance.prepare(source, { shapes: ids });
-      if (!shapes.success) return shapes;
+      let reader: Reader = prepared.value;
+      if (typeof source === "string" || !("read" in source)) {
+        const opening = reader.read({ filmSecond: reader.interval.start });
+        if (!opening.success) return opening;
+        const ids = opening.value.performers.map((row) => row.id);
+        const shaped = performance.prepare(source, { shapes: ids, keypoints: ids });
+        if (!shaped.success) return shaped;
+        reader = shaped.value;
+      }
+      const result = auditCast(reader, rate, reader.interval, false);
+      if (!result.success) return result;
+      const { checks, ids, times } = result.value;
       for (const [i, a] of ids.entries()) for (const b of ids.slice(i + 1)) {
-        const result = assess(shapes.value!, { pair: [a, b], interval: reader.interval,
-          representation: "proxy", terminal: true, clearance: 0 });
+        const result = assess(reader, { pair: [a, b], interval: reader.interval,
+          representation: "proxy", terminal: true, clearance: 0 }, times);
         if (!result.success) return result;
         checks.push({ condition: ["clearance", a, b], interval: reader.interval,
-          samples: schedule.filmSeconds, verdict: result.value.verdict, evidence: result.value.evidence, findings: [] });
+          samples: times, verdict: result.value.verdict, evidence: result.value.evidence, findings: [] });
       }
       return { success: true, value: checks };
     },
