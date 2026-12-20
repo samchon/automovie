@@ -6,10 +6,14 @@ import type {
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
+import type { IAerialClock } from "../human-aerial/IAerialClock";
+import type { IStepClock } from "../human-step-over/IStepClock";
 import type { ITravelClock } from "../human-travel/ITravelClock";
 
 export interface IHumanAction {
   readonly cues?: IAutoMovieMotionHumanPrepared["cues"];
+  readonly step?: IStepClock;
+  readonly aerial?: IAerialClock;
   readonly travel?: ITravelClock;
   readonly travelOffset?: number;
   readonly row: Reader.IAction;

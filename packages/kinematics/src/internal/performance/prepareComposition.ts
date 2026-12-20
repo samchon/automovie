@@ -15,6 +15,8 @@ import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { expandCycle } from "../human-cycles/expandCycle";
 import { prepareTravelClock } from "../human-travel/prepareTravelClock";
+import type { IAerialClock } from "../human-aerial/IAerialClock";
+import type { IStepClock } from "../human-step-over/IStepClock";
 import type { ITravelClock } from "../human-travel/ITravelClock";
 import { humanParts } from "../human-action/humanParts";
 import { motionFailure } from "../motion/motionFailure";
@@ -33,8 +35,10 @@ export function prepareComposition(
   request: Omit<IPhaseRequest, "sequence">,
   placed: boolean = false,
   entry?: () => IAutoMovieRigidTransform | undefined,
-  shared?: { call: IPerformanceCall; agree: ReturnType<typeof prepareAgreement> },
-): IAutoMovieResult<{ readonly travel?: ITravelClock; readonly travelOffset?: number; readonly parts: readonly IHumanAction.Part[]; readonly clock: IPhasePlan; readonly output: IAutoMovieMotionHumanOutput },
+  shared?: { previousAerial?: IAerialClock; call: IPerformanceCall; agree: ReturnType<typeof prepareAgreement> },
+): IAutoMovieResult<{ readonly step?: IStepClock;
+  readonly aerial?: IAerialClock;
+  readonly travel?: ITravelClock; readonly travelOffset?: number; readonly parts: readonly IHumanAction.Part[]; readonly clock: IPhasePlan; readonly output: IAutoMovieMotionHumanOutput },
   Registry.IRelative<string>, null> {
   const { timing, base, policy } = command.law;
   const { binding } = input;
