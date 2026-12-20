@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IAutoMovieCompilerStorage } from "../../session";
-import { createDatabase, type IDatabase } from "../database";
+import { createDatabase, type IBinding, type IDatabase } from "../database";
 import { finding } from "../diagnostics";
 import { program } from "../test/program";
 import { query } from "../test/query";
@@ -26,10 +26,10 @@ test("adopt verified data in a fresh session, rebuild corrupt or mismatched byte
     },
   };
   async function use(compilerDigest: string): Promise<string> {
-    const bundle = (): IAutoMovieCompilerStorage.IIdentity => ({ ...identity, compilerDigest });
+    function bundle(): IAutoMovieCompilerStorage.IIdentity { return { ...identity, compilerDigest }; }
     const db: IDatabase = createDatabase({ identity: bundle });
     db.submit("", [program("a", "left")]);
-    const operation = query(db, "projection", (ctx, id) => {
+    const operation: ReturnType<typeof query<unknown[]>> = query(db, "projection", (ctx, id) => {
       ++calls;
       return [new Float64Array([-0, NaN]), ctx.member("program", id)?.field("name")?.value];
     });
@@ -43,15 +43,15 @@ test("adopt verified data in a fresh session, rebuild corrupt or mismatched byte
     }));
     assert.ok(result.success);
     assert.deepEqual(result.warnings, [warning]);
-    const read = db.bind("", [])({}, (ctx) => ({ success: true, value: operation(ctx, "a") }));
+    const read: ReturnType<IBinding> = db.bind("", [])({}, (ctx) => ({ success: true, value: operation(ctx, "a") }));
     assert.deepEqual(read.value, [new Float64Array([-0, NaN]), "left"]);
     if (result.value.type === "restored") {
       db.submit("", [program("a", "left", 8)]);
-      const moved = db.bind("", [])({}, (ctx) => ({ success: true, value: operation(ctx, "a") }));
+      const moved: ReturnType<IBinding> = db.bind("", [])({}, (ctx) => ({ success: true, value: operation(ctx, "a") }));
       assert.deepEqual(moved.value, read.value);
       assert.equal(calls, 1);
       db.submit("", [program("a", "right", 9)]);
-      const changed = db.bind("", [])({}, (ctx) => ({ success: true, value: operation(ctx, "a") }));
+      const changed: ReturnType<IBinding> = db.bind("", [])({}, (ctx) => ({ success: true, value: operation(ctx, "a") }));
       assert.deepEqual(changed.value, [new Float64Array([-0, NaN]), "right"]);
     }
     return result.value.type;
@@ -87,7 +87,7 @@ test("reject stale, closed, conflicting and failed asynchronous publication", as
   for (const condition of ["edit", "close", "swap", "conflict", "io"]) {
     let current: IAutoMovieCompilerStorage.IIdentity = identity;
     const db: IDatabase = createDatabase({ identity: () => current });
-    const operation = query(db, "test", () => 42);
+    const operation: ReturnType<typeof query<number>> = query(db, "test", () => 42);
     const result: Awaited<ReturnType<typeof archive>> = await archive(db, "", () => current, target, {
       async read(): Promise<null> { return null; },
       async store(): Promise<boolean> {

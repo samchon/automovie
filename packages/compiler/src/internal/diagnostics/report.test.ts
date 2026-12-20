@@ -6,26 +6,27 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { createDatabase, type IDatabase } from "../database";
+import { createDatabase, type IBinding, type IDatabase } from "../database";
 import { program } from "../test/program";
 
 test("report the current authored field for a shared relative finding", (): void => {
   const db: IDatabase = createDatabase();
   let calls: number = 0;
-  const refusal = db.register<string, never, "range", "content">({
-    keying: "content", name: "constraint",
-    execute() {
-      ++calls;
-      return { success: false, value: null, errors: [{
-        kind: "range", severity: "error", domain: "compiler", producer: "constraint",
-        path: "", sources: [], segments: ["name"], iterations: [], value: null,
-        expected: "A longer label", reason: "Too short", fix: "Lengthen this label.",
-      }] };
-    },
-  });
+  const refusal: ReturnType<typeof db.register<string, never, "range", "content">> =
+    db.register<string, never, "range", "content">({
+      keying: "content", name: "constraint",
+      execute() {
+        ++calls;
+        return { success: false, value: null, errors: [{
+          kind: "range", severity: "error", domain: "compiler", producer: "constraint",
+          path: "", sources: [], segments: ["name"], iterations: [], value: null,
+          expected: "A longer label", reason: "Too short", fix: "Lengthen this label.",
+        }] };
+      },
+    });
   for (const name of ["x", "y"]) {
     db.submit("", [program("same", name)]);
-    const result = db.bind("", [])({ selection: { target: "program", id: "same" } },
+    const result: ReturnType<IBinding> = db.bind("", [])({ selection: { target: "program", id: "same" } },
       (ctx) => refusal(ctx, { type: "content", input: "short" }));
     assert.ok(!result.success);
     assert.equal(result.errors[0].value, name);
@@ -52,13 +53,13 @@ test("an explicit reference to a nested declaration includes the target owner ch
     sources: [], iterations: [], segments: ["commands", 0, "definition", "name"], value: null,
     expected: "A longer name", reason: "Name too short", fix: "Lengthen the name.",
   };
-  const result = db.bind("", [])({ selection: { target: "program", id: "caller" } },
+  const result: ReturnType<IBinding> = db.bind("", [])({ selection: { target: "program", id: "caller" } },
     () => ({ success: true, value: 1, warnings: [warning] }));
   assert.deepEqual(result.warnings![0].sources.map((location) => location.line), [1, 2, 3, 4, 5, 6]);
   assert.equal(result.warnings![0].value, "inner");
 });
 
-test("reused warnings and causes follow the active call, reference and iteration", () => {
+test("reused warnings and causes follow the active call, reference and iteration", (): void => {
   const db: IDatabase = createDatabase();
   const warn: IAutoMovieCompilerRegistry.IRelative<"range"> = {
     kind: "range", severity: "warning", domain: "compiler", producer: "toy",
@@ -66,17 +67,18 @@ test("reused warnings and causes follow the active call, reference and iteration
     expected: "A selected output", reason: "Output omitted", fix: "Select the output.",
   };
   let runs: number = 0;
-  const call = db.register<string, string[], "range", "content">({
-    keying: "content", name: "toy",
-    execute() {
-      ++runs;
-      return { success: true, value: ["event", "event"], warnings: [warn, {
-        ...warn, segments: ["outputs", 2], causes: [{
-          ...warn, via: [{ segments: ["commands", 0, "definition"], iteration: 4 }],
-        }],
-      }] };
-    },
-  });
+  const call: ReturnType<typeof db.register<string, string[], "range", "content">> =
+    db.register<string, string[], "range", "content">({
+      keying: "content", name: "toy",
+      execute() {
+        ++runs;
+        return { success: true, value: ["event", "event"], warnings: [warn, {
+          ...warn, segments: ["outputs", 2], causes: [{
+            ...warn, via: [{ segments: ["commands", 0, "definition"], iteration: 4 }],
+          }],
+        }] };
+      },
+    });
   const outer: IAutoMovieMotionDefinition = { ...program("outer"), commands: [{
     type: "call", id: "through", location: { file: "call", line: 2, column: 1 },
     definition: { type: "reference", target: "program", id: "target", location: { file: "use", line: 3, column: 1 } },
@@ -84,7 +86,7 @@ test("reused warnings and causes follow the active call, reference and iteration
   }] };
   for (const line of [5, 8, 9]) {
     db.submit("", [outer, program("target", "same", line)]);
-    const result = db.bind("", [])({
+    const result: ReturnType<IBinding> = db.bind("", [])({
       selection: { target: "program", id: "outer" }, segments: ["a/b"], iterations: [line],
     }, (ctx) => call(ctx, { type: "content", input: "" }));
     assert.deepEqual(result.value, ["event", "event"]);

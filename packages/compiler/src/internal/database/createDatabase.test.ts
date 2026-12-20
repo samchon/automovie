@@ -34,7 +34,7 @@ test("separate live inputs, distinct retained snapshots and transient request pe
   assert.equal(db.memory().pinned, prior);
   b.release();
   assert.equal(db.memory().pinned, 0);
-  const allocate = query(db, "large", () => new Uint8Array(8192));
+  const allocate: ReturnType<typeof query<Uint8Array>> = query(db, "large", () => new Uint8Array(8192));
   read(db, (ctx) => allocate(ctx, ""));
   assert.ok(db.memory().peak >= 8192);
   assert.equal(db.memory().retained, 0);
@@ -44,15 +44,15 @@ test("separate live inputs, distinct retained snapshots and transient request pe
   assert.equal(db.memory().inputs, 0);
 });
 
-test("membership, optional fields, entry isolation and remove/recreate", () => {
+test("membership, optional fields, entry isolation and remove/recreate", (): void => {
   const executed: string[] = [];
   const db: IDatabase = createDatabase({ observe(event: IAutoMovieCompilerExecution): void {
     if (event.type === "execute") executed.push(event.name);
   } });
-  const name = query(db, "label", (context, id) => {
-    const member = context.member("program", id);
+  const name: ReturnType<typeof query<string | undefined>> = query(db, "label", (context, id) => {
+    const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieMotionDefinition> | undefined = context.member("program", id);
     if (!member) return "missing";
-    const field = member.field("name");
+    const field: IAutoMovieCompilerQueryContext.IField<string | undefined> | undefined = member.field("name");
     return field ? field.value : "absent";
   });
   const run: IAutoMovieCompilerRequest["run"] = db.bind("entry", []);
@@ -75,7 +75,7 @@ test("membership, optional fields, entry isolation and remove/recreate", () => {
   assert.equal(prior({}, (context) => ({ success: true, value: name(context, "a") })).value, undefined);
   assert.equal(read(db, (context) => name(context, "a")), "missing");
   pin.release();
-  const after = prior({}, () => assert.fail("released pin executed"));
+  const after: ReturnType<typeof prior> = prior({}, () => assert.fail("released pin executed"));
   assert.ok(!after.success);
   assert.equal(after.errors[0].kind, "stale");
   assert.equal(value(), "new");
@@ -83,9 +83,9 @@ test("membership, optional fields, entry isolation and remove/recreate", () => {
 
 test("bound owners shadow the live source without advancing its revision", (): void => {
   const db: IDatabase = createDatabase();
-  const local = { ...program("a"), name: "bound" };
+  const local: IAutoMovieMotionDefinition & Record<"name", string> = { ...program("a"), name: "bound" };
   const call: ReturnType<IDatabase["bind"]> = db.bind("", [local]);
-  const name = query(db, "name", (ctx, id) => ctx.member("program", id)?.field("name")?.value);
+  const name: ReturnType<typeof query<string | undefined>> = query(db, "name", (ctx, id) => ctx.member("program", id)?.field("name")?.value);
   local.name = "mutated";
   const nested: IAutoMovieCompilerRequest["run"] = call.extend(program("other"));
   assert.equal(nested({}, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "bound");
@@ -104,11 +104,11 @@ test("named projections survive reordering while ordinal projections follow the 
   const second: typeof first = { ...first, id: "second", color: "#445566" };
   let named: number = 0;
   let ordinal: number = 0;
-  const byName = query(db, "byName", (ctx, id) => {
+  const byName: ReturnType<typeof query<string | undefined>> = query(db, "byName", (ctx, id) => {
     ++named;
     return ctx.member("model", id)?.child("parts")?.named("shape")?.child("color")?.value;
   });
-  const byIndex = query(db, "byIndex", (ctx, id) => {
+  const byIndex: ReturnType<typeof query<string | undefined>> = query(db, "byIndex", (ctx, id) => {
     ++ordinal;
     return ctx.member("model", id)?.child("parts")?.child(0)?.child("color")?.value;
   });
@@ -121,7 +121,7 @@ test("named projections survive reordering while ordinal projections follow the 
   assert.equal(ordinal, 3);
 });
 
-test("verify in order, backdate equal output and propagate decreased durability", () => {
+test("verify in order, backdate equal output and propagate decreased durability", (): void => {
   const events: string[] = [];
   const db: IDatabase = createDatabase({ observe(e: IAutoMovieCompilerExecution): void {
     if (e.type === "execute") events.push(e.name);
@@ -130,12 +130,12 @@ test("verify in order, backdate equal output and propagate decreased durability"
     type: "environment", id: "set", seed: 1, entries: [], location: program("set").location,
   };
   db.submit("", [env, program("a", "1")]);
-  const number = query(db, "number", (context, id) => Number(context.member("program", id)?.field("name")?.value));
-  const selected = query(db, "choose", (context, id) => {
+  const number: ReturnType<typeof query<number>> = query(db, "number", (context, id) => Number(context.member("program", id)?.field("name")?.value));
+  const selected: ReturnType<typeof query<number>> = query(db, "choose", (context, id) => {
     const seed: number | undefined = context.member("environment", "set")?.field("seed")?.value;
     return seed ? seed % 2 : number(context, id);
   });
-  const parent = query(db, "parent", (context, id) => 2 * selected(context, id));
+  const parent: ReturnType<typeof query<number>> = query(db, "parent", (context, id) => 2 * selected(context, id));
   function result(): number {
     return read(db, (context) => parent(context, "a"));
   }
@@ -157,12 +157,12 @@ test("verify in order, backdate equal output and propagate decreased durability"
   assert.deepEqual(events, ["choose", "parent"]);
 });
 
-test("a new lexical binding invalidates nearer misses independently of unrelated siblings", () => {
+test("a new lexical binding invalidates nearer misses independently of unrelated siblings", (): void => {
   const db: IDatabase = createDatabase();
   const outer: IAutoMovieMotionDefinition = program("inner", "parent");
   const local: IAutoMovieMotionDefinition = program("inner", "local");
   const root: IAutoMovieMotionDefinition = program("outer");
-  const lookup = query(db, "resolve", (context, id) =>
+  const lookup: ReturnType<typeof query<string | undefined>> = query(db, "resolve", (context, id) =>
     (context.member("program", id, [root, {type: "call", id: "use"}])
       ?? context.member("program", id))?.field("name")?.value);
   const nested: IAutoMovieMotionDefinition = { ...root, commands: [
@@ -174,20 +174,20 @@ test("a new lexical binding invalidates nearer misses independently of unrelated
   }
 });
 
-test("guards compare incremental, fresh, scoped and uncached results and count services", () => {
+test("guards compare incremental, fresh, scoped and uncached results and count services", (): void => {
   const rows: IAutoMovieMotionDefinition[][] = [[program("a", "A")], [program("a", "A"), program("b", "B")]];
   guard<string[]>(rows, (db) => {
-    const label = query(db, "name", (ctx, id) => ctx.service("copy", String, ctx.member("program", id)?.field("name")?.value));
+    const label: ReturnType<typeof query<string>> = query(db, "name", (ctx, id) => ctx.service("copy", String, ctx.member("program", id)?.field("name")?.value));
     return (scope) => read(db, (ctx) => scope === "whole"
       ? ctx.index("program").map((item) => label(ctx, item.id)) : [label(ctx, "a")]);
   }, (whole) => whole.slice(0, 1), ["copy", "copy"]);
   let counter: number = 0;
   assert.throws(() => guard<number>(rows, (db) => {
-    const unstable = query(db, "unstable", () => ++counter);
+    const unstable: ReturnType<typeof query<number>> = query(db, "unstable", () => ++counter);
     return () => read(db, (ctx) => unstable(ctx, ""));
   }, (n) => n, []), /non-deterministic/);
   assert.throws(() => guard<number>(rows, (db) => {
-    const hidden = query(db, "hidden", () => db.snapshot("")!.roots.size);
+    const hidden: ReturnType<typeof query<number>> = query(db, "hidden", () => db.snapshot("")!.roots.size);
     return () => read(db, (ctx) => hidden(ctx, ""));
   }, (n) => n, []), /incremental/);
 });
@@ -195,14 +195,15 @@ test("guards compare incremental, fresh, scoped and uncached results and count s
 test("iterate map keys canonically in operations, published values and equivalent hits", (): void => {
   const db: IDatabase = createDatabase();
   let executions: number = 0;
-  const call = db.register<Map<number, string>, readonly Map<number, string>[], never, "content">({
-    keying: "content", name: "map",
-    execute(_ctx, key) {
-      ++executions;
-      assert.deepEqual([...key.input.keys()], [2, 10]);
-      return { success: true, value: [new Map([...key.input].reverse())] };
-    },
-  });
+  const call: ReturnType<typeof db.register<Map<number, string>, readonly Map<number, string>[], never, "content">> =
+    db.register<Map<number, string>, readonly Map<number, string>[], never, "content">({
+      keying: "content", name: "map",
+      execute(_ctx, key) {
+        ++executions;
+        assert.deepEqual([...key.input.keys()], [2, 10]);
+        return { success: true, value: [new Map([...key.input].reverse())] };
+      },
+    });
   const input: Map<number, string> = new Map([[10, "ten"], [2, "two"]]);
   for (const map of [input, new Map([...input].reverse())]) {
     const result: ReturnType<typeof call> = read(db, (ctx) => call(ctx, { type: "content", input: map }));
@@ -217,13 +218,14 @@ test("iterate map keys canonically in operations, published values and equivalen
 test("placement keys distinguish owners, calls and repeat ordinals", (): void => {
   const db: IDatabase = createDatabase();
   let executions: number = 0;
-  const fetch = db.register<string, string, never, "occurrence">({
-    name: "place", keying: "occurrence",
-    execute(_ctx, key) {
-      ++executions;
-      return { success: true, value: key.input };
-    },
-  });
+  const fetch: ReturnType<typeof db.register<string, string, never, "occurrence">> =
+    db.register<string, string, never, "occurrence">({
+      name: "place", keying: "occurrence",
+      execute(_ctx, key) {
+        ++executions;
+        return { success: true, value: key.input };
+      },
+    });
   for (const owner of ["left", "right"])
     for (const call of ["a", "b"])
       for (const iteration of [0, 1, 1])
@@ -235,20 +237,20 @@ test("placement keys distinguish owners, calls and repeat ordinals", (): void =>
   assert.equal(db.store.interned.size, 1);
 });
 
-test("untracked reads cannot be reused by parents across requests", () => {
+test("untracked reads cannot be reused by parents across requests", (): void => {
   const db: IDatabase = createDatabase();
   let serial: number = 0;
-  const live = query(db, "live", (ctx) => {
+  const live: ReturnType<typeof query<number>> = query(db, "live", (ctx) => {
     ctx.untracked();
     return ++serial;
   });
-  const pair = query(db, "pair", (ctx) => [live(ctx, ""), live(ctx, "")]);
+  const pair: ReturnType<typeof query<number[]>> = query(db, "pair", (ctx) => [live(ctx, ""), live(ctx, "")]);
   assert.deepEqual(read(db, (ctx) => pair(ctx, "")), [1, 1]);
   assert.deepEqual(read(db, (ctx) => pair(ctx, "")), [2, 2]);
   assert.equal(db.store.bytes, 0);
 });
 
-test("foreign contexts, expired projections, escaped handles, writes, cycles and name collisions throw", () => {
+test("foreign contexts, expired projections, escaped handles, writes, cycles and name collisions throw", (): void => {
   const db: IDatabase = createDatabase();
   const other: IDatabase = createDatabase();
   db.submit("", [program("x")]);
@@ -256,7 +258,7 @@ test("foreign contexts, expired projections, escaped handles, writes, cycles and
   const definition: IAutoMovieCompilerRegistry.IDefinition<string, number, never, "content"> = {
     name: "guarded", keying: "content", execute: () => ({ success: true, value: ++count }),
   };
-  const fetch = db.register(definition);
+  const fetch: ReturnType<typeof db.register<string, number, never, "content">> = db.register(definition);
   db.register(definition);
   assert.throws(() => db.register({ ...definition }), /Duplicate/);
   function access(ctx: IAutoMovieCompilerQueryContext): void {
@@ -266,16 +268,16 @@ test("foreign contexts, expired projections, escaped handles, writes, cycles and
   let later: () => void = () => assert.fail();
   let expired: () => void = () => assert.fail();
   read(db, (ctx) => {
-    const field = ctx.member("program", "x")!.field("commands")!;
+    const field: IAutoMovieCompilerQueryContext.IField<IAutoMovieMotionDefinition["commands"]> = ctx.member("program", "x")!.field("commands")!;
     later = (): void => access(ctx);
     expired = (): void => { void field.value; };
   });
   assert.throws(later, /expired/);
   assert.throws(expired, /Expired/);
   assert.equal(count, 0);
-  const leak = query(db, "leak", (ctx) => ({ nested: [ctx.member("program", "x")] }));
+  const leak: ReturnType<typeof query<object>> = query(db, "leak", (ctx) => ({ nested: [ctx.member("program", "x")] }));
   assert.throws(() => read(db, (ctx) => leak(ctx, "")), /handle/);
-  const write = query(db, "write", () => db.submit("", []));
+  const write: ReturnType<typeof query<ReturnType<IDatabase["submit"]>>> = query(db, "write", () => db.submit("", []));
   assert.throws(() => read(db, (ctx) => write(ctx, "")), /transaction/);
   const loop: (ctx: IAutoMovieCompilerQueryContext, id: string) => number =
     query<number>(db, "loop", (ctx, id) => loop(ctx, id));

@@ -2,7 +2,7 @@ import type { IAutoMovieCompilerQueryContext } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { createDatabase, type IDatabase } from "../database";
+import { createDatabase, type IBinding, type IDatabase } from "../database";
 import { program } from "../test/program";
 import { query } from "../test/query";
 import { read } from "../test/read";
@@ -11,15 +11,16 @@ import { backdate } from "./backdate";
 test("an interned argument keeps one backing allocation across entries and consumers", (): void => {
   const db: IDatabase = createDatabase({ capacity: 48000 });
   let calls: number = 0;
-  const form = query(db, "form", () => new Uint8Array(32768).fill(5));
-  const score = db.register<Uint8Array, number, never, "content">({
-    name: "score", keying: "content",
-    execute(_ctx, key) {
-      ++calls;
-      return { success: true, value: key.input[0] };
-    },
-  });
-  const use = query(db, "use", (ctx: IAutoMovieCompilerQueryContext, id: string) =>
+  const form: ReturnType<typeof query<Uint8Array>> = query(db, "form", () => new Uint8Array(32768).fill(5));
+  const score: ReturnType<typeof db.register<Uint8Array, number, never, "content">> =
+    db.register<Uint8Array, number, never, "content">({
+      name: "score", keying: "content",
+      execute(_ctx, key) {
+        ++calls;
+        return { success: true, value: key.input[0] };
+      },
+    });
+  const use: ReturnType<typeof query<number | null>> = query(db, "use", (ctx: IAutoMovieCompilerQueryContext, id: string) =>
     score(ctx, { type: "content", input: form(ctx, id) }).value);
   for (const entry of ["first", "second"])
     for (const id of ["left", "right"])
@@ -34,16 +35,17 @@ test("an interned argument keeps one backing allocation across entries and consu
 test("charge only the adopted owner when two equal views have different backing sizes", (): void => {
   const db: IDatabase = createDatabase();
   const reported: number[] = [];
-  const fetch = db.register<number, Uint8Array, never, "content">({
-    name: "shared view", keying: "content",
-    execute(_ctx, key) {
-      return { success: true, value: new Uint8Array(key.input).subarray(0, 1) };
-    },
-    allocations(value, retain): void {
-      reported.push(value.buffer.byteLength);
-      retain(value.buffer, value.buffer.byteLength);
-    },
-  });
+  const fetch: ReturnType<typeof db.register<number, Uint8Array, never, "content">> =
+    db.register<number, Uint8Array, never, "content">({
+      name: "shared view", keying: "content",
+      execute(_ctx, key) {
+        return { success: true, value: new Uint8Array(key.input).subarray(0, 1) };
+      },
+      allocations(value, retain): void {
+        reported.push(value.buffer.byteLength);
+        retain(value.buffer, value.buffer.byteLength);
+      },
+    });
   for (const input of [32768, 65536]) read(db, (ctx) => fetch(ctx, { type: "content", input }));
   assert.deepEqual(reported, [32768, 32768]);
   assert.equal(db.store.allocations.size, 1);
@@ -54,11 +56,12 @@ test("charge only the adopted owner when two equal views have different backing 
 test("charge additional owners once and reject inconsistent charges before publishing", (): void => {
   const db: IDatabase = createDatabase({ capacity: 48000 });
   const owner: object = {};
-  const fetch = db.register<number, number, never, "content">({
-    name: "allocation", keying: "content",
-    execute: (_ctx, key) => ({ success: true, value: key.input }),
-    allocations(value, retain): void { retain(owner, value === 3 ? 1 : 32768); },
-  });
+  const fetch: ReturnType<typeof db.register<number, number, never, "content">> =
+    db.register<number, number, never, "content">({
+      name: "allocation", keying: "content",
+      execute: (_ctx, key) => ({ success: true, value: key.input }),
+      allocations(value, retain): void { retain(owner, value === 3 ? 1 : 32768); },
+    });
   for (const input of [1, 2]) read(db, (ctx) => fetch(ctx, { type: "content", input }));
   assert.equal(db.store.allocations.size, 1);
   assert.equal(db.store.memos.size, 2);
@@ -77,10 +80,11 @@ test("reclaim oversized keys and values before notifying a cancelling observer",
       if (event.type === "evict") throw new Error("cancelled");
     },
   });
-  const fetch = db.register<Uint8Array, number, never, "content">({
-    name: "byte", keying: "content",
-    execute: (_ctx, key) => ({ success: true, value: key.input[0] }),
-  });
+  const fetch: ReturnType<typeof db.register<Uint8Array, number, never, "content">> =
+    db.register<Uint8Array, number, never, "content">({
+      name: "byte", keying: "content",
+      execute: (_ctx, key) => ({ success: true, value: key.input[0] }),
+    });
   assert.throws(() => read(db, (ctx) => {
     for (const byte of [1, 2]) {
       const input: Uint8Array = new Uint8Array(65536).subarray(0, 1);
@@ -92,16 +96,16 @@ test("reclaim oversized keys and values before notifying a cancelling observer",
   assert.equal(db.store.memos.size + db.store.allocations.size + db.store.interned.size, 0);
 });
 
-test("header verification preserves the retained parent but direct fetch recomputes the value", () => {
+test("header verification preserves the retained parent but direct fetch recomputes the value", (): void => {
   const db: IDatabase = createDatabase({ capacity: 8192 });
   const calls: string[] = [];
-  const child = query(db, "large", (ctx, id) => {
+  const child: ReturnType<typeof query<Uint8Array>> = query(db, "large", (ctx, id) => {
     calls.push("child");
     const data: Uint8Array = new Uint8Array(65536);
     data[0] = ctx.member("program", id)?.field("name")?.value?.length ?? 0;
     return data.subarray(0, 1);
   });
-  const parent = query(db, "first", (ctx, id) => {
+  const parent: ReturnType<typeof query<number>> = query(db, "first", (ctx, id) => {
     calls.push("parent");
     return child(ctx, id)[0];
   });
@@ -125,10 +129,10 @@ test("header verification preserves the retained parent but direct fetch recompu
   assert.throws(() => backdate(4, 3, 0, 1), /Backdate/);
 });
 
-test("zero capacity shares work within each request and releases after every exit", () => {
+test("zero capacity shares work within each request and releases after every exit", (): void => {
   const db: IDatabase = createDatabase({ capacity: 0 });
   let count: number = 0;
-  const next = query(db, "allocated", () => new Uint32Array([++count]));
+  const next: ReturnType<typeof query<Uint32Array>> = query(db, "allocated", () => new Uint32Array([++count]));
   for (const exit of ["return", "refuse", "throw"]) {
     function request(): void {
       db.bind("", [])({}, (ctx) => {
@@ -148,10 +152,10 @@ test("zero capacity shares work within each request and releases after every exi
   assert.equal(count, 3);
 });
 
-test("intern equal values and break same-revision eviction ties by usage then age", () => {
+test("intern equal values and break same-revision eviction ties by usage then age", (): void => {
   const db: IDatabase = createDatabase({ capacity: 30000 });
   const runs: string[] = [];
-  const fetch = query(db, "bytes", (_ctx, id) => {
+  const fetch: ReturnType<typeof query<Uint8Array>> = query(db, "bytes", (_ctx, id) => {
     runs.push(id);
     const data: Uint8Array = new Uint8Array(12000);
     data[0] = id.charCodeAt(0);

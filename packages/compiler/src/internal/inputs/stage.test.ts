@@ -48,7 +48,7 @@ test("snapshot input buffers and order map keys without mutating the sender", ()
   assert.deepEqual(saved.get(10), new Uint8Array([1, 2, 3]));
 });
 
-test("an invalid batch preserves the accepted forest and reports independent conflicts", () => {
+test("an invalid batch preserves the accepted forest and reports independent conflicts", (): void => {
   const batch: ReturnType<typeof stage> = stage(emptyForest(), [program]);
   assert.ok(batch.success);
   const original: IForest = batch.value;
@@ -71,7 +71,7 @@ test("an invalid batch preserves the accepted forest and reports independent con
   assert.equal(stage(original, [program]).value, original);
 });
 
-test("edits and replacement preserve the same lexical and root order", () => {
+test("edits and replacement preserve the same lexical and root order", (): void => {
   function scene(id: string): IAutoMovieScene {
     return {
       type: "scene", id, name: null, location: program.location,
