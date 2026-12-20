@@ -1,12 +1,8 @@
 # src/templates/activity/striking/AutoMovieMotionHumanStageFight.ts#AutoMovieMotionHumanStageFight.stageProp
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdA held prop traces a supplied path on windup, approach, hold and recovery phases.
 
-Composes the held prop's path through authored places, its accent at stroke and return through the layered action; the compiler solves the prop beat.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-Delegates to playStageProp, which looks up cited STAGE_PROP_BEATS data, writes literal phase share parts and a curved arm course with world accent goal, without solving the beat.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanStageFight.stageProp binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

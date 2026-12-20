@@ -1,47 +1,52 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanLexiconStageFightParams,
-  IAutoMovieMotionHumanPrepared,
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanStageProp,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanWeapon,
 } from "@automovie/interface";
 
-import { playPropCue } from "../../../internal/striking-actions/playPropCue";
-import { playStageProp } from "../../../internal/striking-actions/playStageProp";
-import { HUMAN_STAGE_TOUCH } from "../../../internal/touch-contact/HUMAN_STAGE_TOUCH";
-import { AutoMovieMotionHumanTouch } from "../../interaction/touch/AutoMovieMotionHumanTouch";
-import { AutoMovieMotionHumanStrike } from "./AutoMovieMotionHumanStrike";
+import { AutoMovieMotionHumanWeapon as Weapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
+import { AutoMovieMotionHumanTouch as Touch } from "../../interaction/touch/AutoMovieMotionHumanTouch";
+import type { Play, Timing } from "../../interaction/touch/contactPlay";
 
-/** A prepared action, or the findings with any admitted motion. */
-type Outcome = IAutoMovieResult<
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanPrepared | null
->;
-
-/**
- * Stage-fight beats: open-hand strikes, strikes that stop short, and the shows
- * of a held prop.
- *
- * The open-hand strikes are rows of {@link AutoMovieMotionHumanTouch.touch} with
- * the named hand, or the dominant one. Sync the partner's
- * `AutoMovieMotionHumanReaction` to the strike's `ready` or `impact`.
- */
+/** Digital prop displays and choreographed contacts on the entered stance. */
 export namespace AutoMovieMotionHumanStageFight {
-  /**
-   * Show a held prop through an authored beat, such as a figure of eight or a
-   * shield's block.
-   *
-   * Events: `strokeStart`, `stroke` at the accent and `strokeEnd`.
-   *
-   * @param context The occurrence holding the `prop`, with the `beat`, the point
-   *   `at` in world metres for its accent and the `duration` in seconds.
-   */
-  export function stageProp(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp>,
-  ): Outcome {
-    return playStageProp(context);
+  export interface IShow {
+    performer: string;
+    prop: string;
+    hand: AutoMovieHumanSide;
+    frame: IAutoMovieMotionFrameTarget;
+    path: readonly IAutoMovieMotionHumanCustody.IKey<string>[];
+    windup: number;
+    approach: number;
+    hold: number;
+    recover: number;
+  }
+
+  /** Stage a held prop through its authored path and accent, with no impact response. */
+  export function stageProp(props: IShow): Play {
+    const { performer, prop, hand, frame, path } = props;
+    return {
+      name: "stageProp",
+      law: {
+        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "display", over: ["base"] }],
+        policy: { decisive: "stroke" },
+      },
+      binding: {
+        timing: { phases: [
+          { name: "windup", length: props.windup, fixed: true, event: false },
+          { name: "strokeStart", length: props.approach, fixed: true },
+          { name: "stroke", length: props.hold, fixed: true },
+          { name: "strokeEnd", length: props.recover, fixed: true },
+        ] },
+        groups: { display: [{
+          type: "moveHeld", held: { performer, prop, side: hand, axis: "prop" },
+          props: { frame, path },
+        }] },
+      },
+    };
   }
 
   /**
@@ -50,151 +55,152 @@ export namespace AutoMovieMotionHumanStageFight {
    *
    * Events: `accent` at the pose and `restore` as it leaves.
    *
-   * @param context The occurrence holding the `prop` in the named hand alone.
+   * @param props The actor, held prop, root-relative pose and seconds.
    */
   export function propCue(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp.ICue>,
-  ): Outcome {
-    return playPropCue(context);
-  }
-
-  /**
-   * Slap a partner's region with the open palm, across it.
-   *
-   * @param context The occurrence, with the struck region as `target`.
-   */
-  export function slap(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["slap"]
-    >,
-  ): Outcome {
-    return AutoMovieMotionHumanTouch.touch({
-      ...context,
-      params: {
-        ...context.params,
-        ...HUMAN_STAGE_TOUCH.slap,
-        hand: context.params.hand ?? { type: "dominant", limb: "hand" },
+    props: IAutoMovieMotionHumanStageProp.ICue & { performer: string },
+  ): Play {
+    const { performer, prop, hand, pose, approach, hold, recover } = props;
+    const entry = { type: "root", entity: prop } as const;
+    return {
+      name: "propCue",
+      law: {
+        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "display", over: ["base"], chained: true }],
+        policy: { decisive: "accent" },
       },
-    });
-  }
-
-  /**
-   * Strike a partner's region with the back of the hand, across it.
-   *
-   * @param context The occurrence, with the struck region as `target`.
-   */
-  export function backhand(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["backhand"]
-    >,
-  ): Outcome {
-    return AutoMovieMotionHumanTouch.touch({
-      ...context,
-      params: {
-        ...context.params,
-        ...HUMAN_STAGE_TOUCH.backhand,
-        hand: context.params.hand ?? { type: "dominant", limb: "hand" },
+      binding: {
+        timing: { phases: [
+          { name: "approach", length: approach, fixed: true, event: false },
+          { name: "accent", length: hold, fixed: true, still: true },
+          { name: "restore", length: recover, fixed: true },
+        ] },
+        groups: { display: [{
+          type: "moveHeld", held: { performer, prop, side: hand, axis: "prop" },
+          props: {
+            frame: { type: "root" },
+            path: [
+              { time: "start", pose: entry }, { time: "accent", pose },
+              { time: "restore", pose }, { time: "end", pose: entry },
+            ],
+          },
+        }] },
       },
-    });
+    };
   }
 
-  /**
-   * Poke a partner's region with the forefinger, `count` times.
-   *
-   * @param context The occurrence, with the poked region as `target`.
-   */
-  export function poke(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["poke"]
-    >,
-  ): Outcome {
-    return AutoMovieMotionHumanTouch.touch({
-      ...context,
-      params: {
-        ...context.params,
-        ...HUMAN_STAGE_TOUCH.poke,
-        hand: context.params.hand ?? { type: "dominant", limb: "hand" },
+  export interface IContact extends Timing {
+    hand: AutoMovieHumanSide;
+    target: IAutoMovieMotionFrameTarget;
+  }
+
+  /** Bring the open palm to the partner's live mark. */
+  export function slap(props: IContact): Play {
+    return contact("slap", props, "palm");
+  }
+
+  /** Reverse the contacting surface without reversing the target normal. */
+  export function backhand(props: IContact): Play {
+    return contact("backhand", props, "handBack");
+  }
+
+  /** Alternate between the named fingertip contact and the withdrawn mark. */
+  export function poke(props: IContact & { count: number; away: IAutoMovieMotionFrameTarget }): Play {
+    const effector = { type: "hand", side: props.hand, surface: "indexTip" } as const;
+    const play = Touch.touch({ ...props, hands: [{
+      ...effector, target: props.target, shape: "point",
+      repeat: {
+        count: props.count, cycleSeconds: props.hold / props.count,
+        stroke: { type: "between", from: { effector, target: props.target }, to: { effector, target: props.away } },
       },
-    });
+    }] });
+    return { ...play, name: "poke" };
   }
 
-  /**
-   * Press the palm on a partner, or both palms, to shove them.
-   *
-   * @param context The occurrence, with the pushed region as `target` and the
-   *   other hand's as `other`.
-   */
-  export function shove(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["shove"]
-    >,
-  ): Outcome {
-    return AutoMovieMotionHumanTouch.touch({
-      ...context,
-      params: {
-        ...context.params,
-        ...HUMAN_STAGE_TOUCH.shove,
-        hand: context.params.hand ?? { type: "dominant", limb: "hand" },
+  /** A second palm contacts only when its second mark was supplied. */
+  export function shove(props: IContact & { other?: IAutoMovieMotionFrameTarget }): Play {
+    const palm: Touch.IHand = { side: props.hand, target: props.target, surface: "palm", shape: "flat" };
+    const other: Touch.IHand | undefined = props.other === undefined ? undefined : {
+      ...palm, side: props.hand === "left" ? "right" : "left", target: props.other,
+    };
+    return { ...Touch.touch({ ...props, hands: other ? [palm, other] : [palm] }), name: "shove" };
+  }
+
+  /** Keep the half-hand separation specified by the staged jaw pass. */
+  export function stageSlap(props: IContact): Play {
+    const target: IAutoMovieMotionFrameTarget = {
+      type: "proportional", of: props.target, y: { shares: { hand: 1 / 2 } },
+    };
+    return {
+      name: "stageSlap",
+      law: {
+        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        parts: [{ type: "input", operation: "reachArm", name: "pass", over: ["base"] }],
+        policy: { decisive: "ready" },
       },
-    });
-  }
-
-  /**
-   * Slap past a partner's region, half a hand's length clear of it
-   * (provisional).
-   *
-   * @param context The occurrence, with the region passed as `target`.
-   */
-  export function stageSlap(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["stageSlap"]
-    >,
-  ): Outcome {
-    return AutoMovieMotionHumanTouch.touch({
-      ...context,
-      params: {
-        ...context.params,
-        ...HUMAN_STAGE_TOUCH.stageSlap,
-        hand: context.params.hand ?? { type: "dominant", limb: "hand" },
+      binding: {
+        timing: { phases: [
+          { name: "approach", length: props.approach, event: false },
+          { name: "ready", length: props.hold }, { name: "strokeEnd", length: props.withdraw },
+        ] },
+        operands: { pass: { type: "reachArm", props: {
+          side: props.hand, back: "end", stages: [{
+            type: "goal", start: "ready", end: "strokeEnd",
+            goal: { effector: { type: "hand", side: props.hand, surface: "palm" },
+              target, track: "live", align: "contact" },
+          }],
+        } } },
       },
+    };
+  }
+
+  export interface IFeint {
+    at: IAutoMovieMotionFrameTarget;
+    share: number;
+    delivery: number;
+    recovery: number;
+    speed: number;
+  }
+
+  /** Show the stated share of a palm delivery, then return. */
+  export function stagePalmStrike(props: IFeint & { hand: AutoMovieHumanSide }): Play {
+    return feint("stagePalmStrike", props, {
+      limb: props.hand === "left" ? "leftArm" : "rightArm",
+      effector: { type: "hand", side: props.hand, surface: "palm" },
     });
   }
 
-  /**
-   * Drive the rear palm heel at the target and stop at 0.85 of the way
-   * (provisional).
-   *
-   * @param context The occurrence, with the target `at`.
-   */
-  export function stagePalmStrike(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["stagePalmStrike"]
-    >,
-  ): Outcome {
-    return AutoMovieMotionHumanStrike.punch({
-      ...context,
-      params: {
-        ...context.params,
-        technique: "palmHeel",
-        hand: "rear",
-        feint: 0.85,
+  /** Carry the forehead on the trunk and stop short of the mark. */
+  export function stageHeadbutt(props: IFeint): Play {
+    return feint("stageHeadbutt", props, { effector: { type: "head", point: "forehead" } });
+  }
+
+  function feint(name: string, props: IFeint,
+    point: Pick<IAutoMovieMotionHumanWeapon.IStrike<string>, "limb" | "effector">,
+  ): Play {
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        parts: [{ type: "input", name: "strike", operation: "strike", over: ["base"] }],
+        policy: { decisive: "shown" },
       },
-    });
+      binding: {
+        timing: { phases: [
+          { name: "launch", length: props.delivery, fixed: true },
+          { name: "shown", length: props.recovery, fixed: true },
+        ], names: { end: "recovered" } },
+        operands: { strike: Weapon.strike({
+          ...point, target: props.at, outcome: { type: "feint", share: props.share }, speed: props.speed,
+          start: "launch", time: "shown", end: "end",
+        }) },
+      },
+    };
   }
 
-  /**
-   * Drive the forehead at the target and stop at 0.85 of the way (provisional).
-   *
-   * @param context The occurrence, with the target `at`.
-   */
-  export function stageHeadbutt(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconStageFightParams["stageHeadbutt"]
-    >,
-  ): Outcome {
-    return AutoMovieMotionHumanStrike.closeStrike({
-      ...context,
-      params: { ...context.params, technique: "headbutt", feint: 0.85 },
-    });
+  function contact(name: string, props: IContact, surface: "palm" | "handBack"): Play {
+    return { ...Touch.touch({ ...props, hands: [{
+      side: props.hand, target: props.target, surface, shape: "flat",
+    }] }), name };
   }
 }

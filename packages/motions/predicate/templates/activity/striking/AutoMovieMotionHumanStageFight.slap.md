@@ -1,12 +1,8 @@
 # src/templates/activity/striking/AutoMovieMotionHumanStageFight.ts#AutoMovieMotionHumanStageFight.slap
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdThe open palm meets the live target during the authored contact window.
 
-Composes an open-palm slap to the partner's region through the touch template with the stage slap preset; the compiler solves the approach, contact and recoil.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-Spreads literal HUMAN_STAGE_TOUCH.slap values and the dominant-hand default onto the authored params before calling Touch.touch, without reading the partner.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanStageFight.slap binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

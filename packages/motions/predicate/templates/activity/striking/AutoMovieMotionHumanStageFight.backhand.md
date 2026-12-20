@@ -1,12 +1,8 @@
 # src/templates/activity/striking/AutoMovieMotionHumanStageFight.ts#AutoMovieMotionHumanStageFight.backhand
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdThe back of the hand meets the live target.
 
-Composes a backhand slap across the partner's region through the touch template with the backhand preset; the compiler solves the hand arc and contact.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-Spreads literal HUMAN_STAGE_TOUCH.backhand preset values and dominant-hand default into the authored params passed to Touch.touch, computing no hand path.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanStageFight.backhand binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

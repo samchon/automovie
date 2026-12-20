@@ -1,12 +1,8 @@
 # src/templates/activity/striking/AutoMovieMotionHumanStageFight.ts#AutoMovieMotionHumanStageFight.shove
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdOne or two authored palm targets share the same pressing interval.
 
-Composes a palm press or two-palm shove on the partner through the touch template; the compiler solves the palms' placement and contact.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-Spreads literal HUMAN_STAGE_TOUCH.shove fields and the dominant-hand default onto the authored params before Touch.touch, deriving no push motion.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanStageFight.shove binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

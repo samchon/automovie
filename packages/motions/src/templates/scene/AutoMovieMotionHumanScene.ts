@@ -1,189 +1,170 @@
 import type {
-  IAutoMovieComposition,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanPutDown,
+  AutoMovieHumanSide,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanScene,
-  IAutoMovieMotionTarget,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanStageProp,
+  IAutoMovieMotionHumanWalkParams,
+  IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 
-import { sceneCanine } from "../../internal/scene/sceneCanine";
-import { sceneLookBack } from "../../internal/scene/sceneLookBack";
-import { sceneMountedPropDisplay } from "../../internal/scene/sceneMountedPropDisplay";
-import { scenePropCueResponse } from "../../internal/scene/scenePropCueResponse";
-import { sceneResponseLook } from "../../internal/scene/sceneResponseLook";
-import { sceneResponseStill } from "../../internal/scene/sceneResponseStill";
-import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
-import { AutoMovieMotionHumanEveryday } from "../everyday/tasks/AutoMovieMotionHumanEveryday";
-import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
-import { AutoMovieMotionHumanGait } from "../locomotion/walking/AutoMovieMotionHumanGait";
+import { AutoMovieMotionHumanGrip as Grip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanGroup as Group } from "../../primitives/human/authoring/group/AutoMovieMotionHumanGroup";
+import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanChainCore as Chain } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanStageFight as Stage } from "../activity/striking/AutoMovieMotionHumanStageFight";
+import { AutoMovieMotionHumanEveryday as Everyday } from "../everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanReaction as Reaction } from "../expression/reaction/AutoMovieMotionHumanReaction";
+import { AutoMovieMotionHumanHandling as Handling } from "../interaction/handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanGait as Gait } from "../locomotion/walking/AutoMovieMotionHumanGait";
+import { AutoMovieMotionHumanLocomotion as Locomotion } from "../locomotion/walking/AutoMovieMotionHumanLocomotion";
 
-/** Stock scene recipes that append an authored beat to a performer's chain. */
+type Start = IAutoMovieMotionPerformance.IStart;
+type Placed = { location: IAutoMovieCompilerLocation };
+
+/** Scene beats bind existing actions on individual tracks and synchronize named occurrences. */
 export namespace AutoMovieMotionHumanScene {
-  /**
-   * Display an inert prop over a seated ride. Optionally mount first or give a
-   * film cue for the display's `accent`. The display uses one arm while the
-   * carrier owns the seat, legs and any held site on the other side.
-   *
-   * @param chain The actor's chain, with the prop in the display hand.
-   * @param props The mount, ride, display and optional film cue.
-   * @param anchor The display's anchor for later reactions.
-   * @returns The chain ending at the ride or a finding when both acts claim the display hand.
-   */
-  export function mountedPropDisplay<Chain extends AutoMovieMotionHumanChainCore>(
-    chain: Chain,
-    props: IAutoMovieMotionHumanScene.IMountedPropDisplay,
-    anchor?: string,
-  ): IAutoMovieResult<Chain, IAutoMovieMotionError, null> {
-    return sceneMountedPropDisplay(chain, props, anchor);
-  }
-
-  /**
-   * Place an independent fall, exit or brief reaction on an inert prop's
-   * display accent. Both actors use their own marks and supports.
-   *
-   * @param displaying The actor with the held prop.
-   * @param responding The second actor's chain.
-   * @param props The prop cue, anchor and the second actor's authored response.
-   * @returns The two chains joined at the display event or a finding when one actor takes both roles.
-   */
-  export function propCueResponse(
-    displaying: AutoMovieMotionHumanChainCore,
-    responding: AutoMovieMotionHumanChainCore,
-    props: IAutoMovieMotionHumanScene.IPropCueResponse,
-  ): IAutoMovieResult<IAutoMovieComposition, IAutoMovieMotionError, null> {
-    return scenePropCueResponse(displaying, responding, props);
-  }
-
-  /**
-   * Look back while travelling, from planted feet or during a step turn.
-   *
-   * The travel glance uses the gait's head channel. The step turn appends a
-   * second look from the new heading. The optional hold is passed as the
-   * look's duration.
-   *
-   * @param chain The performer's chain.
-   * @param look The target, stimulus and body choice.
-   * @param trigger The played action cue or authored track that starts the
-   *   look and any simultaneous travel. The chain's cursor when absent.
-   * @returns The chain with the chosen look and any travel appended.
-   */
-  export function lookBack<Chain extends AutoMovieMotionHumanChainCore>(
-    chain: Chain,
-    look: IAutoMovieMotionHumanScene.ILookBack,
-    trigger?: IAutoMovieMotionHumanScene.ICue,
-  ): Chain {
-    return sceneLookBack(chain, look, trigger);
-  }
-
-  /**
-   * Take a mug, optionally walk with it, and set it down.
-   *
-   * The deposit supplies its grasp demand to the pickup. Once placed, the
-   * mug rests at the world mark or is mounted on the named receptacle site.
-   * The hand finishes opening at `release`.
-   *
-   * @param chain The performer's chain with the carrying hand available.
-   * @param clear The mug's grip site, optional walk and deposit.
-   * @param anchor The deposit's anchor for cues such as `placed` and `release`.
-   * @returns The chain ending after the hand has released the mug.
-   */
-  export function clearMug<Chain extends AutoMovieMotionHumanChainCore>(
-    chain: Chain,
-    clear: IAutoMovieMotionHumanScene.IClearMug,
-    anchor?: string,
-  ): Chain {
-    const { hand }: IAutoMovieMotionHumanScene.IClearMug = clear;
-    const taken: Chain = chain.play({
-      name: "pickUp",
-      template: AutoMovieMotionHumanHandling.pickUp,
-      params: { prop: clear.mug, handle: clear.handle, hand },
-    });
-    const carried: Chain =
-      clear.walk === undefined
-        ? taken
-        : taken.play({
-            name: "walk",
-            template: AutoMovieMotionHumanGait.walk,
-            params: clear.walk,
-          });
-    const deposit: IAutoMovieMotionHumanPutDown.IParams =
-      clear.deposit.type === "receptacle"
-        ? { type: "socket", prop: clear.mug, hand, onto: clear.deposit.onto }
-        : { type: "world", prop: clear.mug, hand, to: clear.deposit.to };
-    return carried.play({
-      ...AutoMovieMotionHumanHandling.putDownPlaying(deposit),
-      ...(anchor === undefined ? {} : { anchor }),
-    });
-  }
-
-  /**
-   * Give a standing listener a look, a look followed by a nod, or stillness.
-   *
-   * The response window starts at the played action event or authored cue
-   * track, plus the requested offset. In a look or nod response, the look
-   * supplies the listener's single reaction delay. Stillness holds the
-   * standing pose without asking for a gaze or gesture.
-   *
-   * @param chain The listener's chain.
-   * @param address The speaker, cue and authored response.
-   * @param anchor The synced action's name for later cues.
-   * @returns The chain ending after the chosen response.
-   * @mechanics delegated
-   */
-  export function respond<Chain extends AutoMovieMotionHumanChainCore>(
-    chain: Chain,
-    address: IAutoMovieMotionHumanScene.IAddress,
-    anchor?: string,
-  ): Chain {
-    if (address.response.type === "still")
-      return chain
-        .play({
-          name: "stand",
-          template: sceneResponseStill,
-          params: { hold: address.response.hold },
-          ...(anchor === undefined ? {} : { anchor }),
-        })
-        .sync(address.cue);
-
-    const speaker: IAutoMovieMotionTarget = {
-      kind: "person",
-      subject: address.speaker,
-      region: "face",
+  export interface IDisplay extends Placed {
+    display: IAutoMovieMotionHumanStageProp.ICue;
+    mount?: Parameters<typeof Everyday.sit>[0];
+    ride: {
+      on: string;
+      duration: number;
+      seat: string;
+      feet: Record<AutoMovieHumanSide, string>;
+      hands: Partial<Record<AutoMovieHumanSide, string>>;
     };
-    const looking: Chain = chain
-      .play({
-        name: "look",
-        template: sceneResponseLook,
-        params: { target: speaker },
-        reads: [address.speaker],
-        ...(anchor === undefined ? {} : { anchor }),
-      })
-      .sync(address.cue);
-    return address.response.type === "look"
-      ? looking
-      : looking.play({
-          name: "gesture",
-          template: AutoMovieMotionHumanEveryday.gesture,
-          params: { kind: "nod" },
-        });
+    cue?: Start;
   }
 
-  /**
-   * Approach a dog's named site on a cue and optionally pat it on arrival.
-   *
-   * The approach aims at the site as it is when the cue plays. The pat reads
-   * the site when it starts and requires the requested hand and reachable
-   * contact. Stage the dog's travel and response separately on the same clock.
-   *
-   * @param chain The human partner's chain.
-   * @param partner The dog, cue, site and optional touch.
-   * @returns The chain ending at the approach or pat.
-   */
-  export function dogPartner<Chain extends AutoMovieMotionHumanChainCore>(
+  /** Keep the seat, footrests and support hand on the carrier while the free arm displays the prop. */
+  export function mountedPropDisplay(chain: Chain, props: IDisplay, anchor = "propCue"): Chain {
+    const { location, mount, ride, display, cue } = props;
+    const seated = mount === undefined ? chain : chain.play({ id: "mount", location, ...Everyday.sit(mount) });
+    const site = (id: string) => ({ type: "site", entity: ride.on, site: id } as const);
+    const grips: IAutoMovieMotionHumanOperand<string>[] = [];
+    for (const side of ["left", "right"] as const) {
+      const handle = ride.hands[side];
+      if (handle !== undefined)
+        grips.push(Grip.on({ side, target: site(handle), time: "start" }));
+    }
+    return seated.play({
+      id: "ride", name: "ride", location,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: "ride", name: "seat" },
+        parts: [{ type: "inputs", name: "grips", over: ["base"] }],
+        policy: { yields: display.hand === "left" ? ["leftArm", "leftHand"] : ["rightArm", "rightHand"] },
+      },
+      binding: {
+        timing: { phases: [{ name: "riding", length: ride.duration, fixed: true }] },
+        operands: { seat: Base.ride({
+          site: site(ride.seat), posture: "astride",
+          feet: { left: site(ride.feet.left), right: site(ride.feet.right) },
+        }) },
+        groups: { grips },
+      },
+    }).over((arm) => {
+      const shown = arm.play({ id: anchor, location, ...Stage.propCue({ ...display, performer: chain.subject }) });
+      return cue === undefined ? shown : shown.sync(cue, "accent");
+    });
+  }
+
+  export interface IResponse extends Placed {
+    anchor: string;
+    display: IAutoMovieMotionHumanStageProp.ICue;
+    response:
+      | { type: "fall"; seated: number; roll: number; hold: number }
+      | { type: "exit"; walk: IAutoMovieMotionHumanWalkParams }
+      | { type: "react"; reaction: Group.IReaction };
+  }
+
+  /** Start the other actor's own response exactly when the prop reaches its display pose. */
+  export function propCueResponse(displaying: Chain, responding: Chain, props: IResponse): readonly [Chain, Chain] {
+    const { location, anchor, display, response } = props;
+    const shown = displaying.play({
+      id: anchor, location, ...Stage.propCue({ ...display, performer: displaying.subject }),
+    });
+    const answer = response.type === "exit" ? Gait.walk(response.walk)
+      : response.type === "react" ? Group.reactToCue(response.reaction)
+      : Reaction.knockdown(response);
+    const track = responding.play({ id: answer.name, location, ...answer }).sync({
+      type: "instant", performer: displaying.subject, anchor, name: "accent", calls: [], iterations: [],
+    });
+    return [shown, track];
+  }
+
+  export type ILookBack = Placed & {
+    gaze: Omit<Everyday.ILook, "recruit">;
+  } & (
+    | { type: "planted" }
+    | { type: "travel"; travel: IAutoMovieMotionHumanScene.ITravel }
+    | { type: "turn"; turn: Locomotion.ITurnInPlace; after: Everyday.ILook }
+  );
+
+  /** Look over the shoulder while moving or before stepping into the new heading. */
+  export function lookBack(chain: Chain, look: ILookBack, trigger?: Start): Chain {
+    const { location, gaze } = look;
+    const glance = { id: "look", location, ...Everyday.overShoulderGlance(gaze) };
+    const started = look.type === "travel"
+      ? chain.play({
+          id: "travel", location,
+          ...(look.travel.kind === "run" ? Gait.run(look.travel.params) : Gait.walk(look.travel.params)),
+        }).over((head) => head.play(glance))
+      : chain.play(glance);
+    const timed = trigger === undefined ? started : started.sync(trigger);
+    return look.type !== "turn" ? timed
+      : timed.play({ id: "turn", location, ...Locomotion.turnInPlace(look.turn) })
+        .play({ id: "after", location, ...Everyday.look(look.after) });
+  }
+
+  /** Move the same mug from its grip to the named receiver or world mark. */
+  export function clearMug(
     chain: Chain,
-    partner: IAutoMovieMotionHumanScene.IDogPartner,
+    clear: IAutoMovieMotionHumanScene.IClearMug & Placed & { hand: AutoMovieHumanSide; lift: number },
+    anchor = "putDown",
   ): Chain {
-    return sceneCanine(chain, partner);
+    const { location, mug: prop, handle, hand, lift, walk, deposit } = clear;
+    const lifted = chain.play({ id: "pickUp", location, ...Handling.pickUp({ prop, handle, hand, lift }) });
+    const carried = walk ? lifted.play({ id: "walk", location, ...Gait.walk(walk) }) : lifted;
+    return carried.play({ id: anchor, location, ...Handling.putDown(deposit.type === "receptacle"
+      ? { type: "socket", prop, hand, onto: deposit.onto }
+      : { type: "world", prop, hand, to: deposit.to }) });
+  }
+
+  export type IAddress = Placed & { speaker: string; cue: Start } & (
+    | { response: "still"; hold: number }
+    | { response: "look"; gaze: Omit<Everyday.ILook, "target"> }
+    | { response: "acknowledge"; gaze: Omit<Everyday.ILook, "target">; nod: Parameters<typeof Everyday.gesture>[0] }
+  );
+
+  /** Only the first response waits for the speaker. A nod follows the settled look. */
+  export function respond(chain: Chain, address: IAddress, anchor?: string): Chain {
+    const { location, cue, speaker } = address;
+    if (address.response === "still")
+      return chain.play({ id: anchor ?? "stand", location, ...Everyday.stand({ hold: address.hold }) }).sync(cue);
+    const look = chain.play({
+      id: anchor ?? "look", location,
+      ...Everyday.look({ ...address.gaze, target: { type: "site", entity: speaker, site: "face" } }),
+    }).sync(cue);
+    return address.response === "look" ? look
+      : look.play({ id: "nod", location, ...Everyday.gesture(address.nod) });
+  }
+
+  /** Approach the named site as the cue sounds, then optionally pat that same site. */
+  export function dogPartner(
+    chain: Chain,
+    props: Placed & { dog: string; site: string; cue: Start; gap: number } &
+      ({ touch: false } | { touch: true; pat: Omit<Everyday.IPatSurface, "target"> }),
+  ): Chain {
+    const { dog, site, location } = props;
+    const approach = chain.play({
+      id: "approach", location,
+      ...Gait.approach({ target: { kind: "prop", subject: dog, point: site }, at: props.gap }),
+    }).sync(props.cue);
+    return props.touch ? approach.play({
+      id: "pat", location,
+      ...Everyday.patSurface({ ...props.pat, target: { type: "site", entity: dog, site } }),
+    }) : approach;
   }
 }
