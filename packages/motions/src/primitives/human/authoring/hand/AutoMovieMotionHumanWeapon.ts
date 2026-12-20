@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanPhasesReaction,
   IAutoMovieMotionHumanPartOfferLimb,
   IAutoMovieMotionHumanPartStrike,
   IAutoMovieMotionHumanPhases,
@@ -79,8 +78,7 @@ export namespace AutoMovieMotionHumanWeapon {
    * @returns The phases `waits`, `read`, `set`, `contact` and `release`.
    */
   export function defend(
-    props: Omit<IAutoMovieMotionHumanWeapon.IDefend, "against"> &
-      Pick<IAutoMovieMotionHumanPhasesReaction, "against" | "reading">,
+    props: IAutoMovieMotionHumanWeapon.IDefend,
   ): IAutoMovieMotionHumanPhases.ISequence<IAutoMovieMotionHumanWeapon.DefencePhase> {
     const { against, movement, recovery, outcome }: typeof props = props;
     return {
