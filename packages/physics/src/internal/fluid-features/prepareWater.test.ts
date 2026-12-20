@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieLowerWaterFeature } from "@automovie/interface";
+import { AutoMoviePhysicsFluid } from "../../physics/AutoMoviePhysicsFluid";
 import { prepareWater } from "./prepareWater";
 
 function lowerWaterFeature(input: IAutoMovieLowerWaterFeature.IProps): IAutoMovieWaterFeatureFrame {
@@ -133,4 +134,13 @@ test("refuses a feature bound to another domain", () => {
   assert.throws(() => lowerWaterFeature({ feature: feature("static", "lake"), domain: dam, time: 0 }), {
     message: 'water feature "pool" binds fluid domain "lake", not "dam"',
   });
+});
+
+test("spray alone follows the same fixed steps across seeks and respects its budget", () => {
+  const spray = AutoMoviePhysicsFluid.prepareSpray(dam);
+  const water = prepareWater({ feature: feature("flowing"), domain: dam });
+  for (const time of [0, 0.3, 1, 0.1, 0.3])
+    assert.deepEqual(spray(time), water(time, 0).spray);
+  assert.equal(spray(-0.1), null);
+  assert.equal(spray(1.1), null);
 });

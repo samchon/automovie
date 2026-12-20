@@ -55,9 +55,15 @@ export function installProgram(
       const program = result.value;
       return { success: true, value: {
         bind(inputs, options) {
-          const evaluateMovement = prepareMovementLaws(request);
-          const evaluateFlight = prepareFlightLaws();
           let performance: Reader | undefined;
+          function readPerformance(): Reader | undefined {
+            if (performance || options?.performance === undefined) return performance;
+            const prepared = request.motion.prepare(options.performance);
+            if (prepared.success) performance = prepared.value;
+            return performance;
+          }
+          const evaluateMovement = prepareMovementLaws(request, readPerformance);
+          const evaluateFlight = prepareFlightLaws();
           return executeProgram(program, inputs, {
             evaluate(command, occurrence, input, slot) {
               if (command.type === "solve") return evaluateFlight(command, occurrence, input, slot)
@@ -65,11 +71,7 @@ export function installProgram(
               if (command.type !== "compose") return null;
               const human = input(command.input);
               if (human?.type !== "human" || !("performer" in human)) return null;
-              if (!performance && options?.performance !== undefined) {
-                const prepared = request.motion.prepare(options.performance);
-                if (!prepared.success) return null;
-                performance = prepared.value;
-              }
+              if (options?.performance !== undefined && !readPerformance()) return null;
               const parameters: Record<string, number> = Object.create(null);
               for (const parameter of program.parameters) {
                 if (parameter.type !== "seconds" || parameter.clock !== "duration") continue;

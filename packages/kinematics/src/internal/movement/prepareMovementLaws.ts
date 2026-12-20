@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionLeggedTimingBinding as Timing,
   IAutoMovieMotionLeggedFootfallsOutput,
   IAutoMovieMotionOutput,
+  IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 
 import type { IProgramServices } from "../program/IProgramServices";
@@ -15,7 +16,10 @@ import { prepareStrideClock } from "./prepareStrideClock";
 import { publishFootfalls } from "./publishFootfalls";
 import { solveMovement } from "./solveMovement";
 
-export function prepareMovementLaws(request: IAutoMovieCompilerRequest): IProgramServices["evaluate"] {
+export function prepareMovementLaws(
+  request: IAutoMovieCompilerRequest,
+  readPerformance?: () => IAutoMoviePerformanceReader | undefined,
+): IProgramServices["evaluate"] {
   // A timing slot is private to one invocation. Keep its source with its
   // evaluated output, even across repeated calls with identical command ids.
   interface ITiming {
@@ -31,7 +35,7 @@ export function prepareMovementLaws(request: IAutoMovieCompilerRequest): IProgra
       case "movement": {
         const binding = input(law.movement);
         return binding?.type === "movement" && "name" in binding
-          ? solveMovement(request, occurrence, binding.value) : null;
+          ? solveMovement(request, occurrence, binding.value, readPerformance) : null;
       }
       case "leggedTiming": {
         const binding = input(law.timing);

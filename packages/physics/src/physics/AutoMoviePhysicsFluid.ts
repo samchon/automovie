@@ -1,5 +1,7 @@
 import type { IAutoMovieFluidDomain, IAutoMovieFluidState } from "@automovie/interface";
 
+import { fluidDomainStep } from "../internal/fluid-solver/fluidDomainStep";
+import { prepareFluidSpray } from "../internal/fluid-spray/prepareFluidSpray";
 import { prepareFluidDomainReplay } from "../internal/fluid-solver/prepareFluidDomainReplay";
 import { prepareFluidSurfaceGeometry } from "../internal/fluid-surface/prepareFluidSurfaceGeometry";
 import { validateFluidDomain } from "../internal/fluid-validation/validateFluidDomain";
@@ -15,6 +17,16 @@ export namespace AutoMoviePhysicsFluid {
   /** Read the resting state of an admitted domain without retaining history. */
   export function initial(domain: IAutoMovieFluidDomain): IAutoMovieFluidState {
     return prepareFluidDomainReplay(domain, { bytes: 0 })(0);
+  }
+
+  /** Bind emitters to the admitted domain without preparing a display mesh. */
+  export function prepareSpray(domain: IAutoMovieFluidDomain) {
+    const replay = prepareFluidDomainReplay(domain);
+    const sample = prepareFluidSpray(domain);
+    return (elapsed: number) => {
+      const step = fluidDomainStep(domain, elapsed);
+      return elapsed >= 0 && step <= domain.solver.maxSteps ? sample(replay(step)) : null;
+    };
   }
 
   /** Bind the grid once for surface samples with different depths. */

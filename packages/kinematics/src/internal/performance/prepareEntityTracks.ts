@@ -15,10 +15,10 @@ export function prepareEntityTracks(
   request: IAutoMovieCompilerRequest,
   subject: Reader.ISubject,
   timing: IPerformanceTiming,
-): IAutoMovieResult<readonly { body: Moved.IBody; stop: number }[], IAutoMovieCompilerFinding, null> {
+): IAutoMovieResult<readonly { body: Moved.IBody; stop: number; action: string }[], IAutoMovieCompilerFinding, null> {
   const rows = (timing.entities ?? []).filter((row) => row.performer === subject.id)
     .sort((a, b) => a.clock.start - b.clock.start);
-  const movements: { body: Moved.IBody; stop: number }[] = [];
+  const movements: { body: Moved.IBody; stop: number; action: string }[] = [];
   let entry = subject.root;
   for (const { clock, stop, action } of rows) {
     if ((movements.length && movements[movements.length - 1]!.stop > clock.start) ||
@@ -45,7 +45,7 @@ export function prepareEntityTracks(
     const body = bindEntity(clock, entity, entry, inputs);
     if (!body) return motionFailure("motion.movement", "parameter", action,
       "an admitted rig and course", "The requested drives or root course cannot be placed.");
-    movements.push({ body, stop });
+    movements.push({ body, stop, action });
     entry = body.root!(stop);
   }
   return { success: true, value: movements };

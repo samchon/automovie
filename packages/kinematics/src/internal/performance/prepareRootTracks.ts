@@ -57,7 +57,7 @@ export function prepareRootTracks(
   shapes: readonly Shape[],
   tracks: readonly IPlacedTrack[],
   interval: Reader["interval"],
-  movements: readonly { body: Moved.IBody; stop: number }[] = [],
+  movements: readonly { body: Moved.IBody; stop: number; action?: string }[] = [],
   rig?: IRig,
   animation?: NonNullable<ReturnType<typeof prepareHumanTracks>["value"]>,
 ) {

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRequest,
+  IAutoMoviePerformanceReader,
   IAutoMovieEntity,
   IAutoMovieMotionMovementOutput as Output,
   IAutoMovieMotionMovementRigid,
@@ -24,6 +25,7 @@ export function bindRigid(
   request: IAutoMovieCompilerRequest,
   occurrence: IAutoMovieMotionOccurrence,
   movement: Context.IData<IAutoMovieMotionMovementRigid>,
+  readPerformance?: () => IAutoMoviePerformanceReader | undefined,
 ): Output {
   function refuse(axis: string, value: unknown, reason: string): Output {
     return { type: "movement", occurrence, value: { success: false, value: null,
@@ -34,7 +36,7 @@ export function bindRigid(
   if (movement.watch?.length || movement.targets?.length || bodies.length !== (movement.breaks ? 0 : 1))
     return refuse("bodies", bodies.length, "Coupled bodies and impact watches require a contact solve.");
   const plane = planes?.[0];
-  if (movement.breaks) return bindFracture(request, occurrence, movement, movement.breaks);
+  if (movement.breaks) return bindFracture(request, occurrence, movement, movement.breaks, readPerformance);
   if (!plane || planes?.length !== 1 || (plane.restitution ?? 0) !== 0 ||
       !(plane.normal.y > 0 && (plane.friction ?? 0) >= 0 && (plane.resistance ?? 0) >= 0))
     return refuse("planes", planes, "Provide one upward, non-bouncing support with nonnegative friction and resistance.");

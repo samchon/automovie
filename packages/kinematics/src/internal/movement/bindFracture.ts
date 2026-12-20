@@ -2,6 +2,7 @@ import { AutoMovieGeometryConvexFracture as Fracture, AutoMovieGeometryRigidTran
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRequest,
+  IAutoMoviePerformanceReader,
   IAutoMovieMotionMoved as Moved,
   IAutoMovieMotionMovementOutput as Output,
   IAutoMovieMotionMovementRigid,
@@ -20,6 +21,7 @@ export function bindFracture(
   occurrence: IAutoMovieMotionOccurrence,
   movement: Context.IData<IAutoMovieMotionMovementRigid>,
   fracture: Context.IData<IAutoMovieMotionRigidBreak>,
+  readPerformance?: () => IAutoMoviePerformanceReader | undefined,
 ): Output {
   const { source, time, by, corners, sites, velocities, held } = fracture;
   const { planes, end } = movement;
@@ -33,7 +35,7 @@ export function bindFracture(
   if (!held && (!floor || planes?.length !== 1 || floor.normal.x !== 0 ||
       floor.normal.z !== 0 || !(floor.normal.y > 0) || (floor.restitution ?? 0) !== 0))
     return refuse("planes", planes, "Falling pieces need one level, non-bouncing floor.");
-  const previous = solveMovement(request, occurrence, source);
+  const previous = solveMovement(request, occurrence, source, readPerformance);
   if (!previous.value.success) return previous;
   const bodies: Moved.IBody[] = [...previous.value.value.bodies];
   const whole = bodies.at(-1);
@@ -41,7 +43,7 @@ export function bindFracture(
   let start: number | undefined;
   if (typeof time === "number") start = time;
   else {
-    const cue = by && by !== source ? solveMovement(request, occurrence, by) : previous;
+    const cue = by && by !== source ? solveMovement(request, occurrence, by, readPerformance) : previous;
     if (!cue.value.success) return cue;
     start = cue.value.value.bodies.at(-1)?.instants.find(({ name }) => name === time)?.time;
   }

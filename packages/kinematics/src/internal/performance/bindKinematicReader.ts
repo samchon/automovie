@@ -166,7 +166,9 @@ export function bindKinematicReader(
         flights: flights?.read(instant) ?? [], inHand, effects: [],
         groupContacts: groups?.read(instant, sampled) ?? [],
       } };
-    }, undefined, { ...material, terminal, releases: flights?.releases, placed: held.placed, carrier: carrier(fits) }, undefined, rigs.size ? rigs : undefined);
+    }, undefined, { ...material, terminal,
+      movements: (id) => complete || ids.has(id) ? plans[byId.get(id) ?? -1]?.movements : undefined,
+      releases: flights?.releases, placed: held.placed, carrier: carrier(fits) }, undefined, rigs.size ? rigs : undefined);
   }
   const arms: IGoalTrack[] = [...(held.goals ?? [])];
   const initial = prepareGoalFits(mergeGrips(grips.value, arms), rigs, terminal);
