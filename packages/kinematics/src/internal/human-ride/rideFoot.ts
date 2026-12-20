@@ -1,0 +1,95 @@
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieCompilerFinding as Finding,
+  IAutoMovieMotionFrameTargetSite as Site,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult as Result,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import { goalFrame } from "../human-goals/goalFrame";
+import type { IGoalContext } from "../human-goals/IGoalContext";
+import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { supportSocket } from "../human-support/supportSocket";
+import { motionFailure } from "../motion/motionFailure";
+import type { IRig } from "../performance/retainedRigs";
+
+export function rideFoot(
+  context: IGoalContext,
+  row: Reader.IAction,
+  owner: Reader.ISubject,
+  rig: IRig,
+  side: AutoMovieHumanSide,
+  name: string,
+  target: Site | undefined,
+  support: Reader.IContact["support"],
+  mode: "rigid" | "plane" | "live" | "ground",
+  contacts: Reader.IContact[],
+  goals: IGoalTrack[],
+  checks: ((instant: Reader.IInstant, root: Frame) => boolean)[],
+  plane?: Frame,
+): Result<null, Finding, null> {
+  const { performer, action, interval: { start, end } } = row;
+  const part = side === "left" ? "leftFoot" : "rightFoot";
+  const ankle = owner.bones?.[Index[part]];
+  const socket = owner.bones && supportSocket(rig, owner.bones, part, name);
+  if (!ankle || !socket) return motionFailure("motion.ride", "reference", name,
+    "an entered ankle and measured contact socket", "The rider has no foot attachment.", [action, side]);
+  const local: Frame = Rigid.prepareCompose(Rigid.bone(ankle))(socket);
+  const entry: Frame = Rigid.prepareCompose(owner.root)(local);
+  const up: Vector = { x: 0, y: 1, z: 0 };
+  const opposed: number = -Math.cos(Tolerance.FILM_SITE_ATTITUDE * Q.DEG2RAD);
+  function meets(actual: Frame, station: Frame): boolean {
+    const normal: Vector = Q.rotateVector(station.rotation, up);
+    const delta: Vector = V.subtract(actual.position, station.position);
+    const miss: number = mode === "plane" ? Math.abs(V.dot(delta, normal)) : V.length(delta);
+    return miss <= Tolerance.FILM_SITE &&
+      V.dot(normal, Q.rotateVector(actual.rotation, up)) <= opposed;
+  }
+  const found = target && goalFrame(context, target, { filmSecond: start, side: "right" }, owner);
+  if (found && !found.success) return found;
+  const station: Frame | undefined = found?.value ?? plane;
+  if (mode !== "ground" && (!station || !meets(entry, station)))
+    return motionFailure("motion.ride", "contact", name, "an entered plant on the named surface",
+      "The foot must arrive on the support before the ride.", [action, side]);
+  contacts.push({ performer, action, start, end, part, kind: "plant", support, counterpart: null,
+    socket: { type: "point", point: socket.position } });
+  if (mode === "rigid" && target) {
+    checks.push((instant, root) => {
+      const result = goalFrame(context, target, instant, owner);
+      return result.success && meets(Rigid.prepareCompose(root)(local), result.value);
+    });
+  } else if (mode === "live" || mode === "ground") {
+    const parent = Rigid.prepareParent(socket);
+    const knee = Index[side === "left" ? "leftLowerLeg" : "rightLowerLeg"];
+    const orientation = station && Q.multiply(Q.inverse(station.rotation), entry.rotation);
+    goals.push({ performer, action, start, end, limb: side === "left" ? "leftLeg" : "rightLeg",
+      at(instant, rider) {
+        const middle = rider.bones?.[knee];
+        if (!middle) return motionFailure("motion.ride", "reference", name,
+          "a measured bend plane", "Missing knee on the supported leg.", [action, side]);
+        let contact: Frame = entry;
+        if (target && orientation) {
+          const live = goalFrame(context, target, instant, rider);
+          if (!live.success) return live;
+          contact = { position: live.value.position, rotation: Q.multiply(live.value.rotation, orientation) };
+        }
+        const goal: Frame = parent(contact);
+        return { success: true, value: {
+          point: goal.position, rotation: goal.rotation, bend: Rigid.preparePoint(rider.root)(middle.worldPosition),
+          reach: "exact", planted: true, contact: socket.position,
+          limits: [{ contact: socket.position, bound: Tolerance.FILM_SITE }],
+        } };
+      },
+    });
+  }
+  return { success: true, value: null };
+}
