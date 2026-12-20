@@ -1,287 +1,275 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetHeld,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartEntered,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanTracePolyline,
-  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { drawHoe } from "../../../internal/held-surface-actions/drawHoe";
-import { strokeBrush } from "../../../internal/held-surface-actions/strokeBrush";
-import { cradleInfant } from "../../../internal/physical-care/cradleInfant";
-import { placeCprHands } from "../../../internal/physical-care/placeCprHands";
-import { wrapLimb } from "../../../internal/physical-care/wrapLimb";
-import { yieldChest } from "../../../internal/physical-care/yieldChest";
-import { drawLoop } from "../../../internal/textile-actions/drawLoop";
-import { passNeedle } from "../../../internal/textile-actions/passNeedle";
-import { carryLoad } from "../../../internal/worksite-actions/carryLoad";
-import { layBrick } from "../../../internal/worksite-actions/layBrick";
-import { reachUnderbody } from "../../../internal/worksite-actions/reachUnderbody";
+import { AutoMovieMotionHumanTrace } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/**
- * Work, craft and first-aid action templates.
- *
- * Pass each function as the template to `AutoMovieMotionHumanChain.play`.
- */
+/** Work, craft and care tasks on the performer's action clock. */
 export namespace AutoMovieMotionHumanTasks {
-  /**
-   * Bring a held infant into the elbow crook and rock it there.
-   *
-   * The support hand reaches the infant at `held`. The entry base stays
-   * in place and the carrying grip persists at the `relax` cut.
-   *
-   * @param context The held infant, the carrying hand, the times and the rocking.
-   * @returns The prepared cradle, decisive at `held`, or its findings.
-   */
-  export function holdInfant(
-    context: IAutoMovieMotionHumanActionContext<IHoldInfant>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return cradleInfant(context);
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  function action(
+    name: string,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    parts: readonly IAutoMovieMotionHumanOperand[],
+    policy: IPlay["law"]["policy"],
+    base: IAutoMovieMotionHumanPartEntered | IAutoMovieMotionHumanOperand = { type: "entered", props: {} },
+  ): IPlay {
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: base.type === "entered" ? base : { type: "input", operation: base.type, name: "support" },
+        parts: [{ type: "inputs", name: "work", over: ["base"] }],
+        policy,
+      },
+      binding: {
+        timing, groups: { work: parts },
+        ...(base.type === "entered" ? {} : { operands: { support: base } }),
+      },
+    };
   }
 
-  /**
-   * Paint a continuous stroke with a brush already held and aligned.
-   *
-   * Stage its bristles at the first point before entry. The `stroke` event
-   * opens the stroke. Its material point follows the surface frame at the
-   * constant pace set by the course length and the authored duration. The
-   * surface and color are scene inputs. Continue with another stroke at the
-   * end, preserving the grip. Skill and seed preserve the authored course
-   * and duration.
-   *
-   * @param context The held brush, its bristle point, the surface and the stroke.
-   * @returns The prepared stroke, decisive at `stroke`, or its findings.
-   * @see https://www.benjaminmoore.com/en-ca/interior-exterior-paints-stains/how-to-advice/painting-101/paint-trim
-   */
-  export function paintStroke(
-    context: IAutoMovieMotionHumanActionContext<IPaintStroke>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return strokeBrush(context);
+  /** Bring the held infant to the elbow crook and keep the carrying grip. */
+  export function holdInfant({ prop, hand, sway, approachSeconds, holdSeconds }: IHoldInfant): IPlay {
+    function cradle(crook: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
+      return AutoMovieMotionHumanCustody.cradle({
+        prop, crook, time: "held", ...(sway === undefined ? {} : { sway }),
+      });
+    }
+    return action("holdInfant", {
+      phases: [
+        { name: "approach", length: approachSeconds, fixed: true, event: false },
+        { name: "held", length: holdSeconds, fixed: true },
+      ],
+      names: { end: "relax" },
+    }, [
+      hand === undefined
+        ? { type: "sided", by: { type: "holder", prop }, left: cradle("left"), right: cradle("right") }
+        : cradle(hand),
+    ], {
+      family: "holdInfant", decisive: "held",
+      interrupts: { any: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] }] },
+    });
   }
 
-  /**
-   * Lower, pull and lift a short hand hoe over a raised bed.
-   *
-   * Enter with the blade's material point at `raised` and the hoe turned
-   * for the pull. The blade reaches the soil at `bite`, travels to
-   * `pullEnd`, and clears the soil at `lifted`. The path follows the bed's
-   * frame. Approach, pull and lift times are the authored seconds. The
-   * performer stays on the entry supports and keeps the hoe in hand.
-   *
-   * @param context The held hoe, bed frame, waypoints and phase lengths.
-   * @returns The prepared stroke, decisive at `bite`, or its findings.
-   * @see https://extension.umn.edu/gardening-minnesota/controlling-weeds-home-gardens
-   */
-  export function hoeBed(
-    context: IAutoMovieMotionHumanActionContext<IHoeBed>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return drawHoe(context);
+  /** Trace a held brush on the surface and keep the grip for another stroke. */
+  export function paintStroke(p: IPaintStroke): IPlay {
+    return action("paintStroke", {
+      phases: [{ name: "stroke", length: p.seconds, fixed: true }],
+    }, [
+      AutoMovieMotionHumanTrace.tool({
+        effector: { type: "held", prop: p.brush, site: p.tip },
+        path: p.path, frame: p.surface, start: "stroke", end: "end",
+      }),
+    ], {
+      decisive: "stroke",
+      interrupts: { paintStroke: [{ window: { start: 1, end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] }] },
+    });
   }
 
-  /**
-   * Bed a brick, hold it square, then open the laying hand and withdraw.
-   *
-   * The brick enters held. Its bedding site aligns with the receiving
-   * frame at `bedded`. The grip ends at `released` after the bedding
-   * dwell, leaving the brick at rest. The other hand stays as it entered.
-   * Provide a fixed frame on the course with the bedding site's desired
-   * attitude. The clock holds the specified seconds through every phase.
-   *
-   * @param context The brick, holding hand, bedding frames and phase lengths.
-   * @returns The prepared placement, decisive at `bedded`, or its findings.
-   * @see https://stacks.cdc.gov/view/cdc/217924/cdc_217924_DS1.pdf#page=50
-   */
-  export function setBrick(
-    context: IAutoMovieMotionHumanActionContext<ISetBrick>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return layBrick(context);
+  /** Lower the blade to the soil, draw it through the bed and lift it clear. */
+  export function hoeBed(p: IHoeBed): IPlay {
+    return action("hoeBed", {
+      phases: [
+        { name: "lower", length: p.lowerSeconds, fixed: true, event: false },
+        { name: "bite", length: p.pullSeconds, fixed: true },
+        { name: "pullEnd", length: p.liftSeconds, fixed: true },
+      ],
+      names: { end: "lifted" },
+    }, [
+      AutoMovieMotionHumanTrace.tool({
+        effector: { type: "held", prop: p.hoe, site: p.blade }, frame: p.bed,
+        path: { type: "polyline", points: [p.raised, p.bite, p.pullEnd, p.lifted] },
+        start: "start", end: "lifted", times: ["start", "bite", "pullEnd", "lifted"],
+      }),
+    ], { decisive: "bite" });
   }
 
-  /**
-   * Carry a rigid work load, such as a plank or stretcher, to its next mark.
-   *
-   * Use the same frame, load poses, ordered holders and phase lengths in each
-   * participating act. Place the first holder's act before the other acts at
-   * the same film second. Each performer enters on both feet and follows a
-   * local floor route, or stays planted when no route is supplied. Stage each
-   * hand on its named site at entry. The load reaches `carried` at the end
-   * of travel and stays there through the settle. A grip with no end carries
-   * into the next act. Stage a stretcher's passenger separately.
-   *
-   * @param context The standing performer, common load course and local route.
-   * @returns The prepared carry, decisive at `carried`, or its findings.
-   * @see https://stacks.cdc.gov/view/cdc/213018
-   * @see https://www.ferno.com/product/paraguard%E2%84%A2-excel-rescue-stretcher?hl=en-us
-   */
-  export function carryWorkLoad(
-    context: IAutoMovieMotionHumanActionContext<ICarryWorkLoad>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return carryLoad(context);
+  /** Align the bedding site with the course and hold it square through the dwell. */
+  export function setBrick(p: ISetBrick): IPlay {
+    return action("setBrick", {
+      phases: [
+        { name: "approach", length: p.approachSeconds, fixed: true, event: false },
+        { name: "bedded", length: p.bedSeconds, fixed: true },
+        { name: "released", length: p.withdrawSeconds, fixed: true },
+      ],
+    }, [
+      AutoMovieMotionHumanCustody.place({
+        prop: p.brick, side: p.side, via: p.beddingSite,
+        target: { type: "rest", on: p.course }, freedom: { type: "fixed" },
+        start: "start", time: "bedded", holdEnd: "released", end: "end",
+      }),
+    ], { decisive: "bedded" });
   }
 
-  /**
-   * Reach to an underbody inspection point while lying on a creeper.
-   *
-   * Enter already lying on the support, with a free working hand and a
-   * stationary vehicle. The palm reaches the supplied frame at `contact`,
-   * stays through `withdraw`, and returns to its entry posture at the end.
-   * The other arm and the entry bearing contacts stay in place.
-   *
-   * @param context The lying entry, working hand, inspection frame and clock.
-   * @returns The prepared reach, decisive at `contact`, or its findings.
-   * @see https://www.ccohs.ca/oshanswers/safety_haz/garages/working_under.html
-   */
-  export function workUnderCar(
-    context: IAutoMovieMotionHumanActionContext<IWorkUnderCar>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return reachUnderbody(context);
+  /** Give all holders one load path and each performer a separate route. */
+  export function carryWorkLoad(p: ICarryWorkLoad): IPlay {
+    const support = p.route === undefined
+      ? AutoMovieMotionHumanBase.stand()
+      : AutoMovieMotionHumanBase.travel({ ...p.route, armSwing: 0, start: "carry", end: "carried" });
+    return action("carryWorkLoad", {
+      phases: [
+        { name: "carry", length: p.travelSeconds, fixed: true },
+        { name: "carried", length: p.settleSeconds, fixed: true },
+      ],
+    }, [
+      AutoMovieMotionHumanCustody.share<WorkCarryInstant>({
+        prop: p.load, holders: p.holders, frame: p.frame,
+        path: [
+          { time: "carry", pose: p.departure },
+          { time: "carried", pose: p.arrival },
+          { time: "end", pose: p.arrival },
+        ],
+      }),
+    ], { decisive: "carried" }, support);
   }
 
-  /**
-   * Guide one pass of a held bandage roll around a staged limb.
-   *
-   * Enter with the roll's named material point at the first waypoint. The
-   * pass starts at `wrap`, follows the course in the receiving limb's frame,
-   * and ends at `wrapped`. The roll keeps its entry grip and turn relative
-   * to the limb. Supply the free end and the visible wrap as scene inputs.
-   * Skill and seed preserve the course and seconds.
-   *
-   * @param context The entering roll grip, receiving frame and one timed pass.
-   * @returns The prepared pass, decisive at `wrapped`, or its findings.
-   * @see https://www.stjohn.org.nz/first-aid/first-aid-library/immediate-first-aid1/dressings-and-bandages/
-   */
-  export function wrapBandage(
-    context: IAutoMovieMotionHumanActionContext<IWrapBandage>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return wrapLimb(context);
+  /** Reach the inspection point and withdraw without leaving the lying support. */
+  export function workUnderCar(p: IWorkUnderCar): IPlay {
+    return action("workUnderCar", {
+      phases: [
+        { name: "approach", length: p.approachSeconds, fixed: true, event: false },
+        { name: "contact", length: p.holdSeconds, fixed: true },
+        { name: "withdraw", length: p.withdrawSeconds, fixed: true },
+      ],
+    }, [
+      AutoMovieMotionHumanReach.arm({
+        side: p.side, back: "end",
+        stages: [{
+          type: "goal", start: "contact", end: "withdraw",
+          goal: { effector: { type: "hand", side: p.side }, target: p.target, align: "contact" },
+        }],
+      }),
+    ], { decisive: "contact" }, {
+      type: "entered", props: { require: { base: "lying", free: [p.side] } },
+    });
   }
 
-  /**
-   * Stage one hand-sewn running stitch with a needle already in a pinch grip.
-   *
-   * The needle point enters at `pierced`, passes beneath the fabric at
-   * `underFabric`, reemerges at `emerged` and draws clear at `drawn`.
-   * Stage the tool's opening attitude so its shaft can pass the authored
-   * stitch. Digit keys can guide the pinch or free thread. Supply the thread
-   * and fabric state from the scene.
-   *
-   * @param context The held needle, fabric frame, path, clock and digit keys.
-   * @returns The prepared stitch, decisive at `pierced`, or its findings.
-   * @see https://extension.usu.edu/sanpete/files/Sewing_Curriculum_1.pdf#page=10
-   */
-  export function sewStitch(
-    context: IAutoMovieMotionHumanActionContext<ISewStitch>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return passNeedle(context);
+  /** Move the roll's material point around the receiving limb. */
+  export function wrapBandage(p: IWrapBandage): IPlay {
+    return action("wrapBandage", {
+      phases: [{ name: "wrap", length: p.seconds, fixed: true }],
+      names: { end: "wrapped" },
+    }, [
+      AutoMovieMotionHumanTrace.tool({
+        effector: { type: "held", prop: p.roll, site: p.site },
+        frame: p.limb, path: p.path, start: "wrap", end: "wrapped",
+      }),
+    ], { decisive: "wrapped" });
   }
 
-  /**
-   * Stage one knit stitch against a needle held steady in the other hand.
-   *
-   * Start with the working needle aligned at `ready`. It passes into the
-   * waiting loop at `inserted`, receives yarn at `wrapped`, draws it through
-   * at `drawn`, and clears the old loop at `slipped`. The digit keys
-   * coordinate the working hand with the moving needle. Both rigid grips
-   * persist. Supply the loop and its transfer as part of the scene.
-   *
-   * @param context Both entry grips, the working tip's fixed-second waypoints
-   *   in the resting needle's frame, and the working hand's digit keys.
-   * @returns The prepared stitch, decisive at `drawn`, or its findings.
-   * @see https://media.craftyarncouncil.com/?q=node%2F313
-   */
-  export function knitStitch(
-    context: IAutoMovieMotionHumanActionContext<IKnitStitch>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return drawLoop(context);
+  function needle(
+    p: ISewStitch | IKnitStitch,
+    frame: IAutoMovieMotionFrameTarget,
+    points: readonly IAutoMovieVector3[],
+    times: readonly string[],
+  ): IAutoMovieMotionHumanOperand[] {
+    const work: IAutoMovieMotionHumanOperand[] = [
+      AutoMovieMotionHumanCustody.prepareCarry({
+        prop: p.needle, sides: [p.side], start: "start", end: "end",
+      }),
+      AutoMovieMotionHumanTrace.tool<string>({
+        effector: { type: "held", prop: p.needle, site: p.tip },
+        frame, path: { type: "polyline", points }, times, start: "insert", end: "end",
+      }),
+    ];
+    if (p.digits.length !== 0)
+      work.push(AutoMovieMotionHumanHand.sequence<string>({
+        side: p.side, prop: p.needle, keys: p.digits,
+      }));
+    return work;
   }
 
-  /**
-   * Stage the rescuer's initial two-palm placement from an existing kneel.
-   *
-   * Supply the two resting palm frames for the hand stack on the stationary
-   * casualty. The palms arrive at `handsPlaced` and stay through the end.
-   * The trunk leans over the hands as far as the palms need; a placement
-   * beyond that lean is refused. The fixed clock lets the placement precede a
-   * separate press action.
-   *
-   * @param context The kneeling entry, palm frames and phase lengths.
-   * @returns The prepared reach, decisive at `handsPlaced`, or its findings.
-   * @see https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-basic-life-support-guidelines
-   */
-  export function cprReach(
-    context: IAutoMovieMotionHumanActionContext<ICprReach>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return placeCprHands(context);
+  /** Pass a needle below the fabric and draw it back out through the second hole. */
+  export function sewStitch(p: ISewStitch): IPlay {
+    return action("sewStitch", {
+      phases: [
+        { name: "insert", length: p.insertSeconds, fixed: true, event: false },
+        { name: "pierced", length: p.passSeconds, fixed: true },
+        { name: "underFabric", length: p.emergeSeconds, fixed: true },
+        { name: "emerged", length: p.drawSeconds, fixed: true },
+      ],
+      names: { end: "drawn" },
+    }, needle(p, p.fabric,
+      [p.ready, p.pierced, p.underFabric, p.emerged, p.drawn],
+      ["insert", "pierced", "underFabric", "emerged", "drawn"],
+    ), { decisive: "pierced" });
   }
 
-  /**
-   * Stage the casualty's chest wall response under a live pressing hand.
-   *
-   * Enter supine. The `compressionWindow` event opens the shot's response
-   * window. The sternum yields to the pressing frame and recoils when it
-   * leaves. The pressing performer supplies the cadence, contact and
-   * release. The casualty's existing lying supports stay in place.
-   *
-   * @param context The casualty, pressing frame, depth limit and window.
-   * @returns The prepared response, or its findings.
-   * @see https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/adult-basic-life-support-
-   */
-  export function cprChestResponse(
-    context: IAutoMovieMotionHumanActionContext<ICprChestResponse>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return yieldChest(context);
+  /** Guide a stitch in the frame of the other hand's resting needle. */
+  export function knitStitch(p: IKnitStitch): IPlay {
+    return action("knitStitch", {
+      phases: [
+        { name: "insert", length: p.insertSeconds, fixed: true, event: false },
+        { name: "inserted", length: p.wrapSeconds, fixed: true },
+        { name: "wrapped", length: p.drawSeconds, fixed: true },
+        { name: "drawn", length: p.slipSeconds, fixed: true },
+      ],
+      names: { end: "slipped" },
+    }, [
+      AutoMovieMotionHumanCustody.prepareCarry({
+        prop: p.restingNeedle.prop, sides: [p.side === "left" ? "right" : "left"],
+        start: "start", end: "end",
+      }),
+      ...needle(p, p.restingNeedle,
+        [p.ready, p.inserted, p.wrapped, p.drawn, p.slipped],
+        ["insert", "inserted", "wrapped", "drawn", "slipped"],
+      ),
+    ], { decisive: "drawn" });
+  }
+
+  /** Place both palms together from a kneel and keep them there. */
+  export function cprReach(p: ICprReach): IPlay {
+    function palm(side: AutoMovieHumanSide, target: IAutoMovieMotionFrameTarget) {
+      return AutoMovieMotionHumanReach.arm({
+        side, recourse: ["lean"],
+        stages: [{
+          type: "goal", start: "handsPlaced", end: "end",
+          goal: { effector: { type: "hand", side }, target, align: "frame" },
+        }],
+      }).props;
+    }
+    return action("cprReach", {
+      phases: [
+        { name: "reach", length: p.reachSeconds, fixed: true, event: false },
+        { name: "handsPlaced", length: p.holdSeconds, fixed: true },
+      ],
+    }, [
+      AutoMovieMotionHumanReach.both({ left: palm("left", p.leftPalm), right: palm("right", p.rightPalm) }),
+    ], { decisive: "handsPlaced" }, { type: "entered", props: { require: { base: "kneeling" } } });
+  }
+
+  /** Let the sternum yield to the partner's live press on the entered lying support. */
+  export function cprChestResponse(p: ICprChestResponse): IPlay {
+    return action("cprChestResponse", {
+      phases: [{ name: "compressionWindow", length: p.seconds, fixed: true }],
+    }, [{
+      type: "bearingCompress",
+      props: {
+        site: { type: "site", site: "sternum" }, by: p.by, depth: p.depth,
+        start: "compressionWindow", end: "end",
+      },
+    }], {}, {
+      type: "entered",
+      props: { require: { base: "lying", bearing: [{ part: "back", kind: "lie" }] } },
+    });
   }
 
   /** An infant cradled in its carrying arm. */

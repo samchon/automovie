@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Composes the two-handed rope draw through src/internal/textile-actions/handleTextile.ts#handleTextile with the authored grasp, approach, hold, withdraw and the single pulled stroke marked decisive.
+Both hands draw the authored rope particles.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanTextile.pullRope forwards the authored contacts and stroke to handleTextile, which emits the paired grip and transport declarations; the Motion compiler solves the coupled hand motion.
+The two material targets leave the rigid root unclaimed.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanTextile.pullRope` draws a soft rope by two named material particles through its pull stroke and releases after `pulled` without taking the rope as a rigid hold, refusing a rigid prop; its test `draws a rope from its two material particles without taking the root` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTextile.test.ts` specifies decisive `pulled`, grasped/pulled/released cue times 0.25, 0.5 and 0.75 s, zero rigid holds, two hand grips on material particles 0 and 4 and the rigid-prop refusal.
+The rope case checks the two particle indices and refusal of rigid material.

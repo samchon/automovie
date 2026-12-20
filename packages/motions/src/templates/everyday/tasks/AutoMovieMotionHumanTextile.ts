@@ -1,15 +1,16 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { handleTextile } from "../../../internal/textile-actions/handleTextile";
-import { waveStaff } from "../../../internal/textile-actions/waveStaff";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Everyday handling of cloth and cord through physical hand contacts. */
 export namespace AutoMovieMotionHumanTextile {
@@ -106,125 +107,125 @@ export namespace AutoMovieMotionHumanTextile {
     cinch: IStroke;
   }
 
-  /**
-   * Fold a soft towel by taking its free corners, lifting and laying them.
-   *
-   * The receiving half may bear on a table or remain fixed by material anchors.
-   * Events: `grasped`, `lifted`, `folded` and `released`.
-   *
-   * @param context The towel, hand contacts and trajectory.
-   * @returns The prepared fold, decisive at `folded`, or its findings.
-   */
-  export function foldTowel(
-    context: IAutoMovieMotionHumanActionContext<IFold>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return handleTextile(
-      context,
-      [
-        { name: "lifted", ...context.params.lift },
-        { name: "folded", ...context.params.fold },
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  interface IKey extends IStroke {
+    name: string;
+  }
+
+  function play(
+    name: string,
+    decisive: string,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    require: IAutoMovieMotionHumanBase.IEntryRequirement,
+    work: readonly IAutoMovieMotionHumanOperand[],
+  ): IPlay {
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "entered", props: { require } },
+        parts: [{ type: "inputs", name: "work", over: ["base"] }],
+        policy: { decisive },
+      },
+      binding: { timing, groups: { work } },
+    };
+  }
+
+  function material(
+    name: string,
+    p: ICourse,
+    keys: readonly [IKey, ...IKey[]],
+    decisive: string,
+    anchored?: true,
+  ): IPlay {
+    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
+      { name: "approach", length: p.approach, fixed: true, event: false },
+    ];
+    let from: string = "grasped";
+    for (const key of keys) {
+      phases.push({ name: from, length: key.seconds, fixed: true });
+      from = key.name;
+    }
+    phases.push(
+      { name: from, length: p.hold, fixed: true },
+      { name: "released", length: p.withdraw, fixed: true },
+    );
+    function grip(side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
+      const { at, particle } = p.grasp[side];
+      function point(start: string, target: IAutoMovieMotionFrameTarget): IAutoMovieMotionHumanReach.IStage<string> {
+        return {
+          type: "goal", start,
+          goal: { effector: { type: "hand", side, surface: "grip" }, target, align: "frame" },
+        };
+      }
+      return AutoMovieMotionHumanGrip.on<string>({
+        side, time: "grasped", release: "released", back: "end",
+        target: {
+          type: "material", entity: p.prop, particle,
+          ...(anchored === undefined ? {} : { anchored }),
+        },
+        stages: [
+          point("grasped", at),
+          ...keys.map((key) => point(key.name, key.to[side])),
+        ],
+      });
+    }
+    return play(name, decisive, { phases }, { free: ["left", "right"] }, [grip("left"), grip("right")]);
+  }
+
+  /** Carry the free corners above the supported half before folding them down. */
+  export function foldTowel(p: IFold): IPlay {
+    return material("foldTowel", p, [
+      { ...p.lift, name: "lifted" },
+      { ...p.fold, name: "folded" },
+    ], "folded");
+  }
+
+  /** Require the flag's hoist on the same staff that the waving hand holds. */
+  export function waveFlag(p: IWave): IPlay {
+    return play("waveFlag", "reversed", {
+      phases: [
+        { name: "extend", length: p.outward.seconds, fixed: true, event: false },
+        { name: "extended", length: p.inward.seconds, fixed: true },
+        { name: "reversed", length: p.settle.seconds, fixed: true },
       ],
-      "folded",
-    );
+      names: { end: "settled" },
+    }, {
+      held: [{ prop: p.staff, side: p.side }],
+      hoist: { textile: p.flag, staff: p.staff },
+    }, [
+      AutoMovieMotionHumanCustody.move({
+        prop: p.staff, lead: p.side, frame: p.frame,
+        path: [
+          { time: "extended", pose: p.outward.pose },
+          { time: "reversed", pose: p.inward.pose },
+          { time: "settled", pose: p.settle.pose },
+        ],
+      }),
+    ]);
   }
 
-  /**
-   * Wave the held staff of a soft flag with its hoist attached to the staff.
-   *
-   * The staff stays in the hand. Events: `extended`, `reversed` and `settled`.
-   *
-   * @param context The flag, its held staff and three staff poses.
-   * @returns The prepared wave, decisive at `reversed`, or its findings.
-   */
-  export function waveFlag(
-    context: IAutoMovieMotionHumanActionContext<IWave>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return waveStaff(context);
+  /** Spread and snap the sheet before checking its motion. */
+  export function shakeSheet(p: IShake): IPlay {
+    return material("shakeSheet", p, [
+      { ...p.open, name: "opened" },
+      { ...p.snap, name: "snapped" },
+      { ...p.catch, name: "caught" },
+    ], "snapped");
   }
 
-  /**
-   * Use two grips to open and snap a soft sheet, and catch it before release.
-   *
-   * Events: `grasped`, `opened`, `snapped`, `caught` and `released`.
-   *
-   * @param context The sheet, hand contacts and trajectory.
-   * @returns The prepared shake, decisive at `snapped`, or its findings.
-   */
-  export function shakeSheet(
-    context: IAutoMovieMotionHumanActionContext<IShake>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return handleTextile(
-      context,
-      [
-        { name: "opened", ...context.params.open },
-        { name: "snapped", ...context.params.snap },
-        { name: "caught", ...context.params.catch },
-      ],
-      "snapped",
-    );
+  /** Draw the two named rope particles without taking custody of the root. */
+  export function pullRope(p: IPull): IPlay {
+    return material("pullRope", p, [{ ...p.pull, name: "pulled" }], "pulled");
   }
 
-  /**
-   * Take and draw a soft rope using two distinct material contacts.
-   *
-   * Both hands hold through the draw. Events: `grasped`, `pulled` and
-   * `released`.
-   *
-   * @param context The rope, hand contacts and pull trajectory.
-   * @returns The prepared pull, decisive at `pulled`, or its findings.
-   */
-  export function pullRope(
-    context: IAutoMovieMotionHumanActionContext<IPull>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return handleTextile(
-      context,
-      [{ name: "pulled", ...context.params.pull }],
-      "pulled",
-    );
-  }
-
-  /**
-   * Cross and thread supported shoelace ends and draw the crossing tight.
-   *
-   * The authored course positions the hands for threading; native material
-   * self-contact constrains the moving strands through the crossing. Events:
-   * `grasped`, `crossed`, `threaded`, `cinched` and `released`.
-   *
-   * @param context The anchored lace, free end contacts and threading course.
-   * @returns The prepared tie, decisive at `cinched`, or its findings.
-   */
-  export function tieShoelace(
-    context: IAutoMovieMotionHumanActionContext<ITie>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return handleTextile(
-      context,
-      [
-        { name: "crossed", ...context.params.cross },
-        { name: "threaded", ...context.params.thread },
-        { name: "cinched", ...context.params.cinch },
-      ],
-      "cinched",
-      true,
-    );
+  /** Cross, thread and cinch the free ends against the lace anchor. */
+  export function tieShoelace(p: ITie): IPlay {
+    return material("tieShoelace", p, [
+      { ...p.cross, name: "crossed" },
+      { ...p.thread, name: "threaded" },
+      { ...p.cinch, name: "cinched" },
+    ], "cinched", true);
   }
 }
