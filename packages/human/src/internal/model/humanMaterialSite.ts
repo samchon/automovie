@@ -16,6 +16,7 @@ import type {
 import { materialSiteFailure } from "./materialSiteFailure";
 import { chestSite } from "./chestSite";
 import { headSite } from "./headSite";
+import { thighSite } from "./thighSite";
 import type { materialSiteMesh } from "./materialSiteMesh";
 
 type Site = IAutoMovieCompilerModel.IHumanoidSite["site"];
@@ -56,7 +57,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
       return { point: V.addScaled(start, direction, hit.distance), triangle: hit.triangle };
     }
     const axis = unit(V.subtract(toward, origin));
-    if (headSite(site) || chestSite(site) || site === "thighInnerLeft" || site === "thighInnerRight" ||
+    if (headSite(site) || chestSite(site) || thighSite(site) || site === "abdomen" || site === "lowerBack" ||
         site === "elbowLeft" || site === "elbowRight" ||
         site === "wristLeft" || site === "wristRight" ||
         site === "forearmLeft" || site === "forearmRight" ||
@@ -75,7 +76,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
           site === "shoulderRight" ? "rightUpperArm" : bone === "chest" ? "neck" :
           bone === "leftLowerArm" ? "leftHand" : bone === "rightLowerArm" ? "rightHand" :
           site === "kneeLeft" ? "leftFoot" : site === "kneeRight" ? "rightFoot" :
-          site === "thighInnerLeft" ? "leftLowerLeg" : "rightLowerLeg";
+          bone === "spine" ? "chest" : bone === "leftUpperLeg" ? "leftLowerLeg" : "rightLowerLeg";
         if (!region || region.station.type !== "station" || region.station.bone !== bone ||
             region.station.toward !== endpoint)
           throw new Error(`Missing ${bone}-to-${endpoint} station for ${site}.`);

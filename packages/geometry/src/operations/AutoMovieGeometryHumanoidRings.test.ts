@@ -438,7 +438,7 @@ test("identifies the missing or degenerate hand measurement", (): void => {
   assert.throws(() => resolveHumanoidRingModules([digit], name), /rightThumbDistal must differ/);
   digit.radius = 0;
   assert.throws(() => resolveHumanoidRingModules([digit], name), /positive ring radius on rightThumbDistal/);
-  assert.throws(() => resolveHumanoidRingModules([], "spine"), /Unsupported ring selection: spine/);
+  assert.throws(() => resolveHumanoidRingModules([], "unknown"), /Unsupported ring selection: unknown/);
 
   const hand: Bone = { ...bone("leftHand", null, [0, 0, 0], 0.03), wristRadius: 0.02 };
   const roots: Bone[] = ["Index", "Middle", "Ring", "Little"].map(
@@ -454,6 +454,19 @@ test("identifies the missing or degenerate hand measurement", (): void => {
     () => resolveHumanoidRingModules([hand, ...roots], hand.bone),
     /Invalid wrist radius on leftHand/,
   );
+});
+
+test("the lumbar carrier needs only the observed abdomen, ribs and shoulder endpoints", (): void => {
+  const full: Bone[] = bindBones();
+  const names = ["spine", "chest", "leftUpperArm", "rightUpperArm"];
+  const isolated = full.filter((item) => names.includes(item.bone));
+  full[1]!.section = { depth: 0.18, breadth: 0.24, height: 1.09 };
+  assert.throws(() => resolveHumanoidRingModules(isolated, "spine"), /Missing measured breadth and depth on chest/);
+  full[2]!.section = { depth: 0.20, breadth: 0.30, height: 1.23 };
+  compareSelection(full, isolated, "spine");
+  for (const name of names)
+    assert.throws(() => resolveHumanoidRingModules(isolated.filter((item) => item.bone !== name), "spine"),
+      new RegExp("bone: " + name));
 });
 
 test("isolates the measured pelvis and preserves the narrower thigh's support plane", (): void => {

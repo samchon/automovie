@@ -166,6 +166,18 @@ export function resolveHumanoidRingModules(
       palm(selected === "leftHand" ? "left" : "right");
     else if (selected === "hips")
       pelvis(boneAt("hips"), boneAt("spine"));
+    else if (selected === "spine") {
+      const spine: Bone = boneAt("spine");
+      const chest: Bone = boneAt("chest");
+      const left: Bone = boneAt("leftUpperArm");
+      const right: Bone = boneAt("rightUpperArm");
+      addLumbar(
+        spine,
+        trunk(spine, undefined),
+        trunk(chest, undefined),
+        section(average([left, right]), chest.radius, span(left, right, chest.radius)),
+      );
+    }
     else if (selected === "leftUpperLeg" || selected === "rightUpperLeg") {
       const thigh: Bone = boneAt(selected);
       const knee: Bone = boneAt(selected === "leftUpperLeg" ? "leftLowerLeg" : "rightLowerLeg");
@@ -390,20 +402,20 @@ export function resolveHumanoidRingModules(
     shoulderBreadth,
     chestRing.centre.y,
   );
-  // Duplicating the rib cage on the lumbar carrier exposes its upper
-  // facets when the chest twists.
-  const socket: ISection = lumbarSocket(lumbarRing, chestRing, shoulderRing);
-  add(
-    spine,
-    [
-      lumbarRing,
-      socket,
-      hingeBevel(socket.centre, UP, socket.depth, 1, socket.breadth),
-    ],
-    UP,
-    null,
-    null,
-  );
+  addLumbar(spine, lumbarRing, chestRing, shoulderRing);
+
+  function addLumbar(carrier: Bone, waist: ISection, ribs: ISection, shoulders: ISection): void {
+    // Duplicating the rib cage on the lumbar carrier exposes its upper
+    // facets when the chest twists.
+    const socket: ISection = lumbarSocket(waist, ribs, shoulders);
+    add(
+      carrier,
+      [waist, socket, hingeBevel(socket.centre, UP, socket.depth, 1, socket.breadth)],
+      UP,
+      null,
+      null,
+    );
+  }
 
   addHead();
   addChest(pelvisTopY);

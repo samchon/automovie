@@ -182,6 +182,31 @@ test("sternum uses the anterior chest exit in the carrier frame with mixed surve
   assert.ok(section && !read([bare, ...rest]).success);
 });
 
+test("the abdomen and lower back share a measured lumbar socket", (): void => {
+  const base = { posture: "T", frame: "left-up-forward-m", source: "synthetic" } as const;
+  const rows: Observation[] = [
+    { ...base, joint: "spine", center: { x: 0, y: 1.08, z: 0 }, radius: 0.1,
+      section: { depth: 0.18, breadth: 0.24, height: 1.09 } },
+    { ...base, joint: "chest", center: { x: 0, y: 1.21, z: 0 }, radius: 0.12,
+      section: { depth: 0.20, breadth: 0.30, height: 1.23 } },
+    { ...base, joint: "leftUpperArm", center: { x: 0.19, y: 1.37, z: 0 }, radius: 0.05 },
+    { ...base, joint: "rightUpperArm", center: { x: -0.19, y: 1.37, z: 0 }, radius: 0.05 },
+  ];
+  const input = materialSiteInput("abdomen", rows);
+  assert.deepEqual(input, materialSiteInput("lowerBack", rows));
+  const mesh = materialSiteMesh(input);
+  for (const site of ["abdomen", "lowerBack"] as const) {
+    const result = humanMaterialSite(site, mesh);
+    assert.ok(result.success);
+    const { bone, point, normal, forward } = result.value;
+    assert.equal(bone, "spine");
+    assert.ok(Math.abs(point.y - 0.4 * 0.13) < 1e-12);
+    assert.ok(point.z * (site === "abdomen" ? 1 : -1) > 0 && point.z * normal.z > 0);
+    assert.ok(Math.abs(V.dot(normal, forward)) < 1e-12);
+  }
+  assert.ok(!materialSiteMesh(materialSiteInput("abdomen", rows.slice(0, -1))).success);
+});
+
 test("the seat follows the lower cap of the observed pelvis in the hips frame", (): void => {
   const hips: Observation = {
     posture: "T", source: "synthetic", frame: "forward-up-left-mm", joint: "hips",
@@ -305,6 +330,18 @@ test("each inner thigh uses its own tapered polygon and the outward facet at mid
     assert.ok(result.success);
     const { bone, point, normal, forward } = result.value;
     assert.equal(bone, thigh.joint);
+    const mesh = materialSiteMesh(materialSiteInput(site, [thigh, joint]));
+    const side = site === "thighInnerLeft" ? "Left" : "Right";
+    for (const name of ["thighOuter", "thighFront", "hip"] as const) {
+      const target = `${name}${side}` as const;
+      assert.deepEqual(materialSiteInput(target, [thigh, joint]), materialSiteInput(site, [thigh, joint]));
+      const hit = humanMaterialSite(target, mesh);
+      assert.ok(hit.success);
+      const expected = name === "hip" ? { x: -Math.sign(x) * thigh.radius!, y: 0, z: 0 }
+        : name === "thighFront" ? { x: 0, y: -0.2, z: Math.abs(x) } : { x: -x, y: -0.2, z: 0 };
+      assert.ok(V.distance(hit.value.point, expected) < 1e-12);
+      assert.ok(Math.abs(V.dot(hit.value.forward, hit.value.normal)) < 1e-12);
+    }
     assert.ok(V.distance(point, { x, y: -0.2, z: 0 }) < 1e-12);
     // Either incident facet contains the medial edge, which narrows by
     // 40 mm over 400 mm. Its outward normal also points toward the knee.
