@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Runs an immersed action through swimmingImmersed, declaring a single immersed phase referencing an AutoMovieMotionHumanWater.immersed operation with authored water, speed and stroke for the prepared result.
+The immersed operation carries the body for one fixed phase in the specified water.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-swimmingImmersed maps authored water, speed and stroke into the Water.immersed primitive, binds them to its module-constant AutoMovieMotionCompiler.human composition, whose one phase is fixed to the duration parameter; the compiler computes buoyancy, glide, stroke and stopping motion.
+The water, optional input speed and optional stroke belong to the same operation. The compiler resolves buoyancy and drag.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanSwimming.immersed declares: Runs an immersed action through swimmingImmersed, declaring a single immersed phase referencing an AutoMovieMotionHumanWater.immersed operation with authored water, speed and stroke for the prepared result. The public SDK feature cases in packages/motions/src/executable/cases/feature/swimFeatures.ts ("swim") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+`packages/motions/src/templates/activity/sport/AutoMovieMotionHumanAquatic.test.ts` exercises `AutoMovieMotionHumanSwimming.immersed` in "passive immersion and one breaststroke keep their fixed duration".

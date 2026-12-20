@@ -1,61 +1,47 @@
-import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanSwimImmersed,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanSwimImmersed } from "@automovie/interface";
 
-import { aquaticSwim } from "../../../internal/aquatic/aquaticSwim";
-import { swimmingImmersed } from "../../../internal/swimming/swimmingImmersed";
+import { AutoMovieMotionHumanWater } from "../../../primitives/human/perform/AutoMovieMotionHumanWater";
+import { AutoMovieMotionHumanAquatic } from "./AutoMovieMotionHumanAquatic";
 
 /** Swimming actions on a level water plane. */
 export namespace AutoMovieMotionHumanSwimming {
-  /**
-   * Float, glide head first or make one breaststroke in still water.
-   *
-   * Enter immersed with both hands free. The swimmer stays immersed and the
-   * duration is kept at any tempo.
-   *
-   * @param context The swimmer, the water, the duration and the speed or stroke.
-   * @returns The immersed motion.
-   */
+  /** Float, glide head first or make one immersed breaststroke for a fixed duration. */
   export function immersed(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return swimmingImmersed(context);
+    props: IAutoMovieMotionHumanSwimImmersed,
+  ): AutoMovieMotionHumanAquatic.IPlay {
+    const { duration, ...motion } = props;
+    return {
+      name: "immersed",
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "input", operation: "immersed", name: "water" },
+        parts: [],
+        policy: { family: "swim" },
+      },
+      binding: {
+        timing: {
+          phases: [{ name: "immersion", length: duration, fixed: true, event: false }],
+        },
+        operands: {
+          water: AutoMovieMotionHumanWater.immersed({ ...motion, start: "start", end: "end" }),
+        },
+      },
+    };
   }
 
-  /** A butterfly bout at the measured V50 cadence. */
+  /** The water height in metres and whole cycles at V50 cadence. */
   export interface IButterfly {
-    /** The world height of the water plane, in metres. */
     water: number;
-    /** The number of whole cycles. */
     cycles: number;
   }
 
-  /**
-   * Swim whole butterfly cycles in place.
-   *
-   * Enter immersed with both hands free. Each cycle takes 60/53.3 s at any
-   * tempo, the mean V50 cadence of Chollet et al. (2006), Tables 1 to 3
-   * (https://doi.org/10.1055/s-2005-865658). Another `swim` action can take
-   * over from `relax`.
-   *
-   * @param context The swimmer, the water and the cycles.
-   * @returns The bout with its numbered arm and kick cues.
-   */
-  export function butterfly(
-    context: IAutoMovieMotionHumanActionContext<IButterfly>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return aquaticSwim(context, { ...context.params, stroke: "butterfly" });
+  /** The stroke owns the measured cadence of Chollet et al. (2006), Tables 1–3. */
+  export function butterfly(props: IButterfly): AutoMovieMotionHumanAquatic.IPlay {
+    return AutoMovieMotionHumanAquatic.swim({
+      kind: "butterfly",
+      water: props.water,
+      count: props.cycles,
+    });
   }
 }

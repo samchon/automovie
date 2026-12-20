@@ -1,42 +1,71 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAquaticCrew,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanSwim,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { aquaticDoubleScull } from "../../../internal/aquatic/aquaticDoubleScull";
-import { aquaticSwim } from "../../../internal/aquatic/aquaticSwim";
+import { AutoMovieMotionHumanAquaticCrew } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanAquaticCrew";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Actions on a level water plane. */
 export namespace AutoMovieMotionHumanAquatic {
-  /**
-   * Swim, tread, float or falter at the surface.
-   *
-   * Enter immersed. The swimmer ends immersed, and another `swim` action can
-   * take over from `relax`.
-   *
-   * @param context The swimmer, the stroke, the water and the cycles.
-   * @returns The swim with its `cycle<n>` events.
-   */
+  /** A chain play before its occurrence is located on the performer. */
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  /** Swim whole cycles. The named stroke supplies its own measured duration. */
   export function swim(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwim.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { kind, water, count, turn, manner }:
-      IAutoMovieMotionHumanSwim.IParams = context.params;
-    return aquaticSwim(context, { stroke: kind, water, cycles: count, turn }, manner);
+    props: IAutoMovieMotionHumanSwim.IParams & { count: number; water: number },
+  ): IPlay {
+    const { kind, water, count, turn, manner } = props;
+    return {
+      name: "swim",
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "input", operation: "swim", name: "stroke" },
+        parts: [],
+        policy: {
+          family: "swim",
+          interrupts: {
+            swim: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 }],
+          },
+        },
+      },
+      binding: {
+        timing: {
+          phases: Array.from(
+            { length: count },
+            (_: unknown, index: number): IAutoMovieMotionHumanPhases.IPhase => ({
+              name: `cycle${index + 1}`,
+              length: {
+                type: "operation",
+                operation: { type: "input", name: "stroke" },
+                ...(index === 0 ? {} : { start: `stroke${index + 1}` }),
+                ...(index + 1 === count ? {} : { end: `stroke${index + 2}` }),
+              },
+            }),
+          ),
+          ...(manner === undefined ? {} : { manner }),
+        },
+        operands: {
+          stroke: AutoMovieMotionHumanBase.swim({
+            stroke: kind,
+            water,
+            cycles: count,
+            start: "start",
+            end: "end",
+            ...(turn === undefined ? {} : { turn }),
+          }),
+        },
+      },
+    };
   }
 
   /** Two rowers on one placed hull, and the stroke the crew is cued from. */
   export interface IDoubleScullProps<
     Instant extends string = string,
-  > extends IAutoMovieMotionHumanAquaticCrew.IProps<Instant> {
+  > extends AutoMovieMotionHumanAquaticCrew.IProps<Instant> {
     /** Zero-based stroke of the hull's drive. */
     readonly stroke: number;
   }
@@ -66,7 +95,15 @@ export namespace AutoMovieMotionHumanAquatic {
   export function doubleScull<Instant extends string>(
     props: IDoubleScullProps<Instant>,
   ): IDoubleScull<Instant> {
-    return aquaticDoubleScull(props);
+    const { hull, stroke } = props;
+    return {
+      crew: AutoMovieMotionHumanAquaticCrew.prepareScull(props),
+      cues: [
+        { label: "catch", of: hull, event: "catch", index: stroke },
+        { label: "extraction", of: hull, event: "extract", index: stroke },
+        { label: "nextCatch", of: hull, event: "catch", index: stroke + 1 },
+      ],
+    };
   }
 
   /** Surface techniques available for an in-place bout. */
@@ -87,59 +124,22 @@ export namespace AutoMovieMotionHumanAquatic {
     /** The water plane's world height in metres. */
     water: number;
 
-    /** Whole cycles. Defaults to three, or one for `falter`, which allows one. */
-    cycles?: number;
+    /** Whole cycles. A falter has one cycle. */
+    cycles: number;
   }
 
-  /**
-   * Swim a stroke, float or falter at the swimmer's entry location.
-   *
-   * Enter immersed with both hands free. A `falter` dips and reaches a breath
-   * within one cycle. Another `swim` action can take over from `relax`.
-   *
-   * @param context The swimmer, the technique, the water and the cycles.
-   * @returns The bout, which ends immersed.
-   */
-  export function surfaceInPlace(
-    context: IAutoMovieMotionHumanActionContext<ISurfaceInPlace>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { kind, ...bout }: ISurfaceInPlace = context.params;
-    return aquaticSwim(context, { ...bout, stroke: kind });
+  /** Swim an authored number of cycles without waypoints. */
+  export function surfaceInPlace(props: ISurfaceInPlace): IPlay {
+    return swim({ kind: props.kind, water: props.water, count: props.cycles });
   }
 
-  /**
-   * Tread water upright at the entry location.
-   *
-   * @param context The immersed swimmer, the water and the cycles.
-   * @returns The treading bout.
-   */
-  export function treadWater(
-    context: IAutoMovieMotionHumanActionContext<Omit<ISurfaceInPlace, "kind">>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return aquaticSwim(context, { ...context.params, stroke: "treadWater" });
+  /** Tread upright at the entry point. */
+  export function treadWater(props: Omit<ISurfaceInPlace, "kind">): IPlay {
+    return surfaceInPlace({ ...props, kind: "treadWater" });
   }
 
-  /**
-   * Float on the back at the entry location.
-   *
-   * @param context The immersed swimmer, the water and the cycles.
-   * @returns The floating bout.
-   */
-  export function floating(
-    context: IAutoMovieMotionHumanActionContext<Omit<ISurfaceInPlace, "kind">>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return aquaticSwim(context, { ...context.params, stroke: "float" });
+  /** Float supine at the entry point. */
+  export function floating(props: Omit<ISurfaceInPlace, "kind">): IPlay {
+    return surfaceInPlace({ ...props, kind: "float" });
   }
 }

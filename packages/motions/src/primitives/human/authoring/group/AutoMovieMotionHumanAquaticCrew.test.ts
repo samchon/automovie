@@ -1,175 +1,206 @@
 import { AutoMovieArchetypeDoubleScull } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieEntity,
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionHumanActionContext,
+  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanAquaticCrew,
+  IAutoMovieMotionHumanPhasesUntil,
+  IAutoMovieMotionMovement,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { onTestFinished, test } from "vitest";
 
-import {
-  AutoMovieMotionCompiler,
-  AutoMovieMotionHumanAquaticCrew,
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionRowing,
-} from "../../../../index";
-import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
-import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
-import { type IMovementModel, movementModel, playMovementRig } from "../../../../internal/test/motions/entity/playMovement";
-import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
+import { type IMovementModel, movementModel } from "../../../../internal/test/motions/entity/playMovement";
+import { movementRig } from "../../../../internal/test/motions/movementRig";
+import { M_AVERAGE } from "../../../../internal/test/people/M_AVERAGE";
+import { F_SMALL } from "../../../../internal/test/people/F_SMALL";
+import { AutoMovieMotionRowing } from "../../../entity/vehicle/AutoMovieMotionRowing";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanAquaticCrew } from "./AutoMovieMotionHumanAquaticCrew";
 
-/** The rowed interval's instants. */
 type Instant = "catch" | "extract" | "nextCatch";
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanAquaticCrew.test.ts",
+  line: 32,
+  column: 5,
+};
 
-describe("AutoMovieMotionHumanAquaticCrew.prepareScull", () => {
-  test("seats each rower on their own sliding seat, braces both feet, holds both handles and leans forward to the catch and back to the extraction, for any body on either station", (): void => {
-    const shell = hull();
-    const cases: IMotionFeatureCase[] = [
-      rowed("aquatic-crew-scull", shell, { anna: "m-average", ben: "f-small" }, { bow: "anna", stroke: "ben" }),
-      rowed("aquatic-crew-scull-swapped", shell, { anna: "m-average", ben: "f-small" }, { bow: "ben", stroke: "anna" }),
-    ];
-    assert.deepEqual(
-      Object.fromEntries(cases.map((feature) => [feature.name, playHumanOperand.feature(feature)])),
-      Object.fromEntries(cases.map(({ name }) => [name, []])),
-    );
+function shell(model: IMovementModel): IAutoMovieMotionPerformance.IPerformer {
+  const movement: IAutoMovieMotionMovement = AutoMovieMotionRowing.scull({
+    model: model.reference,
+    trajectory: {
+      start: { x: 0, z: 0, heading: 0 },
+      time: 0, cruise: 3, startSpeed: 3, endSpeed: 3,
+      legs: [{ kind: "straight", length: 30 }],
+    },
+    stroke: {
+      stroke: 3,
+      clearance: 0.12,
+      // Holt et al. 2020, Table 1, and Kleshnev 1996, p. 321.
+      catch: 62,
+      finish: 43.5,
+      slip: { catch: 7.7, finish: 14.1 },
+      rhythm: { slope: 0.0084, intercept: 0.251, minimum: 26, maximum: 36.5 },
+      slide: { driveEnd: 0.5, recoveryStart: 0.5 },
+    },
   });
-});
-
-/** The double scull, its stock rig and its rowed plan over a 30 m straight. */
-interface IHull {
-  model: IAutoMovieEntity;
-  plan: IAutoMovieMotionEntityPlan;
-}
-
-/** A double scull rowed at a steady 3 m/s along 30 m of straight water. */
-function hull(): IHull {
-  const shell: IMovementModel = movementModel(AutoMovieArchetypeDoubleScull.create());
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
-    AutoMovieMotionRowing.scull({
-      model: shell.reference,
-      trajectory: {
-        start: { x: 0, z: 0, heading: 0 },
-        time: 0,
-        cruise: 3,
-        startSpeed: 3,
-        endSpeed: 3,
-        legs: [{ kind: "straight", length: 30 }],
+  return {
+    id: "shell",
+    location,
+    source: { type: "spawn", subject: model.reference, frame: movementRig.ORIGIN },
+    actions: [{
+      id: "drive",
+      location,
+      program: {
+        type: "program",
+        id: "scull",
+        location,
+        parameters: [{ type: "movement", name: "hull" }],
+        commands: [{
+          type: "solve",
+          id: "row",
+          location,
+          law: { type: "movement", movement: "hull" },
+        }],
+        outputs: ["row"],
       },
-      stroke: {
-        stroke: 3,
-        clearance: 0.12,
-        // Holt et al. 2020, Table 1, and Kleshnev 1996, p. 321.
-        catch: 62,
-        finish: 43.5,
-        slip: { catch: 7.7, finish: 14.1 },
-        rhythm: { slope: 0.0084, intercept: 0.251, minimum: 26, maximum: 36.5 },
-        slide: { driveEnd: 0.5, recoveryStart: 0.5 },
+      bindings: [{ type: "movement", name: "hull", value: movement }],
+    }],
+  };
+}
+
+function rower(
+  props: IAutoMovieMotionHumanAquaticCrew.IRower<Instant>,
+): IAutoMovieMotionPerformance.IPerformer {
+  const until = (event: string): IAutoMovieMotionHumanPhasesUntil => ({
+    type: "until", against: { performer: "shell", action: "drive" }, event,
+  });
+  const id: string = props.performer;
+  return {
+    id,
+    location,
+    source: {
+      type: "spawn",
+      subject: {
+        type: "human",
+        id,
+        location,
+        parameters: (id === "anna" ? M_AVERAGE : F_SMALL).params,
       },
-    }),
-    shell,
-  );
-  return { model: plan.entity, plan };
+      frame: { position: movementRig.ORIGIN.position, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+    },
+    actions: AutoMovieMotionHumanChain.subject(id).play({
+      id: "row",
+      name: "stroke",
+      location,
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "input", operation: "ride", name: "seat" },
+        parts: [{ type: "inputs", name: "rowing", over: ["base"] }],
+        policy: {},
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "ready", length: until("catch2"), event: false },
+            { name: "catch", length: until("extract2") },
+            { name: "extract", length: until("catch3") },
+            { name: "nextCatch", length: until("catch4") },
+          ],
+        },
+        operands: { seat: props.base },
+        groups: { rowing: [...props.grips, ...props.trunk] },
+      },
+    }).actions,
+  };
 }
 
-/** The film second of an instant the hull's plan publishes, such as `catch2`. */
-function published(plan: IAutoMovieMotionEntityPlan, name: string): number {
-  const instant = plan.instants.find((published) => published.name === name);
-  assert.ok(instant !== undefined, `${name} among ${plan.instants.map((published) => published.name).join(", ")}`);
-  return instant.time;
-}
-
-/** Both stations of the stock shell, with their performers. */
-function crew(
-  seats: IAutoMovieMotionHumanAquaticCrew.IStations<string>,
-): IAutoMovieMotionHumanAquaticCrew.IProps<Instant> {
-  const station = (performer: string, prefix: AutoMovieArchetypeDoubleScull.Station): IAutoMovieMotionHumanAquaticCrew.IStation => ({
+function station(performer: string, role: "bow" | "stroke"): IAutoMovieMotionHumanAquaticCrew.IStation {
+  return {
     performer,
-    seat: `${prefix}Seat`,
-    leftFoot: `${prefix}LeftFoot`,
-    rightFoot: `${prefix}RightFoot`,
-    leftGrip: `${prefix}LeftHandle`,
-    rightGrip: `${prefix}RightHandle`,
-  });
-  return {
-    hull: "shell",
-    start: "catch",
-    extraction: "extract",
-    end: "nextCatch",
-    crew: { bow: station(seats.bow, "bow"), stroke: station(seats.stroke, "stroke") },
+    seat: `${role}Seat`,
+    leftFoot: `${role}LeftFoot`,
+    rightFoot: `${role}RightFoot`,
+    leftGrip: `${role}LeftHandle`,
+    rightGrip: `${role}RightHandle`,
   };
 }
 
-/**
- * Both rowers play their declared stroke on the planned hull from its second
- * catch, through that stroke's extraction, to its third catch, each as the
- * hull's drive publishes it.
- */
-function rowed(
-  name: string,
-  { model, plan }: IHull,
-  bodies: Readonly<Record<string, string>>,
-  seats: IAutoMovieMotionHumanAquaticCrew.IStations<string>,
-): IMotionFeatureCase {
-  const props = crew(seats);
-  const rowers = AutoMovieMotionHumanAquaticCrew.prepareScull(props);
-  const start: number = published(plan, "catch2");
-  const extraction: number = published(plan, "extract2");
-  const end: number = published(plan, "catch3");
-  const play = (rower: IAutoMovieMotionHumanAquaticCrew.IRower<Instant>) => AutoMovieMotionHumanChain.subject(rower.performer).play({
-    name: "row",
-    template: (context: IAutoMovieMotionHumanActionContext<object>) => RIDE(context, {
-      timing: {
-        phases: [
-          { name: "ready", length: start, fixed: true, event: false },
-          { name: "catch", length: extraction - start, fixed: true, event: true },
-          { name: "extract", length: end - extraction, fixed: true, event: true },
-          { name: "nextCatch", length: published(plan, "catch4") - end, fixed: true, event: true },
-        ],
-        names: {},
-      },
-      operands: [rower.base],
-      groups: [[...rower.grips, ...rower.trunk]],
-    } as never),
-    params: {},
+for (const [bow, stroke] of [["anna", "ben"], ["ben", "anna"]] as const)
+  test(`seats ${bow} at bow and ${stroke} at stroke through the hull's second drive`, () => {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    onTestFinished(() => compiler.close());
+    const boat: IMovementModel = movementModel(
+      AutoMovieArchetypeDoubleScull.create({ id: "shell", location }),
+    );
+    const submitted = compiler.replace([boat.declaration]);
+    if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
+    const crew = { bow: station(bow, "bow"), stroke: station(stroke, "stroke") };
+    const rows = AutoMovieMotionHumanAquaticCrew.prepareScull<Instant>({
+      hull: "shell", crew, start: "catch", extraction: "extract", end: "nextCatch",
+      lean: { catch: 29, finish: 13 },
+    });
+    const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [];
+    for (const member of [crew.bow, crew.stroke]) {
+      for (const site of ["seat", "gripLeft", "gripRight"])
+        frames.push({ type: "site", performer: member.performer, path: [site] });
+      for (const site of [member.seat, member.leftGrip, member.rightGrip])
+        frames.push({ type: "site", performer: "shell", path: [site] });
+    }
+    const prepared = compiler.motion.prepare({
+      type: "performance",
+      id: "double",
+      location,
+      performers: [shell(boat), rower(rows.bow), rower(rows.stroke)],
+    }, { frames });
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    const reader: IAutoMoviePerformanceReader = prepared.value;
+    const instant = (id: string, name: string): number => {
+      const anchor = reader.actions.find((action) => action.performer === id)
+        ?.instants.find((item) => item.name === name);
+      assert.ok(anchor, `${id}.${name}`);
+      return anchor.filmSecond;
+    };
+    const catchTime: number = instant("shell", "catch2");
+    const extract: number = instant("shell", "extract2");
+    const next: number = instant("shell", "catch3");
+    assert.ok(catchTime < extract && extract < next);
+    for (const member of [crew.bow, crew.stroke]) {
+      const id: string = member.performer;
+      assert.deepEqual(["catch", "extract", "nextCatch"].map((name) => instant(id, name)),
+        [catchTime, extract, next]);
+      const interval = reader.actions.find((action) => action.performer === id)!.interval;
+      for (const part of ["seat", "leftFoot", "rightFoot", "leftHand", "rightHand"]) {
+        const contacts = reader.contacts.filter((contact) =>
+          contact.performer === id && contact.part === part && contact.counterpart === "shell" &&
+          (!part.endsWith("Hand") || contact.kind === "grip"),
+        );
+        assert.ok(contacts.some((contact) =>
+          interval.start + contact.start * (interval.end - interval.start) <= catchTime &&
+          interval.start + contact.end * (interval.end - interval.start) >= next,
+        ), `${id}.${part} loses contact`);
+      }
+      const flexion: number[] = [];
+      for (const filmSecond of [catchTime, extract, next]) {
+        const sample = reader.read({ filmSecond });
+        if (!sample.success) assert.fail(JSON.stringify(sample.errors));
+        const person = sample.value.performers.find((subject) => subject.id === id)!;
+        const hull = sample.value.performers.find((subject) => subject.id === "shell")!;
+        for (const [socket, site] of [
+          ["seat", member.seat], ["gripLeft", member.leftGrip], ["gripRight", member.rightGrip],
+        ] as const) {
+          const a: IAutoMovieVector3 = person.frames.find((frame) => frame.path[0] === socket)!.world.translation;
+          const b: IAutoMovieVector3 = hull.frames.find((frame) => frame.path[0] === site)!.world.translation;
+          assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= 0.005, `${id}.${socket} at ${filmSecond}`);
+        }
+        const spine = person.clinical?.pose.spine;
+        assert.ok(spine);
+        flexion.push((spine.thoracic?.flexion ?? 0) + (spine.lumbar?.flexion ?? 0));
+      }
+      assert.ok(flexion[1]! - flexion[0]! <= -0.5);
+      assert.ok(flexion[2]! - flexion[1]! >= 0.5);
+    }
   });
-  return {
-    name,
-    performers: Object.entries(bodies).map(([subject, body]) => ({ subject, body, yaw: 180 })),
-    entities: [{ id: "shell", model, plan: () => plan }],
-    composition: play(rowers.bow).with(play(rowers.stroke)).node,
-    promises: [rowers.bow, rowers.stroke].flatMap((rower) => promised(rower.performer, props.crew[rower === rowers.bow ? "bow" : "stroke"])),
-  };
-}
-
-/** What a rower on a station keeps from the catch to the next. */
-function promised(subject: string, station: IAutoMovieMotionHumanAquaticCrew.IStation): IMotionFeaturePromise[] {
-  const at = (event: Instant): IMotionFeatureCase.IEvent => ({ type: "event", subject, event, action: "row" });
-  const stroke: IMotionFeatureCase.Span = { type: "between", from: at("catch"), to: at("nextCatch") };
-  const keyed: IMotionFeatureCase.Span = { type: "at", instants: [at("catch"), at("extract"), at("nextCatch")] };
-  return [
-    { type: "order", instants: [at("catch"), at("extract"), at("nextCatch")] },
-    ...(["seat", "leftFoot", "rightFoot"] as const).map((part): IMotionFeaturePromise => ({
-      type: "contact", subject, part, with: "shell", open: true, during: stroke,
-    })),
-    ...(["leftHand", "rightHand"] as const).map((part): IMotionFeaturePromise => ({
-      type: "contact", subject, part, kind: "grip", with: "shell", open: true, during: stroke,
-    })),
-    { type: "meet", a: { type: "socket", subject, socket: "seat" }, b: { type: "site", prop: "shell", site: station.seat }, during: keyed },
-    { type: "meet", a: { type: "socket", subject, socket: "gripLeft" }, b: { type: "site", prop: "shell", site: station.leftGrip }, during: keyed },
-    { type: "meet", a: { type: "socket", subject, socket: "gripRight" }, b: { type: "site", prop: "shell", site: station.rightGrip }, during: keyed },
-    // The layback: the trunk opens from the catch to the extraction and closes again by the next catch.
-    { type: "bend", subject, bone: "spine", axis: "flexion", since: at("catch"), during: { type: "at", instants: [at("extract")] }, maximum: -AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE },
-    { type: "bend", subject, bone: "spine", axis: "flexion", since: at("extract"), during: { type: "at", instants: [at("nextCatch")] }, minimum: AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE },
-  ];
-}
-
-/** Ride the moving seat, with the rower's grips and leans over that ride. */
-const RIDE = AutoMovieMotionCompiler.human<string, string>({
-  type: "human",
-  timing: { type: "input" },
-  base: { type: "input", operation: "ride", index: 0 },
-  parts: [{ type: "inputs", index: 0, over: [0] }],
-  policy: {},
-});

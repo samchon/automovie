@@ -952,7 +952,7 @@ export namespace AutoMovieMotionHumanBase {
    * @returns The swim, which publishes `stroke1`, `stroke2` and on.
    */
   export function swim<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanBase.ISwim<Instant>, "phases">,
+    props: IAutoMovieMotionHumanPartSwim<Instant>["props"],
   ): IAutoMovieMotionHumanPartSwim<Instant> {
     return { type: "swim", props };
   }

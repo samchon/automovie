@@ -1,8 +1,14 @@
-﻿import assert from "node:assert/strict";
-import { describe, test } from "vitest";
-import type { IAutoMovieMotionHumanAquaticCrew } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieCompilerLocation, IAutoMoviePerformanceReader } from "@automovie/interface";
+import { describe, onTestFinished, test } from "vitest";
 
-import { AutoMovieMotionHumanAquatic } from "../../../index";
+import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
+import { movementRig } from "../../../internal/test/motions/movementRig";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanAquatic } from "./AutoMovieMotionHumanAquatic";
+import { AutoMovieMotionHumanSwimming } from "./AutoMovieMotionHumanSwimming";
 
 /** Two named stations on a hull, with distinct performers and sites. */
 function fixture(): AutoMovieMotionHumanAquatic.IDoubleScullProps<
@@ -14,6 +20,7 @@ function fixture(): AutoMovieMotionHumanAquatic.IDoubleScullProps<
     extraction: "extract",
     end: "nextCatch",
     stroke: 1,
+    lean: { catch: 29, finish: 13 },
     crew: {
       bow: {
         performer: "anna",
@@ -49,10 +56,8 @@ describe("AutoMovieMotionHumanAquatic.doubleScull", () => {
       "both rowers read the selected stroke's catch, extraction and following catch on the hull",
     );
 
-    for (const [role, station] of Object.entries(props.crew) as readonly [
-      "bow" | "stroke",
-      IAutoMovieMotionHumanAquaticCrew.IStation,
-    ][]) {
+    for (const role of ["bow", "stroke"] as const) {
+      const station = props.crew[role];
       const rower = plan.crew[role];
       assert.equal(rower.performer, station.performer, `${role} performer`);
       assert.equal(rower.base.type, "ride");
@@ -70,6 +75,7 @@ describe("AutoMovieMotionHumanAquatic.doubleScull", () => {
         },
         `${role} braces on their own stretchers`,
       );
+      assert.deepEqual(rower.trunk.map(({ props }) => props.angle), [29, 13, 29]);
       assert.equal(rower.grips.length, 2);
       assert.deepEqual(
         rower.grips.map(({ props: grip }) => [grip.side, grip.time, grip.target]),
@@ -148,4 +154,88 @@ describe("AutoMovieMotionHumanAquatic.doubleScull", () => {
       "the same stations and stroke declare the same crew",
     );
   });
+});
+
+/** The next action admits only an immersed entry with both hands free. */
+function swim(play: AutoMovieMotionHumanAquatic.IPlay): IAutoMoviePerformanceReader.IAction {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  onTestFinished(() => compiler.close());
+  const location: IAutoMovieCompilerLocation = {
+    file: "packages/motions/src/templates/activity/sport/AutoMovieMotionHumanAquatic.test.ts",
+    line: 158,
+    column: 5,
+  };
+  const track = AutoMovieMotionHumanChain.subject("swimmer")
+    .play({ ...play, location, id: "bout" })
+    .play({
+      id: "hold",
+      name: "water-rest",
+      location,
+      law: {
+        type: "human",
+        timing: { type: "sequence", props: { phases: [{ name: "hold", length: 1 }] } },
+        base: AutoMovieMotionHumanBase.entered({
+          require: { base: "immersed", free: ["left", "right"] },
+        }),
+        parts: [],
+        policy: {},
+      },
+    });
+  const result = compiler.motion.prepare({
+    type: "performance",
+    id: "pool",
+    location,
+    performers: [{
+      id: track.subject,
+      location,
+      source: {
+        type: "spawn",
+        subject: { type: "human", id: "swimmer", location, parameters: M_AVERAGE.params },
+        frame: movementRig.ORIGIN,
+      },
+      actions: track.actions,
+    }],
+  });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const [bout, hold] = result.value.actions;
+  assert.ok(bout && hold);
+  assert.ok(bout.interval.end > bout.interval.start);
+  assert.equal(hold.entry, bout.interval.end);
+  return bout;
+}
+
+test("cycle names and stroke events refer to the same measured instants", () => {
+  for (const kind of ["frontCrawl", "treadWater"] as const) {
+    const bout = swim(AutoMovieMotionHumanAquatic.swim({ kind, count: 3, water: 1.2 }));
+    const events = new Map(bout.events.map(({ name, filmSecond }) => [name, filmSecond]));
+    let previous: number = -Infinity;
+    for (const index of [1, 2, 3]) {
+      const stroke = events.get(`stroke${index}`);
+      assert.ok(stroke !== undefined && stroke > previous);
+      assert.equal(events.get(`cycle${index}`), stroke);
+      previous = stroke;
+    }
+  }
+});
+
+test("each surface technique leaves the swimmer immersed", () => {
+  const bout = { water: 1.2, cycles: 2 };
+  swim(AutoMovieMotionHumanAquatic.surfaceInPlace({ ...bout, kind: "frontCrawl" }));
+  swim(AutoMovieMotionHumanAquatic.surfaceInPlace({ water: 1.2, kind: "falter", cycles: 1 }));
+  swim(AutoMovieMotionHumanAquatic.floating(bout));
+  swim(AutoMovieMotionHumanAquatic.treadWater(bout));
+  const butterfly = swim(AutoMovieMotionHumanSwimming.butterfly(bout));
+  // Chollet et al. 2006, Tables 1–3. V50 mean frequency in cycles per minute.
+  assert.ok(Math.abs(butterfly.interval.end - butterfly.entry - 120 / 53.3) < 1e-6);
+});
+
+test("passive immersion and one breaststroke keep their fixed duration", () => {
+  const water = { surface: 1.2 };
+  for (const play of [
+    AutoMovieMotionHumanSwimming.immersed({ water, duration: 1 }),
+    AutoMovieMotionHumanSwimming.immersed({ water, duration: 1, stroke: "breaststroke" }),
+  ]) {
+    const bout = swim(play);
+    assert.equal(bout.interval.end - bout.entry, 1);
+  }
 });
