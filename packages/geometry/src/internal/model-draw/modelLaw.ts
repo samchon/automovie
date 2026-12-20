@@ -10,6 +10,23 @@ export function modelLaw(
   law: IAutoMovieModelLaw,
   read: (name: string) => IModelMeasure,
 ): IModelMeasure {
+  if (law.source === "Sphere.specificGravityDiameter") {
+    const massInput: string | undefined = law.inputs.find(({ variable }) => variable === "mass")?.dimension;
+    const gravityInput: string | undefined = law.inputs.find(({ variable }) => variable === "specificGravity")?.dimension;
+    if (law.inputs.length !== 2 || !massInput || !gravityInput)
+      throw new RangeError("A sphere needs exactly one mass and one specificGravity input");
+    const mass: IModelMeasure = read(massInput);
+    const gravity: IModelMeasure = read(gravityInput);
+    if (mass.unit !== "kg" || !(mass.value > 0))
+      throw new RangeError("Sphere mass must be positive in kilograms");
+    if (gravity.unit !== "" || !(gravity.value > 0))
+      throw new RangeError("Specific gravity must be a positive ratio");
+    // Invert Newton f895949fd4a4 newton/_src/geometry/inertia.py:169-189.
+    // Specific gravity uses the 1 g/cm³ reference (1000 kg/m³). Take roots
+    // before division so the intermediate volume cannot overflow or vanish.
+    const value: number = Math.cbrt(6 / (Math.PI * 1000)) * Math.cbrt(mass.value) / Math.cbrt(gravity.value);
+    return { value, unit: "m" };
+  }
   if (law.source === "Bauforumstahl2018.steelSheetThickness") {
     // Equivalent solid sheet by mass. Density only, Bauforumstahl 2018 p.3.
     // https://steelconstruction.info/upload/Wiki-Files/6/64/Bauforumstahl_EPD_2018.pdf#page=3
