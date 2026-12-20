@@ -1,8 +1,5 @@
 import type { IAutoMoviePhysicalPlayback } from "@automovie/interface";
-import {
-  AutoMovieCorePhysicalPlayback,
-  AutoMovieCorePhysicsCache,
-} from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
@@ -19,47 +16,54 @@ import { runProductionPhysics } from "./runProductionPhysics";
 const INPUT: string = `
 globalThis.automoviePhysicsImports = (globalThis.automoviePhysicsImports ?? 0) + 1;
 const origin = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-const inertia = (2 / 5) * 0.1 ** 2;
-export function createPhysicalInput() {
+const location = { file: "input.mjs", line: 1, column: 1 };
+export function createSimulation() {
   return {
-    duration: 0.1,
-    rate: 30,
-    substeps: 1,
-    gravity: { x: 0, y: 0, z: 0 },
-    floor: -100,
-    floorBounds: { min: { x: -1, z: -1 }, max: { x: 1, z: 1 }, thickness: 1 },
-    bodies: [{
-      id: "ball",
-      profile: {
-        id: "ball",
-        mass: 1,
-        centerOfMass: { x: 0, y: 0, z: 0 },
-        materials: [{ id: "m", friction: 0.3, restitution: 0.1, compliance: 0, damping: 0 }],
-        provenance: "Unit sphere.",
-        joints: [],
-        segments: [{
-          bone: "root",
-          mass: 1,
-          neutral: origin,
-          centerOfMass: { x: 0, y: 0, z: 0 },
-          inertia: { x: inertia, y: inertia, z: inertia },
-          inertiaRotation: origin.rotation,
-          shapes: [{ id: "ball", material: "m", transform: origin, kind: "sphere", radius: 0.1 }],
+    performance: "trial",
+    window: 0,
+    declarations: [{
+      type: "performance", id: "trial", location,
+      performers: [{
+        id: "ball", location,
+        source: {
+          type: "spawn", frame: origin,
+          subject: {
+            type: "model", id: "sphere", name: "Ball", location,
+            draw: { family: "ball", units: {} },
+            parts: [{ id: "root", shape: { type: "sphere", radius: 0.1 } }],
+            physics: { mass: 1, material: "rubber" },
+          },
+        },
+        actions: [{
+          id: "rest", location, bindings: [],
+          program: {
+            type: "program", id: "hold", location,
+            parameters: [
+              { type: "seconds", name: "start", clock: "local", default: 0 },
+              { type: "seconds", name: "end", clock: "local", default: 0.1 },
+            ],
+            commands: [{
+              id: "pose", location, type: "hold", start: "start", end: "end",
+              constant: {
+                type: "transform", value: origin,
+                channel: {
+                  type: "transform", entity: "ball", name: "root",
+                  fromFrame: "ball", toFrame: "world",
+                },
+              },
+            }],
+            outputs: ["pose"],
+          },
         }],
-      },
-      mode: { kind: "simulated" },
-      targets: Array.from({ length: 4 }, () => ({ strength: 0, dynamicSegments: ["root"], segments: { root: origin } })),
-      rootStiffness: 0,
-      rootDamping: 0,
-      maximumRootForce: 0,
-      complianceDuration: 0,
-      complianceStrength: 0,
+      }],
+      simulations: [{
+        kind: "simulated", start: 0, end: 0.1, step: 1 / 30,
+        subjects: { ball: {
+          strength: 0, rootStiffness: 0, rootDamping: 0,
+          maximumRootForce: 0, complianceDuration: 0, complianceStrength: 0,
+        } },
+      }],
     }],
-    impulses: [],
-    checkpointEvery: 30,
-    yieldEvery: 30,
-    maximumSteps: 3,
-    maximumSegments: 1,
   };
 }
 `;
@@ -94,19 +98,35 @@ describe("runProductionPhysics", () => {
         text,
       );
       const manifest: IManifest = JSON.parse(text);
-      assert.equal(manifest.protocol, AutoMovieCorePhysicsCache.protocol);
+      assert.ok(manifest.protocol.length > 0);
       assert.equal(manifest.duration, 0.1);
       assert.equal(manifest.rate, 30);
       assert.equal(manifest.bytes, archive.length);
       // The archive loads under the identity the manifest names.
-      const decoded = await AutoMovieCorePhysicalPlayback.decode(
-        new Uint8Array(archive),
-        manifest.identity,
-        { maximumBytes: archive.length, maximumFrames: 4, maximumSegments: 1 },
-      );
-      assert(decoded.success);
-      const playback: IAutoMoviePhysicalPlayback = decoded.value;
+      const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+      let playback: IAutoMoviePhysicalPlayback;
+      try {
+        const decoded: ReturnType<typeof compiler.motion.decodeSimulation> =
+          compiler.motion.decodeSimulation(
+            new Uint8Array(archive),
+            manifest.identity,
+            { maximumBytes: archive.length, maximumFrames: 4, maximumSegments: 1 },
+          );
+        assert(decoded.success);
+        playback = decoded.value;
+        assert.equal(compiler.motion.decodeSimulation(
+          archive, "sha256:" + "0".repeat(64),
+          { maximumBytes: archive.length, maximumFrames: 4, maximumSegments: 1 },
+        ).success, false);
+      } finally {
+        compiler.close();
+      }
       assert.equal(playback.identity, manifest.identity);
+      assert.equal(playback.rate, manifest.rate);
+      assert.equal(playback.end, manifest.duration);
+      const terminal: ReturnType<typeof playback.at> = playback.at(playback.end);
+      playback.at(0);
+      assert.deepEqual(playback.at(playback.end), terminal);
     });
   });
 
@@ -132,7 +152,7 @@ describe("runProductionPhysics", () => {
     });
   });
 
-  test("refuses a module without createPhysicalInput", async () => {
+  test("refuses a module without createSimulation", async () => {
     await withProduction(async (root: string): Promise<void> => {
       await fs.writeFile(
         path.join(root, "empty.mjs"),
@@ -144,7 +164,7 @@ describe("runProductionPhysics", () => {
           destination: "ball.amphys",
         }),
         {
-          message: "Input module must export createPhysicalInput().",
+          message: "Input module must export createSimulation().",
         },
       );
     });

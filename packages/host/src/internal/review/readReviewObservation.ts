@@ -1,6 +1,7 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
 import type { IAutoMovieHostReviewObservation } from "../../review/IAutoMovieHostReviewObservation";
+import { isDeliveryRatio } from "../delivery/isDeliveryRatio";
 import { record } from "./record";
 
 /** Read an admitted persisted review observation. */
@@ -49,9 +50,7 @@ function timestamp(
   return (
     record(value) &&
     Number.isSafeInteger(value.ticks) &&
-    Array.isArray(value.timeBase) &&
-    value.timeBase.length === 2 &&
-    value.timeBase.every((term: unknown): boolean => readReviewObservationIndex(term) && term > 0)
+    isDeliveryRatio(value.timeBase)
   );
 }
 
