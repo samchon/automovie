@@ -1,4 +1,5 @@
-import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionFrameTarget, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
@@ -48,6 +49,12 @@ const PAN: IAutoMovieMotionFrameTarget = {
 };
 
 const STIR_PATH = { type: "circle", radius: PAN_INSIDE.width! / 4, turns: 1, start: "near" } as const;
+
+/** Inclined downward +112.5° about X in the pan frame so the spoon clears the rim. */
+const STIR_OFFSET: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(112.5),
+};
 
 const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
   type: "proportional",
@@ -112,6 +119,7 @@ export const SCENES_LABOUR: readonly IScene[] = [
           approach: 0.45,
           recover: 0.45,
           path: STIR_PATH,
+          offset: STIR_OFFSET,
           manner: { pace: 0.4 },
         }),
         act("look", { target: { type: "site", entity: "lev", site: "face" }, rise: 0.3, hold: 0.5, fall: 0.3 }),
@@ -126,6 +134,7 @@ export const SCENES_LABOUR: readonly IScene[] = [
           approach: 0.45,
           recover: 0.45,
           path: STIR_PATH,
+          offset: STIR_OFFSET,
           manner: { pace: 0.4 },
         }),
         act("look", { target: { type: "site", entity: "mak", site: "face" }, rise: 0.3, hold: 0.5, fall: 0.3 }),
@@ -139,6 +148,7 @@ export const SCENES_LABOUR: readonly IScene[] = [
           approach: 0.45,
           recover: 0.45,
           path: STIR_PATH,
+          offset: STIR_OFFSET,
           manner: { pace: 0.4 },
         }),
       ]),
