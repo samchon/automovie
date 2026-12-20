@@ -1,10 +1,8 @@
-import { AutoMovieCoreModel, AutoMovieCoreMotionClip } from "@automovie/core";
+import { AutoMovieCompiler, type IAutoMovieCompilerMotion } from "@automovie/compiler";
+import { AutoMovieCoreModel } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFormationPoseTake,
-  IAutoMovieGait,
-  IAutoMovieKeyframe,
-  IAutoMoviePose,
   IAutoMovieResult,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
@@ -55,22 +53,27 @@ export function bakeFormationCycle(
     input.takes?.find(({ poses }) => poses.length > 0)?.poses.length ??
     input.samples ??
     FORMATION_CYCLE_SAMPLES;
-  const candidates: readonly IAutoMovieFormationPoseTake[] =
-    input.takes ??
-    AutoMovieCoreModel.gaits(input.model).map(
-      (gait: IAutoMovieGait): IAutoMovieFormationPoseTake => ({
-        gait: gait.name,
-        periodSeconds: gait.period,
-        poses: AutoMovieCoreMotionClip.prepareGaitMotion(
-          skeleton.id,
-          gait,
-          samples,
-        )(`${input.model.id}:${gait.name}`)
-          .keyframes.slice(0, samples)
-          .map((k: IAutoMovieKeyframe): IAutoMoviePose => k.pose),
-      }),
-    );
   const errors: IAutoMovieConstraintError[] = [];
+  const generated: IAutoMovieFormationPoseTake[] = [];
+  if (input.takes === undefined) {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      for (const gait of AutoMovieCoreModel.gaits(input.model)) {
+        const result: ReturnType<IAutoMovieCompilerMotion["gait"]> =
+          compiler.motion.gait(skeleton.id, gait, samples);
+        if (result.success) generated.push(result.value);
+        else for (const finding of result.errors)
+          errors.push({
+            domain: "constraint", kind: "range", severity: "error",
+            path: finding.path, value: finding.value, expected: finding.expected,
+            reason: finding.reason, fix: finding.fix,
+          });
+      }
+    } finally {
+      compiler.close();
+    }
+  }
+  const candidates: readonly IAutoMovieFormationPoseTake[] = input.takes ?? generated;
   const names: Set<string> = new Set();
   const repeated: Set<string> = new Set();
   const sources: IAutoMovieFormationPoseTake[] = [];

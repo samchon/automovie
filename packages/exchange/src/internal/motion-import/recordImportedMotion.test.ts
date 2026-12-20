@@ -2,7 +2,8 @@ import {
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryMotionSampling,
 } from "@automovie/geometry";
-import { AutoMovieCoreKinematics, AutoMovieCoreMotionRetargeting } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   IAutoMovieExternalMotionSource,
@@ -157,8 +158,13 @@ describe("imported motion receipts", (): void => {
         if (bone === "hips") rest.translation.y = 0.05 + 0.95 * legs;
         if (bone.endsWith("LowerLeg") || bone.endsWith("Foot")) rest.translation.y *= legs;
       }
-      const result: IAutoMovieHumanoidRetargetResult =
-        AutoMovieCoreMotionRetargeting.retargetHumanoidMotion({ source: prepared.source, motion: prepared.motion, target });
+      const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+      let result: IAutoMovieHumanoidRetargetResult;
+      try {
+        result = compiler.motion.retarget({ source: prepared.source, motion: prepared.motion, target });
+      } finally {
+        compiler.close();
+      }
       assert.ok(result.success, JSON.stringify(result));
       const foot = AutoMovieCoreKinematics.prepareResolvePose(target, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame)(
         AutoMovieGeometryMotionSampling.prepareSamplePose(result.value.motion)(0),

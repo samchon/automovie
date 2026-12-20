@@ -1,4 +1,4 @@
-import { AutoMovieCoreMotionClip } from "@automovie/core";
+import { AutoMovieCompiler, type IAutoMovieCompilerMotion } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
@@ -193,9 +193,9 @@ export function prepareImportedMotion(
       });
     }
 
-  return {
-    source: skeleton,
-    motion: AutoMovieCoreMotionClip.importedNodeClipToAutoMovieMotion({
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const adopted: ReturnType<IAutoMovieCompilerMotion["adopt"]> = compiler.motion.adopt({
       clip: { ...take, tracks },
       sourceSkeleton: skeleton,
       mapping: mapping.filter(
@@ -209,10 +209,15 @@ export function prepareImportedMotion(
       ...(selection.sampleRate === undefined
         ? {}
         : { sampleRate: selection.sampleRate }),
-    }),
-    omitted,
-    receipt,
-  };
+    });
+    if (!adopted.success)
+      throw new Error(adopted.errors.map((finding) => finding.reason).join(" "), {
+        cause: adopted.errors,
+      });
+    return { source: skeleton, motion: adopted.value, omitted, receipt };
+  } finally {
+    compiler.close();
+  }
 }
 
 function admitMapping(

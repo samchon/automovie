@@ -2,7 +2,6 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryPopulationFormation,
 } from "@automovie/geometry";
-import { AutoMovieCoreProjection } from "@automovie/core";
 import {
   IAutoMovieCompiledFormationHero,
   IAutoMovieCompiledFormationLod,
@@ -22,7 +21,6 @@ import type { IAutoMovieRenderBuildInstancedFormationProps } from "../../scene/f
 import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationViewerObject } from "../../scene/formation/IAutoMovieRenderFormationViewerObject";
 import type { IAutoMovieRenderFormationViewerStats } from "../../scene/formation/IAutoMovieRenderFormationViewerStats";
-import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
 import { bindCollisionInstances } from "../collision-inspection/bindCollisionInstances";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
@@ -89,8 +87,6 @@ export function buildInstancedFormation(
       const chunkBounds: THREE.Box3 = new THREE.Box3();
       const projection: THREE.Matrix4 = new THREE.Matrix4();
       const frustum: THREE.Frustum = new THREE.Frustum();
-      const cameraPosition: THREE.Vector3 = new THREE.Vector3();
-      const cameraRotation: THREE.Quaternion = new THREE.Quaternion();
       const heroWorldPosition: THREE.Vector3 = new THREE.Vector3();
       const chunkCenterWorld: THREE.Vector3 = new THREE.Vector3();
       const chunkSphere: THREE.Sphere = new THREE.Sphere();
@@ -596,20 +592,6 @@ export function buildInstancedFormation(
             singleLod === null
               ? preparePopulationView(camera, viewportHeight)
               : null;
-          const heroVisible =
-            placedHeroes.length === 0
-              ? undefined
-              : AutoMovieCoreProjection.preparePerspectiveFrustumSphere({
-                  camera: {
-                    position: camera.getWorldPosition(cameraPosition),
-                    rotation: camera.getWorldQuaternion(cameraRotation),
-                  },
-                  near: camera.near,
-                  far: camera.far,
-                  halfY: Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2),
-                  aspect: camera.aspect,
-                  crop: readSceneDeliveryCrop(camera),
-                });
           for (const { actor, object, visual, source, place } of placedHeroes) {
             const transformed: IAutoMovieTransform = place(
               heroSources?.get(actor) ?? source,
@@ -636,7 +618,9 @@ export function buildInstancedFormation(
                 Math.abs(transformed.scale.y),
                 Math.abs(transformed.scale.z),
               );
-            object.visible = heroVisible!(heroWorldPosition, worldRadius);
+            object.visible = frustum.intersectsSphere(
+              chunkSphere.set(heroWorldPosition, worldRadius),
+            );
             if (object.visible) ++stats.visible.hero;
           }
           for (const chunk of chunks) {
