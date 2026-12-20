@@ -7,17 +7,25 @@ import { AutoMovieMotionHumanAffordance } from "../../../primitives/affordance/A
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
+import { need } from "./need";
+
+interface IAffordanceStage {
+  button?: AutoMovieMotionHumanAffordance.IDrive;
+  knob?: AutoMovieMotionHumanAffordance.IDrive;
+  drawer?: AutoMovieMotionHumanAffordance.IDrive;
+  door?: AutoMovieMotionHumanAffordance.IDrive;
+}
 
 /**
  * A hand reaches a part, moves it through its stroke and lets go, and meets the
  * part where the mechanism was declared.
  */
-export function affordanceFeatures(): readonly IMotionFeatureCase[] {
+export function affordanceFeatures(stage: IAffordanceStage = {}): readonly IMotionFeatureCase[] {
   return [
-    operate("button", BUTTON, { type: "region", region: "indexTipRight" }),
-    operate("knob", KNOB, { type: "socket", socket: "gripRight" }),
-    operate("drawer", DRAWER, { type: "socket", socket: "gripRight" }),
-    operate("door", DOOR, { type: "socket", socket: "gripRight" }),
+    operate("button", BUTTON, { type: "region", region: "indexTipRight" }, stage.button),
+    operate("knob", KNOB, { type: "socket", socket: "gripRight" }, stage.knob),
+    operate("drawer", DRAWER, { type: "socket", socket: "gripRight" }, stage.drawer),
+    operate("door", DOOR, { type: "socket", socket: "gripRight" }, stage.door),
   ];
 }
 
@@ -26,6 +34,7 @@ function operate(
   label: string,
   mechanism: IStaged,
   hand: IMotionFeaturePoint,
+  drive?: AutoMovieMotionHumanAffordance.IDrive,
 ): IMotionFeatureCase {
   if (mechanism.at.kind !== "point")
     throw new Error("A staged mark is a point");
@@ -36,7 +45,9 @@ function operate(
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "operate",
       location: { file: "packages/motions/src/executable/cases/feature/affordanceFeatures.ts", line: 38, column: 7 },
-      ...AutoMovieMotionHumanAffordance.operate({ kind: mechanism }),
+      ...AutoMovieMotionHumanAffordance.operate(
+        need(drive, `affordance-${label} needs authored mechanism drive, effector and target frame.`),
+      ),
     }),
     promises: [
       {

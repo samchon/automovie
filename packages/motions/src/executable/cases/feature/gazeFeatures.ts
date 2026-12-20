@@ -12,6 +12,11 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { need } from "./need";
+
+interface IGazeStage {
+  look?: Pick<AutoMovieMotionHumanEveryday.ILook, "rise" | "hold" | "fall">;
+}
 
 /**
  * A look turns the eyes to the target first and the parts that follow settle
@@ -23,7 +28,8 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * quiet eye of an aimed movement is on its target before the movement opens and
  * stays there past its decisive instant.
  */
-export function gazeFeatures(): readonly IMotionFeatureCase[] {
+export function gazeFeatures(stage: IGazeStage = {}): readonly IMotionFeatureCase[] {
+  const timing = need(stage.look, "gazeFeatures needs authored look rise, hold and fall durations.");
   return [
     {
       // A look with no cue goes only to a place the performer knows, within the
@@ -34,7 +40,7 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "look",
         location: { file: "packages/motions/src/executable/cases/feature/gazeFeatures.ts", line: 36, column: 9 },
-        ...AutoMovieMotionHumanEveryday.look({ target: world(at(120)), recruit: "trunk", duration: 2 }),
+        ...AutoMovieMotionHumanEveryday.look({ target: world(at(120)), recruit: "trunk", ...timing }),
       }),
       promises: [{ type: "refuse", axis: "operands[0].props.target" }],
     },
@@ -54,7 +60,7 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
           ...AutoMovieMotionHumanEveryday.look({
             target: world(at(degrees)),
             recruit,
-            duration: 2,
+            ...timing,
             ...(cue === undefined ? {} : { cue }),
           }),
         }),
@@ -84,7 +90,7 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
         composition: AutoMovieMotionHumanChain.subject("a").play({
           id: "look",
           location: { file: "packages/motions/src/executable/cases/feature/gazeFeatures.ts", line: 86, column: 11 },
-          ...AutoMovieMotionHumanEveryday.look({ target: world(at(120)), recruit: "trunk", cue, duration: 2 }),
+          ...AutoMovieMotionHumanEveryday.look({ target: world(at(120)), recruit: "trunk", cue, ...timing }),
         }),
         promises: [
           { type: "order", instants: [START, "gazeOn", "settled", END] },

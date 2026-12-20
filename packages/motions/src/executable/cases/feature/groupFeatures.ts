@@ -5,12 +5,19 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanGroup } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanGroup";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { need } from "./need";
+
+type Reaction = (typeof REACTIONS)[number];
+
+interface IGroupStage {
+  reactions?: Partial<Record<Reaction, Omit<AutoMovieMotionHumanGroup.IReaction, "reaction" | "target">>>;
+}
 
 /**
  * Four people watch one focus and each shows a different reaction to the same
  * cue. Every one of them reacts, strokes and settles in that order.
  */
-export function groupFeatures(): readonly IMotionFeatureCase[] {
+export function groupFeatures(stage: IGroupStage = {}): readonly IMotionFeatureCase[] {
   return [
     {
       name: "group-react-to-cue",
@@ -32,6 +39,7 @@ export function groupFeatures(): readonly IMotionFeatureCase[] {
               id: "react",
               location: { file: "packages/motions/src/executable/cases/feature/groupFeatures.ts", line: 33, column: 15 },
               ...AutoMovieMotionHumanGroup.reactToCue({
+                ...need(stage.reactions?.[reaction], `group-react-to-cue needs authored ${reaction} clock, operations and latency.`),
                 reaction,
                 target: { kind: "prop", subject: "focus", point: "centre" },
               }),

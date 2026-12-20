@@ -7,6 +7,12 @@ import { AutoMovieMotionHumanStretching } from "../../../templates/activity/exer
 import { AutoMovieMotionHumanFloor } from "../../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { need } from "./need";
+
+interface IFloorStretchStage {
+  sit?: Parameters<typeof AutoMovieMotionHumanFloor.sitOnFloor>[0];
+  lie?: Omit<Parameters<typeof AutoMovieMotionHumanFloor.lieStill>[0], "kind">;
+}
 
 /**
  * Stretches done on the floor. A fold out of the long sit reaches and holds for
@@ -14,13 +20,15 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * knee opens as far as the case states; the supine contract-relax stretch holds
  * the leg at the first angle and then at the deeper one.
  */
-export function floorStretchFeatures(): readonly IMotionFeatureCase[] {
+export function floorStretchFeatures(stage: IFloorStretchStage = {}): readonly IMotionFeatureCase[] {
   const angle: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
+  const sitSpec = need(stage.sit, "floorStretchFeatures needs authored floor sitting stage and hold durations.");
+  const lieSpec = need(stage.lie, "floorStretchFeatures needs authored supine lying stage and hold durations.");
   const sit = (): AutoMovieMotionHumanChainCore =>
     AutoMovieMotionHumanChain.subject("a").play({
       id: "sit",
       location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 22, column: 7 },
-      ...AutoMovieMotionHumanFloor.sitOnFloor({}),
+      ...AutoMovieMotionHumanFloor.sitOnFloor(sitSpec),
     });
   return [
     {
@@ -103,7 +111,7 @@ export function floorStretchFeatures(): readonly IMotionFeatureCase[] {
           .play({
             id: "lie",
             location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 105, column: 13 },
-            ...AutoMovieMotionHumanFloor.lieStill({ kind: "supine" }),
+            ...AutoMovieMotionHumanFloor.lieStill({ ...lieSpec, kind: "supine" }),
           })
           .play({
             id: "pnf",

@@ -6,13 +6,19 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanCar } from "../../../templates/carrier/AutoMovieMotionHumanCar";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import { need } from "./need";
+
+interface ICarrierStage {
+  entry?: Omit<Parameters<typeof AutoMovieMotionHumanCar.getIn>[0], "seat" | "through">;
+}
 
 /**
  * A person gets into a car through its open door: the leg nearer the car goes
  * in first, the pelvis lands on the seat and the other leg follows, and they end
  * seated.
  */
-export function carrierFeatures(): readonly IMotionFeatureCase[] {
+export function carrierFeatures(stage: ICarrierStage = {}): readonly IMotionFeatureCase[] {
+  const entry = need(stage.entry, "carrier-car-get-in needs authored gap, approach, settling, transfer, swing and hold.");
   return [
     {
       name: "carrier-car-get-in",
@@ -25,6 +31,7 @@ export function carrierFeatures(): readonly IMotionFeatureCase[] {
         id: "getIn",
         location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 26, column: 9 },
         ...AutoMovieMotionHumanCar.getIn({
+          ...entry,
           seat: AutoMovieMotionHumanObject.prepareSeat("car", "driverSeat"),
           through: AutoMovieMotionHumanObject.aperture("car", "driverAperture"),
         }),

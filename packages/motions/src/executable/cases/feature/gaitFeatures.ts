@@ -6,19 +6,31 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { AutoMovieMotionHumanGait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { need } from "./need";
+
+interface IGaitStage {
+  tiptoe?: Omit<Parameters<typeof AutoMovieMotionHumanGait.tiptoe>[0], "to">;
+  stroll?: Omit<Parameters<typeof AutoMovieMotionHumanGait.stroll>[0], "to">;
+  hurry?: Omit<Parameters<typeof AutoMovieMotionHumanGait.hurry>[0], "to">;
+  trudge?: Omit<Parameters<typeof AutoMovieMotionHumanGait.trudge>[0], "to">;
+  swagger?: Omit<Parameters<typeof AutoMovieMotionHumanGait.swagger>[0], "to">;
+}
 
 /**
  * Every gait takes the body to the floor point it was given and stands there,
  * and an approach stops short of its target, the chest a named gap from it.
  */
-export function gaitFeatures(): readonly IMotionFeatureCase[] {
+export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCase[] {
   return [
     gait(
       "tiptoe",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "tiptoe",
         location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 20, column: 9 },
-        ...AutoMovieMotionHumanGait.tiptoe({ to: NEAR }),
+        ...AutoMovieMotionHumanGait.tiptoe({
+          ...need(stage.tiptoe, "gait-tiptoe needs authored gait step and posture parameters."),
+          to: NEAR,
+        }),
       }),
       NEAR,
     ),
@@ -27,7 +39,10 @@ export function gaitFeatures(): readonly IMotionFeatureCase[] {
       AutoMovieMotionHumanChain.subject("a").play({
         id: "stroll",
         location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 29, column: 9 },
-        ...AutoMovieMotionHumanGait.stroll({ to: NEAR }),
+        ...AutoMovieMotionHumanGait.stroll({
+          ...need(stage.stroll, "gait-stroll needs authored stride parameters."),
+          to: NEAR,
+        }),
       }),
       NEAR,
     ),
@@ -36,7 +51,10 @@ export function gaitFeatures(): readonly IMotionFeatureCase[] {
       AutoMovieMotionHumanChain.subject("a").play({
         id: "hurry",
         location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 38, column: 9 },
-        ...AutoMovieMotionHumanGait.hurry({ to: NEAR }),
+        ...AutoMovieMotionHumanGait.hurry({
+          ...need(stage.hurry, "gait-hurry needs authored stride parameters."),
+          to: NEAR,
+        }),
       }),
       NEAR,
     ),
@@ -45,7 +63,10 @@ export function gaitFeatures(): readonly IMotionFeatureCase[] {
       AutoMovieMotionHumanChain.subject("a").play({
         id: "trudge",
         location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 47, column: 9 },
-        ...AutoMovieMotionHumanGait.trudge({ to: NEAR }),
+        ...AutoMovieMotionHumanGait.trudge({
+          ...need(stage.trudge, "gait-trudge needs authored stride parameters."),
+          to: NEAR,
+        }),
       }),
       NEAR,
     ),
@@ -54,7 +75,10 @@ export function gaitFeatures(): readonly IMotionFeatureCase[] {
       AutoMovieMotionHumanChain.subject("a").play({
         id: "swagger",
         location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 56, column: 9 },
-        ...AutoMovieMotionHumanGait.swagger({ to: NEAR }),
+        ...AutoMovieMotionHumanGait.swagger({
+          ...need(stage.swagger, "gait-swagger needs authored carriage parameters."),
+          to: NEAR,
+        }),
       }),
       NEAR,
     ),

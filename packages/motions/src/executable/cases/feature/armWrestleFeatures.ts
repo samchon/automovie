@@ -7,13 +7,21 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanSocial } from "../../../templates/interaction/social/AutoMovieMotionHumanSocial";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import { need } from "./need";
+
+interface IArmWrestleStage {
+  sit?: Omit<Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0], "seat">;
+  reversals?: readonly [AutoMovieMotionHumanSocial.IReversal, ...AutoMovieMotionHumanSocial.IReversal[]];
+}
 
 /**
  * Two people sit on dining chairs across a dining table and arm wrestle: the
  * palms meet as the bout is set, the bout runs its authored phases, and the
  * author's winner is the one who presses the other's hand down.
  */
-export function armWrestleFeatures(): readonly IMotionFeatureCase[] {
+export function armWrestleFeatures(stage: IArmWrestleStage = {}): readonly IMotionFeatureCase[] {
+  const sit = need(stage.sit, "armWrestleFeatures needs authored sit descent, forward, settle and hold durations.");
+  const reversals = need(stage.reversals, "armWrestleFeatures needs authored struggle reversal timings.");
   return (["one", "other"] as const).map(
     (winner): IMotionFeatureCase => ({
       name: `social-arm-wrestle-${winner}-wins`,
@@ -29,6 +37,7 @@ export function armWrestleFeatures(): readonly IMotionFeatureCase[] {
             id: "sit",
             location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 30, column: 13 },
             ...AutoMovieMotionHumanEveryday.sit({
+              ...sit,
               seat: { carrier: index === 0 ? "chairA" : "chairB", point: "seat" },
             }),
           }),
@@ -37,6 +46,7 @@ export function armWrestleFeatures(): readonly IMotionFeatureCase[] {
             location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 37, column: 13 },
             ...AutoMovieMotionHumanSocial.armWrestleRole({
               ...contest(winner),
+              reversals,
               first: { performer: "a", action: "armWrestleRole" },
               second: { performer: "b", action: "armWrestleRole" },
             }, role),

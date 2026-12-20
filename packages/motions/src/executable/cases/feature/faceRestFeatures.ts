@@ -1,6 +1,7 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanRest,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -181,7 +182,7 @@ function habit(
 /** Hands brought to their places stay there to the end. */
 function rest(
   name: string,
-  params: Omit<Parameters<typeof AutoMovieMotionHumanRest.rest>[0], "hold">,
+  params: IAutoMovieMotionHumanRest.IParams,
 ): IMotionFeatureCase {
   return {
     name,
