@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -58,6 +59,7 @@ export function prepareGoals(
   const contacts: Reader.IContact[] = [];
   const digits = new Map<string, ReturnType<typeof contactHands>>();
   const consumed = new Set<IHumanAction.Part>();
+  const carried = new Map<string, IGoalTrack>();
   for (const { row, parts } of actions) for (const part of parts) {
     if (part.type === "limb" && (part.props.on || part.props.alternatives)) {
       const group = part.props.alternatives?.group;
@@ -81,8 +83,24 @@ export function prepareGoals(
       arms.push(result.value.arm);
       if (result.value.contact) contacts.push(result.value.contact);
     } else if (part.type === "reachArm") {
-      const track = prepareReach(context, meetings.value, row, part.props);
+      const key = JSON.stringify([row.performer, part.props.side]);
+      const prior = carried.get(key);
+      const first = part.props.stages[0];
+      let enteredWrist: Frame | undefined;
+      if (prior && first?.type === "goal" && first.goal.effector.type === "held" &&
+          prior.held === first.goal.effector.prop && prior.end === row.entry && !part.props.start) {
+        const instant: Reader.IInstant = { filmSecond: row.entry, side: "left" };
+        const owner = base(row.performer, instant);
+        if (!owner) return motionFailure("motion.reach", "reference", row.performer,
+          "a measured wrist at the cut", "The preceding reach has no visible exit.");
+        const exit = prior.at(instant, owner);
+        if (!exit.success) return exit;
+        if (exit.value?.rotation) enteredWrist = { position: exit.value.point, rotation: exit.value.rotation };
+      }
+      const track = prepareReach(context, meetings.value, row, part.props, enteredWrist);
       if (!track.success) return track;
+      if (track.value.held !== undefined) carried.set(key, track.value);
+      else carried.delete(key);
       contacts.push(...track.value.contacts);
       if (track.value.start <= track.value.end) arms.push(track.value);
     } else if (part.type === "meetingLink") {

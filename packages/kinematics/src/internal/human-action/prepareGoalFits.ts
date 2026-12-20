@@ -69,11 +69,12 @@ export function prepareGoalFits(
           if (start === end || (left ? start < filmSecond : filmSecond < end)) active.push(index);
         }
       }
-      if (indices.size > 1 && active.length > 1) active.sort((a, b) => a - b);
+      if (indices.size > 1 && active.length > 1) active.sort((a, b) =>
+        Number(!!tracks[a]!.follows) - Number(!!tracks[b]!.follows) || a - b);
       for (const index of active) {
         const track = tracks[index]!;
         const { limb, action } = track;
-        const target = track.at(instant, owner);
+        const target = track.at(instant, track.follows ? subject : owner);
         if (!target.success) {
           errors.push(...target.errors);
           continue;

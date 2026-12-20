@@ -1,4 +1,9 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
@@ -11,6 +16,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IHold } from "./IHold";
 import { heldFrame } from "./heldFrame";
+import { gripFrame } from "./gripFrame";
 import { prepareApproach } from "./prepareApproach";
 import { prepareHeldStages } from "./prepareHeldStages";
 import { prepareHoldPath } from "./prepareHoldPath";
@@ -78,6 +84,33 @@ export function prepareGrasp(
   const targetFrame = atHandle({ filmSecond: time });
   if (!targetFrame) return motionFailure("motion.custody", "reference", target.site,
     "the handle at closure", "A driven handle has no frame.");
+  // A supporting grip follows the hand already moving the prop. A new
+  // transport path here would replace the lead wrist's own reach.
+  if (held && !held.paths.length && request.take === false && !stages?.length && release === undefined) {
+    const opening = base(performer, { filmSecond: start });
+    const from = opening && gripFrame(rigs, opening, side);
+    if (!from) return motionFailure("motion.custody", "reference", side,
+      "a measured opening grip", "The supporting hand has no entry pose.");
+    const lead = held.grips[0]!;
+    const offset = Rigid.prepareRelative(lead.local)(handle);
+    const support = { side, site: target.site, local: handle, start: time, end };
+    held.grips.push(support);
+    const { share } = Sampling.prepareMinimumJerk();
+    arms.push({
+      performer, action, side, start, get end() { return Math.min(support.end, held.paths[0]?.start ?? Infinity); },
+      station: target.site, follows: lead.side,
+      at(instant, posed) {
+        const carrying = gripFrame(rigs, posed, lead.side);
+        if (!carrying) return null;
+        const goal = Rigid.prepareCompose(carrying)(offset);
+        if (instant.filmSecond >= time) return goal;
+        const u = share((instant.filmSecond - start) / (time - start));
+        return { position: V.prepareLerp(from.position, goal.position)(u),
+          rotation: Q.prepareSlerp(from.rotation, goal.rotation)(u) };
+      },
+    });
+    return { success: true, value: held };
+  }
   const approach = prepareApproach(context, side, start, time, targetFrame);
   if (!approach.success) return approach;
   // The performance ends on its left limit. The hand arrives but no

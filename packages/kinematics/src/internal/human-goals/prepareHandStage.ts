@@ -33,6 +33,7 @@ export function prepareHandStage(
   start: number,
   end: number,
   departure: number,
+  enteredWrist?: Frame,
 ): IAutoMovieResult<IHandStage, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
   const { effector, target, offset, tolerance, track, delay } = stage.goal;
@@ -44,11 +45,14 @@ export function prepareHandStage(
     if (!resolved.success) return resolved;
     material = resolved.value;
     if (effector.axis && effector.axis.edge === undefined) {
-      const actor = context.base(performer, { filmSecond: departure, side: departure > 0 ? "left" : "right" });
-      const bone = actor?.bones?.[Index[`${side}Hand`]];
-      if (!actor || !bone) return motionFailure("motion.reach", "reference", performer,
-        "the entered wrist", "The unkeyed axis requires a measured departure pose.", [action, stage.start]);
-      swing = prepareAxisWrist(material, Rigid.prepareCompose(actor.root)(Rigid.bone(bone)));
+      if (!enteredWrist) {
+        const actor = context.base(performer, { filmSecond: departure, side: departure > 0 ? "left" : "right" });
+        const bone = actor?.bones?.[Index[`${side}Hand`]];
+        if (!actor || !bone) return motionFailure("motion.reach", "reference", performer,
+          "the entered wrist", "The unkeyed axis requires a measured departure pose.", [action, stage.start]);
+        enteredWrist = Rigid.prepareCompose(actor.root)(Rigid.bone(bone));
+      }
+      swing = prepareAxisWrist(material, enteredWrist);
     }
   } else {
     if (effector.type !== "hand" || effector.side !== side)

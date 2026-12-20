@@ -31,15 +31,21 @@ export function prepareReach(
   meetings: MeetingFrames,
   row: Reader.IAction,
   props: Extract<IHumanAction.Part, { type: "reachArm" }>["props"],
+  enteredWrist?: Frame,
 ): IAutoMovieResult<IReachTrack, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
   const { stages, side, elbow } = props;
   if (props.beneath !== undefined || props.recourse?.length || props.carrierRecourse?.length ||
-      props.upright !== undefined || (props.shape && props.shape !== "flat") || props.keep || props.rests?.length || props.brace ||
+      (props.shape && props.shape !== "flat") || props.keep || props.rests?.length || props.brace ||
       (elbow && elbow.type !== "pole"))
     return motionFailure("motion.reach", "service", action, "a free arm on its entered pose",
       "The arm needs an additional posture, bend, hand or clearance solve.", [action, side]);
   const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  // The entered body stays on its base throughout an unassisted reach.
+  // An upright cue is already satisfied, but must still name an instant.
+  if (props.upright !== undefined && !times.has(props.upright))
+    return motionFailure("motion.reach", "timing", props.upright, "a bound upright cue",
+      "The return to the base has no declared instant.", [action, side, "upright"]);
   const start = props.start === undefined ? row.entry : times.get(props.start);
   const back = props.back === undefined ? undefined : times.get(props.back);
   if (!stages.length || start === undefined || (props.back !== undefined && back === undefined))
@@ -72,7 +78,8 @@ export function prepareReach(
         (back !== undefined && stop > back))
       return motionFailure("motion.reach", "timing", stage.start, "ordered reach and hold instants",
         "A stage overlaps another stage or lies outside the reach.", [action, side, i]);
-    const bound = prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure);
+    const previous: Frame | undefined = i ? released[i - 1] : enteredWrist;
+    const bound = prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous);
     if (!bound.success) return bound;
     prepared.push(bound.value);
     if (stage.touch && stage.goal.target.type === "place" && stage.goal.target.name === "behindHead" &&
@@ -82,7 +89,7 @@ export function prepareReach(
       support: { kind: "person", subject: performer, type: "region", region: "headBack" },
     });
     if (arrival > departure && (departure < end || (i === 0 && start === end))) {
-      const from = i ? released[i - 1] : rest({ filmSecond: start,
+      const from = previous ?? rest({ filmSecond: start,
         side: held && start > 0 ? "left" : "right" });
       if (!from) return motionFailure("motion.reach", "reference", performer, "the wrist at departure",
         "The arm cannot approach without an entered wrist.", [action, side, i]);

@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 
 export interface IGoalTrack {
+  /** A second grip reads the displayed pose of the hand carrying the prop. */
+  readonly follows?: AutoMovieHumanLimb;
   /** End of explicit transport. Only its trailing carry may yield to a held reach. */
   readonly transport?: { readonly prop: string; readonly stop: number };
   /** Release whose incoming derivative requires an interior, unclamped fit. */

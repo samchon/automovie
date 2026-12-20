@@ -171,7 +171,13 @@ export function bindKinematicReader(
       releases: flights?.releases, placed: held.placed, carrier: carrier(fits) }, undefined, rigs.size ? rigs : undefined);
   }
   const arms: IGoalTrack[] = [...(held.goals ?? [])];
-  const initial = prepareGoalFits(mergeGrips(grips.value, arms), rigs, terminal);
+  // A supporting wrist cannot read a moving grip until its lead reach
+  // has been bound. The base read that binds the reach precedes this fit.
+  let activeGrips = grips.value;
+  if (activeGrips.some((grip) => grip.follows) && timing.humans?.some(({ parts }) =>
+    parts.some((part) => part.type === "reachArm")))
+    activeGrips = activeGrips.filter((grip) => !grip.follows);
+  const initial = prepareGoalFits(mergeGrips(activeGrips, arms), rigs, terminal);
   if (!initial.success) return initial;
   function context(fits: Fits, prior?: Reader): IGoalContext {
     const fittedCarrier = carrier(fits);
@@ -205,7 +211,7 @@ export function bindKinematicReader(
     return refit();
   }
   function refit() {
-    const combined = prepareGoalFits(mergeGrips(grips.value!, arms), rigs, terminal);
+    const combined = prepareGoalFits(mergeGrips(activeGrips, arms), rigs, terminal);
     if (combined.success) fits = fitRiders(roots, rigs, combined.value);
     return combined;
   }
@@ -266,7 +272,9 @@ export function bindKinematicReader(
       const goals = prepareGoals(active, current.props, rigs, performers, current.base, held.custody, locators);
       if (!goals.success) return goals;
       collect(goals.value);
-      if (goals.value.arms.length) {
+      const attach = activeGrips !== grips.value && (take || !takes.size);
+      if (attach) activeGrips = grips.value;
+      if (attach || goals.value.arms.length) {
         const combined = refit();
         if (!combined.success) return combined;
       }
