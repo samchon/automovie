@@ -5,20 +5,24 @@ import type {
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
-import { collectionKey, type IForest, type IMember, type IRoot, rootKey } from "../inputs";
+import { collectionKey, type IForest, type IMember, type IRoot, type ISelection, rootKey, selectChild } from "../inputs";
 import type { ICursor } from "./ICursor";
 
 export function advance(
   forest: IForest,
   from: ICursor,
   segments: readonly (string | number)[],
+  selection: ISelection,
   iteration?: number,
 ): ICursor {
   let { root, data, scope }: ICursor = from;
   const sources: IAutoMovieCompilerLocation[] = [...from.sources];
   for (const segment of segments) {
-    data = data !== null && data !== undefined && Object.hasOwn(data, segment)
-      ? (data as Record<string | number, unknown>)[segment] : undefined;
+    // Named rows keep their authored path even if the array was reordered.
+    const key = Array.isArray(data) && typeof segment === "string"
+      ? selectChild(data, { id: segment }, selection) : segment;
+    data = key !== undefined && key !== -1 && data !== null && data !== undefined && Object.hasOwn(data, key)
+      ? (data as Record<PropertyKey, unknown>)[key] : undefined;
     if (!root || data === null || typeof data !== "object") continue;
     const location: IAutoMovieCompilerLocation | undefined = root.locations.get(data);
     if (location) sources.push(location);

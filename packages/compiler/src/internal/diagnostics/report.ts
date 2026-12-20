@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { collectionKey, type IForest, type IMember, type IRoot, rootKey } from "../inputs";
+import { collectionKey, type IForest, type IMember, type IRoot, type ISelection, rootKey } from "../inputs";
 import type { ICursor } from "./ICursor";
 import { advance } from "./advance";
 import { orderFindings } from "./orderFindings";
@@ -19,6 +19,7 @@ export function report<Value, Kind extends string, Fallback>(
   result: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>,
 ): IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind>, Fallback> {
   if (result.success && !result.warnings) return result;
+  const selection: ISelection = {};
   const address: IAutoMovieCompilerRequest.ISite["selection"] = site.selection
     ?? (site.local && { target: site.local.type, id: site.local.id });
   const member: IMember | undefined = address && forest.collections
@@ -34,8 +35,8 @@ export function report<Value, Kind extends string, Fallback>(
   ): IAutoMovieCompilerFinding<K> {
     const { via, causes, ...relative } = input;
     let cursor: ICursor = parent;
-    for (const hop of via ?? []) cursor = advance(forest, cursor, hop.segments, hop.iteration);
-    const at: ICursor = advance(forest, cursor, input.segments);
+    for (const hop of via ?? []) cursor = advance(forest, cursor, hop.segments, selection, hop.iteration);
+    const at: ICursor = advance(forest, cursor, input.segments, selection);
     return {
       ...relative, path: renderPath(at.segments), segments: at.segments, sources: at.sources, iterations: at.iterations,
       value: input.value === null && input.segments.length && at.data !== undefined ? at.data : input.value,
