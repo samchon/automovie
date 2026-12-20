@@ -19,8 +19,9 @@ export function checkMotionFeatureCase(
   compiler: AutoMovieCompiler,
   feature: IMotionFeatureCase,
 ): IMotionCaptureCase {
-  const { name, performers, promises } = feature;
+  const { name } = feature;
   try {
+    const { performers, promises } = feature;
     if (performers.length === 0 || promises.length === 0)
       throw new Error("A case states at least one performer and one promise.");
     const refusal = promises.find((promise) => promise.type === "refuse");

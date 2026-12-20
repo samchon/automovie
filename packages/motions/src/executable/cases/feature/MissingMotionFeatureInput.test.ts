@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import { catchFeatures } from "./catchFeatures";
 import { checkMotionFeatureCase } from "./checkMotionFeatureCase";
+import { floorFeatures } from "./floorFeatures";
 import { householdFeatures } from "./householdFeatures";
 import { sportFeatures } from "./sportFeatures";
 import { sportFieldFeatures } from "./sportFieldFeatures";
@@ -74,6 +75,23 @@ test("missing sports equipment and swing marks do not hide independent actions",
       assert.equal(verdict.passed, false);
       assert.match(verdict.detail, missing);
     }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("missing bed staging is isolated from the floor crawl", () => {
+  const rows = floorFeatures();
+  assert.ok(rows.find(({ name }) => name === "floor-crawl")?.composition);
+  const bed = rows.find(({ name }) => name === "floor-lie-on-surface");
+  assert.ok(bed);
+  const compiler = new AutoMovieCompiler();
+  try {
+    const verdict = checkMotionFeatureCase(compiler, bed).verdicts?.[0];
+    assert.ok(verdict);
+    assert.equal(verdict.name, "missing authored input");
+    assert.equal(verdict.passed, false);
+    assert.match(verdict.detail, /measured bed/);
   } finally {
     compiler.close();
   }

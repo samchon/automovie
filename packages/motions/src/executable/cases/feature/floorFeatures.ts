@@ -1,14 +1,12 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import { AutoMovieArchetypeBed } from "@automovie/archetypes";
 
 import type {
-  IAutoMovieMotionPerformance,
-  IAutoMovieMotionHumanSeated,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,35 +15,62 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
 import { AutoMovieMotionHumanFloor } from "../../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
-import { FamilyCaseKit } from "../FamilyCaseKit";
+import { captureBody, requireValue } from "../capturePerformance";
+import { need } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+type Transfer = AutoMovieMotionHumanFloor.ITransfer;
+type Rise = Parameters<typeof AutoMovieMotionHumanFloor.getUp>[0];
+type Sitting = { transfer: Transfer; rise: Rise };
+interface IFloorStage {
+  lie?: Partial<Record<"supine" | "prone" | "lateralLeft", Transfer>>;
+  still?: Transfer;
+  supineSeconds?: number;
+  turnSeconds?: number;
+  sitOnFloor?: Sitting;
+  sitCrossLegged?: Sitting;
+  sitSideways?: Sitting;
+  getUp?: Rise;
+  forwardRoll?: AutoMovieMotionHumanFloor.IRoll;
+  backwardRoll?: AutoMovieMotionHumanFloor.IRoll;
+  roll?: AutoMovieMotionHumanFloor.IRoll;
+  bed?: {
+    model: Omit<AutoMovieArchetypeBed.IFramedBedParams, "kind">;
+    seed?: number;
+    sit: Pick<Parameters<typeof AutoMovieMotionHumanSeatedTransitions.sit>[0], "descent" | "forward" | "settle">;
+    lower: number;
+    rise: number;
+  };
+}
 
 /**
  * The floor actions: lying down settles the trunk on the floor and ends the
  * body lying, a rise ends it standing, and each other action reaches the events
  * it publishes in order.
  */
-export function floorFeatures(): readonly IMotionFeatureCase[] {
+export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureCase[] {
   const a = (): AutoMovieMotionHumanChainCore =>
     AutoMovieMotionHumanChain.subject("a");
-  const rise = (chain: AutoMovieMotionHumanChainCore): AutoMovieMotionHumanChainCore =>
+  const rise = (route: Rise | undefined, chain: AutoMovieMotionHumanChainCore): AutoMovieMotionHumanChainCore =>
     chain.play({
       id: "getUp",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 35, column: 7 },
-      ...AutoMovieMotionHumanFloor.getUp({}),
+      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 57, column: 7 },
+      ...AutoMovieMotionHumanFloor.getUp(need(route, "Rise needs lead and timed posture route.")),
     });
   return [
     ...(["supine", "prone", "lateralLeft"] as const).map(
       (position): IMotionFeatureCase => ({
         name: `floor-lie-${position}`,
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 42, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 64, column: 9 },
         performers: [PERFORMER],
-        composition: a().play({
-          id: "lieDown",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 46, column: 11 },
-          ...AutoMovieMotionHumanFloor.lieDown({ kind: position }),
-        }),
+        get composition() {
+          return a().play({
+            id: "lieDown",
+            location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 69, column: 13 },
+            ...AutoMovieMotionHumanFloor.lieDown({ ...need(stage.lie?.[position], "Lying down needs stage and hold seconds."), kind: position, from: "standing" }),
+          });
+        },
         promises: [
           {
             type: "height",
@@ -60,24 +85,28 @@ export function floorFeatures(): readonly IMotionFeatureCase[] {
     ),
     {
       name: "floor-lie-still",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 63, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 87, column: 7 },
       performers: [PERFORMER],
-      composition: a().play({
-        id: "lieStill",
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 67, column: 9 },
-        ...AutoMovieMotionHumanFloor.lieStill({ kind: "supine" }),
-      }),
+      get composition() {
+        return a().play({
+          id: "lieStill",
+          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 92, column: 11 },
+          ...AutoMovieMotionHumanFloor.lieStill({ ...need(stage.still, "Lying still needs stage and hold seconds."), kind: "supine" }),
+        });
+      },
       promises: [{ type: "end", base: "lying" }],
     },
     {
       name: "floor-crawl",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 74, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 100, column: 7 },
       performers: [PERFORMER],
-      composition: a().play({
-        id: "crawl",
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 78, column: 9 },
-        ...AutoMovieMotionHumanFloor.crawl({ count: 3 }),
-      }),
+      get composition() {
+        return a().play({
+          id: "crawl",
+          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 105, column: 11 },
+          ...AutoMovieMotionHumanFloor.crawl({ kind: "knees", count: 3 }),
+        });
+      },
       promises: [
         {
           type: "order",
@@ -87,87 +116,101 @@ export function floorFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "floor-crawl-down",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 90, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 118, column: 7 },
       performers: [PERFORMER],
-      composition: a().play({
-        id: "crawlDown",
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 94, column: 9 },
-        ...AutoMovieMotionHumanFloor.crawlDown({ toPalms: 0.6, settle: 0.8, hold: 0.6 }),
-      }),
+      get composition() {
+        return a().play({
+          id: "crawlDown",
+          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 123, column: 11 },
+          ...AutoMovieMotionHumanFloor.crawlDown({ toPalms: 0.6, settle: 0.8, hold: 0.6 }),
+        });
+      },
       promises: [{ type: "order", instants: ["palms", "down"] }],
     },
     {
       name: "floor-bear-crawl",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 101, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 131, column: 7 },
       performers: [PERFORMER],
-      composition: a().play({
-        id: "bearCrawl",
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 105, column: 9 },
-        ...AutoMovieMotionHumanFloor.bearCrawl({ count: 2 }),
-      }),
+      get composition() {
+        return a().play({
+          id: "bearCrawl",
+          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 136, column: 11 },
+          ...AutoMovieMotionHumanFloor.bearCrawl({ count: 2 }),
+        });
+      },
       promises: [{ type: "end", base: "crouched" }],
     },
     {
       name: "floor-inchworm",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 112, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 144, column: 7 },
       performers: [PERFORMER],
-      composition: a().play({
-        id: "inchworm",
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 116, column: 9 },
-        ...AutoMovieMotionHumanFloor.inchworm({ count: 2 }),
-      }),
+      get composition() {
+        return a().play({
+          id: "inchworm",
+          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 149, column: 11 },
+          ...AutoMovieMotionHumanFloor.inchworm({ count: 2 }),
+        });
+      },
       promises: [{ type: "end", base: "standing" }],
     },
     {
       name: "floor-sit-on-floor",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 123, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 157, column: 7 },
       performers: [PERFORMER],
-      composition: rise(
-        a().play({
-          id: "sitOnFloor",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 128, column: 11 },
-          ...AutoMovieMotionHumanFloor.sitOnFloor({}),
-        }),
-      ),
+      get composition() {
+        return rise(stage.sitOnFloor?.rise,
+          a().play({
+            id: "sitOnFloor",
+            location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 163, column: 13 },
+            ...AutoMovieMotionHumanFloor.sitOnFloor(need(stage.sitOnFloor, "Sitting needs transfer and rise timing.").transfer),
+          }),
+        );
+      },
       promises: [{ type: "end", base: "standing" }],
     },
     {
       name: "floor-sit-cross-legged",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 136, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 172, column: 7 },
       performers: [PERFORMER],
-      composition: rise(
-        a().play({
-          id: "sitCrossLegged",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 141, column: 11 },
-          ...AutoMovieMotionHumanFloor.sitCrossLegged({}),
-        }),
-      ),
+      get composition() {
+        return rise(stage.sitCrossLegged?.rise,
+          a().play({
+            id: "sitCrossLegged",
+            location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 178, column: 13 },
+            ...AutoMovieMotionHumanFloor.sitCrossLegged(need(stage.sitCrossLegged, "Sitting needs transfer and rise timing.").transfer),
+          }),
+        );
+      },
       promises: [{ type: "end", base: "standing" }],
     },
     {
       name: "floor-sit-sideways",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 149, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 187, column: 7 },
       performers: [PERFORMER],
-      composition: rise(
-        a().play({
-          id: "sitSideways",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 154, column: 11 },
-          ...AutoMovieMotionHumanFloor.sitSideways({}),
-        }),
-      ),
+      get composition() {
+        return rise(stage.sitSideways?.rise,
+          a().play({
+            id: "sitSideways",
+            location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 193, column: 13 },
+            ...AutoMovieMotionHumanFloor.sitSideways(need(stage.sitSideways, "Sitting needs transfer and rise timing.").transfer),
+          }),
+        );
+      },
       promises: [{ type: "end", base: "standing" }],
     },
     {
       name: "floor-get-up",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 162, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 202, column: 7 },
       performers: [PERFORMER],
-      composition: rise(
-        a().play({
-          id: "lieDown",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 167, column: 11 },
-          ...AutoMovieMotionHumanFloor.lieDown({ kind: "supine", hold: 0.5 }),
-        }),
-      ),
+      get composition() {
+        return rise(stage.getUp,
+          a().play({
+            id: "lieDown",
+            location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 208, column: 13 },
+            ...AutoMovieMotionHumanFloor.lieDown({ kind: "supine", from: "standing", stage: need(stage.supineSeconds, "Lie-down needs stage seconds."), hold: 0.5 }),
+          }),
+        );
+      },
       promises: [
         { type: "order", instants: ["settled", "standing"] },
         { type: "end", base: "standing" },
@@ -175,52 +218,60 @@ export function floorFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "floor-forward-roll",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 178, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 220, column: 7 },
       performers: [PERFORMER],
-      composition: a().play({
-        id: "forwardRoll",
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 182, column: 9 },
-        ...AutoMovieMotionHumanFloor.forwardRoll({}),
-      }),
+      get composition() {
+        return a().play({
+          id: "forwardRoll",
+          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 225, column: 11 },
+          ...AutoMovieMotionHumanFloor.forwardRoll(need(stage.forwardRoll, "Roll needs tuck posture and phase timing.")),
+        });
+      },
       promises: [
         { type: "order", instants: ["tucked", "over", "rolled", "risen"] },
       ],
     },
     {
       name: "floor-backward-roll",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 191, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 235, column: 7 },
       performers: [PERFORMER],
-      composition: a().play({
-        id: "backwardRoll",
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 195, column: 9 },
-        ...AutoMovieMotionHumanFloor.backwardRoll({}),
-      }),
+      get composition() {
+        return a().play({
+          id: "backwardRoll",
+          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 240, column: 11 },
+          ...AutoMovieMotionHumanFloor.backwardRoll(need(stage.backwardRoll, "Roll needs tuck posture and phase timing.")),
+        });
+      },
       promises: [
         { type: "order", instants: ["tucked", "over", "rolled", "risen"] },
       ],
     },
     {
       name: "floor-roll",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 204, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 250, column: 7 },
       performers: [PERFORMER],
-      composition: a().play({
-        id: "roll",
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 208, column: 9 },
-        ...AutoMovieMotionHumanFloor.roll({ direction: "forward" }),
-      }),
+      get composition() {
+        return a().play({
+          id: "roll",
+          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 255, column: 11 },
+          ...AutoMovieMotionHumanFloor.roll({ ...need(stage.roll, "Roll needs tuck posture and phase timing."), direction: "forward" }),
+        });
+      },
       promises: [
         { type: "order", instants: ["tucked", "over", "rolled", "risen"] },
       ],
     },
     {
       name: "floor-crab-walk",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 217, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 265, column: 7 },
       performers: [PERFORMER],
-      composition: a().play({
-        id: "crabWalk",
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 221, column: 9 },
-        ...AutoMovieMotionHumanFloor.crabWalk({ to: CRAB }),
-      }),
+      get composition() {
+        return a().play({
+          id: "crabWalk",
+          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 270, column: 11 },
+          ...AutoMovieMotionHumanFloor.crabWalk({ to: CRAB }),
+        });
+      },
       promises: [{ type: "order", instants: ["settled", "arrived"] }],
     },
     ...(
@@ -231,13 +282,15 @@ export function floorFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([label, halfTurns]): IMotionFeatureCase => ({
         name: `floor-log-roll-${label}`,
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 234, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 284, column: 9 },
         performers: [PERFORMER],
-        composition: lying(a()).play({
-          id: "logRoll",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 238, column: 11 },
-          ...AutoMovieMotionHumanFloor.logRoll({ type: "halfTurns", toward: "left", halfTurns }),
-        }),
+        get composition() {
+          return lying(a(), stage.supineSeconds).play({
+            id: "logRoll",
+            location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 289, column: 13 },
+            ...AutoMovieMotionHumanFloor.logRoll({ type: "halfTurns", toward: "left", halfTurns }),
+          });
+        },
         promises: [
           { type: "order", instants: ["rolling", "rolled", "settled"] },
           TRUNK_ON_FLOOR,
@@ -250,13 +303,15 @@ export function floorFeatures(): readonly IMotionFeatureCase[] {
     ),
     {
       name: "floor-log-roll-to-place",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 253, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 305, column: 7 },
       performers: [PERFORMER],
-      composition: lying(a()).play({
-        id: "logRoll",
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 257, column: 9 },
-        ...AutoMovieMotionHumanFloor.logRoll({ type: "to", toward: "left", to: ROLL_TO }),
-      }),
+      get composition() {
+        return lying(a(), stage.supineSeconds).play({
+          id: "logRoll",
+          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 310, column: 11 },
+          ...AutoMovieMotionHumanFloor.logRoll({ type: "to", toward: "left", to: ROLL_TO }),
+        });
+      },
       promises: [
         { type: "order", instants: ["rolling", "rolled", "settled"] },
         {
@@ -278,13 +333,15 @@ export function floorFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([label, to, via]): IMotionFeatureCase => ({
         name: `floor-turn-over-${label}`,
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 281, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 335, column: 9 },
         performers: [PERFORMER],
-        composition: lying(a()).play({
-          id: "turnOver",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 285, column: 11 },
-          ...AutoMovieMotionHumanFloor.turnOver(via === undefined ? { to, hold: 0.5 } : { to, via, hold: 0.5 }),
-        }),
+        get composition() {
+          return lying(a(), stage.supineSeconds).play({
+            id: "turnOver",
+            location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 340, column: 13 },
+            ...AutoMovieMotionHumanFloor.turnOver({ ...(via === undefined ? { to } : { to, via }), stage: need(stage.turnSeconds, "Turn needs stage seconds."), hold: 0.5 }),
+          });
+        },
         promises: [
           { type: "order", instants: [to, "settled"] },
           ...(to === "lateralLeft" ? [] : [TRUNK_ON_FLOOR]),
@@ -293,7 +350,7 @@ export function floorFeatures(): readonly IMotionFeatureCase[] {
         ],
       }),
     ),
-    lieOnSurface(),
+    lieOnSurface(stage.bed),
   ];
 }
 
@@ -318,75 +375,75 @@ function chestFaces(
 }
 
 /** The performer lying on the back at the origin, ready to roll or turn. */
-function lying(chain: AutoMovieMotionHumanChainCore): AutoMovieMotionHumanChainCore {
+function lying(chain: AutoMovieMotionHumanChainCore, seconds: number | undefined): AutoMovieMotionHumanChainCore {
   return chain.play({
     id: "lieDown",
-    location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 324, column: 5 },
-    ...AutoMovieMotionHumanFloor.lieDown({ kind: "supine", hold: 0.5 }),
+    location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 380, column: 5 },
+    ...AutoMovieMotionHumanFloor.lieDown({ kind: "supine", from: "standing", stage: need(seconds, "Lie-down needs stage seconds."), hold: 0.5 }),
   });
 }
 
 /** The lie on a surface: from its near edge onto the back, and up again. */
-function lieOnSurface(): IMotionFeatureCase {
-  const { body } = FamilyCaseKit.body(BODY);
-  const bedModel = AutoMovieArchetypeBed.create({ location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 332, column: 51 }, kind: "single" });
-  const bed: IAutoMovieMotionPerformance.IProp = AutoMovieMotionHumanObject.prop({
-    id: "bed",
-    location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 335, column: 5 },
-    subject: bedModel,
-    frame: { position: { x: 0.8, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
-    fixed: true,
-  });
-  const edge = bedModel.affordance("rightSide");
-  const world = AutoMovieGeometryRigidTransform.prepareCompose(bed.frame)({
-    position: edge.frame.translation,
-    rotation: edge.frame.rotation,
-  });
-  const outward = AutoMovieGeometryQuaternion.rotateVector(world.rotation, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
-  const entry = AutoMovieGeometryVector3.add(
-    world.position,
-    AutoMovieGeometryVector3.scale(outward, body.measure.ankleHeight),
-  );
-  const yaw: number = (Math.atan2(outward.x, outward.z) * 180) / Math.PI;
-  const seat: IAutoMovieMotionHumanSeated.ISeat = {
-    at: world.position,
-    yaw,
-    carrier: bed.id,
-    point: edge.id,
-    workingSeat: true,
-    ...(edge.depth === undefined ? {} : { depth: edge.depth }),
-  };
+function lieOnSurface(input: IFloorStage["bed"]): IMotionFeatureCase {
+  function prepare() {
+    const { model, seed, sit, lower, rise } = need(input, "Bed transfer needs measured bed, seat timing and both transfer times.");
+    const subject = AutoMovieArchetypeBed.create({ ...model, kind: "single" }, seed);
+    const bed = AutoMovieMotionHumanObject.prop({
+      id: "bed", location: model.location, subject,
+      frame: { position: { x: 0.8, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+      fixed: true,
+    });
+    const compiler = new AutoMovieCompiler();
+    try {
+      const reader = requireValue(compiler.model.prepare(subject, { tables: ["site"], sites: ["rightSide"] }));
+      const edge = requireValue(reader.read({
+        type: "site", id: "rightSide", state: {},
+        placement: AutoMovieGeometryTransform.of(bed.frame.position, bed.frame.rotation),
+      })).frame;
+      const body = captureBody(BODY, model.location);
+      const ankle = requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "ankleHeight" }));
+      const outward = AutoMovieGeometryQuaternion.rotateVector(edge.rotation, { x: 0, y: 0, z: 1 });
+      const entry = AutoMovieGeometryTransform.compose(edge, AutoMovieGeometryTransform.of(
+        { x: 0, y: 0, z: ankle }, AutoMovieGeometryQuaternion.identity(),
+      )).translation;
+      const performer = { ...PERFORMER, at: { ...entry, y: 0 }, yaw: AutoMovieGeometryVector3.heading(outward) };
+      return { performer, bed, sit, lower, rise };
+    } finally {
+      compiler.close();
+    }
+  }
+  let prepared: ReturnType<typeof prepare> | undefined;
+  const resolve = () => prepared ??= prepare();
   return {
     name: "floor-lie-on-surface",
-    location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 365, column: 5 },
-    performers: [{ ...PERFORMER, at: { ...entry, y: 0 }, yaw }],
-    props: [bed],
-    composition: AutoMovieMotionHumanChain.subject("a")
-      .play({
-        id: "sit",
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 371, column: 9 },
-        ...AutoMovieMotionHumanSeatedTransitions.sit({ seat, hold: 0 }),
-      })
-      .play({
-        id: "lieOnSurface",
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 376, column: 9 },
-        ...AutoMovieMotionHumanFloor.lieOnSurface({ prop: bed.id, edge: edge.id, position: "supine", hold: 1 }),
-      })
-      .play({
-        id: "lieOnSurface",
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 381, column: 9 },
-        ...AutoMovieMotionHumanFloor.lieOnSurface({
-          prop: bed.id,
-          edge: edge.id,
-          position: "supine",
-          rise: true,
-          hold: 1,
-        }),
-      }),
+    location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 418, column: 5 },
+    get performers() { return [resolve().performer]; },
+    get props() { return [resolve().bed]; },
+    get composition() {
+      return AutoMovieMotionHumanChain.subject("a")
+        .play({
+          id: "sit",
+          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 425, column: 11 },
+          ...AutoMovieMotionHumanSeatedTransitions.sit({ ...resolve().sit, seat: { type: "site", entity: "bed", site: "rightSide" }, hold: 0 }),
+        })
+        .play({
+          id: "lieOnSurface",
+          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 430, column: 11 },
+          ...AutoMovieMotionHumanFloor.lieOnSurface({ prop: "bed", edge: "rightSide", rise: false, stage: resolve().lower, position: "supine", hold: 1 }),
+        })
+        .play({
+          id: "riseFromSurface",
+          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 435, column: 11 },
+          ...AutoMovieMotionHumanFloor.lieOnSurface({
+            prop: "bed",
+            edge: "rightSide",
+            stage: resolve().rise,
+            position: "supine",
+            rise: true,
+            hold: 1,
+          }),
+        });
+    },
     promises: [
       {
         type: "order",

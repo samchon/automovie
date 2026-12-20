@@ -3,6 +3,7 @@ import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
 /** Independent staging for cases whose inputs are supplied by the caller. */
 export interface IMotionFeatureStaging {
+  floor?: Parameters<typeof import("./floorFeatures").floorFeatures>[0];
   stageFight?: Parameters<typeof import("./stageFightFeatures").stageFightFeatures>[0];
   bring?: Parameters<typeof import("./bringFeatures").bringFeatures>[0];
   carrierTake?: Parameters<typeof import("./carrierTakeFeatures").carrierTakeFeatures>[0];
@@ -76,7 +77,7 @@ const FAMILIES: readonly Family[] = [
   ["carrying", async () => (await import("./carryingFeatures")).carryingFeatures()],
   ["exchange", async () => (await import("./exchangeFeatures")).exchangeFeatures()],
   ["exercise", async (stage) => (await import("./exerciseFeatures")).exerciseFeatures(stage.exercise)],
-  ["floor", async () => (await import("./floorFeatures")).floorFeatures()],
+  ["floor", async (stage) => (await import("./floorFeatures")).floorFeatures(stage.floor)],
   ["gymnastics", async (stage) => (await import("./gymnasticsFeatures")).gymnasticsFeatures(stage.gymnastics)],
   ["mat", async (stage) => (await import("./matFeatures")).matFeatures(stage.mat)],
   ["stretch", async () => (await import("./stretchFeatures")).stretchFeatures()],
