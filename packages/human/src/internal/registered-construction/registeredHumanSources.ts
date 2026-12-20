@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCurveMath64 } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanBodyCalibration,
@@ -12,9 +13,12 @@ import type { IHumanBodyDefinition } from "../body-anatomy/body-anatomy/IHumanBo
 import { humanBodyLawCompose } from "../body-anatomy/body-law/humanBodyLawCompose";
 import { humanBodyLawSourcesFromDefinition } from "../body-anatomy/body-law/humanBodyLawSourcesFromDefinition";
 import { humanBodyPreparationBodyInput } from "../body-anatomy/body-preparation/humanBodyPreparationBodyInput";
+import { humanSpineStations } from "../kinematics/skeleton-law/humanSpineStations";
 import { humanFinding } from "../model/humanFinding";
+import { humanTrunkLandmarksAxisAt } from "../trunk/trunk-landmarks/humanTrunkLandmarksAxisAt";
 import { humanChartLandmarks } from "./humanChartLandmarks";
 import { registeredHumanBind } from "./registeredHumanBind";
+import { registeredTrunkSketch } from "./registeredTrunkSketch";
 
 // Use the bilateral source factories without completing an independent
 // calibration skeleton. Their cached hand records also place the digit lofts.
@@ -59,6 +63,19 @@ export function registeredHumanSources(
   if (!trunk.success) return refused(trunk.errors);
   const body: ReturnType<typeof humanBodyPreparationBodyInput> = humanBodyPreparationBodyInput(source, definition);
   if (!body.success) return refused(body.errors);
+  const [lumbar, thoracic]: [number, number] = humanSpineStations(source.stature);
+  const sketch: ReturnType<typeof registeredTrunkSketch> = registeredTrunkSketch(
+    paired.value,
+    [
+      AutoMovieGeometryCurveMath64.mix(rest.leg("left").hip, rest.leg("right").hip, 0.5),
+      humanTrunkLandmarksAxisAt(trunk.value.landmarks, lumbar),
+      humanTrunkLandmarksAxisAt(trunk.value.landmarks, thoracic),
+      head.value.skeleton.neckBase,
+    ],
+    body.value.trunk.views, producer,
+  );
+  if (!sketch.success) return sketch;
+  body.value.trunk.views = sketch.value;
   source.body = body.value;
   const standing: IAutoMovieHumanBodyCalibration = {
     stature: source.stature, chains: [], events: [], poles: [], apertures: [],
