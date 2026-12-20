@@ -70,7 +70,7 @@ test("duplicate prop ids refuse without corrupting the last admitted placement",
     performers: [placedRig(location, "actor", actor, 1)],
     props: [prop("tray", 3), prop("cup", 2)],
   };
-  const bound = compiler.motion.prepare(source, { performers: ["cup", "tray"] });
+  const bound = compiler.motion.prepare(source, { performers: [] });
   if (!bound.success) assert.fail(JSON.stringify(bound.errors));
   const duplicate = compiler.motion.prepare({
     ...source, props: [prop("tray", 1), prop("cup", 2), prop("tray", 3)],
@@ -80,14 +80,18 @@ test("duplicate prop ids refuse without corrupting the last admitted placement",
   const collision = compiler.motion.prepare({ ...source, props: [prop("actor", 0)] });
   assert.ok(!collision.success);
   assert.deepEqual(
-    readPerformance(bound.value, 0.5).performers.map(({ root }) => root.position.x),
-    [2, 3],
+    ["cup", "tray", "cup"].map((id) => {
+      const prop = bound.value.prop(id, { filmSecond: 0.5 });
+      if (!prop.success) assert.fail(JSON.stringify(prop.errors));
+      return prop.value.position.x;
+    }),
+    [2, 3, 2],
   );
-  const missing = compiler.motion.prepare(source, { performers: ["saucer"] });
+  const missing = bound.value.prop("saucer", { filmSecond: 0.5 });
   assert.ok(!missing.success);
   assert.equal(missing.errors[0]?.value, "saucer");
   assert.deepEqual(missing.errors[0]?.feasible, {
     kind: "alternatives",
-    values: ["actor", "tray", "cup"],
+    values: ["tray", "cup"],
   });
 });
