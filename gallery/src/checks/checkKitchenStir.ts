@@ -1,11 +1,11 @@
 import {
   AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
-  IAutoMovieMotionHumanSegment,
+  IAutoMoviePerformanceReader,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -14,6 +14,7 @@ import { strict as assert } from "node:assert";
 
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../scenes/package/SceneArchetype";
+import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { requireSceneResult } from "./requireSceneResult";
 
@@ -26,20 +27,6 @@ const RATE: number = 120;
 /**
  * Check the cook's whole kitchen chain on every take: the spoon taken up,
  * stirred inside the pan, laid in the tray and left there.
- *
- * Scenarios, on every published take:
- *
- * 1. The cook performs every authored action in order: pickUp, useTool,
- *    putDown, wipe and stand.
- * 2. From the pickup's end to the put-down's start the spoon's grip keeps its
- *    place in the holding hand within the arm planner's one millimetre.
- * 3. From the stir's `ready` to its `recover` the spoon's working face stays
- *    inside the pan: above its floor, below its rim and within its inner
- *    radius.
- * 4. The spoon rests where it was put down until the take ends.
- *
- * Each is read at every 120 Hz sample and every action event; samples search
- * for counterexamples and prove nothing between them.
  */
 export namespace checkKitchenStir {
   /** The played takes it reads: every published take. */
@@ -54,27 +41,26 @@ export namespace checkKitchenStir {
 function read(played: checkSceneTakes.IPlayed): void {
   const { performance, composition } = played;
   const label: string = played.take.label;
-  const segments: readonly IAutoMovieMotionHumanSegment[] = performance.segments("cook");
-  assert.deepEqual(segments.map(({ name }) => name), checkKitchenStir.CHAIN, `${label}: the cook's chain`);
-  const [pickUp, stir, putDown] = segments as [IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanSegment];
-  assert(pickUp.end <= stir.entryTime, `${label}: the spoon is taken before the stir`);
-  const event = (name: string): number => {
-    const found = stir.motion.events.find((candidate) => candidate.name === name);
-    assert(found, `${label}: the stir has ${name}`);
-    return stir.offset + found.time;
-  };
-  const ready: number = event("ready");
-  const recover: number = event("recover");
+  const actions: readonly IAutoMoviePerformanceReader.IAction[] = readPerformance.actions(performance, "cook", false);
+  assert.deepEqual(actions.map(({ program }) => program), checkKitchenStir.CHAIN, `${label}: the cook's chain`);
+  const [pickUp, stir, putDown] = actions as [
+    IAutoMoviePerformanceReader.IAction,
+    IAutoMoviePerformanceReader.IAction,
+    IAutoMoviePerformanceReader.IAction,
+  ];
+  assert(pickUp.interval.end <= stir.entry, `${label}: the spoon is taken before the stir`);
+  const ready: number = readPerformance.eventTime(stir, "ready");
+  const recover: number = readPerformance.eventTime(stir, "recover");
   assert(ready < recover, `${label}: the stir works between ready and recover`);
 
-  const bones: (t: number) => IAutoMovieResolvedBones = performance.bones("cook");
-  const grip = performance.site("spoon", "grip");
-  const face = performance.site("spoon", "face");
-  const spoon: (t: number) => IAutoMovieRigidTransform = performance.prop("spoon");
+  const bones: (t: number) => IAutoMovieResolvedBones = readPerformance.bones(performance, "cook");
+  const grip = readPerformance.site(performance, "spoon", "grip");
+  const face = readPerformance.site(performance, "spoon", "face");
+  const spoon: (t: number) => IAutoMovieRigidTransform = readPerformance.prop(performance, "spoon");
 
   // The holding hand is the one nearer the grip when the pickup ends.
   const hand: "leftHand" | "rightHand" = (["leftHand", "rightHand"] as const).reduce((a, b) =>
-    distanceToGrip(a, pickUp.end) <= distanceToGrip(b, pickUp.end) ? a : b);
+    distanceToGrip(a, pickUp.interval.end) <= distanceToGrip(b, pickUp.interval.end) ? a : b);
   function local(time: number): IAutoMovieVector3 {
     const bone = bones(time)[AutoMovieGeometryBoneIndex[hand]]!;
     return AutoMovieGeometryQuaternion.rotateVector(
@@ -89,8 +75,8 @@ function read(played: checkSceneTakes.IPlayed): void {
     );
   }
 
-  const socket: IAutoMovieVector3 = local(pickUp.end);
-  for (const time of samples(pickUp.end, putDown.offset, segments)) {
+  const socket: IAutoMovieVector3 = local(pickUp.interval.end);
+  for (const time of samples(pickUp.interval.end, putDown.interval.start, actions)) {
     const drift: number = AutoMovieGeometryVector3.distance(local(time), socket);
     assert(
       drift <= HOLD,
@@ -98,21 +84,21 @@ function read(played: checkSceneTakes.IPlayed): void {
     );
   }
 
-  const floor: IAutoMovieVector3 = requireSceneResult(performance.site("pan", "inside")(stir.entryTime)).position;
-  const rim: IAutoMovieVector3 = requireSceneResult(performance.site("pan", "rim")(stir.entryTime)).position;
+  const floor: IAutoMovieVector3 = requireSceneResult(readPerformance.site(performance, "pan", "inside")(stir.entry)).position;
+  const rim: IAutoMovieVector3 = requireSceneResult(readPerformance.site(performance, "pan", "rim")(stir.entry)).position;
   const width: number = innerWidth(composition);
-  for (const time of samples(ready, recover, segments)) {
+  for (const time of samples(ready, recover, actions)) {
     const point: IAutoMovieVector3 = requireSceneResult(face(time)).position;
     const radius: number = Math.hypot(point.x - floor.x, point.z - floor.z);
     assert(point.y > floor.y && point.y <= rim.y, `${label}: the spoon's face leaves the pan's depth at ${time} s`);
     assert(radius < width / 2, `${label}: the spoon's face reaches the pan's wall at ${time} s, ${radius} m out`);
   }
 
-  const laid: IAutoMovieRigidTransform = spoon(putDown.end);
-  for (const time of samples(putDown.end, performance.end, segments)) {
+  const laid: IAutoMovieRigidTransform = spoon(putDown.interval.end);
+  for (const time of samples(putDown.interval.end, performance.interval.end, actions)) {
     const moved: number = AutoMovieGeometryVector3.distance(spoon(time).position, laid.position);
     assert(
-      moved <= AutoMovieCoreFilmTolerance.SITE,
+      moved <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       `${label}: the laid spoon moves ${(moved * 1000).toFixed(3)} mm by ${time} s`,
     );
   }
@@ -131,13 +117,12 @@ function innerWidth(composition: IPlaygroundComposition): number {
 }
 
 /** A 120 Hz grid over an interval with every action event in it added. */
-function samples(from: number, to: number, segments: readonly IAutoMovieMotionHumanSegment[]): number[] {
+function samples(from: number, to: number, actions: readonly IAutoMoviePerformanceReader.IAction[]): number[] {
   const times: Set<number> = new Set([from, to]);
   for (let i: number = 1; from + i / RATE < to; ++i) times.add(from + i / RATE);
-  for (const segment of segments)
-    for (const { time } of segment.motion.events) {
-      const at: number = segment.offset + time;
-      if (from <= at && at <= to) times.add(at);
+  for (const action of actions)
+    for (const { filmSecond } of action.events) {
+      if (from <= filmSecond && filmSecond <= to) times.add(filmSecond);
     }
   return [...times].sort((a: number, b: number): number => a - b);
 }

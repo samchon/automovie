@@ -331,4 +331,86 @@ export namespace readPerformance {
       compiler.close();
     }
   }
+
+  /** Read a named humanoid material site in its carrying bone's rest frame via the compiler model service. */
+  export function humanoidSite(
+    body: string,
+    siteName: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion,
+    id: string = body,
+  ) {
+    const compiler = new AutoMovieCompiler();
+    try {
+      const result = compiler.model.product(PlaygroundBodies.source(body, id), {
+        type: "humanoidSite",
+        site: siteName,
+      });
+      if (!result.success)
+        throw new Error(result.errors.map((error) => error.reason).join("\n"));
+      return result.value;
+    } finally {
+      compiler.close();
+    }
+  }
+
+  /** Project a body's compiler-measured heel, ball and toe sites onto any resolved bones (live or decoded). */
+  export function prepareBoneFootSockets(
+    body: string,
+    side: AutoMovieHumanSide,
+    id: string = body,
+  ): (bones: IAutoMovieResolvedBones) => readonly { socket: "heel" | "ball" | "toe"; point: IAutoMovieVector3 }[] {
+    const suffix = side === "left" ? "Left" : "Right";
+    const source = PlaygroundBodies.source(body, id);
+    const compiler = new AutoMovieCompiler();
+    const entries = (() => {
+      try {
+        return (["heel", "ball", "toe"] as const).map((socket) => {
+          const result = compiler.model.product(source, {
+            type: "humanoidSite",
+            site: `${socket}${suffix}` as AutoMovieHumanoidSocket,
+          });
+          if (!result.success)
+            throw new Error(result.errors.map((error) => error.reason).join("\n"));
+          return { socket, bone: result.value.bone, point: result.value.point };
+        });
+      } finally {
+        compiler.close();
+      }
+    })();
+    return (bones: IAutoMovieResolvedBones) =>
+      entries.map(({ socket, bone, point }) => {
+        const placed = bones.find((candidate) => candidate?.bone === bone);
+        if (placed === undefined) throw new Error(`Missing resolved bone "${bone}" for ${socket}.`);
+        return {
+          socket,
+          point: AutoMovieGeometryRigidTransform.preparePoint({
+            position: placed.worldPosition,
+            rotation: placed.worldRotation,
+          })(point),
+        };
+      });
+  }
+
+  /** Resolve a cue track or action instant on the performance clock via the compiler SDK. */
+  export function instant(
+    performance: IAutoMoviePerformanceReader,
+    of: string,
+    event: string,
+    index: number = 0,
+  ): number {
+    const cue = performance.cues.find(
+      (candidate) => candidate.track === of && candidate.event === event && candidate.index === index,
+    );
+    if (cue !== undefined) return cue.filmSecond;
+    const matched = performance.events.filter(
+      (candidate) => candidate.anchor === of && candidate.name === event,
+    );
+    const found = matched[index];
+    if (found !== undefined) return found.filmSecond;
+    const action = performance.actions.find((candidate) => candidate.action === of);
+    if (action !== undefined) {
+      const anchor = action.instants.find((item) => item.name === event);
+      if (anchor !== undefined) return anchor.filmSecond;
+    }
+    throw new Error(`No instant "${of}:${event}[${index}]" on performance.`);
+  }
 }
