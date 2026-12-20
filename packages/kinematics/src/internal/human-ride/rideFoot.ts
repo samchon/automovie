@@ -70,7 +70,8 @@ export function rideFoot(
     const parent = Rigid.prepareParent(socket);
     const knee = Index[side === "left" ? "leftLowerLeg" : "rightLowerLeg"];
     // A newly seated foot follows the plate normal with its toes still
-    // pointing forward. The knee bends above the hip-to-ankle line.
+    // pointing forward. The knee keeps its forward pole through the bottom
+    // of the stroke, where a vertical pole crosses the hip-to-ankle line.
     const up = { x: 0, y: 1, z: 0 };
     const alignment = mode === "seated" && station ? Q.multiply(MathOps.rotationBetween(
       Q.rotateVector(entry.rotation, { x: 0, y: -1, z: 0 }), Q.rotateVector(station.rotation, up),
@@ -91,7 +92,7 @@ export function rideFoot(
         return { success: true, value: {
           point: goal.position, rotation: goal.rotation,
           bend: mode === "seated"
-            ? V.add(goal.position, Q.rotateVector(rider.root.rotation, up))
+            ? V.add(goal.position, Q.rotateVector(rider.root.rotation, { x: 0, y: 0, z: 1 }))
             : Rigid.preparePoint(rider.root)(middle.worldPosition),
           reach: "exact", planted: true, contact: socket.position,
           limits: [{ contact: socket.position, bound: Tolerance.FILM_SITE }],

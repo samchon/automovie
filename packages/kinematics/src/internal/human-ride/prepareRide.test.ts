@@ -23,6 +23,8 @@ import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRig } from "../performance/retainedRigs";
 import { prepareRide, rideSites } from "./prepareRide";
 import { checkCarrier } from "./checkCarrier";
+import { prepareHandlebars } from "./prepareHandlebars";
+import { saddleSocket } from "./saddleSocket";
 
 const zero: Vector = { x: 0, y: 0, z: 0 };
 const origin: Frame = { position: zero, rotation: Q.identity() };
@@ -170,6 +172,48 @@ test("a stopped transfer checks both sole projections once before arbitrary seek
   } });
   assert.ok(chained.success);
   assert.equal(riderReads, 1);
+});
+
+test("the seated approach binds two round handles, one saddle and one closure pose for all seeks", () => {
+  const actor = rider();
+  const bones = [...actor.bones!];
+  for (const [name, x] of [["spine", 0], ["leftUpperArm", 0.2], ["rightUpperArm", -0.2],
+    ["leftLowerArm", 0.5], ["rightLowerArm", -0.5], ["leftHand", 0.8], ["rightHand", -0.8]] as const) {
+    bones[Index[name]] = { bone: name, localRotation: origin.rotation, worldRotation: origin.rotation,
+      worldPosition: { x, y: name === "spine" ? 1.2 : 1.6, z: 0 } };
+  }
+  const sites = new Map(body.sites);
+  sites.set("gripLeft", { bone: "leftHand", frame: down });
+  sites.set("gripRight", { bone: "rightHand", frame: down });
+  let reads = 0, poses = 0;
+  const rig: IRig = { ...body, human: true, sites, measures: new Map([["thighRadius", 0.1]]),
+    skeleton: { id: "rider", bones: [] }, resolve: () => { ++poses; return bones; } };
+  const edge = saddleSocket(rig, bones, 0.2);
+  assert.ok(edge && nclose(edge.position.z, 0.18, tolerance));
+  assert.equal(saddleSocket(rig, bones, 0.02), undefined);
+  const carrier: IRig = { ...body, saddleDepths: new Map([["seat", 0.2]]),
+    roundHandles: new Set(["left", "right"]) };
+  const ride = action({ type: "ride", props: { ...seated.props, feet: rests } });
+  const plan = prepareHandlebars({
+    row: ride.row, rigs: new Map([["a", rig], ["bike", carrier]]), times: new Map([["held", 2]]), arms: [],
+    base: () => ({ ...actor, bones }), moving: () => false, resolve: () => assert.fail(),
+    props: { declarations: [], sites: new Map(), carrier: (_, name) => {
+      ++reads;
+      return { rotation: origin.rotation, position: name === "seat" ? { ...zero, y: 0.65 }
+        : { x: name === "left" ? 0.2 : -0.2, y: 1, z: 0.46 } };
+    } },
+  }, [...ride.parts, ...(["left", "right"] as const).map((side) => ({
+    type: "gripOn" as const, props: { target: { ...seat, site: side }, side, time: "held", take: false },
+  }))]);
+  assert.ok(plan);
+  const held = plan.at(2);
+  const flexion = held[0]!.flexion;
+  assert.ok(typeof flexion === "number" && flexion > 0 && flexion <= 80);
+  assert.equal(plan.at(1)[0]!.flexion, 0);
+  assert.equal(held.reduce((sum, item) => sum + (item.flexion ?? 0), 0), 0);
+  for (let i = 256; i >= 0; --i) assert.equal(plan.at(2 + i / 256), held);
+  assert.equal(reads, 3);
+  assert.equal(poses, 1);
 });
 
 function prior(part: Reader.IContact["part"], point: string): Reader.IContact {

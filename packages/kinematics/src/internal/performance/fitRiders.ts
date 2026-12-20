@@ -24,15 +24,16 @@ export function fitRiders(
         if (!read.value) continue;
         if (placed !== actor) return { ...motionFailure("motion.ride", "conflict", id,
           "one carrier", "Two rides control the same root."), value: actor };
-        const { legs, ...state } = read.value;
+        const { legs, trunk, ...state } = read.value;
         placed = { ...actor, ...state };
-        if (!legs?.length) continue;
-        if (!rig?.resolve || !rig.skeleton || actor.limbs.some((item) => item.limb.endsWith("Leg")))
+        if (!legs?.length && !trunk?.length) continue;
+        if (!rig?.resolve || !rig.skeleton || (legs?.length && actor.limbs.some((item) => item.limb.endsWith("Leg"))))
           return { ...motionFailure("motion.ride", "conflict", id, "independent mounted legs",
             "The transferred pose conflicts with another leg goal."), value: actor };
         const base = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
         const joints = new Map(base.joints.map((joint) => [joint.bone, joint]));
-        for (const joint of legs) joints.set(joint.bone, joint);
+        if (legs) for (const joint of legs) joints.set(joint.bone, joint);
+        if (trunk) for (const joint of trunk) joints.set(joint.bone, joint);
         const pose = { ...base, joints: [...joints.values()] };
         placed = { ...placed, motion: { pose, expression: actor.motion?.expression ?? null }, bones: rig.resolve(pose) };
       }

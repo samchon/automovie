@@ -20,6 +20,7 @@ export function rideSites(actions: readonly IHumanAction[], id: string): readonl
         if (posture === "seat" || posture === "astride") sites.add("seat");
         if (posture === "astride") sites.add("thighInnerLeft").add("thighInnerRight");
         if (feet || posture === "stand") sites.add("soleLeft").add("soleRight");
+        if (part.props.transfer) sites.add("ballLeft").add("ballRight");
       } else if (part.type === "stand" && part.props.on !== undefined) {
         if (own) sites.add("soleLeft").add("soleRight");
         if (part.props.on === id && part.props.deck !== undefined) sites.add(part.props.deck);

@@ -4,8 +4,10 @@ import type { IStrikeLocator } from "../human-strike/IStrikeLocator";
 import type { TraceEntry } from "../human-trace/TraceEntry";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
+import type { ICustodyPlan } from "../human-custody/ICustodyPlan";
 
 export interface IGoalContext {
+  readonly handlebars?: ICustodyPlan["handlebars"];
   readonly rigs: Rigs;
   readonly props: IRetainedProps;
   readonly declarations: ReadonlyMap<string, IRetainedProps["declarations"][number]>;

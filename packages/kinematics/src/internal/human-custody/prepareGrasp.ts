@@ -107,9 +107,10 @@ export function prepareGrasp(
     fitted = use.value.pose;
   }
   const rowing = live && context.rowing?.hull === prop ? context.rowing : undefined;
+  const bars = live && context.handlebars?.id === prop ? context.handlebars : undefined;
   // An overhand scull grip points the fingers down, with the hand's
   // transverse axis along the loom. The oarlock carries both axes.
-  const grasp = rowing && Q.multiply(Q.multiply(
+  const grasp = bars ? Q.multiply(bars.overhand(side), grip.frame.rotation) : rowing && Q.multiply(Q.multiply(
     Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(side === "left" ? 90 : -90),
     Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-90)), grip.frame.rotation);
   const carried = (instant: Reader.IInstant): Frame | undefined => {
@@ -149,7 +150,7 @@ export function prepareGrasp(
     });
     return { success: true, value: held };
   }
-  let seated: Reader.ISubject | undefined;
+  let seated: Reader.ISubject | undefined = bars?.seated;
   if (rowing) {
     const station = props.carrier?.(prop, rowing.seat, { filmSecond: time });
     const seat = owner.bones && rigSite(rig, owner.bones, "seat");

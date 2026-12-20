@@ -28,6 +28,7 @@ import { prepareBikeTransfer } from "./prepareBikeTransfer";
 import { rideFoot } from "./rideFoot";
 import { rideMeets } from "./rideMeets";
 import { rideStation } from "./rideStation";
+import { saddleSocket } from "./saddleSocket";
 
 type Plant = Extract<IHumanAction.Part, { type: "footPlant" }>;
 
@@ -42,6 +43,7 @@ export function prepareRideSpan(
   goals: IGoalTrack[],
   consumed: Set<IHumanAction.Part>,
   mounted?: Extract<IHumanAction.Part, { type: "ride" }>["props"],
+  release?: Reader.ISubject,
 ): Result<RideRoot, Finding, null> {
   const { performer, action, interval: { start, end } } = row;
   const fail = (kind: string, field: string, reason: string) =>
@@ -55,7 +57,7 @@ export function prepareRideSpan(
     if (part.props.posture !== "seat" || part.props.average || part.props.share !== 0 ||
         part.props.attitude || riders.has(part.props.site.entity ?? ""))
       return fail("conflict", "transfer", "A stopped transfer needs an independent, upright seat.");
-    const result = prepareBikeTransfer(snapshot, context, row, owner, part, contacts, goals);
+    const result = prepareBikeTransfer(snapshot, context, row, owner, part, contacts, goals, release);
     if (result.success) consumed.add(part);
     return result;
   }
@@ -126,7 +128,8 @@ export function prepareRideSpan(
   if (!initial) return fail("reference", "site", "The carrying station is unavailable at entry.");
   const checks: ((time: Reader.IInstant, root: Frame) => boolean)[] = [];
   if (!standing) {
-    const seat = rigSite(rig, bones, "seat");
+    const seat = saddleSocket(rig, bones, mounted && site.type === "site"
+      ? context.rigs.get(id)?.saddleDepths?.get(site.site) : undefined);
     if (!seat) return fail("reference", "seat", "The pelvis has no measured seat socket.");
     let seatSupport: Reader.IContact["support"] = support;
     if (site.type === "site") {
@@ -180,7 +183,8 @@ export function prepareRideSpan(
     if (!target && !standing && (posture !== "seat" || !previous)) continue;
     if (!target && !standing && previous?.support.kind !== "ground")
       return fail("service", side, "An inherited moving rest needs its own target.");
-    const name: string = supportSite({ type: "foot", side, point: plant?.props.point })!;
+    const name: string = supportSite({ type: "foot", side,
+      point: mounted && rig.human ? "ball" : plant?.props.point })!;
     const result = rideFoot(context, row, owner, rig, side, name, target,
       target ? { kind: "prop", subject: target.entity!, point: target.site } : standing ? support : previous!.support,
       (initialSeat || mounted) && target
@@ -215,6 +219,7 @@ export function prepareRideSpan(
   // and unittest/frames.cpp:153-180. Preserve the entered placement in the
   // station, then shift the station velocity to the rider's origin.
   const local: Frame = Rigid.prepareRelative(initial.root)(owner.root);
+  const bars = context.handlebars?.get(row);
   const legs = posture === "astride" ? owner.motion?.pose.joints.filter(({ bone }) =>
     /^(left|right)(UpperLeg|LowerLeg|Foot|Toes)$/.test(bone)) : undefined;
   return { success: true, value(time) {
@@ -228,6 +233,6 @@ export function prepareRideSpan(
     const linear = velocity && angularVelocity && V.add(velocity, V.cross(angularVelocity, arm));
     if (!(V.length(root.position) <= Number.MAX_VALUE && (!linear || V.length(linear) <= Number.MAX_VALUE)))
       return fail("range", "site", "The carried position or velocity exceeds the representable range.");
-    return { success: true, value: { root, angularVelocity, velocity: linear, legs } };
+    return { success: true, value: { root, angularVelocity, velocity: linear, legs, trunk: bars?.at(time.filmSecond) } };
   } };
 }
