@@ -42,7 +42,7 @@ export function prepareHeldBearing(
   const exit = base(performer, { filmSecond: stop, side: "left" });
   if (!owner || !exit) return fail("Missing performer at entry or exit.", 0, "reference");
   const entry: Frame = path.at(start, owner);
-  const course = context.props.cuffs?.get(row);
+  const course = context.props.bearingCourses?.get(row);
   const parent = Rigid.prepareParent(tip);
   const transfers: ITransfer[] = [];
   const loads: { start: number; end: number; share: number }[] = [];

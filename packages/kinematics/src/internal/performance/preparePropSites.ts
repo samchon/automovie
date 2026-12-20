@@ -91,7 +91,7 @@ export function preparePropSites(
     for (const item of staged.carrier.affordances!)
       if (!frames.has(item.id)) frames.set(item.id, { position: item.frame.translation, rotation: item.frame.rotation });
   }
-  const cuffs = [...participants.values()].some((p) => p.affordances?.some((a) => a.kind === "circular-aperture"))
-    ? new Map() : undefined;
-  return { success: true, value: { declarations, sites, bodies, spheres, sheaths, apertures, participants, cuffs } };
+  const bearingCourses = snapshot.timing.humans?.some((h) => h.parts.some((p) => p.type === "support" &&
+    p.props.contacts?.some((c) => c.effector.type === "held"))) ? new Map() : undefined;
+  return { success: true, value: { declarations, sites, bodies, spheres, sheaths, apertures, participants, bearingCourses } };
 }

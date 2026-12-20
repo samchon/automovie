@@ -23,7 +23,7 @@ import { footBend } from "./footBend";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
 import type { ISupportInput } from "./ISupportInput";
-import type { ICuffCourse } from "./ICuffCourse";
+import type { IBearingCourse } from "./IBearingCourse";
 import type { ISupportTrack } from "./ISupportTrack";
 import { sameAttitude } from "./sameAttitude";
 import { supportLength } from "./supportLength";
@@ -41,7 +41,7 @@ export function prepareFootwork(
   input: ISupportInput,
   props: Omit<Base.IFootwork<string>, "phases">,
   operation?: Extract<IHumanAction.Part, { type: "footPlant" | "footSlide" | "stepShuffle" }>,
-  cuff?: ICuffCourse,
+  course?: IBearingCourse,
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { row, bones, root, rig, times } = input;
   const shuffle = operation?.type === "stepShuffle";
@@ -257,28 +257,23 @@ export function prepareFootwork(
   const rates = new Map<number, Vector>();
   let yaw: ReturnType<typeof poseCurve> | undefined;
   let turnBound: number = 0;
-  if (cuff) {
-    const guide = new Set([end, ...cuff.knots]);
+  if (course) {
+    const guide = new Set([end, ...course.knots]);
     for (const step of props.steps) {
       if (step.leave !== undefined) guide.add(times.get(step.leave)!);
       guide.add(times.get(step.time)!);
     }
-    const entry = cuff.at(cuff.start);
-    const world = Rigid.preparePoint(entry);
-    const shoulder = V.add(root.position, cuff.shoulder);
-    const gap = V.subtract(world(cuff.elbow), shoulder);
-    const lateral = V.addScaled({ ...gap, y: 0 }, cuff.forward, -V.dot(gap, cuff.forward));
-    const square = cuff.upper * cuff.upper - V.dot(lateral, lateral);
+    const entry = course.at(course.start);
     const inverse = Q.inverse(entry.rotation);
     const angles = new Map<number, number>([[start, 0]]);
     let heading: number = 0;
-    for (const second of cuff.knots) {
-      const turn = Q.multiply(cuff.at(second).rotation, inverse);
+    for (const second of course.knots) {
+      const turn = Q.multiply(course.at(second).rotation, inverse);
       const direction = Q.rotateVector(turn, { x: 0, y: 0, z: 1 });
       const angle = V.heading(direction);
       if (!Number.isFinite(angle) || Q.rotateVector(turn, { x: 0, y: 1, z: 0 }).y <
           Math.cos(Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD))
-        return fail("steps", "The cuff must rotate about the vertical.", "service");
+        return fail("steps", "The course must rotate about the vertical.", "service");
       heading = angle + 360 * Math.round((heading - angle) / 360);
       angles.set(second, heading);
     }
@@ -286,26 +281,20 @@ export function prepareFootwork(
     const width = Math.max(Math.hypot(a.hip.x, a.hip.z), Math.hypot(b.hip.x, b.hip.z));
     turnBound = 2 * width * Math.sin(Math.min(180, yaw.extent) * Q.DEG2RAD / 2);
     function aim(second: number): Vector | undefined {
-      const pose = cuff!.at(second);
-      const turn = Q.multiply(pose.rotation, inverse);
-      const forward = Q.rotateVector(turn, cuff!.forward);
-      const elbow = Rigid.preparePoint(pose)(cuff!.elbow);
-      const base = V.subtract(elbow, Q.rotateVector(turn, V.add(lateral, cuff!.shoulder)));
-      const rise = root.position.y - base.y;
-      if (!(square > rise * rise)) return undefined;
-      const origin = V.addScaled(base, forward, -Math.sqrt(square - rise * rise));
+      const origin = course!.anchor(course!.at(second));
+      if (!origin) return undefined;
       const left = a!.at(second, false).frame.position, right = b!.at(second, false).frame.position;
       const center = V.add(offset, V.scale(V.add(left, right), 0.5));
       return { ...V.subtract(origin, center), y: 0 };
     }
     for (const second of guide) {
       const shift = aim(second);
-      if (!shift) return fail("steps", "The upper arm cannot reach the cuff.", "reach");
+      if (!shift) return fail("steps", "The upper arm cannot reach the course.", "reach");
       shifts.set(second, shift);
       shiftBound = Math.max(shiftBound, V.length(shift));
       knots.add(second);
     }
-    for (const { start, end } of cuff.transfers) {
+    for (const { start, end } of course.transfers) {
       const mid = start + (end - start) / 2;
       const shift = aim(mid);
       if (!shift) return fail("steps", "The arm cannot follow the lifted support.", "reach");

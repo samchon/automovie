@@ -330,7 +330,7 @@ test("a cuff rotates the shoulders with the held tip while both ankles stay plan
   const cuff = { ...origin, position: { x: -0.25, y: 0.9375, z: 0.09375 } };
   const scale = { x: 1, y: 1, z: 1 };
   const props: IRetainedProps = {
-    cuffs: new Map(), declarations: [{ id: "aid", points: {}, frame: origin }],
+    bearingCourses: new Map(), declarations: [{ id: "aid", points: {}, frame: origin }],
     sites: new Map([["aid", new Map([["bar", bar], ["loop", cuff], ["tip", origin]])]]),
     participants: new Map([["aid", { subject: "aid", points: {}, frame: origin, affordances: [
       { id: "bar", kind: "handle", symmetry: "round", aperture: 0.03125, length: 0.09375, extent: null,
@@ -341,7 +341,7 @@ test("a cuff rotates the shoulders with the held tip while both ankles stay plan
   };
   const track = prepareSupport(move, part, { ...actor, human: true, sites }, origin, [], [], undefined, props);
   assert.ok(track.success, JSON.stringify(track.success ? [] : track.errors));
-  const course = props.cuffs!.get(move.row)!;
+  const course = props.bearingCourses!.get(move.row)!;
   const entry = track.value.at(2, false);
   for (const t of [5, 4, 3, 6, 4]) {
     const sample = track.value.at(t, false);
@@ -351,7 +351,18 @@ test("a cuff rotates the shoulders with the held tip while both ankles stay plan
   }
   assert.ok(nclose(track.value.at(4, false).angularVelocity.y, 15 * Q.DEG2RAD, rounding));
   assert.ok(nclose(course.at(4).position.y, 0.03125, rounding));
-  assert.ok(nclose(course.handle.position.z, 0.15625, rounding));
+  assert.ok(nclose(course.handle!.position.z, 0.15625, rounding));
+  // An open handle has no cuff forcing the elbow. Its horizontal
+  // station still advances and turns before the feet leave.
+  const aid = props.participants!.get("aid")!;
+  const plain = { ...props, bearingCourses: new Map(), participants: new Map([["aid", {
+    ...aid, affordances: aid.affordances!.slice(0, 1),
+  }]]) };
+  const walking = prepareSupport(move, part, { ...actor, human: true, sites }, origin, [], [], undefined, plain);
+  assert.ok(walking.success);
+  assert.ok(vclose(walking.value.at(5, false).root.position, { x: 0, y: walking.value.at(5, false).root.position.y,
+    z: 0.125 }, rounding));
+  assert.ok(vclose(walking.value.at(5, false).root.rotation, yaw(20), rounding));
 });
 
 test("a stretch holds the palm against a body site without adding an external support", () => {

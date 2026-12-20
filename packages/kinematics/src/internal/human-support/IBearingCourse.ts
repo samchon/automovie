@@ -2,17 +2,16 @@ import type { IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector } f
 
 import type { IArmTrack } from "../human-custody/IArmTrack";
 
-/** The gait and the grip share one tip trajectory and one rigid hand attachment. */
-export interface ICuffCourse {
+/** The gait and all gripping hands share one tip trajectory. */
+export interface IBearingCourse {
   readonly prop: string;
-  readonly handle: Frame;
+  /** A cuff locates the grip away from the handle centre. */
+  readonly handle?: Frame;
   readonly knots: readonly number[];
   readonly start: number;
-  readonly shoulder: Vector;
-  readonly upper: number;
-  readonly elbow: Vector;
-  readonly forward: Vector;
+  /** Horizontal root station for the posed prop, before the legs limit height. */
+  anchor(pose: Frame): Vector | undefined;
   readonly transfers: readonly { start: number; end: number; at(second: number): Frame }[];
   at(second: number): Frame;
-  readonly bend: NonNullable<IArmTrack["bend"]>;
+  readonly bend?: IArmTrack["bend"];
 }

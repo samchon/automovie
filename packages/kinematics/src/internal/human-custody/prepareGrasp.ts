@@ -79,15 +79,15 @@ export function prepareGrasp(
   const bar = context.bearing === prop && rigs.get(performer)?.human
     ? props.participants?.get(prop)?.affordances?.find((s) => s.id === target.site) : undefined;
   let handle: Frame = raw;
-  const cuff = props.cuffs?.get(row);
-  if (cuff?.prop === prop) handle = cuff.handle;
+  const course = props.bearingCourses?.get(row);
+  if (course?.prop === prop && course.handle) handle = course.handle;
   else if (bar?.kind === "handle" && bar.symmetry === "round") {
     const palm = rigs.get(performer)?.sites.get(side === "left" ? "palmLeft" : "palmRight");
     const diameter = bar.aperture;
     if (!palm || palm.bone !== grip.bone || diameter === undefined || !(diameter > 0 && Number.isFinite(diameter)))
       return motionFailure("motion.custody", "affordance", target.site,
         "a palm and a measured round support", "The tangent grip lacks a surface or diameter.");
-    handle = bearingHandle(raw, palm.frame, grip.frame, diameter, side);
+    handle = bearingHandle(raw, palm.frame, grip.frame, diameter).socket;
   }
   const owner = base(performer, { filmSecond: time });
   if (!owner) return motionFailure("motion.custody", "reference", performer,
@@ -172,8 +172,8 @@ export function prepareGrasp(
     seated = { ...owner, root };
   }
   const approach = prepareApproach(context, side, start, time, targetFrame,
-    (request.take || bar) && !held && !live && !drive ? owner : seated, fitted,
-    cuff?.prop === prop ? cuff.bend : undefined);
+    (request.take && !held || bar) && !live && !drive ? owner : seated, fitted,
+    course?.prop === prop ? course.bend : undefined);
   if (!approach.success) return approach;
   // The performance ends on its left limit. The hand arrives but no
   // outgoing grip is displayed at a closure on that boundary.

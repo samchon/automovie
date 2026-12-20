@@ -6,10 +6,10 @@ import type { IFlightBody } from "../../projectile-flight/IFlightBody";
 import type { IPreparedFlights } from "../../projectile-flight/IPreparedFlights";
 import type { IReplayInput } from "../../playback/IReplayInput";
 import type { IPerformanceSnapshot } from "../IPerformanceSnapshot";
-import type { ICuffCourse } from "../../human-support/ICuffCourse";
+import type { IBearingCourse } from "../../human-support/IBearingCourse";
 
 export interface IRetainedProps {
-  readonly cuffs?: Map<Reader.IAction, ICuffCourse>;
+  readonly bearingCourses?: Map<Reader.IAction, IBearingCourse>;
   readonly fits?: ReadonlyMap<string, ApplyGoals>;
   /** Original material and posed boundaries for movements that alter constraints. */
   readonly materials?: ReadonlyMap<string, IReplayInput>;

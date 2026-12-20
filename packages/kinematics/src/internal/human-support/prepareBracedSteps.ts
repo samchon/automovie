@@ -8,7 +8,7 @@ import type {
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRetainedProps } from "../performance/retainedProps";
-import { prepareCuffCourse } from "./prepareCuffCourse";
+import { prepareBearingCourse } from "./prepareBearingCourse";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
 import { prepareFootwork } from "./prepareFootwork";
@@ -60,9 +60,9 @@ export function prepareBracedSteps(
   if (previous.size !== 2 || [...previous.values()].some((c) => c.end !== undefined))
     return refuse("Both feet must finish planted.");
   steps.sort((a, b) => times.get(a.time)! - times.get(b.time)!);
-  const guide = prepareCuffCourse(input, parts, props.contacts, retained);
+  const guide = prepareBearingCourse(input, parts, props.contacts, retained);
   if (!guide.success) return guide;
   const track = prepareFootwork(input, { start: "start", end: "end", steps, lift }, undefined, guide.value);
-  if (track.success && guide.value) retained?.cuffs?.set(row, guide.value);
+  if (track.success && guide.value) retained?.bearingCourses?.set(row, guide.value);
   return track;
 }
