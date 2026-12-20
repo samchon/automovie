@@ -184,21 +184,38 @@ export function* martialArtCases(
               verdicts.push(
                 everydayVerdicts.within("fist short of 0.85 reach at its peak", short, 0, "mm"),
               );
-              const punchStart = (index: number): number => {
-                if (index === 0) return ready;
-                const found = readMotionFeatureInstant(reader, {
+              const missingStarts: string[] = [];
+              const reversedPeaks: string[] = [];
+              let worst = -Infinity;
+              for (const [index, peak] of peaks.entries()) {
+                const start: number | string = index === 0 ? ready : readMotionFeatureInstant(reader, {
                   type: "event",
                   action: "martialArt",
                   subject: "a",
                   event: `draw${index}`,
                 });
-                return typeof found === "number" ? found : ready;
-              };
-              const late = Math.max(0, ...peaks.map((p, i) => p.filmSecond - punchStart(i)));
+                if (typeof start !== "number") {
+                  missingStarts.push(`draw${index}: ${start}`);
+                  continue;
+                }
+                const elapsed = peak.filmSecond - start;
+                if (elapsed < 0) {
+                  reversedPeaks.push(`punch ${index + 1} (${(elapsed * 1000).toFixed(0)} ms)`);
+                  continue;
+                }
+                worst = Math.max(worst, elapsed);
+              }
+              const timingFailed = missingStarts.length > 0 || reversedPeaks.length > 0;
               verdicts.push({
                 name: "each punch peaks within 400 ms of its start",
-                passed: peaks.length > 0 && late <= 0.4,
-                detail: `${(late * 1000).toFixed(0)} ms worst`,
+                passed: peaks.length > 0 && !timingFailed && worst <= 0.4,
+                detail: missingStarts.length > 0
+                  ? `missing start: ${missingStarts.join("; ")}`
+                  : reversedPeaks.length > 0
+                    ? `peak preceded start: ${reversedPeaks.join("; ")}`
+                    : peaks.length === 0
+                      ? "no fist extensions"
+                      : `${(worst * 1000).toFixed(0)} ms worst`,
               });
               break;
             }

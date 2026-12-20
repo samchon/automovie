@@ -41,7 +41,7 @@ const POSE: IAutoMovieRigidTransform = { position: { x: -0.2, y: 1, z: 0.3 }, ro
 
 function admit<P extends string>(
   operation: IAutoMovieMotionHumanOperand<P | "start" | "end">,
-  phases: readonly IAutoMovieMotionHumanPhases.IPhase<P>[] = CLOCK as unknown as readonly IAutoMovieMotionHumanPhases.IPhase<P>[],
+  phases: readonly IAutoMovieMotionHumanPhases.IPhase<P>[],
 ): void {
   const [action] = humanPerformer(location, "a", [
     {
@@ -81,7 +81,7 @@ describe("AutoMovieMotionHumanCustody", () => {
     for (const op of [mount, otherHand, partnerHand]) {
       assert.equal(op.type, "custodyTransfer");
       assert.equal(op.props.prop, "arrow");
-      admit(op);
+      admit(op, CLOCK);
     }
   });
 
@@ -89,7 +89,7 @@ describe("AutoMovieMotionHumanCustody", () => {
     const tool = Custody.tool({ prop: "chisel", tip: "edge", from: "grip" });
     assert.equal(tool.type, "custodyTool");
     assert.deepEqual(tool.props, { prop: "chisel", tip: "edge", from: "grip" });
-    admit(tool);
+    admit(tool, CLOCK);
 
     const carry = Custody.prepareCarry<Instant>({
       prop: "arrow",
@@ -100,7 +100,7 @@ describe("AutoMovieMotionHumanCustody", () => {
     });
     assert.equal(carry.type, "custodyCarry");
     assert.equal(carry.props.orientation, "upright");
-    admit(carry);
+    admit(carry, CLOCK);
 
     const loose = Custody.loose<Instant>({
       prop: "arrow",
@@ -111,7 +111,7 @@ describe("AutoMovieMotionHumanCustody", () => {
     });
     assert.equal(loose.type, "custodyLoose");
     assert.equal(loose.props.speed, 40);
-    admit(loose);
+    admit(loose, CLOCK);
   });
 
   test("place, move, prepareLaunch and regrip bind prop placement, keyed paths, launch velocity and twist", () => {
@@ -124,7 +124,7 @@ describe("AutoMovieMotionHumanCustody", () => {
       end: "end",
     });
     assert.equal(place.type, "custodyPlace");
-    admit(place);
+    admit(place, CLOCK);
 
     const move = Custody.move<Instant>({
       prop: "tool",
@@ -137,7 +137,7 @@ describe("AutoMovieMotionHumanCustody", () => {
     });
     assert.equal(move.type, "custodyMove");
     assert.equal(move.props.path.length, 2);
-    admit(move);
+    admit(move, CLOCK);
 
     const launch = Custody.prepareLaunch<Instant>({
       prop: "tool",
@@ -146,7 +146,7 @@ describe("AutoMovieMotionHumanCustody", () => {
       aim: { type: "velocity", velocity: { x: 0, y: 2, z: 3 } },
     });
     assert.equal(launch.type, "custodyLaunch");
-    admit(launch);
+    admit(launch, CLOCK);
 
     const regrip = Custody.regrip<Instant>({
       prop: "tool",
@@ -156,14 +156,18 @@ describe("AutoMovieMotionHumanCustody", () => {
       end: "pass",
     });
     assert.equal(regrip.type, "custodyRegrip");
-    admit(regrip);
+    admit(regrip, CLOCK);
   });
 
   test("give, receive, juggle, cradle, push, share and strike declare their custody operations", () => {
     const meeting = Meeting.share({
-      participants: [
-        { subject: "a", side: "right", effector: "palm" },
-        { subject: "b", side: "right", effector: "palm" },
+      kind: "handover",
+      prop: "tool",
+      width: 0.08,
+      dwell: 0.2,
+      roles: [
+        { name: "giver", subject: "a", side: "right" },
+        { name: "receiver", subject: "b", side: "right" },
       ],
     });
     const give = Custody.give<string>({
@@ -234,10 +238,10 @@ describe("AutoMovieMotionHumanCustody", () => {
       time: "pass",
       aim: { type: "velocity", velocity: { x: 0, y: 3, z: 8 } },
     });
-    admit(juggle);
-    admit(cradle);
+    admit(juggle, CLOCK);
+    admit(cradle, CLOCK);
     admit(push, HANDOVER);
     admit(share, HANDOVER);
-    admit(strike);
+    admit(strike, CLOCK);
   });
 });
