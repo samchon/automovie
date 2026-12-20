@@ -16,6 +16,7 @@ import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
 import type { IAutoMovieModelEllipseRadius } from "./IAutoMovieModelEllipseRadius";
 import type { IAutoMovieModelEntity } from "./IAutoMovieModelEntity";
 import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
+import type { IAutoMovieModelIncline } from "./IAutoMovieModelIncline";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
 import type { IAutoMovieModelLine } from "./IAutoMovieModelLine";
 import type { IAutoMovieModelPhysics } from "./IAutoMovieModelPhysics";
@@ -172,6 +173,7 @@ export namespace IAutoMovieModelDeclaration {
   /** Geometry measured once from named dimensions of the selected draw. */
   export type IMeasure<Dimension extends string = string> =
     | IAutoMovieModelDistance<Dimension>
+    | IAutoMovieModelIncline<Dimension>
     | IAutoMovieModelProjection<Dimension>
     | IAutoMovieModelEllipseRadius<Dimension>;
 

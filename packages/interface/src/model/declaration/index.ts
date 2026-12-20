@@ -30,6 +30,7 @@ export type * from "./IAutoMovieModelEllipticArc";
 export type * from "./IAutoMovieModelFigures";
 export type * from "./IAutoMovieModelFragment";
 export type * from "./IAutoMovieModelFriction";
+export type * from "./IAutoMovieModelIncline";
 export type * from "./IAutoMovieModelEntity";
 export type * from "./IAutoMovieModelJoint";
 export type * from "./IAutoMovieModelJointBall";

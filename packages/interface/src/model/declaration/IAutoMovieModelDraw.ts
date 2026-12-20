@@ -50,7 +50,7 @@ export interface IAutoMovieModelDraw<
    * Ranges of author values that are never drawn. A dimension has a limit or a
    * band, figure or law, never both.
    */
-  limits?: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit>>>;
+  limits?: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>;
 
   /** The discrete choices by axis, such as `kind` or `size`. */
   choices?: {

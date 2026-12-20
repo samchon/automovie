@@ -2,15 +2,19 @@ import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
 
 /**
  * Feasible range of an author's value that is never drawn, such as the energy
- * that breaks a pane: a given value outside it is refused under its own name,
- * and an absent one stays absent.
+ * that breaks a pane.
+ *
+ * A named bound reads a resolved dimension in the same unit. It cannot
+ * depend on the bounded field, even indirectly. Refuse an out-of-range
+ * value once at the fixed field with its resolved feasible interval.
+ * An absent field stays absent.
  */
-export interface IAutoMovieModelLimit {
-  /** Lower bound in `unit`, or null when unbounded below. */
-  minimum: number | null;
+export interface IAutoMovieModelLimit<Dimension extends string = string> {
+  /** Literal or named lower bound in `unit`, or null when unbounded below. */
+  minimum: number | Dimension | null;
 
-  /** Upper bound in `unit`, or null when unbounded above. */
-  maximum: number | null;
+  /** Literal or named upper bound in `unit`, or null when unbounded above. */
+  maximum: number | Dimension | null;
 
   /** Excluded finite bounds; both are included when absent. */
   open?: "minimum" | "maximum" | "both";
