@@ -1,6 +1,6 @@
 import type {
   AutoMovieCompilerSide, IAutoMovieCompilerFilm, IAutoMovieFilmLayer, IAutoMovieFilmView, IAutoMovieProductionFrameRate,
-  IAutoMovieProductionReader, IAutoMovieMixFilmSound,
+  IAutoMovieProductionReader, IAutoMovieMixFilmSound, IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
 import type { IBoundEdit } from "../binding/IBoundEdit";
@@ -18,6 +18,7 @@ import type { IShotReader } from "./IShotReader";
 import { editInstant } from "./editInstant";
 import { publishView } from "./publishView";
 import { productionSound } from "./productionSound";
+import { projectInterval } from "./projectInterval";
 import { readBatch } from "./readBatch";
 
 export class ProductionReader implements IAutoMovieProductionReader {
@@ -58,6 +59,16 @@ export class ProductionReader implements IAutoMovieProductionReader {
       "A retained play", "The selected entry has no bound performance.",
       "Choose a play entry from this production.");
     return { success: true, value: play.original };
+  }
+
+  public project(entryId: string, interval: IAutoMovieMotionInterval): ReturnType<IAutoMovieProductionReader["project"]> {
+    const index: number | undefined = this.entryIndex(entryId);
+    const spans: readonly ISpan[] = this.bound.edit.spans;
+    const span: ISpan | undefined = index === undefined ? undefined : spans[index];
+    if (!span?.entry.play)
+      return refuse("film.project", "edit", ["entryId"], entryId, "A retained play",
+        "This entry has no source clock.", "Choose a play entry from this production.");
+    return projectInterval(span, index === spans.length - 1, interval);
   }
 
   public frame(index: number): ReturnType<IAutoMovieProductionReader["frame"]> {

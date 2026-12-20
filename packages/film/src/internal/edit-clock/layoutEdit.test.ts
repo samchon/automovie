@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { refuse } from "../diagnostics/refuse";
+import { ProductionReader } from "../reader/ProductionReader";
 import type { ISourceRange } from "./ISourceRange";
 import { activeSpans } from "./activeSpans";
 import { exactSeconds } from "./exactSeconds";
@@ -72,6 +73,35 @@ test("extends both trims for a dissolve without extending the edit", (): void =>
     ] }, sources).success, false);
 });
 
+test("projects each occurrence through its own handles and preserves the clipped witness clock", (): void => {
+  const sequence: typeof edit = { ...edit, entries: [
+    { ...play, transition: { kind: "crossDissolve", inOffset: 0.25, outOffset: 0.5 } },
+    edit.entries[1]!,
+  ] };
+  const result = layoutEdit(sequence, sources);
+  assert.ok(result.success);
+  const reader: ProductionReader = new ProductionReader({ sequence, edit: result.value, bindings: new Map() }, new Map(), []);
+  assert.deepEqual(reader.project("a", { start: 3, end: 7 }).value, {
+    start: 0, end: 1.5, source: { start: 4, end: 7 }, endInclusive: false,
+  });
+  assert.deepEqual(reader.project("b", { start: 3, end: 7 }).value, {
+    start: 0.75, end: 4.5, source: { start: 3.375, end: 5.25 }, endInclusive: true,
+  });
+  const release = { start: 3.5, end: 4.1 };
+  const visible = reader.project("b", release);
+  assert.ok(visible.success && visible.value);
+  assert.equal(visible.value.start, 1);
+  assert.equal(visible.value.end, 1 + (release.end - 3.5) * 2);
+  assert.equal(visible.value.endInclusive, false);
+  assert.deepEqual(visible.value.source, release);
+  release.end = 4;
+  assert.equal(visible.value.source.end, 4.1);
+  assert.deepEqual(reader.project("b", { start: 5.25, end: 6 }), { success: true, value: null });
+  assert.ok(!reader.project("a", { start: 5, end: 4 }).success);
+  assert.ok(!reader.project("b", { start: NaN, end: 4 }).success);
+  assert.ok(!reader.project("missing", release).success);
+});
+
 test("preserves exact NTSC gaps and refuses unaddressable schedules separately", (): void => {
   for (const frames of [9, 2 ** 32]) {
     const result: ReturnType<typeof layoutEdit> = layoutEdit({
@@ -80,6 +110,8 @@ test("preserves exact NTSC gaps and refuses unaddressable schedules separately",
     }, sources);
     assert.ok(result.success);
     assert.equal(result.value.count, frames);
+    const reader: ProductionReader = new ProductionReader({ sequence: edit, edit: result.value, bindings: new Map() }, new Map(), []);
+    assert.ok(!reader.project("black", { start: 0, end: 1 }).success);
     const schedule: ReturnType<typeof scheduleEdit> = scheduleEdit(result.value);
     assert.equal(schedule.success, frames === 9);
     if (schedule.success) {
