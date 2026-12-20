@@ -158,7 +158,7 @@ export function* danceCases(
         ),
         performers: [TouchVerdicts.figure(performance, "a", man)],
         verdicts: [
-          ...everydayVerdicts.standard(performance, "a", body),
+          ...everydayVerdicts.standard(performance, "a"),
           {
             name: "a stepping footfall within one frame of every landing",
             passed: late <= frame + 1e-9,
@@ -236,7 +236,7 @@ export function* danceCases(
             );
       }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
-        ...everydayVerdicts.standard(performance, "a", body),
+        ...everydayVerdicts.standard(performance, "a"),
       ];
       function timed(label: string, value: number): void {
         verdicts.push({

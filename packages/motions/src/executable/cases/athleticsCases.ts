@@ -121,7 +121,7 @@ export function* athleticsCases(
     const bonesOf: ReturnType<typeof performance.bones> =
       performance.bones("a");
     const verdicts: IMotionCaptureCase.IVerdict[] = [
-      ...everydayVerdicts.standard(performance, "a", body),
+      ...everydayVerdicts.standard(performance, "a"),
       knee("left", 90, 10),
       knee("right", 117, 11),
     ];

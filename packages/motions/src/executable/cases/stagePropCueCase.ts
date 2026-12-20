@@ -116,8 +116,8 @@ export function stagePropCueCase(
     ],
     solids: [FamilyCaseKit.solid(performance, MARKER, 0xea9d31)],
     verdicts: [
-      ...everydayVerdicts.standard(performance, "a", who.body),
-      ...everydayVerdicts.standard(performance, "b", who.body),
+      ...everydayVerdicts.standard(performance, "a"),
+      ...everydayVerdicts.standard(performance, "b"),
       everydayVerdicts.within(
         "marker rests at the display pose",
         heldGap,

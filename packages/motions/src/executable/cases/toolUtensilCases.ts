@@ -355,7 +355,7 @@ export function toolUtensilCases(
       times: FamilyCaseKit.times(performance, 0.25, []),
       performers: [FamilyCaseKit.figure(performance, who.man)],
       trails,
-      verdicts: everydayVerdicts.standard(performance, "a", who.body),
+      verdicts: everydayVerdicts.standard(performance, "a"),
     });
   }
   return out;

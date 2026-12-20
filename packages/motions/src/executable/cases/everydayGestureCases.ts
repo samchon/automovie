@@ -101,15 +101,11 @@ export function* everydayGestureCases(
     const end: number = performance.segments("a")[0]!.end;
     const bonesOf: ReturnType<typeof performance.bones> =
       performance.bones("a");
-    const verdicts: IMotionCaptureCase.IVerdict[] = everydayVerdicts.standard(
-      performance,
-      "a",
-      body,
-    );
+    const verdicts: IMotionCaptureCase.IVerdict[] = everydayVerdicts.standard(performance, "a");
     // An arm carried to and from its stroke swings from the shoulder: an
     // elbow that moves faster than 2.5 m/s has flipped to the other side.
     const travel: ReturnType<typeof everydayVerdicts.elbowTravel> =
-      everydayVerdicts.elbowTravel(bonesOf, s, r, end);
+      everydayVerdicts.elbowTravel(performance, "a", s, r, end);
     for (const side of ["left", "right"] as const)
       verdicts.push(
         within(
@@ -155,11 +151,7 @@ export function* everydayGestureCases(
       );
     }
     if (kind === "bow") {
-      const margin: number = everydayVerdicts.prepareStability(
-        performance,
-        "a",
-        body,
-      )((s + e) / 2);
+      const margin: number = everydayVerdicts.stability(performance, "a", (s + e) / 2);
       verdicts.push({
         name: "bowed body balanced over the feet",
         passed: margin >= 0,

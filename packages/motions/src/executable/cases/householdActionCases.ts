@@ -291,7 +291,7 @@ export function* householdActionCases(
       path.push(frameOf(t).position);
     const time: number = FamilyCaseKit.event(performance, decisive);
     const verdicts: IMotionCaptureCase.IVerdict[] = [
-      ...everydayVerdicts.standard(performance, "a", who.body),
+      ...everydayVerdicts.standard(performance, "a"),
     ];
     const check: IHouseholdCheck | undefined = planned.check;
     if (check?.kind === "pose")

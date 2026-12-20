@@ -108,19 +108,8 @@ export function* baseballCases(
       const palm = { surface: "palm", shape: "flat" } as const;
       const gloveAt: ReturnType<typeof prepareHumanTouchEffectorPoint> =
         prepareHumanTouchEffectorPoint(body, "left", palm);
-      const off = everydayVerdicts.grounded(performance, "a", body);
-      const verdicts: IMotionCaptureCase.IVerdict[] = [
-        ...everydayVerdicts.standard(performance, "a", body),
-        {
-          ...everydayVerdicts.within(
-            "planted foot off the floor",
-            off.value,
-            0.005,
-            "mm",
-          ),
-          detail: `${(off.value * 1000).toFixed(1)} mm (limit 5.0 mm), worst in ${off.where}`,
-        },
-      ];
+      const verdicts: IMotionCaptureCase.IVerdict[] =
+        everydayVerdicts.standard(performance, "a", "ground");
       switch (kind) {
         case "catcherCrouch": {
           const glove: IAutoMovieVector3 = gloveAt(bones);

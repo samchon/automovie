@@ -112,7 +112,7 @@ function seat(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
         passed: Math.abs(moved - by) <= 0.005,
         detail: `${(moved * 1000).toFixed(1)} mm against ${by * 1000} mm`,
       },
-      ...everydayVerdicts.standard(performance, "a", body),
+      ...everydayVerdicts.standard(performance, "a"),
     ],
   });
 }
@@ -172,7 +172,7 @@ function step(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
         height: edge.frame.translation.y,
         depth: top.depth!,
       }),
-      ...everydayVerdicts.standard(performance, "a", body),
+      ...everydayVerdicts.standard(performance, "a"),
     ],
   });
 }

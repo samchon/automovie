@@ -180,8 +180,8 @@ function build(
     spheres: [{ id: BALL.id, radius: RADIUS, color: 0xe88e26, centre }],
     targets: [{ at: target, radius: 0.03, color: 0xd04040 }],
     verdicts: [
-      ...everydayVerdicts.standard(performance, "a", who.body),
-      ...everydayVerdicts.standard(performance, "b", who.body),
+      ...everydayVerdicts.standard(performance, "a"),
+      ...everydayVerdicts.standard(performance, "b"),
       everydayVerdicts.within(
         "displayed release reaches the target",
         AutoMovieGeometryVector3.distance(

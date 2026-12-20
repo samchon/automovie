@@ -130,7 +130,7 @@ export function* toolCases(
         trails: [{ color: 0xd08020, points: trail }],
         targets: [{ at: point, radius: 0.015, color: 0xd04040 }],
         verdicts: [
-          ...everydayVerdicts.standard(performance, "a", who.body),
+          ...everydayVerdicts.standard(performance, "a"),
           // A spoon circles in its vessel and meets no point.
           ...(tool === "stir"
             ? []

@@ -544,7 +544,7 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
     [pair.variants[1], b],
   ] as const) {
     if (pair.water === undefined)
-      for (const check of everydayVerdicts.standard(take, "a", body))
+      for (const check of everydayVerdicts.standard(take, "a"))
         verdicts.push({ ...check, name: `${variant.label} ${check.name}` });
     else {
       const water: number = pair.water;

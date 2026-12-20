@@ -200,7 +200,7 @@ export function* everydayCases(
                 "mm",
               ),
               within("facing", facing, 5, "deg"),
-              ...everydayVerdicts.standard(performance, "a", body),
+              ...everydayVerdicts.standard(performance, "a"),
             ],
           };
         },
@@ -279,7 +279,7 @@ export function* everydayCases(
         })),
         verdicts: [
           ...verdicts,
-          ...everydayVerdicts.standard(performance, "a", body),
+          ...everydayVerdicts.standard(performance, "a"),
         ],
       };
     }
@@ -308,11 +308,7 @@ export function* everydayCases(
           params: { ...hands, hold: 1.5 },
         });
       const performance: IAutoMovieMotionHumanPerformance.IView = one(chain);
-      const verdicts: IMotionCaptureCase.IVerdict[] = everydayVerdicts.standard(
-        performance,
-        "a",
-        body,
-      );
+      const verdicts: IMotionCaptureCase.IVerdict[] = everydayVerdicts.standard(performance, "a");
       const times: IMotionCaptureCase.ITime[] = [];
       performance.segments("a").forEach((segment, i: number): void => {
         times.push({ time: segment.end - 0.05, label: places[i]!.right });

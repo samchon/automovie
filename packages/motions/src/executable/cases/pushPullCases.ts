@@ -92,7 +92,7 @@ function capture(
   const readProp = performance.prop(sled);
   const posture = performance.posture(subject);
   const checks: IMotionCaptureCase.IVerdict[] =
-    everydayVerdicts.standard(performance, subject, who.body);
+    everydayVerdicts.standard(performance, subject);
   const siteTolerance: number = AutoMovieCoreFilmTolerance.SITE;
   const slipTolerance: number = AutoMovieCoreFilmTolerance.SLIP;
   const diagnostics: IAutoMovieMotionError[] = [];

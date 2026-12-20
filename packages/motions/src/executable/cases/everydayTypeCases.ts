@@ -94,11 +94,7 @@ export function everydayTypeCases(
       [everydayTypeCaseBoard(at)],
     );
     const segment = performance.segments("a").at(-1)!;
-    const verdicts: IMotionCaptureCase.IVerdict[] = everydayVerdicts.standard(
-      performance,
-      "a",
-      body,
-    );
+    const verdicts: IMotionCaptureCase.IVerdict[] = everydayVerdicts.standard(performance, "a");
     let worst: IEverydayTypeCasesWorst = { miss: 0, letter: "" };
     let dips: number[] = [];
     const bonesOf: ReturnType<typeof performance.bones> =

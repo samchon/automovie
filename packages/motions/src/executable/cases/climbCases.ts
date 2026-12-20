@@ -113,7 +113,7 @@ export function* climbCases(
         color: 0x9aa4b0,
       })),
       verdicts: [
-        ...everydayVerdicts.standard(performance, "a", who.body),
+        ...everydayVerdicts.standard(performance, "a"),
         everydayVerdicts.within(
           `gripping hand on its rung (${held.where})`,
           held.value,

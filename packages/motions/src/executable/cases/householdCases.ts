@@ -139,7 +139,7 @@ export function* householdCases(
           },
         ],
         verdicts: [
-          ...everydayVerdicts.standard(performance, "a", who.body),
+          ...everydayVerdicts.standard(performance, "a"),
           {
             name: "palm on the counter while wiping",
             passed: low >= -0.01 && high <= 0.01,

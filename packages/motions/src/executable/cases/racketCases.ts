@@ -146,7 +146,7 @@ export function* racketCases(
         return Math.abs(at(t, "leftFoot").x - at(t, "rightFoot").x);
       }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
-        ...everydayVerdicts.standard(performance, "a", body),
+        ...everydayVerdicts.standard(performance, "a"),
       ];
       switch (kind) {
         case "tennisServe":

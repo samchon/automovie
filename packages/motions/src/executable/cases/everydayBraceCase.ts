@@ -68,7 +68,7 @@ export function everydayBraceCase(
         passed: after.side >= before.side - 1e-3,
         detail: `${(before.side * 1000).toFixed(1)} mm before, ${(after.side * 1000).toFixed(1)} mm at set`,
       },
-      ...everydayVerdicts.standard(performance, "a", body),
+      ...everydayVerdicts.standard(performance, "a"),
     ],
   };
 }

@@ -20,7 +20,6 @@ import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
-import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { requireCapturePerformance } from "./internal/requireCapturePerformance";
 
 /*
@@ -28,8 +27,7 @@ import { requireCapturePerformance } from "./internal/requireCapturePerformance"
  * the population, one performance of a chain from quiet standing at the origin
  * heading +Z, the drawn figure, the film second of a named event, the drawn
  * instants, and the measures their verdicts read off the displayed bones (a
- * joint's clinical angle, the lowest collider of some bones, the worst margin
- * of stability over a span, a band check).
+ * joint's clinical angle, the lowest collider of some bones, a band check).
  */
 export namespace FamilyCaseKit {
   /*
@@ -309,35 +307,6 @@ export namespace FamilyCaseKit {
       performance.bones(subject);
     return (t: number): number => minima(bonesOf(t))[0]!;
   }
-  /*
-   * The worst dynamic margin of stability over a span, on the 24 Hz grid.
-   * Parameter performance: The performance.
-   * Parameter subject: The subject.
-   * Parameter body: The body.
-   * Parameter start: Film seconds.
-   * Parameter end: Film seconds.
-   * Returns: The least margin, metres, and its second.
-   */
-  export function stability(
-    performance: IAutoMovieMotionHumanPerformance.IView,
-    subject: string,
-    body: IAutoMovieMotionHumanBody,
-    start: number,
-    end: number,
-  ): IStabilityWorst {
-    let worst: IStabilityWorst = { value: Infinity, time: start };
-    const margin: ReturnType<typeof everydayVerdicts.prepareStability> =
-      everydayVerdicts.prepareStability(performance, subject, body);
-    for (let t: number = start; t <= end + 1e-9; t += 1 / 24) {
-      const clamped: number = Math.min(
-        performance.end - 1 / 120,
-        Math.max(1 / 120, t),
-      );
-      const value: number = margin(clamped);
-      if (value < worst.value) worst = { value, time: clamped };
-    }
-    return worst;
-  }
 
   /*
    * A verdict that a value lies in a band.
@@ -459,11 +428,6 @@ interface IEventPerformance {
  * The alternatives of `BandUnit`'s site.
  */
 type BandUnit = "mm" | "deg" | "s";
-
-/*
- * The record of `IStabilityWorst`'s site.
- */
-type IStabilityWorst = { value: number; time: number };
 
 /*
  * The alternatives of `AngleAxis`'s site.

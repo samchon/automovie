@@ -73,8 +73,8 @@ export function* stageFightCases(
           ? decisive(performance)
           : FamilyCaseKit.event(performance, "ready");
       const verdicts: IMotionCaptureCase.IVerdict[] = [
-        ...everydayVerdicts.standard(performance, "a", who.body),
-        ...everydayVerdicts.standard(performance, "b", who.body),
+        ...everydayVerdicts.standard(performance, "a"),
+        ...everydayVerdicts.standard(performance, "b"),
       ];
       if (exchange.touch !== undefined)
         verdicts.push(
@@ -136,7 +136,7 @@ export function* stageFightCases(
         times: FamilyCaseKit.times(performance, 0.1, []),
         performers: [FamilyCaseKit.figure(performance, who.man, "a")],
         targets: [{ at: threat, radius: 0.04, color: 0xd04040 }],
-        verdicts: everydayVerdicts.standard(performance, "a", who.body),
+        verdicts: everydayVerdicts.standard(performance, "a"),
       });
     stagePropCueCase(out, who, suffix);
     // Release this body's performances before the next body is built.

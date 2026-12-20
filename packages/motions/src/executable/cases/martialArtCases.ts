@@ -90,7 +90,7 @@ export function* martialArtCases(
         return bonesOf(t)[AutoMovieGeometryBoneIndex[bone]]!.worldPosition;
       }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
-        ...everydayVerdicts.standard(performance, "a", body),
+        ...everydayVerdicts.standard(performance, "a"),
       ];
       const arm: number = m.upperArm + m.forearm;
       switch (kind) {

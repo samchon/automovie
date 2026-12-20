@@ -132,7 +132,7 @@ export function* ballStrikeCases(
       performers: [FamilyCaseKit.figure(performance, who.man)],
       targets: [{ at: centre, radius, color: 0xe0e0e0 }],
       verdicts: [
-        ...everydayVerdicts.standard(performance, "a", who.body),
+        ...everydayVerdicts.standard(performance, "a"),
         everydayVerdicts.within(
           "instep on the ball at contact",
           Math.abs(
@@ -217,7 +217,7 @@ function ballHeaderCase(id: string, suffix: string): IMotionCaptureCase {
     performers: [FamilyCaseKit.figure(performance, who.man)],
     targets: [{ at: centre, radius, color: 0xe0e0e0 }],
     verdicts: [
-      ...everydayVerdicts.standard(performance, "a", who.body),
+      ...everydayVerdicts.standard(performance, "a"),
       everydayVerdicts.within(
         "forehead on the ball at contact",
         Math.abs(
@@ -357,7 +357,7 @@ function ballForehandCase(id: string, suffix: string): IMotionCaptureCase {
     performers: [FamilyCaseKit.figure(performance, who.man)],
     targets: [{ at: centre, radius, color: 0xd8e04a }],
     verdicts: [
-      ...everydayVerdicts.standard(performance, "a", who.body),
+      ...everydayVerdicts.standard(performance, "a"),
       everydayVerdicts.within(
         "racket face on the ball at contact",
         Math.abs(

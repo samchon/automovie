@@ -445,7 +445,7 @@ export function* householdWorkCases(
           return { color: 0x40a040, points };
         }),
       verdicts: [
-        ...everydayVerdicts.standard(performance, "a", who.body),
+        ...everydayVerdicts.standard(performance, "a"),
         ...(row === "hoe" ? hoeVerdicts(performance, hoe, raised) : []),
         ...(row === "knit" ? needleVerdicts(performance, resting, working, crossing) : []),
       ],
@@ -564,8 +564,8 @@ export function* householdWorkCases(
         performers: ["a", "b"].map((id) => FamilyCaseKit.figure(performance, who.man, id)),
         solids: [FamilyCaseKit.solid(performance, ends, 0xb57020)],
         verdicts: [
-          ...everydayVerdicts.standard(performance, "a", who.body),
-          ...everydayVerdicts.standard(performance, "b", who.body),
+          ...everydayVerdicts.standard(performance, "a"),
+          ...everydayVerdicts.standard(performance, "b"),
         ],
       };
   }

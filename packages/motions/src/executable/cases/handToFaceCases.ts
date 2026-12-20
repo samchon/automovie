@@ -96,7 +96,7 @@ export function* handToFaceCases(
       for (let t: number = ready; t <= relax + 1e-9; t += 1 / 24)
         window.push(t);
       const verdicts: IMotionCaptureCase.IVerdict[] = [
-        ...everydayVerdicts.standard(performance, "a", body),
+        ...everydayVerdicts.standard(performance, "a"),
       ];
       const entered = TouchVerdicts.entry(
         performance,

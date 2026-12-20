@@ -169,7 +169,7 @@ export function* selfCases(
       );
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
       const verdicts: IMotionCaptureCase.IVerdict[] = [
-        ...everydayVerdicts.standard(performance, "a", body),
+        ...everydayVerdicts.standard(performance, "a"),
       ];
       const target: IAutoMovieMotionTarget = params.target;
       const other: IAutoMovieMotionTarget | undefined = params.other;
@@ -320,7 +320,7 @@ export function* selfCases(
         ]),
         performers: [TouchVerdicts.figure(performance, "a", man)],
         verdicts: [
-          ...everydayVerdicts.standard(performance, "a", body),
+          ...everydayVerdicts.standard(performance, "a"),
           {
             name: `rolls ${count} orbits`,
             passed: peaks === count,
@@ -376,7 +376,7 @@ export function* selfCases(
           crown,
         )(bones[AutoMovieGeometryBoneIndex[crown.bone]]!).point.y;
       const verdicts: IMotionCaptureCase["verdicts"] = [
-        ...everydayVerdicts.standard(performance, "a", body),
+        ...everydayVerdicts.standard(performance, "a"),
       ];
       for (const side of raised) {
         const hand: IAutoMovieVector3 =

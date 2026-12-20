@@ -135,7 +135,7 @@ export function* ballSportCases(
         return bonesOf(t)[AutoMovieGeometryBoneIndex[bone]]!.worldPosition;
       }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
-        ...everydayVerdicts.standard(performance, "a", body),
+        ...everydayVerdicts.standard(performance, "a"),
       ];
       switch (kind) {
         case "ready":
@@ -506,7 +506,7 @@ function courtDribbleCase(
     ]),
     performers: [TouchVerdicts.figure(performance, "a", man)],
     verdicts: [
-      ...everydayVerdicts.standard(performance, "a", body),
+      ...everydayVerdicts.standard(performance, "a"),
       everydayVerdicts.within(
         "palm off straight down at each push",
         tilt,

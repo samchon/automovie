@@ -156,8 +156,8 @@ export function* grappleCases(
           FamilyCaseKit.figure(performance, who.man, "b"),
         ],
         verdicts: [
-          ...everydayVerdicts.standard(performance, "a", who.body),
-          ...everydayVerdicts.standard(performance, "b", who.body),
+          ...everydayVerdicts.standard(performance, "a"),
+          ...everydayVerdicts.standard(performance, "b"),
           {
             name: "grip held on the partner's region within 10 mm",
             passed: worst.value <= 0.01,
@@ -214,8 +214,8 @@ export function* grappleCases(
           FamilyCaseKit.figure(performance, who.man, "b"),
         ],
         verdicts: [
-          ...everydayVerdicts.standard(performance, "a", who.body),
-          ...everydayVerdicts.standard(performance, "b", who.body),
+          ...everydayVerdicts.standard(performance, "a"),
+          ...everydayVerdicts.standard(performance, "b"),
           {
             name: "both roles share the accent",
             passed: accent === answer,

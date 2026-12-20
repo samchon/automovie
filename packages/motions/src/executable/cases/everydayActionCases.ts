@@ -207,7 +207,7 @@ function stance(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
         passed: Math.abs(shifted - by) <= 0.005,
         detail: `${(shifted * 1000).toFixed(1)} mm against ${by * 1000} mm`,
       },
-      ...everydayVerdicts.standard(performance, "a", body),
+      ...everydayVerdicts.standard(performance, "a"),
     ],
   });
 }
@@ -273,7 +273,7 @@ function kneel(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
         ),
       ),
       performers: [everydayCaseKit.figure(performance, "a", man)],
-      verdicts: everydayVerdicts.standard(performance, "a", body),
+      verdicts: everydayVerdicts.standard(performance, "a"),
     });
   }
 }
@@ -355,7 +355,7 @@ function seated(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
       performers: [everydayCaseKit.figure(performance, "a", man)],
       ...(seat === "chair" ? { solids: [FamilyCaseKit.solid(performance, chairProp, 0x776457)] } : {}),
       verdicts: [
-        ...everydayVerdicts.standard(performance, "a", body),
+        ...everydayVerdicts.standard(performance, "a"),
         ...(seat === "chair" ? seatedAnkleCrossVerdicts(performance, "a", chairProp, "right") : []),
       ],
     });

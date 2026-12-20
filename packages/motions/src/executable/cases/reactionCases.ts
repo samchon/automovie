@@ -102,8 +102,7 @@ export function* reactionCases(
         body.measure.hand;
       const start = bonesOf(0);
       const verdicts: IMotionCaptureCase.IVerdict[] = [
-        ...everydayVerdicts.standard(performance, "a", body),
-        planted(performance, body),
+        ...everydayVerdicts.standard(performance, "a", "ground"),
         {
           name: "head farther from the threat at the peak",
           passed: gap(peak) > gap(0),
@@ -194,8 +193,7 @@ export function* reactionCases(
         performers: [FamilyCaseKit.figure(performance, man)],
         targets: [{ at, radius: 0.04, color: 0xd04040 }],
         verdicts: [
-          ...everydayVerdicts.standard(performance, "a", body),
-          planted(performance, body),
+          ...everydayVerdicts.standard(performance, "a", "ground"),
           everydayVerdicts.within(
             "deepest point below the floor",
             Math.max(0, -deepest),
@@ -238,12 +236,7 @@ export function* reactionCases(
         performers: [FamilyCaseKit.figure(performance, man)],
         targets: [{ at, radius: 0.04, color: 0xd04040 }],
         verdicts: [
-          everydayVerdicts.within(
-            "a ROM overshoot",
-            everydayVerdicts.overshoot(performance, "a"),
-            1e-6,
-            "deg",
-          ),
+          everydayVerdicts.overshoot(performance, "a"),
           everydayVerdicts.within(
             "deepest point below the floor",
             Math.max(0, -deepest),
@@ -291,23 +284,6 @@ const FLINCH_SHIFT: number = 0.018 * 1.6;
  * threat, m/s.
  */
 const STAGGER_SPEED: number = 1;
-
-/*
- * A planted foot stays on the floor: within 5 mm in its plant windows.
- */
-function planted(
-  performance: IAutoMovieMotionHumanPerformance.IView,
-  body: IAutoMovieMotionHumanBody,
-): IMotionCaptureCase.IVerdict {
-  const off = everydayVerdicts.grounded(performance, "a", body);
-  const verdict: IMotionCaptureCase.IVerdict = everydayVerdicts.within(
-    "a planted foot off the floor",
-    off.value,
-    0.005,
-    "mm",
-  );
-  return { ...verdict, detail: `${verdict.detail}, worst in ${off.where}` };
-}
 
 /*
  * A performance of one polygon man standing at the origin heading +Z.

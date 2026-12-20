@@ -164,8 +164,8 @@ export function* affectionCases(
       const form: IAutoMovieMotionHumanTouchForm.IForm =
         HUMAN_TOUCH_FORM_FORMS[kind];
       const verdicts: IMotionCaptureCase.IVerdict[] = [
-        ...everydayVerdicts.standard(performance, "a", body),
-        ...everydayVerdicts.standard(performance, "b", body),
+        ...everydayVerdicts.standard(performance, "a"),
+        ...everydayVerdicts.standard(performance, "b"),
       ];
       if (form.lift > 0) {
         const downs: number[] = [ready, relax];
@@ -290,8 +290,8 @@ export function* affectionCases(
           TouchVerdicts.figure(performance, "b", man, 0x8090b0),
         ],
         verdicts: [
-          ...everydayVerdicts.standard(performance, "a", body),
-          ...everydayVerdicts.standard(performance, "b", body),
+          ...everydayVerdicts.standard(performance, "a"),
+          ...everydayVerdicts.standard(performance, "b"),
           everydayVerdicts.within(
             `lips on b's ${region} at contact`,
             miss,
@@ -360,8 +360,8 @@ export function* affectionCases(
             TouchVerdicts.figure(performance, "b", man, 0x8090b0),
           ],
           verdicts: [
-            ...everydayVerdicts.standard(performance, "a", body),
-            ...everydayVerdicts.standard(performance, "b", body),
+            ...everydayVerdicts.standard(performance, "a"),
+            ...everydayVerdicts.standard(performance, "b"),
             everydayVerdicts.within(
               "palms' skins apart at meet",
               gap,
