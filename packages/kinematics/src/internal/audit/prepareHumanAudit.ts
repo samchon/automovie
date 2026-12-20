@@ -14,7 +14,6 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { bearsLoad } from "../human-action/bearsLoad";
 import { motionFinding } from "../motion/motionFinding";
 import { rigsOf } from "../performance/retainedRigs";
 import { balanceSample } from "./balanceSample";
@@ -45,7 +44,7 @@ export function prepareHumanAudit(
   const range = prepareRange(rig?.skeleton);
   const actions = reader.actions.filter((a) => a.performer === id && a.interval.end >= interval.start &&
     a.interval.start <= interval.end);
-  const contacts = reader.contacts.filter((c) => c.performer === id && c.end >= interval.start && c.start <= interval.end);
+
   const initial = new Map<Reader.IContact, Map<string, Vector>>();
   const worst = new Map<string, Human.IFinding>();
   const errors = new Map<string, IAutoMovieConstraintError>();
@@ -55,9 +54,6 @@ export function prepareHumanAudit(
   let priorFeet: Reader.IContact[] = [];
   let previousLoads: Reader.IContact[] = [];
   const airborne = rig?.airborne ?? [];
-  const bearingWindows = contacts.filter((c) => bearsLoad(c) &&
-    (c.kind !== "grip" || c.support.kind === "ground" ||
-      (c.support.kind === "prop" && !c.support.followDisplayedHand && c.support.materialParticle === undefined)));
   let priorTime: number | undefined;
   let previous: Vector | null = null;
   let previousMass: Vector | null = null;
@@ -91,10 +87,12 @@ export function prepareHumanAudit(
         if (!(start <= instant.filmSecond && instant.filmSecond <= end))
           timing(start, row.action + " has an out-of-range anchor " + instant.name + ".");
     }
-    for (const c of contacts)
+    for (const c of reader.contacts) {
+      if (c.performer !== id || c.end < interval.start || c.start > interval.end) continue;
       if (c.start > c.end || !actions.some((a) => a.action === c.action &&
           a.interval.start <= c.start && c.end <= a.interval.end))
         timing(c.start, c.action + " has an invalid " + c.part + " window.");
+    }
   }
   function capture(time: number, center: Vector, velocity: Vector, supports: typeof previousSupports): void {
     const outside = balanceSample(center, velocity, supports);
@@ -104,11 +102,13 @@ export function prepareHumanAudit(
       record("balance", time, "capture point", outside, 0);
     }
   }
-  function observe(sample: Reader.ISample, row: Reader.ISubject, world?: Parameters<typeof humanSignature>[2]) {
+  function observe(
+    sample: Reader.ISample, row: Reader.ISubject, bearing: Reader.IContact[],
+    world?: Parameters<typeof humanSignature>[2],
+  ) {
     const time = sample.filmSecond;
     const signature = humanSignature(row, rig, world);
     const center = signature.centre();
-    const bearing = bearingWindows.filter((c) => c.start <= time && time <= c.end);
     const feet = bearing.filter((c) => c.part === "leftFoot" || c.part === "rightFoot");
     const solved = reader.simulations.some(({ window }) => window.start <= time && time <= window.end &&
       window.released?.includes(id));
@@ -177,8 +177,7 @@ export function prepareHumanAudit(
     const covered = double && center && supports.length === feet.length;
     const adjacent = covered && previous && priorTime !== undefined && time > priorTime &&
       priorFeet.length === feet.length && feet.every((foot, i) => foot === priorFeet[i]) &&
-      !airborne.some((span) => span.start < time && span.end > priorTime!) &&
-      !bearingWindows.some((c) => c.start > priorTime! && c.end < time);
+      !airborne.some((span) => span.start < time && span.end > priorTime!);
     if (firstCenter && !adjacent) {
       unresolved("balance", priorTime!, "No neighbouring observation on the same bearing feet.");
       firstCenter = null;

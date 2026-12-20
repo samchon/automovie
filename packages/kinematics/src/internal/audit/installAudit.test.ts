@@ -628,3 +628,70 @@ test("stationary suspension uses each displayed grip and its own load without a 
   const unresolved = audit(absent).audit(absent, rate);
   assert.ok(unresolved.success && unresolved.value[0]?.verdict.type === "undecided");
 });
+
+test("closed action seams refine only sparse double support and measure the new poses", () => {
+  const plants = feet.flatMap((foot) => [
+    { ...foot, end: 0.5 },
+    { ...foot, start: 0.5, end: foot.part === "leftFoot" ? 1 : 0.53125 },
+  ]);
+  const times: number[] = [];
+  const reader = take((t) => {
+    times.push(t);
+    return person();
+  }, plants);
+  const result = audit(reader).audit(reader, { numerator: 4, denominator: 1 });
+  assert.ok(result.success);
+  assert.equal(result.value[0]?.verdict.type, "sampled");
+  assert.deepEqual(result.value[0]?.samples, [0, 0.25, 0.515625, 0.53125]);
+  assert.deepEqual(times, [0, 0.25, 0.5, 0.515625, 0.53125, 0.75, 1]);
+  const moving = take((t) => person(t === 0.515625 ? 0.5 : 0), plants);
+  const violation = audit(moving).audit(moving, rate);
+  assert.ok(violation.success && violation.value[0]?.verdict.type === "violation");
+});
+
+test("a short stand surrounded by overlapping windows needs two distinct interior observations", () => {
+  const plants = feet.flatMap((foot) => [
+    { ...foot, end: 0.25 },
+    { ...foot, start: 0.25, end: 0.75 },
+    { ...foot, start: 0.75 },
+  ]);
+  for (const numerator of [1, 2]) {
+    const times: number[] = [];
+    const reader = take((t) => {
+      times.push(t);
+      return person();
+    }, plants);
+    const result = audit(reader).audit(reader, { numerator, denominator: 1 });
+    assert.ok(result.success && result.value[0]?.verdict.type === "sampled");
+    assert.deepEqual(times, [0, 0.125, 0.25, 0.375, 0.5, 0.75, 0.875, 1]);
+    assert.deepEqual(result.value[0].samples, [0, 0.125, 0.375, 0.5, 0.875, 1]);
+  }
+});
+
+test("an unrepresentable double support between shared endpoints cannot pass", () => {
+  const next = 0.5 + Number.EPSILON / 2;
+  const reader = take(() => person(), feet.flatMap((foot) => [
+    { ...foot, end: 0.5 },
+    { ...foot, start: 0.5, end: next },
+    { ...foot, start: next },
+  ]));
+  const result = audit(reader).audit(reader, rate);
+  assert.ok(result.success && result.value[0]?.verdict.type === "undecided");
+});
+
+test("densifying the audit grid never scans inactive bearing windows again", () => {
+  let reads = 0;
+  const plants = Array.from({ length: 16 }, (_, i) => feet.map((foot) => ({
+    ...foot, get start() { ++reads; return i / 16; }, end: (i + 1) / 16,
+  }))).flat();
+  const reader = take(() => person(), plants);
+  function measure(numerator: number) {
+    reads = 0;
+    const result = audit(reader).audit(reader, { numerator, denominator: 1 });
+    assert.ok(result.success && result.value[0]?.verdict.type === "sampled");
+    return reads;
+  }
+  const sparse = measure(64);
+  assert.ok(sparse > 0);
+  assert.equal(measure(256), sparse);
+});
