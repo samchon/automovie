@@ -74,12 +74,13 @@ export interface IAutoMovieModelPhysics {
   ground?: AutoMovieModelMaterial;
 
   /**
-   * Measured normal restitution; unknown when absent.
+   * Normal restitution as a coefficient or a vertical rebound observation.
+   * Omit when unknown.
    *
    * @minimum 0
    * @maximum 1
    */
-  restitution?: number;
+  restitution?: number | IAutoMovieModelPhysics.IRebound;
 
   /** Air drag in flight; none when absent. */
   drag?: IAutoMovieModelPhysics.IDrag;
@@ -88,6 +89,30 @@ export interface IAutoMovieModelPhysics {
   outcome?: IAutoMovieBodyContact;
 }
 export namespace IAutoMovieModelPhysics {
+  /**
+   * Drop and rebound distances from the same contact height.
+   *
+   * For vertical free flight under the same gravity, the normal coefficient
+   * is the square root of rise divided by drop. Refuse a rise above the drop.
+   */
+  export interface IRebound {
+    readonly type: "rebound";
+
+    /**
+     * Distance fallen from rest in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly drop: number;
+
+    /**
+     * Distance to the rebound apex in metres.
+     *
+     * @minimum 0
+     */
+    readonly rise: number;
+  }
+
   /** A measured reference area or a circular section of the declared diameter. */
   export interface IDrag extends Omit<IAutoMovieBodyDrag, "area"> {
     readonly area: number | IAutoMovieModelPhysics.ICircle;
