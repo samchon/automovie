@@ -1,4 +1,6 @@
 import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPartReachBoth,
   IAutoMovieMotionHumanPartReachFace,
@@ -13,9 +15,6 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
-
-import { declareHumanReachMeet } from "../../../../internal/reach/declareHumanReachMeet";
-import { declareHumanReachWrap } from "../../../../internal/reach/declareHumanReachWrap";
 
 /**
  * Declares where an arm or a leg goes, when, and what it keeps clear of.
@@ -96,7 +95,78 @@ export namespace AutoMovieMotionHumanReach {
   export function meet<Instant extends string>(
     props: IAutoMovieMotionHumanReach.IMeet<Instant>,
   ): IAutoMovieMotionHumanPartReachBoth<Instant> {
-    return declareHumanReachMeet(props);
+    const { site, contact, times }: IAutoMovieMotionHumanReach.IMeet<Instant> = props;
+    const tips: boolean = contact === "fingertips";
+    const clasp: boolean = contact === "clasp";
+    // The site's +X is the body's left, so the left surface faces its -X.
+    const inward: IAutoMovieMotionFrameTarget = {
+      type: "aimed",
+      at: site,
+      toward: {
+        type: "offset",
+        of: site,
+        transform: {
+          position: { x: -1, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      roll: site,
+    };
+    const window: Pick<IAutoMovieMotionHumanReach.IArm<Instant>, "shape"> &
+      Partial<Pick<IAutoMovieMotionHumanReach.IArm<Instant>, "back">> = {
+      shape: tips ? "point" : "flat",
+      ...(times.back === undefined ? {} : { back: times.back }),
+    };
+    const held: { start: Instant; end?: Instant } = {
+      start: times.contact,
+      ...(times.release === undefined ? {} : { end: times.release }),
+    };
+    return {
+      type: "reachBoth",
+      props: {
+        left: {
+          ...window,
+          side: "left",
+          stages: [
+            {
+              type: "goal",
+              goal: {
+                effector: {
+                  type: "hand",
+                  side: "left",
+                  surface: clasp ? "handBack" : tips ? "indexTip" : "palm",
+                },
+                target: clasp ? site : inward,
+                align: "frame",
+              },
+              ...held,
+            },
+          ],
+        },
+        right: {
+          ...window,
+          side: "right",
+          stages: [
+            {
+              type: "goal",
+              goal: {
+                effector: {
+                  type: "hand",
+                  side: "right",
+                  surface: tips ? "indexTip" : "palm",
+                },
+                target: {
+                  type: "site",
+                  site: clasp ? "handBackLeft" : tips ? "indexTipLeft" : "palmLeft",
+                },
+                align: "contact",
+              },
+              ...held,
+            },
+          ],
+        },
+      },
+    };
   }
 
   /**
@@ -108,7 +178,34 @@ export namespace AutoMovieMotionHumanReach {
   export function wrap<Instant extends string>(
     props: IAutoMovieMotionHumanReach.IWrap<Instant>,
   ): IAutoMovieMotionHumanPartReachArm<Instant> {
-    return declareHumanReachWrap(props);
+    const { partner, side, time, end, back, clearance }: IAutoMovieMotionHumanReach.IWrap<Instant> = props;
+    const region: AutoMovieHumanoidRegion =
+      side === "left" ? "chestLeft" : "chestRight";
+    return {
+      type: "reachArm",
+      props: {
+        side,
+        shape: "flat",
+        stages: [
+          {
+            type: "goal",
+            goal: {
+              effector: { type: "hand", side, surface: "palm" },
+              target: { type: "site", entity: partner, site: region },
+              align: "contact",
+            },
+            start: time,
+            ...(end === undefined ? {} : { end }),
+          },
+        ],
+        ...(back === undefined ? {} : { back }),
+        keep: {
+          subjects: [{ type: "performer", subject: partner }],
+          onPartner: { kind: "person", subject: partner, region },
+          ...(clearance === undefined ? {} : { clearance }),
+        },
+      },
+    };
   }
 
   /**

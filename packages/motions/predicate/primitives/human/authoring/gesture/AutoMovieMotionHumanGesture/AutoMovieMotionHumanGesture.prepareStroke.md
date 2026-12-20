@@ -1,16 +1,10 @@
 # src/primitives/human/authoring/gesture/AutoMovieMotionHumanGesture.ts#AutoMovieMotionHumanGesture.prepareStroke
 
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+## @evidence .agents/skills/contracts/primitives.mdA paired reach places the left palm at the authored site and the right against it. A complete authored stroke can supply other operations.
 
-Motion primitive. Returns an IAutoMovieMotionHumanGesture.IStroke clock and operation declarations by calling src/internal/human-gesture/declareHumanGesture.ts#declareHumanGesture; the Motion compiler solves the gesture strokes and pose.
+## @evidence .agents/skills/contracts/primitives.mdAutoMovieMotionHumanGesture.prepareStroke binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
-## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
-
-AutoMovieMotionHumanGesture.prepareStroke delegates to declareHumanGesture and its declareGestureArm, declareGestureJoints, declareGestureTouch and declareGestureEmblem declaration builders, using GESTURE_ARM/STROKE/TEMPO data; those helpers only emit phase and operand declarations and no solver runs. The hand is required: a caller with a context names it, or the performer's through AutoMovieMotionHumanDominance.hand; a head, shoulder or trunk gesture's preparation and retraction are the `gesture.travel` default, which the compiler settles and reports.
-
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-AutoMovieMotionHumanGesture.prepareStroke makes a gesture with the hands, the head or the trunk through four phases: `prepare`, `strokeStart`, `strokeEnd` and `retract`. The public SDK tests in `packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGesture.test.ts` play the returned clock and operations over the entered stand, on the `m-average` and `f-small` bodies. Each played case requires the four phases in order, the bounds every motion keeps, and the same poses from two plays.
+## @evidence .agents/skills/contracts/primitives.mdA paired reach places the left palm at the authored site and the right against it. A complete authored stroke can supply other operations. The public SDK tests in `packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGesture.test.ts` play the returned clock and operations over the entered stand, on the `m-average` and `f-small` bodies. Each played case requires the four phases in order, the bounds every motion keeps, and the same poses from two plays.
 
 - "prepareStroke waves the stated hand side to side once for each stated beat and brings it back, for any body": a wave of three beats is played with either hand. The test reads the hand joint's world sideways position at the 24 Hz grid of the stroke, from `strokeStart` to `strokeEnd`. It requires that the hand moves sideways at least `AutoMovieCoreFilmTolerance.SITE` from where the stroke starts, and that it reaches the far end of that sweep three times. The hand must also travel at least `SITE` by `strokeStart` and end within `SITE` of where it started.
 - "prepareStroke repeats the wave for a stated count, so two beats wave twice and end sooner than three": on `m-average`, a two-beat wave with the right hand reaches the far end of its sideways sweep twice, and it ends before a three-beat wave.

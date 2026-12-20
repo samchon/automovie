@@ -1,12 +1,8 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanExchange.ts#AutoMovieMotionHumanExchange.receive
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdThe transfer binds the named handle and a carry target to the receiving hand. A declined offer has no receiving reach.
 
-Motion template. It plays the receiver's role of a prop hand-over, composing meeting-share frames, the receiver's approach, grip contact, carry-to-place stage and `custodyReceive` effect on the mutual clock.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-It calls `src/internal/partner-exchange/playHandover.ts#playHandover` with literal receiver, giver, hand, prop, handle and outcome fields; the helper only declares `Meeting.share`, aimed lengths and `custodyReceive` data through `performMutual`. The Motion compiler solves the reach, grip and take timing.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanExchange.receive binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

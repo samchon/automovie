@@ -1,31 +1,49 @@
-import type { IAutoMovieMotionHumanGesture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanGesture,
+  IAutoMovieMotionHumanPhasesTransport,
+} from "@automovie/interface";
 
-import { declareHumanGesture } from "../../../../internal/human-gesture/declareHumanGesture";
+import { AutoMovieMotionHumanReach } from "../reach/AutoMovieMotionHumanReach";
 
-/** Declares the communicative movements of the hands, the head and the trunk. */
+/** A gesture's preparation, stroke, hold and retraction on one clock. */
 export namespace AutoMovieMotionHumanGesture {
-  /**
-   * Make a gesture: a wave, a nod, a bow, a pointed finger.
-   *
-   * Bind the returned clock as a sequence and its operations as one group of
-   * operands. Place other operations, such as a stepping base or a gaze, on the
-   * same phases.
-   *
-   * @example
-   *   // Wave three times to whoever the performer faces.
-   *   const { clock, operations } = AutoMovieMotionHumanGesture.prepareStroke({
-   *     kind: "wave",
-   *     hand: AutoMovieMotionHumanDominance.hand(context),
-   *     hold: 0.3,
-   *   });
-   *
-   * @param props The kind of gesture, its hand, effort, repetitions and hold.
-   * @returns The phases and the operations on them.
-   */
+  export interface IPalmsTogether {
+    kind: "palmsTogether";
+    /** Position and orientation of the joined palms. */
+    site: IAutoMovieMotionFrameTarget;
+    /** Seconds the palms remain together. */
+    hold: number;
+  }
+
+  /** Accept a fully authored stroke or place a paired reach at the requested site. */
   export function prepareStroke(
-    props: IAutoMovieMotionHumanGesture.IParams &
-      Required<Pick<IAutoMovieMotionHumanGesture.IParams, "hand">>,
+    props: IPalmsTogether | IAutoMovieMotionHumanGesture.IStroke,
   ): IAutoMovieMotionHumanGesture.IStroke {
-    return declareHumanGesture(props);
+    if ("operations" in props) return props;
+    const travel: IAutoMovieMotionHumanPhasesTransport = {
+      type: "transport",
+      reach: {
+        type: "effector",
+        limb: "leftArm",
+        side: "left",
+        target: props.site,
+        effector: { type: "hand", side: "left", surface: "palm" },
+      },
+    };
+    return {
+      clock: {
+        phases: [
+          { name: "prepare", length: travel },
+          { name: "strokeStart", length: 0, still: true },
+          { name: "strokeEnd", length: props.hold, still: true, fixed: true },
+          { name: "retract", length: travel },
+        ],
+      },
+      operations: [AutoMovieMotionHumanReach.meet({
+        contact: "palms", site: props.site,
+        times: { contact: "strokeStart", release: "retract", back: "end" },
+      })],
+    };
   }
 }

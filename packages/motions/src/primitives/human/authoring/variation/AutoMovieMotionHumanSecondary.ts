@@ -1,16 +1,11 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanAffect,
   IAutoMovieMotionHumanBreath,
   IAutoMovieMotionHumanLayerAffect,
   IAutoMovieMotionHumanLayerBreath,
   IAutoMovieMotionHumanPartFollow,
   IAutoMovieMotionHumanPulses,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionLayerCompiler } from "../../../../compiler/AutoMovieMotionLayerCompiler";
-import { AFFECT_DISPLAYS } from "../../../../internal/affect-displays/AFFECT_DISPLAYS";
 
 /**
  * Declares motion that follows from what the body already does: a limp limb
@@ -44,57 +39,18 @@ export namespace AutoMovieMotionHumanSecondary {
    * breath and fades over its recovery. Use {@link affect} for a laugh or a sigh.
    *
    * @param options The resting rate and the bouts of exertion.
-   * @returns The layer of the admitted bouts, or none for a rate that is not
-   *   positive or when no bout is admitted. A bout is refused for a `level`
-   *   outside 0 to 1, a `recovery` that is not positive or an `end` before its
-   *   `start`.
+   * @returns A layer validated when the performer is prepared.
    */
   export function breath(
     options: IAutoMovieMotionHumanBreath.IOptions = {},
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanLayerBreath,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanLayerBreath | null
-  > {
-    return AutoMovieMotionLayerCompiler.breath(options);
+  ): IAutoMovieMotionHumanLayerBreath {
+    return { type: "breath", ...options };
   }
 
-  /**
-   * Declare shown affect over everything a performer does: laughing, sighing,
-   * yawning, coughing, sneezing, shivering, sobbing, weeping or gasping.
-   *
-   * Give it as a performer's layer. A hand on a contact stays there.
-   *
-   * @param displays The displays, in any order. Overlapping ones add.
-   * @returns The layer of the admitted displays, or none when every display is
-   *   refused. A display is refused for a duration that is not positive or an
-   *   amplitude that is not finite.
-   */
+  /** Compose the authored pulse trains, including their durations and amplitudes. */
   export function affect(
-    displays: readonly IAutoMovieMotionHumanAffect.IDisplay[],
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanLayerAffect,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanLayerAffect | null
-  > {
-    return AutoMovieMotionLayerCompiler.affect({
-      type: "affect",
-      displays: displays.map(
-        ({
-          kind,
-          time,
-          duration = AFFECT_DISPLAYS[kind].duration,
-          amplitude = 1,
-          seed,
-        }: IAutoMovieMotionHumanAffect.IDisplay): IAutoMovieMotionHumanPulses => ({
-          name: kind,
-          time,
-          duration,
-          amplitude,
-          ...(seed === undefined ? {} : { seed }),
-          pulses: AFFECT_DISPLAYS[kind].pulses,
-        }),
-      ),
-    });
+    displays: readonly IAutoMovieMotionHumanPulses[],
+  ): IAutoMovieMotionHumanLayerAffect {
+    return { type: "affect", displays };
   }
 }

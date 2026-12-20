@@ -1,12 +1,8 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.swipeTouchscreen
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdThe fingertip travels between authored shares of the named screen and withdraws.
 
-Motion template. Returns the prepared screen swipe from src/internal/everyday/everydaySwipeTouchscreen.ts#everydaySwipeTouchscreen for the fixed screen, endpoints and approach, duration and withdrawal, using the cited 0.2851 s default when absent.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-AutoMovieMotionHumanEveryday.swipeTouchscreen delegates to everydaySwipeTouchscreen, which emits the index-pad touch window, stroke and release declarations; the Motion compiler solves the reach and path.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanEveryday.swipeTouchscreen binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

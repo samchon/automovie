@@ -1,49 +1,103 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBrace,
-  IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanEffectorBack,
   IAutoMovieMotionHumanEffectorForearm,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanHeadTilt,
-  IAutoMovieMotionHumanKneel,
   IAutoMovieMotionHumanLook,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPartEntered,
   IAutoMovieMotionHumanShiftStandingWeight,
-  IAutoMovieMotionHumanSit,
   IAutoMovieMotionHumanStand,
   IAutoMovieMotionHumanSwipeTouchscreen,
-  IAutoMovieMotionHumanTouch,
+  IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanTypeText,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { ATTENDED_FIELD } from "../../../internal/everyday/ATTENDED_FIELD";
-import { HUMAN_GAZE_SHARES } from "../../../internal/gaze/HUMAN_GAZE_SHARES";
-import { everydayBrace } from "../../../internal/everyday/everydayBrace";
-import { everydayCrouch } from "../../../internal/everyday/everydayCrouch";
-import { everydayGesture } from "../../../internal/everyday/everydayGesture";
-import { everydayHeadTilt } from "../../../internal/everyday/everydayHeadTilt";
-import { everydayKneel } from "../../../internal/everyday/everydayKneel";
-import { everydayLeanOn } from "../../../internal/everyday/everydayLeanOn";
-import { everydayLook } from "../../../internal/everyday/everydayLook";
-import { everydayPointAt } from "../../../internal/everyday/everydayPointAt";
-import { everydaySeatedHold } from "../../../internal/everyday/everydaySeatedHold";
-import { everydayShiftStandingWeight } from "../../../internal/everyday/everydayShiftStandingWeight";
-import { everydaySit } from "../../../internal/everyday/everydaySit";
-import { everydayStand } from "../../../internal/everyday/everydayStand";
-import { everydaySwipeTouchscreen } from "../../../internal/everyday/everydaySwipeTouchscreen";
-import { everydayTypeText } from "../../../internal/everyday/everydayTypeText";
-import { AutoMovieMotionHumanTouch } from "../../interaction/touch/AutoMovieMotionHumanTouch";
+import { AutoMovieMotionHumanGesture } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/**
- * Everyday action templates for stance, seated posture, gestures and tasks.
- */
+/** Daily actions with an explicit support and one clock for the whole action. */
 export namespace AutoMovieMotionHumanEveryday {
-  /** A seated response with fixed action seconds, preserving the entered seat. */
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  function action(
+    name: string,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    support: IAutoMovieMotionHumanOperand | IAutoMovieMotionHumanPartEntered,
+    layers: readonly IAutoMovieMotionHumanOperand[],
+    policy: IPlay["law"]["policy"],
+  ): IPlay {
+    return {
+      name,
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: support.type === "entered" ? support : { type: "input", operation: support.type, name: "support" },
+        parts: [{ type: "inputs", name: "layers", over: ["base"] }],
+        policy,
+      },
+      binding: {
+        timing,
+        ...(support.type === "entered" ? {} : { operands: { support } }),
+        groups: { layers },
+      },
+    };
+  }
+
+  /** Hold the entered footing for the given seconds. Sway is measured in metres. */
+  export function stand(
+    props: IAutoMovieMotionHumanStand.IParams & { hold: number; settle?: number },
+  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+    const { hold, settle, on, sway } = props;
+    return {
+      name: "stand",
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "input", operation: "stand", name: "stance" },
+        parts: [],
+        policy: {
+          yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm", "trunkTurn"],
+          interrupts: { any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }] },
+        },
+      },
+      binding: {
+        timing: {
+          phases: settle === undefined
+            ? [{ name: "settled", length: hold, fixed: true }]
+            : [
+                { name: "settling", length: settle, fixed: true, event: false },
+                { name: "settled", length: { type: "at", time: hold } },
+              ],
+        },
+        operands: {
+          stance: AutoMovieMotionHumanBase.stand({
+            ...(on === undefined ? {} : { on: on.prop }),
+            ...(sway === undefined ? {} : { sway }),
+          }),
+        },
+      },
+    };
+  }
+
+  /** Seat contact, settling and any leg crossing share the support clock. */
+  export function sit(props: Parameters<typeof AutoMovieMotionHumanBase.prepareSeating>[0]): IPlay {
+    const { clock, operation } = AutoMovieMotionHumanBase.prepareSeating(props);
+    return action("sit", clock, operation, [], { decisive: "seatContact" });
+  }
+
+  /** Descend onto the specified knees and keep or reverse the stance. */
+  export function kneel(props: Parameters<typeof AutoMovieMotionHumanBase.prepareKneelTransition>[0]): IPlay {
+    const { clock, operation } = AutoMovieMotionHumanBase.prepareKneelTransition(props);
+    return action("kneel", clock, operation, [], {});
+  }
+
   export interface ISeatedHold {
     /** Seconds to turn, hold the pose and return to entry. */
     rise: number;
@@ -57,64 +111,24 @@ export namespace AutoMovieMotionHumanEveryday {
     gaze?: IAutoMovieMotionFrameTarget;
   }
 
-  /**
-   * Keep the seated support through a turn, pause at `settled` and return at `relax`.
-   * With no turn, tilt or gaze the entered pose holds. A non-seated entry refuses.
-   * @mechanics delegated
-   */
-  export function seatedHold(
-    context: IAutoMovieMotionHumanActionContext<ISeatedHold>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydaySeatedHold(context);
+  /** Share one turn and return between the trunk, gaze and head tilt. */
+  export function seatedHold(props: ISeatedHold): IPlay {
+    const { rise, hold, fall, yaw, gaze, tilt } = props;
+    const layers: IAutoMovieMotionHumanOperand[] = [];
+    const window = { start: "start", end: "end", rise, fall };
+    if (yaw !== undefined)
+      layers.push({ type: "trunkTurn", props: { ...window, by: { type: "yaw", degrees: yaw } } });
+    if (gaze !== undefined)
+      layers.push({ type: "lookAt", props: { ...window, target: gaze, recruit: "head" } });
+    if (tilt !== undefined)
+      layers.push({ type: "lookTilt", props: { ...window, roll: tilt } });
+    return action("seatedHold", { phases: [
+      { name: "turn", length: rise, fixed: true, event: false },
+      { name: "settled", length: hold, fixed: true, event: gaze === undefined },
+      { name: "relax", length: fall, fixed: true },
+    ] }, AutoMovieMotionHumanBase.requireStationarySeatAndFeet(), layers, { decisive: "settled" });
   }
 
-  /** The open palm pats a surface at the requested site. */
-  export type IPatSurface = Pick<IAutoMovieMotionHumanTouch.IParams, "target" | "hand" | "count" | "hold" | "manner">;
-
-  /**
-   * Pat a reachable surface, keeping the entered base. The touch law owns the
-   * palm's approach, repeated contacts and release at `relax` (Jung et al. 2017).
-   * @mechanics delegated
-   */
-  export function patSurface(
-    context: IAutoMovieMotionHumanActionContext<IPatSurface>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return AutoMovieMotionHumanTouch.touch({
-      ...context,
-      params: { ...context.params, kind: "pat", effector: "palm" },
-    });
-  }
-
-  /**
-   * Look toward a target behind one shoulder with the eyes, head and trunk.
-   * The orienting response supplies the cue delay and the `settled` event.
-   * @mechanics delegated
-   */
-  export function overShoulderGlance(
-    context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanLook.IParams, "recruit">>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydayLook(
-      {
-        ...context,
-        params: { ...context.params, recruit: "trunk" },
-      },
-      HUMAN_GAZE_SHARES.eyes + HUMAN_GAZE_SHARES.head + HUMAN_GAZE_SHARES.trunk,
-    );
-  }
-
-  /** An environmental support and the timing of a standing lean onto it. */
   export interface ILeanOn {
     /** The back for a wall behind the performer or a forearm for a counter or rail. */
     effector:
@@ -137,68 +151,47 @@ export namespace AutoMovieMotionHumanEveryday {
     recovery: number;
   }
 
-  /**
-   * Leans on a wall, counter or rail before returning to the entry stance.
-   *
-   * The soles stay on their entry plants. At `contact`, the upper back meets
-   * a wall behind the body or the forearm meets a counter or rail ahead. At
-   * `release`, the upper body leaves the support. A cut to `stand` opens when
-   * recovery ends. The caller supplies the inclination and timing for the staged
-   * action.
-   *
-   * @param context The standing performer, contact frame, tilt and phase lengths.
-   * @returns The lean with its bearing window and standing exit.
-   * @mechanics delegated
-   */
-  export function leanOn(
-    context: IAutoMovieMotionHumanActionContext<ILeanOn>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydayLeanOn(context);
+  /** Bear on the named back or forearm contact and release it over planted feet. */
+  export function leanOn(props: ILeanOn): IPlay {
+    const { effector, angle, target, approach, hold, recovery } = props;
+    const upright = { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} };
+    const lean = { ...upright, pitch: effector.type === "back" ? -angle : angle };
+    return action("leanOn", { phases: [
+      { name: "approach", length: approach, fixed: true, event: false },
+      { name: "contact", length: hold, fixed: true, still: true },
+      { name: "release", length: recovery, fixed: true },
+    ] }, AutoMovieMotionHumanBase.support({
+      contacts: [
+        { effector: { type: "foot", side: "left" } },
+        { effector: { type: "foot", side: "right" } },
+        { effector, target, start: "contact", end: "release" },
+      ],
+      keys: [
+        { time: "start", posture: upright, stop: true },
+        { time: "contact", posture: lean, stop: true },
+        { time: "release", posture: lean, stop: true },
+        { time: "end", posture: upright, stop: true },
+      ],
+      balance: "static", ends: "standing",
+    }), [], {
+      decisive: "contact",
+      interrupts: { stand: [{ window: { start: 1, end: 1 }, kind: "inertialize", entry: 0 }] },
+    });
   }
 
-  /**
-   * Set a lowered, staggered stance with the palms raised toward an expected force.
-   *
-   * The rear foot lands at `set`, 0.5 seconds after the start, and the stance
-   * holds for the remainder of the action. The force comes from `target` or
-   * from straight ahead.
-   *
-   * @param context The performer, force source, kind of brace and total duration.
-   * @returns The prepared brace with its `set` event and foot contacts, or the usable motion and findings from an inadmissible entry or balance request.
-   * @mechanics delegated
-   */
+  /** Set for a contact at a specified second of the hold. */
   export function brace(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBrace.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydayBrace(context);
+    props: IAutoMovieMotionHumanBrace.IParams & { hold: number; prepare: number },
+  ): IPlay {
+    const { hold, prepare, kind, ...anticipation } = props;
+    return action("brace", { phases: [
+      { name: "prepare", length: prepare, fixed: true, event: false },
+      { name: "set", length: { type: "at", time: hold } },
+    ] }, AutoMovieMotionHumanBase.brace({
+      time: "set", ...(kind === undefined ? {} : { kind }),
+    }, anticipation), [], { decisive: "set" });
   }
 
-  /**
-   * Lower onto the requested knee support, hold, and rise if requested.
-   *
-   * @param context The performer, support, kneeling style and hold.
-   * @returns The kneel and its settling events, or entry, support or hold findings.
-   * @mechanics delegated
-   */
-  export function kneel(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydayKneel(context);
-  }
-
-  /** A timed pointing phrase with a free hand and a live target frame. */
   export interface IPointAt {
     /** The free hand that points. */
     side: AutoMovieHumanSide;
@@ -219,94 +212,34 @@ export namespace AutoMovieMotionHumanEveryday {
     recovery: number;
   }
 
-  /**
-   * Point at a target and return the arm to entry.
-   *
-   * `point` marks the aim and is decisive. The index finger follows the target
-   * while the aim is active. `relax` marks the return and opens the exit cut.
-   * The target and cue times stay fixed across skill and seed.
-   *
-   * @param context The performer, free hand, target frame and cue lengths.
-   * @returns The pointing phrase.
-   * @mechanics delegated
-   */
-  export function pointAt(
-    context: IAutoMovieMotionHumanActionContext<IPointAt>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydayPointAt(context);
+  /** Reach toward the target and return to the entered pose. */
+  export function pointAt({ side, target, approach, recovery }: IPointAt): IPlay {
+    return action("pointAt", { phases: [
+      { name: "approach", length: approach, fixed: true, event: false },
+      { name: "point", length: recovery, fixed: true, event: false },
+    ] }, AutoMovieMotionHumanBase.entered(), [{
+      type: "reachPoint", props: { side, target, times: { point: "point", relax: "end" } },
+    }], { decisive: "point" });
   }
 
-  /**
-   * Prepare a gesture on the entry support or over a carrier.
-   *
-   * During active locomotion or sport stances, layer this via
-   * `AutoMovieMotionHumanChain.over` on a yielding carrier (`walk`, `run`) so
-   * the performer gestures without stopping upright.
-   *
-   * `strokeStart` and `strokeEnd` bound the meaningful movement. The hold
-   * begins at `strokeEnd` and lasts until `retract`.
-   * The carrier continues to write the channels the gesture leaves free.
-   *
-   * @param context The performer, gesture kind, effort and optional target.
-   * @returns The prepared gesture and its named stroke boundaries.
-   * @mechanics delegated
-   */
+  /** Place the gesture on the entry posture or on a yielding carrier. */
   export function gesture(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGesture.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydayGesture(context);
+    props: AutoMovieMotionHumanGesture.IPalmsTogether | IAutoMovieMotionHumanGesture.IStroke,
+  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+    const stroke = AutoMovieMotionHumanGesture.prepareStroke(props);
+    return {
+      name: "gesture",
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "stroke", over: ["base"] }],
+        policy: { family: "gesture", decisive: "strokeStart" },
+      },
+      binding: { timing: stroke.clock, groups: { stroke: stroke.operations } },
+    };
   }
 
-  /**
-   * Sit on the declared seat and hold the resulting posture.
-   *
-   * The seat takes the body at `seatContact`, the decisive event. `seated` marks
-   * the posture reached.
-   *
-   * @param context The performer, seat, requested back, legs and hold.
-   * @returns The prepared sit, ending on the seated base.
-   * @mechanics delegated
-   */
-  export function sit(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydaySit(context);
-  }
-
-  /**
-   * Type the text with both hands from the entry posture.
-   *
-   * The keyboard's `homeRow` places the keys. The performer keeps the entry
-   * supports. `press1` onward follow the performer's skill. `pauseAfter` extends
-   * the gap after its key.
-   *
-   * @param context The performer, keyboard, text and optional pause.
-   * @returns The prepared typing posture, supports and key events.
-   * @mechanics delegated
-   */
-  export function typeText(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTypeText.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydayTypeText(context);
-  }
-
-  /** A fixed screen swipe with explicitly staged approach and withdrawal. */
   export interface ISwipeTouchscreen extends IAutoMovieMotionHumanSwipeTouchscreen {
     /** Seconds from the entered hand pose to the glass. */
     approach: number;
@@ -315,220 +248,174 @@ export namespace AutoMovieMotionHumanEveryday {
     withdraw: number;
   }
 
-  /**
-   * Reach a fixed screen, swipe along its local X axis and withdraw.
-   *
-   * The free index pad bears without load from `touchIn` through `touchOut`.
-   * The performer retains the entry stance. All three intervals use authored
-   * seconds. With no `duration`, the stroke takes the measured mean 0.2851 s.
-   * A cut can leave once `withdrawn` has returned the hand to its entry pose.
-   *
-   * @param context The performer, screen, endpoints and three phase durations.
-   * @returns The swipe with its touch window and recovery cut.
-   * @see https://doi.org/10.1080/00140139.2017.1313457
-   * @mechanics delegated
-   */
+  /** Touch a named screen at the authored fractions, then withdraw. */
   export function swipeTouchscreen(
-    context: IAutoMovieMotionHumanActionContext<ISwipeTouchscreen>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydaySwipeTouchscreen(context);
+    props: ISwipeTouchscreen & { hand: AutoMovieHumanSide; duration: number },
+  ): IPlay {
+    const { prop, screen, from, to, hand, duration, approach, withdraw } = props;
+    return action("swipeTouchscreen", { phases: [
+      { name: "approach", length: approach, fixed: true, event: false },
+      { name: "touchIn", length: duration, fixed: true },
+      { name: "touchOut", length: withdraw, fixed: true },
+      { name: "withdrawn", length: 0 },
+    ] }, AutoMovieMotionHumanBase.entered(), [{
+      type: "traceSwipe",
+      props: {
+        at: ["touchIn", "touchOut"], travel: ["approach", "withdrawn"], side: hand,
+        screen: { type: "site", entity: prop, site: screen }, from, to,
+      },
+    }], { decisive: "touchIn" });
   }
 
-  /**
-   * Stand quietly for `hold` seconds (1.5 when absent): both feet planted
-   * where the entry left them (or landed beside each other from the air), the
-   * pelvis settling over them in up to 0.5 s, the free arms hanging relaxed
-   * and the body swaying a few millimetres. Existing held props stay in grip.
-   *
-   * Use it for an upright, relaxed neutral pause (conversation, waiting, idle
-   * beats) with free arms hanging naturally at the sides. It is NOT an active
-   * athletic sport or combat stance: during live court play, never insert bare
-   * `stand` between active beats or hold off-ball players in `stand` — use
-   * `AutoMovieMotionHumanCourt.ready`, `AutoMovieMotionHumanCourt.guard`, or
-   * `AutoMovieMotionHumanCourt.boxOut` (`relax: 0`) instead. To stand while
-   * doing something with the arms or head, give that action directly: it is
-   * performed on a standing base already.
-   *
-   * `hold` stays fixed at any skill or pace. `sway` is the RMS displacement in
-   * metres along each horizontal axis: 3 mm at elite skill up to 4.8 mm at
-   * novice skill when absent, zero for stillness. The seed changes the sway
-   * path while keeping the entry, end and plants exact. `on.prop` names the
-   * moving support; when absent the feet keep their entry supports. The sway
-   * follows quiet-standing measurements from Prieto et al. (1996) and
-   * skill-dependent balance from Perrin et al. (2002).
-   *
-   * Events: `settled` once the pelvis has settled over the feet.
-   *
-   * @example
-   *   AutoMovieMotionHumanChain.subject("anna")
-   *     .walk({ to: { x: 0, y: 0, z: 2 } })
-   *     .stand({ hold: 2 });
-   * @param context The occurrence, with the hold, sway and support bound.
-   * @returns The stand.
-   * @mechanics delegated
-   */
-  export function stand(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydayStand(context);
+  /** Use the compiler's key passage for both the hands and the typing clock. */
+  export function typeText(props: IAutoMovieMotionHumanTypeText.IParams): IPlay {
+    const keys = AutoMovieMotionHumanHand.type({ ...props, start: "start" });
+    return {
+      name: "typeText",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: AutoMovieMotionHumanBase.entered(),
+        parts: [{ type: "input", operation: keys.type, name: "keys", over: ["base"] }],
+        policy: {},
+      },
+      binding: {
+        operands: { keys },
+        timing: {
+          phases: [{
+            name: "typing", fixed: true, event: false,
+            length: { type: "operation", operation: { type: "input", name: "keys" } },
+          }],
+          names: { end: "relax" },
+        },
+      },
+    };
   }
 
-  /**
-   * Tilt the head toward one shoulder, hold, and return, over the entry
-   * posture or a carrier that yields its head.
-   *
-   * One lateral roll peaks at `stroke`, holds, and returns from `relax`: rise,
-   * hold and return take equal thirds of the duration, 0.9 s when absent.
-   * Hadar, Steiner and Clifford Rose (1985, J Nonverbal Behav 9:214) observed
-   * single-direction head movements during conversational listening. The 20
-   * degree cap and the 0.9 s phrase are provisional, missing the amplitude and
-   * duration of a listener's lateral head tilt. The 0.6 s minimum leaves 0.2 s
-   * for the carrier's fade at each end. Without a duration, manner may vary
-   * the hold.
-   *
-   * Events: `ready`, `strokeStart`, `stroke` and `relax`.
-   *
-   * @see https://doi.org/10.1007/BF00986881
-   * @param context The occurrence, with the roll, duration and manner bound.
-   * @returns The prepared tilt.
-   * @mechanics delegated
-   */
-  export function headTilt(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeadTilt>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydayHeadTilt(context);
+  /** Tilt, hold and return in three equal parts of the authored duration. */
+  export function headTilt(props: IAutoMovieMotionHumanHeadTilt & { duration: number }): IPlay {
+    const third: IAutoMovieMotionHumanPhases.Length = { type: "part", of: props.duration, share: 1 / 3 };
+    return action("headTilt", {
+      phases: [
+        { name: "strokeStart", length: third, fixed: true },
+        { name: "stroke", length: third, still: true },
+        { name: "strokeEnd", length: third, fixed: true },
+      ],
+      names: { start: "ready", strokeEnd: "relax" },
+      ...(props.manner === undefined ? {} : { manner: props.manner }),
+    }, AutoMovieMotionHumanBase.entered(), [{
+      type: "lookTilt",
+      props: {
+        start: "start", end: "end", rise: { start: "start", end: "stroke" },
+        fall: { start: "strokeEnd", end: "end" }, roll: props.degrees, toward: "right",
+      },
+    }], { decisive: "stroke" });
   }
 
-  /**
-   * Turn the eyes, head and trunk to a target, at once or, when cued by
-   * something seen or heard, after the performer's reaction time: the
-   * orienting response of a bystander.
-   *
-   * The feet stay where they are (a stand, or the carried body under an
-   * overlay), and the gaze is `AutoMovieMotionHumanLook.at`: eyes, head and
-   * trunk recruited in that order, the target tracked while the look lasts.
-   * During active locomotion or sports play, layer this over `walk`, `run`, or
-   * `AutoMovieMotionHumanCourt.ready` via `AutoMovieMotionHumanChain.over` so
-   * the performer tracks a ball or teammate without dropping into upright idle
-   * standing; use it standalone only when gaze is the whole performance or must
-   * turn the trunk in place.
-   *
-   * A cue delays the shift by a simple reaction to its sense (`seen` by sight,
-   * `signal` by hearing). The turn lasts as long as the slowest part takes. The
-   * look then holds the performer's draw of about two fixations, 0.6 s
-   * (Henderson 2003, Trends Cogn Sci 7:498), unless the author states the
-   * duration. State one that covers the wait and the turn.
-   *
-   * Events: `gazeOn` when the eyes reach the target and `settled` when the
-   * head and trunk end their turn (both `AutoMovieMotionHumanLook.at`'s).
-   *
-   * @param context The occurrence, with the target, recruit, cue and duration
-   *   bound.
-   * @returns The prepared look.
-   * @mechanics delegated
-   */
-  export function look(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLook.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydayLook(context, ATTENDED_FIELD);
+  /** The visible field and which segments turn are authored with the target. */
+  export type ILook = Omit<IAutoMovieMotionHumanLook.IAt<string>, "phases" | "start" | "end" | "rise" | "fall"> &
+    { rise: number; hold: number; fall: number };
+
+  /** Turn to the target and return over the entered support. */
+  export function look(props: ILook): IPlay {
+    // Binocular field on either side, Strasburger et al. (2011), J Vis 11(5):13.
+    return gaze("look", props.cue === undefined ? { field: 60, ...props } : props);
   }
 
-  /**
-   * Shift the weight sideways with both feet planted: the hips travel `by`
-   * metres toward the performer's left (negative, the right) with the trunk
-   * upright, hold, and return when a return time is given.
-   *
-   * A force-plate study of prolonged standing observed spontaneous lateral
-   * shifts with both feet on the ground (https://stacks.cdc.gov/view/cdc/224979);
-   * centre-of-pressure shifts (https://pubmed.ncbi.nlm.nih.gov/9924098/)
-   * reflect the force distribution. With no duration the transfer takes the
-   * performer's draw of about 0.8 s (provisional).
-   *
-   * Cases: a held shift (`hold` alone) and a shift and return (`hold` and
-   * `returnDuration`).
-   *
-   * Events: `shifted` when the hips arrive, and on a return `release` when
-   * they leave and `returned` at the end.
-   *
-   * @param context The occurrence, with the distance and timing bound.
-   * @returns The prepared shift.
-   * @mechanics delegated
-   */
+  /** Include trunk rotation for a target behind the shoulder. */
+  export function overShoulderGlance(props: Omit<ILook, "recruit">): IPlay {
+    return gaze("overShoulderGlance", { ...props, recruit: "trunk" });
+  }
+
+  function gaze(name: string, { hold, ...props }: ILook): IPlay {
+    return action(name, { phases: [
+      { name: "turn", length: props.rise, fixed: true, event: false },
+      { name: "dwell", length: hold, fixed: true, still: true },
+      { name: "relax", length: props.fall, fixed: true },
+    ] }, AutoMovieMotionHumanBase.entered(), [{
+      type: "lookAt", props: { ...props, start: "start", end: "end" },
+    }], { family: "look", decisive: "settled" });
+  }
+
+  /** Shift laterally on both feet. Omit the return to end on the shifted side. */
   export function shiftStandingWeight(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanShiftStandingWeight>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydayShiftStandingWeight(context);
+    props: IAutoMovieMotionHumanShiftStandingWeight & { duration: number; hold: number },
+  ): IPlay {
+    const { by, duration, hold, returnDuration } = props;
+    return action("shiftStandingWeight", {
+      phases: [
+        { name: "transfer", length: duration, fixed: true },
+        { name: "shifted", length: hold, still: true },
+        ...(returnDuration === undefined ? [] : [{ name: "release", length: returnDuration, fixed: true }]),
+      ],
+      ...(returnDuration === undefined ? {} : { names: { end: "returned" } }),
+    }, AutoMovieMotionHumanBase.stand(), [{
+      type: "trunkLean",
+      props: {
+        toward: { type: "heading", azimuth: 90 }, shift: by, start: "start", end: "end",
+        rise: { start: "start", end: "shifted" },
+        fall: returnDuration === undefined ? 0 : { start: "release", end: "end" },
+      },
+    }], { decisive: "shifted" });
   }
 
-  /**
-   * Crouch or squat in place: the hips sink over the planted feet to the knee
-   * flexion the depth names, the trunk inclines over the feet, the palms bear
-   * on the thighs above the knees, the body holds, then stands again.
-   *
-   * This template models a deep resting or exercise squat with hands bearing
-   * on the thighs and an upright return. For an active athletic court ready
-   * crouch with free raised hands and no upright attention-pose return, use
-   * `AutoMovieMotionHumanCourt.ready` (or `AutoMovieMotionHumanCourt.boxOut`
-   * with `relax: 0`).
-   *
-   * The depth is a knee flexion, so one depth fits every body: `partial` is
-   * the parallel squat of about 100 degrees (Escamilla 2001, Med Sci Sports
-   * Exerc 33:127), `full` the deep squat at the knee's range end of 150
-   * degrees, inside the 141.6 degrees measured in kneeling (Acker et al. 2011,
-   * J Arthroplasty 26:319) and below the 157 +- 6 degrees of a heels-up squat
-   * (Hemmerich et al. 2006, J Orthop Res 24:770). The legs, the heel's rise
-   * and the joints' order are `AutoMovieMotionHumanTrunk.crouch`'s, which
-   * refuses a full squat with flat heels. The trunk inclines 34.7 degrees in a
-   * partial squat (Kasahara et al. 2024, doi:10.5114/jhk/183066) and 32.9 in a
-   * full one (Endo, Miura and Sakamoto 2020, doi:10.1589/jpts.32.391). The
-   * palms bear on the thighs' fronts above the knees (Kingma, Faber and van
-   * Dieen 2016, J Biomech 49:881) from the lowest pose until the rise.
-   *
-   * The descent takes 1.0 s for a partial squat (half a self-paced repetition,
-   * Hannan and King 2022, Int J Sports Phys Ther 17:1075) and 1.22 s for a
-   * full one, the square root of its greater knee travel (Flash and Hogan
-   * 1985), at a hip height of 0.53 of the 1.753 m reference stature (Winter;
-   * Fryar et al. 2021), scaled by dynamic similarity (Alexander 1984). The
-   * manner times the moving phases; the hold lasts `hold` seconds, 1 when
-   * absent, and the rise as long as the descent.
-   *
-   * Cases: a parallel squat (`depth: "partial"`, heels flat) and a deep squat
-   * (`depth: "full"`, heels up).
-   *
-   * Events: `descend` at the start, `lowest` and `ascend`.
-   *
-   * @param context The occurrence, with the depth, heels, hold and manner
-   *   bound.
-   * @returns The prepared crouch.
-   * @mechanics delegated
-   */
-  export function crouch(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrouch.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydayCrouch(context);
+  /** Bend to a knee angle or hip drop and bear on both thighs during the hold. */
+  export function crouch(props: {
+    depth: IAutoMovieMotionHumanTrunk.Depth;
+    pitch: number;
+    descend: number;
+    hold: number;
+    ascend: number;
+  }): IPlay {
+    const { depth, pitch, descend, hold, ascend } = props;
+    const layers: IAutoMovieMotionHumanOperand[] = [{
+      type: "trunkCrouch",
+      props: {
+        start: "descend", end: "end", depth, pitch,
+        rise: { start: "descend", end: "lowest" }, fall: { start: "ascend", end: "end" },
+      },
+    }];
+    for (const side of ["left", "right"] as const)
+      layers.push({
+        type: "bearingBear",
+        props: {
+          effector: { type: "hand", side, surface: "palm" },
+          target: { type: "place", name: "aboveKnee", side }, start: "lowest", end: "ascend",
+        },
+      });
+    return action("crouch", { phases: [
+      { name: "descend", length: descend },
+      { name: "lowest", length: hold, still: true },
+      { name: "ascend", length: ascend },
+    ] }, AutoMovieMotionHumanBase.stand(), layers, { decisive: "lowest" });
+  }
+
+  export interface IPatSurface {
+    hand: AutoMovieHumanSide;
+    above: IAutoMovieMotionFrameTarget;
+    target: IAutoMovieMotionFrameTarget;
+    count: number;
+    cycleSeconds: number;
+    hold: number;
+  }
+
+  /** Repeat a palm stroke from the clearance frame to the contact and back. */
+  export function patSurface(props: IPatSurface): IPlay {
+    const { hand, above, target, count, cycleSeconds, hold } = props;
+    const effector = { type: "hand", side: hand, surface: "palm" } as const;
+    const pat: IAutoMovieMotionHumanOperand = {
+      type: "of",
+      props: {
+        start: "start", end: "rest", count, cycleSeconds,
+        stroke: {
+          type: "between",
+          from: { effector, target: above, align: "frame" },
+          to: { effector, target, align: "contact" },
+        },
+      },
+    };
+    return action("patSurface", { phases: [
+      { name: "pat", length: { type: "operation", operation: pat }, fixed: true },
+      { name: "rest", length: hold, still: true },
+    ] }, AutoMovieMotionHumanBase.entered(), [pat], {});
   }
 }
