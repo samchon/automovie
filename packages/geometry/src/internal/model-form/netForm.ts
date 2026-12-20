@@ -18,13 +18,16 @@ export function netForm(shape: IAutoMovieModelShapeNet): IModelForm {
   const mesh: IAutoMovieMeshTarget = emptyMeshTarget();
   if ("corners" in shape) {
     const { corners, pitch } = shape;
-    if (corners.length !== 4 || !(pitch > 0)) throw new RangeError("Supply four corners and positive pitch");
+    if (corners.length !== 4 || !(pitch > 0 && Number.isFinite(pitch)))
+      throw new RangeError("Supply four corners and finite positive pitch");
     const [a, b, c, d] = [corners[0]!, corners[1]!, corners[2]!, corners[3]!] as const;
     const sign = Math.sign(planarCross(a, b, c));
     if (!sign || corners.some((p, i) => sign * planarCross(p, corners[(i + 1) % 4]!, corners[(i + 2) % 4]!) <= 0))
       throw new RangeError("The four net corners must enclose a convex panel");
     const columns = Math.ceil(Math.max(edge(a, b), edge(d, c)) / pitch);
     const rows = Math.ceil(Math.max(edge(a, d), edge(b, c)) / pitch);
+    if (!(columns > 0 && rows > 0 && Number.isSafeInteger(columns) && Number.isSafeInteger(rows)))
+      throw new RangeError("The net pitch must give representable positive interval counts");
     capacity(columns + rows + 2, 0);
     for (let i = 0; i <= columns; ++i) draw(lerp(a, b, i / columns), lerp(d, c, i / columns), true);
     for (let i = 0; i <= rows; ++i) draw(lerp(a, d, i / rows), lerp(b, c, i / rows), false);

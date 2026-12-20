@@ -1,6 +1,8 @@
 import type { IAutoMovieModelShapeNet, IAutoMovieProfilePoint } from "@automovie/interface";
 
+import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { planarCross } from "../planar-intersection/planarCross";
+import { planarRingFailure } from "../planar-region/planarRingFailure";
 import { ellipseAxes } from "./ellipseAxes";
 import { outlinePoints } from "./outlinePoints";
 import { planarCuts } from "./planarCuts";
@@ -34,8 +36,9 @@ export function netBed(
     throw new RangeError("A curved string bed requires one complete ellipse");
   const points = outlinePoints(outline);
   const n = points.length;
-  if (n < 3) throw new RangeError("A string bed requires three or more outline points");
-  const winding = Math.sign(planarCross(points[0]!, points[1]!, points[2]!));
+  const failure = planarRingFailure(points, "String bed");
+  if (failure) throw new RangeError(failure);
+  const winding = Math.sign(measureDoubledPlanarArea(points));
   if (!winding || points.some((a, i) => winding * planarCross(a, points[(i + 1) % n]!, points[(i + 2) % n]!) < 0))
     throw new RangeError("A string bed requires a convex opening");
   for (const column of [true, false]) {

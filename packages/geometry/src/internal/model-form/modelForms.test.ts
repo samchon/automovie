@@ -88,6 +88,27 @@ test("a string bed reaches the analytic ellipse and descends into both seats", (
   assert.equal(positions.length, (6 * 3 + 8) * 18);
 });
 
+test("collinear boundary samples do not select winding or conceal a crossed string bed", (): void => {
+  const bed = { type: "net", columns: 1, rows: 1, width: 0.02, depth: 0.01 } as const;
+  const outline = [{ x: -1, y: -1 }, { x: 0, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }];
+  const expected = build({ ...bed, outline });
+  for (let i = 0; i < outline.length; ++i) {
+    const loop = [...outline.slice(i), ...outline.slice(0, i)];
+    assert.deepEqual(build({ ...bed, outline: loop }), expected);
+    assert.deepEqual(build({ ...bed, outline: loop.reverse() }), expected);
+  }
+  const star = [{ x: 0, y: 3 }, { x: 2, y: -3 }, { x: -3, y: 1 }, { x: 3, y: 1 }, { x: -2, y: -3 }];
+  assert.ok(!modelForms({ shape: { ...bed, outline: star }, physical: false }).success);
+});
+
+test("net pitch must allow a positive representable number of intervals before interpolation", (): void => {
+  for (const pitch of [Infinity, Number.MAX_VALUE, Number.MIN_VALUE]) {
+    const shape = { type: "net", pitch, width: 0.01, depth: 0.02,
+      corners: [{ x: 0, y: 0 }, { x: 1e-20, y: 0 }, { x: 1e-20, y: 1 }, { x: 0, y: 1 }] } as const;
+    assert.ok(!modelForms({ shape, physical: false }).success);
+  }
+});
+
 test("net pitch bounds both opposite edges and includes the four edge strings", (): void => {
   const [form] = build({ type: "net", pitch: 0.5, width: 0.01, depth: 0.02, lap: 0.03,
     corners: [{ x: 0, y: 0 }, { x: -1, y: 0 }, { x: -1, y: 2 }, { x: 0, y: 1 }] });
