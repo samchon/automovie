@@ -11,6 +11,7 @@ export interface IEnvironmentBuilder {
   readonly rooms: Map<string, IAutoMovieVector3[][]>;
   readonly landings: Map<string, string>;
   readonly footprints: Map<string, IAutoMovieVector3[][]>;
+  modelSites(model: IEnvironmentInput.IModel): ReadonlyMap<string, IAutoMovieRigidTransform>;
   sites(path: IAutoMovieEnvironmentAnchor["path"], frame: IAutoMovieRigidTransform, model: IEnvironmentInput.IModel): void;
   qualify(path: IAutoMovieEnvironmentAnchor["path"]): string;
   anchor(path: IAutoMovieEnvironmentAnchor["path"]): IAutoMovieRigidTransform;

@@ -51,7 +51,8 @@ export function environmentLayout(
     portals: [], links: [], buildings: [], mounts: [], clearances: [],
   };
   const root: Frame = source.frame ?? environmentFrame();
-  const builder: IEnvironmentBuilder = { state, qualify, anchor, publish, lookup, space, built, place, sites,
+  const siteFrames = new Map<IEnvironmentInput.IModel, Map<string, Frame>>();
+  const builder: IEnvironmentBuilder = { state, qualify, anchor, publish, lookup, space, built, place, sites, modelSites,
     rooms: new Map(), landings: new Map(), footprints: new Map() };
   check(root);
   for (const data of source.entries) {
@@ -253,6 +254,8 @@ export function environmentLayout(
   }
 
   function modelSites(model: IEnvironmentInput.IModel): Map<string, Frame> {
+    const known = siteFrames.get(model);
+    if (known) return known;
     const joints = new Map<string, Frame>();
     for (const joint of model.joints) {
       const own: Frame = { position: joint.rest.translation, rotation: joint.rest.rotation };
@@ -260,6 +263,7 @@ export function environmentLayout(
     }
     for (const site of model.scene.affordances ?? [])
       joints.set(site.id, { position: site.frame.translation, rotation: site.frame.rotation });
+    siteFrames.set(model, joints);
     return joints;
   }
 

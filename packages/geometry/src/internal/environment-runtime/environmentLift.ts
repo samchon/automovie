@@ -64,6 +64,15 @@ export function environmentLift(
   if (body.stops.length < 2 || !body.stops.some((s) => s.id === rest.stop)) fail(["rest", "stop"], "Name one of at least two stops");
   const stops: IAutoMovieEnvironmentFixture.IStop[] = [];
   const emit: (() => void)[] = [];
+  const button = call && prepareButton(call);
+
+  function prepareButton(spec: NonNullable<typeof call>) {
+    const plate = lookup(id, spec.model);
+    if (!shaft && spec.x === undefined) fail(["call", "x"], "State a horizontal call-plate offset");
+    const press = builder.modelSites(plate).get(spec.press);
+    if (!press) throw new EnvironmentFault([...field, "call", "press"], "Missing press site");
+    return { plate, press, px: spec.x ?? (span + fill.width) / 4, py: environmentDimension(plate.publication, spec.y) };
+  }
   const rows = body.stops.map(({ id: name, at }) => {
     const target = at.type === "anchor" ? relative(builder.anchor(at.anchor)) : environmentFrame({ x: 0, y: at.height, z: 0 });
     const { x, y, z } = target.position;
@@ -91,16 +100,10 @@ export function environmentLift(
     state.fixtures.set(JSON.stringify(doorPath), { id: portal.id, kind: "opening", entryId: qualify([...key, "doors"]),
       frame: door, jointIds: body.doors.joints ?? [], stops: [] });
     emit.push(() => builder.place([...key, "doors"], door, staged));
-    if (call) {
-      const plate = lookup(id, call.model);
-      if (!shaft && call.x === undefined) fail(["call", "x"], "State a horizontal call-plate offset");
-      const px = call.x ?? (span + fill.width) / 4;
-      const py = environmentDimension(plate.publication, call.y);
+    if (button) {
+      const { plate, press, px, py } = button;
       const seat = world(environmentFrame({ x: px, y: y + py, z: face }));
-      const press = plate.scene.affordances?.find((a) => a.id === call.press)?.frame ??
-        plate.joints.find((j) => j.id === call.press)?.rest;
-      if (!press) throw new EnvironmentFault([...field, "call", "press"], "Missing press site");
-      publish([id, name, "call"], prepareCompose(seat)({ position: press.translation, rotation: press.rotation }));
+      publish([id, name, "call"], prepareCompose(seat)(press));
       emit.push(() => builder.place([...key, "call"], seat, plate));
     }
     if (landing) emit.push(() => {
