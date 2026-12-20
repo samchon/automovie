@@ -76,13 +76,13 @@ const prior: Reader.IContact[] = (["rightHand", "leftHand"] as const).map((part)
   support: { kind: "prop", subject: "ledge", point: "rim", carries: false },
 }));
 
-function hang(span: number = 0.25): Support {
+function hang(span: number = 0.25, rotation: Frame["rotation"] = Q.identity()): Support {
   return { type: "support", props: {
     balance: "free", ends: "hanging",
     contacts: (["left", "right"] as const).map((side) => ({
       effector: { type: "hand", side }, kind: "grip",
       target: { type: "offset", of: { type: "site", entity: "ledge", site: "rim" },
-        transform: { position: { x: side === "left" ? span : -span, y: 0, z: 0 }, rotation: Q.identity() } },
+        transform: { position: { x: side === "left" ? span : -span, y: 0, z: 0 }, rotation } },
     })),
   } };
 }
@@ -159,6 +159,9 @@ test("a hanging label cannot replace the matching incoming hand pair or its fixe
   assert.ok(!hold([]).success);
   assert.ok(!hold([prior[0]!, prior[0]!]).success);
   assert.ok(!hold(prior, hang(-0.25)).success);
+  // The same point and normal with reversed forward would silently regrasp.
+  assert.ok(!hold(prior, hang(0.25, { x: 0, y: 1, z: 0, w: 0 })).success);
+  assert.ok(hold(prior, hang(0.25, { x: 0, y: 0, z: 0, w: -1 })).success);
   assert.ok(!hold(prior.map((c) => ({ ...c, end: 1.5 }))).success);
   assert.ok(!hold(prior.map((c) => ({ ...c, support: { kind: "prop", subject: "ledge", point: "rim" } }))).success);
   const action = drop(0.5);

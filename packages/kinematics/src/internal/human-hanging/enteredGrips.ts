@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -16,9 +17,9 @@ import type {
 
 import { resolveFrame } from "../human-action/resolveFrame";
 import type { IAerialInput } from "../human-aerial/IAerialInput";
-import { rideMeets } from "../human-ride/rideMeets";
 import { motionFailure } from "../motion/motionFailure";
 import { type IRig, rigSite } from "../performance/retainedRigs";
+import { gripRotation } from "./gripRotation";
 
 interface IHang {
   readonly bones: IAutoMovieResolvedBones;
@@ -78,6 +79,7 @@ export function enteredGrips(
     const window = windows?.find((c) => c.effector.type === "hand" && c.effector.side === side);
     if (windows && !window) return fail("support", "Each hand needs its own grip.", part);
     const target = window?.target;
+    let goal: Frame | undefined = support.kind === "ground" ? fixed : undefined;
     if (target) {
       if ("kind" in target || target.type === "seat")
         return fail("service", "A held grip needs a material frame.", part);
@@ -93,10 +95,11 @@ export function enteredGrips(
         return frame ? { success: true, value: frame } : fail("reference", "Missing fixed target.", id);
       }, new Map([[performer, rig]]));
       if (!resolved.success) return resolved;
-      if (!rideMeets(actual, resolved.value))
-        return fail("support", "The hand's grip centre or normal misses the requested frame.", part);
-    } else if (support.kind === "ground" && !rideMeets(actual, fixed))
-      return fail("support", "The entered hand misses its fixed grip frame.", part);
+      goal = resolved.value;
+    }
+    if (goal && !(V.distance(actual.position, goal.position) <= Tolerance.FILM_SITE &&
+        Q.angle(actual.rotation, gripRotation(goal)) <= Tolerance.FILM_SITE_ATTITUDE * Q.DEG2RAD))
+      return fail("support", "The entered grip centre or orientation misses the requested frame.", part);
     contacts.push({
       ...held, action, start, end, load: windows ? 1 / windows.length : held.load ?? 1 / entered.length,
     });
