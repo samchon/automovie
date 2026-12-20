@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryGravity,
+  AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -151,7 +152,7 @@ describe("AutoMovieMotionHumanFlight", () => {
     assert.ok(Math.abs(startY - midY - (g * t * t) / 2) < 1e-4, `${startY - midY} m`);
   });
 
-  test("rotate, bounce, tether, impact and leap declare valid flight operations and refuse unbound services cleanly", () => {
+  test("straight and tucked somersaults invert at the apex and return to the launch site", () => {
     const rotated = Flight.rotate<"air" | "start" | "end">({
       start: "start",
       end: "end",
@@ -171,11 +172,22 @@ describe("AutoMovieMotionHumanFlight", () => {
       shape: "straight",
     });
     assert.equal(straight.props.shape, undefined);
-    const rotatedPerf = admitSingle(rotated, [{ name: "air", length: 0.6, fixed: true }]);
-    const preparedRotated = motionSession().motion.prepare(rotatedPerf);
-    assert.equal(preparedRotated.success, false);
-    assert.ok(preparedRotated.errors.some((error) => error.kind === "service"));
+    for (const operation of [rotated, straight]) {
+      const performance = admitSingle(operation, [{ name: "air", length: { type: "operation", operation }, fixed: true }]);
+      const prepared = motionSession().motion.prepare(performance);
+      if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+      const { end } = prepared.value.interval;
+      const root = (t: number) => readPerformance(prepared.value, t).performers[0]!.root;
+      const apex = root(end / 2);
+      const up = { x: 0, y: 1, z: 0 };
+      assert.ok(AutoMovieGeometryQuaternion.rotateVector(apex.rotation, up).y < 0, JSON.stringify(apex));
+      assert.ok(AutoMovieGeometryVector3.distance(root(0).position, root(end).position) <=
+        AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
+      assert.deepEqual(root(end / 2), apex);
+    }
+  });
 
+  test("bounce, tether, impact and leap declare valid flight operations and refuse unbound services cleanly", () => {
     const bounce = Flight.bounce<"bout" | "start" | "end">({
       bed: { type: "root", entity: "bed" },
       keep: 0.5,

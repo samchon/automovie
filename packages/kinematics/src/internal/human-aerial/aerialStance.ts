@@ -22,6 +22,7 @@ import type { IAerialClock } from "./IAerialClock";
 import type { IAerialInput } from "./IAerialInput";
 import { aerialCompression } from "./aerialCompression";
 import { aerialFoot } from "./aerialFoot";
+import type { aerialSwing } from "./aerialSwing";
 
 interface IStance extends ISupportTrack {
   readonly lowest: number;
@@ -38,6 +39,7 @@ export function aerialStance(
   start: number,
   end: number,
   station?: IAerialInput["station"],
+  swing?: ReturnType<typeof aerialSwing>,
 ): IAutoMovieResult<IStance, IAutoMovieCompilerFinding, null> {
   const fail = (field: string, reason: string, kind: string = "service") =>
     motionFailure("motion.aerial", kind, row.action, "a measured rigid stance", reason, ["props", field]);
@@ -46,7 +48,6 @@ export function aerialStance(
   const land = part.type === "flightLand" ? part.props : undefined;
   if (part.props.give) return fail("give", "A yielding surface requires a measured support response.");
   if (land?.target) return fail("target", "A separate foot target requires a fitted arrival posture.");
-  if (push && push.arms !== false) return fail("arms", "Arm swing requires an authored or measured shoulder trajectory.");
   if (push?.heel !== undefined && !(push.heel > 0 && push.heel <= 45))
     return fail("heel", "The requested heel rise is outside (0, 45] degrees.", "range");
   const selected = part.props.feet ?? "both";
@@ -80,6 +81,7 @@ export function aerialStance(
     part.props.depth, low);
   if (!compression) return fail("depth", "The knee depth and available stroke cannot meet the velocity.", "reach");
   const { lowest, curve } = compression;
+  const arms = swing?.prepare(start, lowest, end);
   const contacts: Reader.IContact[] = [];
   const footfalls: Reader.IFootfall[] = [];
   function bearing(side: Side): boolean {
@@ -122,7 +124,7 @@ export function aerialStance(
       };
     }
     return { root: { position, rotation: frame.rotation }, velocity: { x: a.rate, y: b.rate, z: c.rate },
-      angularVelocity: zero, joints: [], limbs };
+      angularVelocity: zero, joints: arms?.(second, left) ?? [], limbs };
   }
   return { success: true, value: { contacts, footfalls, knots: [start, lowest, end], at, feet, lowest } };
 }

@@ -1,0 +1,98 @@
+import {
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometrySolidVector as Solid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieVector3Tuple as Triple,
+  IAutoMovieMotionHumanFlight as Flight,
+  IAutoMovieQuaternion as Rotation,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import type { aerialMassHistory } from "./aerialMassHistory";
+import { integrateAerialTurn } from "./integrateAerialTurn";
+import { readAerialTurn } from "./readAerialTurn";
+
+/**
+ * Shoot the conserved angular momentum against unwrapped touchdown angles.
+ * The fixed grid, Newton iteration and backtracking budgets follow c86e551ac2
+ * motion-trajectory/integration/MOTION_TRAJECTORY_INTEGRATION_STEP.ts and
+ * motion/trajectory/AutoMovieCoreMotionAirborneTakeoff.ts (#3426).
+ */
+export function prepareAerialTurn(
+  history: NonNullable<ReturnType<typeof aerialMassHistory>>,
+  turns: Flight.ITurns,
+  entry: Rotation,
+  boundaries: readonly number[],
+) {
+  if (turns.somersaults === "hipFirst") return null;
+  const tau = 2 * Math.PI;
+  const target: Triple = [turns.somersaults * tau, 0, (turns.twists ?? 0) * tau];
+  if (!target.every(Number.isFinite)) return null;
+  const axes = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(turns.axis === "sagittal" ? 90 : 0);
+  const directions = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }]
+    .map((v) => Q.rotateVector(axes, v));
+  const table: Parameters<typeof integrateAerialTurn>[0][number][] = [];
+  const first = boundaries[0]!, last = boundaries.at(-1)!;
+  const duration = last - first;
+  for (let i = 1; i < boundaries.length; ++i) {
+    const a = boundaries[i - 1]!, b = boundaries[i]!;
+    const count = Math.ceil((b - a) * 60);
+    if (!(count > 0 && 2 * count + table.length < 0xffff_ffff)) return null;
+    for (let j = i === 1 ? 0 : 1; j <= 2 * count; ++j) {
+      const time = j === 2 * count ? b : a + (b - a) * (j / (2 * count));
+      if (table.length && !(time > table[table.length - 1]!.time)) return null;
+      const shape = history(time);
+      if (!shape) return null;
+      table.push({ time, shape });
+    }
+  }
+  // Simpson integration of I^-1 and I^-1 h supplies the linearized seed.
+  const zero = { x: 0, y: 0, z: 0 };
+  const sums = [zero, zero, zero, zero];
+  for (let i = 0; i + 2 < table.length; i += 2) {
+    const h = (table[i + 2]!.time - table[i]!.time) / 6;
+    for (let k = 0; k <= 2; ++k) {
+      const { shape } = table[i + k]!;
+      const weight = k === 1 ? 4 * h : h;
+      for (let j = 0; j < 4; ++j)
+        sums[j] = V.addScaled(sums[j]!, shape.solve(directions[j] ?? shape.relative), weight);
+    }
+  }
+  const triple = (v: Vector): Triple => [v.x, v.y, v.z];
+  const goal = V.addScaled(V.scale(directions[0]!, target[0]), directions[1]!, target[2]);
+  // Coordinate order of the terminal chart is pitch, tilt, twist.
+  const seed = Solid.solve3(triple(sums[0]!), triple(sums[1]!), triple(sums[2]!), triple(V.add(goal, sums[3]!)));
+  if (!seed || !(duration > 0)) return null;
+  function trial(values: Triple) {
+    const momentum = directions.reduce((v, axis, i) => V.addScaled(v, axis, values[i]!), zero);
+    const result = integrateAerialTurn(table, axes, directions, momentum);
+    const residual: Triple = [result.pitch - target[0], result.tilt, result.twist - target[2]];
+    return { ...result, values, residual, error: Math.hypot(...residual) };
+  }
+  let current = trial(seed);
+  for (let n = 0; n <= 12; ++n) {
+    if (!Number.isFinite(current.error)) return null;
+    const terminal = current.records[current.records.length - 1]!;
+    if (current.error <= Tolerance.FILM_REFINEMENT_ANGLE * Q.DEG2RAD &&
+        V.distance(Q.rotateVector(terminal.q, terminal.centre), terminal.centre) <= Tolerance.FILM_REFINEMENT)
+      return readAerialTurn(current.records, entry);
+    const [a, b, c] = current.jacobian;
+    const change = Solid.solve3(a!, b!, c!, current.residual);
+    if (!change || n === 12) return null;
+    let improved = false;
+    for (let k = 0, step = 1; k <= 10; ++k, step /= 2) {
+      const next = trial([current.values[0] - step * change[0], current.values[1] - step * change[1],
+        current.values[2] - step * change[2]]);
+      if (next.error < current.error) {
+        current = next;
+        improved = true;
+        break;
+      }
+    }
+    if (!improved) return null;
+  }
+  return null;
+}

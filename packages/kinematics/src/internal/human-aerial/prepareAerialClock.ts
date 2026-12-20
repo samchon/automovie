@@ -65,8 +65,15 @@ export function prepareAerialClock(
   if (fall?.open !== undefined) return fail("open", "Opening requires a canopy.", "parameter");
   if (air?.landing === "hands" || air?.landing === "body" || air?.arrival)
     return fail("landing", "The posed exterior at arrival is needed to time this contact.");
-  if (air?.turns && (air.turns.somersaults !== 0 || (air.turns.twists ?? 0) !== 0))
-    return fail("turns", "A rotating flight requires the body's inertia and an angular momentum solution.");
+  if (air?.turns) {
+    const { somersaults, twists = 0 } = air.turns;
+    if (somersaults === "hipFirst")
+      return fail("turns", "A hip-first arrival needs a posed ground-contact solve.");
+    if (!Number.isFinite(somersaults) || !Number.isFinite(twists))
+      return fail("turns", "The requested angular travel must be finite.", "range");
+    if (!Number.isInteger(somersaults) || !Number.isInteger(twists))
+      return fail("turns", "The entered support frame needs whole turns at touchdown.", "support");
+  }
   const gravity: number = air?.gravity ?? Gravity.STANDARD;
   if (!(gravity >= 0 && gravity <= Number.MAX_VALUE))
     return fail("gravity", "Gravity must be a nonnegative acceleration.", "range");
