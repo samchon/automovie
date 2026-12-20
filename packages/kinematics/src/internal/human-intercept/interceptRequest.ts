@@ -35,11 +35,14 @@ export function interceptRequest(
         "The selected input does not bind this catch.", ["operands", operand.name]);
     const give = sequence.phases[1];
     const { props } = part;
-    if (program.outputs.length !== 1 || action.bindings.length !== 1 || law.base.type !== "entered" ||
+    if (program.commands.length !== 1 || program.outputs.length !== 1 || action.bindings.length !== 1 ||
+        law.base.type !== "entered" || law.base.bindEnds || layer.at || layer.requires?.length ||
+        (layer.over && (layer.over.length !== 1 || layer.over[0] !== "base")) ||
         law.base.props.require || law.base.props.releaseArm || law.parts.length !== 1 || law.tail?.length ||
         law.each || law.stages?.length || binding.cycle || binding.sided || binding.against || binding.instead ||
         binding.lengths || sequence.phases.length !== 2 || !give || typeof give.length !== "number" ||
-        !opening.fixed || !give.fixed || length.start !== undefined ||
+        !opening.fixed || !give.fixed || length.start !== undefined || opening.name === give.name ||
+        opening.name === "start" || opening.name === "end" || give.name === "start" || give.name === "end" ||
         (props.start !== undefined && props.start !== "start" && props.start !== opening.name) ||
         props.time !== give.name || (props.end !== undefined && props.end !== "end"))
       return motionFailure("motion.intercept", "service", action.id, "a fixed approach followed by a timed give",

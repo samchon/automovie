@@ -79,7 +79,7 @@ export function prepareIntercept(
   for (const side of sides) {
     const hand = side === "left" ? "leftHand" : "rightHand";
     const elbow = Index[side === "left" ? "leftLowerArm" : "rightLowerArm"];
-    const palm = side === "left" ? "palmLeft" : "palmRight";
+    const palm: "palmLeft" | "palmRight" = side === "left" ? "palmLeft" : "palmRight";
     const site = receiver.type === "palms" ? palm : side === "left" ? "gripLeft" : "gripRight";
     const material = rig.sites.get(site);
     const wrist = entered.bones[Index[hand]];
