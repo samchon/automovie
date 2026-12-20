@@ -10,8 +10,8 @@ export interface IAutoMovieCompilerQuery<Key, Value, Kind extends string, Inputs
   readonly keying: "content" | "occurrence";
 
   /** Value bytes. The database counts each retained allocation only once. */
-  byteLength(value: Value): number;
+  readonly byteLength: (value: Value) => number;
 
   /** Execute against a read-only request. Recursive query execution throws. */
-  execute(context: IAutoMovieCompilerContext<Inputs>, key: Key): IAutoMovieCompilerResult<Value, Kind>;
+  readonly execute: (context: IAutoMovieCompilerContext<Inputs>, key: Key) => IAutoMovieCompilerResult<Value, Kind>;
 }

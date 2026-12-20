@@ -1,7 +1,6 @@
 import type { IAutoMovieCompilerField } from "./IAutoMovieCompilerField";
 import type { IAutoMovieCompilerInput } from "./IAutoMovieCompilerInput";
 import type { IAutoMovieCompilerOwner } from "./IAutoMovieCompilerOwner";
-import type { IAutoMovieCompilerRead } from "./IAutoMovieCompilerRead";
 
 /**
  * Read capabilities during query execution. Inputs maps collections to nodes.
@@ -9,7 +8,7 @@ import type { IAutoMovieCompilerRead } from "./IAutoMovieCompilerRead";
  * Track actual dependencies in read order. See Salsa 72657530fc98,
  * src/input.rs lines 196–208 and src/active_query.rs lines 107–162.
  */
-export interface IAutoMovieCompilerContext<Inputs extends object> extends IAutoMovieCompilerRead {
+export interface IAutoMovieCompilerContext<Inputs extends object> {
   /** Read one exact scope, defaulting to the root. Track misses before searching parents. */
   member<Collection extends keyof Inputs & string>(
     collection: Collection,

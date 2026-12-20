@@ -1,7 +1,6 @@
 import type { AutoMovieCompilerFindingKind } from "./AutoMovieCompilerFindingKind";
 import type { IAutoMovieCompilerQuery } from "./IAutoMovieCompilerQuery";
-import type { IAutoMovieCompilerQueryRef } from "./IAutoMovieCompilerQueryRef";
-import type { IAutoMovieCompilerRead } from "./IAutoMovieCompilerRead";
+import type { IAutoMovieCompilerContext } from "./IAutoMovieCompilerContext";
 import type { IAutoMovieCompilerResult } from "./IAutoMovieCompilerResult";
 import type { IAutoMovieCompilerSnapshot } from "./IAutoMovieCompilerSnapshot";
 
@@ -15,11 +14,15 @@ export interface IAutoMovieCompilerDatabase<Module, Inputs extends object> {
   /** SHA-256 digest of the installed compiler bundle. */
   readonly digest: string;
 
-  /** Ignore duplicate registration under this digest. A different digest throws. */
+  /**
+   * Install once and return the tracked call for this exact definition.
+   * A distinct definition under the same name is a compiler error. Reject a
+   * foreign database or expired context before entering the query. Rebind
+   * shared findings to the current use, including locations and iterations.
+   */
   register<Key, Value, Kind extends string>(
-    digest: string,
     query: IAutoMovieCompilerQuery<Key, Value, Kind, Inputs>,
-  ): IAutoMovieCompilerQueryRef<Key, Value, Kind>;
+  ): (context: IAutoMovieCompilerContext<Inputs>, key: Key) => IAutoMovieCompilerResult<Value, Kind>;
 
   /** Snapshot mutable data, compare fields and commit all changes atomically. */
   submit(entry: string, module: Module): IAutoMovieCompilerResult<IAutoMovieCompilerSnapshot, AutoMovieCompilerFindingKind>;
@@ -27,7 +30,7 @@ export interface IAutoMovieCompilerDatabase<Module, Inputs extends object> {
   /** Share sibling reads, then release request-local values on every exit. */
   request<Value, Kind extends string>(
     snapshot: IAutoMovieCompilerSnapshot,
-    operation: (view: IAutoMovieCompilerRead) => IAutoMovieCompilerResult<Value, Kind>,
+    operation: (context: IAutoMovieCompilerContext<Inputs>) => IAutoMovieCompilerResult<Value, Kind>,
   ): IAutoMovieCompilerResult<Value, Kind | "stale">;
 
   /** Release retained entries when the host closes. */
