@@ -25,6 +25,10 @@ export function readArchetypeMeasure(
       return requireArchetypeFixture(reader.read({ ...read, state })).metres;
     case "gap":
       return requireArchetypeFixture(reader.read({ ...read, state })).metres;
+    case "siteExtent":
+      return requireArchetypeFixture(reader.read({
+        type: "siteExtent", state, site: read.site, along: read.along,
+      }))[read.end];
     case "extent": {
       const { unit } = requireArchetypeFixture(
         reader.read({ type: "direction", state, from: read.along }),
@@ -32,7 +36,7 @@ export function readArchetypeMeasure(
       const { min, max } = requireArchetypeFixture(reader.read({
         type: "extent", state, parts: read.parts ?? null, along: unit,
       }));
-      return max - min;
+      return read.end === "min" ? min : read.end === "max" ? max : max - min;
     }
     case "angle":
       return requireArchetypeFixture(reader.read({

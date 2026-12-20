@@ -14,6 +14,7 @@ import type { ArchetypePoint } from "./ArchetypePoint";
 export type ArchetypeReading =
   | ArchetypeReading.IDistance
   | ArchetypeReading.IGap
+  | ArchetypeReading.ISiteExtent
   | ArchetypeReading.IExtent
   | ArchetypeReading.IAngle
   | ArchetypeReading.ISize
@@ -56,10 +57,20 @@ export namespace ArchetypeReading {
     to: readonly string[];
   }
 
+  /** Signed endpoint of the projection of the complete support polygon. */
+  export interface ISiteExtent {
+    type: "siteExtent";
+    site: string;
+    along: ArchetypeDirection;
+    end: "min" | "max";
+  }
+
   /** How far parts reach from end to end along a direction. */
   export interface IExtent {
     /** Discriminator. */
     type: "extent";
+    /** Select a signed limit instead of the total span. */
+    end?: "min" | "max";
 
     /** The parts measured together. */
     parts?: readonly string[];

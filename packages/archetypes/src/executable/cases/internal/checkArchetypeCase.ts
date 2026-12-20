@@ -1,3 +1,5 @@
+import type { IAutoMovieModelReader } from "@automovie/interface";
+import type { ArchetypeReading } from "../ArchetypeReading";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import type { IArchetypeCase } from "../IArchetypeCase";
@@ -21,7 +23,7 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
       Object.entries(one.state ?? {}).map(([id, value]) => [id, [value]]),
     );
     const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
-      tables: ["pose", "direction", "distance", "gap", "extent", "state", "crossings", "broken"],
+      tables: requestedTables(one.promises ?? []),
       sites: publication.model.affordances.map(({ id }) => id),
     }));
     const posed = reader.read({ type: "pose", state });
@@ -41,6 +43,52 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
     compiler.close();
   }
 }
+
+/** Include measurements used only by a bound, including nested comparisons. */
+function requestedTables(
+  promises: readonly IArchetypePromise[],
+): IAutoMovieModelReader.IPreparation["tables"] {
+  const tables = new Set<IAutoMovieModelReader.IRequest["type"]>(["pose"]);
+  for (const { read, equals, least, most } of promises) {
+    include(read);
+    for (let bound of [equals, least, most])
+      while (bound !== undefined && typeof bound !== "number") {
+        include(bound.read);
+        bound = bound.plus;
+      }
+  }
+  return [...tables];
+
+  function include(read: ArchetypeReading): void {
+    switch (read.type) {
+      case "extent":
+        tables.add("extent");
+        tables.add("direction");
+        break;
+      case "angle":
+      case "moment":
+        tables.add("direction");
+        break;
+      case "travel":
+        tables.add("state");
+        break;
+      case "fragments":
+        tables.add("broken");
+        break;
+      case "distance":
+      case "gap":
+      case "crossings":
+      case "siteExtent":
+        tables.add(read.type);
+        break;
+      case "dimension":
+      case "mass":
+      case "size":
+        break;
+    }
+  }
+}
+
 function keep(
   model: IArchetypeObservation,
   { name, read, equals, least, most, within = 1e-9 }: IArchetypePromise,
