@@ -29,7 +29,8 @@ export namespace IAutoMovieMotionHumanSecondary {
 
     /**
      * The natural frequency, hertz, positive: higher follows the driver more
-     * tightly. The defaults key `secondary.frequency` when absent.
+     * tightly. Supply it explicitly until a sourced default is available.
+     * Preparation refuses an omitted frequency.
      *
      * @exclusiveMinimum 0
      */
@@ -37,7 +38,8 @@ export namespace IAutoMovieMotionHumanSecondary {
 
     /**
      * The damping ratio, 0 or more: 1 settles without overshoot, below 1
-     * overshoots and rings. The defaults key `secondary.damping` when absent.
+     * overshoots and rings. Supply it explicitly until a sourced default is
+     * available. Preparation refuses an omitted ratio.
      *
      * @minimum 0
      */
@@ -46,7 +48,7 @@ export namespace IAutoMovieMotionHumanSecondary {
     /** The instant the chain starts swinging, at rest in its shape then. */
     start: Instant;
 
-    /** The instant it has returned to the posture beneath, after `from`. */
+    /** The instant it has returned to the posture beneath, after `start`. */
     end: Instant;
   }
 }

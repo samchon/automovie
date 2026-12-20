@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanPartFollow,
   IAutoMovieMotionHumanPulses,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
@@ -7,7 +8,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanSecondary as Secondary } from "../../../../index";
-import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
+import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
 
 const location: IAutoMovieCompilerLocation = {
   file: "packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanSecondary.test.ts",
@@ -41,7 +42,7 @@ describe("AutoMovieMotionHumanSecondary", () => {
     );
   });
 
-  test("follow declares a limp driven chain that admits in a program and refuses preparation as service", () => {
+  test("follow swings behind an accelerating root and releases the wrist at the named boundary", () => {
     const explicit = Secondary.follow<"start" | "hold" | "limp" | "end">({
       chain: ["leftHand"],
       driver: "leftLowerArm",
@@ -71,7 +72,7 @@ describe("AutoMovieMotionHumanSecondary", () => {
     assert.equal(defaulted.props.frequency, undefined);
     assert.equal(defaulted.props.damping, undefined);
 
-    const performance: IAutoMovieMotionPerformance = {
+    const moving = (swing: IAutoMovieMotionHumanPartFollow): IAutoMovieMotionPerformance => ({
       type: "performance",
       id: "secondary-follow",
       location,
@@ -81,8 +82,8 @@ describe("AutoMovieMotionHumanSecondary", () => {
           law: {
             type: "human",
             timing: { type: "input" },
-            base: { type: "input", operation: "follow", name: "swing" },
-            parts: [],
+            base: { type: "input", operation: "poseKeys", name: "move" },
+            parts: [{ type: "input", operation: "follow", name: "swing" }],
             policy: {},
           },
           binding: {
@@ -92,18 +93,44 @@ describe("AutoMovieMotionHumanSecondary", () => {
                 { name: "limp", length: 1.4, fixed: true, event: false },
               ],
             },
-            operands: { swing: explicit },
+            operands: { swing, move: { type: "poseKeys", props: {
+              channels: ["root"], frame: "entry",
+              keys: ["start", "end"].map((time, i) => ({
+                time, stop: true, posture: { root: { x: 0, y: 0, z: i * 0.8 },
+                  pitch: 0, roll: 0, yaw: 0, limbs: {}, joints: {} },
+              })),
+            } } },
           },
         }]),
       ],
-    };
+    });
+    const performance = moving(explicit);
     const action = performance.performers[0]!.actions[0]!;
     assert.ok(action.program.type === "program");
     const compiled = motionSession().motion.program(action.program);
     if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
 
     const prepared = motionSession().motion.prepare(performance);
-    assert.equal(prepared.success, false);
-    assert.ok(prepared.errors.some((error) => error.kind === "service"));
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    function wrist(time: number): number {
+      const sample = readPerformance(prepared.value!, time).performers[0]!;
+      const hand = sample.motion?.pose.joints.find(({ bone }) => bone === "leftHand");
+      return Math.hypot(hand?.flexion ?? 0, hand?.abduction ?? 0, hand?.twist ?? 0);
+    }
+    const swung = wrist(1.15);
+    assert.ok(swung > 0);
+    assert.equal(wrist(0.6), 0);
+    assert.equal(wrist(2), 0);
+    assert.equal(wrist(1.15), swung);
+    const undamped = motionSession().motion.prepare(moving(Secondary.follow({ ...explicit.props, damping: 0 })));
+    if (!undamped.success) assert.fail(JSON.stringify(undamped.errors));
+    const invalid = motionSession().motion.prepare(moving(Secondary.follow({ ...explicit.props, frequency: 0, damping: -1 })));
+    assert.ok(!invalid.success);
+    assert.deepEqual(invalid.errors.map(({ segments }) => segments), [["props", "frequency"], ["props", "damping"]]);
+    const omitted = motionSession().motion.prepare(moving(defaulted));
+    assert.ok(!omitted.success);
+    assert.deepEqual(omitted.errors.map(({ kind, segments }) => [kind, segments]), [
+      ["service", ["props", "frequency"]], ["service", ["props", "damping"]],
+    ]);
   });
 });

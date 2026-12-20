@@ -10,3 +10,7 @@ export type * from "./IAutoMoviePrepareJointRotationProjection";
 export type * from "./IAutoMoviePreparedChainPlant";
 export type * from "./IAutoMovieSeededChainFit";
 export type * from "./IAutoMovieSolvedChainPlant";
+export type * from "./IAutoMovieSecondaryChain";
+export type * from "./IAutoMovieSecondaryChainCapsule";
+export type * from "./IAutoMovieSecondaryChainPlane";
+export type * from "./IAutoMovieSecondaryChainSphere";
