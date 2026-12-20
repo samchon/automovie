@@ -27,9 +27,9 @@ import type { IClamp } from "../joint-rom/IClamp";
 import { prepareConstraintClamp } from "../joint-rom/prepareConstraintClamp";
 import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
 const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
-import type { IDigitTaskDescentResult } from "../kinematics/digit-fit/IDigitTaskDescentResult";
-import { prepareDescendDigitTasks } from "../kinematics/digit-fit/prepareDescendDigitTasks";
 import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+type IDigitTaskDescentResult = SharedKinematics.IDigitTaskDescentResult;
+const prepareDescendDigitTasks = SharedKinematics.prepareDescendDigitTasks;
 const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 
 import type { IJacobianVariable } from "../kinematics/jacobian/IJacobianVariable";

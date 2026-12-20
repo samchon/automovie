@@ -1,6 +1,6 @@
 import type { IAutoMovieFitDigitDescent } from "@automovie/interface";
 
-import { prepareDescendDigitTasks } from "../kinematics/digit-fit/prepareDescendDigitTasks";
+import { prepareDescendDigitTasks } from "./prepareDescendDigitTasks";
 
 export function prepareFitDigitDescent(
   n: number,

@@ -1,10 +1,8 @@
-import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { prepareDenseCholesky } from "./prepareDenseCholesky";
-
-const solveDenseSystem = AutoMovieGeometryDenseLinearAlgebraOperations.solveDenseSystem;
+import { solveDenseSystem } from "./solveDenseSystem";
 
 describe("prepareDenseCholesky", () => {
   test("solves symmetric positive-definite systems for repeated right sides with damping", () => {

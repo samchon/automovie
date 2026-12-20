@@ -1,7 +1,8 @@
-import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
 import type { IAutoMovieFitDigitDescent } from "@automovie/interface";
 
 import { prepareDenseCholesky } from "../../dense-linear-algebra/prepareDenseCholesky";
+import { prepareDenseSolver } from "../../dense-linear-algebra/prepareDenseSolver";
+import { solveDenseSystem } from "../../dense-linear-algebra/solveDenseSystem";
 
 import type { IDigitTaskDescentProps } from "./IDigitTaskDescentProps";
 import type { IDigitTaskDescentResult } from "./IDigitTaskDescentResult";
@@ -13,9 +14,6 @@ import { prepareJacobian } from "./prepareJacobian";
 import { squared } from "./squared";
 import { times } from "./times";
 
-const prepareDenseSolver = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseSolver;
-const solveDenseSystem = AutoMovieGeometryDenseLinearAlgebraOperations.solveDenseSystem;
-
 /**
  * Prepare the digit task-priority descent and retain the actual primary
  * linearization at its final accepted point. Every nonempty-variable stop
@@ -23,6 +21,9 @@ const solveDenseSystem = AutoMovieGeometryDenseLinearAlgebraOperations.solveDens
  * empty-column Jacobian. Rejected damping trials never replace its variables,
  * residual or Jacobian. The public descent returns only the variables, while
  * digit continuation uses this completed data for its original restart test.
+ * The damped null complement follows Chiaverini (IEEE TRA 13(3), 1997).
+ * Nielsen's damping update uses the acceptance bound and rejection growth
+ * in Ceres 70d6efc7c7, internal/ceres/levenberg_marquardt_strategy.cc:157-170.
  * Parameter n: The count of the variables.
  * Parameter project: The variables' projection into their bounds.
  * Parameter step: The variables' resolution.

@@ -1,3 +1,7 @@
+import type { IDigitTaskDescentProps as DigitTaskProps } from "../internal/kinematics/digit-fit/IDigitTaskDescentProps";
+import type { IDigitTaskDescentResult as DigitTaskResult } from "../internal/kinematics/digit-fit/IDigitTaskDescentResult";
+import { prepareDescendDigitTasks as descendDigitTasks } from "../internal/kinematics/digit-fit/prepareDescendDigitTasks";
+import { prepareFitDigitDescent as fitDigitDescent } from "../internal/kinematics/digit-fit/prepareFitDigitDescent";
 import { couplingOf as internalCouplingOf } from "../internal/entity-preparation/couplingOf";
 import { slotOf as internalSlotOf } from "../internal/entity-preparation/slotOf";
 import type { IPlacedEntity as internalIPlacedEntity } from "../internal/entity-preparation/IPlacedEntity";
@@ -77,6 +81,18 @@ import { validateClinicalJointAxesBasis as internalValidateClinicalJointAxesBasi
 
 /** Shared kinematics operations. */
 export namespace AutoMovieGeometryKinematicsOperations {
+  export type IDigitTaskDescentProps = DigitTaskProps;
+  export type IDigitTaskDescentResult = DigitTaskResult;
+
+  /** Bind the projection and variable resolution for repeated task-priority fits.
+   * Each solve returns its projected coordinates, primary residual in metres
+   * and terminal Jacobian unless the caller skips the last differentiation.
+   */
+  export const prepareDescendDigitTasks = descendDigitTasks;
+
+  /** Bind fixed tasks and return only the projected coordinates for each start. */
+  export const prepareFitDigitDescent = fitDigitDescent;
+
   export const CLINICAL_AXES = internalCLINICAL_AXES;
   export const DEFAULT_JOINT_AXES = internalDEFAULT_JOINT_AXES;
   export const hingedSwivelReach = internalHingedSwivelReach;

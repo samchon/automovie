@@ -4,6 +4,29 @@ import type { IAutoMovieFitDigitDescent } from "@automovie/interface";
 import { prepareFitDigitDescent } from "./prepareFitDigitDescent";
 
 describe("prepareFitDigitDescent", () => {
+  test("nested and refused trials leave the outer descent and later starts independent", () => {
+    let nested: number[] | undefined;
+    let interrupt: boolean = false;
+    const fit = prepareFitDigitDescent(1, {
+      step: 1e-6,
+      project: (x) => [...x],
+      read: ([x]) => {
+        if (interrupt) throw new Error("unavailable reading");
+        if (x! > 0 && x! < 1 && nested === undefined) nested = fit([-2]);
+        return { primary: [x!], secondary: [], jacobian: () => [[1]] };
+      },
+      tolerance: () => 0,
+    });
+    const outer: number[] = fit([1]);
+    assert.ok(nested && Math.abs(nested[0]!) <= 1e-6);
+    assert.ok(Math.abs(outer[0]!) <= 1e-6);
+    interrupt = true;
+    assert.throws(() => fit([0]), /unavailable reading/);
+    interrupt = false;
+    assert.ok(Math.abs(fit([-2])[0]! - nested[0]!) <= Number.EPSILON);
+    assert.ok(Math.abs(fit([1])[0]! - outer[0]!) <= Number.EPSILON);
+  });
+
   test("uses the accepted reading for a pinned axis and a one-sided bound", (): void => {
     const samples: number[][] = [];
     const fit: ReturnType<typeof prepareFitDigitDescent> = prepareFitDigitDescent(2, {

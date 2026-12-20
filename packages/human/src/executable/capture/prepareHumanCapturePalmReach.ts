@@ -189,8 +189,8 @@ export function prepareHumanCapturePalmReach(
         return joint === undefined ? [0, 0, 0] : angles(joint);
       },
     );
-    const descend: ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitDescent> =
-      AutoMovieCoreKinematics.prepareFitDigitDescent(start.length, {
+    const descend: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareFitDigitDescent> =
+      AutoMovieGeometryKinematicsOperations.prepareFitDigitDescent(start.length, {
         step: AutoMovieGeometryRomTolerance,
         project: (x: readonly number[]): number[] => joints(x).map(clamp).flatMap(angles),
         read: (x: readonly number[]): IAutoMovieFitDigitDescent.IReading => {

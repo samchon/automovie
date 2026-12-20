@@ -1,7 +1,6 @@
 import {
   AutoMovieCoreFilmTolerance,
   AutoMovieCoreGeometry,
-  AutoMovieCoreKinematics,
 } from "@automovie/core";
 import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometryRomTolerance, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
@@ -59,8 +58,8 @@ export function fitHumanCaptureCheek(
     restFrames[bone]?.flexion?.neutral ?? 0,
   );
   start.push(restFrames.rightThumbMetacarpal?.abduction?.neutral ?? 0);
-  const descend: ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitDescent> =
-    AutoMovieCoreKinematics.prepareFitDigitDescent(start.length, {
+  const descend: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareFitDigitDescent> =
+    AutoMovieGeometryKinematicsOperations.prepareFitDigitDescent(start.length, {
       step: AutoMovieGeometryRomTolerance,
       project: (values: readonly number[]): number[] => {
         const bounded: IAutoMovieJointPose[] = joints(values).map(clamp);
