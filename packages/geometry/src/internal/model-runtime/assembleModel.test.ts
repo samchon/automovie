@@ -38,6 +38,18 @@ test("a hinged panel includes the parallel axis term and the pull site's lever a
     site: "pull", force: 5 }), { inertia: 17, frictionTorque: 10 });
   assert.deepEqual(modelProduct(record, { type: "drivenParts" }), { hinge: ["leaf"] });
   assert.deepEqual(modelProduct(record, { type: "fixedParts" }), []);
+  assert.equal(modelProduct(record, { type: "acoustic" }), "wood");
+});
+
+test("a directed comparison measures the posed pull arm and rejects a vanished projection", (): void => {
+  const reader = modelReader(compile(panel), { tables: ["direction"], sites: ["hinge", "pull"] });
+  const [angle, parallel] = reader.batch([
+    { type: "direction", state: { hinge: [45] }, from: "x",
+      to: { from: { site: "hinge" }, to: { site: "pull" } }, around: "y" },
+    { type: "direction", state: {}, from: "x", to: "y", around: "x" },
+  ]);
+  assert.ok(angle.success && Math.abs(angle.value.angleDegrees! - 45) < 1e-12);
+  assert.ok(!parallel.success);
 });
 
 test("batch support uses a tilted panel axis and isolates refused and mutable reads", (): void => {

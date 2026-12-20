@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelShape, IAutoMoviePhysicalShape, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { acousticClass } from "../family/acousticClass";
 import type { IModelForm } from "../model-form/IModelForm";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -82,12 +83,13 @@ export function assembleModel(
     }),
   );
   const drag = physics?.drag;
+  const acoustic = physics?.acoustic ?? acousticClass(physics?.material);
   const model: IAutoMovieCompiledModel = {
     id: input.id, name: input.name, archetype: input.family, parts, materials, images: [...input.images],
     affordances, cells, masses, properties, surfaces: Object.fromEntries(surfaces),
     entity: null, material: physics?.material ?? null, contact: physics?.outcome ?? null,
     friction: null, kineticFriction: null, restitution: physics?.restitution ?? null,
-    ...(physics?.acoustic ? { acoustic: physics.acoustic } : {}),
+    ...(acoustic ? { acoustic } : {}),
     drag: !drag ? null : { coefficient: drag.coefficient,
       area: typeof drag.area === "number" ? drag.area : Math.PI * (drag.area.diameter / 2) ** 2 },
     spans, stems: {}, fractures: input.fragments.map((f) => ({

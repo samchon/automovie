@@ -12,6 +12,7 @@ import { length } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
 import { invertFrame } from "./invertFrame";
 import { modelAttempt } from "./modelAttempt";
+import { modelDirection } from "./modelDirection";
 import { modelSpan } from "./modelSpan";
 import { modelState } from "./modelState";
 import { partSpan } from "./partSpan";
@@ -88,6 +89,7 @@ export function modelReader(
         poses.set(key, posed);
       }
       switch (request.type) {
+        case "direction": return modelDirection(posed, sites, request);
         case "pose": return { type: "pose", state: resolved, ...posed };
         case "site": {
           if (!sites.has(request.id)) throw new RangeError(`Unprepared site ${request.id}`);
