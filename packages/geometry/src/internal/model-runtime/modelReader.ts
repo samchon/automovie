@@ -7,6 +7,7 @@ import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
 import { familyFinding } from "../family/familyFinding";
 import { axis } from "../rigid-transforms/transform/axis";
 import { finiteInputs } from "../family/finiteInputs";
+import { modelSweep } from "../model-sweep/modelSweep";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -90,12 +91,7 @@ export function modelReader(
 
     function sample(request: Request): Sample {
       if (request.type === "entityPose") return entity!(request.pose);
-      if (request.type === "sweep") {
-        state(request.start);
-        state(request.end);
-        if (!request.obstacles.length) return { type: "sweep", phase: null, part: null };
-        throw new RangeError("Uncertified continuous clearance");
-      }
+      if (request.type === "sweep") return modelSweep(record, request, state, pose);
       if (request.type === "repose") {
         const contacts = new Map(Object.entries(request.contacts));
         const affordances = record.model.affordances.map((a) => {
