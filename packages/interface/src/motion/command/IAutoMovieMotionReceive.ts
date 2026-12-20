@@ -7,8 +7,8 @@ export interface IAutoMovieMotionReceive {
   /** The operation to lower. */
   readonly type: "receive";
 
-  /** Authored use in this definition. */
-  readonly source: string;
+  /** Optional diagnostic label. Omission uses the command path. */
+  readonly source?: string;
 
   /** Local parameter bound to an earlier result of this kind. */
   readonly input: string;

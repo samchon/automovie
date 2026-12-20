@@ -3,26 +3,29 @@ import type { IAutoMovieEnvironmentDeclaration } from "../environment";
 import type { IAutoMovieHumanConstructionInput } from "../human";
 import type { IAutoMoviePose } from "../pose";
 import type { IAutoMovieMotionActionCue } from "./IAutoMovieMotionActionCue";
-import type { IAutoMovieMotionActionForce } from "./IAutoMovieMotionActionForce";
 import type { IAutoMovieMotionActionJoin } from "./IAutoMovieMotionActionJoin";
 import type { IAutoMovieMotionActionShare } from "./IAutoMovieMotionActionShare";
 import type { IAutoMovieMotionBeat } from "./IAutoMovieMotionBeat";
 import type { IAutoMovieMotionClinicalPose } from "./IAutoMovieMotionClinicalPose";
+import type { IAutoMovieMotionExaggeratedWindow } from "./IAutoMovieMotionExaggeratedWindow";
 import type { IAutoMovieMotionHitCue } from "./IAutoMovieMotionHitCue";
+import type { IAutoMovieMotionIndexedCloth } from "./IAutoMovieMotionIndexedCloth";
+import type { IAutoMovieMotionKinematicWindow } from "./IAutoMovieMotionKinematicWindow";
+import type { IAutoMovieMotionLattice } from "./IAutoMovieMotionLattice";
 import type { IAutoMovieMotionPlacement } from "./IAutoMovieMotionPlacement";
+import type { IAutoMovieMotionSimulatedWindow } from "./IAutoMovieMotionSimulatedWindow";
 import type { IAutoMovieMotionSpawn } from "./IAutoMovieMotionSpawn";
+import type { IAutoMovieMotionSustainedForce } from "./IAutoMovieMotionSustainedForce";
+import type { IAutoMovieMotionTextile } from "./IAutoMovieMotionTextile";
 import type { IAutoMovieMotionBinding } from "./command/IAutoMovieMotionBinding";
 import type { IAutoMovieMotionDefinition } from "./command/IAutoMovieMotionDefinition";
 import type { IAutoMovieMotionHumanForceImpulseInput } from "./human/contact/IAutoMovieMotionHumanForceImpulseInput";
 import type { IAutoMovieMotionHumanCueTrack } from "./human/performance/IAutoMovieMotionHumanCueTrack";
-import type { IAutoMovieMotionHumanSimulationWindow } from "./human/performance/IAutoMovieMotionHumanSimulationWindow";
 import type { IAutoMovieMotionHumanLayer } from "./human/templates/interaction/IAutoMovieMotionHumanLayer";
 import type { IAutoMovieMotionHumanPerformer } from "./human/templates/interaction/IAutoMovieMotionHumanPerformer";
 import type { IAutoMovieMotionHumanProp } from "./human/templates/interaction/IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanResponse } from "./human/templates/interaction/IAutoMovieMotionHumanResponse";
-import type { IAutoMovieMotionHumanSoftTextile } from "./human/templates/interaction/IAutoMovieMotionHumanSoftTextile";
-import type { IAutoMovieMotionHumanSustainedForce } from "./human/templates/interaction/IAutoMovieMotionHumanSustainedForce";
-import type { IAutoMovieMotionHumanSustainedForceConstant } from "./human/templates/interaction/IAutoMovieMotionHumanSustainedForceConstant";
+import type { IAutoMovieMotionHumanSoftCord } from "./human/templates/interaction/IAutoMovieMotionHumanSoftCord";
 import type { IAutoMovieIntentUntilProximity } from "./schedule/IAutoMovieIntentUntilProximity";
 import type { IAutoMovieScheduleCue } from "./schedule/IAutoMovieScheduleCue";
 
@@ -46,22 +49,36 @@ export interface IAutoMovieMotionPerformance extends IAutoMovieCompilerNode {
   /** World impulses and forces, independent of an action's lifetime. */
   readonly forces?: readonly (
     | IAutoMovieMotionHumanForceImpulseInput
-    | IAutoMovieMotionPerformance.ISustained
+    | IAutoMovieMotionSustainedForce
   )[];
-  /** Empty or absent keeps all motion kinematic. */
-  readonly simulations?: readonly IAutoMovieMotionHumanSimulationWindow[];
+  /**
+   * Evaluate these windows on the film clock.
+   *
+   * Omit or pass an empty list for ordinary kinematic playback without
+   * receipts. Refuse windows outside the performance.
+   */
+  readonly simulations?: readonly IAutoMovieMotionPerformance.ISimulationWindow[];
 }
 
 export namespace IAutoMovieMotionPerformance {
+  /** Only a simulated or exaggerated window needs tracking inputs. */
+  export type ISimulationWindow =
+    | IAutoMovieMotionKinematicWindow
+    | IAutoMovieMotionSimulatedWindow
+    | IAutoMovieMotionExaggeratedWindow;
+
   /** The compiler derives moving sites, articulation and particle trajectories. */
   export interface IProp extends IAutoMovieCompilerNode, Pick<IAutoMovieMotionHumanProp,
     "frame" | "points" | "held" | "mounted" | "worn" | "fixed" | "softSpan" | "tethers"
   > {
     /** Optional rest asset providing collision, mass, affordances and joint data. */
     readonly subject?: IAutoMovieMotionSpawn["subject"];
-    /** Textile measurements come from this prop's declared subject. */
-    readonly soft?: Exclude<IAutoMovieMotionHumanProp.ISoftDomain, IAutoMovieMotionHumanSoftTextile>
-      | Omit<IAutoMovieMotionHumanSoftTextile, "model">;
+    /** Omit for a prop without deformable material. */
+    readonly soft?:
+      | IAutoMovieMotionTextile
+      | IAutoMovieMotionHumanSoftCord
+      | IAutoMovieMotionLattice
+      | IAutoMovieMotionIndexedCloth;
     /** The named output supplies travel in the articulation's own units. */
     readonly tracks?: readonly IAutoMovieMotionPerformance.ITrack[];
   }
@@ -141,10 +158,6 @@ export namespace IAutoMovieMotionPerformance {
     readonly policy: "exact" | "target" | "maximum";
     /** Film seconds. */
     readonly seconds: number;
-  }
-
-  export interface ISustained extends Omit<IAutoMovieMotionHumanSustainedForce, "force"> {
-    readonly force: IAutoMovieMotionHumanSustainedForceConstant | IAutoMovieMotionActionForce;
   }
 
   export interface ITrack extends Omit<IAutoMovieMotionHumanProp.ITrack, "travel"> {

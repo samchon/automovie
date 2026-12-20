@@ -5,8 +5,8 @@ export interface IAutoMovieMotionCheck {
   /** The operation to lower. */
   readonly type: "check";
 
-  /** Authored location for this command and its diagnostics. */
-  readonly source: string;
+  /** Optional diagnostic label. Omission uses the command path. */
+  readonly source?: string;
 
   /** Value to check before continuing. */
   readonly input: IAutoMovieMotionOperand;

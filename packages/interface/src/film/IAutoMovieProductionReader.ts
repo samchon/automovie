@@ -19,6 +19,8 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   number,
   IAutoMovieResult<IAutoMovieProductionReader.IFrame, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>
 > {
+  /** The retained edit remains distinct from a lookup by its sequence id. */
+  readonly type: "production";
   readonly sequenceId: string;
   readonly rate: IAutoMovieProductionFrameRate;
   readonly duration: number;

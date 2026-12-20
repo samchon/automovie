@@ -3,8 +3,8 @@ export interface IAutoMovieMotionComposeFrame {
   /** The operation to prepare. */
   readonly type: "composeFrame";
 
-  /** Authored diagnostic location. */
-  readonly source: string;
+  /** Optional diagnostic label. Omission uses the command path. */
+  readonly source?: string;
 
   /** Id of the capture mapping the parent frame to world metres. */
   readonly parent: string;

@@ -9,6 +9,8 @@ import type {
   IAutoMovieMotionPerformance,
   IAutoMovieMotionPlan,
   IAutoMoviePerformanceReader,
+  IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalSimulationError,
   IAutoMovieProductionFrameRate,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -89,7 +91,11 @@ export interface IAutoMovieCompilerMotion {
 
 export declare namespace IAutoMovieCompilerMotion {
   /** Resolve the current caller chain on both native and structural failures. */
-  export type IFinding = IAutoMovieCompilerFinding | IAutoMovieCompilerMotion.IPlacedError;
+  export type IFinding =
+    | IAutoMovieCompilerFinding
+    | IAutoMovieCompilerMotion.IPlacedError
+    | IAutoMovieCompilerLocated<IAutoMoviePhysicalCoupledTargetError>
+    | IAutoMovieCompilerLocated<IAutoMoviePhysicalSimulationError>;
 
   export type IPlacedError = IAutoMovieCompilerLocated<IAutoMovieMotionError>;
 

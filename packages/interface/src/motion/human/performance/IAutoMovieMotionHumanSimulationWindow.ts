@@ -5,7 +5,7 @@ export interface IAutoMovieMotionHumanSimulationWindow {
   /** First film second of the window, its frame zero. */
   readonly start: number;
 
-  /** Last film second. Refuse an interval incompatible with the requested step. */
+  /** Last film second. A stepped window must span a whole number of steps. */
   readonly end: number;
 
   /**
@@ -48,8 +48,12 @@ export namespace IAutoMovieMotionHumanSimulationWindow {
    * this simulation window. Withdrawal is irreversible within the window.
    */
   export interface IRelease extends Readonly<
-    IAutoMoviePhysicalSimulationInput.IBodyReleaseOnContact
+    Pick<IAutoMoviePhysicalSimulationInput.IBodyReleaseOnContact, "start" | "end" | "otherBody">
   > {
+    /** Shape ids on the performer receiving the impulse. */
+    readonly shapes: readonly string[];
+    /** Contacting shape ids on the other body. */
+    readonly otherShapes: readonly string[];
     /**
      * Replace the joint strength fractions after contact.
      *

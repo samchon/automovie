@@ -2,6 +2,7 @@ import type {
   AutoMovieFilmFindingKind,
   IAutoMovieCameraError,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerLocated,
   IAutoMovieCompilerVerdict,
   IAutoMovieFilmDeliveryPlan,
   IAutoMovieFilmDeliveryReceipt,
@@ -130,7 +131,12 @@ export interface IAutoMovieCompilerFilm {
 }
 
 export declare namespace IAutoMovieCompilerFilm {
-  export type ISequence = string | IAutoMovieSequence | IAutoMovieFilmSequenceKey | IAutoMovieProductionReader;
+  /** A reader keeps the retained edit. A string or key resolves the current edit. */
+  export type ISequence =
+    | string
+    | IAutoMovieSequence
+    | IAutoMovieFilmSequenceKey
+    | IAutoMovieProductionReader;
 
   /** The reader retains the exact production even after editing a same-named sequence. */
   export type IPlay = IAutoMovieFilmEntryKey | IAutoMovieCompilerFilmRetainedPlay;
@@ -297,7 +303,10 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly samples: readonly IAutoMovieCompilerFilm.ISample[];
     /** Time domains on the film clock, with actual shapes and limit sides. */
     readonly evidence: readonly IAutoMoviePerformanceReader.IEvidence[];
-    readonly findings: readonly (IAutoMovieCameraError | IAutoMovieCompilerFinding)[];
+    readonly findings: readonly (
+      | IAutoMovieCompilerLocated<IAutoMovieCameraError>
+      | IAutoMovieCompilerFinding
+    )[];
   }
 
   export interface ISample {

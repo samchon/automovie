@@ -1,4 +1,9 @@
-import type { AutoMovieCompilerSide, IAutoMovieCompilerReader, IAutoMovieCompilerSelection } from "../compiler";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieCompilerLocated,
+  IAutoMovieCompilerReader,
+  IAutoMovieCompilerSelection,
+} from "../compiler";
 import type { IAutoMovieInteractionEvent } from "../cinematics";
 import type { IAutoMovieGarmentStretchFit } from "../garment";
 import type { IAutoMovieEnvironmentCollisionShape } from "../environment";
@@ -48,22 +53,32 @@ export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
   readonly contacts: readonly IAutoMoviePerformanceReader.IContact[];
   /** Launch, strike, impact and reaction facts on the film clock. */
   readonly interactions: readonly IAutoMoviePerformanceReader.IInteraction[];
-  /** Independent track reads refuse a missing particle domain, rim or grip. */
+  /** Completed windows in declaration order. A refused window contributes no receipt. */
+  readonly simulations: readonly IAutoMoviePerformanceReader.ISimulation[];
+
+  /** Packed world xyz metres in particle order. Refuse an absent domain. */
   soft(
     prop: string,
     instant: IAutoMoviePerformanceReader.IInstant,
-  ): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null>;
+  ): IAutoMovieResult<readonly number[], IAutoMovieCompilerLocated<IAutoMovieMotionError>, null>;
+  /** World metres in cyclic material order from the rim marker. Refuse a missing rim. */
   softRim(
     prop: string,
     rim: string,
     instant: IAutoMoviePerformanceReader.IInstant,
-  ): IAutoMovieResult<readonly IAutoMovieVector3[], IAutoMovieMotionError, null>;
+  ): IAutoMovieResult<readonly IAutoMovieVector3[], IAutoMovieCompilerLocated<IAutoMovieMotionError>, null>;
+  /**
+   * World force on the hand in newtons.
+   *
+   * Refuse an unknown subject or missing domain. A free hand or a domain
+   * without compliance gives a successful zero force.
+   */
   softLoad(
     prop: string,
     performer: string,
     side: "left" | "right",
     instant: IAutoMoviePerformanceReader.IInstant,
-  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieCompilerLocated<IAutoMovieMotionError>, null>;
 }
 
 export namespace IAutoMoviePerformanceReader {
@@ -73,6 +88,13 @@ export namespace IAutoMoviePerformanceReader {
     | IAutoMovieCompilerSelection<"performance">
     | IAutoMovieMotionPerformance
     | IAutoMoviePerformanceReader;
+
+  /** The completed policy and its local clock, without the solver cache. */
+  export interface ISimulation {
+    readonly window: IRetained<IAutoMovieMotionPerformance.ISimulationWindow>;
+    /** Local seconds from the requested start to the completed end. */
+    readonly duration: number;
+  }
 
   export interface IAction {
     readonly performer: string;
@@ -205,10 +227,10 @@ export namespace IAutoMoviePerformanceReader {
     readonly limits: readonly IAutoMoviePerformanceReader.ILimit[];
   }
 
-  type IContactData<Value> = { readonly [Key in keyof Value]: IContactData<Value[Key]> };
+  type IRetained<Value> = { readonly [Key in keyof Value]: IRetained<Value[Key]> };
 
   /** The compiler samples the displayed grip and its displacement together. */
-  export interface IContact extends IContactData<Omit<IAutoMovieMotionHumanPreparedContact, "inHand">> {
+  export interface IContact extends IRetained<Omit<IAutoMovieMotionHumanPreparedContact, "inHand">> {
     readonly performer: string;
     readonly action: string;
     readonly counterpart: string | null;

@@ -5,8 +5,8 @@ export interface IAutoMovieMotionCapture {
   /** The operation to prepare. */
   readonly type: "capture";
 
-  /** Authored diagnostic location. */
-  readonly source: string;
+  /** Optional diagnostic label. Omission uses the command path. */
+  readonly source?: string;
 
   /** Id of the legged movement or Ackermann drive supplying a root reader. */
   readonly movement: string;

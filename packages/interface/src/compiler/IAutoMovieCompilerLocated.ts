@@ -9,7 +9,7 @@ import type { IAutoMovieErrorBase } from "../errors/IAutoMovieErrorBase";
  */
 export type IAutoMovieCompilerLocated<Error> = Error extends IAutoMovieErrorBase
   ? Pick<IAutoMovieCompilerFinding, "sources" | "segments" | "iterations"> & {
-      readonly [Key in keyof Error]: Key extends "source"
+      readonly [Key in keyof Error]: Key extends "source" | "cause"
         ? IAutoMovieCompilerLocated<Error[Key]>
         : Key extends "quadratic"
           ? IAutoMovieCompilerLocated.ISolver<Error[Key]>

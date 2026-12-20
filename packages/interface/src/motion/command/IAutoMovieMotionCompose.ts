@@ -5,8 +5,8 @@ export interface IAutoMovieMotionCompose {
   /** The operation to lower. */
   readonly type: "compose";
 
-  /** Authored location for this command and its diagnostics. */
-  readonly source: string;
+  /** Optional diagnostic label. Omission uses the command path. */
+  readonly source?: string;
 
   /** Name of the action context and its bindings. */
   readonly input: string;

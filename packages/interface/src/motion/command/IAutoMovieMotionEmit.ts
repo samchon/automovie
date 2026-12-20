@@ -3,8 +3,8 @@ export interface IAutoMovieMotionEmit {
   /** The operation to lower. */
   readonly type: "emit";
 
-  /** Authored location for this command and its diagnostics. */
-  readonly source: string;
+  /** Optional diagnostic label. Omission uses the command path. */
+  readonly source?: string;
 
   /** Event label local to this occurrence. */
   readonly name: string;

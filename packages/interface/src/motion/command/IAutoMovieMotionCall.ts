@@ -7,8 +7,8 @@ export interface IAutoMovieMotionCall {
   /** The operation to lower. */
   readonly type: "call";
 
-  /** Authored location for this command and its diagnostics. */
-  readonly source: string;
+  /** Optional diagnostic label. Omission uses the command path. */
+  readonly source?: string;
 
   /** Called definition, which may be shared by several occurrences. */
   readonly definition: IAutoMovieCompilerUse<IAutoMovieMotionDefinition>;

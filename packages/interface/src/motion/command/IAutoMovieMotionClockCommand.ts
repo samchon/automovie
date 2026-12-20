@@ -3,8 +3,8 @@ export interface IAutoMovieMotionClockCommand {
   /** Prepare a non-looping clock with exact paired anchors. */
   readonly type: "clock";
 
-  /** Authored location. */
-  readonly source: string;
+  /** Optional diagnostic label. Omission uses the command path. */
+  readonly source?: string;
 
   /**
    * Names of local seconds inputs, including both endpoints.

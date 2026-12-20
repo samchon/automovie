@@ -1,13 +1,13 @@
 /**
- * A view of one immutable product. A refused preparation leaves it valid.
+ * Read an immutable product across edits and refused preparations.
  *
- * The caller owns mutable sampling state, as in ozz-animation 744eb9d99f60,
- * src/animation/runtime/sampling_job.cc lines 427–451.
+ * The compiler owns any sampling state. Each batch preserves the order,
+ * values and refusals of the corresponding individual reads.
  */
-export interface IAutoMovieCompilerReader<Request, Sample, Cursor = undefined> {
-  /** Evaluate on the family's clock. The caller owns the cursor. */
-  read(request: Request, ...cursor: [Cursor] extends [undefined] ? [] : [Cursor]): Sample;
+export interface IAutoMovieCompilerReader<Request, Sample> {
+  /** Evaluate on the family's clock. */
+  read(request: Request): Sample;
 
-  /** Share common work while preserving each single read's result and order. */
-  batch(requests: readonly Request[], ...cursor: [Cursor] extends [undefined] ? [] : [Cursor]): readonly Sample[];
+  /** Share work across independent reads. */
+  batch(requests: readonly Request[]): readonly Sample[];
 }

@@ -6,8 +6,8 @@ export interface IAutoMovieMotionRepeat {
   /** The operation to lower. */
   readonly type: "repeat";
 
-  /** Authored location for this command and its diagnostics. */
-  readonly source: string;
+  /** Optional diagnostic label. Omission uses the command path. */
+  readonly source?: string;
 
   /** Positive integer iteration count. */
   readonly count: IAutoMovieMotionOperand;

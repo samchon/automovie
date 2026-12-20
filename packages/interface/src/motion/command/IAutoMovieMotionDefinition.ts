@@ -12,7 +12,7 @@ export interface IAutoMovieMotionDefinition extends IAutoMovieCompilerNode {
   readonly parameters: readonly IAutoMovieMotionParameter[];
 
   /** Stable local slots. A call or repeat introduces another occurrence. */
-  readonly commands: readonly (IAutoMovieMotionCommand & IAutoMovieCompilerNode)[];
+  readonly commands: readonly IAutoMovieMotionCommand[];
 
   /** Command ids in publication order. Empty requests only mandatory effects. */
   readonly outputs: readonly string[];
