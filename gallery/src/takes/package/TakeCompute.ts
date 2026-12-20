@@ -534,30 +534,12 @@ export namespace TakeCompute {
         for (const { joint, value } of performer.travel) travels[joint] = value;
         return travels;
       };
-      const sameState = (
-        a: Readonly<Record<string, number>> | undefined,
-        b: Readonly<Record<string, number>>,
-      ): boolean => {
-        if (a === undefined) return false;
-        const keys = Object.keys(b);
-        if (Object.keys(a).length !== keys.length) return false;
-        for (const key of keys) if (!Object.is(a[key], b[key])) return false;
-        return true;
-      };
       const sourceModel: SceneArchetype.Model | null = models.get(subject) ?? null;
-      const driven: boolean = isPerformer
-        ? poseAt === undefined && sourceModel !== null &&
-          sourceModel.affordances.some((affordance) => (affordance.parts?.length ?? 0) > 0)
-        : Object.keys(propStateAt(performance.interval.start)).length !== 0;
-      const model: SceneArchetype.Model | null = driven || poseAt !== undefined
-        ? sourceModel
-        : null;
       const moving: Set<string> = new Set(ride?.linkParts);
-      if (driven && model !== null)
-        for (const affordance of model.affordances)
+      if (poseAt === undefined && sourceModel !== null)
+        for (const affordance of sourceModel.affordances)
           for (const id of affordance.parts ?? []) moving.add(id);
-      let previous: Readonly<Record<string, number>> | undefined;
-      let parts: SceneTrack.IPlacement[] = [];
+      const model: SceneArchetype.Model | null = moving.size !== 0 ? sourceModel : null;
       return (
         seconds: number,
         performers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject>,
@@ -576,35 +558,40 @@ export namespace TakeCompute {
         }
         const frame: IAutoMovieRigidTransform =
           sampledPerformer !== undefined ? sampledPerformer.root : propAt(seconds);
+        let parts: SceneTrack.IPlacement[] = [];
         if (model !== null && moving.size !== 0) {
           const state: Record<string, number> =
             sampledPerformer !== undefined ? performerTravels(sampledPerformer) : propStateAt(seconds);
-          if (poseAt !== undefined || !sameState(previous, state)) {
-            const sampled: IAutoMovieResult<SceneArchetype.Model, IAutoMovieError, null> | undefined =
-              poseAt !== undefined || Object.keys(state).length === 0 ? undefined : prepareGalleryModel.pose(model, state);
-            if (sampled !== undefined) {
-              for (const warning of sampled.warnings ?? [])
-                observe(PlaygroundConstraintRefusal.sampled(warning, subject, seconds, frame.position));
-              if (!sampled.success)
-                for (const error of sampled.errors)
-                  observe(PlaygroundConstraintRefusal.sampled(error, subject, seconds, frame.position));
+          let posed: SceneArchetype.Model;
+          if (poseAt !== undefined) {
+            posed = poseAt(seconds, state);
+          } else if (Object.keys(state).length === 0) {
+            posed = model;
+          } else {
+            const sampled: IAutoMovieResult<SceneArchetype.Model, IAutoMovieError, null> =
+              prepareGalleryModel.pose(model, state);
+            for (const warning of sampled.warnings ?? [])
+              observe(PlaygroundConstraintRefusal.sampled(warning, subject, seconds, frame.position));
+            if (!sampled.success) {
+              for (const error of sampled.errors)
+                observe(PlaygroundConstraintRefusal.sampled(error, subject, seconds, frame.position));
+              throw new Error(sampled.errors.map((error) => error.reason).join("\n"));
             }
-            const posed: SceneArchetype.Model = poseAt?.(seconds, state) ?? sampled?.value ?? model;
-            parts = posed.parts
-              .filter((part: IAutoMovieModelPart): boolean =>
-                moving.has(part.id),
-              )
-              .map((part: IAutoMovieModelPart): SceneTrack.IPlacement => {
-                const transform: IAutoMovieModelPart["transform"] =
-                  part.transform;
-                return {
-                  bone: SceneTrack.PROP_PART + part.id,
-                  position: transform?.translation ?? { x: 0, y: 0, z: 0 },
-                  rotation: transform?.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
-                };
-              });
-            previous = poseAt === undefined ? state : undefined;
+            posed = sampled.value;
           }
+          parts = posed.parts
+            .filter((part: IAutoMovieModelPart): boolean =>
+              moving.has(part.id),
+            )
+            .map((part: IAutoMovieModelPart): SceneTrack.IPlacement => {
+              const transform: IAutoMovieModelPart["transform"] =
+                part.transform;
+              return {
+                bone: SceneTrack.PROP_PART + part.id,
+                position: transform?.translation ?? { x: 0, y: 0, z: 0 },
+                rotation: transform?.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
+              };
+            });
         }
         return [
           {

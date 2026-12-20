@@ -134,4 +134,20 @@ test("baked moving vehicle parts record intermediate-only joint travel", (): voi
   assert(moved.length > 0, "intermediate door opening moves baked car door parts");
   for (const bone of moved)
     assert(qclose(start.get(bone)!.rotation, end.get(bone)!.rotation, 1e-4), `${bone} returns to rest at end`);
+
+  const invalid = TakeCompute.take({
+    ...composition,
+    objects: [{
+      ...composition.objects![0]!,
+      joints: {
+        driverDoor: [
+          { seconds: 0, value: 0 },
+          { seconds: 0.5, value: 180 },
+          { seconds: 1, value: 0 },
+        ],
+      },
+    }],
+  }, 12);
+  assert(!("track" in invalid), "out-of-range intermediate joint travel refuses the take");
+  assert(invalid.errors !== undefined && invalid.errors.length > 0, "refusal preserves the underlying finding");
 });
