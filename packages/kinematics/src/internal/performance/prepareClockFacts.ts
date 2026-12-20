@@ -1,9 +1,13 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import {
+  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
 import type { IAutoMovieCompilerFinding, IAutoMovieCompilerRequest, IAutoMovieResult } from "@automovie/interface";
 
 import { humanSocket } from "./humanSocket";
 import type { IClockFacts } from "./IClockFacts";
 import type { clockSources } from "./clockSources";
+import { motionFailure } from "../motion/motionFailure";
 
 export function prepareClockFacts(
   request: IAutoMovieCompilerRequest,
@@ -11,9 +15,28 @@ export function prepareClockFacts(
 ): IAutoMovieResult<IClockFacts, IAutoMovieCompilerFinding, null> {
   const measures: IClockFacts["measures"][number][] = [];
   const bars: NonNullable<IClockFacts["bars"]>[number][] = [];
-  for (const { actor, id, scope, bar } of sources.people) {
-    if (!bar) continue;
+  const balances: NonNullable<IClockFacts["balances"]>[number][] = [];
+  for (const { actor, id, scope, bar, response } of sources.people) {
+    if (!bar && !response) continue;
     const source = { target: "human" as const, id, scope };
+    if (response) {
+      const profile = request.model.product(source, { type: "humanSegments" });
+      if (!profile.success) return profile;
+      // Pinocchio b4a22836 center-of-mass.hxx:146-199, unittest/com.cpp:34-66.
+      // The physical segments already carry the neutral standing transforms.
+      const { segments } = profile.value;
+      const left = segments.find((item) => item.bone === "leftFoot");
+      const right = segments.find((item) => item.bone === "rightFoot");
+      if (!left || !right) return motionFailure("motion.answerForce", "reference", actor,
+        "two measured ankle frames", "The standing body lacks a foot.");
+      let total = { x: 0, y: 0, z: 0 };
+      for (const segment of segments)
+        total = V.addScaled(total, Rigid.preparePoint(segment.neutral)(segment.centerOfMass), segment.mass);
+      balances.push({ actor, mass: profile.value.mass,
+        center: V.scale(total, 1 / profile.value.mass),
+        left: left.neutral.position, right: right.neutral.position });
+    }
+    if (!bar) continue;
     const body = request.model.product(source, { type: "humanoid" });
     if (!body.success) return body;
     const sites = [];
@@ -39,5 +62,6 @@ export function prepareClockFacts(
     for (const site of sites.value) if (selected.includes(site.id)) stations.push({ id, site: site.id,
       frame: place({ position: site.frame.translation, rotation: site.frame.rotation }) });
   }
-  return { success: true, value: { measures, stations, ...(bars.length && { bars }) } };
+  return { success: true, value: { measures, stations, ...(bars.length && { bars }),
+    ...(balances.length && { balances, forces: sources.forces }) } };
 }

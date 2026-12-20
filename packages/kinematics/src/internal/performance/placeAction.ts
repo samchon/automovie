@@ -86,6 +86,7 @@ export function placeAction(
   let localRoot: IHumanAction | undefined;
   function movesRoot(item: IHumanAction): boolean {
     return !!item.travel || !!item.step || !!item.climb || !!item.aerial || item.parts.some((part) =>
+      part.type === "lieDown" || part.type === "answerForce" ||
       (part.type === "support" && !!part.props.keys?.length) || part.type === "poseKeys" &&
       (!part.props.channels || part.props.channels.includes("root")));
   }
@@ -143,7 +144,8 @@ export function placeAction(
       if (command.type === "solve" && command.law.type === "movement") {
         const bound = input(command.law.movement);
         if (bound?.type !== "movement" || !("name" in bound) ||
-            (bound.value.type !== "entity" && bound.value.type !== "vehicle" && bound.value.type !== "legged")) return null;
+            (bound.value.type !== "entity" && bound.value.type !== "vehicle" && bound.value.type !== "legged" &&
+              bound.value.type !== "leggedPose" && bound.value.type !== "leggedAct" && bound.value.type !== "leggedSpans")) return null;
         const timeline = prepareMovementClock(bound.value);
         if (!timeline) return null;
         // This evaluation selects timing outputs only. Keep the clock on
@@ -192,7 +194,7 @@ export function placeAction(
           barEntry, intercept, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
           travel: prepared.value.travel, travelOffset: prepared.value.travelOffset,
           climb: prepared.value.climb, stanceDefaults: prepared.value.stanceDefaults,
-          step: prepared.value.step, aerial: prepared.value.aerial,
+          step: prepared.value.step, aerial: prepared.value.aerial, force: prepared.value.force,
         };
         placed.set(occurrence, item);
         if (movesRoot(item)) localRoot = item;
@@ -276,6 +278,10 @@ export function placeAction(
     let exit: Reader.IAction["exitBase"] = primary?.type === "support" || primary?.type === "footwork"
       ? supportExit(primary, internal) : kind === "stand" || kind === "standingEntry" || kind === "enteredStanding" ? "standing"
       : kind === "kneel" ? "kneeling" : kind === "hang" ? "hanging" : base;
+    if (primary?.type === "lieDown")
+      for (const stage of primary.props.route)
+        if (internal.instants.some((item) => item.name === stage.time && item.filmSecond <= row.interval.end))
+          exit = stage.posture.startsWith("sit") ? "seated" : stage.posture === "kneel" ? "kneeling" : "lying";
     if (aerial) {
       const flight = parts.find((part) => part.type === "flight" || part.type === "flightFall");
       const land = parts.find((part) => part.type === "flightLand");
@@ -298,7 +304,7 @@ export function placeAction(
       }
     }
     rows[index] = { ...row, entryBase: base, exitBase: exit, defaults };
-    humans.push({ intercept: human.intercept, barEntry: human.barEntry, row: { ...internal, exitBase: exit, defaults }, cues: human.cues, parts, travel, travelOffset, step, aerial, climb });
+    humans.push({ force: human.force, intercept: human.intercept, barEntry: human.barEntry, row: { ...internal, exitBase: exit, defaults }, cues: human.cues, parts, travel, travelOffset, step, aerial, climb });
     base = exit;
   }
   for (const clock of pendingBodies) if (clock.start <= closing)

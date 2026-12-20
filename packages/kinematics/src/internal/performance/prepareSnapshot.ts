@@ -73,7 +73,8 @@ export function prepareSnapshot(
   for (const { row, parts } of timing.value.humans ?? []) for (const part of parts) {
     const prop = part.type === "moveHeld" ? part.held.prop
       : part.type === "intercept" || part.type === "custodyShare" || part.type === "custodyMove" || part.type === "custodyPlace" ||
-        part.type === "custodyCradle" || part.type === "custodyStrike" || part.type === "custodyCarry" || part.type === "custodyLaunch" ? part.props.prop : undefined;
+        part.type === "custodyCradle" || part.type === "custodyStrike" || part.type === "custodyCarry" ||
+        part.type === "custodyLoose" || part.type === "custodyLaunch" ? part.props.prop : undefined;
     if (prop !== undefined && !propIds.has(prop)) return motionFailure("motion.custody", "reference", prop,
       "a declared prop", "The action refers to a missing prop.", ["performers", row.performer, "actions", row.action]);
     if (part.type === "intercept") {
@@ -86,6 +87,7 @@ export function prepareSnapshot(
       launches = true;
       if (part.props.contact === "sphere") round.add(part.props.prop);
     }
+    if (part.type === "custodyLoose") launches = true;
     if (part.type === "custodyLaunch" && part.props.swing && part.props.prop) round.add(part.props.prop);
     if (part.type === "custodyLaunch" && (part.props.prop || part.props.holding || part.props.aim.type === "inherit"))
       launches = true;
@@ -99,7 +101,8 @@ export function prepareSnapshot(
     return motionFailure("motion.intercept", "service", selection.id, "an independent kinematic release",
       "The release depends on a coupled trajectory or a physical solve.");
   const simulations = releaseOnly ? [] : root.field("simulations")?.value ?? [];
-  const forces = releaseOnly ? [] : root.field("forces")?.value ?? [];
+  const answered = new Set(timing.value.humans?.map((item) => item.force?.external));
+  const forces = releaseOnly ? [] : (root.field("forces")?.value ?? []).filter((_, index) => !answered.has(index));
   for (const window of simulations)
     if (window.kind !== "kinematic")
       for (const subject of Object.keys(window.subjects)) domainActors.add(subject);
@@ -140,6 +143,7 @@ export function prepareSnapshot(
     performers.push({
       id, source: source.type === "spawn" ? { ...source, subject: subjectAt(source.subject, "performer", id) } : source,
       pose: row.child("pose")?.value,
+      profile: measures.get(id)?.has("shoulderHalfWidth") ? row.child("profile")?.value : undefined,
       measures: measures.has(id) ? [...measures.get(id)!] : undefined,
       skins: demand.display?.includes(id) ? row.child("skins")?.value : undefined,
     });

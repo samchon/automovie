@@ -16,6 +16,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   const root = context.member("performance", selection.id, selection.scope)!;
   const names = new Map<string, Set<keyof IAutoMovieBodyMeasure>>();
   const drops = new Set<string>();
+  const responses = new Set<string>();
+  let external = false;
   const grips = new Map<string, Set<Target>>();
   const stations = new Map<string, Set<string>>();
   function select(id: string, site?: string): void {
@@ -38,6 +40,11 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
         selected.add("shank");
       } else selected.add(name);
       names.set(actor, selected);
+    }
+    if (part.type === "answerForce") {
+      responses.add(actor);
+      external ||= !part.props.push && !part.props.impulse;
+      for (const name of ["stature", "footLength", "heel", "footBreadth"] as const) need(name);
     }
     if (part.type === "stepClimb") {
       need("heel");
@@ -98,7 +105,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     const source = root.child("performers")!.named(actor)?.child("source")?.value;
     if (source?.type !== "spawn") return [];
     const subject = model(source.subject, { type: "performer", id: actor });
-    return subject.target === "human" ? [{ actor, id: subject.id, scope: subject.scope, dimensions: [...dimensions], bar: drops.has(actor) && grips.has(actor) }] : [];
+    return subject.target === "human" ? [{ actor, id: subject.id, scope: subject.scope, dimensions: [...dimensions],
+      response: responses.has(actor), bar: drops.has(actor) && grips.has(actor) }] : [];
   });
   const props = [...stations].flatMap(([id, sites]) => {
     const prop = root.child("props")?.named(id)?.value;
@@ -110,5 +118,5 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     const request = interceptRequest(call, 0);
     return request.success && request.value ? [request.value] : [];
   });
-  return { people, props, catches };
+  return { people, props, catches, forces: external ? root.field("forces")?.value : undefined };
 }

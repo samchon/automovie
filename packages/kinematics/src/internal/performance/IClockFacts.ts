@@ -1,6 +1,16 @@
 import type { IAutoMovieMotionPropLaunch, IAutoMoviePerformanceReader as Reader, IAutoMovieBodyMeasure, IAutoMovieSkeleton, AutoMovieHumanoidBone, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
 
+import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+
 export interface IClockFacts {
+  readonly forces?: IPerformanceSnapshot["forces"];
+  readonly balances?: readonly {
+    actor: string;
+    mass: number;
+    center: Frame["position"];
+    left: Frame["position"];
+    right: Frame["position"];
+  }[];
   readonly releases?: readonly {
     action: string; event: Reader.IInteraction; launch: IAutoMovieMotionPropLaunch;
   }[];
