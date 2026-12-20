@@ -15,7 +15,6 @@ import type {
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieModelProducts,
-  IAutoMovieModelPublication,
   IAutoMovieModelReader,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -42,7 +41,7 @@ import { suppliedWearer } from "./suppliedWearer";
 /** Register independent, content-keyed reads. Only the enclosing request sees the source. */
 export function installHumanModel(
   registry: IAutoMovieCompilerRegistry,
-): (request: IAutoMovieCompilerRequest) => Omit<IAutoMovieCompilerModel, "tangents"> {
+): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> {
   const cut: ReturnType<typeof AutoMovieGeometryGarment.install> = AutoMovieGeometryGarment.install(registry);
   const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding, "content">({
     name: "human.anthropometry", keying: "content",
@@ -101,7 +100,7 @@ export function installHumanModel(
       return humanResult("human.kinematics", humanKinematics(rig, joints, demand));
     },
   });
-  return (request: IAutoMovieCompilerRequest): Omit<IAutoMovieCompilerModel, "tangents"> => {
+  return (request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> => {
     function product<const Request extends IAutoMovieCompilerModel.IProduct>(
       ...args: Request
     ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null> {
@@ -186,11 +185,25 @@ export function installHumanModel(
               return bindDressingFit(neutral.value, member.field("layers")!.value, placed.value, member.field("coverage")?.value);
             },
             scene: (): IProjection<"scene"> => {
+              if (typeof source !== "string" && (
+                ("type" in source && source.type === "skin") || ("target" in source && source.target === "skin")
+              )) {
+                const skin: IProjection<"skin"> = results.skin!();
+                return skin.success ? { success: true, value: skin.value.model } : skin;
+              }
+              if (typeof source === "string" || ("type" in source && source.type === "human") ||
+                  ("target" in source && source.target === "human"))
+                return results.polygon!();
               const member: ReturnType<typeof dressing> = dressing();
               if (!member) return unavailable("scene", "a registered dressing or a bound Human drawing");
               const dressed: IProjection<"dressed"> = results.dressed!();
               if (!dressed.success) return dressed;
               return { success: true, value: dressingScene(member.id, member.field("layers")!.value, dressed.value) };
+            },
+            polygon: (): IProjection<"polygon"> => {
+              const dimensions: IProjection<"measure"> = results.measure!();
+              if (!dimensions.success) return dimensions;
+              return unavailable("polygon", "registered polygon sections on the measured skeleton");
             },
             dressed: (): IProjection<"dressed"> => {
               const placed: IProjection<"layers"> = results.layers!();
@@ -303,12 +316,6 @@ export function installHumanModel(
             return unavailable("encodeSkin", "registered anatomical surface charts and a skin binding for this skeleton");
           },
         ),
-      compile: (source: IAutoMovieCompilerModel.ISource) =>
-        request.run<IAutoMovieModelPublication, IAutoMovieModelReader.Finding>(site(source),
-          () => unavailable("compile", "a physical Human with sourced directional drives")),
-      prepare: (source: IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication) =>
-        request.run<IAutoMovieModelReader, IAutoMovieModelReader.Finding>(site(source),
-          () => unavailable("prepare", "a physical Human publication")),
     };
   };
 }
