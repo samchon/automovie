@@ -35,6 +35,7 @@ export interface IClimbStage {
     seatBear: number;
     slide: Omit<AutoMovieMotionHumanTerrain.ISlideOff, "on">;
   };
+  drop?: Pick<AutoMovieMotionHumanLadderTreeClimb.IBranchDrop, "recover">;
 }
 
 /**
@@ -477,8 +478,11 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         get composition() {
           return startHang().play({
             id: "drop",
-            location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 478, column: 13 },
-            ...template({ holdSeconds: 0.5 }),
+            location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 479, column: 13 },
+            ...template({
+              holdSeconds: 0.5,
+              recover: need(stage.drop, "Drop cases need authored landing recovery seconds.").recover,
+            }),
           });
         },
         promises: [
