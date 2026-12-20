@@ -55,8 +55,8 @@ export function prepareGarmentBarrier(activation: number): {
     force: (vertex: number, x: number, y: number, z: number) => void,
     block?: (row: number, column: number, values: Float64Array) => void,
   ) => boolean;
-  /** Each pair's squared distance less its squared offset, as `Compute_Min_Dist2` lists them. */
-  slacks: (pairs: readonly IGarmentPair[], positions: ArrayLike<number>) => Float64Array;
+  /** Remember nearly touching pairs and report whether any has moved closer on the next step. */
+  trackClosing: (pairs: readonly IGarmentPair[], positions: ArrayLike<number>) => () => boolean;
 } {
   const y: Float64Array = new Float64Array(9);
   const gradient: Float64Array = new Float64Array(9);
@@ -202,8 +202,18 @@ export function prepareGarmentBarrier(activation: number): {
       }
       return true;
     },
-    slacks: (pairs, positions): Float64Array =>
-      Float64Array.from(pairs, (pair) => square(pair, positions) - pair.offset * pair.offset),
+    trackClosing: (pairs, positions) => {
+      // The near-contact distance is one nanometre beyond the offset.
+      // (d - o)^2 < 1e-18 is equivalent to d^2 < (o + 1e-9)^2 for d >= o.
+      // Subtracting o^2 from d^2 instead loses the cross term at finite thickness.
+      const near: { pair: IGarmentPair; distance2: number }[] = [];
+      for (const pair of pairs) {
+        readGarmentPair(pair.edges, pair.vertices, positions, y);
+        const distance2: number = measureGarmentPair(pair.edges, pair.type, y);
+        if (distance2 < (pair.offset + 1e-9) ** 2) near.push({ pair, distance2 });
+      }
+      return (): boolean => near.some(({ pair, distance2 }) => square(pair, positions) < distance2);
+    },
   };
 
   /**

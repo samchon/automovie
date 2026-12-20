@@ -179,7 +179,7 @@ export function prepareGarmentDescent(props: {
 
       let energy: number = NaN;
       let descending: boolean = false;
-      let last: { pairs: IGarmentPair[]; slacks: Float64Array } | undefined;
+      let closing: (() => boolean) | undefined;
       const record: number[] = [];
       let untaken: number = 1;
       for (let iteration: number = 0; ; ++iteration) {
@@ -217,16 +217,13 @@ export function prepareGarmentDescent(props: {
           alpha /= 2;
         }
         energy = next!;
-        if (last) {
-          // Stiffen the barrier while a nearly touching pair still closes.
-          const slacks: Float64Array = barrier.slacks(last.pairs, positions);
-          const closes: boolean = last.slacks.some((slack, i) => slack < 1e-18 && slacks[i]! < slack);
-          if (closes && stiffness !== undefined && stiffness.value < stiffness.limit) {
-            stiffness.value *= 2;
+        if (stiffness && stiffness.value < stiffness.limit) {
+          if (closing?.()) {
+            stiffness.value = Math.min(stiffness.limit, stiffness.value * 2);
             energy = total()!;
           }
+          if (stiffness.value < stiffness.limit) closing = barrier.trackClosing(pairs, positions);
         }
-        last = { pairs, slacks: barrier.slacks(pairs, positions) };
 
         let sum: number = 0;
         for (let i: number = 0; i < size; ++i) sum += direction[i]! ** 2;

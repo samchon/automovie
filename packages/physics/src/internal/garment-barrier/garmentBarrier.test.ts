@@ -378,6 +378,24 @@ describe("garmentBarrier", () => {
     assert.ok(hit > 0 && hit < 1e-8);
   });
 
+  it("tracks only closing gaps within a nanometre of each material offset", () => {
+    const barrier = prepareGarmentBarrier(0.001);
+    for (const offset of [0, 0.001, 0.002]) {
+      const pair = { vertices: [0, 1, 2, 3] as const, edges: false, type: 6, offset, parallel: 0 };
+      const positions: number[] = [...POINTS[0]![1]];
+      positions[1] = offset + 2e-9;
+      const far = barrier.trackClosing([pair], positions);
+      positions[1] = offset + 5e-10;
+      assert.ok(!far());
+      const near = barrier.trackClosing([pair], positions);
+      assert.ok(!near());
+      positions[1] = offset + 2e-10;
+      assert.ok(near());
+      positions[1] = offset + 9e-10;
+      assert.ok(!near());
+    }
+  });
+
   it("stops a moving pair before its offset and admits a clear path", () => {
     // Head-on point 0.5 over the face with offset 0.1, closing at the motion
     // bound 1: the first advance takes nine tenths of the free 0.4, and the
