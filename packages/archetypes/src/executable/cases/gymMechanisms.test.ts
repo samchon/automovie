@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
+import { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
 import { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
 import { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
 import { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
@@ -153,4 +155,29 @@ test("handholds and physical supports must fit the measured apparatus", () => {
     AutoMovieArchetypeStilt.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 153, column: 5 },  ...GYM_INPUTS.stilt, platform: 0.65 }),
     AutoMovieArchetypeStilt.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 154, column: 5 },  ...GYM_INPUTS.stilt, width: 0.04 }),
   ]) assert.ok(!compiler.model.compile(declaration).success, declaration.name);
+});
+
+test("the mat sizes preserve the manufacturer's paired measurements", () => {
+  for (const [size, length, width] of [["74in", 74, 24], ["73.2in", 73.2, 24.3]] as const) {
+    const { reader } = prepare(AutoMovieArchetypeExerciseMat.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 162, column: 32 },  kind: "gym", size }, 1));
+    near(archetypeExtent(reader, "x").size, width * 0.0254);
+    near(archetypeExtent(reader, "z").size, length * 0.0254);
+  }
+  for (const [size, length, mass] of [["71in", 71, 3.4], ["85in", 85, 4.3]] as const) {
+    const declaration = AutoMovieArchetypeExerciseMat.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 167, column: 25 },  kind: "yoga", size }, 1);
+    const { model } = requireArchetypeFixture(compiler.model.compile(declaration));
+    near(model.dimensions.length!, length * 0.0254);
+    near(model.properties!.mass, mass);
+  }
+});
+
+test("the rhythmic ball has a minimum mass without a guessed upper cutoff", () => {
+  for (const mass of [0.4, 0.43]) {
+    const declaration = AutoMovieArchetypeRhythmicBall.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 176, column: 25 },  mass }, 1);
+    const { model } = requireArchetypeFixture(compiler.model.compile(declaration));
+    near(model.properties!.mass, mass);
+  }
+  const refused = compiler.model.compile(AutoMovieArchetypeRhythmicBall.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 180, column: 42 },  mass: 0.399 }, 1));
+  assert.ok(!refused.success);
+  assert.ok(refused.errors.some(({ segments }) => segments.includes("mass")));
 });

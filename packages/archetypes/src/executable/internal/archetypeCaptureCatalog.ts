@@ -432,7 +432,7 @@ export function archetypeCaptureCatalog(): Readonly<
       }),
     "rhythmic-ball": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        ball: AutoMovieArchetypeRhythmicBall.create(),
+        ball: AutoMovieArchetypeRhythmicBall.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 435, column: 15 },  ...GYM_INPUTS.rhythmic }, 1),
       }),
     nature: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
@@ -521,7 +521,7 @@ export function archetypeCaptureCatalog(): Readonly<
           (kind: AutoMovieArchetypePoolEdge.Kind): IAutoMovieModelDeclaration =>
             AutoMovieArchetypePoolEdge.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 515, column: 13 },  kind, ...SPORT_INPUTS.poolEdge }, 17),
         ),
-        boxingGlove: AutoMovieArchetypeBoxingGlove.create(),
+        boxingGlove: AutoMovieArchetypeBoxingGlove.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 524, column: 22 },  ...GYM_INPUTS.boxing }, 1),
         heavyBag: AutoMovieArchetypeHeavyBag.create(),
         ...archetypeCaptureKinds(
           "goal",

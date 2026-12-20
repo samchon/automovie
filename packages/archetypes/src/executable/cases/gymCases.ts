@@ -364,7 +364,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-exercise-mat-yoga": {
-    create: () => AutoMovieArchetypeExerciseMat.create({ kind: "yoga" }, 1),
+    create: () => AutoMovieArchetypeExerciseMat.create({ location: { file: "src/executable/cases/gymCases.ts", line: 367, column: 19 },  kind: "yoga" }, 1),
     promises: [
       FLOOR,
       spans("x", "width"),
@@ -483,7 +483,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-rhythmic-ball": {
-    create: () => AutoMovieArchetypeRhythmicBall.create({}, 1),
+    create: () => AutoMovieArchetypeRhythmicBall.create({ location: { file: "src/executable/cases/gymCases.ts", line: 486, column: 19 },  ...GYM_INPUTS.rhythmic }, 1),
     promises: [
       FLOOR,
       spans("x", "diameter"),

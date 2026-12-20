@@ -34,7 +34,18 @@ export function createExerciseMat(
               },
             },
           },
-          gym: { bands: EXERCISE_MAT_BANDS.gym },
+          gym: {
+            bands: EXERCISE_MAT_BANDS.gym,
+            choices: {
+              size: {
+                value: params.size,
+                options: {
+                  "74in": { figures: EXERCISE_MAT_SIZES.gym["74in"] },
+                  "73.2in": { figures: EXERCISE_MAT_SIZES.gym["73.2in"] },
+                },
+              },
+            },
+          },
         },
       },
     },

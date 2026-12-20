@@ -33,16 +33,6 @@ export const EXERCISE_MAT_BANDS: Readonly<
     ),
   },
   gym: {
-    length: AutoMovieArchetypeBand.metres(
-      73.2 * AutoMovieArchetypeUnits.INCH,
-      74 * AutoMovieArchetypeUnits.INCH,
-      EXERCISE_MAT_THICK_SOURCE,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      24 * AutoMovieArchetypeUnits.INCH,
-      24.3 * AutoMovieArchetypeUnits.INCH,
-      EXERCISE_MAT_THICK_SOURCE,
-    ),
     thickness: AutoMovieArchetypeBand.metres(
       0.5 * AutoMovieArchetypeUnits.INCH,
       0.5 * AutoMovieArchetypeUnits.INCH,

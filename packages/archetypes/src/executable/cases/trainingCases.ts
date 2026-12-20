@@ -1,3 +1,4 @@
+import { GYM_INPUTS } from "./internal/GYM_INPUTS";
 import { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieArchetypeBoxingGlove";
 import { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
 import { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
@@ -14,7 +15,7 @@ function boxingGloveOf(
   ounces: number,
 ): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeBoxingGlove.create({ weight }, 1),
+    create: () => AutoMovieArchetypeBoxingGlove.create({ location: { file: "src/executable/cases/trainingCases.ts", line: 18, column: 19 },  ...GYM_INPUTS.boxing, weight }, 1),
     promises: [
       {
         name: "the glove weighs its named ounces",
@@ -30,10 +31,7 @@ function boxingGloveOf(
 export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
   "plyo-box": {
     create: () =>
-      AutoMovieArchetypePlyoBox.create(
-        { height: 0.6, width: 0.7, depth: 0.55 },
-        1,
-      ),
+      AutoMovieArchetypePlyoBox.create({ location: { file: "src/executable/cases/trainingCases.ts", line: 34, column: 7 },  ...GYM_INPUTS.plyo }, 1),
     promises: [
       {
         name: "the box stands on the floor",
@@ -83,7 +81,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plyo-box-side-over-30-in": {
-    create: () => AutoMovieArchetypePlyoBox.create({ height: 0.9 }, 1),
+    create: () => AutoMovieArchetypePlyoBox.create({ location: { file: "src/executable/cases/trainingCases.ts", line: 84, column: 19 },  ...GYM_INPUTS.plyo, height: 0.9 }, 1),
     refused: true,
   },
   "boxing-glove-8-oz": boxingGloveOf("8oz", 8),
@@ -91,10 +89,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
   "boxing-glove-12-oz": boxingGloveOf("12oz", 12),
   "boxing-glove-on-its-palm": {
     create: () =>
-      AutoMovieArchetypeBoxingGlove.create(
-        { height: 0.15, width: 0.13, cuff: 0.09 },
-        2,
-      ),
+      AutoMovieArchetypeBoxingGlove.create({ location: { file: "src/executable/cases/trainingCases.ts", line: 92, column: 7 },  ...GYM_INPUTS.boxing, height: 0.15, cuff: 0.09 }, 2),
     promises: [
       {
         name: "the glove lies on the floor",

@@ -13,7 +13,7 @@ export namespace AutoMovieArchetypeExerciseMat {
    * The kinds of mat:
    *
    * - `yoga`: a thin yoga mat in a read length.
-   * - `gym`: a thicker gym mat of one size.
+   * - `gym`: a thicker gym mat.
    */
   export type Kind = "yoga" | "gym";
 
@@ -36,11 +36,11 @@ export namespace AutoMovieArchetypeExerciseMat {
     /** The Manduka PRO's 71 in and 85 in lengths. */
     yoga: "71in" | "85in";
 
-    /** None: a gym mat has one size. */
-    gym: never;
+    /** The two paired footprints of the thick mat. */
+    gym: "74in" | "73.2in";
   }
 
-  /** A yoga mat's lengths, Manduka PRO's that it gives a mass for. */
+  /** Catalogue lengths by model. */
   export type Size = IKindSizes[Kind];
 
   /**
@@ -60,8 +60,7 @@ export namespace AutoMovieArchetypeExerciseMat {
     kind: K;
 
     /**
-     * A yoga mat's length; drawn from the seed when absent. A gym mat has one
-     * size.
+     * A catalogue footprint selected by the seed when absent.
      */
     size?: IKindSizes[K];
 

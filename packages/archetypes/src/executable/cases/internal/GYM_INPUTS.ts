@@ -4,6 +4,9 @@ export const GYM_INPUTS = {
   balancePole: { length: 6, grip: 0.6, hand: 0.12, diameter: 0.03, mass: 8 },
   stilt: { height: 0.65, width: 0.1, length: 0.27, poleDiameter: 0.05, platform: 0.03, mass: 2.5 },
   tightrope: { height: 1.2, span: 8, diameter: 0.022, postRadius: 0.06, overhang: 0.1, mass: 87 },
+  plyo: { height: 0.6, width: 0.7, depth: 0.55, mass: 19 },
+  rhythmic: { mass: 0.41 },
+  boxing: { width: 0.13 },
   bench: {
     kind: "flat", length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
   },
